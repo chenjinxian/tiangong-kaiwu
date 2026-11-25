@@ -242,13 +242,16 @@ claim+complete**（`/internal/...`）产生，**不是 native checkpoint-worker*
 | 公开 DTO | GET NV checkpoint 仍为 `{checkpoint:{changesetId,changesetIndex,state,dbName,directoryAccessInfo,_links}}`，无绑定字段泄漏 |
 
 **仍未执行**：真实 native worker complete（真实字节、真实 `manifest.bcv`）；
-ready 事件/计数器/通知（非目标）。**fresh-DB canonical 迁移缺陷未修复**，已登记
-G-H1；不得用本 canary 宣称 G1 D6 全量关闭。私有 Hub 仓另存脱敏 harness
-（不进入公共仓）。
+ready 事件/计数器/通知（非目标）；**NV 只读打开**（read-only open，依赖真实
+checkpoint 容器/字节与 native open 路径，本 canary 只证明 Hub 的
+NV→checkpoint 解析）。**fresh-DB canonical 迁移缺陷未修复**，已登记 G-H1；
+不得用本 canary 宣称 G1 D6 全量关闭。私有 Hub 仓另存脱敏 harness 与 raw
+results/logs（不进入公共仓）。
 
 ### 7.4 未执行证据
 
 - 真栈 **native worker** complete → 绑定 → NV GET 的端到端（需真实 worker + flag ON；本轮仅 control-plane complete）。
+- **NV 只读打开**（依赖真实 checkpoint 字节/native open；本轮未运行）。
 - ready 事件/计数器/通知（非目标）。
 - fresh Postgres canonical CLI 全链通过（当前失败；见 G-H1）。
 
