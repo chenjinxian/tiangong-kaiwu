@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import { dslToOps, OpDslParseError, opsToDsl } from "./opDsl.js";
 import type {
-  FeatureOp, FeatureParams, FilletEdgeRef, LubanFeatureType, SketchExternalReferenceDto,
+  FeatureOp, FeatureParams, FilletEdgeRef, FilletParams, LubanFeatureType, SketchExternalReferenceDto,
 } from "./rpc/LubanFeatureRpcInterface.js";
 
 const tri = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
@@ -220,10 +220,10 @@ describe("op DSL v1 注入校验器（zod 接线位：私有仓 FeatureTypeRegis
       validate: (op, index): FeatureOp => {
         seen.push(index);
         if (op.kind === "insertFeature" && op.featureType === "fillet") {
-          const p = op.params as { propagateSmooth?: boolean };
-          // 测试替身：模拟 zod `.default(true)` 补全后的 FilletParams；DSL 层不深校验 params，
-          // 故此处窄转换为 zod 接线位的返回值（运行时断言仍校验补全结果）。
-          return { ...op, params: { propagateSmooth: true, ...p } as unknown as FeatureParams };
+          // 测试替身：模拟 zod `.default(true)` 补全出的 FilletParams（DSL 层不深校验 params）；
+          // 收窄到 FilletParams 后补默认值，运行时断言仍校验补全结果。
+          const p = op.params as FilletParams;
+          return { ...op, params: { ...p, propagateSmooth: true } };
         }
         return op;
       },
