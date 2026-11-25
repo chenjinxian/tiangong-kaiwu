@@ -992,6 +992,7 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 | D-M0-6 | 握手严格度/旧客户端 | 立即 enforce / 发布窗口 shadow / 永久兼容 | 发布配对 + 先 shadow 后 enforce；enforce 下无 hash 一律按不匹配，不设人工例外 | 旧客户端被静默放行或误杀无回滚 |
 | D-M0-7 | 迁移实现所有权 | shared 纯函数 / 私有后端 / 双端各一份 | 单一实现 + manifest 引用 `key`；不双写 | 双端迁移行为不一致 |
 | D-M0-8 | manifest hash 在 `contract-freeze.json` 的扩展形态（**冻结位置已由 ADR §2.4.4 固定；hash 始终写入 contract-freeze.json，不迁移冻结位置**） | 顶层 `manifest` 段 / 每 contract 条目内字段 / 冻结清单引用独立构建信息文件（hash 仍写入 contract-freeze.json，文件仅为来源） | 顶层 `manifest` 段（含 `hashNormalization` + 值）；release manifest 记录同一值 | 设第二个冻结位置/把 hash 移出清单；无法机器校验；用 RPC hash 冒充 |
+| D-M0-9 | chain-ordering/anchor 的 envelope 表达（v0 新增字段） | target `InputDecl.anchorWhen`（本文）/ 独立 `anchorBodyId`（需 shared 变更）/ 禁止锚定（需迁移） | `anchorWhen`：仅 target inactive + 单个 `targetBodyId`；`targetBodyIds` 不授权 | 写回/锚定混淆；未声明锚定被接受；把 `targetBodyIds` 当锚定 |
 
 ---
 
