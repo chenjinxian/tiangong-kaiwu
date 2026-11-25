@@ -67,6 +67,7 @@
 | 角色 | 职责 | 不能做什么 |
 |---|---|---|
 | **P1 架构/平台（契约 owner / 本板主持）** | 受理、分类、排期、批准/拒绝；确认 ADR/AIRR 需求；确保配对发布与冻结矩阵更新 | 不给自己豁免；不替代 ARB/Gate/发布审批；不伪造证据 |
+| **P1 deputy / architecture co-sign** | 当 P1 自身是 requester 或存在利益冲突时，由另一名 P1 architecture owner 独立批准/共同签署 | 不得与 requester 是同一人/同一角色实例 |
 | **Feature/Contract owner** | FeatureOp/manifest/params/opDsl 面的技术评审与兼容语义 | 不单独批准 native/安全面 |
 | **Backend/Contract owner（私有仓）** | 后端 zod/registry/迁移/evaluator 可实现性与证据 | 公共仓不出现私有源码/路径/证据 |
 | **Frontend owner** | web 消费面、表单/能力/命令/AI spec、旧 UI 回退 | 不绕 FeatureOp/第二套建模 API |
@@ -79,6 +80,10 @@
 **决策原则**：
 
 - 每条变更至少一名 P1 契约 owner 批准；**不得自批**。
+- **自批禁令按 `Approver` 字段执行**：`Requester` 与 `Approver` 不得是同一人/同一
+  角色实例。若 P1 架构/平台是 requester，必须由另一名 P1 architecture owner
+  （P1 deputy）或 ARB/architecture owner 共同签署。`Owner` 可以是 requester，但
+  `Approver` 必须独立。
 - breaking 变更（无论是否冻结）必须 ADR；冻结后的变更还必须 ARB（按 G2 计划
   §1.1/§8.1 与 DEVELOPMENT-RULES）；其它 P0-04 要求 ADR 的变更同样适用。
 - P2/P3 的提案由 P1 批准；P2/P3 可以参与实现评审，但不能作为最终签字人。
@@ -130,8 +135,9 @@
 
 - **Status**: Proposed | Approved | Rejected | Implemented | Shipped | Withdrawn
 - **Requester**: <角色/团队；P2/P3 提案必须标注>
-- **Owner**: <对实现与证据负责的角色；不得与 requester 自批>
-- **Approver**: <P1 契约 owner 角色；breaking 另需 ARB/ADR>
+- **Owner**: <对实现与证据负责的角色；可以是 requester；自批禁令由 Approver 字段执行>
+- **Approver**: <P1 契约 owner 角色；必须与 Requester 不同；P1 作为 requester 时
+  需 P1 deputy 或 ARB 共同签署；breaking 另需 ARB/ADR>
 - **Repos**: public / private-backend / private-hub / native / release（不写私有路径）
 - **Contract surface**: <接口/文件/路由/表/字段；公开可定位>
 - **Change type**: additive | breaking | behavioral
@@ -166,7 +172,7 @@
 |---|---|---|---|
 | 1. Intake | 用 §6 模板登记（看板/PR/issue）；**不改 `shared`/schema/native** | Requester | 任何时候；入口见 §8 |
 | 2. Triage | 分类（additive/breaking/behavioral）、检查是否需 ADR/AIRR、识别版本/双端/冻结矩阵影响 | P1 契约 owner | 1 个工作日内 |
-| 3. Decision | Proposed → Approved/Rejected；breaking 需 ADR/ARB；批准必须写日期+角色+条件 | P1（+ARB 如适用） | 5 个工作日内或明确排期 |
+| 3. Decision | Proposed → Approved/Rejected；breaking 需 ADR/ARB；批准必须由**非 requester** 的 P1 契约 owner（或 P1 deputy/ARB 共同）签署，并写日期+角色+条件 | P1（+ARB 如适用） | 5 个工作日内或明确排期 |
 | 4. Implement | 仅 Approved 后开工；P2/P3 的 shared/schema/native 落地由 P1 或 P1 指定实现者执行；PR 互链 | Owner | 按任务排期 |
 | 5. Verify | 单元/契约 + StandaloneDb/真栈（按面）+ 旧 fixture + 负例；证据脱敏 | Owner + QA/CI | 合并前 |
 | 6. Pair release | shared → backend → web（+Hub/WA/native）同批；release manifest/冻结清单更新 | Release owner | 发布前 |

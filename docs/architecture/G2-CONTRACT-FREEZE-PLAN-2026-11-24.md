@@ -9,6 +9,14 @@
 > `10-ARCHITECTURE-HARDENING-PLAN.md`、`INDUSTRIAL-READINESS-PROGRAM-2026-11-24.md`、
 > `TEAM-EXECUTION-PLAN-2026-11-25.md`（团队分工，不改变冻结条件）、
 > `G2-SPIKES-2026-11-24.md`、`ADR-G2-01..04`、`ADR-G0-05/10/15/16`、`EXCEPTIONS.md`。
+>
+> **2026-11-26 事实勘误（仅事实，不改冻结条件/Gate）：** D2（2026-11-25）已把
+> `opDsl.FEATURE_TYPES` 补到 **21/21**（含 `draft`），并把 `opDsl.test.ts` 纳入
+> `packages/shared/tsconfig.test.json`。§0(2)、§3 B1/B2、§9 中“20 项/缺 draft/
+> 未覆盖 typecheck”与相应 “Not met” 是 2026-11-24 史实；当前状态见
+> [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md) §1.2 与
+> [`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2。**Manifest 仍未实现、
+> G2 仍未冻结、Gate 仍未通过。**
 
 ---
 
@@ -18,7 +26,9 @@
    兼容语义、证据门与回滚方式；不实现 Feature Manifest、DAG、Assembly/Drawing、
    多文档 UI 或新特征。
 2. **当前不可冻结。** 2026-11-24 审计事实：无单一 Feature Manifest；`LubanFeatureType`
-   21 个类型而 `opDsl` 只白名单 20 个（缺 `draft`）；`shared` `strict:false`；每个特征
+   21 个类型而 `opDsl` 只白名单 20 个（缺 `draft`；**2026-11-26 勘误：D2 已补 `draft`
+   并把 `opDsl.test.ts` 纳入 typecheck；manifest/paramsVersion 等仍未实现，故本条整体
+   仍成立**）；`shared` `strict:false`；每个特征
    跨 9+ 手写注册点；`paramsVersion` 缺失；单输出/线性 `orderKey`，无显式 inputs/outputs
    或 DAG；拓扑引用是裸 `{nodeId,entityId}`；tab 靠 `UserLabel` 前缀发现；无
    `SelectionRef`/`SelectionDomain`/`DocumentSessionHost`/`CommandRegistry`；批量 pick
@@ -122,8 +132,8 @@ G2/G3 Gate 签字。完整非目标见 §7。
 
 | # | 事实 | 公开证据/位置 | 对 G2 的影响 |
 |---|---|---|---|
-| B1 | `LubanFeatureType` 21 类型；`opDsl.FEATURE_TYPES` 20 项，缺 `draft` | `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`、`packages/shared/src/opDsl.ts` | AI/DSL 不可生成产品已有类型；不能以“全类型”冻结 |
-| B2 | `shared` `strict:false`；`opDsl.test.ts` 不在默认 typecheck include | `packages/shared/tsconfig.json`、`packages/shared/tsconfig.test.json`、`EXCEPTIONS.md` X-11 | 编译期穷举不可靠；契约漂移不能阻断 |
+| B1 | `LubanFeatureType` 21 类型；`opDsl.FEATURE_TYPES` 20 项，缺 `draft`（**2026-11-26 勘误：D2 已补到 21/21；见 v0 §1.2**） | `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`、`packages/shared/src/opDsl.ts` | AI/DSL 不可生成产品已有类型；该缺口已由 D2 关闭，但 manifest 仍未实现，不能以“全类型”冻结 |
+| B2 | `shared` `strict:false`；`opDsl.test.ts` 不在默认 typecheck include（**2026-11-26 勘误：D2 已纳入 typecheck；`strict:false` 仍在**） | `packages/shared/tsconfig.json`、`packages/shared/tsconfig.test.json`、`EXCEPTIONS.md` X-11 | opDsl 子项已关闭；strict 仍不满足；契约漂移门仍未完整 |
 | B3 | 每个 FeatureType 跨 9+ 手写注册点：shared union/params、后端 zod/registry、formFields、opDsl、opDsl.test、ribbon、capabilities、FeatureDialog、图标/i18n/树/测试 | 公开前端路径与 `08` §4.3；私有后端按接口消费 | 新特征边际成本高；无法保证多面一致 |
 | B4 | 特征 `params` 是不透明 JSON；`FeatureTreeEntry.params: unknown`；无 `paramsVersion` | `LubanFeatureRpcInterface.ts`；`ADR-G0-15` | 旧参数无迁移锚点；改字段只能靠“只加可选” |
 | B5 | 单输出/线性链：`FeatureTreeEntry {id,featureType,orderKey,...params}`，无 inputs/outputs/DAG | 同上；`08` §4.2 | 多输出、split 双侧、mirror 新体、下游消费无法表达 |
@@ -372,7 +382,7 @@ C4 的 tab/workspace 键稳定。
 
 | G2 Gate 项 | 本计划契约 | 当前状态 |
 |---|---|---|
-| Manifest 覆盖 21 类型；opDsl/typecheck 全绿 | C1 | Not met |
+| Manifest 覆盖 21 类型；opDsl/typecheck 全绿 | C1 | **Partially met（2026-11-26）**：opDsl 21/21 + `opDsl.test.ts` typecheck 已由 D2 关闭；manifest 覆盖/strict/生成门未实现，**整体 Not met，G2 未通过** |
 | 新特征 ≤3 注册点 | C1 | Not met（9+） |
 | FormRuntime 试点对拍 | C1（formSchema） | Not met |
 | 输出端口/多输出 spike；拓扑带 body/scope | C2/C3 | Not met（Not run） |

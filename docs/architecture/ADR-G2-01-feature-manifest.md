@@ -10,25 +10,39 @@
 > 影响面：`@luban-cad/shared` Feature 契约、后端 FeatureTypeRegistry/zod、opDsl、
 > 表单模型、ribbon/capability、AI tool spec、旧 `params` 兼容、CI 契约门、双端发布。
 > 本 ADR 只使用公开、脱敏事实；不包含私有源码、密钥或 native 构建证据。
+>
+> **2026-11-26 事实勘误（仅事实，不改决策/冻结状态）：** D2（2026-11-25）已把
+> `opDsl.FEATURE_TYPES` 补到 **21/21**（含 `draft`），并把 `opDsl.test.ts` 纳入
+> `packages/shared/tsconfig.test.json` 的 typecheck。§1.1/§1.3 与 §6 证据表中
+> “20 项/缺 draft”“opDsl.test 未覆盖 typecheck”为 2026-11-24 史实；当前状态见
+> [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md) §1.2 与
+> [`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2。本勘误不改变任何
+> 决策、Proposed 状态或 Gate 结论。
 
 ---
 
 ## 1. 背景与当前事实
+
+> 2026-11-26 勘误：§1.1/§1.3 中 `opDsl` 20 项/缺 `draft`、`opDsl.test.ts` 未纳入
+> typecheck 的陈述已被 D2 取代；以文首勘误、v0 §1.2 与 P1-STATUS §2 为准。
 
 1. **类型与 DSL 已漂移。** `LubanFeatureType` 当前有 21 个类型
    （`extrude/booleanAdd/booleanSubtract/fillet/chamfer/shell/revolve/loft/sweep/mirror/
    pattern/featurePattern/featureMirror/booleanBodies/hole/cPlane/faceExtrude/transform/
    splitPart/moveFace/draft`），而 `opDsl.FEATURE_TYPES` 只有 20 项，缺 `draft`。
    结果是产品已支持的 `draft` 经 DSL 解析会报“未知 featureType”。
+   （2026-11-26 勘误：D2 已补到 21/21；见文首。）
 2. **契约不是单一来源。** 同一个 FeatureType 至少跨 9+ 手写注册点：
    shared 的 `LubanFeatureType`/`FeatureParams` 联合、后端 zod schema、
    `FeatureTypeRegistry`、`FeatureFormField[]`、`opDsl.FEATURE_TYPES`、
    `opDsl.test.ts` 的 `ALL_FEATURE_TYPES`、UI ribbon、capabilities、`FeatureDialog`
    分支、图标/i18n/树/测试等。新增类型必须逐点同步；漏一处不会在同一处暴露。
 3. **编译期穷举不可靠。** `packages/shared/tsconfig.json` 为 `strict:false`；主 tsconfig
-   排除 `src/**/*.test.ts`，`tsconfig.test.json` 只 include 两个测试，
+   排除 `src/**/*.test.ts`，当时 `tsconfig.test.json` 只 include 两个测试，
    `opDsl.test.ts` 不在默认 typecheck 中。`Record<LubanFeatureType,true>` 的穷举
    因此既不受 strict 约束，也不一定进入 `test:types`。
+   （2026-11-26 勘误：D2 已把 `opDsl.test.ts` 纳入 typecheck，现为四个测试；`strict:false`
+   仍在。）
 4. **`params` 没有版本锚点。** `FeatureTreeEntry.params` 是 `unknown`，特征 params 是
    不透明 JSON；没有 `paramsVersion`（只有变量表有 `version:1`）。一旦需要重命名/改类型/
    删字段，只能靠“只加可选字段 + zod 默认”维持旧库，无法 dry-run/迁移/回滚。
@@ -206,7 +220,8 @@ FeatureManifest {
 
 - 21 类型不能全部表达；`draft` 仍不在 opDsl；DSL 仍不可生成 `draft`。
 - 生成物必须手改才能与现有面一致；或 manifest 与手写文件仍是双事实源。
-- `shared` 契约文件仍 `strict:false`，或 `opDsl.test.ts` 仍不在 typecheck。
+- `shared` 契约文件仍 `strict:false`，或 `opDsl.test.ts` 仍不在 typecheck
+  （2026-11-26 勘误：后者已由 D2 满足；`strict:false` 仍在）。
 - 无 `paramsVersion` 或缺省/未知版本语义未实现；旧 params 不可读。
 - 运行时握手缺失，源码/产物版本漂移无法阻断。
 - 新增 FeatureType 仍跨 9+ 手写点；或为了“覆盖 21”伪造 manifest 条目/空 schema。
@@ -219,12 +234,12 @@ FeatureManifest {
 | 项目 | 状态 | 说明 |
 |---|---|---|
 | 21 类型清单 | **已确认（源码）** | `LubanFeatureType` 21 项 |
-| opDsl 全等 | **未通过** | 当前 20 项，缺 `draft` |
+| opDsl 全等 | **已由 D2 关闭（2026-11-25）** | 21/21（含 `draft`）；2026-11-24 的“20 项/缺 draft”为史实；见 v0 §1.2 / P1-STATUS §2。Manifest 本身仍未实现。 |
 | 单一 manifest | **未实现** | 公开树无机器可读 manifest/生成器 |
 | 9+ 注册点 | **存在** | shared/后端/registry/form/opDsl/ribbon/capabilities/Dialog/图标/i18n/测试 |
 | `paramsVersion` | **未实现** | `FeatureTreeEntry.params: unknown`；无版本字段 |
 | shared strict | **未通过** | `packages/shared/tsconfig.json` `strict:false` |
-| `opDsl.test.ts` typecheck | **未覆盖** | `tsconfig.test.json` 未 include |
+| `opDsl.test.ts` typecheck | **已由 D2 关闭（2026-11-25）** | `tsconfig.test.json` 已 include；shared 仍 `strict:false`；见 v0 §1.2 / P1-STATUS §2。 |
 | 运行时握手 | **未实现** | `INTERFACE-FREEZE-MATRIX` 记录缺失 |
 | S-G2-01 | **Not run** | 本文件不宣称通过 |
 | ARB 签字 | **无** | 本 ADR 仍为 Proposed |

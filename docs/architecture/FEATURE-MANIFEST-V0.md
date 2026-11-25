@@ -54,20 +54,22 @@
 | 权威顺序 | ADR-G2-01 > 本文；`G2-CONTRACT-FREEZE-PLAN-2026-11-24.md` 的冻结条件 > 本文。 |
 | 评审用途 | 与 ADR-G2-01 一同提交 ARB；ARB 可接受、条件接受或退回。本文不单独生效。 |
 | 冻结用途 | 本文不能作为 Frozen 证据；冻结需要 ARB 签字 + S-G2-01 证据 + G1 前置。 |
-| 范围 | 只覆盖 21 个 FeatureType 的 **feature params** manifest。sketch params 的版本化在 v0 之外（见 §7.7）。 |
+| 范围 | 只覆盖 21 个 FeatureType 的 **feature params** manifest。sketch params 的版本化在 v0 之外（S6 范围缩减提议，需 ARB；见 §7.7）。 |
 
-### 1.2 对 2026-11-24 设计陈述的取代（仅事实层，不改决策）
+### 1.2 与 2026-11-24 设计陈述的关系：事实勘误 vs 待 ARB 提案
 
-以下条目在 ADR-G2-01 或 G2 计划写作时是事实，但已被 2026-11-25 的 D2 工作改变。
-本文以当前源码为准，并显式登记取代关系；这**不是**改变 ADR 的决策或冻结条件。
+S1/S2 是 2026-11-25 D2 已改变的事实，属**事实勘误**（不需 ARB，不改 ADR 决策或
+冻结条件）；S3–S6 是 v0 的**提议/范围决定**（需 ARB）。本文以当前源码为准；任何
+S3–S6 都不能被读作已批准。
 
-| # | 2026-11-24 陈述 | 当前事实（2026-11-26） | 证据 | 关系 |
+| # | 2026-11-24 陈述 | 当前事实（2026-11-26） | 证据 | 关系/位置 |
 |---|---|---|---|---|
-| S1 | `LubanFeatureType` 21 类型，`opDsl.FEATURE_TYPES` 只有 20 项，缺 `draft` | `opDsl.FEATURE_TYPES` 已为 **21/21**（含 `draft`）；`opDsl.test.ts` 编译期穷举覆盖 | `luban-cad/packages/shared/src/opDsl.ts`；[`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2 | **取代事实**：ADR-G2-01 §1.1/B1、G2 计划 §3 B1 的“缺 draft”不再是当前缺口；`draft` 覆盖仍是 G2 出口条件。 |
-| S2 | `opDsl.test.ts` 不在默认 typecheck include | `packages/shared/tsconfig.test.json` 已 include `src/opDsl.test.ts`；`shared test` 先 `tsc -p tsconfig.test.json` | 同上 | **取代事实**：ADR-G2-01 §1.3/§6 与 G2 计划 B2 中“opDsl.test 不在 typecheck”已关闭；shared 仍 `strict:false`。 |
-| S3 | `paramsVersion` 字段位置“由实现决定”（ADR-G2-01 §2.3） | 本文提议固定为 `params.paramsVersion`（顶层整数） | 本文 §7 | **解决未决点（待 ARB）**：不是与 ADR 冲突；若 ARB 选择其它位置，本文该节需修订。 |
-| S4 | formSchema 字段集合未决（ADR-G2-01 §8） | 本文给出 v0 最小字段集与 `kind` 枚举 | 本文 §5.4 | **解决未决点（待 ARB）**：v0 子集不是最终 FormRuntime API。 |
-| S5 | manifest 存储形态未决（shared JSON vs 后端生成）（ADR-G2-01 §8） | 本文不裁决位置，只约束属性（单一来源、构建期可读、离线可校验、hash 可复现） | 本文 §4.1/§15 | **保留未决**。 |
+| S1 | `LubanFeatureType` 21 类型，`opDsl.FEATURE_TYPES` 只有 20 项，缺 `draft` | `opDsl.FEATURE_TYPES` 已为 **21/21**（含 `draft`）；`opDsl.test.ts` 编译期穷举覆盖 | `luban-cad/packages/shared/src/opDsl.ts`；[`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2 | **事实勘误（无需 ARB）**：覆盖 ADR-G2-01 §1.1/§6 证据行、G2 计划 §0(2)/§3 B1/§9 Gate 行；这些位置已加勘误注。`draft` 覆盖仍是 G2 出口条件，G2 未冻结。 |
+| S2 | `opDsl.test.ts` 不在默认 typecheck include | `packages/shared/tsconfig.test.json` 已 include `src/opDsl.test.ts`；`shared test` 先 `tsc -p tsconfig.test.json` | 同上 | **事实勘误（无需 ARB）**：覆盖 ADR-G2-01 §1.3/§6 证据行、G2 计划 §0(2)/§3 B2/§9 Gate 行；已加勘误注。shared 仍 `strict:false`。 |
+| S3 | `paramsVersion` 字段位置“由实现决定”（ADR-G2-01 §2.3：必须在 params 文本内、旧代码可忽略） | 本文提议固定为 `params.paramsVersion`（顶层整数） | 本文 §7、§15 D-M0-2 | **提议（需 ARB）**：所有选项都必须留在 params 内；FeatureTreeEntry 顶层/文档级注册表被 ADR §2.3 排除。 |
+| S4 | formSchema 字段集合未决（ADR-G2-01 §8） | 本文给出 v0 最小字段集与 `kind` 枚举 | 本文 §5.4、§15 D-M0-4 | **提议（需 ARB）**：v0 子集不是最终 FormRuntime API。 |
+| S5 | manifest 存储形态未决（shared JSON vs 后端生成）（ADR-G2-01 §8） | 本文不裁决位置，只约束属性（单一来源、构建期可读、离线可校验、hash 可复现） | 本文 §4.1、§15 D-M0-1 | **保留未决（ADR §8）**。 |
+| S6 | ADR-G2-01 §2.3 覆盖“特征/草图 params” | v0 只覆盖 21 个 FeatureType 的 **feature params**；sketch params 版本化延后（§7.7） | 本文 §7.7、§15 D-M0-5 | **范围缩减提议（需 ARB）**：不是 ADR 已批准的裁剪；ARB 必须接受，或要求 v0 同时覆盖 sketch。未批准前不得宣称 ADR §2.3 已完整实现。 |
 
 ### 1.3 继续有效的 ADR 决策（本文不弱化）
 
@@ -88,7 +90,7 @@
 | # | 事实 | 公开证据/位置 | 对 v0 的含义 |
 |---|---|---|---|
 | F1 | `LubanFeatureType` 共 21 项：`extrude/booleanAdd/booleanSubtract/fillet/chamfer/shell/revolve/loft/sweep/mirror/pattern/featurePattern/featureMirror/booleanBodies/hole/cPlane/faceExtrude/transform/splitPart/moveFace/draft` | `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts` | manifest 必须 21/21；`type` 闭集。 |
-| F2 | `opDsl.FEATURE_TYPES` 当前 21/21（含 `draft`） | `luban-cad/packages/shared/src/opDsl.ts`；P1-STATUS §2 | 相等门当前可过；仍不得手写新增。 |
+| F2 | `opDsl.FEATURE_TYPES` 当前 21/21（含 `draft`） | `luban-cad/packages/shared/src/opDsl.ts`；P1-STATUS §2 | 类型/opDsl 这一子门当前可过；manifest 全等门尚未实现，仍不得手写新增。 |
 | F3 | `LubanFeatureRpcInterface.interfaceVersion = "1.85.0"` | 同 F1 源文件 | 运行时握手的版本锚点之一。 |
 | F4 | `@luban-cad/shared` 包版本仍为 `1.0.0` | `luban-cad/packages/shared/package.json` | 包版本与 interfaceVersion 未对齐；握手/发布前必须解决（§8.4）。 |
 | F5 | `shared` 仍 `strict:false` | `luban-cad/packages/shared/tsconfig.json` | v0 的 strict 门未通过。 |
@@ -158,13 +160,34 @@ FeatureManifestBuildInfo {
 ### 4.2 Hash 规则
 
 1. 输入为 `{ manifestSchemaVersion, manifestVersion, contractAnchor, entries, migrations }`。
-2. 对 `entries` 按 `type` 升序、对 `migrations` 按 `(type, from, to)` 升序排序。
-3. 对象键按字典序递归排序；无空白；UTF-8；数字使用 JSON 规范形式。
-4. 不含时间戳、构建路径、主机名、作者、生成器版本等非契约内容。
-5. `sha256:` 前缀 + 小写十六进制；同一输入必须同字节同 hash。
-6. `manifestHash` 由生成器/构建计算并写入构建信息；**禁止手写或手改**。
-7. 现有 `contract-freeze.json` 不冻结 manifest hash；扩展该工具或把 hash 写入 release
-   manifest 是后续独立 PR（ADR-G2-01 §2.4 已说明），不在本任务。
+2. 以 **RFC 8785（JCS）** 的 JSON 规范化为基础，并加以下确定性排序：`entries` 按
+   `type` 升序、`migrations` 按 `(type, from, to)` 升序；数组除这两处外保持原顺序。
+3. **可选字段缺省 = 省略，不得写 `null`**（schema 明确 nullable 的字段除外）。
+   `contractAnchor.paramsRegistryVersion` 缺省时必须整体省略；写 `null`/空串为无效。
+4. **数字**：只允许有限 JSON 数字（拒绝 `NaN`/`Infinity`）；按 JCS/ECMAScript
+   `Number::toString` 规范化（整数无小数点，`-0` 规范为 `0`）。**字符串**：Unicode
+   NFC、合法 UTF-8、无孤立代理项；键按 RFC 8785 的 UTF-16 code unit 排序；转义按
+   RFC 8785。
+5. 不含时间戳、构建路径、主机名、作者、生成器版本等非契约内容。
+6. `sha256:` 前缀 + 小写十六进制；同一 canonical 输入必须同字节同 hash。
+7. `manifestHash` 由生成器/构建计算并写入构建信息；**禁止手写或手改**。
+8. **冻结位置按 ADR-G2-01 §2.4.4**：`contract-freeze.json` 增加 manifest hash（工具扩展
+   在独立 PR；本任务不扩展）。release manifest 记录**同一** hash 作为发布配对证据，
+   是互补记录，不是第二个冻结位置。扩展前不得宣称 manifest hash 已冻结。
+9. 每次改动 canonicalization/排序/省略/null 规则必须 bump `hashNormalization` 的
+   版本（当前 `feature-manifest-canonical-json/v1`），并更新固定测试向量。
+10. **固定测试向量（仅验证 hash 配方，不是有效的 21 条 manifest）**：
+
+```text
+canonical 输入：
+{"contractAnchor":{"interfaceVersion":"0.0.0","sharedPackageVersion":"0.0.0"},"entries":[],"manifestSchemaVersion":"0","manifestVersion":"0.0.0-hash-vector","migrations":[]}
+
+期望：
+sha256:261dddfceef64c5d7bc4713a44556c397353ce0053dbc56fca69156edd18e817
+```
+
+M0-E1 必须重算该向量；未来若 hashNormalization 变化，必须同时更新向量与期望值，
+不得只改实现。
 
 ### 4.3 版本层级（互不替代）
 
@@ -190,16 +213,16 @@ FeatureManifestBuildInfo {
 | 2 | `paramVersion` | 整数 `>= 1` | 是 | 当前版本；`paramsSchema` 必须是该版本；每次 schema 变更必须 bump（§7.4）。 |
 | 3 | `paramsSchema` | JSON Schema 2020-12 子集对象 | 是 | 顶层 `type:"object"`；`$id` 固定；离线可校验；新写闭合；`paramsVersion` 在 schema 中声明（§7.1）。 |
 | 4 | `formSchema` | 对象 `{fields: FormField[]}` | 是 | `fields` 非空；每个字段映射到 `paramsSchema` 属性；结构键默认只读（§5.4）。 |
-| 5 | `inputs` | `InputDecl[]` | 是 | 角色/来源/类型/必填/多重性固定；`source=param` 时必须有 `paramKey` 且存在于 schema；允许空数组但必须能解释“无上游”。 |
+| 5 | `inputs` | `InputDecl[]` | 是 | 角色/来源/类型/必填/多重性固定；`source=param` 时必须有 `paramKey` 且存在于 schema；允许空数组，但只用于不消费既有 body/上游的生成型或无上游特征（如 `newBody` extrude、cPlane）；不得伪造 target。 |
 | 6 | `outputs` | `OutputDecl[]` | 是 | 至少 1 项；`portId` 唯一；单输出 legacy 特征必须声明 `main`；端口缺失/重复 fail-closed。 |
-| 7 | `structuralKeys` | `StructuralKeyDecl[]` | 是 | 每个 `key` 必须解析到 params 属性；默认 `readOnlyOnEdit:true`；evaluator 不得读取未声明结构键。 |
+| 7 | `structuralKeys` | `StructuralKeyDecl[]` | 是 | 只列 **params 内**键，每个 `key` 必须解析到 params 属性；**不得列 `targetBodyId`/`targetBodyIds` 等 FeatureOp 信封键**；默认 `readOnlyOnEdit:true`；evaluator 不得读取未声明结构键。 |
 | 8 | `evaluatorKey` | 字符串 | 是 | 稳定键（非路径/URL/命令）；后端 registry 必须存在；重命名属破坏性契约变更。 |
 | 9 | `preview` | `"none" \| "shadow"` | 是 | `shadow` 表示预览与提交共享同一 `validateFeatureOp → plan` 路径；不得仅因 UI 有预览按钮就填 `shadow`。 |
 | 10 | `risk` | `"safe" \| "destructive"` | 是 | `destructive` 必须配 HITL；不得用 `safe` 绕过预览→确认。 |
 | 11 | `hitl` | `"none" \| "preview+confirm"` | 是 | `risk=destructive ⇒ hitl="preview+confirm"`；AI 路径同权。 |
 | 12 | `toolSpec` | 对象 | 是 | `commandId` 唯一且稳定；`toolId` 如存在必须指向已注册工具，禁止第二套建模 API；ribbon/capability 由其生成。 |
 | 13 | `aiSpec` | 对象 | 是 | `toolName` 唯一；params schema 复用 `paramsSchema`，不得另写 AI 专用 schema；`dslEligible` 必须由 DSL 往返测试证明。 |
-| 14 | `capability` | 对象 `{key, featureFlag?}` | 是 | `key` 必须存在于能力注册表/账本；**manifest 不携带 full/partial/gated 状态**；状态仍以账本为准。 |
+| 14 | `capability` | 对象 `{key, featureFlag?}` | 是 | v0 规定 `key === toolSpec.commandId`（单一命令/能力键）；必须存在于能力注册表/账本；**manifest 不携带 full/partial/gated 状态**；状态仍以账本为准。 |
 | 15 | `i18nKey` | 对象 `{label, description?}` | 是 | 键名遵守 `feature.<type>.*`；翻译文本不入 manifest；缺键必须失败而不是显示原始 key 冒充完成。 |
 | 16 | `tests` | `TestDecl[]` | 是 | 非空；`id` 全局唯一；每个条目至少 1 个 L1 DSL 往返 + 1 个负例；**不存 pass/fail 状态**。 |
 
@@ -219,8 +242,14 @@ FeatureManifestBuildInfo {
 6. 参数中的结构键（body 引用、源特征、草图、面/边、boolean targets/tools）必须用
    可判别的对象/数组形态表达，不得用 `unknown`/裸 JSON 字符串；本 v0 只要求可声明、
    可校验，不重定义 `TopologyRef`（见 ADR-G2-02）。
-7. `targetBodyId`/`targetBodyIds` 属于 **FeatureOp 信封**，不是 manifest 条目的 params
-   字段；manifest 用 `inputs` 的 `role:"target"` 表达其语义（§9）。
+7. **目标 body 的语义只由 `inputs.role:"target"` 表达。** `targetBodyId`/`targetBodyIds`
+   是 **FeatureOp 信封键**，不是 params 字段，也**不得**列入 `structuralKeys`。
+   - 直接写回既有 body 的特征必须声明至少一个 `role:"target"` 且 `type:"body"` 的输入；
+   - 生成新 body 的特征（如 extrude `newBody:true`）**不得**伪造 target 输入；
+   - 无上游特征（如 cPlane）允许 `inputs: []`。
+   - FeatureOp 的 `targetBodyId(s)` 也可能只用于链排序/锚定；若它不表示对既有 body
+     的写回，则不得映射为 target 输入（不得用排序锚点伪造 target）。
+   详见 §5.2 的示例与负例（§9 说明与 FeatureOp 的映射）。
 
 ### 5.2 `InputDecl`
 
@@ -239,10 +268,49 @@ InputDecl {
 
 - `source=param` ⇔ `paramKey` 存在且解析为 params 属性；`source!=param` 时不得携带
   `paramKey`（避免双源）。
-- `role:"target"` 至少一个且 `type:"body"`；`role:"tool"`（含 boolean tool 语义）的
-  具体约束由 `structuralKeys` 补充。
+- **目标 body 是条件性的**：只有消费既有 body 的特征才声明 `role:"target"`；
+  `type` 必须 `"body"`，`source` 必须 `"body"` 或 `"port"`。`role:"target"` 至少一个
+  仅适用于这类特征；生成新 body 或无上游特征可以 zero target。`targetBodyId`/
+  `targetBodyIds` 是 FeatureOp 信封锚点，语义映射到此输入，但不得进入 params 或
+  `structuralKeys`。
+- `role:"source"`（feature/sketch/port）表达数据依赖，不等于 target；只有需要对既有
+  body 做写回锚定时才声明 `role:"target"`。
+- `role:"tool"`（含 boolean tool 语义）的具体约束由 `structuralKeys` 补充。
 - `multiplicity:"many"` 必须对应 schema 的数组/集合，不得用单值冒充多值。
 - `required:true` 的输入缺失必须在求值前 fail-closed，不得静默选中“唯一源”。
+- `inputs: []` 只用于无上游（cPlane）或只生成新 body 且不消费既有 body 的特征；
+  生成器必须能解释原因，不能把“需要上游但没声明”当成空输入。
+
+**示例（规范示意，不是实际 21 条 manifest）**：
+
+```text
+cPlane:
+  inputs: []
+  outputs: [{ portId: "main", kind: "plane", cardinality: "one" }]
+
+extrude + newBody:true（只生成新 body）:
+  inputs: [{ role: "source", type: "profile", source: "sketch",
+             paramKey: "sketchId", required: true, multiplicity: "one" }]
+  outputs: [{ portId: "main", kind: "body", cardinality: "one" }]
+  // 不声明 role:"target"；params.newBody 由 paramsSchema 约束
+
+extrude + add/remove（消费既有 body）:
+  inputs: [
+    { role: "target", type: "body", source: "body", required: true, multiplicity: "one" },
+    { role: "source", type: "profile", source: "sketch",
+      paramKey: "sketchId", required: true, multiplicity: "one" }
+  ]
+  outputs: [{ portId: "main", kind: "body", cardinality: "one" }]
+```
+
+**负例（生成/校验必须拒绝）**：
+
+1. cPlane 或 `extrude newBody:true` 声明 `role:"target"` —— 伪造 target。
+2. 直接写回既有 body 的特征没有 target —— 隐式上游（`inputs:[]` 不是豁免）。
+3. `structuralKeys` 出现 `targetBodyId`/`targetBodyIds` 或任何 FeatureOp 信封键 ——
+   不是 params 键，无法解析。
+4. target 输入使用 `source:"param"`/`paramKey` —— target 只能来自 body/port。
+5. `inputs:[]` 但 evaluator 读取上游 body/port —— 输入声明与实际求值不一致。
 
 ### 5.3 `OutputDecl`
 
@@ -297,7 +365,7 @@ formSchema = { fields: FormField[] }
 
 ```text
 StructuralKeyDecl {
-  key: string;                // params 内的点分路径，例如 "sketchId" / "edges" / "targetBodyIds"
+  key: string;                // params 内的点分路径，例如 "sketchId" / "edges" / "endFaceRef"
   kind: "body" | "feature" | "sketch" | "topology" | "plane" | "booleanTarget" | "booleanTool" | "profile" | "path";
   readOnlyOnEdit: boolean;    // 默认 true
 }
@@ -306,6 +374,8 @@ StructuralKeyDecl {
 不变量：
 
 - `key` 必须解析到 `paramsSchema` 的属性；不得声明不存在/不可达的键。
+- `structuralKeys` 只覆盖 **params 内**键。`targetBodyId`/`targetBodyIds` 等 FeatureOp
+  信封键不得列入；目标 body 语义只由 `inputs.role:"target"` 声明（§5.2）。
 - `readOnlyOnEdit:false` 只允许在该特征有显式契约支持时出现（AIRR/ADR 登记）；否则
   编辑时 UI 必须只读，服务端必须拒绝结构键被静默改写。
 - evaluator 不得读取未声明的结构键作为隐式输入；需要上游数据的特征必须在 `inputs`
@@ -325,8 +395,9 @@ ToolSpec {
 
 不变量：
 
-- `commandId` 是命令/能力/AI/键位的单一注册键；ribbon、 palette、keymap、
-  capability、AI 目录都必须从它派生，不得各自手写。
+- `commandId` 是命令/能力/AI/键位的单一注册键；ribbon、palette、keymap、
+  capability、AI 目录都必须从它派生，不得各自手写。v0 要求
+  `capability.key === commandId`（§5.8），不设第二套能力键。
 - `toolId` 如存在必须指向 `packages/viewer`/`apps/web` 已注册工具；**禁止新建第二套
   建模 API**。AI agent 复用同一 `toolId`。
 - `ribbonGroup` 必须来自现有分组词表；新增分组需要 UI 契约变更，不在 v0。
@@ -360,6 +431,9 @@ CapabilityDecl {
 
 不变量：
 
+- **v0 单键规则：`capability.key === toolSpec.commandId`。** 同一字符串是命令/能力/
+  ribbon/键位/AI 目录的规范键；生成器校验相等，不允许两个并行键。若未来确有不同
+  命名需求，必须新增显式映射字段并走 ARB，不得在生成物里静默分叉。
 - `key` 必须存在于能力注册表/账本；manifest **不写** `full/partial/gated/blocked-*`，
   状态由能力账本/registry 维护。不得用 manifest 声称能力已 full。
 - `featureFlag` 只表示“该特征是否暴露”的运行时开关；不替代许可/安全门。
@@ -415,7 +489,9 @@ FeatureParamMigration {
 
 - 对每个 `paramVersion > 1` 的类型，从 1 到当前版本的迁移链必须连续、无缺口；
   identity 迁移也显式登记（禁止“没改就不用登记”的隐式路径）。
-- `key` 在运行时解析到已注册迁移实现；缺失实现 = 该版本不可迁移，写路径 fail-closed。
+- `key` 在运行时解析到已注册迁移实现；每个迁移必须**自带输入校验**（能判定 N 版
+  params 是否可迁移）并对输出做当前 schema 校验；不得把未知/损坏输入交给后续猜测。
+- 缺失实现或输入校验失败 = 该版本不可迁移，读取/写路径 fail-closed。
 - `reversible:false` 的迁移不得用于自动写回；只允许只读解释并要求显式人工/作业迁移。
 - 迁移不得改写历史 changeset、不得删除旧字段/旧行；不批量改写是默认。
 
@@ -437,8 +513,8 @@ FeatureParamMigration {
 | AI tool spec / MCP 目录 | 手写/暂无 | `aiSpec` + `paramsSchema` 生成 | pilot 时生成；不得另写 | pilot 对拍 | 第二套 AI schema/工具 API |
 | i18n 键 | web 手写 | `i18nKey` 生成键集合 | 键生成；翻译人工 | 缺键/多余键检测 | 用原文冒充已翻译 |
 | 测试清单/ID | 手写/分散 | `tests` 生成 ID/骨架 | ID 生成；断言人工 | 覆盖率检查 | 删测/跳过换绿 |
-| `contract-freeze.json` | 手工维护（工具校验） | **不合并**；manifest hash 独立 | 保持 | `check-contract-freeze.mjs` | 用 `--update` 掩盖未配对变更 |
-| release manifest | 发布脚本 | 记录 `interfaceVersion` + `manifestHash` | 发布门校验 | `check-release-hygiene`/发布门 | 把模板/占位值当发布证据 |
+| `contract-freeze.json` | 手工维护（工具校验） | 按 ADR-G2-01 §2.4.4 扩展后冻结 RPC hash + **manifest hash** | 扩展工具/清单（独立 PR） | `check-contract-freeze.mjs` | 用 `--update` 掩盖未配对；把 release manifest 当第二冻结位置 |
+| release manifest | 发布脚本 | 记录 `interfaceVersion` + `manifestHash`（与冻结清单同一值） | 发布门校验 | `check-release-hygiene`/发布门 | 把模板/占位值当发布证据；另写不同 hash |
 
 ### 6.2 规则
 
@@ -481,12 +557,18 @@ FeatureParamMigration {
 
 | 输入 | 结果 | 诊断/错误 |
 |---|---|---|
-| 无 `paramsVersion` | 按 legacy 1 解释，使用 v1 schema | `legacy/absent`（可读，不写回） |
-| `paramsVersion = N`，`N <= current` | 按 N schema 校验；如需展示/编辑，内存迁移到当前版本 | `legacy/vN`（可读） |
+| 无 `paramsVersion` | 视为 legacy 1；若 current>1，执行已登记的 1→current 迁移链，再按**当前** `paramsSchema` 校验 | `legacy/absent`（可读，不写回） |
+| `paramsVersion = N`，`N < current` | 执行已登记的 N→current 迁移链，再按**当前** `paramsSchema` 校验；链缺失=拒绝 | `legacy/vN`（可读；无链则 `migration-missing`） |
 | `paramsVersion = current` | 按当前 schema 校验 | 正常 |
 | `paramsVersion > current` | **拒绝** | `params-version-unsupported`（稳定错误，不猜测） |
 | `0`、负数、非整数、字符串、`null` | **拒绝** | `params-version-invalid` |
 | 旧字段超出 schema | 读取规范化阶段剥离并诊断；不写回 | `legacy-extra-keys` |
+
+**旧版本 schema 的来源规则**：manifest **只保存当前 `paramVersion` 的 `paramsSchema`**，
+不保存历史 schema 副本。旧行必须先经 `migrations` 的 `(type, N→current)` 链迁移，再按
+当前 schema 校验；每个迁移必须自带输入校验（§5.11），不得把“未知/损坏的旧 params”
+交给当前 schema 猜测。旧 fixture 是这些历史形态的唯一回归来源；若某个旧版本没有迁移
+链，读取/写入一律 fail-closed（`migration-missing`），不得按当前 schema 硬解释。
 
 ### 7.3 写入语义
 
@@ -537,7 +619,8 @@ FeatureParamMigration {
 
 ADR-G2-01 §2.3 的目标包含“特征/草图 params”。v0 只覆盖 21 个 FeatureType 的 feature
 params；草图参数版本化需要单独的 sketch manifest/契约条目与迁移设计，**不在 v0 内**。
-不得用本文件宣称草图 params 已版本化。
+这是 **S6 范围缩减提议（需 ARB，§15 D-M0-5）**；未获批准前，v0 不能声称满足
+ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 
 ---
 
@@ -561,14 +644,17 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 3. **匹配**：正常继续。
 4. **不匹配**：
    - `enforce`：写路径（FeatureOp、save、push）**fail-closed**，返回稳定错误
-     `contract-handshake-mismatch`；读路径只能在显式只读模式（`FEATURE_CONTRACT_HANDSHAKE_MODE=enforce`
-     下的运维只读窗口）继续，并在 UI/日志显示版本不匹配横幅；不得静默重试/降级为旧 schema。
+     `contract-handshake-mismatch`；读路径只能在 `FEATURE_CONTRACT_READONLY_MODE=on`
+     的运维只读窗口（或既有只读模式）继续，并在 UI/日志显示版本不匹配横幅；未开启
+     该窗口时读写都 fail-closed。不得静默重试/降级为旧 schema。只读窗口只能由运维
+     显式开启，不得自动开启；开启/关闭必须写审计（§8.3）。
    - `shadow`：记录不匹配并告警，不阻断读写（兼容窗口）；不得自动迁移/自动改写
-     params 来“修复”不匹配；运维可主动切只读窗口。
+     params 来“修复”不匹配；运维可显式切只读窗口（同样审计）。
    - `off`：不执行握手校验；只能用于旧路径回滚，不得作为长期运行模式。
 5. **旧客户端无 hash**：在 `off/shadow` 模式下记录 `legacy-client/no-manifest-hash`；
-   在 `enforce` 模式下按“不匹配”处理（写拒绝/只读），除非发布列车证明两端同源。
-   配对发布是默认路径，不承诺长期混合版本兼容。
+   在 `enforce` 模式下**一律**按“不匹配”处理（写拒绝/只读），不设口头/人工例外。
+   配对发布是唯一默认路径；release manifest 记录 source commit + manifestHash 作为
+   同源配对证据，未配对不得发布。不承诺长期混合版本兼容。
 6. **服务端不可用/超时**：写路径 fail-closed；读路径按既有只读策略；不得缓存“通过”
    来绕过下一次校验。
 
@@ -578,6 +664,10 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
   请求 id；**不含 token/密钥/PII**。
 - 指标：握手成功/不匹配计数、只读降级计数；不记录完整 params。
 - 告警：发布后握手不匹配为 stop-ship；不得用“本地可过”替代配对验证。
+- **只读窗口审计**：`FEATURE_CONTRACT_READONLY_MODE=on` 的开启/关闭写
+  `contract.readonly_window`，记录 actor/role、reason、start/end、interfaceVersion、
+  manifestHash 前缀；不得含 token/密钥/PII。B7 audit v1 未覆盖前的过渡实现必须写
+  不可变/只追加日志并在状态文档登记，不得用普通可删日志冒充审计。
 
 ### 8.4 包版本对齐（当前缺口）
 
@@ -594,11 +684,14 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 ### 8.5 与 release manifest 的关系
 
 - release manifest 必须记录：`contractVersion`（= interfaceVersion）、`manifestHash`、
-  `sharedPackageVersion`、源码 commit、产物 digest。
+  `sharedPackageVersion`、源码 commit、产物 digest；`manifestHash` 必须与
+  `contract-freeze.json` 中的值相同。
 - 现有 [`RELEASE-MANIFEST-TEMPLATE.md`](./RELEASE-MANIFEST-TEMPLATE.md) 是可扩展模板；
   在字段/校验脚本落地前，不得把模板当发布证据。
-- `check-contract-freeze.mjs` 继续冻结 RPC 源文件 hash；manifest hash 是**另一个**
-  产物，不能混用或互替。
+- **冻结位置按 ADR-G2-01 §2.4.4**：`contract-freeze.json` 增加 manifest hash（工具
+  扩展在独立 PR）；release manifest 记录同一 hash 作为发布配对证据，不是第二个
+  冻结位置。`check-contract-freeze.mjs` 当前只冻结 RPC 源文件 hash；扩展前不得宣称
+  manifest hash 已冻结。
 
 ---
 
@@ -610,7 +703,7 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 |---|---|---|
 | `FeatureOp` 12 个 kind | shared 判别联合 | 形状不变；不新增 op；不把 params 版本塞进 op 顶层。 |
 | `insertFeature`/`updateParams` 的 params | `FeatureParams` 联合/对象 | 仍由 op 承载；manifest 只声明 `(kind, featureType)` 对应的 schema。 |
-| `targetBodyId`/`targetBodyIds` | op 信封 | 不进入 manifest params；由 `inputs.role:"target"` 表达语义。 |
+| `targetBodyId`/`targetBodyIds` | op 信封 | 不进入 manifest params；仅当表示既有 body 写回时映射为 `inputs.role:"target"`，纯链排序/锚定不得伪造 target。 |
 | `FeatureTreeEntry` | `{id,featureType,orderKey,suppressed,status,params:unknown,name?}` | 形状不变；`params` 内新增 `paramsVersion`；不新增顶层版本字段。 |
 | `FeaturePreviewGeometryDto`/`PreviewResult` | 已有预览 DTO | 形状不变；manifest `preview` 只声明能力，不替代预览管道。 |
 | `FeatureFormModel`/`getFeatureFormModel` | 旧表单面 | 保留；formSchema 是目标；pilot 前不改前端消费。 |
@@ -665,6 +758,8 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 | `manifest-incomplete` | 少于 21 项/缺必填字段/空 schema/占位 schema | 构建 | 失败；manifest 功能不可启用 | “先覆盖部分类型” |
 | `manifest-hash-mismatch` | 两端 hash 不同 | 握手 | 写 fail-closed；读只读+可见告警 | 静默继续/自动迁移 |
 | `interface-version-mismatch` | RPC 版本不同 | 握手 | 同上 | 重试伪装 |
+| `contract-handshake-mismatch` | **聚合码**：interfaceVersion / manifestHash / 包版本任一分量不一致；实现可返回子码，但必须可归一到本码 | 握手 | 按 §8.2 模式处理；`enforce` 写拒绝/只读 | 只记录不拒绝/静默继续 |
+| `contract-readonly-window` | 只读窗口（`FEATURE_CONTRACT_READONLY_MODE=on`）内收到写请求 | 握手/写路径 | 拒绝写，保留只读 | 在只读窗口假成功 |
 | `package-version-mismatch` | 包版本机制未对齐 | 构建/发布 | 发布门失败（机制落地后） | 只写文档不看版本 |
 | `params-version-unsupported` | 版本 > 当前支持 | 读取/写入 | 拒绝该行/该写；row-level 可诊断 | 按当前 schema 猜测 |
 | `params-version-invalid` | 0/负/非整数/非数字 | 读取/写入 | 拒绝 | 默认成 1 |
@@ -716,6 +811,7 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 | `FEATURE_MANIFEST_MODE` | `off/shadow/enforce` | `off` | off=旧手写面；shadow=生成但不消费；enforce=生成物为源 |
 | `FEATURE_PARAMS_VERSION_MODE` | `off/shadow/enforce` | `off` | off=按旧行为读无版本；enforce=拒绝未知版本 |
 | `FEATURE_CONTRACT_HANDSHAKE_MODE` | `off/shadow/enforce` | `off` | off=不校验；shadow=记录不匹配；enforce=写 fail-closed |
+| `FEATURE_CONTRACT_READONLY_MODE` | `off/on` | `off` | 仅握手 `enforce` 下有意义；on=只读窗口（读允许、写拒绝，必须审计 `contract.readonly_window`）；不得自动开启 |
 | `FEATURE_MANIFEST_GENERATION` | `off/shadow/enforce` | `off` | 生成器输出/消费模式（可与 MANIFEST_MODE 合并，实施时定） |
 
 开关名称是设计建议；实现必须按配置登记流程落盘，不得用隐式环境变量绕过审计。
@@ -752,7 +848,7 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 
 | ID | 证据 | 等级 | 当前 | 映射 |
 |---|---|---|---|---|
-| M0-E1 | manifest schema 校验 21/21；无重复/占位；hash 可复现 | L1 | **Not run** | E-G2-01 |
+| M0-E1 | manifest schema 校验 21/21；无重复/占位；§4.2.10 固定向量重算一致；全量 hash 可复现 | L1 | **Not run** | E-G2-01 |
 | M0-E2 | `LubanFeatureType` = manifest = `opDsl.FEATURE_TYPES` = form/capability/AI 键集合；strict 编译；`draft` 往返 | L1 | **Not run** | E-G2-01/E-G2-09 |
 | M0-E3 | 生成器 dry-run diff 0；新增假类型只改 manifest + evaluator（≤3 点）；改回无残留 | L1 | **Not run** | E-G2-01/E-G2-02 |
 | M0-E4 | `paramsVersion`：缺失=legacy 1；未知高版本拒绝；迁移 dry-run/verify；旧 fixture 双读 | L1 | **Not run** | E-G2-11 |
@@ -788,7 +884,8 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 5. 不新增 FeatureType、草图工具或 UI 功能波次。
 6. 不做 sketch params 版本化。
 7. 不做 params 批量迁移/回填；不删除旧字段/旧行。
-8. 不实现运行时握手的代码；不扩展 `contract-freeze.json`；不发布。
+8. 不实现运行时握手的代码；本任务不扩展 `contract-freeze.json`（扩展是后续独立 PR，
+   见 ADR-G2-01 §2.4.4）；不发布。
 9. 不冻结 G2、不签字、不通过 Gate、不宣称生产可用/Onshape 全量。
 10. 不用 manifest 的“声明”冒充执行器/端口/表单/能力已完成。
 
@@ -799,13 +896,13 @@ params；草图参数版本化需要单独的 sketch manifest/契约条目与迁
 | ID | 决策 | 选项 | 本文建议 | 失败判据 |
 |---|---|---|---|---|
 | D-M0-1 | manifest 存储位置 | shared JSON / 后端生成产物 / 构建期合并 | 机器可读 JSON + 生成器；位置由实现评审定，但必须满足 §4.1 属性 | 出现第二事实源；离线不能校验 |
-| D-M0-2 | `paramsVersion` 位置 | params 顶层 / FeatureTreeEntry 顶层 / 文档级注册表 | **params 顶层整数**（本文 §7） | 解析/持久化丢字段；旧行不可读 |
+| D-M0-2 | `paramsVersion` 位置（ADR §2.3 约束：必须在 params 文本内、旧代码可忽略） | `params.paramsVersion` 顶层 / params 内嵌套 envelope / params 文本内其它兼容位置；**FeatureTreeEntry 顶层与文档级注册表被 ADR 排除** | **params 顶层整数**（本文 §7） | 选 params 外 = 违反 ADR §2.3；解析/持久化丢字段 |
 | D-M0-3 | 包版本与 interfaceVersion 对齐 | 同步 SemVer / 显式契约版本字段 / release 映射校验 | 显式机器可检查机制（§8.4） | 只靠文档/人工记忆 |
 | D-M0-4 | formSchema v0 字段集 | 最小子集 / 完整 FormRuntime / 沿用旧 6 kind | 本文 §5.4 最小子集 | 为表单先造完整 UI 框架 |
-| D-M0-5 | sketch params 版本化 | v0 一起 / 延后 / 独立 ADR | **延后**（§7.7） | 用 v0 宣称草图已版本化 |
-| D-M0-6 | 握手严格度/旧客户端 | 立即 enforce / 发布窗口 shadow / 永久兼容 | 发布配对 + 先 shadow 后 enforce；enforce 前必须证明配对 | 旧客户端被静默放行或误杀无回滚 |
+| D-M0-5 | v0 是否缩减 ADR-G2-01 §2.3 的 sketch 部分（S6） | v0 只覆盖 feature + 显式范围缩减（需 ARB）/ v0 同时覆盖 feature + sketch（符合 ADR 全文）/ 独立 ADR 承接 sketch | 先提交 S6 范围缩减供 ARB；未批准前不得宣称 ADR §2.3 已完整实现 | 把延后读作已批准；宣称草图已版本化 |
+| D-M0-6 | 握手严格度/旧客户端 | 立即 enforce / 发布窗口 shadow / 永久兼容 | 发布配对 + 先 shadow 后 enforce；enforce 下无 hash 一律按不匹配，不设人工例外 | 旧客户端被静默放行或误杀无回滚 |
 | D-M0-7 | 迁移实现所有权 | shared 纯函数 / 私有后端 / 双端各一份 | 单一实现 + manifest 引用 `key`；不双写 | 双端迁移行为不一致 |
-| D-M0-8 | manifest hash 的冻结位置 | `contract-freeze.json` / release manifest / 独立文件 | release manifest + 独立构建信息；`contract-freeze.json` 扩展另 PR | 用现有冻结门冒充 manifest 门 |
+| D-M0-8 | manifest hash 在 `contract-freeze.json` 的扩展形态（**冻结位置已由 ADR §2.4.4 固定**） | 顶层 `manifest` 段 / 每 contract 条目内字段 / 冻结清单引用独立构建信息文件 | 顶层 `manifest` 段（含 `hashNormalization` + 值）；release manifest 记录同一值 | 设第二个冻结位置/无法机器校验；用 RPC hash 冒充 manifest hash |
 
 ---
 
