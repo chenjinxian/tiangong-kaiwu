@@ -225,13 +225,17 @@ changesets 读/写、briefcases 读/删除、checkpoints 读/写、locks 读、n
 
 隔离 Hub 真栈实测（详见 §11.2）：signed `X-Service-Token` + enforce-mode OBO
 可以完成 briefcase acquire / lock write / official DELETE release / POST
-release(row UUID) / create；service-only 一律 401（shadow）或 403
-`attribution_required`（enforce）；OBO 绑定错 iModel 在 enforce 为 403
-`imodel_mismatch`；Named Version 写路由未启用 service 通道（401）。MS 侧仅
-fake-Hub/单测证据（§11.3）：OBO 只在 signed service token 同时存在时附加，
-named-version/extended-data/baseline 不分类。**官方 Bearer service JWT
-（`allowBearerServiceToken`）已在部分 agent/control-plane 路由 opt-in；
-本次的 owner 路由未 opt-in，也未实测 Bearer。**
+release(row UUID) / create。service-only 的结果**按路由族不同**：
+identity-required 的 acquire / lock write / release 在 shadow 为 401（acquire/
+release）或 403（lock），enforce 为 403 `attribution_required`；而 **legacy
+briefcase create 在 shadow 仍接受 body `userId`（201，
+`legacy_service_account` 通道）**，enforce 才以 OBO 为权威并拒绝 service-only。
+这是 P4b 未收口的 security-relevant gap：shadow 下 body userId 权威，生产必须
+enforce 才能关闭。OBO 绑定错 iModel 在 enforce 为 403 `imodel_mismatch`；
+Named Version 写路由未启用 service 通道（401）。MS 侧仅 fake-Hub/单测证据
+（§11.3）。**官方 Bearer service JWT（`allowBearerServiceToken`）已在部分
+agent/control-plane 路由 opt-in；本次的 owner 路由未 opt-in，也未实测
+Bearer。**
 
 ---
 
@@ -512,7 +516,7 @@ MS/WA/worker 仍使用人类/服务账号 email+password 登录；KMS/RS256/JWKS
 |---|---|---|
 | `POST /briefcases/acquire` + OBO | **401** `A user identity is required to acquire a briefcase` | **201** owner=A |
 | `PATCH /locks` + OBO（acquired briefcase） | **403** `Authenticated requester identity is required to modify locks` | **200** |
-| official `DELETE /briefcases/:pool` + OBO | **401** | **204** |
+| official `DELETE /briefcases/:pool` + OBO | **not tested / inferred 401**（identity-required handler；未归档 shadow DELETE 探针） | **204** |
 | `POST /briefcases/:rowUuid/release` + OBO | **401** | **200** |
 | `POST /briefcases` + OBO，无 body userId | **401** `... explicit userId is required ...` | **201** owner=A |
 | `POST /briefcases` + OBO + body A | 201 owner=A | 201 owner=A |
@@ -524,7 +528,16 @@ MS/WA/worker 仍使用人类/服务账号 email+password 登录；KMS/RS256/JWKS
 | `POST /namedversions` + service token + OBO | **401 `Invalid service token`** | **401** |
 | `GET /itwins/:id` + service token | 401 | 401 |
 
-数据库/审计对照：shadow 下 body=other 产生 owner=other，actor 仍是
+**安全残余（shadow）**：`POST /briefcases` 的 shadow service-only + body
+`userId` 返回 201 并使用 body 身份；OBO + 不同 body userId 也记录 body 身份
+为 owner。即 shadow 下 body userId 仍权威，legacy `legacy_service_account`
+通道未关闭。**enforce 是修复该问题的必要条件，且 enforce 不是默认**；在
+enforce 下 service-only 为 403 `attribution_required`，OBO 与 body 不一致为
+403。该项列为本切片 security-relevant blocker（§11.5 #12）。
+
+数据库/审计对照（**operator field notes；DB 已销毁，查询与观察行转录在私有
+canary 归档 `evidence/db-audit-field-notes.txt`**）：shadow 下 body=other 产生
+owner=other，actor 仍是
 `user_via_service/A`；service-only + body 产生 actor `service`、
 `actorUserId=NULL`。enforce 下所有 row owner=A、actor
 `user_via_service/A/service:modeling-server`；body 不一致在写行前 403。
@@ -550,13 +563,34 @@ MS 未作为进程运行。`modeling-server` 单测：**5 files / 203 tests 通�
   是 attribution 目标，且是 P4b service 路由。
 - enforce 无 session/OBO 在进入 inner transport 前 403，不降级 service-only。
 
+### 11.3a Service token 负例（unit；非 canary）
+
+本轮补跑 3 个 Hub 单测套件，**3 suites / 31 tests 通过**：
+
+- `service-token.service.spec.ts`：错误 secret/未知/禁用客户端 → 401；过期、
+  错 audience/issuer、user JWT、畸形 claims → 拒绝；rotate/disable/delete/
+  scope removal 后旧 token → 拒绝；日志不含 secret/token。
+- `service-clients.service.spec.ts`：未知 scope/短 secret/非法名字拒绝；
+  rotate 递增代次；disabled 客户端即使 secret 正确也拒绝。
+- `service-auth.guard.spec.ts`：错 service、缺 scope、坏 token 不回落 legacy
+  key、duplicate header、无 metadata fail-closed、显式 deny 优先；日志脱敏。
+
+**未做 live canary**：`checkpoint-worker` token 已签发但未发请求；错误
+service/scope/expired/disabled/rotation 的隔离 HTTP 负例未跑。表中这些格
+不得标为 canary-proven；owner/下一动作见 §11.5 #13。expired 需要短 TTL 或
+受控时钟，不能用 900s canary TTL 直接等待。
+
 ### 11.4 能力真值表（B6 P4b/退役）
 
 | 能力 | 状态 | 证据 |
 |---|---|---|
 | Hub P4b owner-route service+OBO（briefcase create/acquire/release、locks） | **partial** | 11.2 真栈 enforce 通过；默认 attribution off；仅 A 用户/单 iModel |
 | service principal 不填充 `request.user` | implemented-enforced | 代码 + 单测 + canary（service-only 401/403；audit actorUserId NULL） |
-| body userId 权威性 | shadow：body 可指定 owner；enforce：OBO 权威、mismatch 403 | 11.2 |
+| service token 错误 service / 缺 scope | implemented-enforced（unit-only） | `service-auth.guard.spec.ts` 错 service/缺 scope 拒绝、不回落 legacy key；live canary 未覆盖（`checkpoint-worker` token 未发请求） |
+| service token 过期 / 错 audience/issuer / user JWT / 畸形 claims | implemented-enforced（unit-only） | `service-token.service.spec.ts` 拒绝；live expired 未跑（需短 TTL/受控时钟） |
+| service client disabled / rotation / deletion / scope removal | implemented-enforced（unit-only） | `service-token.service.spec.ts` + `service-clients.service.spec.ts` 旧 token 失效；live disable/rotate 未跑 |
+| live 负例矩阵（wrong service/scope/expired/disabled/rotated） | **not-implemented（canary）** | 仅 unit 3 suites/31 tests；owner/next action §11.5 #13 |
+| body userId 权威性 | **partial** | shadow：body 可指定 owner（含 OBO + 不同 body）；enforce：OBO 权威、mismatch 403；仅 canary/单测 |
 | Named Version / extended data / groups / baseline failed/requeue / admin 路由 | not-implemented | service token 401（NV）；P4a 清单仍 legacy |
 | MS OBO transport（changeset/briefcase/locks） | implemented-default-off | 单测 203；默认 off/legacy；无进程 canary |
 | 共享 key `deny` 拒绝 | implemented-enforced（显式 deny） | 11.2；默认仍不是 deny |
@@ -582,6 +616,9 @@ MS 未作为进程运行。`modeling-server` 单测：**5 files / 203 tests 通�
 | 9 | 审计覆盖不足（lock/release/NV；无 requestId/on_behalf） | Hub | 扩展 `write_audit_events` + 故障注入回滚验证 |
 | 10 | 官方 Bearer service JWT 在 owner 路由未 opt-in，且未 canary | Hub + MS | 在受控 owner 路由 opt-in，canary 双凭据冲突/错误 alg/过期 |
 | 11 | `POST /briefcases/:id/release` 数字池号返回 500（官方路径是 DELETE） | Hub API | 修正输入解析为 400/404 或支持池号；补测试（本次仅记录） |
+| 12 | **shadow service-only create 仍接受 body `userId`**（201 `legacy_service_account`）；OBO + 不同 body 也记录 body 身份 | Hub + 平台安全 | 生产必须 `AUTH_WRITE_ATTRIBUTION_MODE=enforce` 才能关闭；在 enforce 默认化前不得宣称 owner-route 归因安全；补 shadow/enforce 双模式回归 |
+| 13 | service token 错误 service/scope/expired/disabled/rotated 只有 unit 证据，无 live canary | 平台安全 | 用 provisioning CLI 的 disable/rotate 与 wrong-scope/wrong-service token 在隔离栈补负例；expired 需短 TTL 或受控时钟；未跑前保持 unit-only |
+| 14 | shadow `DELETE /briefcases/:pool` 未实测 | 平台安全 | 在 shadow 归属阶段补一次 DELETE 探针，或继续标注 inferred |
 
 ### 11.6 明确不宣称
 
