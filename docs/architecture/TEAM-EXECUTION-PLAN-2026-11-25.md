@@ -69,13 +69,14 @@
 | **D5** | D3/D6 账本 | fresh Postgres 跑 D3 迁移；clone/fork K=0/K>0；NV↔checkpoint 绑定；旧库 fixture | 迁移日志；缺口清单；周五评审 |
 | **D6** | B3.1f/g ACL | MS 危险面 + Hub 路由 enforce canary；更新负例矩阵；确认默认 off 开关 | 矩阵更新；canary 证据 |
 | **D7** | B4/B6 收口 | B4 Write/Share/Link 真值；B6 P4b owner-route service/OBO canary；共享 key 退役阻塞项 | canary；能力真值表 |
-| **D8** | C5/C7 会话 | 外部 lease/fencing 设计；recover/reattach 首切片（🚫 P0-04：AIRR 批准先于实现）；双实例不双写测试计划 | 设计 note + 测试计划；C7 仅本地默认 `off` 证据 |
+| **D8** | C5/C7 会话 | 外部 lease/fencing 设计；recover/reattach 首切片（P0-04 owner 已批 2026-11-26；实现晚于 AIRR 的排序偏差已记录）；双实例不双写测试计划 | 设计 note + 测试计划；C7 仅本地默认 `off` 证据 |
 | **D9** | G2 契约 | manifest v0/opDsl 契约设计；发契约变更板；处理 P2/P3 契约问题 | manifest 草案；变更板 |
 | **D10** | 收口 | release candidate dry run；DR 基线状态；更新 Gate 仪表；排下两周 | Gate 仪表；下两周计划 |
 
-> **2026-11-26 P0-04 排序更正（D8）**：AIRR 批准先于实现；2026-11-26 的 C7 首切片
-> 仅为本地默认 `off` 证据，owner/ARB disposition **REQUIRED（OPEN，未裁决）**；
-> 未批准不得合并/推送/发布。后续计划拆分为「AIRR + 设计」与「批准后实现」两段。
+> **2026-11-26 P0-04 排序更正（D8）**：AIRR 批准先于实现；C7 首切片最初以本地
+> 默认 `off` 证据落地，**2026-11-26 owner directive「批准C7」已批准**；ARB 未另签
+> （本 AIRR 判定无需 ADR）。merge/push 仍需单独的集成授权，enforce/发布仍需真实栈
+> canary；未授权前不得推送/发布。后续计划拆分为「AIRR + 设计」与「批准后实现」两段。
 
 **P1 不做什么**：不手写 parity 数据、不写 AI 原型、不替 P2/P3 学习；不把"默认 off"写成 Gate 通过。
 

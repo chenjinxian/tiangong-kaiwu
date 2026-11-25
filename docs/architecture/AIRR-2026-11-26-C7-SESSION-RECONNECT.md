@@ -7,10 +7,11 @@
 - 预计影响仓：私有 `luban-backend/modeling-server` + 公共文档。`shared`/`web`/`viewer`/`editor`/`itwinjs-core`/`imodelhub-services`/`webhook-agent` **不改**
 - 是否需要 ADR：**否**。不新增公共 RPC/shared 契约/schema/数据迁移/native/渲染/求解器接口；只新增 MS 内部配置、内存 token 表与一个 WS 握手 `Set-Cookie`
 
-> **状态：Proposed。P0-04 审批门 OPEN。**
-> 实现以**本地首切片**存在（私有 MS 本地提交，默认 `off`，未 push/未部署），
-> 但 **AIRR 尚未获得 owner/ARB 批准，因此不得 merge/push/发布**；
-> 本文件不伪造签字，也不声称审批门已关闭。控制方会把本 AIRR 提交 owner 审核。
+> **状态：Owner approved 2026-11-26（owner directive「批准C7」）。P0-04 owner gate closed。**
+> 实现以**本地首切片**存在（私有 MS 本地提交，默认 `off`，未 push/未部署）。
+> merge/push 仍需单独的集成授权；本批准不包含 enforce/发布授权。
+> 真实 Hub JWT / native briefcase / 浏览器 cookie jar / 101 Set-Cookie 转发 /
+> 双实例仍是未证项，enforce 前必须通过对应 canary。ARB 未另签（本 AIRR 判定无需 ADR）。
 >
 > 证据边界：单元 + MS-host 传输 canary（stub `/auth/me`）；未跑真实 Hub JWT /
 > native briefcase / 浏览器 cookie jar / 101 Set-Cookie 转发 / 双实例。
@@ -137,7 +138,7 @@ enforce 的已知代价，见 §7.3。shadow/off 不保留 reservation。
 
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
-| modeling-server | 无变化（内部配置/cookie） | 无 | 无 native 改动；使用 `ws` 既有 `headers` 事件 | 新增 7 文件（2 源 + 5 测试）/41 例 + 全量 | 需重建/重启 MS；**P0-04 门未批，不得发布** |
+| modeling-server | 无变化（内部配置/cookie） | 无 | 无 native 改动；使用 `ws` 既有 `headers` 事件 | 新增 7 文件（2 源 + 5 测试）/41 例 + 全量 | 需重建/重启 MS；**owner 已批 2026-11-26；默认 off；真实栈 canary 未闭环前不得启用/发布** |
 | shared | 无 | 无 | 无 | — | 不发布 |
 | web/viewer/editor | 无 | 无 | 无 | 不跑（无改动） | 不发布 |
 | itwinjs-core | 无 | 无 | 无 | — | 不发布 |
@@ -296,9 +297,9 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - 关闭回滚时不要把“删除会话文件”当同义词：dirty 文件按既有保留策略保留。
 - C5 守卫回滚：保持 `EXTERNAL_LEASE_MODE=off` + `MS_INSTANCE_COUNT=1`（默认）。
 - 产物/镜像 provenance：本切片未构建/未发布；发布由 release owner 执行。
-- **P0-04 发布门：OPEN。** 未经 owner/ARB 批准不得 merge/push/发布；本 AIRR 不
-  包含签字或例外。批准后仍需真实 cookie 转发/native/浏览器 canary 才可评估
-  enforce。
+- **P0-04 owner gate：APPROVED（2026-11-26）。** Owner 已批准本 AIRR/首切片；
+  代码仍默认 `off`。merge/push 仍需单独的集成授权；本批准不包含 enforce/发布授权。
+  真实 cookie 转发/native/浏览器 canary 未闭环前不得启用 enforce。
 - 发布门：MS 全量/定向测试 + tsc/eslint；真实栈/浏览器/native 证据未闭环前
   默认 `off`，不对外声明 C7 完成。
 
@@ -310,6 +311,7 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - 跨仓影响明确：**是**（仅 MS + 公共文档）
 - P0 例外已登记：**否/不需要**（无共享文件、无 query token、无外部服务）
 - ADR：**不需要**（无公共契约/schema/native/迁移；WS 内部 cookie 与配置）
-- Owner 签字：**未批准（P0-04 门 OPEN，待 owner/ARB）**
-- 结论：**待评审（未批准）**；以下为作者建议，待 owner/ARB 裁决（首切片默认 off；
-  全量+canary 证据已附，真实 Hub/native/浏览器证据与 C5 仍 blocked）
+- Owner 签字：**批准（2026-11-26 owner directive「批准C7」；P0-04 owner gate closed）**
+- ARB：**不需要 ADR**（见首段）；无另外的 ARB 签字记录
+- 结论：**Owner approved（2026-11-26）**；首切片默认 `off`；merge/push 仍需集成授权；
+  真实 Hub/native/浏览器证据与 C5 仍 blocked，不宣称 C7/C5 完成
