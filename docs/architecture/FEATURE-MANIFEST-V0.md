@@ -344,9 +344,8 @@ extrude（单一条目，sketchId 模式；同一 manifest 覆盖 new 与 add/re
   // new 模式：target inactive（zero-target）；add/remove/intersect：target required
 ```
 
-> 本示例只展示 `sketchId` 模式；inline profile 模式需要额外的条件 source 声明
-> （如 `source:"param"` + `paramKey:"profile"` 与 `absent` 条件），不属于本示意，
-> 但 target 的条件机制相同。
+> 本示例只展示 `sketchId` 模式；inline profile 模式的 source 条件由 paramsSchema
+> 决定，未在本示意展开；target 的条件机制对两种 profile 模式相同。
 
 **负例（生成/校验必须拒绝）**：
 
