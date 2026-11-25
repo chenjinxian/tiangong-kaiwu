@@ -209,11 +209,48 @@ npx jest --config ./test/jest-unit.json --runInBand --coverage=false
 
 若本地无 Postgres，不运行 integration/e2e；不得把 SQL 形态单测冒充为真实迁移执行证据。
 
-### 7.3 未执行证据
+### 7.3 真实 Postgres canary（2026-11-25）
 
-- 真实 Postgres 上 fresh migration up/down（本机/任务限制无 live DB）。
-- 真栈 worker complete → 绑定 → NV GET 的端到端（需真实 worker + flag ON）。
+隔离 compose（`p1-d5-canary`，fresh Postgres 17.6/Redis/Azurite）上执行；Hub
+`node dist/main.js`（源码 `32d285e`），仅隔离进程 env 开启
+`CHECKPOINT_GENERATION_ENABLED=true`，未改默认。证据边界：baseline/checkpoint
+**字节与 `manifest.bcv` 为合成 canary 数据**；index 0 baseline checkpoint 由真实
+`POST /imodels/:id/baselinefile` 产生；index>0 checkpoint 由 Hub **control-plane
+claim+complete**（`/internal/...`）产生，**不是 native checkpoint-worker**。
+
+迁移与回填（真实 PG）：
+
+| 项 | 结果 |
+|---|---|
+| D6 `up` | 建表、PK、两条 NO ACTION FK、iModel CASCADE、两个索引；legacy fixture 回填 **3 行**（cp@1→nv1，cp@2→nv2a/nv2b）；已软删 NV 与 failed checkpoint 被排除 |
+| D6 `up` 重放 | 仍 3 行（`ON CONFLICT DO NOTHING` 幂等）；`checkpoints."namedVersionId"` 未被改写 |
+| D6 `down` | 仅 drop join；`migrations` 59→58，up 后 58→59 |
+| fresh-DB canonical `migration:run` | **失败**：53/59，`CheckpointForeignKeys2026102922000` 报 PG 42830；缺 5 个 checkpoint-FK 迁移 + 13 位类名 `CreateChangesetGroupsV2`。D6/D3 在失败前已执行，DB 处于半迁移态（见 G-H1） |
+| 有序 harness | 59/59（不改迁移源码；仅按文件名时间顺序执行） |
+
+运行时（真实 API/DB/Azurite）：
+
+| 用例 | 结果 |
+|---|---|
+| NV PUT 未 ready（index 1） | 200 `scheduled`；GET NV checkpoint **409**（message 含 `not ready (state=scheduled)`，`Retry-After: 30`）；绑定行 **0** |
+| control-plane complete | 200 `successful`、`verifiedAt` 落库；同 index 两个 NV 均绑定到同一 checkpoint；两个 GET 均 **200** |
+| 删除有绑定的 NV | **409**（message：`referenced by checkpoint …; delete or retire the checkpoint first`；错误码被现有 filter 泛化为 `Conflict`） |
+| SQL 删除有绑定的 checkpoint | **23503**，constraint `FK_checkpoint_named_versions_checkpoint`；当前无 HTTP DELETE checkpoint 路由，服务层 409 由单测覆盖 |
+| 更高 index（2） | PUT 200 `scheduled`；GET **409**、绑定 0；complete 后 2 个 NV 绑定、GET **200** |
+| legacy 单列回退 | 将 `checkpoints."namedVersionId"` 指向未绑定 NV：DELETE NV **409**；清空后 DELETE **204** |
+| baseline index 0（SQL-seeded） | fixture changeset@0 + NV@0（API 只能对 index≥1 的 sealed changeset 建 NV）；PUT **200** 复用 successful baseline → 1 条绑定；GET **200**（绑定行 `changesetId=NULL` 不匹配 NV，走精确 index fallback）；DELETE NV **409**；SQL 删 checkpoint **23503**。**seeded，非产品建 NV 路径** |
+| 公开 DTO | GET NV checkpoint 仍为 `{checkpoint:{changesetId,changesetIndex,state,dbName,directoryAccessInfo,_links}}`，无绑定字段泄漏 |
+
+**仍未执行**：真实 native worker complete（真实字节、真实 `manifest.bcv`）；
+ready 事件/计数器/通知（非目标）。**fresh-DB canonical 迁移缺陷未修复**，已登记
+G-H1；不得用本 canary 宣称 G1 D6 全量关闭。私有 Hub 仓另存脱敏 harness
+（不进入公共仓）。
+
+### 7.4 未执行证据
+
+- 真栈 **native worker** complete → 绑定 → NV GET 的端到端（需真实 worker + flag ON；本轮仅 control-plane complete）。
 - ready 事件/计数器/通知（非目标）。
+- fresh Postgres canonical CLI 全链通过（当前失败；见 G-H1）。
 
 ---
 
@@ -231,7 +268,9 @@ npx jest --config ./test/jest-unit.json --runInBand --coverage=false
 2. NV 在已有 successful checkpoint 之后创建、且从未 PUT 时，不会自动产生绑定；GET 仍可按 index 解析，但删除护栏依赖后续 PUT 或迁移回填。若要求“所有可解析 NV 必须绑定”，需另立切片（在创建路径写入或读路径外异步修复）。
 3. 绑定写入在 complete 成功事务提交之后；若进程在两步之间永久中断且 worker 不再重试，successful checkpoint 可能暂时无绑定。GET 仍按 index 解析；幂等 complete 重试会修复。真正的原子“成功即绑定”需要把绑定 SQL 并入 complete 事务，属后续加固。
 4. D3 clone/fork 历史复制、D7 restore/compare、D8 引用仍未实现。
-5. 真实 worker、flag 开启、真实 Postgres 迁移演练（含 iModel 级联多路径）未执行。
+5. 真实 native worker 未执行；真实 Postgres 演练（D6 up/down、legacy 回填、API
+   canary）已执行，但 **fresh-DB canonical 迁移仍失败**（G-H1，owner Hub）；
+   iModel 级联删除路径未在真实 API 上单独演练。
 
 ---
 
@@ -242,4 +281,7 @@ npx jest --config ./test/jest-unit.json --runInBand --coverage=false
 - P0 例外已登记：否（本切片未新增例外；不改既有 X-16/X-17 状态）
 - ADR：不需要（在 ADR-G0-04 D-B/INV-6 内实现）
 - Owner 签字：待
-- 结论：**实现约束；不得据此宣称 G1 Gate/D6 全量关闭**
+- 结论：**实现约束；不得据此宣称 G1 Gate/D6 全量关闭**。
+- 2026-11-25 真实 PG canary 补充：join/回填/FK/删除护栏/legacy fallback 与
+  control-plane complete→绑定已实测（§7.3）；native worker、ready 事件与
+  fresh-DB canonical 迁移仍阻塞。
