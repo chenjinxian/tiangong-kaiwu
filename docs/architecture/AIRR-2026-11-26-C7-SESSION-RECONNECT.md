@@ -7,9 +7,13 @@
 - 预计影响仓：私有 `luban-backend/modeling-server` + 公共文档。`shared`/`web`/`viewer`/`editor`/`itwinjs-core`/`imodelhub-services`/`webhook-agent` **不改**
 - 是否需要 ADR：**否**。不新增公共 RPC/shared 契约/schema/数据迁移/native/渲染/求解器接口；只新增 MS 内部配置、内存 token 表与一个 WS 握手 `Set-Cookie`
 
-> 状态：**实现完成（默认 off）+ 单元/传输 canary；Proposed，ARB 签字未记录**。
-> 私有 MS 本地提交 `8b02c1c`（未 push）。未部署；未跑真实 Hub JWT /
-> native briefcase / 浏览器 cookie jar / 双实例。
+> **状态：Proposed。P0-04 审批门 OPEN。**
+> 实现以**本地首切片**存在（私有 MS 本地提交，默认 `off`，未 push/未部署），
+> 但 **AIRR 尚未获得 owner/ARB 批准，因此不得 merge/push/发布**；
+> 本文件不伪造签字，也不声称审批门已关闭。控制方会把本 AIRR 提交 owner 审核。
+>
+> 证据边界：单元 + MS-host 传输 canary（stub `/auth/me`）；未跑真实 Hub JWT /
+> native briefcase / 浏览器 cookie jar / 101 Set-Cookie 转发 / 双实例。
 > 不勾选 G1 Gate，不宣称多用户/HA。
 
 ---
@@ -25,8 +29,9 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
 
 ### 1.2 可观察验收
 
-1. `SESSION_RECONNECT_MODE=off`（默认）行为与 C7 之前逐字一致：不安装握手 hook、
-   不发 cookie、关闭即清理；既有 MS 测试全绿。
+1. `SESSION_RECONNECT_MODE=off`（默认）保持 C7 之前的 release-on-close 行为：
+   不安装握手 hook、不发 cookie、关闭即清理；既有 MS 测试全绿。ENFORCE 专属的
+   OPEN-socket 延迟 drain 不应用于 off，避免改变旧错误路径。
 2. `enforce` 下，同一个已认证主体在 grace 内带有效 cookie 重连 `/ipc`：
    - 复用**同一逻辑 SessionRecord**（同一 sessionId、briefcase 记录、retained 标记、
      写文档 reservation）；
@@ -36,8 +41,9 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
    - 无 cookie、未知/过期 cookie、grace 到期、主体不符、session 已撤销/已关闭；
    - 旧 socket 仍 OPEN（旧写者仍存在）或旧 session 仍 `active`；
    - 本实例上有其他 session 持有该文档的 writable reservation 或写租约。
-4. `shadow` 执行同样的 token/主体/grace 校验并记录 `would reattach` / 拒绝原因，
-   但**不重接**（仍新建 session），不消耗 token。
+4. `shadow` 在 close 时记录 `would retain for reconnect` / 无可用 token，然后
+   **立即 finalize**：不 drain、不保留 writable reservation、不设 grace timer、
+   不重接；升级仍新建 session。cookie 与日志是 shadow 唯一的新增面。
 5. 重连 cookie 只用于会话连续性，不是 bearer 凭据：升级仍由既有 JWT/cookie 校验；
    它不出现在 query/IPC/HTTP RPC 中。
 6. 无第二条会话状态机：draining 只是 `SessionState` 的一个阶段，仍走
@@ -84,21 +90,21 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
 
 | 文件（MS 相对路径） | 内容 | 关键约束 |
 |---|---|---|
-| `src/session/sessionReconnect.ts` | `ReconnectTokenStore`（32B 随机 token、仅存 SHA-256、session 绑定、单次/轮换、principal+tenant 绑定、24h 绝对上限、pending 60s 清扫）；cookie 构建/解析；`installReconnectCookieIssuer(wss)`（`headers` 事件）；`reconnectMode()` | token 不落日志/不返回客户端；未绑定 token 不可用；`Set-Cookie: HttpOnly; SameSite=Strict; Path=/`，HTTPS 才加 `Secure` |
-| `src/session/deploymentGuard.ts` | C5 最小守卫纯函数 | `EXTERNAL_LEASE_MODE!=off` 或 `MS_INSTANCE_COUNT>1` → 拒绝可写启动 |
-| `src/session/sessionReconnect.test.ts` | token/cookie 单测 | 哈希存储、grace/过期、主体、轮换、sweep、header 属性 |
-| `src/session/sessionReattach.test.ts` | CR-02/03/04/06 单测 | 同 session/文件、旧连接解绑、旧 request 状态不存在、跨主体拒绝、token 丢失、stale close、OPEN socket 延迟 drain、grace 过期 |
-| `src/session/sessionReconnectShadow.test.ts` | shadow 单测 | would-reattach 日志 + 仍新建 session + 不消耗 token |
-| `src/session/sessionReconnectOff.test.ts` | off 回滚单测 | 立即 finalize、dirty 保留、无 draining |
-| `src/session/deploymentGuard.test.ts` | C5 守卫单测 | 4 种 shape |
+| `src/session/sessionReconnect.ts` | `ReconnectTokenStore`（32B 随机 token、仅存 SHA-256、session 绑定、单次/轮换、principal+tenant 绑定、24h 绝对上限、pending 60s 清扫、`canDrain`）；cookie 构建/解析；`installReconnectCookieIssuer(wss)`（`headers` 事件）；`reconnectMode()` | token 不落日志/不返回客户端；未绑定/过期 token 不可用；`Set-Cookie: HttpOnly; SameSite=Strict; Path=/ipc`（只有 `/ipc` 读取），HTTPS 才加 `Secure` |
+| `src/session/deploymentGuard.ts` | C5 最小守卫纯函数 | `EXTERNAL_LEASE_MODE!=off` 或 `MS_INSTANCE_COUNT>1` → 拒绝可写启动；无 `writable:false` 旁路 |
+| `src/session/sessionReconnect.test.ts` | token/cookie 单测 | 哈希存储、grace/过期、`canDrain`、主体/tenant 不对称规则、轮换、sweep、header 属性、`Path=/ipc` |
+| `src/session/sessionReattach.test.ts` | CR-02/03/04/06 单测（含负例） | 同 session/文件、旧连接解绑、旧 request 状态不存在、跨主体/跨 session principal、token 丢失、stale close、OPEN socket 延迟 drain、grace/24h 过期、无 token 不锁、writer conflict（registry/lease）、authRevoked、多标签 cookie 覆盖、pending txn 保留与延迟 close |
+| `src/session/sessionReconnectShadow.test.ts` | shadow 单测 | close 记录 would-retain 后立即 finalize；另一 session 可立刻 reserve；不 drain/不保留 |
+| `src/session/sessionReconnectOff.test.ts` | off 回滚单测 | 立即 finalize、dirty 保留、无 draining；OPEN error 路径仍立即释放 |
+| `src/session/deploymentGuard.test.ts` | C5 守卫单测 | 4 种 shape + 运行时多余 `writable:false` 不生效 |
 
 ### 3.2 修改
 
 | 文件 | 变更 | 兼容性 |
 |---|---|---|
-| `src/config.ts` | 新增 `SESSION_RECONNECT_MODE`（默认 off）、`SESSION_RECONNECT_GRACE_MS`（默认 60000，1s–1h）、`EXTERNAL_LEASE_MODE`（默认 off）、`MS_INSTANCE_COUNT`（默认 1）；reconnect != off 要求 isolation != off | 只增可选配置，默认行为不变 |
+| `src/config.ts` | 新增 `SESSION_RECONNECT_MODE`（默认 off）、`SESSION_RECONNECT_GRACE_MS`（默认 60000，1s–1h）、`EXTERNAL_LEASE_MODE`（默认 off）、`MS_INSTANCE_COUNT`（默认 1）；reconnect != off 要求 isolation != off | 只增可选配置，默认行为不变；shadow 描述为 close 观察后立即 finalize |
 | `src/session/SessionRegistry.ts` | `SessionState` 加 `draining`；`connection` 可重新绑定；`reconnectGraceUntil`；`peek()`、`drainSession()`、`reattachSession()`；close 清理 connection 绑定 | 所有 guard 仍只认 `active` |
-| `src/session/sessionLifecycle.ts` | reattach 判定、draining、grace timer、`finalizeSession` 拆分、socket 身份/stale close/OPEN 延迟 drain；lease 在 drain 时释放、文件/DB 保留 | `off` 路径等价原函数 |
+| `src/session/sessionLifecycle.ts` | reattach 判定、draining（仅 enforce，且 token 未过期）、grace timer、`finalizeSession` 拆分、session principal 二次断言、authRevoked 立即 finalize、shadow close 只记录后立即 finalize、socket 身份/stale close/OPEN 延迟 drain（仅非 off）；lease 在 drain 时释放、文件/DB 保留 | `off` 保持 release-on-close（含 error 路径）；shadow 不 drain |
 | `src/feature/WriteLease.ts` | `holderSessionId(docId)` | 只读方法 |
 | `src/main.ts` | 捕获 `enableWs` 返回值；mode != off 时安装 header hook + sweeper + 显式启动告警；`releaseSession(session, ws)`；启动前调用 C5 守卫 | `off` 不安装 hook |
 | `src/feature/WriteLease.test.ts`、`src/config.test.ts` | 新方法/新开关覆盖 | — |
@@ -106,13 +112,22 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
 ### 3.3 状态机
 
 ```text
-active --close/error(socket no longer OPEN)--> draining (grace)
-draining --valid cookie + same principal + no competing writer (enforce)--> active (new socket)
-draining --grace expiry / final close--> closed (原 cleanup)
-active --close with no token / off / revoked--> closed (原 cleanup)
+enforce:
+active --close/error(socket no longer OPEN) + usable token--> draining (grace)
+draining --valid cookie + same principal + same session principal
+          + no competing writer--> active (new socket)
+draining --grace expiry / final close / revoked--> closed (原 cleanup)
+active --close with no usable token (absent or >24h)--> closed (原 cleanup)
+
+shadow: active --close--> log would-retain --> closed immediately (no drain)
+off:    active --close/error--> closed immediately (legacy release)
 ```
 
 `draining` 期间没有任何连接可派发消息；`SessionContext.require()` 只接受 `active`。
+draining 保留 registry writable reservation（最多 grace），因此若客户端实际拿不到
+cookie（多标签覆盖/代理未转发 101 Set-Cookie），该文档在 grace 内会被锁定——这是
+enforce 的已知代价，见 §7.3。shadow/off 不保留 reservation。
+
 不新增消息/请求状态；旧 requestId 属于旧前端页面，服务端没有可“解析”的映射。
 
 ---
@@ -121,7 +136,7 @@ active --close with no token / off / revoked--> closed (原 cleanup)
 
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
-| modeling-server | 无变化（内部配置/cookie） | 无 | 无 native 改动；使用 `ws` 既有 `headers` 事件 | 新增 7 文件（2 源 + 5 测试）/28 例 + 全量 | 需重建/重启 MS |
+| modeling-server | 无变化（内部配置/cookie） | 无 | 无 native 改动；使用 `ws` 既有 `headers` 事件 | 新增 7 文件（2 源 + 5 测试）/41 例 + 全量 | 需重建/重启 MS；**P0-04 门未批，不得发布** |
 | shared | 无 | 无 | 无 | — | 不发布 |
 | web/viewer/editor | 无 | 无 | 无 | 不跑（无改动） | 不发布 |
 | itwinjs-core | 无 | 无 | 无 | — | 不发布 |
@@ -148,23 +163,36 @@ active --close with no token / off / revoked--> closed (原 cleanup)
 ### 5.2 事务边界
 
 - 不新增建模事务；不改变 `BriefcaseTxns`/`saveChanges`/`onCommitted`。
-- drain 时只 `dropOwner`（abandon 编辑命令）和释放写租约；**不** save/push。
-- grace 到期走既有 `finalizeSession`：close DB（保存本地待提交内容）、保留 dirty、
-  删除 clean；与原 C2b 行为一致。
+- drain 时只 `dropOwner`（abandon 编辑命令）和释放写租约；**不** save/push，
+  **不** `db.close()`。这是刻意选择：`BriefcaseDb.close()` 会把 pending txns 写入
+  文件并可能使 finalize 误判为 clean；保留打开句柄可让同 session 重连继续使用其
+  内存事务栈。代价是 **grace 窗口内进程崩溃会丢失未落盘的 pending txns**（pre-C7
+  在 close 时就 flush）。若未来引入安全的 checkpoint/flush，必须同时保留 dirty
+  标记，不能“save 后 close 即 clean”。
+- grace 到期/不重连走既有 `finalizeSession`：close DB（保存本地待提交内容）、
+  保留 dirty、删除 clean；与原 C2b 行为一致。
+- shadow 不进入 draining，close 直接走 `finalizeSession`（同 off）。
 - 重连后的编辑仍走原 FeatureOp/直改/IPC 管道；本切片不提供旁路。
 
 ### 5.3 安全
 
 - 重连 token 不是认证：升级仍要 JWT/cookie 通过 `verifyWsUpgrade`；token 只在
   主体已解析后读取。
-- 绑定：`userId` 必须一致；双方都有 `tenantId` 时必须一致；主体不符 →
-  `principal-mismatch`，新建 session。
+- 绑定：`userId` 必须一致。token 若在签发时带 `tenantId`，重连主体必须提供相同
+  tenant；缺失视为 `principal-mismatch`（不允许更宽的主体继承 tenant-bound 会话）。
+  签发时无 tenant 的 token 可被带 tenant 的主体使用（Hub 当时未提供 tenant）。
+  reattach 前还会对 `SessionRecord.principal` 做同规则的二次断言，防御注册表/构造
+  异常。
 - 单次/轮换：reattach 时旧 token 失效；握手为本次升级签发新 token。
-- 撤销：`authRevoked`（4401）不 drain/不 reattach，并 invalidate token。
+- 撤销：`authRevoked`（4401）不 drain；若已处于 draining，重连尝试会立即
+  `finalizeSession` + invalidate token + 新 session，不保留 reservation。
 - 不跨主体文件：per-session 目录 + `assertSessionFileScope` 双重保证；
   新 session 的 `downloadBriefcase` 只会在自己的目录创建新文件。
 - 不双写：reattach 前检查 registry writable reservation 与 local write lease；
-  旧 socket 仍 OPEN 时不 drain；drain 时保留 registry reservation，直到 grace 结束。
+  旧 socket 仍 OPEN 时不 drain（仅非 off）；drain 时保留 registry reservation，
+  直到 grace 结束（grace lockout 见 §7.3）。
+- Cookie 仅 `Path=/ipc`，不发给 `/ws`、`/rpc`、`/api` 或同源 Hub 代理路由；
+  `Secure` 依赖直连 TLS 或 nginx 正确设置 `X-Forwarded-Proto: https`。
 - 日志/证据：不记 token、cookie、Authorization、Hub handle；canary 只打印布尔/
   属性。
 
@@ -178,9 +206,12 @@ active --close with no token / off / revoked--> closed (原 cleanup)
 ### 5.5 C5 边界（本轮唯一 C5 代码）
 
 - `EXTERNAL_LEASE_MODE!=off`（未实现）或 `MS_INSTANCE_COUNT>1`（进程内租约无法
-  防双写）→ `main()` 在初始化前 fail-closed 退出。默认 off/1，行为不变。
+  防双写）→ `main()` 在 `initializeBackend`/`IModelHost.startup` 前 fail-closed
+  退出。默认 off/1，行为不变。native 模块是静态导入，但宿主未启动。
 - 这不是外部 lease 实现，不构成 C5 完成；LS-01..LS-07 在
-  `SESSION-ISOLATION-DESIGN.md` §6.6.8 标记 BLOCKED。
+  `SESSION-ISOLATION-DESIGN.md` §6.6.8 标记 BLOCKED。释放语义（`expires_at=now()`、
+  旧 holder 立刻 Fenced、新 holder 立即 epoch+1）与独立 lease DB 夹具已写入设计。
+- 未来只读副本不得通过调用方 `writable:false` 绕过守卫（函数不接受该参数）。
 - 未跑双实例；守卫只按部署层显式配置判断，不做自动发现。
 
 ---
@@ -189,10 +220,12 @@ active --close with no token / off / revoked--> closed (原 cleanup)
 
 - 握手：一次 32B `randomBytes` + SHA-256 + 一个 `Set-Cookie` 头；无 Hub 调用、
   无文件 I/O、无 native。
-- 消息/编辑路径：`off` 零新增；`shadow/enforce` 只在升级/关闭/重连时执行，
-  reattach 冲突检查为 O(该 session 的 briefcase 数)。
-- 定时器：每 draining session 一个 `setTimeout`（unref），到期清理；token sweeper
-  10 分钟一次（unref）。
+- 消息/编辑路径：`off` 零新增；`shadow` 只在升级/关闭时增加 cookie/日志；
+  `enforce` 只在升级/关闭/重连时执行，reattach 冲突检查为 O(该 session 的
+  briefcase 数)。
+- 定时器：仅 enforce 的 draining session 一个 `setTimeout`（unref）；shadow 不设；
+  token sweeper 10 分钟一次（unref）。
+- Cookie 仅 `Path=/ipc`，不会附加到 `/ws`、`/rpc`、`/api` 或同源 Hub 代理请求。
 - 渲染：无变化。
 - 未做大模型/长会话压力基线。
 
@@ -204,12 +237,12 @@ active --close with no token / off / revoked--> closed (原 cleanup)
 
 | 项 | 结果 |
 |---|---|
-| 新增/修改测试 | 5 个新测试文件（`sessionReconnect`、`sessionReattach`、`sessionReconnectShadow`、`sessionReconnectOff`、`deploymentGuard`）+ `WriteLease`/`config` 各新增 1 例；共新增 28 例 |
-| 定向运行 | 7 files / 55 tests passed（含既有 WriteLease/config 用例） |
-| 全量 MS | `vitest run --maxWorkers=3`：**180 files / 180 passed；1912 passed + 1 expected fail + 8 skipped（1921）** |
+| 新增/修改测试 | 5 个新测试文件（`sessionReconnect`、`sessionReattach`、`sessionReconnectShadow`、`sessionReconnectOff`、`deploymentGuard`）+ `WriteLease`/`config` 各新增 1 例；共新增 **41** 例（base 1883 → 执行 1924） |
+| 定向运行 | 7 files / 67 tests passed（含既有 WriteLease/config 用例） |
+| 全量 MS | `vitest run --maxWorkers=3 --exclude src/feature/CorpusReplay.test.ts`：**179 files / 179 passed；1918 passed + 1 expected fail + 8 skipped（1927）**；完整 180 files 运行时仅 `CorpusReplay` 的 native `bad allocation` 失败 |
 | tsc | `npx tsc --noEmit` 通过 |
 | eslint | 所有新增/改动文件 0 error（`config.ts` 的 zod 弃用/console 为既有基线，未新增） |
-| 全量说明 | 默认并发在本机出现 native worker OOM/`Worker exited unexpectedly`（base 提交同样复现 FATAL Zone Allocation failed）。4 workers 下 C7 的两次全量运行各出现 1 个**与本切片无关**的 native 重放失败（`CorpusReplay` 的 `elementGeometryRequest` 报 `bad allocation`），该文件单独运行通过；同一 base 提交 4 workers 全量绿。最终以 **3 workers** 得到全绿（1912 + 1 expected + 8 skipped）。这是 native 重放的内存/负载 flake，不是 C7 行为回归；不得把 4-worker 失败当作产品失败，也不得隐藏该 flake。 |
+| 全量说明 | 默认并发在本机出现 native worker OOM/`Worker exited unexpectedly`。`CorpusReplay`（`elementGeometryRequest` → `bad allocation`）是**环境性 native flake**：同一失败在**未改动的 base 提交**上复现；该文件曾单独通过，也曾 2/3 workers 失败。最终排除该文件得到 179/179 文件、1918+1+8 全绿；本切片新增测试全部通过。不得把该 flake 当作产品失败，也不得隐藏。 |
 
 ### 7.2 MS-host 传输 canary（非全栈）
 
@@ -218,14 +251,16 @@ active --close with no token / off / revoked--> closed (原 cleanup)
 
 | 模式 | 结果 |
 |---|---|
-| `enforce` | 101 + `Set-Cookie`（HttpOnly/SameSite=Strict/Path=/，HTTP 无 Secure）；旧 socket 仍开 → `not-draining` 新建；关闭后同 cookie → **同一 sessionId reattach**（remaining 3474ms）+ cookie 轮换；不同主体 → `principal-mismatch` 新建；无/未知 cookie → 新建；grace 到期先 `session closed`，旧 cookie 随后 `unknown-token` |
-| `shadow` | 每次握手发 cookie；有效 cookie 记 `would reattach` 但**新建** session |
-| `off` | 无 `Set-Cookie`；关闭立即 `session closed`；无 draining |
+| `enforce` | 101 + `Set-Cookie`（HttpOnly/SameSite=Strict/**Path=/ipc**，HTTP 无 Secure）；旧 socket 仍开 → `not-draining` 新建；关闭后同 cookie → **同一 sessionId reattach**（remaining 3474ms）+ cookie 轮换；不同主体 → `principal-mismatch` 新建；无/未知 cookie → 新建；grace 到期先 `session closed`，旧 cookie 随后 `unknown-token` |
+| `shadow` | 每次握手发 cookie；close 记 `would retain for reconnect ... finalizing immediately (no drain)`，随后 `session closed`；无 draining、无 grace 保留；下一次连接新建 session |
+| `off` | 无 `Set-Cookie`；关闭立即 `session closed`；无 draining；OPEN-socket error 也立即释放（不应用 enforce 延迟） |
 
 私有 MS 仓脱敏 canary 归档（2026-11-26）：harness（stub hub/launcher/客户端）、
 client JSON（只含布尔/属性）、session 日志摘录、C5 守卫启动路径输出、SHA256SUMS。
 C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enforce`
-均在 native/Hub 初始化前 `startup refused` + exit 1。
+均在 `initializeBackend`/`IModelHost.startup` 前 `startup refused` + exit 1
+（native 模块静态导入，但宿主未启动）。harness 路径已参数化
+（`MODELING_SERVER_DIR`/`CANARY_CACHE_ROOT`），无开发者绝对路径。
 
 ### 7.3 未证明（不得宣称）
 
@@ -237,7 +272,19 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 5. 真实双页面迟到帧/requestId e2e（CR-06 为单测）。
 6. 真实 MS 重启 + native briefcase（CR-04 为 token 丢失模型）。
 7. 双实例/外部 lease（C5 BLOCKED）。
-8. 多用户生产承诺/HA。
+8. **Grace lockout**：enforce 下 draining 保留 writable reservation 至 grace
+   （默认 60s）。若客户端实际没有 cookie（浏览器未收到/未转发 101 Set-Cookie、
+   多标签覆盖），文档在 grace 内无法被其他 session 写；到期才释放。未测真实
+   多用户/多标签时延。
+9. **多标签 cookie 覆盖**：同源只有一个 cookie 名，第二个标签会覆盖第一个标签的
+   reconnect token。第一个标签断线后服务端仍持有其 token，但浏览器无法出示；
+   该标签会锁定文档到 grace 后 finalize。单测覆盖“B 的 cookie 不能接管 A”。
+10. **101 Set-Cookie 转发未验证**：Vite dev proxy/nginx/浏览器 jar 均未实测；
+    enforce 不应在真实转发 canary 通过前被推荐用于部署。
+11. **dirty 事务持久性窗口**：drain 不 save/close，pending txns 留在打开句柄，
+    grace 内进程崩溃可能丢失（pre-C7 close 会 flush）；文件从不自动删除，风险
+    已记录，未实现安全 flush。
+12. **多用户生产承诺/HA** 不宣称。
 
 ---
 
@@ -248,6 +295,9 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - 关闭回滚时不要把“删除会话文件”当同义词：dirty 文件按既有保留策略保留。
 - C5 守卫回滚：保持 `EXTERNAL_LEASE_MODE=off` + `MS_INSTANCE_COUNT=1`（默认）。
 - 产物/镜像 provenance：本切片未构建/未发布；发布由 release owner 执行。
+- **P0-04 发布门：OPEN。** 未经 owner/ARB 批准不得 merge/push/发布；本 AIRR 不
+  包含签字或例外。批准后仍需真实 cookie 转发/native/浏览器 canary 才可评估
+  enforce。
 - 发布门：MS 全量/定向测试 + tsc/eslint；真实栈/浏览器/native 证据未闭环前
   默认 `off`，不对外声明 C7 完成。
 
@@ -259,6 +309,6 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - 跨仓影响明确：**是**（仅 MS + 公共文档）
 - P0 例外已登记：**否/不需要**（无共享文件、无 query token、无外部服务）
 - ADR：**不需要**（无公共契约/schema/native/迁移；WS 内部 cookie 与配置）
-- Owner 签字：待 ARB
+- Owner 签字：**未批准（P0-04 门 OPEN，待 owner/ARB）**
 - 结论：**修改后批准 / 待评审**（首切片默认 off；全量+canary 证据已附，
   真实 Hub/native/浏览器证据与 C5 仍 blocked）

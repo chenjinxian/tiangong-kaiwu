@@ -756,7 +756,14 @@ RETURNING epoch, expires_at;
   grant”处理，本地文件须经 §6.6.3 的 epoch 检查。
 - Renew：`UPDATE ... SET expires_at = now() + ttl WHERE doc_id=$1 AND session_id=$2
   AND epoch=$3 AND expires_at > now() RETURNING epoch`；0 行 = `Fenced`。
-- Release：匹配 `doc_id + session_id + epoch`；不匹配静默 no-op（已 fenced）。
+- Release：匹配 `doc_id + session_id + epoch` 时执行
+  `UPDATE ... SET expires_at = now(), updated_at = now()`（保留行与 epoch）；
+  不匹配静默 no-op（已 fenced）。**释放必须让租约立即不可续/可夺取**：若只清
+  holder 或保留未来 `expires_at`，下一个 holder 会被阻塞到 TTL（最长 30s），且
+  旧 session 还能用旧 epoch renew——这与“单写者交接”矛盾。释放后：
+  - 同一 session 的 renew 0 行 → `Fenced`；继续写必须先重新 acquire（走 (b)，
+    epoch+1）；
+  - 新 holder 的 acquire 走 (b) 立即成功且 epoch+1，不等待 TTL。
 - Validate：读取 `epoch + session_id + expires_at`，要求 epoch/session 匹配且
   `expires_at > now() + safety_margin`（建议 2s）；数据库时钟是唯一权威。
 - 所有时间比较在 DB 内用 `now()`；MS 只用返回的 `expires_at` 安排续约，不用本地
@@ -765,7 +772,8 @@ RETURNING epoch, expires_at;
 
 #### 6.6.3 Epoch 单调性与新副本规则
 
-- epoch 只由 acquire 的 UPDATE 递增；release 不重置、不删除行。
+- epoch 只由 acquire 的 UPDATE 递增；release 不重置、不删除行，但按 §6.6.2
+  `SET expires_at = now()`（保留 epoch 供审计，但不可续租/立即允许下一次 acquire）。
 - 本地 `SessionRecord.lease.epoch`、briefcase manifest 和 OpLog/审计中的 epoch
   必须来自服务端响应，客户端不得提交/覆盖。
 - **新 holder 的 epoch 高于本地文件记录的 epoch** → 该文件不可复用、不可写；
@@ -828,12 +836,14 @@ writableDeploymentIssues({ externalLeaseMode, instanceCount, writable? })
 
 - 配置：`EXTERNAL_LEASE_MODE=off|shadow|enforce`（默认 off）、
   `MS_INSTANCE_COUNT`（默认 1）。
-- `main()` 在初始化 native/Hub 客户端之前调用守卫；有任何 issue 时记录
-  `startup refused (...)` 并 `exit(1)`，不打开文档、不服务客户端。
+- `main()` 在 `initializeBackend`/`IModelHost.startup` 之前调用守卫（native 模块
+  是静态导入，但宿主未启动）；有任何 issue 时记录 `startup refused (...)` 并
+  `exit(1)`，不打开文档、不服务客户端。
 - “检测”是**部署层配置**，不是自动发现：没有共享存储时无法可靠发现动态副本；
   部署必须显式 `replicas=1`/单宿主进程，并设置 `MS_INSTANCE_COUNT=1`。
-- 只读继续：MS 目前没有“只读启动”形态，因此所有启动按可写检查；未来只读副本
-  以 `writable:false` 走同一守卫（设计预留，未实现、未验证）。
+- 只读继续：MS 目前没有“只读启动”形态，因此所有启动按可写检查。未来只读副本
+  必须增加独立的、显式的启动门；**不得**由调用方传 `writable:false` 绕过本守卫
+  （本函数不接受该参数，单测覆盖运行时多余属性也不生效）。
 - 证据：`deploymentGuard.test.ts`（4 例）+ `config.test.ts` 的默认/边界断言；
   未部署、未跑双实例。
 
@@ -845,23 +855,26 @@ writableDeploymentIssues({ externalLeaseMode, instanceCount, writable? })
 
 **夹具（计划）**：
 
-1. 隔离 compose 项目（独立网络/卷/端口），Postgres 一个实例 + 共享 lease 表；
-   两个 MS 实例（`:5401`/`:5411`，各自 `MS_INSTANCE_COUNT=2` + 不同的服务端实例
-   标识，同一租约 DB）。**前提是 `EXTERNAL_LEASE_MODE=enforce` 已真正实现并解除
-   单实例守卫**；当前构建会拒绝该形态，故本计划 BLOCKED。同一 Hub/Azurite/
-   baseline，两个独立主体 A/B 与两个浏览器/WS 客户端。
+1. 隔离 compose 项目（独立网络/卷/端口）：Hub 使用自己的 Postgres；**lease 使用
+   独立的 Postgres 实例/数据库（只放 lease 表）**，避免“lease 服务故障”与
+   “Hub/整栈故障”混为一谈。两个 MS 实例（`:5401`/`:5411`，各自
+   `MS_INSTANCE_COUNT=2` + 不同的服务端实例标识，同一 lease DB）。**前提是
+   `EXTERNAL_LEASE_MODE=enforce` 已真正实现并解除单实例守卫**；当前构建会拒绝
+   该形态，故本计划 BLOCKED。同一 Hub/Azurite/baseline，两个独立主体 A/B 与
+   两个浏览器/WS 客户端。
 2. 每个用例记录：两端 WS/IPC 日志、DB `doc_write_leases` 行（doc/epoch/holder/
    expires_at）、Hub changeset 列表、本地 briefcase 文件 mtime/hash、审计事件。
-3. 故障注入：暂停 lease 服务、网络分区、时钟偏移（DB 事务内 `SET LOCAL` 模拟）、
-   杀实例、重复 renew、push 竞态。
+3. 故障注入：**仅**暂停/拒绝独立 lease DB 或 lease 通道（Hub/对象存储仍健康）、
+   网络分区、时钟偏移（DB 事务内 `SET LOCAL` 模拟）、杀实例、重复 renew、
+   push 竞态。
 4. 断言不含 token/路径；证据脱敏后归档私有仓。`workers=1`，避免限流。
 
 | ID | 场景 | 操作 | 通过判据 |
 |---|---|---|---|
-| LS-01 | 两实例同时 acquire 同一文档 | A、B 同时发写打开/acquire | 恰好一个 201/ok；另一个 409 `DocumentLocked`；DB 只有一行，epoch 恰递增一次 |
-| LS-02 | 旧 holder renew/写入 | 让 A 的租约过期或被 B 以更高 epoch 夺取后，A 继续 renew + 写 | A renew 返回 `Fenced`；写入口 409；无事务提交、无新 changeset；A 的文件保留但标只读/隔离 |
-| LS-03 | 续租失败后 push | 暂停 lease 服务/使 renew 失败，A 调 push | push 前 validate 拒绝；无新 changeset；本地 dirty 保留；恢复后 A 重新 acquire 才能推 |
-| LS-04 | lease 服务不可用 | 停 Postgres 或断网 | 新写/acquire/push 503 fail-closed；只读会话仍可打开 checkpoint/读；不得回退本地租约 |
+| LS-01 | 两实例同时 acquire 同一文档 | A、B 同时发写打开/acquire；随后 A release，B 立即 acquire | 恰好一个 201/ok；另一个 409 `DocumentLocked`；DB 只有一行，epoch 恰递增一次。**交接断言**：A 匹配释放后 `expires_at=now()`；B 的下一次 acquire **立即**成功且 epoch+1（不等待 30s TTL）；A 旧 epoch 的 renew 0 行/`Fenced` |
+| LS-02 | 旧 holder renew/写入 | 让 A 的租约过期或被 B 以更高 epoch 夺取后，A 继续 renew + 写；另测 A 主动 release 后 A 自己 renew | A renew 返回 `Fenced`；写入口 409；无事务提交、无新 changeset；A 的文件保留但标只读/隔离。**释放断言**：A release 后 A 的 renew 也 0 行（必须重新 acquire 得到新 epoch），B 不被 A 的旧行阻塞 |
+| LS-03 | 续租失败后 push | **只**暂停/拒绝 lease DB（Hub/DB 仍可用），使 renew/validate 失败，A 调 push | push 前 validate 拒绝；无新 changeset；本地 dirty 保留；恢复后 A 重新 acquire 才能推；Hub 读/其他只读不受影响（证明不是整栈故障） |
+| LS-04 | lease 服务不可用 | **只**停 lease Postgres 或断到 lease DB 的网络；Hub 仍可用 | 新写/acquire/push 503 fail-closed；只读会话仍可打开 checkpoint/读；不得回退本地租约；不得把 Hub 正常误报为 lease 故障 |
 | LS-05 | 新 holder 获得更高 epoch | A 旧文件存在，B 取得更高 epoch 后打开 | B 必须下载新 briefcase/从 checkpoint 重建；不复用 A 的文件；A 的文件目录不被 B 触碰 |
 | LS-06 | TTL 到期/时钟边界 | 让 expires_at 到期；DB 时钟前后各 1s 测试；并发 acquire | 到期后旧租约 validate 失败；新 acquire 成功且 epoch+1；安全边际内不误判 |
 | LS-07 | 只读会话不取 lease | 两个只读会话同时打开/读/拉取 | 不产生 lease 行；不参与 fencing；互不关闭；写入口仍 403 |
@@ -883,7 +896,7 @@ G1 Gate 不勾选，不宣称多写者/HA。
 | `OPLOG_AUTHOR_FILTER` | `off / shadow / enforce` | undo/redo/discard 作者过滤 |
 | `EXTERNAL_LEASE_MODE` | `off / shadow / enforce` | C5；默认 `off`。`shadow/enforce` 目前**启动拒绝**（外部 lease 未实现，§6.6.7）；不是可用的观测/强制模式 |
 | `MS_INSTANCE_COUNT` | 整数（默认 1） | C5 部署守卫；>1 且外部 lease 关闭时拒绝可写启动 |
-| `SESSION_RECONNECT_MODE` | `off / shadow / enforce` | C7；默认 `off`（每次升级新会话）。`shadow` 签发 cookie 并记录 would-reattach；`enforce` 对 draining 会话按已验证主体重连；不自动 push，不复用旧连接 |
+| `SESSION_RECONNECT_MODE` | `off / shadow / enforce` | C7；默认 `off`（每次升级新会话）。`shadow` 签发 cookie，在 close 记录 would-retain 后**立即 finalize**（不 drain、不保留 reservation）；`enforce` 对 draining 会话按已验证主体重连；不自动 push，不复用旧连接 |
 | `SESSION_RECONNECT_GRACE_MS` | 数值（默认 60000） | /ipc 断线后的 reattach 窗口；到期按原清理路径收口 |
 | `SESSION_FILE_RETENTION_MS` | 数值 | dirty 文件保留窗口 |
 | `SESSION_TOKEN_VIA_QUERY` | `allow / deny` | 兼容期 query token；B5a 起默认 `deny`，`allow` 仅作已登记回滚窗口（X-18） |
@@ -1039,10 +1052,11 @@ G1 Gate 不勾选，不宣称多写者/HA。
 | CR-03 | **单元 + canary（部分）** | 无 cookie/未知 cookie → 新 session；per-session 目录拒绝旧文件（`assertSessionFileScope`）；旧 dirty 文件保留，不跨主体 |
 | CR-04 | **部分（token 丢失模型）** | 单元：token store 重置（模拟 MS 重启）→ 新 session；旧写者的 reservation 不被继承。**未**真实重启 MS + native briefcase 复测 |
 | CR-05 | **BLOCKED** | 依赖外部 lease（§6.6），未实现 |
-| CR-06 | **单元** | 重连后旧连接 close 被忽略（socket 身份检查）；socket 仍 OPEN 时不 drain；旧连接无 requestId 状态。**未**真实双页面迟到帧 e2e |
+| CR-06 | **单元** | 重连后旧连接 close 被忽略（socket 身份检查）；socket 仍 OPEN 时延迟 drain（仅非 off）；旧连接无 requestId 状态；writer conflict（registry/lease）、无 token/24h 过期不 drain、authRevoked finalize、多标签 cookie 覆盖、pending-txn 保留均有单测。**未**真实双页面迟到帧 e2e |
 
 `SESSION_RECONNECT_MODE=off`（默认）不安装 cookie hook、不进入 draining；既有
-MS 全量测试保持绿。`shadow` 仅记录 would-reattach/mismatch，仍创建新会话。
+MS 全量测试保持绿。`shadow` 在 close 记录 would-retain 后**立即 finalize**（不
+drain、不保留 writable reservation、不设 grace timer），下一次升级仍新会话。
 真实栈 canary 使用 stub `/auth/me`，**不是**真实 Hub/JWT 验证证据。
 
 ### 8.5 外部 lease（C5 实现后）
