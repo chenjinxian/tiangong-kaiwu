@@ -46,6 +46,7 @@ const ALL_FEATURE_TYPES: Record<LubanFeatureType, true> = {
   transform: true,
   splitPart: true,
   moveFace: true,
+  draft: true,
 };
 
 describe("op DSL 白名单 × LubanFeatureType 全集", () => {
@@ -216,11 +217,13 @@ describe("op DSL v1 注入校验器（zod 接线位：私有仓 FeatureTypeRegis
     const dsl = `op insertFeature fillet {"radius":2,"edges":[{"edge":{"nodeId":1,"entityId":2}}]}`;
     const seen: number[] = [];
     const ops = dslToOps(dsl, {
-      validate: (op, index) => {
+      validate: (op, index): FeatureOp => {
         seen.push(index);
         if (op.kind === "insertFeature" && op.featureType === "fillet") {
           const p = op.params as { propagateSmooth?: boolean };
-          return { ...op, params: { propagateSmooth: true, ...p } };
+          // 测试替身：模拟 zod `.default(true)` 补全后的 FilletParams；DSL 层不深校验 params，
+          // 故此处窄转换为 zod 接线位的返回值（运行时断言仍校验补全结果）。
+          return { ...op, params: { propagateSmooth: true, ...p } as unknown as FeatureParams };
         }
         return op;
       },
@@ -271,7 +274,6 @@ describe("op DSL × M6-c T5（FEATURE_TYPES 白名单补 revolve）", () => {
     kind: "insertFeature",
     featureType: "revolve",
     params: {
-      profile: [],
       sketchId: "sk-1",
       regionIndex: 0,
       axis: { sketchEntityId: 3 },
@@ -407,8 +409,8 @@ describe("op DSL × B6 M-A3.2a（targetBodyId 双向）", () => {
         radius: 2,
         propagateSmooth: false,
         edges: [
-          { edge: "1:1", bodyKey: "b1" },
-          { edge: "2:1", bodyKey: "b2" },
+          { edge: { nodeId: 1, entityId: 1 }, bodyKey: "b1" },
+          { edge: { nodeId: 2, entityId: 1 }, bodyKey: "b2" },
         ],
       },
       targetBodyIds: ["b1", "b2"],

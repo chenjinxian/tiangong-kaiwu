@@ -48,13 +48,14 @@ export class OpDslParseError extends Error {
   }
 }
 
-// 白名单必须覆盖 LubanFeatureType 全集。历史上多次漏同步（revolve、booleanBodies）；
+// 白名单必须覆盖 LubanFeatureType 全集。历史上多次漏同步（revolve、booleanBodies、draft）；
 // 2026-11-04 由 ops 测试用 `Record<LubanFeatureType, true>` 编译期穷举 + DSL 往返锁死，
 // 新增类型若未同步会直接红。长期目标：由单一 schema 生成，禁止本数组手写。
 const FEATURE_TYPES: readonly LubanFeatureType[] = [
   "extrude", "booleanAdd", "booleanSubtract", "fillet", "chamfer", "shell",
   "revolve", "loft", "sweep", "mirror", "pattern", "booleanBodies",
   "hole", "cPlane", "faceExtrude", "featurePattern", "featureMirror", "transform", "splitPart", "moveFace",
+  "draft", // v1.82（ADR-0021）：独立拔模特征；补齐 21/21（ADR-G2-01 §1.1 登记缺口）
 ];
 const OP_KINDS: readonly FeatureOp["kind"][] = [
   "insertFeature", "updateParams", "deleteFeature", "setFeatureSuppressed", "reorderFeature",
