@@ -213,7 +213,7 @@ M0-E1 必须重算该向量；未来若 hashNormalization 变化，必须同时�
 | 2 | `paramVersion` | 整数 `>= 1` | 是 | 当前版本；`paramsSchema` 必须是该版本；每次 schema 变更必须 bump（§7.4）。 |
 | 3 | `paramsSchema` | JSON Schema 2020-12 子集对象 | 是 | 顶层 `type:"object"`；`$id` 固定；离线可校验；新写闭合；`paramsVersion` 在 schema 中声明（§7.1）。 |
 | 4 | `formSchema` | 对象 `{fields: FormField[]}` | 是 | `fields` 非空；每个字段映射到 `paramsSchema` 属性；结构键默认只读（§5.4）。 |
-| 5 | `inputs` | `InputDecl[]` | 是 | 角色/来源/类型/必填/多重性固定；`source=param` 时必须有 `paramKey` 且存在于 schema；允许空数组，但只用于不消费既有 body/上游的生成型或无上游特征（如 `newBody` extrude、cPlane）；不得伪造 target。 |
+| 5 | `inputs` | `InputDecl[]` | 是 | 角色/来源/类型/必填/多重性/条件（`requiredWhen`/`forbiddenWhen`）固定；`source=param` 时必须有 `paramKey` 且存在于 schema；**只有无上游特征（如 cPlane）允许 `inputs:[]`**；`newBody` extrude 是 **zero-target 但有 source 输入**，不是 zero-input；不得伪造 target。 |
 | 6 | `outputs` | `OutputDecl[]` | 是 | 至少 1 项；`portId` 唯一；单输出 legacy 特征必须声明 `main`；端口缺失/重复 fail-closed。 |
 | 7 | `structuralKeys` | `StructuralKeyDecl[]` | 是 | 只列 **params 内**键，每个 `key` 必须解析到 params 属性；**不得列 `targetBodyId`/`targetBodyIds` 等 FeatureOp 信封键**；默认 `readOnlyOnEdit:true`；evaluator 不得读取未声明结构键。 |
 | 8 | `evaluatorKey` | 字符串 | 是 | 稳定键（非路径/URL/命令）；后端 registry 必须存在；重命名属破坏性契约变更。 |
@@ -244,73 +244,126 @@ M0-E1 必须重算该向量；未来若 hashNormalization 变化，必须同时�
    可校验，不重定义 `TopologyRef`（见 ADR-G2-02）。
 7. **目标 body 的语义只由 `inputs.role:"target"` 表达。** `targetBodyId`/`targetBodyIds`
    是 **FeatureOp 信封键**，不是 params 字段，也**不得**列入 `structuralKeys`。
-   - 直接写回既有 body 的特征必须声明至少一个 `role:"target"` 且 `type:"body"` 的输入；
-   - 生成新 body 的特征（如 extrude `newBody:true`）**不得**伪造 target 输入；
-   - 无上游特征（如 cPlane）允许 `inputs: []`。
+   - 直接写回既有 body **的模式**必须使至少一个 `role:"target"` 且 `type:"body"` 的
+     输入在该模式下为 required（可用 `requiredWhen` 表达）；
+   - 生成新 body 的模式（如 extrude `operation="new"`）必须用 `forbiddenWhen` 排除
+     target（不得要求/解析 target），但可以在同一 manifest 条目中为其它模式声明
+     target；
+   - 无上游特征（如 cPlane）允许 `inputs: []`（zero-input）；`newBody` extrude 是
+     **zero-target** 但仍有 source 输入，二者不得混为一谈；
    - FeatureOp 的 `targetBodyId(s)` 也可能只用于链排序/锚定；若它不表示对既有 body
      的写回，则不得映射为 target 输入（不得用排序锚点伪造 target）。
-   详见 §5.2 的示例与负例（§9 说明与 FeatureOp 的映射）。
+   详见 §5.2 的条件字段、示例与负例（§9 说明与 FeatureOp 的映射）。
 
 ### 5.2 `InputDecl`
 
 ```text
+InputCondition =
+  | { param: string; equals: string | number | boolean | null }
+  | { param: string; notEquals: string | number | boolean | null }
+  | { param: string; in: Array<string | number | boolean | null> }
+  | { param: string; notIn: Array<string | number | boolean | null> }
+  | { param: string; present: true }
+  | { param: string; absent: true };
+
 InputDecl {
   role: "target" | "tool" | "profile" | "path" | "source" | "plane" | "sketch" | "body" | "port" | "ref";
   type: "body" | "sheet" | "curve" | "plane" | "point" | "edge" | "face" | "profile" | "feature" | "sketch";
   source: "feature" | "sketch" | "body" | "port" | "ref" | "param" | "none";
-  paramKey?: string;          // source=param 时必填；点分路径，解析到 paramsSchema
-  required: boolean;
+  paramKey?: string;          // 仅 source=param；点分路径，解析到 paramsSchema
+  required: boolean;          // 基础必填性；条件模式可设 false
+  requiredWhen?: InputCondition;
+  forbiddenWhen?: InputCondition;
   multiplicity: "one" | "many";
 }
 ```
 
 不变量：
 
-- `source=param` ⇔ `paramKey` 存在且解析为 params 属性；`source!=param` 时不得携带
-  `paramKey`（避免双源）。
-- **目标 body 是条件性的**：只有消费既有 body 的特征才声明 `role:"target"`；
-  `type` 必须 `"body"`，`source` 必须 `"body"` 或 `"port"`。`role:"target"` 至少一个
-  仅适用于这类特征；生成新 body 或无上游特征可以 zero target。`targetBodyId`/
-  `targetBodyIds` 是 FeatureOp 信封锚点，语义映射到此输入，但不得进入 params 或
-  `structuralKeys`。
+- **来源/参数键**：`source=param` ⇔ `paramKey` 存在且解析为 params 属性；
+  `source!=param` 时不得携带 `paramKey`。**`source:"sketch"` 不得携带 `paramKey`**；
+  若草图由 `sketchId` 参数寻址，必须写 `source:"param"` + `paramKey:"sketchId"`。
+  所有规范示例都必须通过本不变量。
+- **条件求值**：`requiredWhen`/`forbiddenWhen` 只读 **normalized params**（先应用该
+  `paramVersion` 的默认值；`paramsVersion` 不参与条件）。extrude 的 `operation`
+  归一规则：显式 `operation` 优先；缺省时 `newBody===true ? "new" : "add"`。
+  `present` = 键存在且值非 `undefined`/`null`；`absent` 反之。
+- **活性/必填性**：
+  - 若 `forbiddenWhen` 为真，输入在该模式下 **inactive**：不得被要求、解析或消费；
+  - 否则若 `required:true` 或 `requiredWhen` 为真，输入为 **required**；否则 optional；
+  - `required:true` 与 `forbiddenWhen` 同时为真，或 `requiredWhen` 与
+    `forbiddenWhen` 同时为真 → manifest invalid；
+  - 条件引用的 `param` 必须存在于 `paramsSchema` 且为标量/枚举/存在性；不得依赖
+    几何/网络/全局状态；不得引用 `paramsVersion`。
+- **目标 body 是条件性的**：只有直接写回既有 body 的**模式**才使 `role:"target"` 为
+  required；生成新 body 的模式必须用 `forbiddenWhen` 排除 target。`type` 必须
+  `"body"`，`source` 必须 `"body"` 或 `"port"`。同一条目可以声明一个 target 输入，
+  用条件覆盖 add/remove 与 new 两种模式。target 输入 inactive 时，FeatureOp 不得
+  携带 `targetBodyId`/`targetBodyIds`；出现即拒绝。`targetBodyId`/`targetBodyIds`
+  是 FeatureOp 信封锚点，语义映射到此输入，但不得进入 params 或 `structuralKeys`。
 - `role:"source"`（feature/sketch/port）表达数据依赖，不等于 target；只有需要对既有
   body 做写回锚定时才声明 `role:"target"`。
 - `role:"tool"`（含 boolean tool 语义）的具体约束由 `structuralKeys` 补充。
 - `multiplicity:"many"` 必须对应 schema 的数组/集合，不得用单值冒充多值。
-- `required:true` 的输入缺失必须在求值前 fail-closed，不得静默选中“唯一源”。
-- `inputs: []` 只用于无上游（cPlane）或只生成新 body 且不消费既有 body 的特征；
-  生成器必须能解释原因，不能把“需要上游但没声明”当成空输入。
+- required 输入缺失必须在求值前 fail-closed，不得静默选中“唯一源”。
+- **zero-target vs zero-input**：`inputs:[]` 只用于真正无上游的特征（如 cPlane，
+  zero-input）；extrude `operation="new"` 是 **zero-target**，但仍必须有 source
+  输入，不得写成 `inputs:[]`。生成器必须拒绝把“需要上游但没声明”当成空输入。
+
+**条件校验流程（生成器/validator）**：
+
+1. 条件引用的 `param` 必须在 `paramsSchema` 中且为标量/枚举/存在性；否则 manifest invalid。
+2. 对每个带条件的输入，按 paramsSchema/测试 fixture 枚举可达参数模式（至少覆盖
+   `operation="new"` 与 `add/remove/intersect`；extrude 还需覆盖 `newBody` 缺省），
+   应用 normalized params 后评估 `requiredWhen`/`forbiddenWhen`。
+3. 任一模式下 `requiredWhen`/`forbiddenWhen` 同时为真，或 `required:true` 与
+   `forbiddenWhen` 同时为真 → manifest invalid。
+4. required 模式缺输入、forbidden 模式出现/解析输入 → 拒绝（manifest 或 FeatureOp）。
+5. 单条目必须对**每个可达合法模式**（至少 new 与 add/remove/intersect）都有有效
+   输入集；不允许某些合法模式 invalid；也不允许通过拆分多个同类型条目来规避
+   （`type` 唯一）。
 
 **示例（规范示意，不是实际 21 条 manifest）**：
 
 ```text
-cPlane:
+cPlane（zero-input，无上游）:
   inputs: []
   outputs: [{ portId: "main", kind: "plane", cardinality: "one" }]
 
-extrude + newBody:true（只生成新 body）:
-  inputs: [{ role: "source", type: "profile", source: "sketch",
-             paramKey: "sketchId", required: true, multiplicity: "one" }]
-  outputs: [{ portId: "main", kind: "body", cardinality: "one" }]
-  // 不声明 role:"target"；params.newBody 由 paramsSchema 约束
-
-extrude + add/remove（消费既有 body）:
+extrude（单一条目，sketchId 模式；同一 manifest 覆盖 new 与 add/remove/intersect）:
   inputs: [
-    { role: "target", type: "body", source: "body", required: true, multiplicity: "one" },
-    { role: "source", type: "profile", source: "sketch",
-      paramKey: "sketchId", required: true, multiplicity: "one" }
+    { role: "source", type: "sketch", source: "param", paramKey: "sketchId",
+      required: true, multiplicity: "one" },
+    { role: "target", type: "body", source: "body", required: false,
+      requiredWhen: { param: "operation", in: ["add", "remove", "intersect"] },
+      forbiddenWhen: { param: "operation", equals: "new" },
+      multiplicity: "one" }
   ]
   outputs: [{ portId: "main", kind: "body", cardinality: "one" }]
+  // operation 归一：显式 operation 优先；缺省 newBody===true ? "new" : "add"
+  // new 模式：target inactive（zero-target）；add/remove/intersect：target required
 ```
+
+> 本示例只展示 `sketchId` 模式；inline profile 模式需要额外的条件 source 声明
+> （如 `source:"param"` + `paramKey:"profile"` 与 `absent` 条件），不属于本示意，
+> 但 target 的条件机制相同。
 
 **负例（生成/校验必须拒绝）**：
 
-1. cPlane 或 `extrude newBody:true` 声明 `role:"target"` —— 伪造 target。
-2. 直接写回既有 body 的特征没有 target —— 隐式上游（`inputs:[]` 不是豁免）。
-3. `structuralKeys` 出现 `targetBodyId`/`targetBodyIds` 或任何 FeatureOp 信封键 ——
+1. cPlane 声明 `role:"target"`；或 extrude 在 `operation="new"` 时仍要求/解析 target
+   （未用 `forbiddenWhen` 排除）—— 伪造 target。
+2. `operation` 为 add/remove/intersect 时没有 active target —— 隐式上游
+   （`inputs:[]` 不是豁免）。
+3. `requiredWhen` 与 `forbiddenWhen` 同时为真，或 `required:true` 与
+   `forbiddenWhen` 同时为真 —— 条件自相矛盾。
+4. 条件引用未声明参数/`paramsVersion`/对象或数组/非确定性状态 —— 条件不可校验。
+5. `newBody:true` 与 `operation` 为 add/remove/intersect 同时出现 —— 模式参数冲突；
+   由 paramsSchema/validator 先 fail-closed，条件不评估。
+6. `structuralKeys` 出现 `targetBodyId`/`targetBodyIds` 或任何 FeatureOp 信封键 ——
    不是 params 键，无法解析。
-4. target 输入使用 `source:"param"`/`paramKey` —— target 只能来自 body/port。
-5. `inputs:[]` 但 evaluator 读取上游 body/port —— 输入声明与实际求值不一致。
+7. target 输入使用 `source:"param"`/`paramKey` —— target 只能来自 body/port。
+8. `inputs:[]` 但 evaluator 读取上游 body/port；或把 zero-target 的 extrude new
+   写成 zero-input —— 输入声明与实际求值不一致。
 
 ### 5.3 `OutputDecl`
 
@@ -638,9 +691,12 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 ### 8.2 握手协议（设计）
 
 1. **构建期**：shared → backend → web 同批构建；web 与 MS 的构建信息记录同一
-   `interfaceVersion` + `manifestHash`；生成器输出可复现。
+   `interfaceVersion` + `manifestHash` + `sharedPackageVersion`；生成器输出可复现。
 2. **连接/元数据**：客户端在连接/RPC metadata 中携带
-   `{interfaceVersion, manifestHash}`；服务端返回自己的值。
+   `{interfaceVersion, manifestHash, sharedPackageVersion}`；服务端返回自己的值。
+   包版本对照就发生在这一步（以及构建/发布门）；不是只写在文档里。在 D-M0-3 对齐
+   机制落地前，包版本不一致只产生诊断 `package-version-mismatch` 并进入发布门，
+   **不单独触发运行时 fail-closed**（否则当前 1.0.0/1.85.0 会误杀全部连接）。
 3. **匹配**：正常继续。
 4. **不匹配**：
    - `enforce`：写路径（FeatureOp、save、push）**fail-closed**，返回稳定错误
@@ -649,7 +705,8 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
      该窗口时读写都 fail-closed。不得静默重试/降级为旧 schema。只读窗口只能由运维
      显式开启，不得自动开启；开启/关闭必须写审计（§8.3）。
    - `shadow`：记录不匹配并告警，不阻断读写（兼容窗口）；不得自动迁移/自动改写
-     params 来“修复”不匹配；运维可显式切只读窗口（同样审计）。
+     params 来“修复”不匹配。**`FEATURE_CONTRACT_READONLY_MODE` 只属于 `enforce`**；
+     `shadow` 下不得用该开关开窗；如需只读必须走独立运维只读流程并审计。
    - `off`：不执行握手校验；只能用于旧路径回滚，不得作为长期运行模式。
 5. **旧客户端无 hash**：在 `off/shadow` 模式下记录 `legacy-client/no-manifest-hash`；
    在 `enforce` 模式下**一律**按“不匹配”处理（写拒绝/只读），不设口头/人工例外。
@@ -664,8 +721,8 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
   请求 id；**不含 token/密钥/PII**。
 - 指标：握手成功/不匹配计数、只读降级计数；不记录完整 params。
 - 告警：发布后握手不匹配为 stop-ship；不得用“本地可过”替代配对验证。
-- **只读窗口审计**：`FEATURE_CONTRACT_READONLY_MODE=on` 的开启/关闭写
-  `contract.readonly_window`，记录 actor/role、reason、start/end、interfaceVersion、
+- **只读窗口审计**：`FEATURE_CONTRACT_READONLY_MODE=on`（仅 `enforce`）的开启/关闭
+  写 `contract.readonly_window`，记录 actor/role、reason、start/end、interfaceVersion、
   manifestHash 前缀；不得含 token/密钥/PII。B7 audit v1 未覆盖前的过渡实现必须写
   不可变/只追加日志并在状态文档登记，不得用普通可删日志冒充审计。
 
@@ -678,8 +735,10 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 - 方案 B：`package.json` 增加显式 `lubancadContractVersion` 字段，由生成器写入并校验；
 - 方案 C：由构建信息/release manifest 记录映射，CI 校验二者来自同一源码提交。
 
-方案选择是 §15 D-M0-3；在解决前，握手只能用 `interfaceVersion + manifestHash`，
-**不得宣称包版本已对齐**。
+方案选择是 §15 D-M0-3；在解决前，元数据携带 `sharedPackageVersion` 供诊断与发布门
+对照，但 **enforce 的运行时拒绝依据仍是 `interfaceVersion + manifestHash`**，包版本
+不一致不单独触发运行时 fail-closed（只进发布门/诊断）；机制落地后再把包版本纳入
+同一聚合判定。**不得宣称包版本已对齐**。
 
 ### 8.5 与 release manifest 的关系
 
@@ -703,7 +762,7 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 |---|---|---|
 | `FeatureOp` 12 个 kind | shared 判别联合 | 形状不变；不新增 op；不把 params 版本塞进 op 顶层。 |
 | `insertFeature`/`updateParams` 的 params | `FeatureParams` 联合/对象 | 仍由 op 承载；manifest 只声明 `(kind, featureType)` 对应的 schema。 |
-| `targetBodyId`/`targetBodyIds` | op 信封 | 不进入 manifest params；仅当表示既有 body 写回时映射为 `inputs.role:"target"`，纯链排序/锚定不得伪造 target。 |
+| `targetBodyId`/`targetBodyIds` | op 信封 | 不进入 manifest params；仅当表示既有 body 写回且 target 输入 active 时映射为 `inputs.role:"target"`；inactive/纯链排序/锚定不得携带。 |
 | `FeatureTreeEntry` | `{id,featureType,orderKey,suppressed,status,params:unknown,name?}` | 形状不变；`params` 内新增 `paramsVersion`；不新增顶层版本字段。 |
 | `FeaturePreviewGeometryDto`/`PreviewResult` | 已有预览 DTO | 形状不变；manifest `preview` 只声明能力，不替代预览管道。 |
 | `FeatureFormModel`/`getFeatureFormModel` | 旧表单面 | 保留；formSchema 是目标；pilot 前不改前端消费。 |
@@ -758,7 +817,7 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 | `manifest-incomplete` | 少于 21 项/缺必填字段/空 schema/占位 schema | 构建 | 失败；manifest 功能不可启用 | “先覆盖部分类型” |
 | `manifest-hash-mismatch` | 两端 hash 不同 | 握手 | 写 fail-closed；读只读+可见告警 | 静默继续/自动迁移 |
 | `interface-version-mismatch` | RPC 版本不同 | 握手 | 同上 | 重试伪装 |
-| `contract-handshake-mismatch` | **聚合码**：interfaceVersion / manifestHash / 包版本任一分量不一致；实现可返回子码，但必须可归一到本码 | 握手 | 按 §8.2 模式处理；`enforce` 写拒绝/只读 | 只记录不拒绝/静默继续 |
+| `contract-handshake-mismatch` | **聚合码**：interfaceVersion / manifestHash / 包版本任一分量不一致；包版本在连接/元数据与构建/发布门对照（§8.2/§8.4）。D-M0-3 机制落地前包版本仅诊断/发布门，不单独触发运行时 fail-closed；实现可返回子码，但必须可归一到本码 | 握手 | 按 §8.2 模式处理；`enforce` 下 interfaceVersion/manifestHash 不一致写拒绝/只读 | 只记录不拒绝/静默继续 |
 | `contract-readonly-window` | 只读窗口（`FEATURE_CONTRACT_READONLY_MODE=on`）内收到写请求 | 握手/写路径 | 拒绝写，保留只读 | 在只读窗口假成功 |
 | `package-version-mismatch` | 包版本机制未对齐 | 构建/发布 | 发布门失败（机制落地后） | 只写文档不看版本 |
 | `params-version-unsupported` | 版本 > 当前支持 | 读取/写入 | 拒绝该行/该写；row-level 可诊断 | 按当前 schema 猜测 |
@@ -902,7 +961,7 @@ ADR-G2-01 §2.3 全文，也不得宣称草图 params 已版本化。
 | D-M0-5 | v0 是否缩减 ADR-G2-01 §2.3 的 sketch 部分（S6） | v0 只覆盖 feature + 显式范围缩减（需 ARB）/ v0 同时覆盖 feature + sketch（符合 ADR 全文）/ 独立 ADR 承接 sketch | 先提交 S6 范围缩减供 ARB；未批准前不得宣称 ADR §2.3 已完整实现 | 把延后读作已批准；宣称草图已版本化 |
 | D-M0-6 | 握手严格度/旧客户端 | 立即 enforce / 发布窗口 shadow / 永久兼容 | 发布配对 + 先 shadow 后 enforce；enforce 下无 hash 一律按不匹配，不设人工例外 | 旧客户端被静默放行或误杀无回滚 |
 | D-M0-7 | 迁移实现所有权 | shared 纯函数 / 私有后端 / 双端各一份 | 单一实现 + manifest 引用 `key`；不双写 | 双端迁移行为不一致 |
-| D-M0-8 | manifest hash 在 `contract-freeze.json` 的扩展形态（**冻结位置已由 ADR §2.4.4 固定**） | 顶层 `manifest` 段 / 每 contract 条目内字段 / 冻结清单引用独立构建信息文件 | 顶层 `manifest` 段（含 `hashNormalization` + 值）；release manifest 记录同一值 | 设第二个冻结位置/无法机器校验；用 RPC hash 冒充 manifest hash |
+| D-M0-8 | manifest hash 在 `contract-freeze.json` 的扩展形态（**冻结位置已由 ADR §2.4.4 固定；hash 始终写入 contract-freeze.json，不迁移冻结位置**） | 顶层 `manifest` 段 / 每 contract 条目内字段 / 冻结清单引用独立构建信息文件（hash 仍写入 contract-freeze.json，文件仅为来源） | 顶层 `manifest` 段（含 `hashNormalization` + 值）；release manifest 记录同一值 | 设第二个冻结位置/把 hash 移出清单；无法机器校验；用 RPC hash 冒充 |
 
 ---
 

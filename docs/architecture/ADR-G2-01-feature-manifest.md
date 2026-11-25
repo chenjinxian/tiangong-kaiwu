@@ -221,7 +221,8 @@ FeatureManifest {
 - 21 类型不能全部表达；`draft` 仍不在 opDsl；DSL 仍不可生成 `draft`。
 - 生成物必须手改才能与现有面一致；或 manifest 与手写文件仍是双事实源。
 - `shared` 契约文件仍 `strict:false`，或 `opDsl.test.ts` 仍不在 typecheck
-  （2026-11-26 勘误：后者已由 D2 满足；`strict:false` 仍在）。
+  （2026-11-26 勘误：`opDsl.test.ts` 已纳入 typecheck，故该失败条件不再由它触发；
+  `strict:false` 仍有效）。
 - 无 `paramsVersion` 或缺省/未知版本语义未实现；旧 params 不可读。
 - 运行时握手缺失，源码/产物版本漂移无法阻断。
 - 新增 FeatureType 仍跨 9+ 手写点；或为了“覆盖 21”伪造 manifest 条目/空 schema。
@@ -272,3 +273,6 @@ FeatureManifest {
 - 其他：`INTERFACE-FREEZE-MATRIX.md`、`contract-freeze.json`、`EXCEPTIONS.md` X-11。
 - 未决：manifest 存储形态（shared JSON vs 后端生成）、生成器实现语言、`paramsVersion`
   的位置（每元素字段 vs 文档级注册表）、旧客户端兼容窗口、formSchema 的字段集合。
+  > 2026-11-26 勘误：`paramsVersion` 位置已在 `FEATURE-MANIFEST-V0.md` §7.1 提议为
+  > `params.paramsVersion`（顶层，仍在 params 内；S3 待 ARB）；manifest 存储形态、
+  > 生成器语言、旧客户端窗口、formSchema 字段集仍开放。

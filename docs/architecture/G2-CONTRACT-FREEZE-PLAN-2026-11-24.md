@@ -15,8 +15,9 @@
 > `packages/shared/tsconfig.test.json`。§0(2)、§3 B1/B2、§9 中“20 项/缺 draft/
 > 未覆盖 typecheck”与相应 “Not met” 是 2026-11-24 史实；当前状态见
 > [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md) §1.2 与
-> [`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2。**Manifest 仍未实现、
-> G2 仍未冻结、Gate 仍未通过。**
+> [`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2。**§9 的 Gate 状态保持
+> `Not met`，只加事实注（证据改善不等于 Gate 状态变化）；Manifest 仍未实现、G2 仍未
+> 冻结、Gate 仍未通过。**
 
 ---
 
@@ -382,7 +383,7 @@ C4 的 tab/workspace 键稳定。
 
 | G2 Gate 项 | 本计划契约 | 当前状态 |
 |---|---|---|
-| Manifest 覆盖 21 类型；opDsl/typecheck 全绿 | C1 | **Partially met（2026-11-26）**：opDsl 21/21 + `opDsl.test.ts` typecheck 已由 D2 关闭；manifest 覆盖/strict/生成门未实现，**整体 Not met，G2 未通过** |
+| Manifest 覆盖 21 类型；opDsl/typecheck 全绿 | C1 | **Not met**（2026-11-26 事实注：opDsl 21/21 与 `opDsl.test.ts` typecheck 已由 D2 改善证据；manifest 覆盖/strict/生成门未实现；G1 0/15、G2 未冻结、Gate 未通过。本注不改变 Gate 状态） |
 | 新特征 ≤3 注册点 | C1 | Not met（9+） |
 | FormRuntime 试点对拍 | C1（formSchema） | Not met |
 | 输出端口/多输出 spike；拓扑带 body/scope | C2/C3 | Not met（Not run） |
