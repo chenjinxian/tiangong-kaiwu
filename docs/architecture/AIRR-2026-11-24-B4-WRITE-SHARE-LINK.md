@@ -532,7 +532,7 @@ doc.manage      -> [ { permission: IMODELS_MANAGE } ]  // 任一维度；iTwin m
 
 ### 10.4 残余与决策（不得宣称完成）
 
-1. **公开 mutation 路由仍未迁移**：所有写路由仍是 `@RequirePermission(IMODELS_MANAGE)`；`@RequireAction`/双写元数据（§3.3）未实现。因此 `AUTHZ_WRITE_SEMANTICS=write` 目前只影响 action resolver/OBO/decision/projection，**不保证公开 REST 写路由接受 Edit/Write 用户**。在路由迁移完成前不得在生产开启 `write`（projection 可能显示可编辑而路由仍 403）。
+1. **公开 mutation 路由仍未迁移**：所有写路由仍是 `@RequirePermission(IMODELS_MANAGE)`；`@RequireAction`/双写元数据（§3.3）未实现。因此 `AUTHZ_WRITE_SEMANTICS=write` 目前只影响 action resolver/OBO/decision/projection，**不保证公开 REST 写路由接受 Edit/Write 用户**。在路由迁移完成前不得在生产开启 `write`（projection 可能显示可编辑而路由仍 403）。（**2026-11-25 更新**：B4 第二切片已加入 bounded `@RequireAction` 与 `AUTHZ_ACTION_METADATA`，但默认 `legacy`；实测与残余见 §11。本条保留为第一切片历史结论。）
 2. **OBO closed scope 仍为四动作**：`version.write` 已加入 resolver 翻译表但不在 `P0_AUTHZ_ACTIONS`；Named Version 路由仍 Manage，OBO 仍不能换发 `version.write`。D-2 未决。
 3. **`doc.manage` 未新增**：删除 iModel、secured 开关、grant/revoke、角色模板、share 管理继续 `checkITwinManageForIModel` + `@RequirePermission(IMODELS_MANAGE)`，未被 Write 激活放宽（符合 D-4/§3.6）。
 4. **UI 只完成 fake link 删除与管理控件可见性收口**：A 文档/项目容器已移除 link 页签、复制链接与相关文案；B 文档分享在 `canManageShare=false` 时不再渲染邀请页签/撤销/安全开关，只保留只读权限列表和 `manageRequired` 说明；B 文档仍只有 Read/Manage 两档（无 Write）。A 分支/DocumentsPage 行分享入口没有逐文档能力门，残余见 §10.5。link 不是 capability，能力账本不得宣传。
