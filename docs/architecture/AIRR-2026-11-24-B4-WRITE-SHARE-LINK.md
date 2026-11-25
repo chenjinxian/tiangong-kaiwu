@@ -656,6 +656,9 @@ Hub 默认 `manage_compat`，因此端到端仍按 Manage 语义；UI 无 Write 
 `version.write`/`doc.manage` 只在路由元数据层，未进入 OBO closed scope（Named
 Version 的 service+OBO 请求实测 401，因为路由未启用 service 通道）。
 
+注：action 模式 201 是 Hub changeset **create**（`waitingForFile` 行），
+不是 native push/文件上传/complete；本 canary 不验证后续字节链。
+
 ### 11.5 Share / Link / Groups / denyList
 
 | 项 | 2026-11-25 实测/代码 | 状态 |
