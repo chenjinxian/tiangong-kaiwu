@@ -498,7 +498,7 @@ MS/WA/worker 仍使用人类/服务账号 email+password 登录；KMS/RS256/JWKS
 > （base `d8f6da8`），真实用户/JWT/iTwin 角色/签名 service token/OBO；一个
 > 数据集，按阶段重启覆盖进程 env（`shadow` → `enforce`）。未改默认值、未部署、
 > 未碰 live 栈。脱敏 harness/results 归档在私有 Hub/MS 仓的
-> `docs/canary/p1-d7-2026-11-25/`。
+> private canary archive（path withheld）。
 
 ### 11.1 环境与开关
 

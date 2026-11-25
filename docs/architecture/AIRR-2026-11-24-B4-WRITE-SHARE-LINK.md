@@ -585,8 +585,8 @@ doc.manage      -> [ { permission: IMODELS_MANAGE } ]  // 任一维度；iTwin m
 > 独立端口），Hub 宿主源码进程（base `d8f6da8`），真实用户/JWT/iTwin 默认角色/
 > iTwin share/显式权限行/本地组/签名 service token/OBO。一个数据集，按阶段重启
 > Hub 覆盖进程 env；**未改代码默认值、未碰 live 栈、未部署**。脱敏 harness 与
-> raw results 归档在私有 `imodelhub-services` 的
-> `docs/canary/p1-d7-2026-11-25/`；本文件只保留结论。
+> raw results 归档在私有 `imodelhub-services` 的 private canary archive
+> （path withheld）；本文件只保留结论。
 
 ### 11.1 与 §10.4 的口径更正
 

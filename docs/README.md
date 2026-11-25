@@ -21,7 +21,7 @@
 | [architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md](./architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md) | **产品目标与工程原则（2026-11-09 用户裁决）**：全量 Onshape 草图/约束/特征 → AI+CAD；大规模示例验证真形内核/绳墨；每个功能点检查架构合理性与闭环；持续审计 imodel-native BRepCore |
 | [architecture/TEAM-EXECUTION-PLAN-2026-11-25.md](./architecture/TEAM-EXECUTION-PLAN-2026-11-25.md) | **现行团队执行方案（2026-11-25 owner directive）**：P1 架构/平台全速；P2 AI 建模（MCP + 内嵌 agent harness）预研先行；P3 Onshape 建模能力/示例；P2/P3 先研究后开工；预研不阻塞 P1，生产启用须过 P1 契约/安全评审；不改变 Gate 结论 |
 | [architecture/TEAM-BOARD-2026-11-25.md](./architecture/TEAM-BOARD-2026-11-25.md) | **团队任务看板（活文档）**：P1 10 日、P2/P3 各 20 日任务、检查点、状态与证据；完成需可复现证据，预研/试点不勾 Gate |
-| [architecture/P1-STATUS-2026-11-25.md](./architecture/P1-STATUS-2026-11-25.md) | **P1 平台/架构执行状态（活文档）**：按任务登记实测基线、命令/退出码/计数/耗时、红绿表与未运行项；§1 D1 基线（install/build/test/lint/contract/release hygiene）；不是 Gate 通过记录 |
+| [architecture/P1-STATUS-2026-11-25.md](./architecture/P1-STATUS-2026-11-25.md) | **P1 平台/架构执行状态（活文档）**：按任务登记实测基线、命令/退出码/计数/耗时、红绿表与未运行项；§1 D1 基线（install/build/test/lint/contract/release hygiene）+ §10.1 D1–D10 收口总表；不是 Gate 通过记录 |
 | [architecture/G0-EXECUTION-PLAN.md](./architecture/G0-EXECUTION-PLAN.md) | **G0 执行计划（架构冻结第 0 阶段）**：16 项决策、16 个 Spike、20 个 ADR、两周日历、证据模板、G1 初始 backlog 与 Gate 验收；本阶段不写功能代码/不改 schema/native/不发布 |
 | [architecture/G0-DECISION-REGISTER.md](./architecture/G0-DECISION-REGISTER.md) | **G0 决策登记册**：16 项决策的选项/建议/失败判据/影响/owner/签字区；未签字项不得作为开发依据 |
 | [architecture/G0-SPIKE-REGISTER.md](./architecture/G0-SPIKE-REGISTER.md) | **G0 Spike 登记册**：16 个 Spike 的环境/步骤/证据/通过判据/失败动作/结果汇总；不得伪造 PASS |

@@ -223,7 +223,7 @@ describe("op DSL v1 注入校验器（zod 接线位：私有仓 FeatureTypeRegis
           // 测试替身：模拟 zod `.default(true)` 补全出的 FilletParams（DSL 层不深校验 params）；
           // 收窄到 FilletParams 后补默认值，运行时断言仍校验补全结果。
           const p = op.params as FilletParams;
-          return { ...op, params: { ...p, propagateSmooth: true } };
+          return { ...op, params: { ...p, propagateSmooth: p.propagateSmooth ?? true } };
         }
         return op;
       },

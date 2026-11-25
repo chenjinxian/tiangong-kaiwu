@@ -55,7 +55,7 @@ const FEATURE_TYPES: readonly LubanFeatureType[] = [
   "extrude", "booleanAdd", "booleanSubtract", "fillet", "chamfer", "shell",
   "revolve", "loft", "sweep", "mirror", "pattern", "booleanBodies",
   "hole", "cPlane", "faceExtrude", "featurePattern", "featureMirror", "transform", "splitPart", "moveFace",
-  "draft", // v1.82（ADR-0021）：独立拔模特征；补齐 21/21（ADR-G2-01 §1.1 登记缺口）
+  "draft", // v1.82（ADR-0021 AX-01，docs/adr/0021-acis-exposure-expansion.md）：独立拔模特征；补齐 21/21（ADR-G2-01 §1.1 登记缺口）
 ];
 const OP_KINDS: readonly FeatureOp["kind"][] = [
   "insertFeature", "updateParams", "deleteFeature", "setFeatureSuppressed", "reorderFeature",

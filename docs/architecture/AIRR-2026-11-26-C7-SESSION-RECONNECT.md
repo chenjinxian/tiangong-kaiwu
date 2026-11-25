@@ -30,8 +30,9 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
 ### 1.2 可观察验收
 
 1. `SESSION_RECONNECT_MODE=off`（默认）保持 C7 之前的 release-on-close 行为：
-   不安装握手 hook、不发 cookie、关闭即清理；既有 MS 测试全绿。ENFORCE 专属的
-   OPEN-socket 延迟 drain 不应用于 off，避免改变旧错误路径。
+   不安装握手 hook、不发 cookie、关闭即清理；既有 MS 测试全绿。OPEN-socket 延迟
+   drain 仅适用于非 `off` 模式（shadow 仍立即 finalize；本切片实际仅 `enforce`
+   触发），不应用于 `off`，避免改变旧错误路径。
 2. `enforce` 下，同一个已认证主体在 grace 内带有效 cookie 重连 `/ipc`：
    - 复用**同一逻辑 SessionRecord**（同一 sessionId、briefcase 记录、retained 标记、
      写文档 reservation）；
@@ -310,5 +311,5 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - P0 例外已登记：**否/不需要**（无共享文件、无 query token、无外部服务）
 - ADR：**不需要**（无公共契约/schema/native/迁移；WS 内部 cookie 与配置）
 - Owner 签字：**未批准（P0-04 门 OPEN，待 owner/ARB）**
-- 结论：**修改后批准 / 待评审**（首切片默认 off；全量+canary 证据已附，
-  真实 Hub/native/浏览器证据与 C5 仍 blocked）
+- 结论：**待评审（未批准）**；以下为作者建议，待 owner/ARB 裁决（首切片默认 off；
+  全量+canary 证据已附，真实 Hub/native/浏览器证据与 C5 仍 blocked）

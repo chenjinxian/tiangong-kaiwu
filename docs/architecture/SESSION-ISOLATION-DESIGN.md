@@ -828,8 +828,7 @@ RETURNING epoch, expires_at;
 已实现的最小守卫（`modeling-server/src/session/deploymentGuard.ts`）：
 
 ```text
-writableDeploymentIssues({ externalLeaseMode, instanceCount, writable? })
-  writable=false            -> []（保留给未来的只读副本模式；当前 MS 无此模式）
+writableDeploymentIssues({ externalLeaseMode, instanceCount })
   externalLeaseMode != off  -> ExternalLeaseNotImplemented（本构建未实现外部 lease）
   instanceCount > 1         -> MultipleWritableInstances（进程内租约无法防双写）
 ```
@@ -1048,7 +1047,7 @@ G1 Gate 不勾选，不宣称多写者/HA。
 | ID | 状态 | 证据/边界 |
 |---|---|---|
 | CR-01 | 既有实现 | 断线 release/drain；本次未新增 |
-| CR-02 | **单元 + MS-host 传输 canary（部分）** | `sessionReattach.test.ts`：同主体 + cookie → 同一 sessionId、同一 briefcase 记录/文件、旧连接解绑、cookie 轮换；`luban-backend/docs/canary/p1-d8-2026-11-26/`：真实 MS `/ipc` 握手、同一 session id 重连（stub Hub）。**未**做真实 native briefcase 打开/未保存 txns 复用 |
+| CR-02 | **单元 + MS-host 传输 canary（部分）** | `sessionReattach.test.ts`：同主体 + cookie → 同一 sessionId、同一 briefcase 记录/文件、旧连接解绑、cookie 轮换；私有 canary archive（path withheld）：真实 MS `/ipc` 握手、同一 session id 重连（stub Hub）。**未**做真实 native briefcase 打开/未保存 txns 复用 |
 | CR-03 | **单元 + canary（部分）** | 无 cookie/未知 cookie → 新 session；per-session 目录拒绝旧文件（`assertSessionFileScope`）；旧 dirty 文件保留，不跨主体 |
 | CR-04 | **部分（token 丢失模型）** | 单元：token store 重置（模拟 MS 重启）→ 新 session；旧写者的 reservation 不被继承。**未**真实重启 MS + native briefcase 复测 |
 | CR-05 | **BLOCKED** | 依赖外部 lease（§6.6），未实现 |
@@ -1179,8 +1178,9 @@ drain、不保留 writable reservation、不设 grace timer），下一次升级
    跨 `/ipc` 与 `/ws` 是否同一逻辑 session、grace 内新连接是否继承未完成命令。
    **C7 首切片决策（2026-11-26）**：仅 `/ipc`；token 为 32B 随机值，服务端只存
    SHA-256，绑定已验证 userId（双方都有 tenantId 时再比对）；不是 bearer 凭据，
-   每次 reattach 轮换、单次使用；cookie `HttpOnly; SameSite=Strict; Path=/`，
-   HTTPS 时加 `Secure`；默认 grace 60s；只重接**同一逻辑 session**（不迁移文件、
+   每次 reattach 轮换、单次使用；cookie `HttpOnly; SameSite=Strict; Path=/ipc`
+   （本切片仅 `/ipc`，不含 `/ws`），HTTPS 时加 `Secure`；默认 grace 60s；
+   只重接**同一逻辑 session**（不迁移文件、
    不继承命令、不解析旧 requestId）；旧 socket 仍 OPEN、主体不符、过期、撤销或
    存在其他写者时一律新建 session。IP/UA fingerprint 不参与（NAT/代理会误伤）。
 6. **undo 语义粒度**：G1 定为 per-session（不同标签页不共享 undo）是否符合产品预期？
