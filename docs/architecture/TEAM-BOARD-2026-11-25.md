@@ -26,7 +26,7 @@
 |---|---|---|---|---|
 | P1-D1 | D1 | 基线盘点：install/build/test/lint/contract/release hygiene | ✅ | [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §1：10/10 命令 exit 0（lockfile 未变）；`opDsl.test.ts` 类型检查仍红，不在必跑命令覆盖内 |
 | P1-D2 | D2 | 修 CI 红：`opDsl.test.ts` 类型错误、shared build/test | ✅ | [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §2：opDsl 独立 typecheck RED（exit 2 / 5 errors）→ 0；`shared test` 12 files/343 tests exit 0（`tsconfig.test.json` 已含 opDsl，CI 同一命令即为永久门）；build exit 0；contract freeze 1.85.0/1.1.0 未漂移；补 `draft` 白名单 21/21 |
-| P1-D3 | D3 | 发布门 + onboarding 包（2h）：release manifest/SBOM/signature 骨架 | ⚪ | |
+| P1-D3 | D3 | 发布门 + onboarding 包（2h）：release manifest/SBOM/signature 骨架 | ✅ | [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §3：`--mode release` exit 1（唯一 FAIL 为缺 manifest，waived=0；ci PASS）；9 项发布缺口（owner/失败判据/退出条件/证据/依赖）；[RELEASE-MANIFEST-TEMPLATE.md](./RELEASE-MANIFEST-TEMPLATE.md)（模板，非发布证据）；[G0-DECISION-REGISTER.md](./G0-DECISION-REGISTER.md) §5 七项 G0 缺口；[ONBOARDING-2026-11-25.md](../ONBOARDING-2026-11-25.md) |
 | P1-D4 | D4 | B2.2 归因：隔离 Hub+MS OBO canary、actor 验证、enforce 阻塞项 | ⚪ | |
 | P1-D5 | D5 | D3/D6 账本：fresh PG 迁移、clone/fork、NV↔checkpoint、旧 fixture | ⚪ | |
 | P1-D6 | D6 | B3.1f/g ACL：MS 危险面 + Hub 路由 enforce canary、负例矩阵 | ⚪ | |

@@ -12,6 +12,7 @@
 | [CLAUDE.md](../CLAUDE.md) | **整体架构、开发规范与参考标准入口**：P0 红线、核心架构模型、仓库布局/命令、上游同步、工程约束与文档锚点（不记录进度/测试基线） |
 | [README.md](../README.md) | 平台介绍与架构分工 |
 | [luban-cad/CLAUDE.md](../luban-cad/CLAUDE.md) | 鲁班CAD 开发准则（复用优先/工具生命周期/AI 工具注册规约） |
+| [ONBOARDING-2026-11-25.md](./ONBOARDING-2026-11-25.md) | **新成员 Onboarding（P1/P2/P3）**：环境前置、第一天起栈/verify-stack、必读清单、P0 红线、公私边界、常见坑、FeatureOp 端到端地图、协作节奏与 DoD/证据规则；不构成 Gate/发布证据 |
 
 ### 架构与设计
 | 文档 | 说明 |
@@ -189,6 +190,7 @@
 | 文档 | 说明 |
 |------|------|
 | [operations/RELEASE-MANIFEST.md](./operations/RELEASE-MANIFEST.md) | **release manifest + hygiene 门（J3.1/J3.1g/J3.3）**：产物 digest/源 commit/契约版本/SBOM 指纹的生成与校验；`verify-files` 重算 nativeProvenance/artifacts/evidence 实际文件字节；release evidence 要求文件型 sbom + signature/attestation + provenance（只证明本地文件存在/哈希，不验签）；release hygiene 检查镜像 pin、构建脚本、源码/产物契约、manifest/provenance/evidence 与默认密钥，release 模式忽略本地 waiver；`latest` 不可部署；不替代 `release-gate.ps1`/签名 |
+| [architecture/RELEASE-MANIFEST-TEMPLATE.md](./architecture/RELEASE-MANIFEST-TEMPLATE.md) | **release manifest 模板（不是发布证据）**：必填字段与 evidence 类别（sbom/signature/attestation/provenance）、JSON 骨架、构建/verify/verify-files/render/hygiene/release-gate 命令；占位值不可通过发布门，禁止改名/伪造证据；当前缺口见 P1-STATUS §3 |
 | [operations/RELEASE-EDGE.md](./operations/RELEASE-EDGE.md) | **release edge TLS/安全头/存储门禁**：独立 nginx TLS 配置、HSTS/CSP/request-id、仅 edge 发布 80/443、signed tile `secure_link`、非 tile `/azurite` 404、WA baseline/debug 残余；真实证书/域名/secret、tile 签名方与 WAF/限流仍需发布 owner 完成；不证明发布通过 |
 | [RELEASE-web-20261110b.md](./RELEASE-web-20261110b.md) | **最新 web-only 发布（2026-11-10b）**：公开 `/examples` 18 示例目录 + 页面级 IPC host + MS 重启 8s 存活探针 + 登出整页导航；web 镜像 digest `6ac74b99…`，后端/hub/WA/bff 与 `backend-20261110` 完全一致 |
 | [RELEASE-backend-20261125b.md](./RELEASE-backend-20261125b.md) | 本地体验预览（shared 1.85.0；web B-model 开 + confirm-email；MS 冻结 v5.15.5 native；干净栈新用户全链通过；**非工业发布**，缺 SBOM/签名/manifest） |

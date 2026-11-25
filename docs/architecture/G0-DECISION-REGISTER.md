@@ -216,7 +216,32 @@
 - **影响**：B2/B3/D10、审计、协作、租户。
 - **关联**：ADR-G0-16、09 §5、10 WS-B/D。
 
-## 5. 签字记录
+## 5. G0 门禁缺口登记（2026-11-25）
+
+> 本节的唯一用途：把 `G0-GATE-REPORT-2026-11-24.md` §1–§4 的未决 Gate 缺口
+> 映射为可执行的 owner/失败判据/退出条件/证据要求。它**不改变**任何决策或
+> ADR 的 Proposed 状态，不构成签字、不放行 G1/G2/G3，也不替代 ARB 裁决。
+> 签字人栏一律为“待 ARB/owner 指派”；本文件不虚构人名，也不得把本节当作
+> Gate 通过记录。
+
+| ID | 缺口 | Owner 角色 | 签字人 | 失败判据 | 退出条件 | 所需证据 |
+|---|---|---|---|---|---|---|
+| G0-GAP-01 | 16 项决策未签字（D0-1..D0-16） | ARB + 各决策主责角色（Product / Architecture / Security / Data / Frontend-Session / Kernel / Legal） | 待 ARB/owner 指派 | 任一决策仍为 Proposed 时被当作已裁决依据、对外承诺或默认放行；§6 签字记录为空或未逐项填写 | ARB 对 16 项逐项裁决（接受 / 修改后接受 / 拒绝 / 延后）；“延后”必须写明阻塞工作包、最晚决策日与失败动作；§3 状态与 §6 签字记录同步 | 更新后的签字记录（角色、日期、结果、条件、关联 ADR）+ 对应 ADR 修订 |
+| G0-GAP-02 | 20 份 ADR 全部 Proposed | Architecture Owner + 各 ADR 领域 owner | 待 ARB/owner 指派 | Proposed ADR 被当作已冻结契约或实现授权；与决策登记册的冲突未裁决（至少 D0-9 进程模型、D0-13 持久化 ack、D0-16 归因） | 20 份 ADR 逐份完成 ARB 评审并记录 Accepted / Rejected / Deferred；冲突消解并回写 ADR 与登记册 | ADR 状态变更/评审记录；与 §3/§6 一致的裁决 |
+| G0-GAP-03 | 16 个 Spike 结论不足 | Architecture Owner + Spike 归属角色（Data / Security / Session / Frontend / Kernel） | 待 ARB/owner 指派 | 未跑、单元级或手工构造的证据被标 PASS；S0-1、S0-3、S0-6..S0-16 被当成通过；S0-5/S0-13 的 fail-closed 被写成可用 | 每个 Spike 达到登记册要求的证据级别，或显式 Defer（写阻塞、最晚日期、失败动作）；不得用部分证据升级为 PASS | G0-SPIKE-REGISTER 更新、真栈/故障注入日志、隔离环境与清理记录、证据级别（单元 / fake Hub / 隔离真栈 / 部署形态）标注 |
+| G0-GAP-04 | 法律 stop-ship 未解 | Legal + Product Owner | 待 ARB/owner 指派 | 无书面法律结论即对外分发 ACIS；接线 STEP/IGES/Parasolid/3D InterOp；on-prem 打包 libslvs；收集生产客户数据 | Legal 书面结论覆盖 ACIS 分发范围、STEP/IGES/Parasolid 与 InterOp 许可、libslvs 部署形态（纯 SaaS）、数据驻留/出口/隐私；ADR-G0-07/12 更新并登记例外 | 法律意见/许可合同的脱敏摘要（公开仓只放结论，不放合同正文）、ADR 更新、功能/发布门禁记录 |
+| G0-GAP-05 | 证据可复现/脱敏不足 | Architecture Owner + 各工作包/Spike owner | 待 ARB/owner 指派 | Gate/决策/Spike 结论只有叙述或不可重跑；公开仓出现私有源码、密钥、native 构建证据、宿主路径或 live 账号数据 | 每个结论附可重跑命令/输入/输出摘要与证据级别；敏感证据留私有仓并只登记脱敏摘要；公开仓无私有证据 | 证据索引（命令、退出码、哈希、日期）、脱敏审查记录、证据级别声明 |
+| G0-GAP-06 | G0 前已发生的实现偏差 | Product Owner + Architecture Owner | 待 ARB/owner 指派 | 把 G0 GO 前已实施的 G1 代码当作 G0 通过或默认放行；偏差未追认、未登记回滚 | Owner 明确追认或条件接受偏差，写明范围/风险/回滚；G0 重签时把该偏差作为单独条目裁决 | Owner directive、决策登记册/ADR 记录、回滚方案、G0 Gate 报告 v2 |
+| G0-GAP-07 | G0 Gate 重签与对外口径 | ARB + Product Owner | 待 ARB/owner 指派 | 未重签即宣称 G0/G1 通过、生产可用、多用户、DR 达标或 Onshape 全量 | 按 `G0-EXECUTION-PLAN.md` 检查表完成重评并记录 GO / CONDITIONAL GO / NO-GO；G1 仍按 `G1-EXECUTION-PLAN.md` §7 的 15 项验收，不以条件放行代替 | G0 Gate 报告 v2、签字记录、G1 验收记录、对外口径评审 |
+
+> 上表 7 项的签字人栏均为 **“签字人：待 ARB/owner 指派”**；在 ARB/owner 指派并
+> 完成签字前，任何一项都不得视为已裁决。
+
+当前状态（本节不改变）：16/16 决策未签字、20/20 ADR 为 Proposed、16 个 Spike
+仅 S0-4 有真栈 PASS；**G0 = NO-GO、G1 = 0/15**。任何一项关闭都必须以上表
+证据为准，不得以本节存在或“已指派角色”代替签字。
+
+## 6. 签字记录
 
 > 未签字项保持 Proposed；签字后填写。
 
@@ -239,7 +264,7 @@
 | D0-15 |  | Data/Kernel |  |  |  | ADR-G0-15 |
 | D0-16 |  | Security |  |  |  | ADR-G0-16 |
 
-## 6. 变更控制
+## 7. 变更控制
 
 - 已签字决策变更必须新建 ADR 修订或新 ADR，不得直接改本册结论。
 - 本册只记录决策，不记录实现进度；实现状态在各工作包/证据索引。
