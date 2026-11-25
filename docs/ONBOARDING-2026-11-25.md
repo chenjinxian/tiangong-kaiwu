@@ -29,15 +29,15 @@
 | OS | Windows 10/11 x64 | modeling-server 是 Windows 原生宿主进程（native 几何库不能入 Linux 容器）；Linux/macOS 只能跑前端/静态部分 |
 | WSL2 | Docker Desktop 的 WSL2 后端可用 | Windows 容器/镜像构建依赖 Docker Desktop；起栈本身不要求手工进 WSL |
 | Docker | Docker Desktop + Docker Compose v2，引擎已启动 | `docker info`、`docker compose version` 均成功 |
-| Node.js | 24.x（仓当前基线） | quickstart 自检要求 ≥20.12；建议 22 LTS 以上。Node 自带 corepack |
+| Node.js | Node ≥20.12（CI 20.x；20/22/24 均受支持；本机验证 24.20.0） | Node 自带 corepack；quickstart 自检要求 ≥20.12 |
 | pnpm | 统一 `corepack pnpm@10` | lockfile 为 9.0；不要用全局 pnpm 或其他大版本，不要绕过 corepack |
 | Git | 可克隆公共仓 | 公开 Release/GHCR 资源可匿名访问；不要在生产/共享目录里放 briefcase |
-| 网络 | 可访问 GitHub Releases 与 ghcr.io | 首次 `fetch-backend` 会下载 MS 产物并拉取四个公开镜像；不需要 GitHub 账号或 `docker login` |
+| 网络 | 可访问 GitHub Releases、ghcr.io、Docker Hub（postgres/redis/nginx/maildev）与 mcr.microsoft.com（azurite） | 首次 `fetch-backend` 会下载 MS 产物并拉取公开镜像；不需要 GitHub 账号或 `docker login`。企业网络若走 registry mirror，需保证上述 registry 可解析、可拉取；发布路径的镜像 digest 仍以 release manifest 为准 |
 
 首次进入仓库先在仓根确认工具链：
 
 ```powershell
-node -v                          # v24.x
+node -v                          # ≥ v20.12（本机示例：v24.x）
 corepack pnpm@10 -v              # 10.x
 docker compose version --short   # v2.x
 git status --short               # 应为干净（或只有你自己的本地改动）
@@ -289,7 +289,8 @@ native 几何（SolidKernel.h；当前 ACIS Modeler+Polyhedra，真形为长期�
 | 事项 | 规则 |
 |---|---|
 | 周一架构同步 | 30 分钟；P2/P3 带问题/契约需求，P1 裁决并记录 |
-| P1 办公时间 | 前 4 周周二/周四各 30 分钟；不随时打断 |
+| 异步提问 | 公共仓 GitHub Issues / Discussions（以仓库实际启用的为准）：<https://github.com/chenjinxian/tiangong-kaiwu/issues>；公开、可检索，不放私有链接/私有源码/密钥/客户数据 |
+| P1 办公时间 | 前 4 周周二/周四各 30 分钟；通过公共仓 Issues/Discussions 或周一同步提前预约议题；不随时打断 |
 | 契约变更板 | 任何 `shared`/schema/FeatureOp/native 改动先过 P1 评审；P2/P3 不直接改 |
 | 代码边界 | P2 原型放私有仓/独立包；P3 在现有特征代码上做；两人不碰 P1 平台分支 |
 | WIP | P1 同时 1 个大切片；P2 1 个学习/试点；P3 1 个实现 + 1 个审计 |

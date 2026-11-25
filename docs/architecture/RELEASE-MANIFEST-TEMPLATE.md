@@ -30,7 +30,7 @@
 | `tag` | 必填 | 必填 | 不可变发布 tag（如 `backend-YYYYMMDD`）；拒绝 `latest`；`[A-Za-z0-9][A-Za-z0-9._-]*` |
 | `sourceCommit` | 必填 | 必填 | 40-hex（SHA-1）或 64-hex（SHA-256）git commit；构建时转小写 |
 | `builtAt` | 必填 | 必填 | 带时区的 ISO-8601 时间（构建时可缺省为当前时间） |
-| `contractVersion` | 必填 | 必填 | `LubanFeatureRpcInterface.interfaceVersion`，`MAJOR.MINOR.PATCH`；当前公开源为 `1.85.0` |
+| `contractVersion` | 必填 | 必填 | `LubanFeatureRpcInterface.interfaceVersion`，`MAJOR.MINOR.PATCH`；版本以 shared 源码为准（2026-11-25 时为 `1.85.0`，仅为日期化示例） |
 | `images[]` | 必填（≥1） | 必填 | `{name, digest}`；`name` 不含 tag/digest 后缀、不得含空白或 `@`、不得 `:latest`、名称唯一；`digest` 为 `sha256:<64 hex>` |
 | `nativeProvenance` | 可选 | **必填**（`--require-native-provenance`） | `{path, sha256}`；指向产物内脱敏 `provenance.public.json`（或经批准的回退 provenance）；`verify-files` 重算文件字节 |
 | `artifacts[]` | 可选 | 建议必填（release 模式无 artifacts 会给 warning） | `{path, sha256}`；发布产物（backend tgz / deploy bundle）实际文件与哈希 |
@@ -198,10 +198,12 @@ node scripts/release-manifest.mjs build \
 
 ```bash
 # 1) 结构 + 发布策略（native provenance + 文件型 release evidence）
+# contractVersion 取 shared 源码的 LubanFeatureRpcInterface.interfaceVersion
+# （2026-11-25 时为 1.85.0；仅为日期化示例，不是固定值）
 node scripts/release-manifest.mjs verify \
   --file release-manifest.json \
   --expected-source-commit <40-or-64-hex> \
-  --expected-contract-version 1.85.0 \
+  --expected-contract-version "<x.y.z from LubanFeatureRpcInterface.interfaceVersion>" \
   --require-native-provenance \
   --require-release-evidence
 
