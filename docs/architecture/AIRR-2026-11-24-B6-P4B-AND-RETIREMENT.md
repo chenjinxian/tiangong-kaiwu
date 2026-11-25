@@ -7,10 +7,14 @@
 - 预计影响仓：私有 `imodelhub-services`（service-identity、imodels controllers、guards、migrations、tests）；私有 `luban-backend/modeling-server`、`webhook-agent`、`checkpoint-worker`（数据面/owner 路由/OBO/服务令牌/配置）；公共仓仅本 AIRR。**不改** `luban-cad/**`、web/viewer/editor、shared IPC、公共 REST DTO、native/求解器/渲染。
 - 是否需要 ADR：**是（Proposed）**。共享 key/人类 admin 的删除顺序、数据面 service token 的传输形态、RS256/JWKS/KMS 与撤销语义属于跨仓安全契约，需在 `ADR-G0-16` 下新增附录（编号由 ARB 分配，Proposed）并 ARB 签字。本 AIRR 只给设计与实施顺序，不代表已接受。
 
-> **状态：Proposed；未实现；未运行测试；未改代码；未 commit/push。**
-> P4a 的“三进程数据面 code-only、默认 legacy”是既成事实；本 P4b 的 owner 路由、baseline/admin、共享 key/人类 admin 退役、KMS/RS256/JWKS/撤销全部为 Proposed。
-> 本文中的“当前”只表示 2026-11-24 对私有仓源码的只读走查；“Proposed”表示尚未落地的设计。
-> 不勾选任何 G1 Gate 项；不宣称 B6 或 X-21 完成。
+> **状态：Partially implemented（Hub P4b owner-route primitives 2026-11-25；隔离真栈 canary 2026-11-25）；退役/KMS 未实现。**
+> P4a 的“三进程数据面 code-only、默认 legacy”是既成事实。P4b 中 briefcase
+> create/acquire/release 与 lock writes 的 signed service token + OBO 通道已在
+> Hub 源码实现，并通过隔离真栈 canary（§11）；named-version writes/extended
+> data/groups/baseline/admin 仍未接入；共享 key/人类 admin 退役、
+> KMS/RS256/JWKS/撤销、TLS、官方 Bearer service JWT 传输仍为 Proposed/未实现。
+> 本文中的“当前（2026-11-24）”保留为设计时走查；2026-11-25 实测结果见 §4.5、
+> §5.5 与 §11。不勾选任何 G1 Gate 项；不宣称 B6 或 X-21 完成。
 
 ---
 
@@ -217,6 +221,18 @@ changesets 读/写、briefcases 读/删除、checkpoints 读/写、locks 读、n
 - 三进程：数据面模式为 `service-token` 时，已迁移路由带 service JWT（+ 必要的 OBO header）；未迁移路由必须显式分类并保留 admin 或失败，**不得把 service JWT 发到只接受用户 JWT 的路由**。
 - 启动校验：service-token 模式缺 client id/secret 启动失败；仍配置 admin email/password 时启动告警/失败（由阶段决定）；official-client 路由清单未全覆盖时启动告警/失败（建议硬失败）。
 
+### 4.5 2026-11-25 canary 结果（X-Service-Token + OBO）
+
+隔离 Hub 真栈实测（详见 §11.2）：signed `X-Service-Token` + enforce-mode OBO
+可以完成 briefcase acquire / lock write / official DELETE release / POST
+release(row UUID) / create；service-only 一律 401（shadow）或 403
+`attribution_required`（enforce）；OBO 绑定错 iModel 在 enforce 为 403
+`imodel_mismatch`；Named Version 写路由未启用 service 通道（401）。MS 侧仅
+fake-Hub/单测证据（§11.3）：OBO 只在 signed service token 同时存在时附加，
+named-version/extended-data/baseline 不分类。**官方 Bearer service JWT
+（`allowBearerServiceToken`）已在部分 agent/control-plane 路由 opt-in；
+本次的 owner 路由未 opt-in，也未实测 Bearer。**
+
 ---
 
 ## 5. 共享 key/人类 admin 退役顺序
@@ -270,6 +286,21 @@ changesets 读/写、briefcases 读/删除、checkpoints 读/写、locks 读、n
 | MS/WA/worker 启动 | 无 admin email/password；`service-token` 摘要；日志无 token/key/secret |
 | 用户数据面 | 只 JWT/OBO；service token/共享 key 均 401/403 |
 | 回退 | 客户端 legacy + Hub `allow` 恢复；或部署旧版 |
+
+### 5.5 2026-11-25 退役项 canary 与阻塞
+
+已实测（隔离 Hub，`AUTH_SERVICE_CLIENTS_ENABLED=shadow` +
+`AUTH_SERVICE_LEGACY_API_KEY=deny`）：
+
+- shared `X-API-Key` 访问 `/imodels/admin/uninitialized` → **401 `API key
+  authentication is disabled`**；
+- shared `X-API-Key` + pinned `X-Service-Name` 访问
+  `POST /internal/v1/authz/decisions` → **401 `Service identity required`**；
+- 同一进程中 signed service token + OBO 的 owner 路由仍 200/201。
+
+未做/未证明：默认仍是“service clients off + 未显式 deny”时 legacy key 可用；
+MS/WA/worker 仍使用人类/服务账号 email+password 登录；KMS/RS256/JWKS/
+撤销、TLS、隐藏调用方清单均未完成。逐项 owner/下一动作见 §11.5。
 
 ---
 
@@ -452,4 +483,109 @@ changesets 读/写、briefcases 读/删除、checkpoints 读/写、locks 读、n
 - P0 例外：实现 PR 需更新 X-21（共享 key/admin）、X-26（审计）；本 docs-only 变更不修改例外表。
 - ADR：需要，Proposed（ADR-G0-16 新附录，编号由 ARB 分配）。
 - Owner 签字：无。
-- 结论：**Proposed；未批准；未实现；不勾选 G1 Gate。**
+- 结论：**Proposed；未批准；未实现；不勾选 G1 Gate。**（2026-11-25 更新：P4b
+  owner-route primitives 已部分实现并有隔离 canary，见 §11；退役/KMS 仍未实现。）
+
+---
+
+## 11. 2026-11-25 隔离真栈 canary（P1-D7）
+
+> 环境：`p1-d7-canary` fresh Postgres/Redis/Azurite/Maildev；Hub 宿主源码
+> （base `d8f6da8`），真实用户/JWT/iTwin 角色/签名 service token/OBO；一个
+> 数据集，按阶段重启覆盖进程 env（`shadow` → `enforce`）。未改默认值、未部署、
+> 未碰 live 栈。脱敏 harness/results 归档在私有 Hub/MS 仓的
+> `docs/canary/p1-d7-2026-11-25/`。
+
+### 11.1 环境与开关
+
+| 项 | 值 |
+|---|---|
+| Hub | `AUTH_OBO_ENABLED=shadow`、`AUTH_SERVICE_CLIENTS_ENABLED=shadow`、`AUTH_OBO_TOKEN_TTL_SECONDS=900`、`AUTH_SERVICE_TOKEN_TTL_SECONDS=900`；`AUTHZ_ENFORCE=off` |
+| shadow phase | `AUTH_WRITE_ATTRIBUTION_MODE=shadow`、`AUTH_SERVICE_LEGACY_API_KEY=allow`、`AUTHZ_WRITE_SEMANTICS=write` |
+| enforce phase | `AUTH_WRITE_ATTRIBUTION_MODE=enforce`、`AUTH_SERVICE_LEGACY_API_KEY=deny` |
+| service client | `modeling-server`：authz.decide/auth.delegation/auth.obo/audit.read/session.status + `data.changesets/briefcases/checkpoints/locks` read+write + `data.namedversions.read` |
+| seed | admin + users A(editor)/other(viewer)；owner-route iModels；真实 iTwin 角色/成员；real JWTs |
+
+### 11.2 owner-route 矩阵（signed service token + OBO for user A）
+
+| 请求 | shadow | enforce |
+|---|---|---|
+| `POST /briefcases/acquire` + OBO | **401** `A user identity is required to acquire a briefcase` | **201** owner=A |
+| `PATCH /locks` + OBO（acquired briefcase） | **403** `Authenticated requester identity is required to modify locks` | **200** |
+| official `DELETE /briefcases/:pool` + OBO | **401** | **204** |
+| `POST /briefcases/:rowUuid/release` + OBO | **401** | **200** |
+| `POST /briefcases` + OBO，无 body userId | **401** `... explicit userId is required ...` | **201** owner=A |
+| `POST /briefcases` + OBO + body A | 201 owner=A | 201 owner=A |
+| `POST /briefcases` + OBO + body other | **201 owner=other（body 权威）** | **403** `Briefcase owner must be the OBO-delegated user` |
+| `POST /briefcases` service-only + body A | 201 owner=A（legacy_service_account 通道） | **403 `attribution_required`** |
+| `POST /briefcases` service-only 无 body | 401 | **403 `attribution_required`** |
+| `POST /briefcases` OBO 无 signed service token | 401（无 JWT） | 401 |
+| OBO 绑定另一 iModel | 401（shadow 忽略 mismatch，无身份） | **403 `imodel_mismatch`** |
+| `POST /namedversions` + service token + OBO | **401 `Invalid service token`** | **401** |
+| `GET /itwins/:id` + service token | 401 | 401 |
+
+数据库/审计对照：shadow 下 body=other 产生 owner=other，actor 仍是
+`user_via_service/A`；service-only + body 产生 actor `service`、
+`actorUserId=NULL`。enforce 下所有 row owner=A、actor
+`user_via_service/A/service:modeling-server`；body 不一致在写行前 403。
+`write_audit_events` 观察到 `briefcase.acquire` 1 条、`briefcase.create`
+6 条（5 user_via_service / 1 service）；**lock/release/NV 无审计行**。
+
+`AUTH_SERVICE_LEGACY_API_KEY=deny`：admin shared key → **401 `API key
+authentication is disabled`**；decisions 的 legacy key 通道 → **401 `Service
+identity required`**；signed service token 仍可用。
+
+### 11.3 MS transport（fake-Hub/单元，不是进程 canary）
+
+MS 未作为进程运行。`modeling-server` 单测：**5 files / 203 tests 通过**。
+
+- OBO 只在 signed `X-Service-Token` 实际附加时解析/发送：
+  `dataPlaneRestClient.test.ts` "never resolves or attaches an OBO without a
+  signed service token"；legacy transport + attribution off 逐字节不变。
+- briefcase acquire 在 shadow 同时带 token+OBO；legacy acquire 不带 OBO。
+- Named-version create/resolve 不带 OBO；`dataPlaneAttribution.test.ts` 明确
+  `namedversions`/`extendeddata`/`baselinefile` 永不分类。
+- lock 写（`PATCH/POST /locks`、`release-chunk`、`batch`、`/:id/release`、
+  `briefcase/:id/release-all`、`DELETE /locks/:id`、`changesets/:id/locks/release`）
+  是 attribution 目标，且是 P4b service 路由。
+- enforce 无 session/OBO 在进入 inner transport 前 403，不降级 service-only。
+
+### 11.4 能力真值表（B6 P4b/退役）
+
+| 能力 | 状态 | 证据 |
+|---|---|---|
+| Hub P4b owner-route service+OBO（briefcase create/acquire/release、locks） | **partial** | 11.2 真栈 enforce 通过；默认 attribution off；仅 A 用户/单 iModel |
+| service principal 不填充 `request.user` | implemented-enforced | 代码 + 单测 + canary（service-only 401/403；audit actorUserId NULL） |
+| body userId 权威性 | shadow：body 可指定 owner；enforce：OBO 权威、mismatch 403 | 11.2 |
+| Named Version / extended data / groups / baseline failed/requeue / admin 路由 | not-implemented | service token 401（NV）；P4a 清单仍 legacy |
+| MS OBO transport（changeset/briefcase/locks） | implemented-default-off | 单测 203；默认 off/legacy；无进程 canary |
+| 共享 key `deny` 拒绝 | implemented-enforced（显式 deny） | 11.2；默认仍不是 deny |
+| 共享 key 退役（删 guard/env/轮换） | not-implemented | 默认 off/allow；脚本/DR/bench/verify-stack 仍用 |
+| 人类/服务账号 email+password 登录退役 | not-implemented | MS/WA/worker 仍读 admin/service email+password |
+| KMS/RS256/JWKS/撤销 | not-implemented | 仍 HS256 共享 secret；无 kid/JWKS/denylist |
+| TLS/mTLS | not-implemented | 本 canary 全 HTTP 127.0.0.1 |
+| 官方 Bearer service JWT 传输 | partial | agent/control-plane 路由已 opt-in；owner 路由未 opt-in；本 canary 未测 Bearer |
+| 审计覆盖 | partial | briefcase create/acquire 有；lock/release/NV 无 |
+
+### 11.5 阻塞项（owner / 下一动作 / 退出条件）
+
+| # | 阻塞 | Owner | 下一动作 / 退出条件 |
+|---|---|---|---|
+| 1 | P4b 路由不完整：NV writes、extended-data/groups、baseline failed/requeue、admin 仍 legacy | Hub API + 平台安全 | 逐路由分类（service-token/OBO/retire）；每条有 scope/pin/owner 语义与负例；全量 allow/deny 矩阵绿 |
+| 2 | 共享 key 仍是默认可达（service clients off + 未 deny） | 平台安全 / SRE | 生产 `AUTH_SERVICE_CLIENTS_ENABLED=shadow` + `AUTH_SERVICE_LEGACY_API_KEY=deny` 至少一个发布周期，`legacy_key_hits=0`，回退演练后删 guard/env 并轮换 key |
+| 3 | 人类/服务账号登录未删 | MS/WA/worker owner | `ServiceTokenAuthorizationClient` 替换 email/password；进程 env 无 admin/service password；官方客户端完成 P3+owner 路由；轮换密码 |
+| 4 | 隐藏调用方未清零 | SRE/Ops | 盘点 public scripts（bench/DR/verify-stack/generate-env/compose）、MS/WA/worker、测试；迁移或登记例外 |
+| 5 | KMS/RS256/JWKS/撤销未实现 | 安全 / 基础设施 | 按 §6 实现 KMS 签名、`kid`/JWKS、双栈、客户端 disable/rotate/scope/tokenVersion/jti/session 撤销；每项 canary |
+| 6 | TLS/mTLS 未实现 | 基础设施 | 内部 Hub/MS/WA/worker/DB/Redis/storage 全链路 TLS；代理头/证书轮换演练 |
+| 7 | OBO/长会话续期与并发未证明 | MS + Hub | 长会话、并发 push、OBO 过期续签、handle 16-use 上限的 canary |
+| 8 | service scope 无资源绑定（D6 已实测跨 iModel 200） | Hub 安全 | 资源绑定或明确接受 service-wide scope；补负例 |
+| 9 | 审计覆盖不足（lock/release/NV；无 requestId/on_behalf） | Hub | 扩展 `write_audit_events` + 故障注入回滚验证 |
+| 10 | 官方 Bearer service JWT 在 owner 路由未 opt-in，且未 canary | Hub + MS | 在受控 owner 路由 opt-in，canary 双凭据冲突/错误 alg/过期 |
+| 11 | `POST /briefcases/:id/release` 数字池号返回 500（官方路径是 DELETE） | Hub API | 修正输入解析为 400/404 或支持池号；补测试（本次仅记录） |
+
+### 11.6 明确不宣称
+
+- 不宣称 B6 完成、X-21 关闭、共享 key 已退役、服务身份与用户平面已分离。
+- 不宣称 owner 路由已全量服务化、MS 三进程已迁移、KMS/RS256/JWKS 已部署、
+  撤销已全量、TLS 已完成。
+- 不宣称 G1 Gate 通过；G0 仍 NO-GO、G1 仍 0/15。

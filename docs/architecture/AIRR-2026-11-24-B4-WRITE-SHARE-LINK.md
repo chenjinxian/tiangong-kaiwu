@@ -7,9 +7,9 @@
 - 预计影响仓：私有 `imodelhub-services`（authorization/action/route metadata/access-control/permissions/migrations/tests）；公共仓 `luban-cad/apps/web`（ShareDocumentDialog/usePermissions/i18n/tests）与本文档。**不改** MS/BFF/WA/native/共享 IPC；**不新增**公共 REST DTO，除非另立 ADR。
 - 是否需要 ADR：**是（Proposed）**。Write 等级激活会改变公开路由的授权语义（显式 Write/Edit 从“不可写”变为“可写”），并决定 iTwin share/link 的取舍；这属于跨仓授权契约变更。建议在 `ADR-G0-16` 下新增附录（编号由 ARB 分配，Proposed）并 ARB 签字。若只做“Manage-only 保持 + 删除假 link”，可不改授权契约，但仍需 owner 确认。
 
-> **状态：Partially implemented（B4 第一切片 2026-11-24；公共仓 UI 切片 2026-11-25）；全量 B4 未完成。**
-> 已实现（私有 `imodelhub-services`）：`AUTHZ_WRITE_SEMANTICS=manage_compat|write` 启动校验与默认 `manage_compat`；action resolver 在 `write` 下将 `doc.write`/`briefcase.write`/`changeset.push` 映射为 Write；route-level `version.write` 映射；unsecured share `Edit` → Write 分支修复（含 denyList/secured 规则保持）；permissions projection 随 flag 输出 `imodels_write`；OBO exchange/decision 使用同一语义并在响应报告实际值。**未实现**：公开 mutation 路由的 `@RequireAction` 元数据迁移、UI Write 档、shares UI、MS B3.1d 对齐、真栈 canary。fake link UI 已于 2026-11-25 在公共仓删除（仅有 UI/i18n/测试，见 §10.5）。实现证据与残余见 §10。
-> 当前 B3.1b 已把 groups/local roleIds、iTwin shares、share denyList、secured 显式 grant 接入单一 resolver；B3.1d/MS 与 Hub 公开路由仍是 **Manage-only**（`@RequirePermission(IMODELS_MANAGE)`）。本切片的 `write` 模式只作用于 action resolver/OBO/decision/projection，不等于公开路由端到端 Write 强制。
+> **状态：Partially implemented（B4 第一切片 2026-11-24；公共仓 UI 切片 2026-11-25；B4 第二切片 + 隔离真栈 canary 2026-11-25）；全量 B4 未完成。**
+> 已实现（私有 `imodelhub-services`）：`AUTHZ_WRITE_SEMANTICS=manage_compat|write` 启动校验与默认 `manage_compat`；action resolver 在 `write` 下将 `doc.write`/`briefcase.write`/`changeset.push` 映射为 Write；route-level `version.write`/`doc.manage` 映射；unsecured share `Edit` → Write 分支修复（含 denyList/secured 规则保持）；permissions projection 随 flag 输出 `imodels_write`；OBO exchange/decision 使用同一语义并在响应报告实际值；**第二切片**在有限 mutation 路由集增加 `@RequireAction` + `AUTHZ_ACTION_METADATA=legacy|dual|action`（默认 `legacy`）。**未完成**：全量 mutation 路由/所有动作的真栈证明、UI Write 档、shares UI、MS B3.1d 对齐、生产激活审批。fake link UI 已于 2026-11-25 在公共仓删除（仅有 UI/i18n/测试，见 §10.5）。实现证据与残余见 §10；2026-11-25 真栈真值表见 §11。
+> 当前 B3.1b 已把 groups/local roleIds、iTwin shares、share denyList、secured 显式 grant 接入单一 resolver；B3.1d/MS 仍按 Manage-only 设计。公开 mutation 路由默认仍以 `@RequirePermission(IMODELS_MANAGE)` 为准；只有 `AUTHZ_ACTION_METADATA=action` 且 `AUTHZ_WRITE_SEMANTICS=write` 时，已标注 `@RequireAction` 的路由才接受显式 Write/Edit（2026-11-25 canary 仅覆盖 `POST /imodels/:id/changesets`）。
 > 本文中的“当前”只表示 2026-11-24 对公开/私有仓源码的只读走查；“Proposed”表示尚未落地的设计。
 > 不勾选任何 G1 Gate 项；不宣称 B4、B3 或“无假分享”已完成。
 
@@ -573,3 +573,137 @@ doc.manage      -> [ { permission: IMODELS_MANAGE } ]  // 任一维度；iTwin m
 3. **B 文档 Write 档未提供**：仍等待公开写路由迁移与可观测能力响应；在此之前 Read/Manage 两档是诚实上限。
 4. **未执行真栈/浏览器 e2e**：本次仅有 jsdom 单测、tsc、eslint；A/B 分享对话框与 iTwin 成员 API 的真实 403/成功路径未在 live 栈验证。
 5. **未 commit/push**：工作树变更保留待评审。
+
+---
+
+## 11. 2026-11-25 隔离真栈真值表（P1-D7）
+
+> 证据范围：隔离 compose 项目 `p1-d7-canary`（fresh Postgres/Redis/Azurite/Maildev，
+> 独立端口），Hub 宿主源码进程（base `d8f6da8`），真实用户/JWT/iTwin 默认角色/
+> iTwin share/显式权限行/本地组/签名 service token/OBO。一个数据集，按阶段重启
+> Hub 覆盖进程 env；**未改代码默认值、未碰 live 栈、未部署**。脱敏 harness 与
+> raw results 归档在私有 `imodelhub-services` 的
+> `docs/canary/p1-d7-2026-11-25/`；本文件只保留结论。
+
+### 11.1 与 §10.4 的口径更正
+
+§10.4 第 1 条写于第一切片：当时 public mutation 路由尚未有 `@RequireAction`。
+2026-11-25 的 B4 第二切片（私有 Hub 仓）已加入 `@RequireAction` 与
+`AUTHZ_ACTION_METADATA=legacy|dual|action`，但**默认仍是 `legacy`**，公开路由
+仍以旧 `@RequirePermission(IMODELS_MANAGE)` 为准。因此：
+
+- **代码存在**不等于**默认生效**；`AUTHZ_WRITE_SEMANTICS=write` 单独打开不会
+  改变公开写路由（2026-11-25 实测 403）。
+- 只有 `AUTHZ_ACTION_METADATA=action` + `AUTHZ_WRITE_SEMANTICS=write` 同时打开，
+  已标注 `@RequireAction` 的路由才由 action resolver 判定（`POST /changesets`
+  实测 201）。
+- 路由集是 **bounded**（单元 gate 固定清单），不是全部 mutation；生产激活仍
+  需 owner/ARB 审批、MS B3.1d 与 UI Write 档对齐。
+
+### 11.2 decision endpoint（`POST /internal/v1/authz/decisions`）
+
+OBO 在 `write` 阶段签发（因此 `share Edit`/`explicit Write` 的 OBO 同时含写
+scope），随后在 `manage_compat` 重启后复用同一 OBO 调用 decision；这样
+`manage_compat` 的 deny 来自 resolver，而不是 OBO scope 缺失。
+
+| 主体 | 模型/来源 | `write` | `manage_compat` |
+|---|---|---|---|
+| share `Edit`（未 secured） | iTwin share email | 四动作全 allow | read allow；`doc.write`/`briefcase.write`/`changeset.push` deny `insufficient_permission` |
+| 显式 iModel `Write`（四维） | secured iModel 显式行 | 四动作全 allow | read allow；写动作 deny `insufficient_permission` |
+| iTwin `Viewer` | 默认 Viewer 角色 | read allow；写动作 deny `insufficient_scope`（OBO 无写 scope） | 同左 |
+| share `View`（未 secured） | iTwin share email | read allow；写动作 deny `insufficient_scope` | 同左 |
+| denyList 用户（iTwin Editor + share Edit + denyList） | OBO 先签发、后加 deny share | **四动作全 deny** `insufficient_permission` | **四动作全 deny** |
+| 过期 share（Manage，expiration 已过） | OBO exchange | 403 `insufficient_permission`（无 OBO） | 同左 |
+| 150s 后过期 share（Edit） | decision before/after | 过期前全 allow；过期后全 deny | 过期后全 deny |
+| 本地组 `roleIds=[Editor]` | 组成员 | 全 allow | 全 allow（Editor 含 manage） |
+| `imsGroups` 非空组（roleIds=Editor） | API 组成员 | read allow only；写 deny（roleIds 未应用） | 同左 |
+| IMS-only 成员（删除 convenience user-member 行，SQL-seeded） | OBO exchange | 403 `insufficient_permission` | 同左 |
+| outsider（无成员/share） | OBO exchange | 403 `insufficient_permission` | 同左 |
+| secured + share Edit（无显式行） | OBO exchange | 403 `insufficient_permission` | 同左 |
+
+结论：share `Edit`、显式 `Write` 在 `write` 语义下真实 allow；`manage_compat`
+回退为 Manage；share `View` 不足；secured 文档 share 不授予；denyList 优先于
+iTwin Editor 与 share Edit；expiry 在到期后立即停止 grant（实测 15:38:43 到期，
+15:38:51 decision 已全 deny）；本地组一层 roleIds 真实继承；IMS 组 roleIds
+不应用（纯 IMS-only 成员 fail closed，SQL-seeded 行明确标注）。
+
+### 11.3 permissions projection（`GET /imodels/:id/permissions`，用户 JWT）
+
+| 主体 | `write` | `manage_compat` |
+|---|---|---|
+| share Edit（U） | `imodels_webview, imodels_read, imodels_write` | `imodels_webview, imodels_read` |
+| 显式 Write（S） | `imodels_webview, imodels_read, imodels_write` | `imodels_webview, imodels_read` |
+| Viewer / share View | read only | read only |
+| denyList / 过期 share / outsider | **403**（deny 先于 read） | **403** |
+| 本地组 Editor | manage（含 write） | manage（含 write） |
+| IMS 组 | read only | read only |
+
+### 11.4 公开 mutation 路由（关键残余）
+
+`POST /imodels/:id/changesets`，真实用户 JWT，请求体为官方 create 形态：
+
+| 请求 | `write` + metadata `legacy` | `manage_compat` + metadata `legacy` | `write` + metadata `action` |
+|---|---|---|---|
+| share Edit JWT | **403 `requires imodels_manage`** | **403 `requires imodels_manage`** | **201** |
+| 显式 Write JWT（secured） | **403 `requires imodels_manage`** | **403 `requires imodels_manage`** | **201** |
+| Viewer / denyList / outsider | 403 | 403 | **403 `insufficient_permission`** |
+
+这把残余精确化为“**默认未激活 + 仅一条路由已 canary**”，而不是“路由元数据
+未实现”。在 owner/ARB 批准前，不得把 `action` 打开到生产，也不得仅凭本表
+宣称 B4 端到端完成：`AUTHZ_ACTION_METADATA` 仍默认 `legacy`；action 模式仅
+实测 `POST /changesets`；MS 未在本 canary 运行，其写门禁依赖 Hub decision，
+Hub 默认 `manage_compat`，因此端到端仍按 Manage 语义；UI 无 Write 档；
+`version.write`/`doc.manage` 只在路由元数据层，未进入 OBO closed scope（Named
+Version 的 service+OBO 请求实测 401，因为路由未启用 service 通道）。
+
+### 11.5 Share / Link / Groups / denyList
+
+| 项 | 2026-11-25 实测/代码 | 状态 |
+|---|---|---|
+| iTwin share email grant（View/Edit） | 真实 resolver allow；Edit 在 `write` 下可写、View 仅读 | implemented-enforced（flag 默认关闭写效果） |
+| share denyList | 优先于 iTwin Editor/share Edit；所有动作 deny | implemented-enforced |
+| share expiration | 过期后 decision 立即 deny；无 OBO 可签发 | implemented-enforced |
+| secured 文档 share Edit | 403（share 不授予 secured） | implemented-enforced |
+| iTwin shares UI | 仍无前端创建/列出入口 | API-only |
+| Link share | 无 token/兑换/guest/表；公共仓已删除 link 页签/复制链接/文案，仅保留说明注释；`shareLink`/`handleCopyLink` 符号不存在 | **not-implemented**（无假能力） |
+| 本地组 roleIds | 一层继承 Editor；真实 allow | implemented-enforced |
+| IMS 组 / 嵌套组 | `imsGroups` 非空组的 roleIds 不应用；纯 IMS-only 成员 fail closed；嵌套未实现 | fail-closed / not-implemented |
+| 独立 deny 表 / deny 审计 | 仍只有 share denyList；`audit_events` 无 deny 变更审计 | not-implemented |
+
+公共仓 UI 证据：`ShareDocumentDialog.test.tsx`、`DocumentsPage.test.tsx`、
+`i18n.test.ts` 共 **3 files / 49 tests 通过**；测试断言 A/B 对话框无链接页签/
+复制链接/“仅拥有访问权限可打开”文案；代码 grep 无 `shareLink`/`handleCopyLink`。
+
+### 11.6 能力真值表（B4）
+
+| 能力 | 状态 | 证据 |
+|---|---|---|
+| `AUTHZ_WRITE_SEMANTICS=manage_compat\|write` | implemented-default-off | 默认 `manage_compat`；隔离 env 切换；decision/projection 两模式实测 |
+| action resolver / OBO / decision / projection Write | implemented-default-off | 11.2/11.3；Hub 单测 11 suites/162 tests |
+| `@RequireAction` + `AUTHZ_ACTION_METADATA`（bounded 路由集） | implemented-default-off | 默认 `legacy`；`action`+`write` 下 POST changesets 201；route gate 单测 |
+| 公开 mutation 路由端到端 Write（全量） | **partial** | 仅 POST changesets canary；其余路由/动作未真栈证明；默认 403 |
+| `doc.manage` 路由动作 | implemented-default-off | 路由元数据/resolver 存在；默认 legacy；未进 OBO；未 canary 管理动作 |
+| `version.write` 路由动作 | implemented-default-off | NV 路由元数据；service+OBO 401；OBO closed scope 不含该动作 |
+| `imodels_write` 投影 | implemented-default-off | 两模式实测 |
+| share Edit / 显式 Write 写效果 | implemented-default-off | 由 `AUTHZ_WRITE_SEMANTICS=write` 激活；默认 Manage |
+| share/link/groups/deny | 见 11.5 | shares API-only；无 link；本地组一层；IMS fail closed |
+| UI Write 分享档 | not-implemented | B 对话框仍 Read/Manage 两档 |
+| MS B3.1d Write 对齐 | not-implemented | 本任务未跑 MS；Hub 默认 `manage_compat`，MS write 语义行为未验证 |
+| deny 审计 | not-implemented | B7 未做 |
+
+### 11.7 阻塞与不宣称
+
+1. **生产激活未批准**：`action` + `write` 组合只用于隔离进程 env；默认仍是
+   `legacy` + `manage_compat`。需要 owner/ARB 签字与灰度顺序（§3.4）。
+2. **证据覆盖不足**：只 canary 了 `POST /changesets`；briefcase/lock/NV/
+   extended-data/groups 等 action 路由未逐条真栈验证。
+3. **MS 未对齐**：MS 未在本 canary 运行；其写门禁依赖 Hub decision，Hub
+   默认 `manage_compat`，故端到端仍按 Manage 语义；write 语义下的
+   FeatureOp/锁写/直改未验证。
+4. **UI 未对齐**：无 Write 分享档；`usePermissions` 虽识别 `imodels_write`，
+   但分享控件仍 Read/Manage。
+5. **OBO scope 未扩展**：`version.write`/`doc.manage` 不在 closed scope；
+   Named Version 仍不能走 service+OBO。
+6. **shares UI/deny 审计缺失**；60s iTwin 角色缓存窗口未在本 canary 量化。
+7. **不宣称** B4 完成、无假分享完成、Write 生产可用、G1 Gate 通过。G0 仍
+   NO-GO、G1 仍 0/15。
