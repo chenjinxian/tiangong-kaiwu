@@ -16,6 +16,11 @@
 > 证据边界：单元 + MS-host 传输 canary（stub `/auth/me`）；未跑真实 Hub JWT /
 > native briefcase / 浏览器 cookie jar / 101 Set-Cookie 转发 / 双实例。
 > 不勾选 G1 Gate，不宣称多用户/HA。
+>
+> **2026-11-27 C7-A 更新**：真实 Hub JWT + 真实 native briefcase 的隔离全栈 canary
+> 已通过（`enforce` 仅设置于 canary 进程环境；默认仍 `off`；legacy 数据面/admin
+> 服务账号；无代码变更）。见 §7.2b。浏览器 cookie jar / 101 转发 / TLS / >24h
+> 过期 / 双实例 / 外部 lease 仍未证；不勾 G1、不宣称 C7 完成或 enforce 可部署。
 
 ---
 
@@ -264,7 +269,48 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 （native 模块静态导入，但宿主未启动）。harness 路径已参数化
 （`MODELING_SERVER_DIR`/`CANARY_CACHE_ROOT`），无开发者绝对路径。
 
+### 7.2b C7-A 真实 Hub JWT + native briefcase 隔离 canary（2026-11-27）
+
+隔离全栈：fresh Postgres/Hub（`migration:bootstrap` 59/59）→ 真实
+webhook-agent baseline → 真实 MS 宿主进程（`dist/main.js`，源码分支
+`p1-phase2-20261126` @ `d16af64`，**未改 MS 代码**）→ 真实 Hub 用户 A/B JWT →
+真实 CloudSqlite briefcase 下载/`BriefcaseDb.open`/FeatureOp 编辑/reopen。
+`SESSION_RECONNECT_MODE=enforce`、grace 30 s 只存在于该进程 env；默认 `off`
+未改。数据面为 **legacy admin 服务账号 + shared key**（`AUTH_OBO_MODE=off`、
+attribution/B3 off），因此本轮证明的是 **MS 以已验证 JWT 主体为边界的会话隔离**，
+不是 Hub 侧 per-user briefcase ACL。
+
+| 场景 | 实测 |
+|---|---|
+| 真实 Hub JWT + native 下载/打开/编辑 | 101 + `Set-Cookie`（HttpOnly/SameSite=Strict/`Path=/ipc`，HTTP 无 Secure）；真实 Hub briefcase id（本地 session 目录）；`acquireWriteLease`/`applyFeatureOp insertSketch` 成功；`listSketches=1`；Hub changeset 数保持 `[1]`（无 auto-push） |
+| 旧 socket 仍 OPEN + 同 cookie | `not-draining` 新建 session；该 session 的 rw 下载被 `DocumentLocked`；旧 socket 仍可读 |
+| 关闭→draining→grace 内重连 | `session reattached: session=<S1> remainingMs≈29.9s`；**同一 sessionId/路径/briefcaseId**；cookie 轮换；`openBriefcase` 重开同一文件；原 sketch 仍在；重连后再次写 FeatureOp 成功且仍不 push |
+| 旧 requestId | 新 socket 在首个请求前 0 个 type-3 响应帧；服务端无请求表（CR-06 单测）；真实双页面迟到帧未跑 |
+| 旧 cookie 单次使用 | 第一次 reattach 用过的 cookie 在下一次 draining 中为 `unknown-token` |
+| 异主体（B JWT + A cookie） | `principal-mismatch` 新建；B rw 下载 `DocumentLocked`；B 读 A 文件 `SessionOwnership 403`；**未把 A 文件交给 B** |
+| 竞争者持写租约 | 真实 session B 对同一 docId `acquireWriteLease` 成功；A reattach 被拒（`document write lease is held by another session`）；B 释放后 A 重连成功 |
+| 竞争者持 reservation | A draining 期间 B 的 rw 下载被 `DocumentLocked`（S1 保留 reservation）；A 侧的 registry-owner 冲突不可由外部 API 注入，仍为单测 |
+| 无/未知/过期 cookie | 无 cookie 新建；未知 cookie `unknown-token` 新建；grace 到期后轮换 cookie `unknown-token` 新建；>24h 绝对过期仅单测 |
+| authRevoked | 真实 Hub `POST /auth/logout` → MS session-status 探测 → socket **4401**；session 直接 finalize（无 draining）；旧 JWT `/auth/me` 401；JWT+cookie 重连 HTTP 401 |
+| grace 到期 | 30 s 后 `session closed … briefcases=1 retained=1`；4 MiB dirty 文件保留；OpLog 2 条 `insertSketch`，author=`userId 3/session S1/briefcase 7`；Hub changesets 仍 `[1]` |
+
+最终 client 断言 **60/60 pass**；私有 MS 仓脱敏归档
+`docs/canary/p1-p2-t2-2026-11-27/`（client JSON、session 日志摘录、OpLog、Hub
+changeset 计数、retained file SHA-256、secret scan、harness 占位）。定向单测
+6 files/62 tests（reconnect/reattach/off/shadow/deploymentGuard/config）通过。
+
+**仍未证**：真实浏览器 cookie jar 与 Vite/nginx 对 101 `Set-Cookie` 的转发；
+TLS `Secure`；真实双页面迟到帧/requestId e2e；>24h 绝对过期；双实例/外部
+lease（C5）；逐用户 Hub briefcase ACL；grace 内进程崩溃的 pending-txn 丢失窗口。
+**观察（非 C7，未修）**：Part Studio registry 的内部 auto-push 不清理 session
+`commitCount`，setup session 会保留一个已推送的 clean 文件；C7 测试 session 的
+`retained=1` 是真实 dirty（OpLog 可证）。
+
 ### 7.3 未证明（不得宣称）
+
+> 2026-11-27 C7-A 后：第 2 项（真实 native 文件幂等复用/重开）与第 8 项锁出
+> 方向已被隔离 canary 覆盖；第 1 项的 logout→4401 已实测，但撤销窗口计时未测；
+> 其余各项仍按原样未证，不得因 C7-A 翻为完成。
 
 1. 真实 Hub JWT 验证/撤销窗口与 4401（B1.2 证据，不是本切片）。
 2. 真实 briefcase dirty 文件在 reattach 后被 `downloadBriefcase` 幂等复用并
@@ -299,9 +345,10 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - 产物/镜像 provenance：本切片未构建/未发布；发布由 release owner 执行。
 - **P0-04 owner gate：APPROVED（2026-11-26）。** Owner 已批准本 AIRR/首切片；
   代码仍默认 `off`。merge/push 仍需单独的集成授权；本批准不包含 enforce/发布授权。
-  真实 cookie 转发/native/浏览器 canary 未闭环前不得启用 enforce。
-- 发布门：MS 全量/定向测试 + tsc/eslint；真实栈/浏览器/native 证据未闭环前
-  默认 `off`，不对外声明 C7 完成。
+  真实 Hub JWT/native briefcase 隔离 canary 已闭环（2026-11-27，§7.2b）；
+  真实 cookie 转发/浏览器 canary 未闭环前不得启用 enforce。
+- 发布门：MS 全量/定向测试 + tsc/eslint；真实栈 Hub/native 隔离证据已闭环，
+  但浏览器转发/TLS/双实例仍未闭环前默认 `off`，不对外声明 C7 完成。
 
 ---
 
@@ -314,4 +361,5 @@ C5 守卫真实启动路径：`MS_INSTANCE_COUNT=2` 与 `EXTERNAL_LEASE_MODE=enf
 - Owner 签字：**批准（2026-11-26 owner directive「批准C7」；P0-04 owner gate closed）**
 - ARB：**不需要 ADR**（见首段）；无另外的 ARB 签字记录
 - 结论：**Owner approved（2026-11-26）**；首切片默认 `off`；merge/push 仍需集成授权；
-  真实 Hub/native/浏览器证据与 C5 仍 blocked，不宣称 C7/C5 完成
+  **C7-A 真实 Hub JWT/native briefcase 隔离 canary 已通过（2026-11-27，§7.2b）**；
+  浏览器 101 转发/TLS/>24h/双实例与 C5 仍 blocked，不宣称 C7/C5 完成
