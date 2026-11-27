@@ -222,20 +222,23 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
   （hardening 后复读仍非 private 即失败的防护）+ `26fec2c`（archive 计数刷新）。
   MS/Hub 无源码改动
   （Hub `8cdeae1`、MS `132f3b0`；MS dist 按当前源码重建）。
-- 两个 canary 使用 `e48e955` 之前的 WA dist；该提交只增加“复读仍非 private
-  则失败”的拒绝分支（Azurite 实测 after=private），happy path 不变；拒绝分支
-  由单测覆盖。
+- 两个 canary 使用 `e48e955` 与 `cb6d383` 之前的 WA dist：`e48e955` 增加
+  “复读仍非 private 则失败”的拒绝分支，`cb6d383` 增加新容器 post-create
+  policy 复读与错误 detail 变更。Azurite 实测 after=private，happy path 不变；
+  post-create 复读与错误 detail 由单测覆盖（错误 detail 只影响日志面）。
 - **评审修复（2026-11-28）**：backfill 每条记录 ISO-8601 `at`、summary
   `startedAt`/`finishedAt`，CLI 打印每条时间与运行起止（fresh-Azurite 重跑
   证据见私有 archive；历史文件未改并注明）；新容器 create 后复读 policy
   （defense in depth）+ `getAccessPolicy` 失败测试；Vite guard 拒绝 `..`/
-  编码点/斜杠/反斜杠/连续斜杠（26 tests）；`describeStorageError` 保留脱敏
-  message（SAS/`AccountKey=`/`Bearer` redacted）；B3 harness storage 探针接受
-  dev/default 的 **404**，cell 仍 unproven（release/live、生产账号、tile 逐用户
-  未证），harness self-test **9/9**；README/RELEASE-EDGE 与旧文档历史标记同步。
-- **评审提交**：public `7d95bd9b`（Vite traversal guard + B3 harness）；private
-  `cb6d383`（timestamps/post-create/error detail）+ `2c1c47d`（timestamped
-  backfill archive）。
+  编码点/斜杠/反斜杠/连续斜杠（26 tests）；`describeStorageError` 仅返回
+  name/code/status，不回显 message/URL/host/path（SAS/`AccountKey=`/`Bearer`
+  输入测试不泄漏）；B3 harness storage 探针接受 dev/default 的 **404**，cell
+  仍 unproven（release/live、生产账号、tile 逐用户未证），harness self-test
+  **9/9**；README/RELEASE-EDGE 与旧文档历史标记同步。
+- **评审提交**：public `7d95bd9b`（Vite traversal guard + B3 harness）+
+  `0b879c6b`（最终 docs）；private `cb6d383`（timestamps/post-create/error
+  detail）+ `2c1c47d`（timestamped backfill archive）+ `9ee64f8`
+  （name/code/status-only errors）+ `26dee6e`（archive note）。
 - `EXCEPTIONS.md` **未改**（27 条）；`PEP_ROUTE_EXCEPTIONS=43` 不变。
 
 ### 9.7 仍未证明（不宣称）
