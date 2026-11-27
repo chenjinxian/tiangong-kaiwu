@@ -672,8 +672,21 @@ powershell -File scripts/verify-stack.ps1
 
 ```bash
 # 在 imodelhub-services 目录
+# 新库/空库/DR 重建（受支持的有序 bootstrap；幂等，跳过已应用名称）
+npm run migration:bootstrap
+
+# 只读检查（有 pending 时 exit 1）
+npm run migration:bootstrap -- --check
+
+# 既有库（已有 migrations 行）的分支增量迁移仍受支持
 npm run migration:run
 ```
+
+> canonical `migration:run` **不得用于 fresh DB**：TypeORM 0.3.31 按类名末 13 位
+> 排序，本仓 14 位 `YYYYMMDDHHmmss` 类名被解析为 ~1978，会在
+> `CheckpointForeignKeys2026102922000` 报 PG 42830（53/59，半迁移态且不可续跑）。
+> fresh 库失败后必须整库重建再用 `migration:bootstrap`。详见 Hub
+> `docs/database.md#run-migration` 与 P1-STATUS §11（G-H1）。
 
 ## 总结
 
