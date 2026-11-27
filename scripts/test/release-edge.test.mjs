@@ -337,12 +337,54 @@ test('development compose and dev nginx profile stay cert-free', () => {
     /\.\/deploy\/default\.conf\.template:\/etc\/nginx\/templates\/default\.conf\.template:ro/,
   );
 
-  // Dev keeps its anonymous loopback tile proxy; only release applies the
-  // signed/deny-by-default storage gate.
-  const devTemplate = read(DEV_NGINX_TEMPLATE);
-  assert.match(devTemplate, /location\s+\/azurite\/\s*\{\s*proxy_pass\s+http:\/\/azurite:10000\/;/);
+  // Dev keeps an anonymous loopback proxy for tile cache paths only; non-tile
+  // /azurite is denied locally (B3 storage hardening) and release-only gates
+  // (secure_link/HSTS) stay out of the dev profile.
+  const devTemplate = stripLineComments(read(DEV_NGINX_TEMPLATE));
+  assert.match(devTemplate, /location\s+~\s+\^\/azurite\/\[\^\/\]\+\/\[\^\/\]\+\/tiles\/\s*\{/);
+  assert.match(devTemplate, /rewrite\s+\^\/azurite\/\(\.\*\)\$\s+\/\$1\s+break;/);
+  assert.match(devTemplate, /proxy_pass\s+http:\/\/azurite:10000;/);
+  assert.doesNotMatch(devTemplate, /location\s+\/azurite\/\s*\{/);
+  assert.doesNotMatch(devTemplate, /proxy_pass\s+http:\/\/azurite:10000\/;/);
   assert.doesNotMatch(devTemplate, /secure_link/);
   assert.doesNotMatch(devTemplate, /Strict-Transport-Security/);
+});
+
+test('development /azurite surface proxies only tile paths and 404s the rest', () => {
+  const devTemplate = stripLineComments(read(DEV_NGINX_TEMPLATE));
+
+  // The only Azurite proxy in dev is the tile location (prefix strip + miss
+  // sentinel); no general-purpose /azurite passthrough may reappear.
+  const azuriteProxyPasses = devTemplate.match(/proxy_pass\s+http:\/\/azurite:10000/gm) ?? [];
+  assert.equal(
+    azuriteProxyPasses.length,
+    1,
+    'dev template must proxy Azurite only for tile paths',
+  );
+  const tileLocation = devTemplate.match(
+    /location\s+~\s+\^\/azurite\/\[\^\/\]\+\/\[\^\/\]\+\/tiles\/\s*\{[\s\S]*?\n\s{4}\}/,
+  );
+  assert.ok(tileLocation, 'tile location not found');
+  assert.match(tileLocation[0], /proxy_pass\s+http:\/\/azurite:10000;/);
+  assert.match(tileLocation[0], /error_page\s+404\s+=\s+@tile_miss;/);
+  assert.match(devTemplate, /location\s+@tile_miss\s*\{[^}]*return\s+204;\s*\}/);
+
+  // Exact container/index paths and every other /azurite path are local 404.
+  assert.match(devTemplate, /location\s+=\s+\/azurite\s*\{\s*return\s+404;\s*\}/);
+  assert.match(devTemplate, /location\s+=\s+\/azurite\/\s*\{\s*return\s+404;\s*\}/);
+  assert.match(devTemplate, /location\s+~\s+\^\/azurite\/\s*\{\s*return\s+404;\s*\}/);
+});
+
+test('Vite dev proxy delegates /azurite admission to the shared tile guard', () => {
+  const viteConfig = read('luban-cad/apps/web/vite.config.ts');
+  assert.match(
+    viteConfig,
+    /import\s+\{\s*isDevAzuriteTilePath\s*\}\s+from\s+'\.\/src\/config\/dev-azurite-tile-guard';/,
+  );
+  assert.match(
+    viteConfig,
+    /bypass:\s*\(req\)\s*=>\s*\(isDevAzuriteTilePath\(req\.url\)\s*\?\s*undefined\s*:\s*false\)/,
+  );
 });
 
 test('release edge keeps the dev route surface (no route regression)', () => {

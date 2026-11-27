@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { isDevAzuriteTilePath } from './src/config/dev-azurite-tile-guard';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -96,11 +97,14 @@ export default defineConfig({
       '/api': { target: 'http://localhost:5401', changeOrigin: true, secure: false },
       // P2.8 tile cache：与部署 nginx 同构——tiles 路径的 Azurite 404 改写为
       // 204 哨兵，viewer MissAwareFetchCloudStorage 视 204/404 为 miss 回退原生。
-      // 其它 Azurite 404 原样透传。
+      // 2026-11-27 B3 存储加固：dev 代理只放行 `/azurite/.../tiles/`；其它
+      // /azurite 路径由 bypass 返回本地 404，不转发到 Azurite（与 dev nginx
+      // 非 tile 404 同语义）。不得改回无条件代理。
       '/azurite': {
         target: 'http://localhost:10500',
         changeOrigin: true,
         secure: false,
+        bypass: (req) => (isDevAzuriteTilePath(req.url) ? undefined : false),
         rewrite: (path) => path.replace(/^\/azurite/, ''),
         configure: (proxy) => {
           proxy.on('proxyRes', (proxyRes, req) => {

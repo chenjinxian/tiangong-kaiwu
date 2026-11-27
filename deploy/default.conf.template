@@ -29,7 +29,9 @@
 #                                         行为同参数化前；全量经 BFF 透传（限流/CORS 单点
 #                                         覆盖九面）= 把 HUB_UPSTREAM 指到 luban-bff:5403，
 #                                         BFF 侧 HUB_UPSTREAM 再指回 hub——双跳见 compose 注记）
-#   /azurite/*                            -> azurite:10000/*（前缀剥除，FE 直传）
+#   /azurite/<account>/<container>/tiles/* -> azurite:10000/*（前缀剥除；仅 tile）
+#                                         非 tile /azurite/* 一律 404（B3 存储加固，
+#                                         不代理 baseline/容器/目录列举）
 # ============================================================
 
 server {
@@ -151,7 +153,7 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # ---------- Azurite tile cache miss：404 → 204 哨兵 ----------
+    # ---------- Azurite：仅 tile 路径（非 tile 一律 404） ----------
     # 冷缓存时 SDK 先探测 tile blob，Azurite 404 会被浏览器无条件记为
     # `Failed to load resource`，无法从 JS 抑制。把 tiles 路径的 404 改写为 204，
     # viewer 的 MissAwareFetchCloudStorage 把 204/404 视为 miss 并回退原生生成；
@@ -169,11 +171,19 @@ server {
         return 204;
     }
 
-    # ---------- Azurite 直传（前缀剥除，同 vite rewrite） ----------
-    location /azurite/ {
-        proxy_pass http://azurite:10000/;
-        proxy_set_header Host $host;
-        proxy_buffering off;
+    # 2026-11-27 B3 存储加固：非 tile /azurite 不再代理到 Azurite
+    # （baseline blob、容器/虚拟目录列举、SAS 探测等）。与 release edge
+    # 的非 tile 404 同语义；严禁改回 `location /azurite/ { proxy_pass ... }`。
+    # 精确 /azurite 与 /azurite/ 由 nginx 精确匹配优先处理；其它非 tile 路径
+    # 落入下面的正则兜底。tile 正则必须位于该兜底之前。
+    location = /azurite {
+        return 404;
+    }
+    location = /azurite/ {
+        return 404;
+    }
+    location ~ ^/azurite/ {
+        return 404;
     }
 
     # ---------- SPA 回退（/itwins HTML 导航专用内部跳转） ----------
