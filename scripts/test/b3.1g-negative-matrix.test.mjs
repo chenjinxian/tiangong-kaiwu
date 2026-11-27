@@ -65,6 +65,19 @@ test('checked-in matrix validates and covers every required surface/principal', 
   }
 });
 
+test('storage anon cell reflects P1-P2-S1 dev/default hardening, not a pass', () => {
+  const cell = MATRIX.find((entry) => entry.id === 'storage.nginx.azurite.anonymous');
+  assert.ok(cell, 'storage anonymous cell missing');
+  // A deny in the hardened dev/default profile (404) is accepted, but the cell
+  // stays unproven for release/live/tile per-user auth.
+  assert.equal(cell.coverage, 'unproven');
+  assert.equal(cell.expected, 401);
+  assert.deepEqual(cell.probe.expect, [401, 403, 404]);
+  assert.match(cell.reason, /P1-P2-S1/);
+  assert.match(cell.reason, /404/);
+  assert.match(cell.reason, /not a pass/);
+});
+
 test('check-only mode reports every cell unproven (no fabricated pass/fail)', () => {
   const cells = cloneMatrix();
   applyCheckOnlyStatuses(cells);
@@ -275,6 +288,16 @@ test('check mode needs no secrets: sanitized env still emits valid JSON', () => 
     assert.equal(report.summary.fail, 0);
     assert.equal(report.summary.unproven, report.summary.cells);
     assert.ok(report.validation.warnings.some((warning) => warning.includes('reference not statically verified')));
+    const storageCell = report.cells.find((cell) => cell.id === 'storage.nginx.azurite.anonymous');
+    assert.ok(storageCell);
+    assert.equal(storageCell.coverage, 'unproven');
+    assert.deepEqual(storageCell.probe.expect, [401, 403, 404]);
+    assert.ok(
+      report.blockers.some((blocker) =>
+        blocker.includes('Storage/nginx /azurite is hardened in the dev/default profile after P1-P2-S1'),
+      ),
+      'storage blocker must reflect P1-P2-S1 hardening',
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

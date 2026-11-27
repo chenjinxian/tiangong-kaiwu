@@ -932,8 +932,8 @@ const MATRIX = [
     principal: 'anonymous',
     expected: 401,
     coverage: 'unproven',
-    reason: 'No gateway auth/`auth_request` is implemented in the current compose/nginx path. Public-read is a known gap; run a live probe against an isolated stack before claiming enforcement.',
-    probe: { method: 'GET', path: '/azurite/{storageContainer}/{storageBlob}', expect: [401, 403] },
+    reason: 'P1-P2-S1 (2026-11-27) hardened the dev/default profile: non-tile /azurite returns 404 and WA baseline containers are private (B3 §11.8), so the probe accepts 401/403/404 as a deny there. Release/live edge, production Azure account public access and tile per-user auth remain unproven; this cell is not a pass.',
+    probe: { method: 'GET', path: '/azurite/{storageContainer}/{storageBlob}', expect: [401, 403, 404] },
   },
   {
     id: 'storage.sas.replay',
@@ -1549,7 +1549,7 @@ function blockersFor(cells) {
     blockers.push('webhook-agent /baseline/process accepts only the shared X-API-Key; no signed service identity or iModel/job binding exists (X-21 residual).');
   }
   if (cells.some((cell) => cell.surface === 'storage')) {
-    blockers.push('Storage/nginx /azurite anonymous access has no gateway auth in the current compose path; a live isolated-stack probe is required before claiming enforcement.');
+    blockers.push('Storage/nginx /azurite is hardened in the dev/default profile after P1-P2-S1 (non-tile 404; WA baseline containers private; see B3 §11.8), but release/live edge, production Azure account public access and tile per-user auth remain unproven; a release/live probe is required before claiming enforcement.');
   }
   if (cells.some((cell) => cell.surface === 'tile')) {
     blockers.push('Tile URLs are public-url tiles with SAS query and no per-user auth; needs an isolated-stack probe and a rendering/browser check.');

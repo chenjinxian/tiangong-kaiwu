@@ -5,9 +5,26 @@ describe('isDevAzuriteTilePath', () => {
   it.each([
     '/azurite/devstoreaccount1/imodel-1/tiles/tree/guid/content',
     '/azurite/devstoreaccount1/imodel-1/tiles/tree/guid/content?sv=1&sig=abc',
+    '/azurite/acct/container/tiles/tree/guid/content?sv=1&spr=https%2Chttp&sig=abc',
     '/azurite/acct/container/tiles/',
   ])('allows tile cache path %s', (url) => {
     expect(isDevAzuriteTilePath(url)).toBe(true);
+  });
+
+  it.each([
+    '/azurite/acct/container/tiles/../secret',
+    '/azurite/acct/container/tiles/../../secret',
+    '/azurite/acct/container/tiles/.',
+    '/azurite/acct/container/tiles/%2e%2e/secret',
+    '/azurite/acct/container/tiles/%2E%2E/secret',
+    '/azurite/acct/container/tiles/a%2fb',
+    '/azurite/acct/container/tiles/a%5cb',
+    '/azurite/acct/container/tiles/a\\b',
+    '/azurite/../acct/container/tiles/x',
+    '/azurite//container/tiles/x',
+    '//azurite/acct/container/tiles/x',
+  ])('blocks traversal/encoded path %s', (url) => {
+    expect(isDevAzuriteTilePath(url)).toBe(false);
   });
 
   it.each([

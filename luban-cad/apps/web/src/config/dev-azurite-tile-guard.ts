@@ -7,11 +7,17 @@
  * dev 也返回本地 404（不代理到 Azurite）。
  *
  * 保留查询串剥离：SAS 位于 `?` 之后，匹配只看路径本身。
+ *
+ * 路径段拒绝：`.`/`..`、编码点/斜杠/反斜杠（`%2e`/`%2f`/`%5c`）、字面反斜杠
+ * 和连续斜杠。它们可能在代理/上游被规范化成非 tile 路径，不能交给 Azurite
+ * 做二次解释。
  */
 const AZURITE_TILE_PATH = /^\/azurite\/[^/]+\/[^/]+\/tiles\//;
+const FORBIDDEN_PATH = /(?:^|\/)\.{1,2}(?:\/|$)|%2e|%2f|%5c|\\|\/{2,}/i;
 
 export function isDevAzuriteTilePath(url: string | undefined): boolean {
   if (!url) return false;
   const pathname = url.split('?')[0];
-  return pathname !== undefined && AZURITE_TILE_PATH.test(pathname);
+  if (pathname === undefined || FORBIDDEN_PATH.test(pathname)) return false;
+  return AZURITE_TILE_PATH.test(pathname);
 }
