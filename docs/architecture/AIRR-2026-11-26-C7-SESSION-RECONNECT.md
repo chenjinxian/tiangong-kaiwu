@@ -11,16 +11,26 @@
 > 实现以**本地首切片**存在（私有 MS 本地提交，默认 `off`，未 push/未部署）。
 > merge/push 仍需单独的集成授权；本批准不包含 enforce/发布授权。
 > 真实 Hub JWT / native briefcase / 浏览器 cookie jar / 101 Set-Cookie 转发 /
-> 双实例仍是未证项，enforce 前必须通过对应 canary。ARB 未另签（本 AIRR 判定无需 ADR）。
+> 双实例当时仍是未证项，enforce 前必须通过对应 canary（C7-A/C7-B 后部分已
+> 闭环，见下）。ARB 未另签（本 AIRR 判定无需 ADR）。
 >
-> 证据边界：单元 + MS-host 传输 canary（stub `/auth/me`）；未跑真实 Hub JWT /
+> 证据边界：单元 + MS-host 传输 canary（stub `/auth/me`）；当时未跑真实 Hub JWT /
 > native briefcase / 浏览器 cookie jar / 101 Set-Cookie 转发 / 双实例。
 > 不勾选 G1 Gate，不宣称多用户/HA。
 >
 > **2026-11-27 C7-A 更新**：真实 Hub JWT + 真实 native briefcase 的隔离全栈 canary
 > 已通过（`enforce` 仅设置于 canary 进程环境；默认仍 `off`；legacy 数据面/admin
-> 服务账号；无代码变更）。见 §7.2b。浏览器 cookie jar / 101 转发 / TLS / >24h
-> 过期 / 双实例 / 外部 lease 仍未证；不勾 G1、不宣称 C7 完成或 enforce 可部署。
+> 服务账号；无代码变更）。见 §7.2b。
+>
+> **2026-11-27 C7-B 更新**：真实 Chromium + Vite dev proxy 已证明 101
+> `Set-Cookie` 转发、浏览器 jar、grace 内同 session/同文件 reattach、cookie
+> 轮换、多标签覆盖与 grace lockout（30/30）；临时 nginx TLS + 真实浏览器 wss
+> 证明 `Secure` 分支并完成 Secure cookie 重连/轮换（11/11）。见 §7.2c。
+> **新发现**：生产 web build 在 HTTPS 下仍构造 `ws://`，真实 app 的 HTTPS
+> viewer 路径被 nginx 400 阻断（app/viewer 缺陷，非代理 101 转发缺陷）；修复前
+> 不得宣称 HTTPS 部署可启用 C7。>24h 过期 / 双实例 / 外部 lease / CR-04 /
+> CR-06 迟到帧 / tracked deployment compose 仍未证；不勾 G1、不宣称 C7 完成
+> 或 enforce 可部署。
 
 ---
 
@@ -306,29 +316,95 @@ lease（C5）；逐用户 Hub briefcase ACL；grace 内进程崩溃的 pending-t
 `commitCount`，setup session 会保留一个已推送的 clean 文件；C7 测试 session 的
 `retained=1` 是真实 dirty（OpLog 可证）。
 
+### 7.2c C7-B 真实浏览器 / Vite / nginx 101 Set-Cookie + grace lockout canary（2026-11-27）
+
+隔离全栈 `p1-phase2-c7b`：fresh Hub（`migration:bootstrap` 59/59）→ 真实
+webhook-agent baseline → 真实 MS 宿主进程（分支 `p1-phase2-20261126` @
+`dfecb9a`，**无 MS 代码改动**）→ 真实 Hub 用户 A JWT → 真实 Chromium
+（Playwright 1.63，CDP 抓 101 握手/Set-Cookie，浏览器 cookie jar）。
+`SESSION_RECONNECT_MODE=enforce`、grace 30 s 只在 canary 进程 env；默认
+`off` 未改。数据面仍为 legacy admin 服务账号（OBO/B3 off），本轮证明的仍是
+MS 会话边界，不是 Hub per-user ACL。
+
+**HTTP 分支（真实 web app — Vite dev proxy）**：`corepack pnpm@10 exec vite
+--config <temporary untracked config>`（只覆盖 proxy target，tracked
+`vite.config.ts` 未改）；真实表单登录用户 A → 打开 Part Studio → `/ipc`
+经 Vite `ws:true` 代理到 MS。**30/30 client 断言 pass**：
+
+| 场景 | 实测 |
+|---|---|
+| 101 Set-Cookie 转发 | 101 响应含 `set-cookie`；Chromium jar 存储 `luban_cad_reconnect`：`Path=/ipc; HttpOnly; SameSite=Strict`，HTTP **无 Secure**；jar 值与 101 值一致 |
+| grace 内 close/reopen | 旧 socket 关闭 → `session draining … graceMs=30000`；新页面发送旧 cookie；MS `session reattached: session=<S1>`；**同一 sessionId、同一 `path:3.bim`、同一 Part Studio scope**；101 轮换 cookie 并存入 jar |
+| 多标签 cookie 覆盖 | 第二个标签的 101 覆盖共享 jar；MS 记录 `token rejected (not-draining); creating a new session`，新建 S2 |
+| grace lockout | 关闭第一标签后，第二标签的 jar 只有 S2 token（无 S1 cookie）；第二标签在 drain 后 **4.0 s** 打开同一 Part Studio，UI 显示 `document is locked by another active session`（`DocumentLocked`，在 30 s grace 内） |
+| grace 到期后 | S1 `session closed`；第二标签成功打开**同一 Part Studio** |
+
+MS 日志同时显示 reattach 后重开同一 `path:3.bim`（同一文件），不是仅逻辑
+session 重接。
+
+**TLS 分支（临时 nginx TLS + 真实浏览器 WebSocket）**：临时自签 nginx 在
+`https://localhost:15443` 终止 TLS；`/ipc` 直连 MS 并设置
+`X-Forwarded-Proto: https`（与 `deploy/default.conf.template` 的 `/ipc`
+指令同形）；根路径服务生产 web build。真实 Chromium 从 HTTPS 页面打开
+`wss://localhost:15443/ipc`（带真实 Hub auth cookie）→ **101 +
+`Set-Cookie: …; Path=/ipc; HttpOnly; SameSite=Strict; Secure`**；jar
+`secure:true`；grace 内重开由浏览器发送 Secure cookie，MS reattach 同一
+session，101 轮换 Secure cookie。**11/11 client 断言 pass**；nginx `/ipc`
+日志为 `101 up=websocket conn=Upgrade`。
+
+**发现（非 C7/代理缺陷，未修）**：生产 web build 在 HTTPS 下仍把 IPC URL
+构造成 `ws://`（`LocalhostIpcApp.buildUrlForSocket` 硬编码
+`url.protocol="ws"`）。浏览器实际请求 `ws://localhost:15443/ipc`，TLS 端口
+返回 nginx `400 The plain HTTP request was sent to HTTPS port`，Secure auth
+cookie 不会随 `ws://` 发送，**真实 app 的 HTTPS 路径无法进入 viewer**。这
+不是 Vite/nginx 丢 101 Set-Cookie（HTTP app 分支与浏览器 wss 分支均已证明
+转发）。修复建议：base 为 https 时构造 wss（或由 app 显式传 socketUrl），
+加 web 单测 + 真实 HTTPS e2e；属产品/ viewer 改动，需走正常 AIRR/评审，本轮
+未改 tracked 代码。
+
+私有 MS 仓脱敏归档 `docs/canary/p1-p2-t3-2026-11-27/`（30/30 + 11/11
+断言、CDP 握手属性、cookie jar 属性、MS session 日志、nginx `/ipc` 日志、
+app HTTPS gap 证据、截图、secret/path scan、harness 占位）。**无产品代码
+改动**；未 push/未部署；live 栈未触碰。临时 Vite config/nginx/cert/日志
+已删除。
+
 ### 7.3 未证明（不得宣称）
 
-> 2026-11-27 C7-A 后：第 2 项（真实 native 文件幂等复用/重开）与第 8 项锁出
-> 方向已被隔离 canary 覆盖；第 1 项的 logout→4401 已实测，但撤销窗口计时未测；
-> 其余各项仍按原样未证，不得因 C7-A 翻为完成。
+> 2026-11-27 C7-A/C7-B 后：第 2 项真实 native 文件幂等复用/重开、第 3 项
+> 浏览器 jar + Vite 101 转发、第 4 项 TLS Secure（经临时 nginx）、第 8/9
+> 项 grace lockout/多标签覆盖已在隔离栈/真实浏览器中实测（见 §7.2b/§7.2c）；
+> 第 1 项 logout→4401 已实测但撤销窗口计时未测；第 10 项 101 转发已在 Vite
+> 与临时 nginx 证明，但 tracked deployment compose 未端到端跑；其余各项
+> 仍按原样未证，不得因 canary 翻为 C7 完成。
 
-1. 真实 Hub JWT 验证/撤销窗口与 4401（B1.2 证据，不是本切片）。
-2. 真实 briefcase dirty 文件在 reattach 后被 `downloadBriefcase` 幂等复用并
-   打开（单测只断言 registry 记录/路径；native canary 待跑）。
-3. 真实浏览器 cookie jar、Vite/nginx 对 101 `Set-Cookie` 的转发。
-4. TLS `Secure` 分支（HTTP canary 未覆盖）。
+1. 真实 Hub JWT 验证/撤销窗口与 4401（B1.2 证据）；logout→4401 已实测，
+   但撤销探测窗口计时未测，不是本切片。
+2. ~~真实 briefcase dirty 文件在 reattach 后被 `downloadBriefcase` 幂等复用并
+   打开~~：C7-A 已用真实 native briefcase 证明同一 session/路径/briefcaseId；
+   C7-B 浏览器路径再次观察到同一 `path:3.bim` 重开。仍不覆盖 CR-04 的 MS
+   重启后恢复。
+3. ~~真实浏览器 cookie jar、Vite/nginx 对 101 `Set-Cookie` 的转发~~：C7-B
+   已实测 Vite dev proxy（真实 app）与临时 TLS nginx（真实浏览器 wss）的
+   101 Set-Cookie 转发/浏览器 jar；tracked deployment compose 未端到端跑。
+4. ~~TLS `Secure` 分支~~：C7-B 临时 nginx TLS + `X-Forwarded-Proto: https`
+   实测 101 带 `Secure`、jar `secure:true`、wss 重连/轮换；自签证书，不是
+   生产 PKI/完整部署证据。
 5. 真实双页面迟到帧/requestId e2e（CR-06 为单测）。
 6. 真实 MS 重启 + native briefcase（CR-04 为 token 丢失模型）。
 7. 双实例/外部 lease（C5 BLOCKED）。
-8. **Grace lockout**：enforce 下 draining 保留 writable reservation 至 grace
-   （默认 60s）。若客户端实际没有 cookie（浏览器未收到/未转发 101 Set-Cookie、
-   多标签覆盖），文档在 grace 内无法被其他 session 写；到期才释放。未测真实
-   多用户/多标签时延。
-9. **多标签 cookie 覆盖**：同源只有一个 cookie 名，第二个标签会覆盖第一个标签的
-   reconnect token。第一个标签断线后服务端仍持有其 token，但浏览器无法出示；
-   该标签会锁定文档到 grace 后 finalize。单测覆盖“B 的 cookie 不能接管 A”。
-10. **101 Set-Cookie 转发未验证**：Vite dev proxy/nginx/浏览器 jar 均未实测；
-    enforce 不应在真实转发 canary 通过前被推荐用于部署。
+8. ~~**Grace lockout**~~：C7-B 已实测同用户双标签——第一标签关闭后 S1
+   draining 保留 writable reservation；第二标签（jar 只有 S2 token）在 drain
+   后 4.0 s 打开同一 Part Studio 被 `DocumentLocked`；grace 到期后成功。
+   仍无多用户/生产时延测量。
+9. ~~**多标签 cookie 覆盖**~~：C7-B 已实测第二个标签的 101 覆盖共享 cookie；
+   MS 将旧 token 判为 `not-draining` 并新建 session；第一标签关闭后服务端仍
+   持 token 但浏览器无法出示，文档锁定到 grace 后 finalize。
+10. ~~**101 Set-Cookie 转发未验证**~~：Vite dev proxy 与临时 nginx 均已实测
+   转发 101 Set-Cookie；tracked deployment compose（web 容器 + nginx 模板）
+    未端到端跑。**另发现**：生产 web build 在 HTTPS 下仍构造 `ws://`
+    （`buildUrlForSocket` 硬编码），真实 app 的 HTTPS viewer 路径被 nginx
+    `400 The plain HTTP request was sent to HTTPS port` 阻断；修复前不得宣称
+    HTTPS 部署可启用 C7。
 11. **dirty 事务持久性窗口**：drain 不 save/close，pending txns 留在打开句柄，
     grace 内进程崩溃可能丢失（pre-C7 close 会 flush）；文件从不自动删除，风险
     已记录，未实现安全 flush。
@@ -346,9 +422,13 @@ lease（C5）；逐用户 Hub briefcase ACL；grace 内进程崩溃的 pending-t
 - **P0-04 owner gate：APPROVED（2026-11-26）。** Owner 已批准本 AIRR/首切片；
   代码仍默认 `off`。merge/push 仍需单独的集成授权；本批准不包含 enforce/发布授权。
   真实 Hub JWT/native briefcase 隔离 canary 已闭环（2026-11-27，§7.2b）；
-  真实 cookie 转发/浏览器 canary 未闭环前不得启用 enforce。
-- 发布门：MS 全量/定向测试 + tsc/eslint；真实栈 Hub/native 隔离证据已闭环，
-  但浏览器转发/TLS/双实例仍未闭环前默认 `off`，不对外声明 C7 完成。
+  真实浏览器 101 转发/浏览器 jar/grace lockout 已在 Vite dev 分支闭环，TLS
+  Secure 已由临时 nginx + 真实浏览器 wss 闭环（2026-11-27，§7.2c）。
+- 发布门：MS 全量/定向测试 + tsc/eslint；真实栈 Hub/native/浏览器转发证据已
+  闭环，但**生产 web build 在 HTTPS 下仍构造 `ws://`（app/viewer 缺陷，
+  §7.2c）、tracked deployment compose 未端到端跑、>24h/双实例（C5）/CR-04/
+  CR-06 迟到帧/pending-txn 崩溃窗口仍未闭环**；默认 `off`，不对外声明 C7
+  完成，也不建议在修复 HTTPS socket URL 前把 enforce 用于 HTTPS 部署。
 
 ---
 
@@ -362,4 +442,7 @@ lease（C5）；逐用户 Hub briefcase ACL；grace 内进程崩溃的 pending-t
 - ARB：**不需要 ADR**（见首段）；无另外的 ARB 签字记录
 - 结论：**Owner approved（2026-11-26）**；首切片默认 `off`；merge/push 仍需集成授权；
   **C7-A 真实 Hub JWT/native briefcase 隔离 canary 已通过（2026-11-27，§7.2b）**；
-  浏览器 101 转发/TLS/>24h/双实例与 C5 仍 blocked，不宣称 C7/C5 完成
+  **C7-B 真实浏览器 Vite 分支 30/30、临时 nginx TLS + 浏览器 wss 11/11 通过
+  （2026-11-27，§7.2c）**；**新发现生产 web build HTTPS `ws://` 缺陷**、>24h、
+  双实例/C5、CR-04、CR-06 迟到帧、pending-txn 崩溃窗口仍 blocked；不宣称 C7/C5
+  完成，不建议在修复 HTTPS socket URL 前把 enforce 用于 HTTPS 部署
