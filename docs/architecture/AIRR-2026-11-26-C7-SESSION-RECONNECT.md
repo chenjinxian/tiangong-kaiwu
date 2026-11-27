@@ -308,14 +308,16 @@ attribution/B3 off），因此本轮证明的是 **MS 以已验证 JWT 主体为
 | authRevoked | 真实 Hub `POST /auth/logout` → MS session-status 探测 → socket **4401**；session 直接 finalize（无 draining）；旧 JWT `/auth/me` 401；JWT+cookie 重连 HTTP 401 |
 | grace 到期 | 30 s 后 `session closed … briefcases=1 retained=1`；4 MiB dirty 文件保留；OpLog 2 条 `insertSketch`，author=`userId 3/session S1/briefcase 7`；Hub changesets 仍 `[1]` |
 
-最终 client 断言 **60/60 pass**；私有 MS 仓脱敏归档
-`docs/canary/p1-p2-t2-2026-11-27/`（client JSON、session 日志摘录、OpLog、Hub
-changeset 计数、retained file SHA-256、secret scan、harness 占位）。定向单测
+最终 client 断言 **60/60 pass**；私有 MS 仓脱敏归档（路径不公开；
+P1-P2-T2；client JSON、session 日志摘录、OpLog、Hub changeset 计数、
+retained file SHA-256、secret scan、harness 占位）。定向单测
 6 files/62 tests（reconnect/reattach/off/shadow/deploymentGuard/config）通过。
 
-**仍未证**：真实浏览器 cookie jar 与 Vite/nginx 对 101 `Set-Cookie` 的转发；
-TLS `Secure`；真实双页面迟到帧/requestId e2e；>24h 绝对过期；双实例/外部
-lease（C5）；逐用户 Hub briefcase ACL；grace 内进程崩溃的 pending-txn 丢失窗口。
+**未证（2026-11-27 更新）**：~~真实浏览器 cookie jar 与 Vite/nginx 对
+101 `Set-Cookie` 的转发；TLS `Secure`~~ 已由 §7.2c/§7.2d 实测（含 app HTTPS
+路径 22/22）；剩余：真实双页面迟到帧/requestId e2e；>24h 绝对过期；
+双实例/外部 lease（C5）；逐用户 Hub briefcase ACL；grace 内进程崩溃的
+pending-txn 丢失窗口；tracked deployment compose 与生产 PKI。
 **观察（非 C7，未修）**：Part Studio registry 的内部 auto-push 不清理 session
 `commitCount`，setup session 会保留一个已推送的 clean 文件；C7 测试 session 的
 `retained=1` 是真实 dirty（OpLog 可证）。
