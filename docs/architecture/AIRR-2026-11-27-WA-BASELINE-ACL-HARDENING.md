@@ -106,11 +106,11 @@ Azure 账号级 public access、release/live edge、tile 逐用户鉴权。故�
 
 | 层级 | 证据 | 状态 |
 |---|---|---|
-| WA 单测 | 新容器 create 不带 public access；既有容器 hardening（含 signed identifier 保留）；backfill dry-run/apply/幂等/非 baseline skip | **通过**：16 files / 119 tests；新增 ACL/backfill 用例全绿 |
+| WA 单测 | 新容器 create 不带 public access；既有容器 hardening（含 signed identifier 保留）；backfill dry-run/apply/幂等/非 baseline skip | **通过**：16 files / 120 tests；新增 ACL/backfill 用例全绿 |
 | dev nginx 静态测试 | 非 tile `/azurite` 不 proxy（精确/正则 404）；tile 正则 + 404→204 保留 | **通过**：`node --test scripts/test/release-edge.test.mjs` 11/11；Vite guard `vitest` 14/14 |
 | 隔离真栈 canary | fresh Azurite + tracked dev nginx + 真实 WA 生成/上传/read-back；ACL=private；匿名 baseline 非 200；SAS/account key 读取成功；tile 不回归；backfill dry-run/apply | **通过**（§9.2–§9.4）；release/live 与生产账号未证 |
 | MS 端到端 | 隔离 Hub+MS `downloadBriefcase`/`openBriefcase` 打开私有 baseline | **通过（MS）**：真实 Hub JWT、101、briefcaseId 2/changeset 0、4 MiB、`listPartStudios` 0；隔离 Azurite 读 SAS `sp=rl` 200、匿名 403；编辑器 UI/浏览器未跑 |
-| 回归 | WA 全量测试/tsc；公共 config 测试；B3 matrix 复测 | **通过**：WA tsc + 119 tests；public 11/11 + Vite 14/14 + web tsc；B3 §11.8 |
+| 回归 | WA 全量测试/tsc；公共 config 测试；B3 matrix 复测 | **通过**：WA tsc + 120 tests；public 11/11 + Vite 14/14 + web tsc；B3 §11.8 |
 
 ## 7. 回滚与发布
 
@@ -137,7 +137,7 @@ Azure 账号级 public access、release/live edge、tile 逐用户鉴权。故�
 
 | 仓/层 | 变更 |
 |---|---|
-| 私有 WA | baseline 生成路径：新容器 create **不带 public access**；既有容器在写入前用 `setAccessPolicy(undefined, signedIdentifiers)` 强制 private（保留 stored access policy），已 private 不改写；任何失败向生成调用方抛出（fail-closed，Hub failure 通知照旧）。新增 ACL 辅助模块与受支持的 backfill CLI：默认 dry-run，`--apply` 才写；只处理 metadata `containertype=cloud-sqlite`，其它容器 `skipped`；输出 container/before/after/result/summary；不删除数据、不打印 key/SAS。SAS 权限集、上传、read-back 逻辑未改。 |
+| 私有 WA | baseline 生成路径：新容器 create **不带 public access**；既有容器在写入前用 `setAccessPolicy(undefined, signedIdentifiers)` 强制 private（保留 stored access policy），已 private 不改写；任何失败向生成调用方抛出（含 hardening 后复读仍非 private；fail-closed，Hub failure 通知照旧）。新增 ACL 辅助模块与受支持的 backfill CLI：默认 dry-run，`--apply` 才写；只处理 metadata `containertype=cloud-sqlite`，其它容器 `skipped`；输出 container/before/after/result/summary；不删除数据、不打印 key/SAS。SAS 权限集、上传、read-back 逻辑未改。 |
 | 公共 deploy | `deploy/default.conf.template`：移除通用 `/azurite/` 代理；`= /azurite`、`= /azurite/`、其它非 tile `^/azurite/` 返回 404；tile 正则、前缀剥除、404→204 哨兵不变。release edge 模板未改。 |
 | 公共 web dev | `vite.config.ts` 的 `/azurite` 代理新增 `bypass`：仅 `/azurite/<account>/<container>/tiles/` 转发；其它路径本地 404（测试覆盖的 path guard）。生产构建不变。 |
 
@@ -210,7 +210,7 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
 
 ### 9.6 测试与提交
 
-- WA：`tsc --noEmit` 通过；`vitest run` **16 files / 119 tests** 通过；新增/修改
+- WA：`tsc --noEmit` 通过；`vitest run` **16 files / 120 tests** 通过；新增/修改
   ACL 文件定向 eslint 无新增错误（仓库级 lint 仍有既有 `logger.ts`/deprecation
   基线红）。
 - 公共：`node --test scripts/test/release-edge.test.mjs` **11/11**（含 dev
@@ -218,7 +218,9 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
   **14/14**；web `tsc --noEmit` 通过。
 - 提交（均本地，未 push/tag/publish）：public `de0e6996`（dev `/azurite` 收敛）+
   本文件所在文档提交；private WA `85a9760`（代码/测试/CLI）+ `40e1576`
-  （脱敏 private archive）+ `490ce82`（Hub/MS 打开证据）。MS/Hub 无源码改动
+  （脱敏 private archive）+ `490ce82`（Hub/MS 打开证据）+ `e48e955`
+  （hardening 后复读仍非 private 即失败的防护）+ `26fec2c`（archive 计数刷新）。
+  MS/Hub 无源码改动
   （Hub `8cdeae1`、MS `132f3b0`；MS dist 按当前源码重建）。
 - `EXCEPTIONS.md` **未改**（27 条）；`PEP_ROUTE_EXCEPTIONS=43` 不变。
 
