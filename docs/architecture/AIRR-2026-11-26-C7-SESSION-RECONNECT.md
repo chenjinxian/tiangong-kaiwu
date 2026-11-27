@@ -4,7 +4,7 @@
 - 日期：2026-11-26
 - Owner：平台/会话隔离（G1 C7）
 - 关联：`SESSION-ISOLATION-DESIGN.md` §3.1/§3.3/§4.5/§4.6/§6.6/§7.1/§8.4；`G1-EXECUTION-PLAN.md` C5/C7；`G1-WAVE2-STATUS-2026-11-23.md` §2 第 6 条（C7 未实现）；`EXCEPTIONS.md`（无新增例外）
-- 预计影响仓：私有 `luban-backend/modeling-server` + 公共文档。`shared`/`web`/`viewer`/`editor`/`itwinjs-core`/`imodelhub-services`/`webhook-agent` **不改**
+- 预计影响仓：私有 `luban-backend/modeling-server` + 公共文档。`shared`/`web`/`editor`/`itwinjs-core`/`imodelhub-services`/`webhook-agent` **不改**。**C7 首切片不改 viewer；T3b 后续在公共 viewer 调用点 `web-initializer.ts` 做 HTTPS `ws`→`wss` 修复（itwinjs-core 未改），见 §7.2d/§9**
 - 是否需要 ADR：**否**。不新增公共 RPC/shared 契约/schema/数据迁移/native/渲染/求解器接口；只新增 MS 内部配置、内存 token 表与一个 WS 握手 `Set-Cookie`
 
 > **状态：Owner approved 2026-11-26（owner directive「批准C7」）。P0-04 owner gate closed。**
@@ -159,7 +159,7 @@ enforce 的已知代价，见 §7.3。shadow/off 不保留 reservation。
 |---|---|---|---|---|---|
 | modeling-server | 无变化（内部配置/cookie） | 无 | 无 native 改动；使用 `ws` 既有 `headers` 事件 | 新增 7 文件（2 源 + 5 测试）/41 例 + 全量 | 需重建/重启 MS；**owner 已批 2026-11-26；默认 off；真实栈 canary 未闭环前不得启用/发布** |
 | shared | 无 | 无 | 无 | — | 不发布 |
-| web/viewer/editor | 无 | 无 | 无 | 不跑（无改动） | 不发布 |
+| web/viewer/editor | 无（T3b 例外：viewer 调用点 https→wss，itwinjs-core 未改） | 无 | 无 | C7 首切片不跑；T3b viewer 定向 19/19 + 全量 167/167 | 不发布 |
 | itwinjs-core | 无 | 无 | 无 | — | 不发布 |
 | imodelhub-services / webhook-agent | 无 | 无 | 无 | — | 不发布 |
 
