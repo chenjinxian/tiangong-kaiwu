@@ -53,6 +53,11 @@
 | 13 | FeatureOp 身份信封 | **确认缺失**。shared `FeatureOp` 没有 `opId`/`userId`/`baseChangeset` 字段，与 `luban-cad/CLAUDE.md` 的目标信封不一致；MS 只能从连接 principal 取身份，不能信任 op 内字段。 | `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`；`luban-cad/CLAUDE.md` |
 | 14 | 契约版本握手 | **确认缺口**。`@luban-cad/shared` package 版本为 `1.0.0`，而 `LubanFeatureRpcInterface.interfaceVersion=1.85.0`、`LubanRpcInterface.interfaceVersion=1.1.0`；`EXCEPTIONS.md` X-11 记录无运行时 handshake。 | `luban-cad/packages/shared/package.json`、`src/rpc/LubanFeatureRpcInterface.ts`、`docs/architecture/EXCEPTIONS.md` |
 
+> **历史标记（2026-11-27 P1-P2-S1）**：本表第 8 行的 `/azurite` 通用直通、
+> WA baseline 30d SAS 与 public 容器描述是当时快照；dev/default nginx 现仅放行
+> tile（非 tile `404`），WA baseline 容器 private（SAS 权限集未改）。release/live、
+> 生产 Azure 账号与 tile 逐用户鉴权仍未证。
+
 ### 1.2 当前用户触发链（以打开文档并编辑为例）
 
 ```text
@@ -300,6 +305,10 @@ OBO token 推荐**不透明令牌**（256-bit 随机值，服务端存哈希与 
 | `/azurite/.../tiles/` | 无鉴权，404→204 | 需签名 cookie/ticket 或 `auth_request` 到 MS/Hub；匿名 401/403 |
 | tile 生成写入 | MS 用 Azurite account key | 服务端凭据；客户端只拿短期签名 URL；容器/前缀按 iModel 隔离 |
 | tile 读取 | 公开 URL | `doc.read` 后签发；tile 内容仍视为模型数据，不得匿名 |
+
+> **历史标记（2026-11-27 P1-P2-S1）**：表中 `/azurite` 通用直通/公开 tile URL
+> 是当时状态；dev/default nginx 现仅放行 tile（非 tile `404`），WA baseline 容器
+> private。release/live、生产 Azure 账号与 tile 逐用户鉴权仍未证。
 
 **Storage 作为 PEP 的现实约束**
 
@@ -765,6 +774,10 @@ ConnectionContext {
 | checkpoint SAS | A（读） | D | D | A（后台） | D | D |
 | `/azurite/` 通用直通 | D | D | D | D | D | D |
 | tile URL | A（签名/TTL） | D | D | A（后台生成） | D | D |
+
+> **历史标记（2026-11-27 P1-P2-S1）**：表中的 `/azurite` 通用直通为当时状态；
+> dev/default 现仅 tile、非 tile `404`，WA baseline 容器 private。release/live
+> 与逐用户 tile 仍未证。
 
 Link guest（L）走与 V 相同的读入口，但只对链接绑定的 iModel；LX 在所有入口 D；link Write 仅当 `link.permission=Write` 且目标 ACL 允许。`isSecured=true` 的文档默认不签发 link。
 

@@ -4,8 +4,9 @@
 `docker-compose.release.yml` 的 nginx edge、`deploy/release/nginx.conf`、
 `deploy/release/nginx-tls.conf.template` 以及 webhook-agent（WA）
 baseline/debug 面的残余暴露。开发栈（`docker-compose.yml` +
-`deploy/default.conf.template`）保持 HTTP、无证书、匿名回环 tile 代理，
-不因本文件变化。
+`deploy/default.conf.template`）保持 HTTP、无证书；dev nginx 绑定
+`0.0.0.0:5301`，`/azurite` 仅 tile 路径匿名代理、非 tile `404`；tile 仍是
+bearer SAS，逐用户鉴权未证。本文件不改变该开发姿态。
 
 当前状态：配置与静态测试已落地；**未执行真实发布**，仓库内没有真实证书、
 私钥、域名或 release manifest。真实证书/域名/secret store 输入由发布 owner
@@ -19,7 +20,7 @@ baseline/debug 面的残余暴露。开发栈（`docker-compose.yml` +
 | HTTP 行为 | 直接提供业务 | 仅 `308` 跳转到 `https://<RELEASE_DOMAIN>` |
 | 证书 | 不要求 | **必须**提供证书链与私钥 |
 | 发布宿主端口 | nginx + 基础设施回环 | **只有 nginx**（postgres/redis/azurite/hub/WA/bff/web 全部内部网络） |
-| `/azurite` | 仅 tile 同源代理（宿主回环）；非 tile `404` | 非 tile 路径 `404`；tile blob 必须带过期签名，否则 `403`/`410` |
+| `/azurite` | 仅 tile 同源代理（dev nginx `0.0.0.0:5301`）；非 tile `404`；tile 仍 bearer SAS/逐用户未证 | 非 tile 路径 `404`；tile blob 必须带过期签名，否则 `403`/`410` |
 | nginx 配置 | `deploy/nginx.conf` + `deploy/default.conf.template` | `deploy/release/nginx.conf` + `deploy/release/nginx-tls.conf.template` |
 
 release 的 `nginx` 服务是唯一有 `ports:` 的服务。HTTP 监听固定跳转到
@@ -181,8 +182,10 @@ release compose 的 Azurite 只在内部网络，不发布宿主端口。Azurite
 
 ## 5. Webhook-agent（WA）baseline/debug 残余暴露
 
-本切片**不修改私有仓 WA 代码**，只固定 release 的暴露面并在本文件登记
-残余。release compose 中 WA 不发布宿主端口，仅在 `stack` 网络内可达；edge
+release-edge 切片本身**不修改私有仓 WA 代码**，只固定 release 的暴露面并在
+本文件登记残余；2026-11-27 P1-P2-S1 另行修改 WA baseline ACL（见
+`AIRR-2026-11-27-WA-BASELINE-ACL-HARDENING.md`），不改变本节 release 暴露面
+结论。release compose 中 WA 不发布宿主端口，仅在 `stack` 网络内可达；edge
 不路由到 WA。
 
 | WA 路由 | 当前保护 | release 现状 | 残余 |
@@ -222,7 +225,8 @@ release compose 的 Azurite 只在内部网络，不发布宿主端口。Azurite
 
 - `docker-compose.yml` **未改**；`deploy/default.conf.template` 在 2026-11-27
   P1-P2-S1 收窄为 tile-only：开发仍是 nginx `0.0.0.0:5301:80`、无证书，
-  `/azurite` 仅 tile 路径匿名回环代理，非 tile `404`。
+  `/azurite` 仅 tile 路径匿名代理，非 tile `404`；tile 仍是 bearer SAS，
+  逐用户鉴权未证。
 - `quickstart.ps1`/`generate-env.ps1` 不需要证书；本地开发者不需要 TLS。
 - release 的证书/域名/tile secret 只出现在 `docker-compose.release.yml` 和
   `deploy/release/*`；dev compose 不引用它们。

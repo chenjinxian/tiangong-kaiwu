@@ -106,11 +106,11 @@ Azure 账号级 public access、release/live edge、tile 逐用户鉴权。故�
 
 | 层级 | 证据 | 状态 |
 |---|---|---|
-| WA 单测 | 新容器 create 不带 public access；既有容器 hardening（含 signed identifier 保留）；backfill dry-run/apply/幂等/非 baseline skip | **通过**：16 files / 120 tests；新增 ACL/backfill 用例全绿 |
-| dev nginx 静态测试 | 非 tile `/azurite` 不 proxy（精确/正则 404）；tile 正则 + 404→204 保留 | **通过**：`node --test scripts/test/release-edge.test.mjs` 11/11；Vite guard `vitest` 14/14 |
+| WA 单测 | 新容器 create 不带 public access；既有容器 hardening（含 signed identifier 保留）；backfill dry-run/apply/幂等/非 baseline skip | **通过**：16 files / 126 tests；新增 ACL/backfill 用例全绿 |
+| dev nginx 静态测试 | 非 tile `/azurite` 不 proxy（精确/正则 404）；tile 正则 + 404→204 保留 | **通过**：`node --test scripts/test/release-edge.test.mjs` 11/11；Vite guard `vitest` 26/26 |
 | 隔离真栈 canary | fresh Azurite + tracked dev nginx + 真实 WA 生成/上传/read-back；ACL=private；匿名 baseline 非 200；SAS/account key 读取成功；tile 不回归；backfill dry-run/apply | **通过**（§9.2–§9.4）；release/live 与生产账号未证 |
 | MS 端到端 | 隔离 Hub+MS `downloadBriefcase`/`openBriefcase` 打开私有 baseline | **通过（MS）**：真实 Hub JWT、101、briefcaseId 2/changeset 0、4 MiB、`listPartStudios` 0；隔离 Azurite 读 SAS `sp=rl` 200、匿名 403；编辑器 UI/浏览器未跑 |
-| 回归 | WA 全量测试/tsc；公共 config 测试；B3 matrix 复测 | **通过**：WA tsc + 120 tests；public 11/11 + Vite 14/14 + web tsc；B3 §11.8 |
+| 回归 | WA 全量测试/tsc；公共 config 测试；B3 matrix 复测 | **通过**：WA tsc + 126 tests；public 11/11 + Vite 26/26 + web tsc；B3 §11.8 |
 
 ## 7. 回滚与发布
 
@@ -210,12 +210,12 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
 
 ### 9.6 测试与提交
 
-- WA：`tsc --noEmit` 通过；`vitest run` **16 files / 120 tests** 通过；新增/修改
+- WA：`tsc --noEmit` 通过；`vitest run` **16 files / 126 tests** 通过；新增/修改
   ACL 文件定向 eslint 无新增错误（仓库级 lint 仍有既有 `logger.ts`/deprecation
   基线红）。
 - 公共：`node --test scripts/test/release-edge.test.mjs` **11/11**（含 dev
   tile-only 断言）；web `vitest run src/config/dev-azurite-tile-guard.test.ts`
-  **14/14**；web `tsc --noEmit` 通过。
+  **26/26**；web `tsc --noEmit` 通过。
 - 提交（均本地，未 push/tag/publish）：public `de0e6996`（dev `/azurite` 收敛）+
   本文件所在文档提交；private WA `85a9760`（代码/测试/CLI）+ `40e1576`
   （脱敏 private archive）+ `490ce82`（Hub/MS 打开证据）+ `e48e955`
@@ -225,6 +225,17 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
 - 两个 canary 使用 `e48e955` 之前的 WA dist；该提交只增加“复读仍非 private
   则失败”的拒绝分支（Azurite 实测 after=private），happy path 不变；拒绝分支
   由单测覆盖。
+- **评审修复（2026-11-28）**：backfill 每条记录 ISO-8601 `at`、summary
+  `startedAt`/`finishedAt`，CLI 打印每条时间与运行起止（fresh-Azurite 重跑
+  证据见私有 archive；历史文件未改并注明）；新容器 create 后复读 policy
+  （defense in depth）+ `getAccessPolicy` 失败测试；Vite guard 拒绝 `..`/
+  编码点/斜杠/反斜杠/连续斜杠（26 tests）；`describeStorageError` 保留脱敏
+  message（SAS/`AccountKey=`/`Bearer` redacted）；B3 harness storage 探针接受
+  dev/default 的 **404**，cell 仍 unproven（release/live、生产账号、tile 逐用户
+  未证），harness self-test **9/9**；README/RELEASE-EDGE 与旧文档历史标记同步。
+- **评审提交**：public `7d95bd9b`（Vite traversal guard + B3 harness）；private
+  `cb6d383`（timestamps/post-create/error detail）+ `2c1c47d`（timestamped
+  backfill archive）。
 - `EXCEPTIONS.md` **未改**（27 条）；`PEP_ROUTE_EXCEPTIONS=43` 不变。
 
 ### 9.7 仍未证明（不宣称）
@@ -237,7 +248,9 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
    signed tile 仍是静态配置。
 4. **tile 逐用户鉴权/SAS replay**：tile 仍是容器 SAS bearer；本切片只验证
    存储层行为未回归，不证明逐用户授权。
-5. **浏览器/TLS 形态**：Vite guard 只有单测，没有真实 Vite server/浏览器
-   probe；dev compose 默认 `0.0.0.0:5301` 的暴露面仍由部署/owner 控制。
+5. **浏览器/TLS 形态**：Vite guard 只有单测（含 traversal/encoded 负例），
+   没有真实 Vite server/浏览器 probe；真实 Vite 代理目标是 live Azurite
+   `:10500`，为避免触碰 live 未做 tile 转发 smoke。dev compose 默认
+   `0.0.0.0:5301` 的暴露面仍由部署/owner 控制。
 6. **生产 profile 的匿名面**：本修复关闭的是仓库内 dev/default nginx 与
    Vite dev 路径；若生产另有反向代理/直连存储，不在本证据范围。

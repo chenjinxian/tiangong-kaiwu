@@ -96,6 +96,8 @@ G1 收尾 + G2 冻结 + G3 生产化；多租户/专业 CAD 更远。
 - **关键缺口**：
   1. B3.1f：MS export/progress/retry/undo/close/assembly/saved views 仍无完整 ACL；
      BFF `/api/*` 仅终止 JWT；WA baseline/debug 共享 key；`/azurite` 匿名；tile/SAS。
+     **历史标记（2026-11-27 P1-P2-S1）**：dev/default `/azurite` 现仅 tile、非 tile
+     `404`，WA baseline 容器 private；release/live、生产账号与逐用户 tile 仍 open。
   2. B4：Write 仍 Manage-only；Share UI/API/link 是假分享/无 capability；IMS groups fail closed。
   3. B2.2：Hub/MS 两半已落地但默认全 off；MS 仅 changeset 写可带 OBO，briefcase/NV
      仍是 legacy 数据面；Hub enforce 不能与当前 MS 一起启用；写审计仅覆盖

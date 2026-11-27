@@ -53,6 +53,10 @@
 | WA `/webhook/events` | N + HMAC | 验签 | 事件驱动无文档 ACL |
 | nginx `/azurite/`、tile 前缀 | **N** | 无 | 路径/容器名可知即可直读 changeset/checkpoint/baseline/tile |
 
+> **历史标记（2026-11-27 P1-P2-S1）**：表中的 nginx `/azurite/` 通用直通与
+> WA public baseline 是当时状态；dev/default nginx 现仅放行 tile（非 tile `404`），
+> WA baseline 容器 private。release/live、生产 Azure 账号与逐用户 tile 仍未证。
+
 ## 3. 最高风险（按影响排序）
 
 1. **MS 以服务账号 + 共享 key 代理下载/打开/版本打开**：任何有效 Hub 用户可

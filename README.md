@@ -90,7 +90,7 @@ corepack pnpm@10 exec playwright test e2e/examples/verify-imodels.spec.ts
    ▼
 nginx ─┬─ /api /ws /ipc → modeling-server :5401（Briefcase / FeatureOp / 真形几何内核）
        ├─ /auth /itwins /imodels → iModelHub :5400（用户 / 项目 / 模型 / changeset / 权限）
-       ├─ /azurite → Azurite :10500（baseline / changeset / tile / 缩略图）
+       ├─ /azurite/.../tiles/* → Azurite :10500（仅 tile；非 tile 404；release edge 不变）
        └─ / → web（静态）
 ```
 
