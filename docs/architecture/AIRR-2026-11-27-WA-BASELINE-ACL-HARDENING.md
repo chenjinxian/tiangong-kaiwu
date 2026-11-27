@@ -222,6 +222,9 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
   （hardening 后复读仍非 private 即失败的防护）+ `26fec2c`（archive 计数刷新）。
   MS/Hub 无源码改动
   （Hub `8cdeae1`、MS `132f3b0`；MS dist 按当前源码重建）。
+- 两个 canary 使用 `e48e955` 之前的 WA dist；该提交只增加“复读仍非 private
+  则失败”的拒绝分支（Azurite 实测 after=private），happy path 不变；拒绝分支
+  由单测覆盖。
 - `EXCEPTIONS.md` **未改**（27 条）；`PEP_ROUTE_EXCEPTIONS=43` 不变。
 
 ### 9.7 仍未证明（不宣称）
