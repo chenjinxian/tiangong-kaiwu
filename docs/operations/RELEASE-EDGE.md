@@ -19,7 +19,7 @@ baseline/debug 面的残余暴露。开发栈（`docker-compose.yml` +
 | HTTP 行为 | 直接提供业务 | 仅 `308` 跳转到 `https://<RELEASE_DOMAIN>` |
 | 证书 | 不要求 | **必须**提供证书链与私钥 |
 | 发布宿主端口 | nginx + 基础设施回环 | **只有 nginx**（postgres/redis/azurite/hub/WA/bff/web 全部内部网络） |
-| `/azurite` | 匿名同源代理（仅宿主回环） | 非 tile 路径 `404`；tile blob 必须带过期签名，否则 `403`/`410` |
+| `/azurite` | 仅 tile 同源代理（宿主回环）；非 tile `404` | 非 tile 路径 `404`；tile blob 必须带过期签名，否则 `403`/`410` |
 | nginx 配置 | `deploy/nginx.conf` + `deploy/default.conf.template` | `deploy/release/nginx.conf` + `deploy/release/nginx-tls.conf.template` |
 
 release 的 `nginx` 服务是唯一有 `ports:` 的服务。HTTP 监听固定跳转到
@@ -107,8 +107,11 @@ release 中 `/azurite` **永不匿名**，这是与开发栈的关键差异：
 | 其它 `^/azurite/...`（baseline blob、容器/虚拟目录列举、SAS 探测） | `404` |
 | `^/tiles/`、`^/storage/`、`^/blob/` | `404`，禁止未来引入绕过签名面的别名 |
 
-开发栈仍保留 `location /azurite/ { proxy_pass http://azurite:10000/; }`
-（仅回环开发用）；release 模板没有任何裸 `proxy_pass` 到 Azurite，也没有
+开发栈只保留 tile 正则
+`location ~ ^/azurite/[^/]+/[^/]+/tiles/ { rewrite ...; proxy_pass
+http://azurite:10000; }`（仅回环开发用；404→204 哨兵不变）；非 tile
+`/azurite`（含精确 `/azurite`、`/azurite/`）一律 `404`（2026-11-27 P1-P2-S1
+B3 存储加固）。release 模板没有任何裸 `proxy_pass` 到 Azurite，也没有
 `rewrite ^/azurite/(.*)$ /$1 break;` 式的前缀剥除直通。
 
 ### 4.1 签名契约
@@ -217,8 +220,9 @@ release compose 的 Azurite 只在内部网络，不发布宿主端口。Azurite
 
 ## 6. 开发兼容性
 
-- `docker-compose.yml` 与 `deploy/default.conf.template` **未改**：开发仍是
-  nginx `0.0.0.0:5301:80`、无证书、`/azurite` 匿名回环代理。
+- `docker-compose.yml` **未改**；`deploy/default.conf.template` 在 2026-11-27
+  P1-P2-S1 收窄为 tile-only：开发仍是 nginx `0.0.0.0:5301:80`、无证书，
+  `/azurite` 仅 tile 路径匿名回环代理，非 tile `404`。
 - `quickstart.ps1`/`generate-env.ps1` 不需要证书；本地开发者不需要 TLS。
 - release 的证书/域名/tile secret 只出现在 `docker-compose.release.yml` 和
   `deploy/release/*`；dev compose 不引用它们。
