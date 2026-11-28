@@ -1,10 +1,11 @@
-# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10/11/12/13/14/15 更新）
+# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10/11/12/13/14/15/16 更新）
 
-> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10/11/12/13/14/15 只收口
+> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10/11/12/13/14/15/16 只收口
 > 路由卫生、四族隔离 live、G-X6/G-X7 修复、B4 C1 canary、B6 C4 service-
 > token 负例、image/favorites 卫生、系统性 guard-side UUID 校验、
-> briefcase/resource/facade malformed-ID 修复、image storage hardening 与
-> B6 C3 briefcase owner-route matrix，不改变激活状态。** 本文不改变任何
+> briefcase/resource/facade malformed-ID 修复、image storage hardening、
+> B6 C3 briefcase owner-route matrix 与 B6 C3 lock owner-route matrix，
+> 不改变激活状态。** 本文不改变任何
 > 默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、共享 key 或人类
 > admin 退役、X-21/X-27 关闭。当前默认仍为 B4
 > `AUTHZ_ACTION_METADATA=legacy` + `AUTHZ_WRITE_SEMANTICS=manage_compat`；
@@ -17,8 +18,9 @@
 > Phase 9 B4 C1 修复/live、Phase 10 ServiceAuthGuard 修复/B6 C4 live、
 > Phase 11 image/favorites 修复/live、Phase 12 guard-side UUID 修复/live、
 > Phase 13 briefcase/resource/facade malformed-ID 修复/live、Phase 14
-> image storage hardening/live 与 Phase 15 B6 C3 briefcase owner-route
-> enforce/shadow matrix 均在私有 Hub 完成；本文只记录脱敏计数与
+> image storage hardening/live、Phase 15 B6 C3 briefcase owner-route
+> enforce/shadow matrix 与 Phase 16 B6 C3 lock owner-route matrix/lock
+> ownership fix 均在私有 Hub 完成；本文只记录脱敏计数与
 > 结论。Phase 6 证据是 isolated real-HTTP canary（fresh Postgres/Azurite；
 > 真实 guard/JWT/ACL/service token），仅覆盖 checkpoint/image/group/
 > favorites 四族；Phase 7 仅覆盖 G-X6 group-add；Phase 8 仅覆盖 G-X7
@@ -28,9 +30,10 @@
 > legacy/action/service 样本；Phase 13 仅覆盖 briefcase/resource/facade
 > malformed-ID 样本；Phase 14 仅覆盖 image aggregate DELETE 的 lowercase
 > keyspace/storagePath/trailing-slash 样本；Phase 15 仅覆盖 6 条 briefcase
-> owner routes 的 enforce 矩阵与 shadow 残余行为样本，**combined B6 live
-> 9/19 是跨阶段组合计数，不是一次运行**；**均不是完整矩阵、MS/BFF/
-> browser/release 或生产 canary**。
+> owner routes 的 enforce 矩阵与 shadow 残余行为样本；Phase 16 仅覆盖 8 条
+> lock owner routes、`POST /locks` ownership fix 与 24/24 shadow residual
+> observations，**combined B6 live 16/19 是跨阶段组合计数，不是一次运行**；
+> **均不是完整矩阵、MS/BFF/browser/release 或生产 canary**。
 >
 > **2026-11-28 Phase 4 Task 4 收口注（历史时点）**：本文已登记入
 > `docs/README.md`；PEP 例外计数已按本文的 **42** 对齐到
@@ -315,6 +318,33 @@
 > logs 0；隔离栈清理、live hashes 未变；tests **214/2123**；B4/B6
 > counts/Gate 不变（B4 4/50 2xx、5/50 exercised、B4U 30/50；PEP 42、
 > EXCEPTIONS 27；backlog 1（group soft-delete））。
+>
+> **2026-11-28 Phase 16 B6 C3 lock owner-route matrix（P16）**：先修复真实
+> security blocker：`POST /imodels/:iModelId/locks` 曾接受 valid signed
+> service token + another user's OBO，并在他人 briefcase 上创建 lock
+> （201）。修复为 controller 传 effective requester（OBO/JWT），service 经
+> existing P0-B2 owner check 强制 briefcase ownership；other-user OBO/JWT/
+> missing identity → 403、no row；numeric pool IDs 保留。shadow 行为 delta：
+> service-only/other-user lock create 现 fail closed 403（此前 201）。
+> enforce rerun **62/62** checks 覆盖全部 8 lock routes：`PATCH /locks` 200；
+> `POST /locks` 201 owner、other OBO 403 no row、service-only 403、
+> cross-OBO 403、viewer 403、missing service 401、missing briefcase 404、
+> numeric pool 201；batch 201；release-chunk 200；`PATCH /locks/:lockId`
+> 200；release 201；release-all 204；DELETE 204；其余 other-user/
+> service-only/cross/viewer/no-service negatives 403/401。DB 9 lock rows
+> 全部 owner userId=3（editor1），无 other-user row。**Audit gap：**
+> `write_audit_events` 只有 `briefcase.acquire` ×8，**无 lock audit
+> actions**。shadow **24/24 observations** 全部 service-only/other-user/
+> cross fail closed 403，仅记录 residual observations，不是 owner-route
+> passes；**不宣称 shadow 已修复**。Initial harness bug 使用 undefined lock
+> IDs 曾产生 500/invalid-UUID SQL，已在归档披露；final clean logs
+> invalid-UUID/QueryFailed/22P02 0。enforce distinct lock owner routes
+> **8/8**；combined B6 live service+OBO **16/19 composed**（6 briefcase +
+> 8 locks + 2 changeset），非单次 run、非完整 C3/B6；C3 剩余 changeset
+> file/complete/locks-release + NV/extended-data/groups。token/secret logs
+> 0；隔离栈清理、live hashes 未变；tests **215/2133**；B4/B6 counts/Gate
+> 不变（B4 4/50 2xx、5/50 exercised、B4U 30/50；PEP 42、EXCEPTIONS 27；
+> backlog 2：group soft-delete + lock audit-event gap）。
 
 ---
 
@@ -343,20 +373,21 @@
    **22/22 按注册可达**（Phase 4 为 21/22：公共 checkpoint `PUT` 被
    named-versions handler 遮蔽）。本次范围内 20 条公开写路由带 OBO
    enforce 元数据，其中 19 条可 service 到达；**live 通过 service+OBO 的
-   公开写路由为 9/19（composed/derived）**：briefcase 6 条 enforce
-   owner-route（Phase 15 B6 C3 briefcase 子集 6/6）+ lock 1 + changeset 2
-   shadow push；不是一次运行、不是 B6 完成。C3 的 locks/changeset/NV
-   其余子矩阵未跑。Named Version create/update/delete、
+   公开写路由为 16/19（composed/derived）**：briefcase 6 条 enforce
+   owner-route（Phase 15 6/6）+ lock 8 条 enforce owner-route（Phase 16
+   8/8）+ changeset 2 shadow push；不是一次运行、不是 B6 完成。C3 剩余
+   changeset file/complete/locks-release + NV/extended-data/groups 未跑。
+   Named Version create/update/delete、
    extended-data、changeset groups 仍是 user-only；checkpoint `PUT` 已有
    user JWT 或签名 MS service（`data.checkpoints.write`）通道，无 OBO；
    Phase 6 live 以随机 namedVersion UUID 到达 handler 后返回 404（admin/
    signed service），并非成功写；checkpoint-worker 因 route pin 与 scope
-   顺序返回 401（fail-closed deviation，见 §3.4），该路径不计入 9/19。
+   顺序返回 401（fail-closed deviation，见 §3.4），该路径不计入 16/19。
    baseline upload/complete 已 service-enabled（`data.baseline.write`，无 OBO、
    无 live canary）；baseline failed/requeue 与 admin repair 仍是 shared-key/
    X-27。shared-key `deny` 只在 2 个探针上实测。Phase 10 C4 的 36/36
-   service-token 负例增加安全证据，但不改变当时的 7/19；Phase 15 后
-   current composed count 为 9/19。
+   service-token 负例增加安全证据，但不改变当时的 7/19；Phase 16 后
+   current composed count 为 16/19。
 4. **官方表面：** 以 `docs/api-specs/*.json` 为准，本次十个族的官方 mutation
    路由共 **67** 条（不含 webhooks/users 的相邻表面）；Phase 5 后 Hub 精确
    method+path **49/67**、路径/method 变体 **0** 条、未实现 **18** 条
@@ -377,7 +408,7 @@
    Hub 扩展 mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已
    收敛的重复 checkpoint handler）；该列表与官方语义有重叠，**不能与 100
    相加**。
-5. **Phase 5/6/7/8/9/10/11/12/13/14/15 收口与仍开放项：**
+5. **Phase 5/6/7/8/9/10/11/12/13/14/15/16 收口与仍开放项：**
    - **已关闭：** G-X1（公共 checkpoint 重复路由）——NamedVersionsController
      上重复的 GET/PUT handler 已删除，CheckpointsController 成为唯一权威；
      `PUT` 单独设置 `allowLegacyApiKey:false`，共享 key 不再绕过写 RBAC。
@@ -538,17 +569,36 @@
      delete audit rows**。shadow **23/23** 仅记录 known residual：body-
      authoritative create、acquire/release service-only/OBO/cross 401、
      PATCH/keep-alive/DELETE 无 owner check（200/204/204）；**不宣称
-     shadow 已修复**。combined B6 live service+OBO **9/19**（6 briefcase +
-     lock 1 + changeset 2）为 composed/derived；C3 locks/changeset/NV 未跑。
+     shadow 已修复**。Phase 15 时点 combined B6 live service+OBO **9/19**
+     （6 briefcase + lock 1 + changeset 2）为 composed/derived；C3
+     locks/changeset/NV 未跑。
+   - **Phase 16 B6 C3 lock owner-route matrix：** 先修复真实 security
+     blocker：`POST /locks` 曾接受 signed service token + another user's
+     OBO 并在他人 briefcase 创建 lock（201）；修复为 effective requester
+     （OBO/JWT）+ existing P0-B2 ownership check；other-user/missing
+     identity → 403、no row；numeric pool IDs 保留；shadow
+     service-only/other-user lock create 现 fail closed 403（此前 201）。
+     enforce **62/62** checks、**8/8** lock routes；DB 9 lock rows 均
+     owner userId=3（editor1）、无 other-user row。**Audit gap：**
+     `write_audit_events` 仅 `briefcase.acquire` ×8，**无 lock audit
+     actions**。shadow **24/24** observations 全部 service-only/other-user/
+     cross fail closed 403，仅记录 residual observations，不是 passes；
+     initial harness bug 使用 undefined lock IDs 曾产生 500/invalid-UUID
+     SQL，已披露；final clean logs invalid-UUID/QueryFailed/22P02 0。
+     combined B6 live **16/19 composed**（6 briefcase + 8 locks + 2
+     changeset），非单次 run；C3 剩余 changeset file/complete/
+     locks-release + NV/extended-data/groups；tests **215/2133**；
+     backlog 2（group + lock audit-event gap）。
    - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变）；
      GET 现走 CheckpointsController 类级 `JwtUserValidationGuard`（user JWT
      必须仍映射到现有 user 行；收紧非扩权）；checkpoint `PUT` 无成功写
      live 证据；B4 `write` 单独打开时 decision/projection 已承认写权限而
      公开路由仍要求 Manage；任何灰度都必须把 `action`、MS 写门禁与 UI Write
-     档一起评审，不能只切 `write`。Phase 15 后仍 open：shadow body
-     authoritative（不是 enforce）、briefcase update/release/delete audit
-     rows 缺失、C3 locks/changeset/NV 未跑；B6 9/19 是组合计数，不表示
-     B6 完成。
+     档一起评审，不能只切 `write`。Phase 16 后仍 open：briefcase shadow
+     body-authoritative（不是 enforce）、briefcase update/release/delete
+     audit rows 缺失、lock audit actions 缺失、C3 changeset file/complete/
+     locks-release + NV/extended-data/groups 未跑；B6 16/19 是组合计数，
+     不表示 C3/B6 完成。
 6. **Owner 决策与顺序见 §5–§6。** 所有下一步 canary/实现均可在隔离环境
    default-off 下完成；默认值变更与生产激活必须另行 owner/ARB 批准。
    Phase 5 只完成 §6 的 C5（checkpoint 路由收敛）与官方路径补齐；Phase 6
@@ -563,10 +613,12 @@
    surface；Phase 14 关闭 image casing/trailing slash（lowercase keyspace、
    per-row storagePath cleanup、trailing-slash 404）；Phase 15 完成 **C3
    briefcase 子集 6/6**（enforce 43/43；shadow 23/23 仅记录残余）；
-   **C2 未跑；C3 的 locks/changeset/NV 未跑；C4 不是完整矩阵；完整
-   image/favorites、briefcase/resource/facade、image storage matrix 未跑；
-   backlog 1（group soft-delete/direct-member default viewer）**；
-   C0/C5/C6–C10 未完成。
+   Phase 16 完成 **C3 lock 子集 8/8**（enforce 62/62；shadow 24/24
+   observations），并修复 `POST /locks` ownership blocker；**C2 未跑；
+   C3 剩余 changeset file/complete/locks-release + NV/extended-data/
+   groups 未跑；C4 不是完整矩阵；完整 image/favorites、briefcase/
+   resource/facade、image storage matrix 未跑；backlog 2（group
+   soft-delete + lock audit-event gap）**；C0/C5/C6–C10 未完成。
 
 ---
 
@@ -712,6 +764,19 @@ out-of-scope 记录（G-X5）。
     （6 briefcase + lock 1 + changeset 2）为 composed/derived；C3 的 locks/
     changeset/NV 未跑；tests **214/2123**（no code changes）；invalid-UUID
     SQL/QueryFailed/22P02 0；token/secret logs 0；无 B4/B6/Gate 完成声明。
+16. Phase 16 是 **B6 C3 lock owner-route enforce/shadow 矩阵**，先修复
+    `POST /locks` 接受 signed service token + another user's OBO 的
+    ownership blocker（effective requester + P0-B2 owner check；other-
+    user/missing identity → 403 no row；numeric pool IDs 保留；shadow
+    service-only/other-user create 现 403）。enforce **62/62** checks、
+    8/8 lock routes；DB 9 rows 全 owner userId=3；shadow **24/24**
+    observations 均 fail closed 403（residual observations，不是 passes）；
+    `write_audit_events` 仅 `briefcase.acquire` ×8，**无 lock audit
+    actions**；initial harness bug 的 undefined lock IDs 500/invalid-UUID
+    SQL 已披露，final clean logs 0。combined B6 live **16/19 composed**
+    （6 briefcase + 8 locks + 2 changeset）；C3 剩余 changeset file/
+    complete/locks-release + NV/extended-data/groups；tests **215/2133**；
+    backlog 2（group + lock audit-event gap）；无 B4/B6/Gate 完成声明。
 
 ### 1.3 证据等级
 
@@ -733,6 +798,7 @@ out-of-scope 记录（G-X5）。
 | `P13`（BRIEFCASE/REPO） | Phase 13 malformed briefcase/resource/facade ID 修复：briefcase UUID-only routes、`DELETE /:briefcaseId` pool/UUID、resourceId、8 条 facade repositoryId；隔离 live **57/57**；valid/nonexistent 行为不变；**该 surface 无当前 residual 500；仅 legacy auth mode；不是完整 matrix/C2/C3/生产 canary；不改变 B4/B6 counts** |
 | `P14`（IMAGE-STORAGE） | Phase 14 image storage hardening：lowercase iTwin UUID keyspace；aggregate DELETE per-row storagePath + canonical prefix sweep；trailing-slash 404；隔离 live **35/35**；mixed-case/historical mixed-case row/NULL/blank/missing/traversal/storage-failure/normal delete；**legacy auth only；backlog 1；无完整 image matrix/C2/C3/B4/B6/Gate** |
 | `P15`（B6C3-BRIEFCASE） | Phase 15 B6 C3 briefcase owner-route matrix：enforce **6/6 distinct routes / 43/43 checks**；shadow **23/23** 记录 known residual behavior（body-authoritative create、acquire/release 401、PATCH/keep-alive/DELETE 无 owner check）；DB owner/actor fields；**audit 仅 create/acquire，update/release/delete 无 rows**；OBO no-body create 实际 201 owner（未满足 401 预期）；combined B6 live **9/19 composed**（6 briefcase + lock 1 + changeset 2）；C3 locks/changeset/NV 未跑；**无 B4/B6/Gate 完成声明** |
+| `P16`（B6C3-LOCK） | Phase 16 B6 C3 lock owner-route matrix：先修复 `POST /locks` signed-service + other-user OBO ownership blocker；enforce **62/62 checks / 8/8 lock routes**；DB 9 rows 全 owner userId=3；shadow **24/24** observations fail closed 403（residual observations，不是 passes）；`write_audit_events` 仅 acquire ×8，**lock audit actions 缺失**；initial harness undefined lock-ID bug 已披露，final clean logs 0；combined B6 live **16/19 composed**（6 briefcase + 8 locks + 2 changeset）；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups；**无 B4/B6/Gate 完成声明** |
 | `B3` | B3.1f/g 与 storage canary 的既有结论；不是 B4/B6 激活证据 |
 | `—` | 只有代码/元数据，无路由级单测或 live canary |
 
@@ -743,8 +809,10 @@ out-of-scope 记录（G-X5）。
 只证明 guard-side UUID 的 legacy/action/service 样本，`P13` 只证明
 briefcase/resource/facade malformed-ID 样本，`P14` 只证明 image aggregate
 DELETE/keyspace 样本，`P15` 只证明 6 条 briefcase owner routes 的 enforce
-矩阵与 shadow 残余样本；均不得写成完整 live 矩阵或生产 canary；不许把 B3
-矩阵的 pass 当成 B4/B6 路由通过。**
+矩阵与 shadow 残余样本，`P16` 只证明 8 条 lock owner routes 的 enforce
+矩阵、`POST /locks` ownership fix 与 24/24 shadow residual observations；
+均不得写成完整 live 矩阵或生产 canary；不许把 B3 矩阵的 pass 当成 B4/B6
+路由通过。**
 
 ### 1.4 覆盖台账（本次审计口径）
 
@@ -752,7 +820,7 @@ DELETE/keyspace 样本，`P15` 只证明 6 条 briefcase owner routes 的 enforc
 |---|---:|---:|---:|---:|---:|---|
 | changesets + groups | 21 | 20 | 5 | 3（3） | 2 | file/complete/lock release 未逐条；extended-data/groups 无 service/OBO；P12 malformed iModel 400、changesetId malformed 404 handled |
 | briefcases | 6 | 6 | 6 | 1（1） | 6 | **P15** enforce 6/6 owner routes、43/43 checks；shadow 23/23 为残余行为（body-authoritative create；PATCH/keep-alive/DELETE 无 owner check）；update/release/delete 无 audit rows；P12 malformed iModel 400；P13 briefcase UUID-only malformed→400、DELETE 保留 pool/UUID 204、numeric locks 语义不动 |
-| locks | 8 | 8 | 8 | 0（0） | 1 | 7 条锁写未 canary |
+| locks | 8 | 8 | 8 | 0（0） | 8 | **P16** enforce 8/8 lock owner routes、62/62 checks；`POST /locks` signed-service + other-user OBO ownership blocker 已修复（effective requester + P0-B2 owner check；other-user/missing identity 403 no row；numeric pool 201）；shadow 24/24 observations fail closed 403（不是 passes）；DB 9 rows 全 owner userId=3；lock audit actions 缺失 |
 | named versions | 3 | 3 | 0 | 0（0） | 0 | create/update/delete user-only；service 401；update/delete 无 attribution |
 | public checkpoint handler | 1 | 1 | 1 | 0（1） | 0 | 单一权威 GET/PUT；PUT 支持 user JWT 或签名 MS service；`P6`/`P9` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write），checkpoint-worker 401 deviation；GET 仍共享 key legacy（X-27），另走类级 JwtUserValidationGuard（user 必须存在） |
 | baseline + admin | 6 | 0 | 2 | 0（0） | 0 | upload/complete 仅 service 元数据、无 live canary；failed/requeue/admin 仍 shared key |
@@ -760,9 +828,9 @@ DELETE/keyspace 样本，`P15` 只证明 6 条 briefcase owner routes 的 enforc
 | favorites/recents | 14 | 0 | 0 | 0（0） | 0 | 新增官方 PUT alias；非文档写；`P6` live：editor/viewer 204、repeat 204 一条、POST alias 204、outsider 403、DB 每用户一行；`P11` live：5 条 write 的 malformed/missing UUID 400 before auth/DB、repeat/parallel add 23505→204、deprecated aliases 204、outsider 403 无行；`P12` 系统性 guard-side UUID 关闭其他 iModelParam guard-before-pipe 风险；`P13` 关闭 briefcaseId/resourceId/facade repositoryId 500；iModels 无 B3.1f 覆盖 |
 | iModel lifecycle/permissions | 13 | 12 | 0 | 0（0） | 0 | 管理动作未全量 canary；无 service；`P12` malformed iModel 400、action-mode PATCH `/imodels/not-a-uuid` 400 无 resolver/observation（7/7） |
 | access-control | 21 | 0 | 0 | 0（0） | 0 | 新增官方 group-member DELETE；`P6` live：DELETE 204、GET/repeat 404、cross-iTwin 404、cache evicted、直接 user-member 行仍授予默认 viewer；`P7` live G-X6 53/53：重复 add 201 无重复、soft-deleted reactivation 201（email preserved、roleIds empty、access 200、cache old manage cleared）、cross-iTwin/missing 404、outsider 403、HTTP 500 count 0、validation 400；`P8` live G-X7 43/43：active duplicate/owner 409 无 write、soft-delete uppercase email re-add 201（lowercase email、Viewer role、outbox 1、access 200/cache without old manage）、legacy alias canonicalized numeric、facade 409/201/403、V1–V8 422、parallel 201+409 one row、HTTP 500s 0；residual unattributable 23505/multiple alias restore one/historic email not backfilled/owner legacy alias missed/group-add concurrency/422 status（Phase 8 时点 backlog 5；Phase 14 当前 backlog 1（group））；iTwin 级；无 action；`P12` malformed iTwin 400、valid nonexistent iTwin 403（RBAC-before-404 decision）；仍缺 accept |
-| **公开合计** | **100** | **50** | **22** | **4（5）** | **9（composed）** | |
+| **公开合计** | **100** | **50** | **22** | **4（5）** | **16（composed）** | |
 | internal checkpoint agent | 5 | 0 | 5 | n/a | 0 | 仅单测；无 live canary |
-| **总计** | **105** | **50** | **27** | **4（5）** | **9（composed）** | |
+| **总计** | **105** | **50** | **27** | **4（5）** | **16（composed）** | |
 
 补充：
 - **100 handler / 100 唯一公开路径。** Phase 4 快照为 98/97（重复
@@ -775,16 +843,18 @@ DELETE/keyspace 样本，`P15` 只证明 6 条 briefcase owner routes 的 enforc
   2/6 条 `briefcase.write`、0/4 条 `changeset.push`、0/4 条 `version.write`。
 - `B6U` 覆盖全部 22 条公开 service mutation 的元数据装配 + 5 条内部 agent
   guard；Phase 5 后公开 service mutation **22/22 注册可达**（Phase 4 为
-  21/22）；`B6C` 覆盖 **9 条公开 service 写路由（composed：6 briefcase
-  + 1 lock + 2 changeset）**；Phase 15 新增 6 条 briefcase，C3 locks/
-  changeset/NV 其余子矩阵未跑。
+  21/22）；`B6C` 覆盖 **16 条公开 service 写路由（composed：6 briefcase
+  + 8 locks + 2 changeset）**；Phase 15 新增 6 条 briefcase，Phase 16 新增
+  8 条 locks；C3 剩余 changeset file/complete/locks-release + NV/
+  extended-data/groups 未跑。
 - Phase 5 的 checkpoint/image/group/favorites 路由证据为 `P5`（真实 guard +
   Nest/supertest、service mock）；Phase 6 在同一四族增加 `P6` 隔离真实 HTTP
   canary。P6/P7/P8 **不改变当时**的 B4 live 计数（Phase 9 前为 1/50
   full-success；checkpoint 仅 authorization probe）；Phase 9 C1 将其更新为
   **4/50 full-success + 1/50 auth-only = 5/50 exercised**；B6 live
-  service+OBO 当前 **9/19 composed**（6 briefcase + 1 lock + 2 changeset；
-  checkpoint service 为非 OBO 路径，404 不计入；Phase 15 前为 7/19）。
+  service+OBO 当前 **16/19 composed**（6 briefcase + 8 locks + 2 changeset；
+  checkpoint service 为非 OBO 路径，404 不计入；Phase 15 前为 9/19，
+  Phase 14 前为 7/19）。
 - Phase 6 覆盖边界：checkpoint `PUT` auth probe + image/group/favorites；
   **无 MS/BFF/browser/release、无完整 C1/C2/C3/C4 矩阵**。image 只 live 了
   iTwin image upload/delete；树内 4 个 `@UploadedFile` 路由的其余 3 个未
@@ -967,10 +1037,11 @@ acquire（4），**无 update/release/delete audit rows**。shadow **23/23**
 记录 known residual：service-only create + body other → 201 body-
 authoritative；service-only no body/OBO no body/cross → 401；acquire/
 release service-only/OBO/cross → 401；PATCH/keep-alive/DELETE 无 owner
-check（other OBO/service-only 200/204/204）；**shadow 未修复**。combined
-B6 live service+OBO **9/19 composed**（6 briefcase + lock 1 + changeset 2）；
-C3 locks/changeset/NV 未跑；invalid-UUID SQL/QueryFailed/22P02 0；token/
-secret logs 0；隔离栈清理、live hashes 未变；B4/B6/Gate 不变。
+check（other OBO/service-only 200/204/204）；**shadow 未修复**。Phase 15
+时点 combined B6 live service+OBO **9/19 composed**（6 briefcase + lock 1
++ changeset 2）；C3 locks/changeset/NV 未跑；invalid-UUID SQL/QueryFailed/
+22P02 0；token/secret logs 0；隔离栈清理、live hashes 未变；B4/B6/Gate
+不变。Phase 16 后 current B6 16/19 composed，见 §3.3。
 
 ### 3.3 Locks（8 handler）
 
@@ -979,14 +1050,37 @@ secret logs 0；隔离栈清理、live hashes 未变；B4/B6/Gate 不变。
 
 | 路由 | 证据 | 精确缺口 |
 |---|---|---|
-| `PATCH /imodels/{iModelId}/locks` | `RT` `B4U` `B6U` `B6C` | 唯一 lock live canary：shadow 403（无 identity）、enforce 200（OBO owner）；无 B4 action-mode canary |
-| `POST /imodels/{iModelId}/locks` | `RT` `B4U` `B6U` | 无 live canary |
-| `POST /imodels/{iModelId}/locks/release-chunk` | `RT` `B4U` `B6U` | 无 live canary |
-| `POST /imodels/{iModelId}/locks/batch` | `RT` `B4U` `B6U` | 无 live canary |
-| `PATCH /imodels/{iModelId}/locks/{lockId}` | `RT` `B4U` `B6U` | 无 live canary |
-| `POST /imodels/{iModelId}/locks/{lockId}/release` | `RT` `B4U` `B6U` | 无 live canary |
-| `POST /imodels/{iModelId}/locks/briefcase/{briefcaseId}/release-all` | `RT` `B4U` `B6U` | 无 live canary |
-| `DELETE /imodels/{iModelId}/locks/{lockId}` | `RT` `B4U` `B6U` | 无 live canary |
+| `PATCH /imodels/{iModelId}/locks` | `RT` `B4U` `B6U` `B6C` `P16` | **P16 enforce 62/62：** 200；other-user/service-only/cross/viewer negatives 403/401；无 B4 action-mode canary |
+| `POST /imodels/{iModelId}/locks` | `RT` `B4U` `B6U` `P16` | **Security fix：** 曾接受 signed service token + another user's OBO 并在他人 briefcase 创建 lock（201）；现 controller 传 effective requester（OBO/JWT），service 经 existing P0-B2 owner check 强制 ownership。enforce：owner 201、other OBO 403 no row、service-only 403、cross-OBO 403、viewer 403、missing service 401、missing briefcase 404、numeric pool 201。shadow delta：service-only/other-user create 现 fail closed 403（此前 201） |
+| `POST /imodels/{iModelId}/locks/release-chunk` | `RT` `B4U` `B6U` `P16` | **P16 enforce：** 200；other-user/service-only/cross/viewer/no-service negatives 403/401 |
+| `POST /imodels/{iModelId}/locks/batch` | `RT` `B4U` `B6U` `P16` | **P16 enforce：** 201；other-user/service-only/cross/viewer/no-service negatives 403/401 |
+| `PATCH /imodels/{iModelId}/locks/{lockId}` | `RT` `B4U` `B6U` `P16` | **P16 enforce：** 200；other-user/service-only/cross/viewer/no-service negatives 403/401 |
+| `POST /imodels/{iModelId}/locks/{lockId}/release` | `RT` `B4U` `B6U` `P16` | **P16 enforce：** 201；other-user/service-only/cross/viewer/no-service negatives 403/401 |
+| `POST /imodels/{iModelId}/locks/briefcase/{briefcaseId}/release-all` | `RT` `B4U` `B6U` `P16` | **P16 enforce：** 204；other-user/service-only/cross/viewer/no-service negatives 403/401 |
+| `DELETE /imodels/{iModelId}/locks/{lockId}` | `RT` `B4U` `B6U` `P16` | **P16 enforce：** 204；other-user/service-only/cross/viewer/no-service negatives 403/401 |
+
+**Phase 16 B6 C3 lock owner-route enforce/shadow（P16）：** 先修复真实
+security blocker：`POST /imodels/:iModelId/locks` 曾接受 valid signed
+service token + another user's OBO 并在他人 briefcase 创建 lock（201）；
+controller 现传 effective requester（OBO/JWT），service 经 existing P0-B2
+owner check 强制 briefcase ownership；other-user OBO/JWT/missing identity →
+403、no row；numeric pool IDs 保留。shadow delta：service-only/other-user
+lock create 现 fail closed 403（此前 201）。enforce rerun **62/62** checks
+覆盖全部 8 lock routes（PATCH /locks 200、POST /locks 201 owner、batch
+201、release-chunk 200、PATCH /locks/:lockId 200、release 201、release-all
+204、DELETE 204；other-user/service-only/cross/viewer/no-service negatives
+403/401）；DB **9 lock rows** 全部 owner userId=3（editor1），无 other-user
+row。**Audit gap：** `write_audit_events` 只有 `briefcase.acquire` ×8，
+**无 lock audit actions**。shadow **24/24 observations** 全部 service-only/
+other-user/cross fail closed 403，仅记录 residual observations，不是
+owner-route passes；**不宣称 shadow 已修复**。Initial harness bug 使用
+undefined lock IDs 曾产生 500/invalid-UUID SQL，已在归档披露；final clean
+logs invalid-UUID/QueryFailed/22P02 0、token/secret logs 0；隔离栈清理、
+live hashes 未变。enforce distinct lock owner routes **8/8**；combined B6
+live service+OBO **16/19 composed**（6 briefcase + 8 locks + 2 changeset）；
+C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups；
+tests **215/2133**；B4/B6 counts/Gate 不变；backlog 2（group + lock audit-
+event gap）。
 
 ### 3.4 Named versions 与 checkpoint（4 路径 / 4 handler）
 
@@ -1035,7 +1129,7 @@ namedVersion UUID，使 handler 可达但 NV 不存在。
 | service without GET read scope（GET） | 403 | 403 | GET scope 拒绝 |
 
 **边界：** 未写入 checkpoint/NV/job 行；checkpoint 无成功写、无 OBO；该
-service 路径不计入 B6 live service+OBO 9/19（composed）；B4 full-success
+service 路径不计入 B6 live service+OBO 16/19（composed）；B4 full-success
 在 Phase 6 时点为 1/50（Phase 9 后为 4/50 2xx、5/50 exercised，见
 §1.4/§8.3）。
 P6 不覆盖 named-version create/update/delete 或 checkpoint service 成功写。
@@ -1317,7 +1411,7 @@ fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs
 |---|---|---|---|
 | G-A1 | changesets `file`、`complete`（POST/PATCH）、`locks/release`（4 条） | action 元数据 + service/OBO 已实现 | C1 did not live these 4（changeset create/PATCH/groups 已覆盖）；仍无 live action-mode canary；失败判据：同一 principal 在 decision allow 而路由 403，或 deny 而 2xx |
 | G-A2 | briefcases 6 条 | action + service/OBO 已实现 | C1 仅 live `PATCH /briefcases/{id}`（admin/editor 200，viewer/outsider 403）；其余 5 条无 B4 action-mode canary；4 条有 B6 canary；失败判据同上 + shadow body 权威仍开放 |
-| G-A3 | locks 8 条 | action + service/OBO 已实现 | 仅 `PATCH /locks` 有 B6 canary；无 B4 action-mode canary |
+| G-A3 | locks 8 条 | action + service/OBO 已实现 | **P16：** 8/8 lock routes enforce live（62/62 checks），并修复 `POST /locks` signed-service + other-user OBO ownership blocker；无 B4 action-mode canary |
 | G-A4 | named versions 3 条（create/update/delete） | action=version.write；无 service | C1 的 version.write 代表是 checkpoint `PUT` auth-only 404（无成功写）；named versions create/update/delete 仍无 live；service token 401；version.write 不在 OBO；失败判据：service/OBO 用户无法写 NV，或路由把 Manage 当 Write |
 | G-A5 | extended-data 6 条、changeset groups 7 条 | action=doc.write；无 service/OBO | C1 仅 live `POST changeset groups`（admin/editor/writer 201，viewer/outsider 403）；DELETE group 与 extended-data 6 条无 live；失败判据：service-mediated 写无 OBO 仍 201 |
 | G-A6 | iModel lifecycle/permissions 12 条 action | action 元数据 + iTwin manage | C1 doc.manage 在 `PATCH /changesets/{changesetId}` 实测（admin/editor 200，writer/viewer/outsider 403）；`PATCH /imodels/{id}` 是 **doc.write**，不是 doc.manage；其余 lifecycle/permissions 无 live action-mode canary；失败判据：显式 iModel Manage 被提升为 iTwin 管理，或 `isSecured` 被 doc.write 放宽 |
@@ -1337,8 +1431,8 @@ fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs
 | ID | 路由/族 | 现状 | 缺口与失败判据 |
 |---|---|---|---|
 | G-C1 | `POST /briefcases` shadow | service-only + body `userId`=201；OBO + 不同 body 记录 body；**P15 shadow 23/23 仍记录 body-authoritative**；P15 enforce 下 OBO + body userId=editor → 201 owner=editor1、body other → 403、service-only → 403 `attribution_required`、cross-OBO → 403 `imodel_mismatch`；OBO 无 body userId 实际 201 owner=editor1（未满足 401 预期，不是 pass） | 生产必须 `AUTH_WRITE_ATTRIBUTION_MODE=enforce`；失败判据：非 enforce 环境接受 body 身份或 OBO mismatch |
-| G-C2 | 19 条 service+OBO 公开写路由 | **P15 后 combined live 9/19（composed）**：6 briefcase enforce owner-route（P15 6/6）+ lock 1 enforce + changeset 2 shadow；Phase 6 checkpoint service 为非 OBO 路径且 404，不计入；C3 locks/changeset/NV 其余子矩阵未跑 | 失败判据：service-only 创建/修改 owner 数据；OBO 跨 iModel/缺 scope 未 403 |
-| G-C3 | named versions create/update/delete、extended-data、groups | user-only；无 service/OBO（checkpoint `PUT` 的 service 通道单独见 G-C5） | 需 owner 决定 user-only 还是 OBO；失败判据：无 OBO 的 service 写被接受，或 user-only 被误写成已服务化 |
+| G-C2 | 19 条 service+OBO 公开写路由 | **P16 后 combined live 16/19（composed）**：6 briefcase enforce owner-route（P15 6/6）+ 8 lock enforce owner-route（P16 8/8）+ changeset 2 shadow；Phase 6 checkpoint service 为非 OBO 路径且 404，不计入；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups 未跑 | 失败判据：service-only 创建/修改 owner 数据；OBO 跨 iModel/缺 scope 未 403 |
+| G-C3 | named versions create/update/delete、extended-data、groups | user-only；无 service/OBO（checkpoint `PUT` 的 service 通道单独见 G-C5）。**P16 完成 C3 lock 子集 8/8；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups** | 需 owner 决定 user-only 还是 OBO；失败判据：无 OBO 的 service 写被接受，或 user-only 被误写成已服务化 |
 | G-C4 | baseline failed/requeue/admin | shared key；无 service | 失败判据：共享 key 单独可调用；无 actor/requestedBy 审计 |
 | G-C5 | public checkpoint `PUT` | **已关闭（Phase 5）**：重复 handler 已删除，CheckpointsController 单一权威；PUT user JWT 或签名 MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；无 OBO | `P5` 单测/路由测试 + `P6` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write）；checkpoint-worker 401 fail-closed deviation；失败判据：把 auth probe 写成 successful write、或把该关闭写成 checkpoint service 已端到端生效。GET 仍共享 key legacy（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
 | G-C6 | service scope 资源绑定 | 跨 iModel 200（D6 known gap） | 失败判据：iModel A 的 service token 可读写 B |
@@ -1355,7 +1449,7 @@ fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs
 | G-D2 | 人类/服务账号 email+password 未退役 | MS/WA/worker 仍读 admin/service 凭据 | 失败判据：进程 env 仍含密码或启动日志仍 email login；退出=ServiceTokenAuthorizationClient + 官方客户端全路由迁移 |
 | G-D3 | KMS/RS256/JWKS/撤销 | 仍 HS256 共享 secret；无 kid/JWKS/jti denylist/tokenVersion | 失败判据：生产仍用 HS256 共享 secret；退出=按 §6 迁移并 canary 轮换/禁用/撤销 |
 | G-D4 | TLS/mTLS | canary 全 HTTP loopback | 失败判据：生产内部链路无 TLS；退出=Hub/MS/WA/worker/DB/Redis/storage TLS + 证书轮换演练 |
-| G-D5 | 审计覆盖 | 仅 briefcase create/acquire + changeset create；无 lock/release/NV；**P15 复核：`write_audit_events` 只有 `briefcase.create`（4）与 acquire（4），update/release/delete 无 audit rows** | 失败判据：高风险写无审计行；退出=B7 扩展 + 故障注入回滚 |
+| G-D5 | 审计覆盖 | 仅 briefcase create/acquire + changeset create；无 lock/release/NV；**P15 复核：`briefcase.create`（4）/acquire（4），update/release/delete 无 audit rows；P16 复核：`write_audit_events` 仅 acquire ×8，无 lock audit actions** | 失败判据：高风险写无审计行；退出=B7 扩展 + 故障注入回滚 |
 | G-D6 | 隐藏调用方 | 未盘点完 | 失败判据：删 key/admin 后脚本/DR/bench/verify-stack 断裂 |
 
 ### (e) BFF / MS transport
@@ -1509,7 +1603,7 @@ fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs
 | C0 | 在当前 Hub 树重跑既有 unit gate；记录 B4/B6 路径无 diff | 50 路由元数据、30 路由 guard、service 负例 | 全绿 + tree diff 记录 | 否 |
 | C1 | **Phase 9 已完成（2026-11-28）**：5 条代表 action routes（changeset.push、briefcase.write、doc.write、version.write、doc.manage） | 5/50 exercised（4 2xx + 1 auth-only） | action+write **25/25**；legacy+write **42/42**；changeset create 201、briefcase PATCH 200、changeset group 201、changeset PATCH 200；version.write checkpoint 404 auth-reached（无成功写）；viewer/outsider 403；仅 `write` 仍 403；doc.manage 在 PATCH changeset；`PATCH /imodels/{id}` 是 doc.write | 否 |
 | C2 | B4 全 50 路由矩阵 | 50/50 | 每个 action/族 allow/deny 与 decision 一致；记录未覆盖路由为 0 | 否 |
-| C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | **Phase 15 完成 briefcase 子集 6/6（enforce 43/43；shadow 23/23 仅记录残余）；C3 的 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 未跑**；enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；briefcase update/release/delete audit rows 缺失 | 否 |
+| C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | **Phase 15 完成 briefcase 子集 6/6（enforce 43/43；shadow 23/23 仅记录残余）；Phase 16 完成 lock 子集 8/8（enforce 62/62；shadow 24/24 observations，并修复 POST /locks ownership blocker）；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups 未跑**；enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；briefcase update/release/delete 与 lock action audit rows 缺失 | 否 |
 | C4 | **Phase 10 已采样（2026-11-28）**：service-token 负例/边界；先修复 `ServiceAuthGuard` 的 `X-Service-Token` + Bearer 歧义 | **36/36 sampled checks**（不是全 C4 矩阵） | valid MS `data.changesets.read` GET 200；wrong scope 403；wrong service 401 `service_not_allowed`；bad header + valid shared key 401 无回落；user-only GET 401；disable/rotate/expiry 401；单 header/Bearer auth accepted（handler 409 generation-disabled）；双凭证/malformed/empty Bearer 401 conflict 无 handler；query-sentinel guard 行 query-free；checkpoint job side effect 0；token/secret log hits 0 | 否 |
 | C5 | **Phase 5 已实现（2026-11-28）**：删除 NamedVersionsController 的重复公共 GET/PUT checkpoint handler；CheckpointsController 为唯一权威；PUT 支持 user JWT/signed MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；GET 保留既有 shared-key legacy（X-27） | public checkpoint | Phase 5 `P5` 单测/路由测试 + Phase 6 `P6` live auth probe（admin 404 handler-reached、outsider 403、signed service 404；**无 successful write**；checkpoint-worker 401 deviation）；GET 的 X-27 行为未改，但新增类级 `JwtUserValidationGuard`（user 必须存在；收紧非扩权） | 否（代码） |
 | C6 | baseline failed/requeue + admin repair 的迁移或退役；baseline upload/complete 的 OBO/live-canary 决策；shared-key `deny` 观察 + 隐藏调用方盘点 | 4 条 shared-key handler + 2 条 baseline service 路由 + 全部 legacy key 调用方 | `legacy_key_hits=0`；负例 401；baseline service 正负例；回退演练 | 否（staging deny） |
@@ -1524,7 +1618,7 @@ fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs
 评审。此处“C5”是审计 canary 顺序中的 checkpoint 路由步骤，**不是** C5 外部
 写租约/fencing（后者仍 Proposed/BLOCKED，见 §7）。
 
-**Phase 6/7/8/9/10/11/12/13/14 focused route canary 说明（2026-11-28）：**
+**Phase 6/7/8/9/10/11/12/13/14/15/16 focused route canary 说明（2026-11-28）：**
 Phase 6 只执行 checkpoint/image/group/favorites 四族的 isolated live
 canary；Phase 7/8 分别只测 G-X6 group-add 与 G-X7 direct-member re-add/
 facade；Phase 9 完成 C1 的 5 条代表 action 路由（**5/50 exercised；4/50
@@ -1537,12 +1631,15 @@ N/A live）；Phase 13 关闭 briefcase/resource/facade malformed-ID 500
 surface（57/57）；Phase 14 关闭 image casing/trailing slash（lowercase
 keyspace/per-row storagePath/35/35）；Phase 15 完成 **C3 briefcase 子集
 6/6**（enforce 43/43；shadow 23/23 仅记录残余；update/release/delete
-audit rows 缺失）。C0 单测门重跑（当前 **214/2123**；Phase 10 时点
-1990；Phase 11 时点 2016；Phase 12 时点 2064；Phase 13 时点 2111），但
-**C2 50 路由矩阵未跑；C3 的 locks/changeset/NV 未跑；C4 只是采样负例，
-不等于完整 C4；完整 image/favorites、briefcase/resource/facade、image
-storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
-写成 C1–C4 完成或完整 live 矩阵。
+audit rows 缺失）；Phase 16 完成 **C3 lock 子集 8/8**（enforce 62/62；
+shadow 24/24 observations；`POST /locks` ownership fix；lock audit actions
+缺失）。C0 单测门重跑（当前 **215/2133**；Phase 15 时点 214/2123；
+Phase 10 时点 1990；Phase 11 时点 2016；Phase 12 时点 2064；Phase 13
+时点 2111），但 **C2 50 路由矩阵未跑；C3 剩余 changeset file/complete/
+locks-release + NV/extended-data/groups 未跑；C4 只是采样负例，不等于
+完整 C4；完整 image/favorites、briefcase/resource/facade、image storage
+matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15/P16 写成
+C1–C4 完成或完整 live 矩阵。
 
 ---
 
@@ -1555,9 +1652,9 @@ storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
   的 live action+write canary；Phase 10 C4 增加 service-token 负例样本
   （36/36），但**均不是完整 live 矩阵、MS/BFF/browser/release 或生产
   canary**；B4 live full-success **4/50**、exercised **5/50**（1 条
-  version.write auth-only 404），B6 live service+OBO 当前 **9/19
-  composed**（6 briefcase + lock 1 + changeset 2）；C2 未跑，C3 仅
-  briefcase 子集 6/6 完成，C4 仅采样 36/36。
+  version.write auth-only 404），B6 live service+OBO 当前 **16/19
+  composed**（6 briefcase + 8 locks + changeset 2）；C2 未跑，C3 仅
+  briefcase 6/6 + locks 8/8 完成，C4 仅采样 36/36。
 - 不宣称 P6 覆盖全部路由/全部 `@UploadedFile`：只 live 了 checkpoint/
   image/group/favorites 四族；树内 4 个 `@UploadedFile` 路由只有 iTwin
   image upload 被 live；thumbnail/local files/S3 files 未 live；C1/C2/C3
@@ -1600,20 +1697,31 @@ storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
   authoritative create、acquire/release service-only/OBO/cross 401、
   PATCH/keep-alive/DELETE 无 owner check（200/204/204）；OBO no-body
   create 实际 201 owner=editor1 是未满足预期，不是 401 pass；audit 仅
-  create/acquire，update/release/delete 无 audit rows；C3 locks/
-  changeset/NV 未跑；combined B6 9/19 是 composed/derived，不是单次
-  run；无 MS/BFF/browser/release、B6 完成或 Gate/release/production。
+  create/acquire，update/release/delete 无 audit rows；Phase 15 时点 C3
+  locks/changeset/NV 未跑（Phase 16 完成 lock 8/8，剩余 changeset/NV）；
+  Phase 15 时点 B6 9/19 是 composed/derived，不是单次 run；无
+  MS/BFF/browser/release、B6 完成或 Gate/release/production。
+- 不宣称 P16 是完整 C3/B6 矩阵或 shadow 已修复：只覆盖 8 条 lock owner
+  routes（enforce 8/8、62/62），并修复 `POST /locks` signed-service +
+  other-user OBO ownership blocker；shadow 24/24 仅是 service-only/
+  other-user/cross fail-closed 403 的 residual observations，不是
+  owner-route passes；initial harness undefined lock-ID bug 的 500/
+  invalid-UUID SQL 已披露，final clean logs 0；lock audit actions 缺失；
+  C3 剩余 changeset file/complete/locks-release + NV/extended-data/
+  groups 未跑；combined B6 16/19 是 composed/derived，不是单次 run；
+  无 MS/BFF/browser/release、B6 完成或 Gate/release/production。
 - 不宣称 Write 生产可用、显式 Write/Edit 已端到端生效，或 `action`/`write`
   可以只开一个。
 - 不宣称共享 key 已退役、人类 admin 服务登录已删除、服务身份与用户平面已分离。
 - 不宣称 X-20/X-21/X-27 关闭；不宣称 43 条例外是已验证数字（当前目录为
   **42**，`EXCEPTIONS.md` 仍 27 条）。
 - 不宣称 KMS/RS256/JWKS/撤销/TLS 已实现或已部署。
-- 不宣称 owner 路由全量服务化；仅 6 条 briefcase（P15）+ 1 条 lock 有
-  live enforce service+OBO 证据（changeset 2 为 shadow）。checkpoint `PUT`
-  有签名 MS service 通道（无 OBO）；P6/P9 live 只到达 handler 后 404，
-  无成功写、无 OBO，不计入 9/19 composed；P10 C4 只采样 service-token
-  负例，也不增加 9/19；C3 locks/changeset/NV 其余子矩阵未跑。
+- 不宣称 owner 路由全量服务化；仅 6 条 briefcase（P15）+ 8 条 lock（P16）
+  有 live enforce service+OBO 证据（changeset 2 为 shadow）。checkpoint
+  `PUT` 有签名 MS service 通道（无 OBO）；P6/P9 live 只到达 handler 后
+  404，无成功写、无 OBO，不计入 16/19 composed；P10 C4 只采样
+  service-token 负例，也不增加 16/19；C3 剩余 changeset file/complete/
+  locks-release + NV/extended-data/groups 未跑。
 - 不宣称 Named Version create/update/delete 已服务化（仍 user-only）；不宣称
   checkpoint service 写已端到端生效（P6 仅为 auth probe）；extended-data/
   groups 仍 user-only；baseline upload/complete 只有 service 元数据/单测、
@@ -1692,11 +1800,12 @@ storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
   （Phase 10 B6 C4 service-token canary/guard fix）、§27（Phase 11 image/
   favorites live hygiene）、§28（Phase 12 guard-side UUID）、§29（Phase 13
   briefcase/resource/facade malformed-ID）、§30（Phase 14 image storage
-  hardening）、§31（Phase 15 B6 C3 briefcase owner-route matrix）；
+  hardening）、§31（Phase 15 B6 C3 briefcase owner-route matrix）、§32
+  （Phase 16 B6 C3 lock owner-route matrix）；
   [TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md) P1-D7、
   P1-P5-T1..T3、P1-P6-T1..T3、P1-P7-T1..T3、P1-P8-T1..T2、
   P1-P9-T1..T2、P1-P10-T1..T2、P1-P11-T1..T2、P1-P12-T1..T2、
-  P1-P13-T1..T2、P1-P14-T1..T2、P1-P15-T1..T2；
+  P1-P13-T1..T2、P1-P14-T1..T2、P1-P15-T1..T2、P1-P16-T1..T2；
   [EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
 - 官方路由表面：[imodels-v2](../api-specs/imodels-v2.json)、
   [itwins](../api-specs/itwins.json)、
@@ -1820,10 +1929,23 @@ storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
   401 预期；invalid-UUID SQL/QueryFailed/22P02 0；token/secret logs 0；
   隔离栈清理、live hashes 未变；tests **214/2123**（no code changes）；
   combined B6 live **9/19 composed**；C3 locks/changeset/NV 未跑。
+- Phase 16 证据为 B6 C3 lock owner-route enforce/shadow isolated live：
+  fresh stack、migrations 59/59、`E2E_AUTO_INIT` test initializer、真实
+  service token + OBO；先修复 `POST /locks` signed-service + other-user OBO
+  ownership blocker（effective requester + P0-B2 owner check；other-user/
+  missing identity 403 no row；numeric pool IDs 保留）。enforce **8/8
+  distinct lock routes、62/62 checks**；DB 9 lock rows 全 owner userId=3；
+  shadow **24/24 observations** 全部 service-only/other-user/cross fail
+  closed 403（residual observations，不是 passes）；`write_audit_events`
+  仅 `briefcase.acquire` ×8，**无 lock audit actions**；initial harness
+  undefined lock-ID bug 的 500/invalid-UUID SQL 已披露，final clean logs 0；
+  invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；隔离栈清理、live
+  hashes 未变；tests **215/2133**；combined B6 live **16/19 composed**；
+  C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups。
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
-### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10/11/12/13/14/15 增量）
+### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10/11/12/13/14/15/16 增量）
 
 | 证据 | 计数 |
 |---|---|
@@ -1836,7 +1958,7 @@ storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
 | Service-token 负例（D7 归档） | 3 suites / 31 tests |
 | MS transport 单测（D7 归档） | 5 files / 203 tests |
 | 公共 web 分享/i18n（D7 归档） | 3 files / 49 tests |
-| B6 live service+OBO 公开写路由 | **9/19 composed**（briefcase 6 enforce + lock 1 enforce + changeset 2 shadow）；不是单次运行；checkpoint service 非 OBO 404 不计入；C3 locks/changeset/NV 其余子矩阵未跑 |
+| B6 live service+OBO 公开写路由 | **16/19 composed**（briefcase 6 enforce + lock 8 enforce + changeset 2 shadow）；不是单次运行；checkpoint service 非 OBO 404 不计入；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups 未跑 |
 | B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；公开 **22/22 注册可达**；Phase 4 为 21/22） |
 | 官方 scoped 路由对账 | 67 条 = **49 精确 method+path + 0 变体 + 18 未实现**（storage 17 + accept 1）；method+path 49/67；语义不宣称全覆盖（image/group 缺口） |
 | Hub SDK/本地扩展列表 | 48（Phase 4 为 49；移除重复 checkpoint handler；与官方语义重叠，不可与 100 相加） |
@@ -1872,14 +1994,17 @@ storage matrix 未跑**。不得把 P6/P7/P8/P9/P10/P11/P12/P13/P14/P15
 | **Phase 12 Hub 全量单测（历史）** | **209 suites / 2064 tests passed**；build/lint clean；历史 1908/1914/1944/1980/1990/2016 保留 |
 | **Phase 13 Hub 全量单测（历史）** | **214 suites / 2111 tests passed**；build/lint clean；历史 1908/1914/1944/1980/1990/2016/2064 保留 |
 | **Phase 14 Hub 全量单测（历史）** | **214 suites / 2123 tests passed**；build/lint clean；targeted **1 suite / 26 tests**；历史 1908/1914/1944/1980/1990/2016/2064/2111 保留 |
-| **Phase 15 Hub 全量单测（当前，no code changes）** | **214 suites / 2123 tests**；Phase 15 未新增/修改源码或测试；历史 1908/1914/1944/1980/1990/2016/2064/2111 保留 |
+| **Phase 15 Hub 全量单测（历史）** | **214 suites / 2123 tests**；Phase 15 未新增/修改源码或测试；历史 1908/1914/1944/1980/1990/2016/2064/2111 保留 |
+| **Phase 16 Hub 全量单测（当前）** | **215 suites / 2133 tests**；Phase 16 修复 `POST /locks` ownership blocker；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123 保留 |
 | **Phase 13 briefcase/resource/facade ID（P13）** | legacy auth mode；briefcase UUID-only GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit pool-number + UUID；numeric locks briefcaseId 语义不动；resourceId 与 8 条 facade repositoryId 400；**57/57** live；valid/nonexistent 200/404/204；numeric pool DELETE 204；release state mutation；fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；**该 surface 无当前 residual 500；无完整 matrix/C2/C3** |
 | **Phase 12 systemic guard UUID（P12）** | shared loose-UUID helper；ResourceAccessGuard itwin/iModel/repository、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1；legacy malformed iModel 400 `iModelId must be a UUID`/nonexistent 404/existing 200、viewer 200/outsider 403；malformed iTwin 400 `id must be a UUID`/valid nonexistent 403（RBAC-before-404 decision）、editor/viewer 200/200/outsider 403；malformed repository 400/nonexistent 404；action 7/7 no resolver/observation；signed service malformed 400/valid 200/scope 403/pin 401；guard-covered 0 UUID SQL/22P02/QueryFailed；token/secret logs 0；**service iTwin/repository N/A live（unit/synthetic only）** |
 | **Phase 11 image per-image cleanup（P11A）** | isolated fresh stack、migrations 59/59、真实 Postgres/Azurite；**23/23**：2 uploads → 删 row+blob、第二条 0/0；missing blob 204 row 删除；cross-iTwin 404 storage untouched；Azurite stop 500 row retained、restart retry 204；traversal fail-closed 500 row retained；aggregate DELETE 204 typed/scalar/blobs 0 |
 | **Phase 11 favorites guard/23505（P11B）** | 5 条 favorites write 前 `UuidParamGuard`（loose UUID 8-4-4-4-12）；**26/26**：malformed/missing 400 `id must be a UUID` before auth/DB、0 DB mutation/0 invalid-uuid SQL；valid/repeat 204 一行；parallel PUT 204/204 一行无 500；POST alias/DELETE/deprecated aliases 204 行数正确；outsider 403 无行；`addToFavorites` 23505→204（仅该路径） |
 | **Phase 14 image storage hardening（P14）** | lowercase iTwin UUID keyspace；aggregate DELETE per-row storagePath + canonical prefix sweep before DB txn；trailing-slash 404；**35/35** checks：mixed-case upload→200 canonical lowercase DB path、lowercase prefix 1/uppercase 0；GET 200；aggregate DELETE lowercase 204 typed/scalar/lower/upper 0；historical mixed-case row→204 row/mixed/lower 0；trailing slash 404 row+blob retained、normal 204/0/0；NULL/blank 204；missing blob 204；traversal 500 fail-closed retained then recovered；Azurite stop 500 DB intact/restart 204/0/0；final rows 0/itwins blobs 0/uppercase orphans 0；invalid UUID SQL/QueryFailed/22P02 0；token/secret logs 0；隔离栈清理、live hashes 未变；**narrow uppercase orphan caveat；无完整 image matrix/C2/C3** |
 | **Phase 15 B6 C3 briefcase owner-route（P15）** | enforce **6/6 distinct routes、43/43 checks**；create/acquire/PATCH/keep-alive/release/DELETE owner/cross-OBO/service-only/viewer/malformed/missing 行为见 §3.2；DB owner=editor1、actorType=`user_via_service`、actorUserId=3、actorServiceName=`service:modeling-server`；releases inactive、deletes soft-deleted 且带 actor fields；**shadow 23/23 仅记录残余**（body-authoritative create、acquire/release 401、PATCH/keep-alive/DELETE 无 owner check 200/204/204）；**audit 仅 create（4）/acquire（4），无 update/release/delete rows**；OBO no-body create 实际 201 owner 是未满足 401 预期；combined B6 live **9/19 composed**；C3 locks/changeset/NV 未跑；invalid-UUID SQL/QueryFailed/22P02 0；token/secret logs 0；隔离栈清理、live hashes 未变 |
-| **Phase 15 residuals（当前）** | shadow body-authoritative 未修复；PATCH/keep-alive/DELETE shadow 无 owner check；briefcase update/release/delete audit rows 缺失；OBO no-body create 201 owner 是未满足预期；C3 locks/changeset/NV 未跑；B6 9/19 是 composed，不是单次 run 或完成；backlog 1（group）；无完整 C2/C3、MS/BFF/browser/release、Gate/release/production |
+| **Phase 15 residuals（历史，Phase 15 时点）** | shadow body-authoritative 未修复；PATCH/keep-alive/DELETE shadow 无 owner check；briefcase update/release/delete audit rows 缺失；OBO no-body create 201 owner 是未满足预期；C3 locks/changeset/NV 未跑；B6 9/19 是 composed，不是单次 run 或完成；backlog 1（group）；无完整 C2/C3、MS/BFF/browser/release、Gate/release/production |
+| **Phase 16 B6 C3 lock owner-route（P16）** | 先修复 `POST /locks` signed-service + other-user OBO ownership blocker；enforce **8/8 distinct lock routes、62/62 checks**；POST /locks 201 owner、other OBO 403 no row、service-only/cross/viewer 403、missing service 401、missing briefcase 404、numeric pool 201；batch 201、release-chunk 200、PATCH lockId 200、release 201、release-all 204、DELETE 204；DB 9 rows 全 owner userId=3；shadow 24/24 observations 全 fail closed 403（residual observations，不是 passes）；**audit 仅 `briefcase.acquire` ×8，无 lock actions**；initial harness undefined lock-ID bug 已披露，final clean logs 0；combined B6 **16/19 composed**；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups；tests 215/2133 |
+| **Phase 16 residuals（当前）** | briefcase shadow body-authoritative 与 PATCH/keep-alive/DELETE 无 owner check 仍开放；briefcase update/release/delete audit rows 与 lock audit actions 缺失；C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups 未跑；B6 16/19 是 composed，不是单次 run 或完整 C3/B6；backlog 2（group + lock audit-event gap）；无完整 C2/C3、MS/BFF/browser/release、Gate/release/production |
 | **Phase 11 residuals（Phase 14 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500 已由 Phase 13 关闭；image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；uppercase orphan narrow caveat；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
 | **Phase 12 residuals（Phase 14 后更新）** | malformed `changesetId`→404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13 关闭；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash 由 Phase 14 关闭；group/23505 仍开放 |
 | **Phase 13 residuals（Phase 14 后更新）** | image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default viewer、23505 SQLSTATE-only、uppercase orphan narrow caveat 仍开放；no full briefcase/resource/facade matrix、C2/C3、B4/B6 completion；private backlog open count **1**（group） |
@@ -2016,9 +2141,27 @@ PATCH/keep-alive/DELETE 无 owner check 200/204/204），**不宣称 shadow 已
 update/release/delete 无 audit rows**；invalid-UUID SQL/QueryFailed/22P02 0；
 token/secret logs 0。
 
+Phase 16 完成 **B6 C3 lock 子集**，并先修复 `POST /locks` signed-service +
+other-user OBO ownership blocker：controller 传 effective requester
+（OBO/JWT）、service 经 existing P0-B2 owner check 强制 briefcase
+ownership；other-user/missing identity → 403 no row；numeric pool IDs
+保留；shadow service-only/other-user lock create 现 403（此前 201）。
+enforce **8/8 distinct lock routes、62/62 checks**；POST /locks 201 owner、
+other OBO 403 no row、service-only/cross/viewer 403、missing service 401、
+missing briefcase 404、numeric pool 201；batch 201、release-chunk 200、
+PATCH lockId 200、release 201、release-all 204、DELETE 204；其余 negatives
+403/401。DB 9 lock rows 全 owner userId=3（editor1），无 other-user row。
+shadow **24/24 observations** 全部 service-only/other-user/cross fail
+closed 403，仅 residual observations，不是 owner-route passes；initial
+harness undefined lock-ID bug 的 500/invalid-UUID SQL 已披露，final
+clean logs 0。**audit 仅 `briefcase.acquire` ×8，无 lock audit actions**。
+combined B6 live **16/19 composed**（6 briefcase + 8 locks + 2 changeset）；
+C3 剩余 changeset file/complete/locks-release + NV/extended-data/groups；
+tests **215/2133**；backlog 2（group + lock audit-event gap）。
+
 但：**默认仍全部 legacy/off；B4 live full-success 4/50、exercised 5/50
-（checkpoint 只是 auth probe，无成功写）；B6 live service+OBO 当前 9/19
-composed（6 briefcase + lock 1 + changeset 2；checkpoint 非 OBO 404 不计入）；
+（checkpoint 只是 auth probe，无成功写）；B6 live service+OBO 当前 16/19
+composed（6 briefcase + 8 locks + 2 changeset；checkpoint 非 OBO 404 不计入）；
 NV create/update/delete、extended-data、
 groups 仍是 user-only；checkpoint `PUT` 无 OBO、无成功写；baseline upload/
 complete 只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；
@@ -2027,15 +2170,18 @@ image（typed+scalar vs singular）与 group（soft-delete/direct member）语�
 23505；Phase 12 已关闭系统性 guard-before-pipe UUID；Phase 13 已关闭
 briefcaseId/resourceId/facade repositoryId 500；Phase 14 已关闭 image
 prefix casing 与 aggregate DELETE trailing slash；Phase 15 完成 C3
-briefcase 子集 6/6（enforce 43/43），但 shadow body-authoritative、
-PATCH/keep-alive/DELETE shadow 无 owner check、update/release/delete audit
-rows 缺失及 C3 locks/changeset/NV 未跑仍开放；group default-viewer
-残余仍在，uppercase orphan narrow caveat 保留；G-X6 与
+briefcase 子集 6/6（enforce 43/43），Phase 16 完成 C3 lock 子集 8/8
+（enforce 62/62）并修复 POST /locks ownership blocker；但 briefcase shadow
+body-authoritative、PATCH/keep-alive/DELETE shadow 无 owner check、
+briefcase update/release/delete 与 lock audit rows 缺失、C3 剩余
+changeset file/complete/locks-release + NV/extended-data/groups 未跑仍
+开放；group default-viewer 残余仍在，uppercase orphan narrow caveat
+保留；G-X6 与
 G-X7 已关闭，但 group-add concurrent first-add race、unattributable
 23505、multiple historical soft-deleted alias rows 只恢复 one、historic
 emails 未 backfill、owner legacy alias keys 可能 missed、validation HTTP
 422 不是 400 记录为 Phase 8 时点 residual（backlog 5；不是 G-X6/G-X7
-重开）；Phase 15 当前 backlog 1（group）；仅 1/4
+重开）；Phase 16 当前 backlog 2（group + lock audit-event gap）；仅 1/4
 `@UploadedFile` 路由 live；shared key/admin/KMS 未退役；C5 外部 lease 仍
 Proposed/BLOCKED。** 本文不宣称 C1 是 50 路由矩阵、C2/C3 完成、C4 是完整
 矩阵、MS/BFF/browser/release 或生产 canary。
@@ -2054,4 +2200,6 @@ Phase 12 的证据是 systemic guard-side UUID 的 legacy/action/service 样本�
 Phase 13 的证据是 briefcase/resource/facade malformed-ID 的 57/57 样本；
 Phase 14 的证据是 image storage hardening 的 35/35 样本；Phase 15 的证据是
 B6 C3 briefcase owner-route enforce 6/6（43/43）与 shadow 23/23 残余样本；
-均不是完整 live 矩阵或生产 canary。
+Phase 16 的证据是 B6 C3 lock owner-route enforce 8/8（62/62）、`POST
+/locks` ownership fix 与 shadow 24/24 residual observations；均不是完整
+live 矩阵或生产 canary。
