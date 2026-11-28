@@ -1,17 +1,19 @@
-# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5 更新）
+# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6 更新）
 
-> **状态：审计/决策包，不是批准；Phase 5 只收口路由缺陷，不改变激活状态。**
-> 本文不改变任何默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、
-> 共享 key 或人类 admin 退役、X-21/X-27 关闭。当前默认仍为 B4
-> `AUTHZ_ACTION_METADATA=legacy` + `AUTHZ_WRITE_SEMANTICS=manage_compat`；
-> B6 `AUTH_SERVICE_CLIENTS_ENABLED=off`、`AUTH_WRITE_ATTRIBUTION_MODE=off`，
+> **状态：审计/决策包，不是批准；Phase 5/6 只收口路由卫生并增加四族隔离
+> live 证据，不改变激活状态。** 本文不改变任何默认值，不勾选任何 Gate 项，
+> 不构成 B4/B6 完成、生产激活、共享 key 或人类 admin 退役、X-21/X-27 关闭。
+> 当前默认仍为 B4 `AUTHZ_ACTION_METADATA=legacy` +
+> `AUTHZ_WRITE_SEMANTICS=manage_compat`；B6
+> `AUTH_SERVICE_CLIENTS_ENABLED=off`、`AUTH_WRITE_ATTRIBUTION_MODE=off`，
 > 共享 key 与人类 admin 服务登录未退役。**G0 仍 NO-GO、G1 仍 0/15；
 > X-21/X-27/X-20 仍 open。**
 >
-> 本文在公共仓是 docs-only：未改公共代码/配置/迁移/测试，未运行真栈。
-> Phase 5 的代码/测试修复在私有 Hub 完成，本文只记录脱敏计数与结论；
-> 证据是 Hub 单元测试 + Nest/supertest 路由测试（真实 guard、service mock），
-> **不是 live-stack/e2e canary**。
+> 本文在公共仓是 docs-only：未改公共代码/配置/迁移/测试。Phase 5 的代码/
+> 测试修复与 Phase 6 的隔离 live canary 均在私有 Hub 完成；本文只记录脱敏
+> 计数与结论。Phase 6 证据是 isolated real-HTTP canary（fresh Postgres/
+> Azurite；真实 guard/JWT/ACL/service token），仅覆盖 checkpoint/image/
+> group/favorites 四族；**不是完整矩阵、MS/BFF/browser/release 或生产 canary**。
 >
 > **2026-11-28 Phase 4 Task 4 收口注（历史时点）**：本文已登记入
 > `docs/README.md`；PEP 例外计数已按本文的 **42** 对齐到
@@ -20,11 +22,22 @@
 >
 > **2026-11-28 Phase 5 收口注**：私有 Hub 已收敛公共 checkpoint 重复路由
 > （G-X1 关闭），并补齐 3 条官方 method/path 路由（G-X4 的路径/方法部分
-> 关闭）。本文当前计数更新为 **100 handler / 100 唯一路径、`@RequireAction`
-> 50、service-enabled 22 公开且 22/22 注册可达、官方 67 = 49 精确 + 0 变体
-> + 18 缺失**。Hub image 是 typed rows + scalar 列，官方仍是 singular 模型；
-> 图像语义与组成员 detach/soft-delete 的缺口仍在；无 live canary；B4/B6
-> 仍不完整、未激活。
+> 关闭）。计数更新为 **100 handler / 100 唯一路径、`@RequireAction` 50、
+> service-enabled 22 公开且 22/22 注册可达、官方 67 = 49 精确 + 0 变体 +
+> 18 缺失**。Phase 5 当时证据仅为 Hub 单测 + Nest/supertest（service mock），
+> 无 live canary；Phase 6 后来为四族补了隔离 live 证据（见下）。
+>
+> **2026-11-28 Phase 6 隔离 live canary（P6）**：在 fresh Postgres/Redis/
+> Azurite/Maildev 的 `p1-p5-canary` 上，Hub Phase 5+6 代码、ordered
+> migrations 59/59；真实 JWT 用户（admin/editor/viewer/outsider/groupuser）、
+> 真实 ACL 行、签名 service clients（modeling-server `data.*` 含
+> `data.checkpoints.write`；checkpoint-worker 仅 `data.briefcases.read`）。
+> 真实 HTTP 覆盖 checkpoint/image/group/favorites 四族；image upload 修复后
+> live 通过；Hub 全量单测 **200 suites / 1914 tests passed**，build/lint
+> clean。计数不变（100/100、50 action、22 公开/27 total、49 精确 + 0 变体 +
+> 18 缺失、PEP 42、EXCEPTIONS 27）；B4 full-success live 仍 **1/50**，B6
+> live service+OBO 仍 **7/19**。**不是完整矩阵/生产 canary；无 MS/BFF/
+> browser/release 测试。Live 栈未碰；隔离栈已清理。**
 
 ---
 
@@ -42,9 +55,12 @@
    `@RequireAction` 覆盖 **50** 条；其中 37 条对
    `AUTHZ_WRITE_SEMANTICS=write` 敏感（`doc.write` 23、
    `briefcase.write` 6、`changeset.push` 4、`version.write` 4），13 条
-   `doc.manage` 不因 Write 放宽。**live 路由 canary 仍只有
-   `POST /imodels/{iModelId}/changesets` 1/50**；route-metadata 单测固定
-   50/50，运行时 guard 单测覆盖 30/50。50 条公开 mutation 无 action。
+   `doc.manage` 不因 Write 放宽。**B4 full-success live 路由 canary 仍只有
+   `POST /imodels/{iModelId}/changesets` 1/50**；Phase 6 只为 checkpoint
+   `PUT` 增加了 live authorization probe（admin 404 handler-reached、
+   outsider 403、signed service 404；没有 successful write），不增加
+   full-success 计数；route-metadata 单测固定 50/50，运行时 guard 单测覆盖
+   30/50。50 条公开 mutation 无 action。
 3. **B6 路由覆盖：** 27 个 mutation handler 接受签名 service token
    （22 个公开 + 5 个内部 checkpoint agent）；Phase 5 收敛后公开侧
    **22/22 按注册可达**（Phase 4 为 21/22：公共 checkpoint `PUT` 被
@@ -53,10 +69,13 @@
    公开写路由仍只有 7/19**（briefcase 4、lock 1 为 enforce owner-route；
    changeset 2 为 B2.2 shadow push）。Named Version create/update/delete、
    extended-data、changeset groups 仍是 user-only；checkpoint `PUT` 已有
-   user JWT 或签名 MS service（`data.checkpoints.write`）通道，但无 OBO、
-   无 live canary；baseline upload/complete 已 service-enabled
-   （`data.baseline.write`，无 OBO、无 live canary）；baseline failed/requeue
-   与 admin repair 仍是 shared-key/X-27。shared-key `deny` 只在 2 个探针上实测。
+   user JWT 或签名 MS service（`data.checkpoints.write`）通道，无 OBO；
+   Phase 6 live 以随机 namedVersion UUID 到达 handler 后返回 404（admin/
+   signed service），并非成功写；checkpoint-worker 因 route pin 与 scope
+   顺序返回 401（fail-closed deviation，见 §3.4），该路径不计入 7/19。
+   baseline upload/complete 已 service-enabled（`data.baseline.write`，无 OBO、
+   无 live canary）；baseline failed/requeue 与 admin repair 仍是 shared-key/
+   X-27。shared-key `deny` 只在 2 个探针上实测。
 4. **官方表面：** 以 `docs/api-specs/*.json` 为准，本次十个族的官方 mutation
    路由共 **67** 条（不含 webhooks/users 的相邻表面）；Phase 5 后 Hub 精确
    method+path **49/67**、路径/method 变体 **0** 条、未实现 **18** 条
@@ -71,26 +90,39 @@
    但**语义不宣称全覆盖**：Hub image 同时有 typed `itwin_images` rows 与
    scalar `itwins.image`/`imageName` 列，官方仍是 singular 模型；官方 image
    `GET/PUT` 仍与 Hub 的 typed+scalar 表示发散；group member DELETE 的
-   detach 语义与 Hub soft-delete 不同（见 §3.6/§3.9/§3.12）。Hub 扩展
-   mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已收敛的重复
-   checkpoint handler）；该列表与官方语义有重叠，**不能与 100 相加**。
-5. **Phase 5 收口与仍开放项：**
+   detach 语义与 Hub soft-delete 不同（见 §3.6/§3.9/§3.12）。Phase 6 已
+   live 证明 image upload/aggregate DELETE、group DELETE、favorites PUT
+   的真实 HTTP 行为（P6），但**不改变官方路由计数**，也不构成语义等价。
+   Hub 扩展 mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已
+   收敛的重复 checkpoint handler）；该列表与官方语义有重叠，**不能与 100
+   相加**。
+5. **Phase 5/6 收口与仍开放项：**
    - **已关闭：** G-X1（公共 checkpoint 重复路由）——NamedVersionsController
      上重复的 GET/PUT handler 已删除，CheckpointsController 成为唯一权威；
      `PUT` 单独设置 `allowLegacyApiKey:false`，共享 key 不再绕过写 RBAC。
-   - **路径/方法已关闭：** G-X4 的 3 条官方变体；语义缺口（image/group）
-     仍在。
+     Phase 6 live 进一步证明 outsider + 有效 `X-API-Key` 返回 403（非 404），
+     日志为 `legacy_api_key_denied_by_route`。
+   - **路径/方法已关闭：** G-X4 的 3 条官方变体；Phase 6 live 证明 image
+     upload/aggregate DELETE、group DELETE、favorites PUT 的真实 HTTP 行为，
+     但 image/group 语义缺口仍在。
    - **已对齐：** `PEP_ROUTE_EXCEPTIONS` 当前反射 **42** 条；STATUS/board/
      EXCEPTIONS/B3 已按 42 对齐；历史 AIRR 的 43 保留原文并加日期注记。
+   - **Phase 6 新开放残留：** 对已是 direct iTwin member 的用户再次
+     `POST /accesscontrol/itwins/{id}/members/groups` 会撞唯一约束返回 500，
+     而不是幂等 2xx/409；已登记私有 backlog，未修复（G-X6）。favorites
+     并发/`ParseUUIDPipe`、image prefix 大小写 orphan blob、per-image blob
+     债务仍在；另有 3 个 `@UploadedFile` 路由未 live。
    - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变）；
      GET 现走 CheckpointsController 类级 `JwtUserValidationGuard`（user JWT
-     必须仍映射到现有 user 行；收紧非扩权）；B4 `write` 单独打开时
-     decision/projection 已承认写权限而公开路由仍要求 Manage；任何灰度都必须
-     把 `action`、MS 写门禁与 UI Write 档一起评审，不能只切 `write`。
+     必须仍映射到现有 user 行；收紧非扩权）；checkpoint `PUT` 无成功写
+     live 证据；B4 `write` 单独打开时 decision/projection 已承认写权限而
+     公开路由仍要求 Manage；任何灰度都必须把 `action`、MS 写门禁与 UI Write
+     档一起评审，不能只切 `write`。
 6. **Owner 决策与顺序见 §5–§6。** 所有下一步 canary/实现均可在隔离环境
    default-off 下完成；默认值变更与生产激活必须另行 owner/ARB 批准。
-   Phase 5 只完成 §6 的 C5（checkpoint 路由收敛）与官方路径补齐，C0–C4、
-   C6–C10 未因本切片完成。
+   Phase 5 只完成 §6 的 C5（checkpoint 路由收敛）与官方路径补齐；Phase 6
+   执行的是 checkpoint/image/group/favorites 四族 focused live canary，
+   **不是** C1/C2/C3/C4 全矩阵；C0–C4、C6–C10 均未因 Phase 6 完成。
 
 ---
 
@@ -149,8 +181,16 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
    单一权威，故 98/97 是历史口径，不是当前计数。
 5. 图像聚合 DELETE 的表示法与事务证据见 §3.6：Hub 同时维护 typed
    `itwin_images` 行与 scalar `itwins.image`/`imageName` 列；两者在同一 DB
-   事务中清除，且在 managed storage prefix 删除之后。该事务/顺序仅以 mock
-   EntityManager 单测，不是真实 DB 集成测试。
+   事务中清除，且在 managed storage prefix 删除之后。Phase 5 仅以 mock
+   EntityManager 单测；Phase 6 已在隔离真实 Postgres/Azurite 上 live 证明
+   该顺序、事务与 blob 删除。
+6. Phase 6 是 **isolated real-HTTP canary**：fresh Postgres/Redis/Azurite/
+   Maildev 的 `p1-p5-canary`，Hub Phase 5+6 代码，ordered migrations 59/59；
+   真实 JWT 用户（admin/editor/viewer/outsider/groupuser）、真实 ACL 行、
+   真实签名 service clients（modeling-server `data.*` 含
+   `data.checkpoints.write`；checkpoint-worker 仅 `data.briefcases.read`）。
+   只覆盖 checkpoint/image/group/favorites 四族；无 MS/BFF/browser/release
+   测试；不是完整路由矩阵或生产 canary；live 栈未碰，隔离栈已清理。
 
 ### 1.3 证据等级
 
@@ -162,11 +202,13 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 | `B6U` | B6 service 元数据/owner-route/guard 单测：22 条公开 service mutation 的路由装配、owner 身份单测，以及 service-token 负例（后者 3 suites/31 tests） |
 | `B6C` | B6 live canary：P1-D7 owner-route 矩阵 + P1-D4/B2.2 真实 changeset push |
 | `P5` | Phase 5 路由证明：真实 guard + Nest/supertest，service 以 mock 替代；覆盖 checkpoint 单一所有权、image/group/favorites 新路由；**不是 live canary** |
+| `P6` | Phase 6 隔离真实 HTTP canary：fresh Postgres/Azurite；真实 guard/JWT/ACL/service token；覆盖 checkpoint `PUT` auth probe、image、group、favorites；**不是完整矩阵/生产 canary；无 MS/BFF/browser/release** |
 | `B3` | B3.1f/g 与 storage canary 的既有结论；不是 B4/B6 激活证据 |
 | `—` | 只有代码/元数据，无路由级单测或 live canary |
 
-**不许把 `RT`/`B4U`/`P5` 写成 live canary；不许把 B3 矩阵的 pass 当成
-B4/B6 路由通过。**
+**不许把 `RT`/`B4U`/`P5` 写成 live canary；`P6` 只证明四族真实 HTTP 行为，
+不得写成完整 live 矩阵或生产 canary；不许把 B3 矩阵的 pass 当成 B4/B6 路由
+通过。**
 
 ### 1.4 覆盖台账（本次审计口径）
 
@@ -176,12 +218,12 @@ B4/B6 路由通过。**
 | briefcases | 6 | 6 | 6 | 0 | 4 | patch/keep-alive 未 canary；shadow body 权威 |
 | locks | 8 | 8 | 8 | 0 | 1 | 7 条锁写未 canary |
 | named versions | 3 | 3 | 0 | 0 | 0 | create/update/delete user-only；service 401；update/delete 无 attribution |
-| public checkpoint handler | 1 | 1 | 1 | 0 | 0 | 单一权威 GET/PUT；PUT 支持 user JWT 或签名 MS service；无 live canary；GET 仍共享 key legacy（X-27），另走类级 JwtUserValidationGuard（user 必须存在） |
+| public checkpoint handler | 1 | 1 | 1 | 0 | 0 | 单一权威 GET/PUT；PUT 支持 user JWT 或签名 MS service；`P6` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write），checkpoint-worker 401 deviation；GET 仍共享 key legacy（X-27），另走类级 JwtUserValidationGuard（user 必须存在） |
 | baseline + admin | 6 | 0 | 2 | 0 | 0 | upload/complete 仅 service 元数据、无 live canary；failed/requeue/admin 仍 shared key |
-| images/thumbnails | 7 | 0 | 0 | 0 | 0 | 新增官方 DELETE；无 action 分类；user-only；Hub 为 typed rows + scalar columns，官方 singular 语义缺口；blob 与 GET/PUT 发散 |
-| favorites/recents | 14 | 0 | 0 | 0 | 0 | 新增官方 PUT alias；非文档写；iModels 无 B3.1f 覆盖 |
+| images/thumbnails | 7 | 0 | 0 | 0 | 0 | 新增官方 DELETE；无 action 分类；user-only；`P6` live：multipart upload 200、aggregate DELETE 204、typed+scalar 清零、blob 0、repeat 404；per-image 仍 row-only blob 债务；Hub typed+scalar vs 官方 singular 语义缺口；`GET/PUT` 发散 |
+| favorites/recents | 14 | 0 | 0 | 0 | 0 | 新增官方 PUT alias；非文档写；`P6` live：editor/viewer 204、repeat 204 一条、POST alias 204、outsider 403、DB 每用户一行；并发/ParseUUIDPipe 残余仍在；iModels 无 B3.1f 覆盖 |
 | iModel lifecycle/permissions | 13 | 12 | 0 | 0 | 0 | 管理动作未 canary；无 service |
-| access-control | 21 | 0 | 0 | 0 | 0 | 新增官方 group-member DELETE；iTwin 级；无 action；仍缺 accept |
+| access-control | 21 | 0 | 0 | 0 | 0 | 新增官方 group-member DELETE；`P6` live：DELETE 204、GET/repeat 404、cross-iTwin 404、cache evicted、直接 user-member 行仍授予默认 viewer；`addGroupMember` 重复 direct member 500（G-X6，私有 backlog）；iTwin 级；无 action；仍缺 accept |
 | **公开合计** | **100** | **50** | **22** | **1** | **7** | |
 | internal checkpoint agent | 5 | 0 | 5 | n/a | 0 | 仅单测；无 live canary |
 | **总计** | **105** | **50** | **27** | **1** | **7** | |
@@ -199,7 +241,14 @@ B4/B6 路由通过。**
   guard；Phase 5 后公开 service mutation **22/22 注册可达**（Phase 4 为
   21/22）；`B6C` 覆盖 7 条公开 service 写路由，未因 Phase 5 增加。
 - Phase 5 的 checkpoint/image/group/favorites 路由证据为 `P5`（真实 guard +
-  Nest/supertest、service mock），不改变上面的 live canary 计数。
+  Nest/supertest、service mock）；Phase 6 在同一四族增加 `P6` 隔离真实 HTTP
+  canary。P6 **不改变**上面的 live 计数：B4 full-success 仍 1/50（checkpoint
+  仅为 authorization probe，无 successful write）；B6 live service+OBO 仍
+  7/19（checkpoint service 为非 OBO 路径，404 不计入）。
+- Phase 6 覆盖边界：checkpoint `PUT` auth probe + image/group/favorites；
+  **无 MS/BFF/browser/release、无完整 C1/C2/C3/C4 矩阵**。image 只 live 了
+  iTwin image upload/delete；树内 4 个 `@UploadedFile` 路由的其余 3 个未
+  live。当前 Hub 全量单测 **200 suites / 1914 tests**（Phase 5 历史 1908）。
 - B4 D7 的 `POST /internal/v1/authz/decisions` 真值表覆盖四个 P0 action
   （`doc.read/doc.write/briefcase.write/changeset.push`）与两类主体；它是
   **decision 证据，不是公开路由 canary**，不能替代 §3 的路由级覆盖。
@@ -312,7 +361,7 @@ OBO/decision closed scope 仍只有 `doc.read/doc.write/briefcase.write/changese
 | `POST /imodels/{iModelId}/namedversions` | A=`version.write` / `IMODELS_MANAGE` | action；W=Y（versions 维度） | 无 service（user JWT）；OBO 元数据存在但无 service 通道 | `RT` `B6U` `B6C`（service 401 负例） | service token 实测 401；无 OBO user 路径；`version.write` 不在 OBO closed scope |
 | `PATCH /imodels/{iModelId}/namedversions/{versionId}` | A=`version.write` / `IMODELS_MANAGE` | action；W=Y | 无 service；**无 attribution** | `RT` `B6U` | 无 live canary；若未来 service 化必须补 attribution，否则只能 user-only |
 | `DELETE /imodels/{iModelId}/namedversions/{versionId}` | A=`version.write` / `IMODELS_MANAGE` | action；W=Y | 无 service；**无 attribution** | `RT` `B6U` | 同上；该 DELETE 是 Hub 本地扩展，不在官方 spec |
-| `PUT /imodels/{iModelId}/namedversions/{namedVersionId}/checkpoint` | A=`version.write` / `IMODELS_MANAGE`（user JWT）；`data.checkpoints.write`@modeling-server（service） | action；W=Y | user JWT 或签名 MS service；service principal 必须显式 `route-scope-authorized` opt-in，默认拒绝；无 OBO | `RT` `B6U` `P5` | 单一权威 handler（CheckpointsController）；无 live HTTP canary；PUT `allowLegacyApiKey:false`；GET 仍保留既有共享 key legacy 行为（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
+| `PUT /imodels/{iModelId}/namedversions/{namedVersionId}/checkpoint` | A=`version.write` / `IMODELS_MANAGE`（user JWT）；`data.checkpoints.write`@modeling-server（service） | action；W=Y | user JWT 或签名 MS service；service principal 必须显式 `route-scope-authorized` opt-in，默认拒绝；无 OBO | `RT` `B6U` `P5` `P6` | 单一权威 handler（CheckpointsController）；Phase 6 live auth probe：admin 404 `NamedVersionNotFound` handler-reached、outsider 403、signed MS service 404（随机 NV UUID；无 successful write）；PUT `allowLegacyApiKey:false` live（outsider+valid X-API-Key 403 not 404，日志 `legacy_api_key_denied_by_route`）；checkpoint-worker 401 fail-closed deviation（route pin/scope 顺序）；PUT 无 OBO；GET 仍保留既有共享 key legacy 行为（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
 
 **Phase 5 checkpoint 收敛（G-X1 关闭）：**
 
@@ -332,9 +381,28 @@ OBO/decision closed scope 仍只有 `doc.read/doc.write/briefcase.write/changese
   仍映射到现有 user 行。这是收紧，不是授权扩大。
 - 行为差异：畸形 checkpoint UUID 现在返回 400；named-version `PUT` 不再校验
   它本来就忽略的 request body。
-- 证据：真实 guard + Nest/supertest，service 以 mock 替代；**没有 live HTTP
-  canary**。因此只能宣称“单一权威路由与 guard 语义有单测/路由测试证明”，
-  不能宣称 live 请求命中或 service 写已端到端生效。
+- 证据：Phase 5 为真实 guard + Nest/supertest，service 以 mock 替代，**当时
+  无 live HTTP canary**；Phase 6 增加隔离真实 HTTP canary（P6），但 checkpoint
+  仅做 authorization/handler-reached probe，**没有 successful write**。
+
+**Phase 6 checkpoint live probe（P6）：** 同一 DB，canary 阶段 1
+`legacy/manage_compat/shadow`、阶段 2 `action/write/shadow`；使用随机
+namedVersion UUID，使 handler 可达但 NV 不存在。
+
+| 主体/输入 | 阶段 1 | 阶段 2 | 解释 |
+|---|---|---|---|
+| admin `PUT` | 404 `NamedVersionNotFound` | 404 `NamedVersionNotFound` | authorization allowed；handler reached（NV 不存在） |
+| outsider | 403 | 403 | deny |
+| outsider + 有效共享 `X-API-Key` | 403（非 404） | 403（非 404） | 日志 `legacy_api_key_denied_by_route`；live 证明 `PUT allowLegacyApiKey:false` |
+| 签名 modeling-server token | 404 | 404 | 阶段 2 无 `identity_required`；`route-scope-authorized` opt-in works |
+| checkpoint-worker token | 401 | 401 | route pin `dataPlaneServices=['modeling-server']`；`DataPlaneAuthGuard` 在 scope 前以 `service_not_allowed` 拒绝；**fail-closed deviation，已记录** |
+| anonymous | 401 | 401 | 未认证 |
+| malformed UUID | 400 | 400 | 输入校验 |
+| service without GET read scope（GET） | 403 | 403 | GET scope 拒绝 |
+
+**边界：** 未写入 checkpoint/NV/job 行；checkpoint 无成功写、无 OBO；该
+service 路径不计入 B6 live service+OBO 7/19；B4 full-success 仍 1/50。
+P6 不覆盖 named-version create/update/delete 或 checkpoint service 成功写。
 
 **MS 对齐缺口：** MS `pepCoverage` 仍把 named-version/checkpoint 归类为
 `doc.manage` 且 `p0-not-covered`；Hub 的 named-version handler 使用
@@ -356,18 +424,44 @@ OBO/decision closed scope 仍只有 `doc.read/doc.write/briefcase.write/changese
 
 | 路由 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
-| `PUT /itwins/{id}/image`；`DELETE /itwins/{id}/image`（Phase 5 新增）；`DELETE /itwins/{id}/image/{imageId}`（保留） | `ITWINS_MODIFY` | 无 action；iTwin 级 | 无 service | `B3`（B3.1f 图像归属/IDOR）；`P5` | 非 B4 文档写；无 action/service。官方 `DELETE /itwins/{id}/image` 已补齐：先删 managed storage prefix `itwins/{id}/images/`，再在**同一 DB 事务**中清除 typed `itwin_images` rows（thumbnail/banner/gallery）**和** scalar `itwins.image`/`itwins.imageName` 列，返回 204。host 缺失 404 `iTwinNotFound`；仅当 typed 与 scalar 都缺失时 404 `ImageNotFound`，scalar-only 或 typed-only 返回 204。测试安装真实 `ErrorSanitizationFilter` 并断言生产客户端可见的 `res.body.error.code`（`iTwinNotFound`/`ImageNotFound`）；畸形 path UUID 400。既有 `DELETE /itwins/{id}/image/{imageId}` 仍只删 row、不删 blob（known debt）。官方 singular image 模型 vs Hub typed+scalar 表示仍是**语义缺口**；官方 image `GET/PUT` 仍与 Hub 不一致。**行为差异：** `GET /itwins/{id}/image` 对缺失 iTwin 现在返回 coded `iTwinNotFound` body（status 仍 404；与 DELETE 共用 `requireITwin`），此前为 plain 404。**残余：** upload/delete 的 storage prefix 使用 raw path UUID 字符串；Azure/S3 key 大小写敏感，跨大小写 upload/delete 可能清掉 metadata 但遗留 orphan blob（无跨租户影响），已登记私有 backlog。**证据边界：**storage-prefix-before-DB 顺序与 DB 事务仅以 mock EntityManager 单测，不是真实 DB 集成或 live HTTP 证据 |
+| `PUT /itwins/{id}/image`；`DELETE /itwins/{id}/image`（Phase 5 新增）；`DELETE /itwins/{id}/image/{imageId}`（保留） | `ITWINS_MODIFY` | 无 action；iTwin 级 | 无 service | `B3`（B3.1f 图像归属/IDOR）；`P5` `P6` | 非 B4 文档写；无 action/service。官方 `DELETE /itwins/{id}/image` 已补齐：先删 managed storage prefix `itwins/{id}/images/`，再在**同一 DB 事务**中清除 typed `itwin_images` rows（thumbnail/banner/gallery）**和** scalar `itwins.image`/`itwins.imageName` 列，返回 204。host 缺失 404 `iTwinNotFound`；仅当 typed 与 scalar 都缺失时 404 `ImageNotFound`，scalar-only 或 typed-only 返回 204。测试安装真实 `ErrorSanitizationFilter` 并断言生产客户端可见的 `res.body.error.code`（`iTwinNotFound`/`ImageNotFound`）；畸形 path UUID 400。既有 `DELETE /itwins/{id}/image/{imageId}` 仍只删 row、不删 blob（known debt）。官方 singular image 模型 vs Hub typed+scalar 表示仍是**语义缺口**；官方 image `GET/PUT` 仍与 Hub 不一致。**行为差异：** `GET /itwins/{id}/image` 对缺失 iTwin 现在返回 coded `iTwinNotFound` body（status 仍 404；与 DELETE 共用 `requireITwin`），此前为 plain 404。**残余：** upload/delete 的 storage prefix 使用 raw path UUID 字符串；Azure/S3 key 大小写敏感，跨大小写 upload/delete 可能清掉 metadata 但遗留 orphan blob（无跨租户影响），已登记私有 backlog。**P6 live：** multipart upload 200（typed 1→2、prefix 2 blobs）；aggregate DELETE 204（typed 0、scalar 清零、prefix 0、日志 `deletePrefix ... deleted 2/2`）；repeat DELETE 404；scalar-only 204 后 repeat 404；per-image DELETE row 0 但 1 blob。**事务/顺序/blob 已由 P6 真实 Postgres/Azurite 证明，不再是 mock-only。** |
 | `POST /imodels/{id}/thumbnail/upload` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 未分类；显式 Write 用户仍 403；需 owner 决定 manage-only 还是 doc.write |
 | `PUT /imodels/{id}/thumbnail` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 官方 upload thumbnail；无 action/canary |
 | `PUT /imodels/{iModelId}/thumbnail/{size}`；`DELETE /imodels/{iModelId}/thumbnail/{size}` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 本地扩展；无 action/canary |
+
+**Phase 6 image live proof 与 upload 修复（P6）：**
+
+- 真实 PNG multipart `PUT /itwins/:id/image` → 200；typed count 1→2；
+  直接列 Azurite prefix 为 2 blobs。官方 `DELETE /itwins/:id/image` → 204；
+  typed rows 0；scalar `image`/`imageName` 清零；prefix 0 blobs；日志
+  `deletePrefix ... deleted 2/2`。repeat DELETE → 404 `ImageNotFound`；
+  scalar-only iTwin delete → 204 后 repeat 404；per-image DELETE 对 fresh
+  upload → 204、row 0、仍 1 blob（known debt）。
+- **Pre-existing upload blocker（Phase 6 修复）：** 全局 `InputSanitizationPipe`
+  把 multer `file.buffer` 转成 plain object，导致 500
+  `contentLength cannot be null or undefined`；首次 canary 发现。修复保留
+  Buffer/ArrayBuffer/views/Date/readable streams，只 sanitize 其他对象；
+  custom strings/classes 不再绕过 sanitization。
+- 测试：pipe spec **33/33**；pipe+image upload/delete **4 suites/58 tests**；
+  Hub 全量 **200 suites / 1914 tests**；build/lint clean。
+- **覆盖边界：** 只有 iTwin image upload 这一条被 live-exercised；树内共有
+  4 个 `@UploadedFile` 路由，其余 3 个（thumbnail/local files/S3 files）
+  **未 live**。image aggregate DELETE 的 DB 事务/顺序/blob 删除已由 P6
+  在真实 Postgres/Azurite 证明，不再是 mock-only；per-image blob 债务与
+  prefix 大小写残余仍在；官方语义 parity 仍不宣称。
 
 ### 3.7 Favorites / recents（14 handler）
 
 | 路由组 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
-| iModels：`POST /imodels/favorites/{id}`、`PUT /imodels/favorites/{id}`（Phase 5 新增）、`POST /imodels/{id}/favorite`、`DELETE /imodels/favorites/{id}`、`DELETE /imodels/{id}/favorite`、`POST /imodels/recents/{id}`、`POST /imodels/{id}/recents`、`DELETE /imodels/recents/{id}`（8 条） | `IMODELS_WEBVIEW` + ResourceAccessGuard | 无 action；user-private | 无 service | `P5`（PUT alias） | 无 action/B4/B6；仍是 B3 PEP 的未覆盖/例外簇；不应被写成 B4 写路由。官方 `PUT /imodels/favorites/{id}` 已补齐，返回 204，与 `POST` 共用 `IMODELS_WEBVIEW` guard 和 `addToFavorites`。仅**串行重复幂等**（repo 先查后插）；并发 PUT/POST 仍可能撞唯一约束返回 500（已登记私有 backlog，不是安全缺陷）。PUT 与既有 POST/DELETE favorites 一样未挂 `ParseUUIDPipe`，非 UUID path id 可到达 uuid 类型 DB 查询并可能返回 500 而非 400/404（pre-existing route-hygiene 残余；官方客户端发 UUID；不作为新增 B4/B6 失败）。`POST /imodels/favorites/{id}` 保留为 Hub alias（G-X4 method 变体已关闭） |
+| iModels：`POST /imodels/favorites/{id}`、`PUT /imodels/favorites/{id}`（Phase 5 新增）、`POST /imodels/{id}/favorite`、`DELETE /imodels/favorites/{id}`、`DELETE /imodels/{id}/favorite`、`POST /imodels/recents/{id}`、`POST /imodels/{id}/recents`、`DELETE /imodels/recents/{id}`（8 条） | `IMODELS_WEBVIEW` + ResourceAccessGuard | 无 action；user-private | 无 service | `P5` `P6`（PUT alias） | 无 action/B4/B6；仍是 B3 PEP 的未覆盖/例外簇；不应被写成 B4 写路由。官方 `PUT /imodels/favorites/{id}` 已补齐，返回 204，与 `POST` 共用 `IMODELS_WEBVIEW` guard 和 `addToFavorites`。**P6 live：** editor 204、viewer 204、GET favorites 含 iModel、repeat PUT 204 一条、POST alias 204、outsider 403；DB 每用户一行。仅**串行重复幂等**（repo 先查后插）；并发 PUT/POST 仍可能撞唯一约束返回 500（已登记私有 backlog，不是安全缺陷）。PUT 与既有 POST/DELETE favorites 一样未挂 `ParseUUIDPipe`，非 UUID path id 可到达 uuid 类型 DB 查询并可能返回 500 而非 400/404（pre-existing route-hygiene 残余；官方客户端发 UUID；不作为新增 B4/B6 失败）。`POST /imodels/favorites/{id}` 保留为 Hub alias（G-X4 method 变体已关闭） |
 | iTwin：`POST /itwins/favorites/{id}`、`POST /itwins/{id}/favorite`、`POST /itwins/recents/{id}`、`POST /itwins/{id}/recents`（4 条） | `ITWINS_WEBVIEW` + ResourceAccessGuard | 无 action | 无 service | `B3`（B3.1f 单测 + canary：viewer 204 / outsider 403） | 无 B4/B6；iTwin 级用户私有 |
 | iTwin：`DELETE /itwins/favorites/{id}`、`DELETE /itwins/{id}/favorite`（2 条） | JWT-only（有意） | 无 action | 无 service | `B3`（B3.1f） | 失去访问后清理陈旧收藏；X-27 例外；不是缺陷但必须标注 |
+
+**Phase 6 favorites live proof（P6）：** editor 204、viewer 204、GET favorites
+含 iModel、repeat PUT 204 且仍一条、POST alias 204、outsider 403；DB 每用户
+一行。并发 PUT/POST 唯一约束 500 与未挂 `ParseUUIDPipe` 的 malformed-id 500
+残余未变，不作为新增 B4/B6 失败。
 
 ### 3.8 iModel lifecycle 与 permission 管理（13 handler）
 
@@ -387,7 +481,7 @@ OBO/decision closed scope 仍只有 `doc.read/doc.write/briefcase.write/changese
 | roles：`POST/PATCH/DELETE /accesscontrol/itwins/{id}/roles[/{roleId}]`（3 条） | `ITWINS_MODIFY` + ResourceAccessGuard | 无 action；iTwin 级 | 无 service | B3.1f/父绑定单测 | 非 B4 文档写；不由 `doc.manage` 放宽 |
 | members users/owners：`POST/PATCH/DELETE /…/members/users[/{memberId}]`、`POST/DELETE /…/members/owners[/{memberId}]`（5 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f/父绑定单测 | 同上 |
 | groups：`POST/PATCH/DELETE /…/groups[/{groupId}]`（3 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f/父绑定单测 | 同上；IMS 组/嵌套组仍 fail-closed |
-| members groups：`POST /…/members/groups`、`PATCH /…/members/groups/{groupId}`、`DELETE /…/members/groups/{groupId}`（Phase 5 新增）、`DELETE /…/members/groups/{groupId}/members/{userId}`（Hub 额外形态）（4 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f；`P5` | 同上。官方 group-member DELETE alias 已补齐（与既有 member-specific DELETE 并行）：返回 204、`ITWINS_MODIFY`，委托既有的 group soft-delete + authz cache invalidation。Hub 没有 detached iTwin-group membership 行；官方语义是 detach membership 并保留 group，Hub 是 soft-delete iTwin-scoped group（更强）。**残余：** `addGroupMember` 同时创建的直接 user-member 行会存活并仍授予默认 viewer 权限（已披露）；权限映射为 Hub `ITWINS_MODIFY` vs 官方 `administration_remove_member`。既有 `/members/{userId}` DELETE 仍保留为 Hub 额外形态 |
+| members groups：`POST /…/members/groups`、`PATCH /…/members/groups/{groupId}`、`DELETE /…/members/groups/{groupId}`（Phase 5 新增）、`DELETE /…/members/groups/{groupId}/members/{userId}`（Hub 额外形态）（4 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f；`P5` `P6` | 同上。官方 group-member DELETE alias 已补齐（与既有 member-specific DELETE 并行）：返回 204、`ITWINS_MODIFY`，委托既有的 group soft-delete + authz cache invalidation。Hub 没有 detached iTwin-group membership 行；官方语义是 detach membership 并保留 group，Hub 是 soft-delete iTwin-scoped group（更强）。**P6 live：** official DELETE 204；GET group 404；repeat 404；cross-iTwin 404 且 group B 仍 200；groupuser authz cache key evicted；group soft-deleted；direct user-member 行仍存活并仍授予 default viewer 200（已披露）。**新残余（G-X6）：** 对已是 direct iTwin member 的用户再次 `POST /…/members/groups` 返回 500（unique direct-member constraint），而非幂等 2xx/409；私有 backlog，未修复。权限映射为 Hub `ITWINS_MODIFY` vs 官方 `administration_remove_member`。既有 `/members/{userId}` DELETE 仍保留为 Hub 额外形态 |
 | invitations：`POST /…/members/invitations`、`DELETE /…/members/invitations/{invitationId}`、`DELETE /…/groups/{groupId}/invitations/{invitationId}`（3 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f | 官方 `POST /…/members/invitations/{invitationId}/accept` **未实现**（唯一缺失的 access-control 官方路由）；Hub `POST /…/members/invitations` 是官方 spec 之外的本地扩展 |
 | shares：`POST /accesscontrol/itwins/{id}/shares`；`DELETE /…/shares/{shareId}`（2 条） | `ITWINS_MODIFY` | 无 action | 无 service | P1-D7 seed 实际创建 share；B4 §11 share/deny 证据 | share 管理仍 iTwin manage；无 action；无 service；无 shares UI |
 | jobs：`POST /accesscontrol/itwins/{id}/jobs`（1 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f | 无 B4/B6 |
@@ -397,6 +491,14 @@ method 变体 0，accept invitation 1 缺失；Hub 另有 create-invitation 1 �
 `DELETE …/members/groups/{groupId}/members/{userId}` 1 条非官方 operation，
 故 Hub 为 21 个 handler。语义上 group-member DELETE 仍是 soft-delete
 iTwin-scoped group（更强但不等价），见上表残余。
+
+**Phase 6 group live proof（P6）：** official group DELETE 204；GET group 404；
+repeat 404；cross-iTwin 404 且 group B 仍 200；groupuser 的 authz cache key
+被 evict；group soft-deleted；但 addGroupMember 留下的 direct user-member 行
+仍存活，仍产生默认 viewer 访问 200。**新开放残留（G-X6）：** 对已是 direct
+iTwin member 的用户再次 `POST /accesscontrol/itwins/{id}/members/groups`
+会撞 direct-member 唯一约束返回 500，而不是幂等 2xx/409；已登记私有 backlog，
+未修复。该残留不作为新增 B4/B6 失败，但不得写成 idempotent success。
 
 ### 3.10 Storage（官方 17 条；Hub 0 条）
 
@@ -472,10 +574,10 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 | ID | 路由/族 | 现状 | 缺口与失败判据 |
 |---|---|---|---|
 | G-C1 | `POST /briefcases` shadow | service-only + body `userId`=201；OBO + 不同 body 记录 body | 生产必须 `AUTH_WRITE_ATTRIBUTION_MODE=enforce`；失败判据：非 enforce 环境接受 body 身份或 OBO mismatch |
-| G-C2 | 19 条 service+OBO 公开写路由 | 只有 7 条 live canary（briefcase 4 + lock 1 enforce；changeset 2 shadow） | 失败判据：service-only 创建/修改 owner 数据；OBO 跨 iModel/缺 scope 未 403 |
+| G-C2 | 19 条 service+OBO 公开写路由 | 只有 7 条 live canary（briefcase 4 + lock 1 enforce；changeset 2 shadow）；Phase 6 checkpoint service 为非 OBO 路径且 404，不计入 | 失败判据：service-only 创建/修改 owner 数据；OBO 跨 iModel/缺 scope 未 403 |
 | G-C3 | named versions create/update/delete、extended-data、groups | user-only；无 service/OBO（checkpoint `PUT` 的 service 通道单独见 G-C5） | 需 owner 决定 user-only 还是 OBO；失败判据：无 OBO 的 service 写被接受，或 user-only 被误写成已服务化 |
 | G-C4 | baseline failed/requeue/admin | shared key；无 service | 失败判据：共享 key 单独可调用；无 actor/requestedBy 审计 |
-| G-C5 | public checkpoint `PUT` | **已关闭（Phase 5）**：重复 handler 已删除，CheckpointsController 单一权威；PUT user JWT 或签名 MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；无 OBO | 证据为 `P5` Hub 单测 + Nest/supertest（真实 guard、service mock），**无 live canary**；失败判据：把单测写成 live、或把该关闭写成 checkpoint service 已端到端生效。GET 仍共享 key legacy（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
+| G-C5 | public checkpoint `PUT` | **已关闭（Phase 5）**：重复 handler 已删除，CheckpointsController 单一权威；PUT user JWT 或签名 MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；无 OBO | `P5` 单测/路由测试 + `P6` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write）；checkpoint-worker 401 fail-closed deviation；失败判据：把 auth probe 写成 successful write、或把该关闭写成 checkpoint service 已端到端生效。GET 仍共享 key legacy（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
 | G-C6 | service scope 资源绑定 | 跨 iModel 200（D6 known gap） | 失败判据：iModel A 的 service token 可读写 B |
 | G-C7 | 官方 Bearer service JWT | 仅 internal agent opt-in；owner 路由未 opt-in | 失败判据：Bearer 与 `X-Service-Token` 冲突未 401，或错误 alg 被接受 |
 | G-C8 | release 输入形态 | `POST /briefcases/{id}/release` 数字 pool id 500 | 失败判据：合法官方调用 500 而非 400/404/200 |
@@ -507,7 +609,8 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 
 - **G-X1 路由重复（已关闭，2026-11-28 Phase 5）：** 公共 checkpoint 的重复
   GET/PUT handler 已从 NamedVersionsController 删除，CheckpointsController
-  成为单一权威（§3.4）。仍不得把单测/路由测试写成 live checkpoint canary。
+  成为单一权威（§3.4）。仍不得把单测/路由测试写成 successful checkpoint
+  write；P6 只是 auth probe，不是成功写。
 - **G-X2 例外计数漂移（已对齐）：** 当前反射目录 **42** 条；
   STATUS/board/EXCEPTIONS/B3 已按 42 对齐，历史 AIRR 的 43 保留原文并加
   日期注记。不是 ACL 结论。
@@ -520,17 +623,26 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
   但语义等价仍未证明：Hub image 是 typed `itwin_images` rows + scalar
   `itwins.image`/`imageName` 列，官方是 singular 模型，官方 image `GET/PUT`
   仍发散；group-member DELETE 是 detach membership 并保留 group，Hub 是
-  soft-delete iTwin-scoped group，且直接 user-member 行仍可能存活并授予默认
-  viewer 权限（§3.6/§3.9/§3.12）。**证据边界：**聚合 DELETE 的
-  storage-prefix-before-DB 顺序与 DB 事务仅以 mock EntityManager 单测，错误
-  码形状由真实 `ErrorSanitizationFilter` 的 Nest/supertest 断言覆盖；无
-  真实 DB 集成/live HTTP。失败判据：把“0 变体”写成“官方语义全覆盖”；或按
-  官方语义验证时发现 image/group 行为不一致。
+  soft-delete iTwin-scoped group，且 P6 仍观察到直接 user-member 行存活并
+  产生默认 viewer 200（§3.6/§3.9/§3.12）。**证据边界：**Phase 5 的聚合 DELETE
+  storage-prefix-before-DB 顺序与 DB 事务为 mock EntityManager 单测；Phase 6
+  已在隔离真实 Postgres/Azurite 上 live 证明该顺序、事务与 blob 删除（P6），
+  但**仍无完整语义 parity**：官方 image `GET/PUT` 仍发散，group 仍
+  soft-delete 而非 detach，direct user-member 行仍存活，且新增
+  `addGroupMember` 重复 direct member 500（G-X6）；per-image DELETE 仍
+  row-only、leaves blob；image prefix 大小写 orphan 残余仍在。失败判据：
+  把“0 变体”写成“官方语义全覆盖”；或按官方语义验证时发现 image/group
+  行为不一致。
 - **G-X5 scoped 计数与未审计 mutation：** 本次十族的 scoped 计数是
   **100 公开 mutation / 27 service-enabled / 22 公开 service / 21
   access-control handler**，不是 Hub-wide；5 条 versionrefs/history mutation
   未计入（§1.1）。失败判据：把 scoped 计数写成“全部 Hub mutation 已审计”；
   或把 `POST /history/restore` 等写面当成已覆盖。
+- **G-X6 本地组成员重复添加 500（开放）：** 对已是 direct iTwin member 的
+  用户再次 `POST /accesscontrol/itwins/{id}/members/groups` 会撞
+  direct-member 唯一约束返回 500，而不是幂等 2xx/409；已登记私有 backlog，
+  未修复。失败判据：把该 500 写成 idempotent success；或把该重复添加场景
+  当作新增 B4/B6 失败。
 
 ---
 
@@ -569,7 +681,7 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 | C2 | B4 全 50 路由矩阵 | 50/50 | 每个 action/族 allow/deny 与 decision 一致；记录未覆盖路由为 0 | 否 |
 | C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；shadow 负例 | 否 |
 | C4 | B6 service-token live 负例：wrong service/scope/TTL/expiry/disabled/rotate + Bearer 冲突 | 全部 service 路由 | 每个负例 401/403 且无 legacy 回落 | 否 |
-| C5 | **Phase 5 已实现（2026-11-28）**：删除 NamedVersionsController 的重复公共 GET/PUT checkpoint handler；CheckpointsController 为唯一权威；PUT 支持 user JWT/signed MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；GET 保留既有 shared-key legacy（X-27） | public checkpoint | Hub 单测 + Nest/supertest 路由测试（真实 guard、service mock）证明单一所有权与 guard 语义；**无 live HTTP canary**；GET 的 X-27 行为未改，但新增类级 `JwtUserValidationGuard`（user 必须存在；收紧非扩权） | 否（代码） |
+| C5 | **Phase 5 已实现（2026-11-28）**：删除 NamedVersionsController 的重复公共 GET/PUT checkpoint handler；CheckpointsController 为唯一权威；PUT 支持 user JWT/signed MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；GET 保留既有 shared-key legacy（X-27） | public checkpoint | Phase 5 `P5` 单测/路由测试 + Phase 6 `P6` live auth probe（admin 404 handler-reached、outsider 403、signed service 404；**无 successful write**；checkpoint-worker 401 deviation）；GET 的 X-27 行为未改，但新增类级 `JwtUserValidationGuard`（user 必须存在；收紧非扩权） | 否（代码） |
 | C6 | baseline failed/requeue + admin repair 的迁移或退役；baseline upload/complete 的 OBO/live-canary 决策；shared-key `deny` 观察 + 隐藏调用方盘点 | 4 条 shared-key handler + 2 条 baseline service 路由 + 全部 legacy key 调用方 | `legacy_key_hits=0`；负例 401；baseline service 正负例；回退演练 | 否（staging deny） |
 | C7 | MS 进程 canary：B3.1d enforce + Hub `write`/`action` + service+OBO | push/lock/NV/acquire | Hub 与 MS allow/deny 一致；无 admin 密码；日志无 token | 否（进程 env） |
 | C8 | BFF + UI：BFF 透传 401/403；UI Write 档仅在后端批准后开启 | BFF `/api`、分享对话框 | BFF 不替换结果；UI 不出现假可编辑 | 否（UI 隐藏） |
@@ -578,18 +690,30 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 
 **Phase 5 收口说明（2026-11-28）：** 本切片只完成 C5（checkpoint 路由收敛）
 并补齐 3 条官方 path/method（G-X4 路径/方法部分）。C0–C4、C6–C10 未因本切片
-完成；没有 live-stack/e2e canary，没有默认值变更，没有生产激活评审。此处
-“C5”是审计 canary 顺序中的 checkpoint 路由步骤，**不是** C5 外部写租约/
-fencing（后者仍 Proposed/BLOCKED，见 §7）。
+完成；Phase 5 当时没有 live-stack/e2e canary，没有默认值变更，没有生产激活
+评审。此处“C5”是审计 canary 顺序中的 checkpoint 路由步骤，**不是** C5 外部
+写租约/fencing（后者仍 Proposed/BLOCKED，见 §7）。
+
+**Phase 6 focused route canary 说明（2026-11-28）：** Phase 6 只执行
+checkpoint/image/group/favorites 四族的 isolated live canary；C0 单测门重跑
+（200/1914），但 **C1 五族 smoke、C2 50 路由矩阵、C3 19 条 OBO 路由矩阵、
+C4 service-token 全负例均未完成**。C1 仅 checkpoint action-mode auth probe；
+C4 仅局部 service 负例（含 checkpoint-worker 401 deviation）。不得把 P6
+写成 C1–C4 完成或完整 live 矩阵。
 
 ---
 
 ## 7. 明确不宣称
 
 - 不宣称 B4 完成、B6 完成、B3 完成或任何 Gate 通过；G0 仍 NO-GO、G1 仍 0/15。
-- 不宣称 B4/B6 生产激活、默认值变更或 live canary；Phase 5 证据仅为 Hub
-  单测 + Nest/supertest 路由测试（真实 guard、service mock），不是 live
-  HTTP/e2e 证据。
+- 不宣称 B4/B6 生产激活或默认值变更。Phase 5 仅有 Hub 单测 +
+  Nest/supertest；Phase 6 增加了 checkpoint/image/group/favorites 四族的
+  isolated real-HTTP canary（P6），但**不是完整 live 矩阵、MS/BFF/browser/
+  release 或生产 canary**；B4 full-success live 仍 **1/50**，B6 live
+  service+OBO 仍 **7/19**。
+- 不宣称 P6 覆盖全部路由/全部 `@UploadedFile`：只 live 了 checkpoint/
+  image/group/favorites 四族；树内 4 个 `@UploadedFile` 路由只有 iTwin
+  image upload 被 live；thumbnail/local files/S3 files 未 live；C1–C4 未完成。
 - 不宣称 Write 生产可用、显式 Write/Edit 已端到端生效，或 `action`/`write`
   可以只开一个。
 - 不宣称共享 key 已退役、人类 admin 服务登录已删除、服务身份与用户平面已分离。
@@ -597,34 +721,41 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
   **42**，`EXCEPTIONS.md` 仍 27 条）。
 - 不宣称 KMS/RS256/JWKS/撤销/TLS 已实现或已部署。
 - 不宣称 owner 路由全量服务化；仅 briefcase/lock 的部分路由有 live
-  service+OBO 证据。checkpoint `PUT` 有签名 MS service 通道（无 OBO），
-  但**没有 live canary**。
+  service+OBO 证据。checkpoint `PUT` 有签名 MS service 通道（无 OBO）；
+  P6 live 只到达 handler 后 404，无成功写、无 OBO，不计入 7/19。
 - 不宣称 Named Version create/update/delete 已服务化（仍 user-only）；不宣称
-  checkpoint service 写已端到端生效；extended-data/groups 仍 user-only；
-  baseline upload/complete 只有 service 元数据/单测、无 live canary；
-  不宣称 baseline failed/requeue/admin 已迁移或退役。
+  checkpoint service 写已端到端生效（P6 仅为 auth probe）；extended-data/
+  groups 仍 user-only；baseline upload/complete 只有 service 元数据/单测、
+  无 live canary；不宣称 baseline failed/requeue/admin 已迁移或退役。
 - 不宣称官方路由语义全覆盖：path/method 变体虽为 0，但 Hub image 是 typed
   `itwin_images` rows + scalar `itwins.image`/`imageName` 列，官方仍是
   singular 模型，官方 image `GET/PUT` 仍发散；group-member DELETE 的 detach
   语义与 Hub soft-delete 不等价，且直接 user-member 行残余仍在；
   accept-invitation 与 storage 17 条仍未实现。
-- 不宣称 image 聚合 DELETE 的 DB 事务/storage-prefix 顺序已有真实 DB 或
-  live 证据：该事务与顺序仅以 mock EntityManager 单测；错误码形状由真实
-  `ErrorSanitizationFilter` 的 Nest/supertest 断言覆盖，但不是 live HTTP。
+- 不宣称 image 语义 parity：P6 已在隔离真实 Postgres/Azurite 上 live 证明
+  aggregate DELETE 的 storage-prefix-before-DB 顺序、DB 事务与 blob 删除，
+  但 official singular image vs Hub typed+scalar、`GET/PUT` 发散、per-image
+  row-only blob 债务与 prefix 大小写 orphan 残余仍在。
 - 不宣称 image storage prefix 在跨大小写 UUID 下不遗留 blob：prefix 使用
   raw path UUID 字符串，Azure/S3 key 大小写敏感；该残余已登记私有 backlog，
   无跨租户影响。
+- 不宣称 group-member DELETE 已语义等价：P6 live 证明了 204、GET/repeat
+  404、cross-iTwin 404、cache eviction，但 group 仍是 soft-delete 而非
+  detach，direct user-member 行仍产生默认 viewer 200；`addGroupMember`
+  重复 direct member 返回 500（G-X6，私有 backlog）。
+- 不宣称 favorites 并发幂等或 malformed-ID 处理：P6 live 只证明串行
+  editor/viewer 204、repeat 204 一条、POST alias 204、outsider 403；并发
+  PUT/POST 唯一约束 500 与未挂 `ParseUUIDPipe` 的 500 残余仍在（pre-existing
+  route-hygiene；官方客户端发 UUID；不作为新增 B4/B6 失败）。
 - 不宣称 `GET /itwins/{id}/image` 对缺失 iTwin 的 404 body 与旧行为相同：
   现在共享 `requireITwin` 并返回 coded `iTwinNotFound` body（status 仍 404）。
-- 不宣称 favorites `PUT` 完全幂等或对 malformed path id 有 400/404 处理：
-  仅串行重复幂等（repo 先查后插），并发 PUT/POST 可撞唯一约束返回 500
-  （私有 backlog，非安全缺陷）；PUT 与既有 POST/DELETE 均未挂
-  `ParseUUIDPipe`，非 UUID id 可能 500（pre-existing route-hygiene 残余；
-  官方客户端发 UUID；不作为新增 B4/B6 失败）。
 - 不宣称 checkpoint `GET` 的 X-27 共享 key legacy 行为已关闭；本次只收口
   `PUT` 的 `allowLegacyApiKey:false`。GET 现在走 CheckpointsController 的
   类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧，不是
   授权扩大）。
+- 不宣称 checkpoint-worker 401 是预期 403：P6 观测为 401，原因是 route pin
+  `dataPlaneServices=['modeling-server']` 与 `DataPlaneAuthGuard` 在 scope
+  前拒绝；记录为 fail-closed deviation，不是 ACL pass。
 - 不宣称 C5 外部写租约/fencing 已实现；C5 仍 **Proposed/BLOCKED**、LS-01..07
   未运行。本文 §6 的 C5 是 checkpoint 路由收敛步骤，不是 C5 实现。
 - 不宣称 storage/tile 逐用户鉴权；storage 仍 `partial`、tile 仍 `unproven`。
@@ -646,8 +777,9 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
 - [B2.2 AIRR](./AIRR-2026-11-24-B2.2-ATTRIBUTION.md) §12（真实 hub/native
   changeset push 的 shadow 归因；不是 B4 action canary）。
 - [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §7、§15.4、§21
-  （Phase 5 收口）；[TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md)
-  P1-D7、P1-P5-T1..T3；[EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
+  （Phase 5 收口）、§22（Phase 6 隔离 live canary）；
+  [TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md) P1-D7、
+  P1-P5-T1..T3、P1-P6-T1..T3；[EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
 - 官方路由表面：[imodels-v2](../api-specs/imodels-v2.json)、
   [itwins](../api-specs/itwins.json)、
   [access-control-v2](../api-specs/access-control-v2.json)、
@@ -663,17 +795,24 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
   本文只引用 sanitized status/reason 与计数；原始 harness/results/DB field
   notes 留在私有 canary archive（path withheld）。
 - audited Hub tree 与 D7 canary 基线的 B4/B6 路由/authz/service-identity 代码
-  无 diff；因此 D7 结论适用于 audited tree（Phase 5 之后，checkpoint/image/
-  group/favorites 路由已有改动；本文按 Phase 5 的单测/HTTP 路由测试结果更新，
-  不把 D7 canary 结果外推到这些新路由）。
+  无 diff；因此 D7 结论适用于 audited tree（Phase 5/6 之后，checkpoint/
+  image/group/favorites 路由已有改动；本文按 Phase 5 单测/路由 + Phase 6
+  四族 live 结果更新，不把 D7 canary 结果外推到这些新路由）。
 - Phase 5 修复证据为私有 Hub 的单元测试 + Nest/supertest 路由测试（真实
-  guard、service mock），没有 live-stack/e2e canary；image 聚合 DELETE 的
-  DB 事务/顺序仅以 mock EntityManager 单测，错误码形状由真实
-  `ErrorSanitizationFilter` 断言覆盖。本文只引用脱敏计数与行为结论。
+  guard、service mock），当时没有 live-stack/e2e canary；image 聚合 DELETE
+  的 DB 事务/顺序当时仅以 mock EntityManager 单测，错误码形状由真实
+  `ErrorSanitizationFilter` 断言覆盖。**Phase 6 后注：** P6 已为
+  checkpoint/image/group/favorites 增加隔离真实 HTTP canary，并在真实
+  Postgres/Azurite 上 live 证明 image aggregate DELETE 的事务/顺序/blob
+  删除；Phase 5 的“无 live”仍是当时历史事实。
+- Phase 6 证据为隔离 `p1-p5-canary`：fresh Postgres/Redis/Azurite/Maildev、
+  真实 JWT/ACL/签名 service token、真实 HTTP；只覆盖四族，**无 MS/BFF/
+  browser/release**。本文只引用脱敏 status/count/行为结论；原始 harness/
+  results/DB/storage 证据留在私有脱敏归档（路径不公开）。
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
-### 8.3 现有证据计数（含 Phase 5 增量）
+### 8.3 现有证据计数（含 Phase 5/6 增量）
 
 | 证据 | 计数 |
 |---|---|
@@ -681,19 +820,26 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
 | `@RequireAction` / 无 action | **50 / 50**（Phase 4 无 action 48） |
 | B4 route-metadata gate | 50/50 action 路由精确固定 |
 | B4 运行时 guard 单测 | 30/50 路由（覆盖全部 13 条 doc.manage） |
-| B4 live 路由 canary | 1/50（POST changesets） |
+| B4 full-success live 路由 canary | **1/50**（POST changesets）；Phase 6 checkpoint auth probe 不计入 |
 | Hub focused unit（D7 归档） | 11 suites / 162 tests |
 | Service-token 负例（D7 归档） | 3 suites / 31 tests |
 | MS transport 单测（D7 归档） | 5 files / 203 tests |
 | 公共 web 分享/i18n（D7 归档） | 3 files / 49 tests |
-| B6 live service+OBO 公开写路由 | 7/19（briefcase 4 + lock 1 enforce；changeset 2 shadow） |
-| B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；Phase 5 后公开 **22/22 注册可达**；Phase 4 为 21/22） |
+| B6 live service+OBO 公开写路由 | **7/19**（briefcase 4 + lock 1 enforce；changeset 2 shadow）；checkpoint service 非 OBO 404 不计入 |
+| B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；公开 **22/22 注册可达**；Phase 4 为 21/22） |
 | 官方 scoped 路由对账 | 67 条 = **49 精确 method+path + 0 变体 + 18 未实现**（storage 17 + accept 1）；method+path 49/67；语义不宣称全覆盖（image/group 缺口） |
 | Hub SDK/本地扩展列表 | 48（Phase 4 为 49；移除重复 checkpoint handler；与官方语义重叠，不可与 100 相加） |
-| Phase 5 Hub 全量单测 | **200 suites / 1908 tests passed**；build/lint clean |
-| Phase 5 路由测试 | 真实 guard + Nest/supertest，service mock；image 测试安装真实 `ErrorSanitizationFilter` 并断言生产客户端可见的 `res.body.error.code`；无 live-stack/e2e canary |
-| Phase 5 image DB 证据边界 | storage-prefix-before-DB 顺序与 DB 事务仅以 mock EntityManager 单测；无真实 DB 集成；无 live HTTP |
-| Phase 5 route-hygiene residuals | favorites `PUT` 仅串行幂等（并发 PUT/POST 可撞唯一约束 500，私有 backlog）；PUT/POST/DELETE favorites 未挂 `ParseUUIDPipe`（非 UUID id 可能 500）；image prefix 使用 raw path UUID，跨大小写可 orphan blob（无跨租户；私有 backlog）；`GET /itwins/{id}/image` 缺失 iTwin 改 coded `iTwinNotFound`（status 404 不变）；以上均不作为新增 B4/B6 失败 |
+| Phase 5 Hub 全量单测（历史） | **200 suites / 1908 tests passed**；build/lint clean |
+| Phase 5 路由测试（历史） | 真实 guard + Nest/supertest，service mock；无 live-stack/e2e canary |
+| Phase 5 image DB 证据边界（历史） | storage-prefix-before-DB 顺序与 DB 事务当时仅 mock EntityManager；已被 Phase 6 P6 真实 DB/Azurite 证明超越 |
+| Phase 5 route-hygiene residuals | favorites `PUT` 仅串行幂等、无 `ParseUUIDPipe`；image prefix raw UUID 大小写 orphan；`GET /itwins/{id}/image` 缺失 iTwin 改 coded `iTwinNotFound`（404 status 不变）；均不作为新增 B4/B6 失败 |
+| **Phase 6 Hub 全量单测（当前）** | **200 suites / 1914 tests passed**；build/lint clean |
+| **Phase 6 isolated live canary（P6）** | checkpoint/image/group/favorites 四族；fresh Postgres/Azurite；真实 JWT/ACL/service token；无 MS/BFF/browser/release；**不是完整矩阵/生产 canary** |
+| **Phase 6 upload sanitizer 修复** | `InputSanitizationPipe` 保留 Buffer/ArrayBuffer/views/Date/readable streams；pipe spec **33/33**；pipe+image upload/delete **4 suites/58 tests**；只 live 了 iTwin image upload，树内其余 3 个 `@UploadedFile` 路由未 live |
+| **Phase 6 image live proof** | multipart PUT 200；aggregate DELETE 204（typed+scalar 清零、prefix 0、`deleted 2/2`）；repeat 404；scalar-only 204 后 404；per-image row 0 但 1 blob（debt）；事务/顺序/blob 已真实 DB/Azurite 证明 |
+| **Phase 6 group live proof** | DELETE 204；GET/repeat 404；cross-iTwin 404 且 group B 200；cache evicted；direct user-member 仍产生 viewer 200；`addGroupMember` 重复 direct member 500（G-X6） |
+| **Phase 6 favorites live proof** | editor/viewer 204；repeat PUT 204 一条；POST alias 204；outsider 403；DB 每用户一行；并发/`ParseUUIDPipe` 残余未变 |
+| **Phase 6 checkpoint live probe** | admin 404 handler-reached；outsider 403；key 403；signed service 404；checkpoint-worker 401 deviation；无 successful write；非 OBO 不计入 7/19 |
 | 例外目录 | **42** 条（已对齐；`EXCEPTIONS.md` 仍 27 条） |
 
 ---
@@ -704,16 +850,31 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
 Phase 5（2026-11-28）完成了**路由卫生**收口：公共 checkpoint 单一权威
 （G-X1 关闭）、3 条官方 path/method 补齐（G-X4 路径/方法部分关闭）、PEP 42
 对齐；当前计数为 **100/100 公开 mutation、50 action、50 无 action、22/22
-公开 service 注册可达、官方 49 精确 + 0 变体 + 18 缺失**。但：
-**默认仍全部 legacy/off；B4 的 50 条 action 元数据仍只有 1 条 live 路由
-canary；B6 的 service+OBO 仍只覆盖 briefcase/lock/changeset 的一部分；
-NV create/update/delete、extended-data、groups 仍是 user-only；checkpoint
-`PUT` 有签名 service 通道但无 OBO、无 live canary；baseline upload/complete
-只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；image
-（typed+scalar vs singular）与 group 语义缺口仍开放；shared key/admin/KMS
-未退役；C5 外部 lease 仍 Proposed/BLOCKED。**
+公开 service 注册可达、官方 49 精确 + 0 变体 + 18 缺失**。Phase 6 在同一
+四族增加了**隔离真实 HTTP canary（P6）**：checkpoint PUT 的 auth probe
+（admin 404 handler-reached、outsider 403、signed service 404；无成功写；
+checkpoint-worker 401 deviation）、image multipart upload/aggregate DELETE
+（真实 Postgres/Azurite；typed+scalar 清零、blob 0、repeat 404）、group
+DELETE（204/404/cross-iTwin 404/cache eviction；direct member viewer 200）、
+favorites PUT（editor/viewer 204、repeat 204 一条、POST alias 204、outsider
+403）。image upload 还修复了 `InputSanitizationPipe` 破坏 multer Buffer 的
+pre-existing 500；Hub 全量 **200/1914**。
+
+但：**默认仍全部 legacy/off；B4 full-success live 仍只有 1/50（checkpoint
+只是 auth probe，无成功写）；B6 live service+OBO 仍 7/19（checkpoint 非
+OBO 404 不计入）；NV create/update/delete、extended-data、groups 仍是
+user-only；checkpoint `PUT` 无 OBO、无成功写；baseline upload/complete 只有
+service 元数据/单测，failed/requeue/admin 仍 shared-key；image（typed+
+scalar vs singular）与 group（soft-delete/direct member）语义缺口仍开放；
+favorites 并发/`ParseUUIDPipe`、image prefix 大小写、per-image blob 债务
+仍在；`addGroupMember` 重复 direct member 500（G-X6）；仅 1/4
+`@UploadedFile` 路由 live；shared key/admin/KMS 未退役；C5 外部 lease 仍
+Proposed/BLOCKED。** 本文不宣称完整 C1–C4、MS/BFF/browser/release 或生产
+canary。
+
 在下一次 owner/ARB 评审前，任何生产激活、默认值变更、X-20/X-21/X-27 关闭或
 “B4/B6 完成”声明都没有证据支持。
 
 本文不是批准；它只给出可执行的 canary 顺序、owner 角色决策与失败判据。
-Phase 5 的证据是 Hub 单测 + Nest/supertest 路由测试，不是 live canary。
+Phase 5 的证据是 Hub 单测 + Nest/supertest；Phase 6 的证据是四族 isolated
+real-HTTP canary，不是完整 live 矩阵或生产 canary。
