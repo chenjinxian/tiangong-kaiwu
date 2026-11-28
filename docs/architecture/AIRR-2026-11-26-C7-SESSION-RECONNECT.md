@@ -39,9 +39,11 @@
 > **2026-11-28 P1-P3-T1 更新**：在隔离 `p1-phase3-t1` 中用**tracked release-edge
 > 模板**（`deploy/release/nginx.conf` + `nginx-tls.conf.template`，临时自签
 > localhost 证书/域名/secret）+ 生产 web dist + 真实 Hub/WA/MS/native 证明 app
-> 自身 `wss://`/101/Secure/native editor/grace 同 session reattach（29 pass/1
-> fail；唯一 fail 是 `/login` SPA HTML 无 `Cache-Control`，非 C7/代理失败）；
-> 应用中 18 个 tile 请求全部 403（未签名 fail-closed），**渲染未证**。同一
+> 自身 `wss://`/101/Secure/native editor/grace 同 session reattach（29 recorded
+> pass/1 fail：27 independent + 1 informational + 1 duplicate；唯一 fail 是
+> `/login` SPA HTML 无 `Cache-Control`，非 C7/代理失败，低优先级）；应用
+> 24 个 tile 请求（18 initial + 6 reattach）全部 403（未签名 fail-closed），
+> **渲染未证**。同一
 > 隔离栈补 CR-04（真实 MS 重启，21/21）、CR-06（真实双页面迟到帧，16/16）与
 > pending-txn 崩溃窗口（24/24）。见 §7.2e。tracked release compose/生产 PKI/
 > tile 签名/逐用户 Hub ACL/多用户仍 open；默认仍 `off`，不勾 G1、不宣称 C7
@@ -483,14 +485,14 @@ grace 30000 ms、`TILE_CACHE_STORAGE=azurite`、`EXTERNAL_LEASE_MODE=off`、
 
 | 场景 | 实测 |
 |---|---|
-| Release-edge app（29 pass/1 fail） | 真实 Chromium HTTPS UI 登录 → `/documents` → Part Studio；app 自身 `wss://localhost:18443/ipc`（无 `ws://`）；101 + `Set-Cookie: …; Path=/ipc; HttpOnly; SameSite=Strict; Secure`；jar secure 且值一致；upgrade 带 `luban_cad_auth`；editor `已连接`（真实 native briefcase）；grace 内 close/reopen reattach **同一 sessionId**，第二次 wss/101、Secure cookie 轮换入 jar，MS 重开同一 session briefcase 文件；nginx 2×101、0×`/ipc` 4xx |
+| Release-edge app（29 recorded pass/1 fail；27 independent + 1 informational + 1 duplicate） | 真实 Chromium HTTPS UI 登录 → `/documents` → Part Studio；app 自身 `wss://localhost:18443/ipc`（无 `ws://`）；101 + `Set-Cookie: …; Path=/ipc; HttpOnly; SameSite=Strict; Secure`；jar secure 且值一致；upgrade 带 `luban_cad_auth`；editor `已连接`（真实 native briefcase）；grace 内 close/reopen reattach **同一 sessionId**，第二次 wss/101、Secure cookie 轮换入 jar，MS 重开同一 session briefcase 文件；nginx 2×101、0×`/ipc` 4xx。归档记录含 1 个硬编码 true 的 `/rpc` informational 检查与 1 个重复 tile 负例（qualification 已记录；harness 已 patch，未重跑） |
 | Release-edge storage gates | `= /azurite`、`/azurite/`、非 tile baseline、`/tiles|storage|blob` 别名 → **404**；未签名 tile → **403**；过期签名 tile → **410**；签名 tile 缺 Azurite SAS/缺 blob → **403**（到达 Azurite）；HTTP :18480 → **308** `https://localhost/`（模板无端口，非标准端口工件） |
-| App tiles | `TILE_CACHE_STORAGE=azurite` 下 app 发 18 个 `/azurite/.../tiles/...` 请求，**18×403、0×200**；editor 连接/native briefcase 已证，**tile 渲染未证**（未签名 fail-closed）。`/rpc` 无 HTTP 请求（tracked 模板无 `/rpc` location，不构成阻塞） |
-| `/login` Cache-Control | **无 `Cache-Control`**（模板 `$luban_cache_control` 未覆盖无扩展名 SPA 路由；stand-in web 也不加）。记为 release-edge header 观察，不是 C7/代理失败；`/ipc` 101 响应带 `Cache-Control` |
-| CR-04 真实 MS 重启（21/21） | 真实 Hub JWT/native rw/写租约/dirty `insertSketch`（2 sketches）；close→draining 后 force kill MS；旧 per-session 文件保留 4,194,304 bytes、SHA-256 不变；同 env 重启，旧 cookie → `token rejected (unknown-token); creating a new session`，**无 reattach**；新 session 下载**不同文件**，只看到已推送 baseline（1 sketch）；旧文件 OpLog 2×`insertSketch`（setup + CR-04 author）；Hub changesets 前后均 `[1,2]`（无 auto-push、无静默复用） |
+| App tiles | `TILE_CACHE_STORAGE=azurite` 下 nginx 记录 app **24 个** `/azurite/.../tiles/...` 请求（18 initial + 6 reattach），**全部 403、0×200**（CDP 结果 JSON 捕获 18，nginx 日志为准）；editor 连接/native briefcase 已证，**tile 渲染未证**（未签名 fail-closed）。`/rpc` 无 HTTP 请求（tracked 模板无 `/rpc` location，不构成阻塞） |
+| `/login` Cache-Control | **无 `Cache-Control`**（模板 `$luban_cache_control` 未覆盖无扩展名 SPA 路由；stand-in web 也不加；生产 `web-nginx.conf` SPA fallback 同样缺失）。低优先级 follow-up，非安全实质，不是 C7/代理失败；`/ipc` 101 响应带 `Cache-Control` |
+| CR-04 真实 MS 重启（21/21） | 真实 Hub JWT/native rw/写租约/dirty `insertSketch`（2 sketches）；close→draining 后 force kill MS；旧 per-session 文件保留 4,194,304 bytes；SHA-256 仅 kill 后记录（pre-kill 未捕获；kill 后无再修改观察）；同 env 重启，旧 cookie → `token rejected (unknown-token); creating a new session`，**无 reattach**；新 session 下载**不同文件**，只看到已推送 baseline（1 sketch）；旧文件 OpLog 2×`insertSketch`（setup + CR-04 author）；Hub changesets 前后均 `[1,2]`（无 auto-push、无静默复用） |
 | CR-06 真实双页面迟到帧（16/16） | 页面 A 空白页 raw **浏览器** WS → `/ipc`，发 in-flight `downloadBriefcase` request **1001** 后立即关闭；页面 B 带旧 cookie reattach **同一 S1**，发 request **2001**；B 只收到 `{type:3,response:2001}`，**无 1001 响应、无自有首响应前的 type-3 帧**；B 101 轮换 Secure cookie；A 首次 upgrade 无 reconnect cookie（符合预期） |
-| Pending-txn（24/24） | 先写 committed dirty FeatureOp（本地 OpLog，不 push），再开 direct-edit EditTxn（`BasicManipulationCommand.transformPlacement`，direct-edit audit `success`）。文件内 body `Origin_X=0`（txn 只在内存）。**A grace 路径**：close→drain→grace finalize 前 kill；drain 的 `dropOwner` 按设计 abandon direct-edit txn；committed dirty 保留（OpLog 3）、pending transform 不在文件。**B live-socket crash**：socket 仍开时 kill；committed dirty 保留、open EditTxn **不持久**。不宣称 pending-txn 持久性 |
-| Storage editor-UI 边界 | 真实 WA 在 S1 加固后生成 private baseline（`state=initialized`）；release-edge 下 editor `已连接`、native briefcase 下载/打开；tile 18×403（未签名/SAS 缺失），**tile 渲染与逐用户 tile 鉴权未证**；数据面仍 legacy admin，不证明逐用户 Hub ACL |
+| Pending-txn（24/24） | 先写 committed dirty FeatureOp（本地 OpLog，不 push），再开 direct-edit EditTxn（`BasicManipulationCommand.transformPlacement`，direct-edit audit `success`）。文件内 body `Origin_X=0`（txn 只在内存）。open txn 证据为 audit `success` + 文件 probe，**不是内存直读**；归档 harness start/transform 检查较弱（已 patch）。**A grace 路径**：close→drain→grace finalize 前 kill；drain 的 `dropOwner` 按设计 abandon direct-edit txn；committed dirty 保留（OpLog 3）、pending transform 不在文件。**B live-socket crash**：socket 仍开时 kill；committed dirty 保留、open EditTxn **不持久**。不宣称 pending-txn 持久性 |
+| Storage editor-UI 边界 | 真实 WA 在 S1 加固后生成 private baseline（`state=initialized`）；release-edge 下 editor `已连接`、native briefcase 下载/打开；tile 24×403（未签名/SAS 缺失，0×200），**tile 渲染与逐用户 tile 鉴权未证**；数据面仍 legacy admin，不证明逐用户 Hub ACL |
 
 **未证（本次不宣称）**：tracked release compose（Hub/WA/Web/BFF 镜像与
 digest）、生产 PKI、tile 签名方/渲染、>24h 绝对过期、C5/双实例、逐用户 Hub
@@ -559,9 +561,11 @@ P1-STATUS §17、TEAM-BOARD P1-P3-T1 与 B3 §11.8 的精确范围更新。
     **tracked release-edge 模板**（临时自签证书/域名/secret、stand-in
     web/bff、Hub/WA 宿主进程）下的 app 连接/编辑器/grace reattach；不是
     tracked release compose 端到端，也不是生产 PKI。release-edge 下 app 的
-    18 个 tile 请求全部 **403**（未签名 fail-closed），tile 签名方未实现、
-    **渲染未证**。另记录 `/login` SPA HTML 无 `Cache-Control`（模板 map 未覆盖
-    无扩展名 SPA 路由）；这是 release-edge header 观察，不是 C7/代理失败。
+    24 个 tile 请求（18 initial + 6 reattach）全部 **403**（未签名
+    fail-closed），tile 签名方未实现、**渲染未证**。另记录 `/login` SPA HTML
+    无 `Cache-Control`（模板 map 未覆盖无扩展名 SPA 路由；生产
+    `web-nginx.conf` SPA fallback 同样缺失）；低优先级 follow-up，不是
+    C7/代理失败。
 
 ---
 
@@ -581,8 +585,9 @@ P1-STATUS §17、TEAM-BOARD P1-P3-T1 与 B3 §11.8 的精确范围更新。
   reattach（§7.2d；临时 nginx + 生产 dist，非 tracked compose/生产 PKI）。
 - **P1-P3-T1（2026-11-28）**：tracked release-edge 模板 + 临时自签证书/
   域名/secret、生产 dist、真实 Hub/WA/MS/native 下 app 自身 wss/101/Secure/
-  native editor/grace reattach（29/1；唯一 fail 为 `/login` Cache-Control
-  观察）；CR-04（21/21）、CR-06（16/16）、pending-txn（24/24）。默认仍
+  native editor/grace reattach（29 recorded pass/1 fail：27 independent +
+  1 informational + 1 duplicate；唯一 fail 为 `/login` Cache-Control 观察，
+  低优先级）；CR-04（21/21）、CR-06（16/16）、pending-txn（24/24）。默认仍
   `off`；tracked release compose、生产 PKI、tile 签名/渲染、>24h、C5/双实例、
   逐用户 Hub ACL 仍 open；不宣称 pending-txn 持久性（§7.2e）。
 - 发布门：MS 全量/定向测试 + tsc/eslint；真实栈 Hub/native/浏览器转发证据
@@ -614,7 +619,8 @@ P1-STATUS §17、TEAM-BOARD P1-P3-T1 与 B3 §11.8 的精确范围更新。
   build 的 HTTPS `ws://` 缺陷并实测 app 自身 wss/101/Secure/native editor/
   grace 同 session reattach（22/22）**（§7.2d）；**P1-P3-T1 已用 tracked
   release-edge 模板（临时自签证书/域名/secret）补齐部署形态 app canary
-  （29/1；`/login` Cache-Control 观察）与 CR-04（21/21）/CR-06（16/16）/
+  （29 recorded pass/1 fail：27 independent + 1 informational + 1 duplicate；
+  `/login` Cache-Control 观察）与 CR-04（21/21）/CR-06（16/16）/
   pending-txn（24/24）**（§7.2e）；仍 open：tracked release compose 端到端、
   生产 PKI、tile 签名/渲染、>24h、双实例/C5、逐用户 Hub ACL；pending-txn
   崩溃持久性未证。不宣称 C7/C5 完成，不建议在 tracked compose/生产 PKI 等
