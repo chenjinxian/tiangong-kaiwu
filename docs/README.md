@@ -21,7 +21,7 @@
 | [architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md](./architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md) | **产品目标与工程原则（2026-11-09 用户裁决）**：全量 Onshape 草图/约束/特征 → AI+CAD；大规模示例验证真形内核/绳墨；每个功能点检查架构合理性与闭环；持续审计 imodel-native BRepCore |
 | [architecture/TEAM-EXECUTION-PLAN-2026-11-25.md](./architecture/TEAM-EXECUTION-PLAN-2026-11-25.md) | **现行团队执行方案（2026-11-25 owner directive）**：P1 架构/平台全速；P2 AI 建模（MCP + 内嵌 agent harness）预研先行；P3 Onshape 建模能力/示例；P2/P3 先研究后开工；预研不阻塞 P1，生产启用须过 P1 契约/安全评审；不改变 Gate 结论 |
 | [architecture/TEAM-BOARD-2026-11-25.md](./architecture/TEAM-BOARD-2026-11-25.md) | **团队任务看板（活文档）**：P1 10 日、P2/P3 各 20 日任务、检查点、状态与证据；完成需可复现证据，预研/试点不勾 Gate |
-| [architecture/P1-STATUS-2026-11-25.md](./architecture/P1-STATUS-2026-11-25.md) | **P1 平台/架构执行状态（活文档）**：按任务登记实测基线、命令/退出码/计数/耗时、红绿表与未运行项；§1 D1 基线（install/build/test/lint/contract/release hygiene）+ §10.1 D1–D10 收口总表 + §11–§16 Phase 2（G-H1/C7-A/C7-B/T3b/B3 剩余格/决策包/收口/P1-P2-S1 B3 安全修复）+ §17 Phase 3 T1（C7 release-edge/CR-04/CR-06/pending-txn）+ §18 Phase 3 收口（T1–T3）+ §19 Phase 4 T1（B1.2b/X-20 每消息新鲜度门；X-20 仍 open）+ §20 Phase 4 收口（T1–T4；B4/B6 审计、tile signing AIRR Proposed；PEP 当前 42）+ §21 Phase 5 收口（T1–T3；checkpoint 收敛/官方变体；100/100、50 action、22/22；Hub 单测 200/1908；Phase 5 时无 live canary）+ §22 Phase 6 隔离 live canary（checkpoint/image/group/favorites 四族；Hub 单测 200/1914；B4 full-success 1/50、B6 7/19；非完整矩阵/生产）+ §23 Phase 7（G-X6 group-add closure；53/53 live；Hub 单测 203/1944；G-X7/concurrency 当时开放）+ §24 Phase 8（G-X7 sibling direct-member closure；43/43 live；Hub 单测 206/1980 为 Phase 8 时点；alias/23505/422/concurrency 残余开放）+ §25 Phase 9 B4 C1（5 条代表 action routes；25/25 action + 42/42 legacy；B4 4/50 2xx / 5/50 exercised；Phase 9 时 C2–C4 未跑；tests 206/1980 为 Phase 9 时点）+ §26 Phase 10 B6 C4（ServiceAuthGuard conflict fix；36/36 service-token negative samples；B4/B6 counts unchanged；tests 206/1990 为 Phase 10 时点；C4 仅采样、C2/C3 未跑）+ §27 Phase 11 image/favorites（per-image blob cleanup 23/23 + favorites 26/26 = 49/49；tests 207/2016 为 Phase 11 时点；C2/C3、完整矩阵未跑）+ §28 Phase 12 systemic guard UUID（guard-side legacy/action/service 样本；tests 209/2064 为 Phase 12 时点；briefcaseId/resourceId 500 由 P13 关闭；C2/C3、完整矩阵未跑）+ §29 Phase 13 briefcase/resource/facade malformed-ID（57/57；tests 214/2111；C2/C3、完整矩阵未跑）；不是 Gate 通过记录 |
+| [architecture/P1-STATUS-2026-11-25.md](./architecture/P1-STATUS-2026-11-25.md) | **P1 平台/架构执行状态（活文档）**：按任务登记实测基线、命令/退出码/计数/耗时、红绿表与未运行项；§1 D1 基线（install/build/test/lint/contract/release hygiene）+ §10.1 D1–D10 收口总表 + §11–§16 Phase 2（G-H1/C7-A/C7-B/T3b/B3 剩余格/决策包/收口/P1-P2-S1 B3 安全修复）+ §17 Phase 3 T1（C7 release-edge/CR-04/CR-06/pending-txn）+ §18 Phase 3 收口（T1–T3）+ §19 Phase 4 T1（B1.2b/X-20 每消息新鲜度门；X-20 仍 open）+ §20 Phase 4 收口（T1–T4；B4/B6 审计、tile signing AIRR Proposed；PEP 当前 42）+ §21 Phase 5 收口（T1–T3；checkpoint 收敛/官方变体；100/100、50 action、22/22；Hub 单测 200/1908；Phase 5 时无 live canary）+ §22 Phase 6 隔离 live canary（checkpoint/image/group/favorites 四族；Hub 单测 200/1914；B4 full-success 1/50、B6 7/19；非完整矩阵/生产）+ §23 Phase 7（G-X6 group-add closure；53/53 live；Hub 单测 203/1944；G-X7/concurrency 当时开放）+ §24 Phase 8（G-X7 sibling direct-member closure；43/43 live；Hub 单测 206/1980 为 Phase 8 时点；alias/23505/422/concurrency 残余开放）+ §25 Phase 9 B4 C1（5 条代表 action routes；25/25 action + 42/42 legacy；B4 4/50 2xx / 5/50 exercised；Phase 9 时 C2–C4 未跑；tests 206/1980 为 Phase 9 时点）+ §26 Phase 10 B6 C4（ServiceAuthGuard conflict fix；36/36 service-token negative samples；B4/B6 counts unchanged；tests 206/1990 为 Phase 10 时点；C4 仅采样、C2/C3 未跑）+ §27 Phase 11 image/favorites（per-image blob cleanup 23/23 + favorites 26/26 = 49/49；tests 207/2016 为 Phase 11 时点；C2/C3、完整矩阵未跑）+ §28 Phase 12 systemic guard UUID（guard-side legacy/action/service 样本；tests 209/2064 为 Phase 12 时点；briefcaseId/resourceId 500 由 P13 关闭；C2/C3、完整矩阵未跑）+ §29 Phase 13 briefcase/resource/facade malformed-ID（57/57；Phase 13 时点 tests 214/2111；C2/C3、完整矩阵未跑）+ §30 Phase 14 image storage hardening（lowercase keyspace、aggregate DELETE per-row storagePath + prefix sweep、trailing-slash 404；35/35；Phase 14 时点 tests 214/2123；残留 group/23505/uppercase orphan caveat）；不是 Gate 通过记录 |
 | [architecture/G0-EXECUTION-PLAN.md](./architecture/G0-EXECUTION-PLAN.md) | **G0 执行计划（架构冻结第 0 阶段）**：16 项决策、16 个 Spike、20 个 ADR、两周日历、证据模板、G1 初始 backlog 与 Gate 验收；本阶段不写功能代码/不改 schema/native/不发布 |
 | [architecture/G0-DECISION-REGISTER.md](./architecture/G0-DECISION-REGISTER.md) | **G0 决策登记册**：16 项决策的选项/建议/失败判据/影响/owner/签字区；未签字项不得作为开发依据 |
 | [architecture/G0-SPIKE-REGISTER.md](./architecture/G0-SPIKE-REGISTER.md) | **G0 Spike 登记册**：16 个 Spike 的环境/步骤/证据/通过判据/失败动作/结果汇总；不得伪造 PASS |
@@ -74,7 +74,7 @@
 | [architecture/AIRR-2026-11-27-C5-EXTERNAL-LEASE.md](./architecture/AIRR-2026-11-27-C5-EXTERNAL-LEASE.md) | **AIRR：G1 C5 Postgres 外部写租约与 fencing（Proposed，未批准）**：跨 MS 实例的 `doc_write_leases` 条件写、单调 epoch、TTL/续约、写/推送 validate 屏障、多实例 fail-closed、审计/指标、故障注入、LS-01..07 测试计划（**全部 BLOCKED**）、`EXTERNAL_LEASE_MODE=off` 回滚；P0-04 gate：owner/ARB 批准 + C5 ADR（表/迁移/接口/后端）落盘前不写实现；C5 未实现，C7 reattach ≠ C5 |
 | [architecture/ADR-G1-C5-EXTERNAL-LEASE.md](./architecture/ADR-G1-C5-EXTERNAL-LEASE.md) | **ADR-G1-C5（Proposed；无 owner/ARB 签字；C5 未实现）**：Postgres 外部写租约与 fencing 的实施前决策——lease DB 拓扑/schema/迁移/DR、`now()` 时间语义与测试注入、acquire/renew/validate/release+epoch、`off/shadow/enforce` 与 `MS_INSTANCE_COUNT` 守卫、briefcase/session/manifest epoch 绑定、写/push 屏障、超时/池/长操作/无 2PC、审计 sink（B7 v1 不覆盖）、LS-01..07/回滚/发布序列/非目标；**LS-01..07 BLOCKED，P0-04 gate open**；不勾 Gate、不宣称多实例/HA |
 | [architecture/AIRR-2026-11-26-C7-SESSION-RECONNECT.md](./architecture/AIRR-2026-11-26-C7-SESSION-RECONNECT.md) | **AIRR：G1 C7 /ipc 会话重连（Owner approved 2026-11-26；默认 off；C7 未完成）**：`SESSION_RECONNECT_MODE=off/shadow/enforce`；enforce 仅在 token 可用（未过 24h）时 draining、同逻辑 session reattach（不自动 push/不复用旧连接/不跨主体）；**shadow 只观察**；HttpOnly/SameSite=Strict `Path=/ipc` 单次轮换 cookie。**Phase 2 证据**：C7-A 真实 Hub JWT/native briefcase **60/60**；C7-B 真实 Chromium/Vite **30/30 记录**（2 断言收紧、HTTP 分支未重跑）+ TLS **11 条记录**（1 log-backed）；T3b 真实 HTTPS app **22/22**（app 自身 wss/101/Secure/native editor/grace reattach）+ 最小 TLS **12/12 独立**；viewer 调用点 https→wss，itwinjs-core 未改。**Phase 3 证据**：P1-P3-T1 tracked release-edge 模板 app **29 recorded/1 fail**（27 independent + 1 informational + 1 duplicate；`/login` Cache-Control 观察；harness 已 patch 未重跑）、CR-04 **21/21**、CR-06 **16/16**、pending-txn **24/24**（不宣称持久性）、app tile **24×403**（0×200，渲染未证）、editor 连接/private baseline 已证。仍未证：tracked release compose、生产 PKI、>24h、tile 签名/渲染、逐用户 Hub ACL、双实例/C5；默认 off；不勾 Gate，不宣称 C7 完成/enforce/HTTPS 可部署 |
-| [architecture/B4-B6-ROUTE-COVERAGE-2026-11-28.md](./architecture/B4-B6-ROUTE-COVERAGE-2026-11-28.md) | **B4/B6 路由级覆盖审计与决策包（审计，不是批准；Phase 5/6/7/8/9/10/11/12/13 更新）**：scoped **100** 公开 mutation handler/**100** path（Phase 4 快照 98/97）；`@RequireAction` 50、无 action 50（route gate 50/50、运行时 30/50）；B6 service-enabled 27（22 公开 + 5 internal；**22/22 注册可达**）；B6 live service+OBO 7/19；官方 67 = **49 精确 + 0 变体 + 18 未实现**（storage 17 + accept 1）；Hub SDK/本地扩展列表 48（与官方语义重叠，不可与 100 相加）；Phase 5 关闭 checkpoint 重复路由（G-X1）与 3 条官方 path/method（image/group/favorites；G-X4 路径/方法）；**Phase 6 隔离 live canary（P6）**覆盖 checkpoint/image/group/favorites 四族（image upload/aggregate DELETE 真实 Postgres/Azurite、group DELETE、favorites PUT、checkpoint auth probe；历史 200/1914）；**Phase 7（P7）关闭 G-X6**（group-add duplicate 500；53/53 live；历史 203/1944）；**Phase 8（P8）关闭 G-X7**（sibling direct-member re-add 500；43/43 live；历史 206/1980）；**Phase 9（P9/B4C1）完成 C1**（5 条代表 action routes；25/25 action + 42/42 legacy+write；**B4 4/50 2xx / 5/50 exercised**；version.write auth-only 404；`PATCH /imodels/{id}` 是 doc.write，不是 doc.manage；Phase 9 时 C2/C3/C4 未跑；tests 206/1980 为 Phase 9 时点）；**Phase 10（P10/B6C4）完成 C4 采样 36/36**（ServiceAuthGuard Bearer+header conflict fix；service-token 负例；B4/B6 counts unchanged；tests 206/1990 为 Phase 10 时点；C4 非全矩阵、C2/C3 未跑；generic access log query 残余）；**Phase 11（P11/IMG+FAV）完成 image/favorites 卫生修复**（per-image iTwin DELETE blob cleanup 23/23；favorites guard/23505 26/26；总 49/49；tests 207/2016 为 Phase 11 时点；systemic guard-before-pipe 已由 Phase 12 关闭；briefcaseId/resourceId 500 由 Phase 13 关闭；image prefix 大小写、aggregate trailing slash、group direct-viewer 残余仍在）；**Phase 12（P12/GUARD-UUID）完成 systemic guard-side UUID**（shared loose-UUID helper；legacy/action/service 样本；valid nonexistent iTwin 403 RBAC-before-404 decision；service iTwin/repository N/A live；Phase 12 时点 tests 209/2064；briefcaseId/resourceId 500 由 Phase 13 关闭）；**Phase 13（P13/BRIEFCASE-REPO）完成 briefcase/resource/facade malformed-ID 修复**（briefcase UUID-only 400、DELETE pool/UUID、numeric locks untouched、facade 8/8；57/57 live；tests 214/2111；该 surface 无当前 residual 500；legacy auth only）；但 **B6 7/19、B4U 30/50**，image/group **语义缺口仍在**，unattributable 23505/multiple historical alias rows one restored/historic email not backfilled/owner legacy alias missed/group-add concurrency/422 status 仍开放（私有 backlog 5）；不是完整矩阵/MS/BFF/browser/release/生产 canary；默认仍 B4 legacy/manage_compat、B6 off，X-21/X-27/X-20 open；**PEP 例外当前 42**（公开旧口径 43 为误写）；owner 决策 D-1..D-12 与 C0–C10 canary 顺序；不宣称 B4/B6 完成/激活 |
+| [architecture/B4-B6-ROUTE-COVERAGE-2026-11-28.md](./architecture/B4-B6-ROUTE-COVERAGE-2026-11-28.md) | **B4/B6 路由级覆盖审计与决策包（审计，不是批准；Phase 5/6/7/8/9/10/11/12/13/14 更新）**：scoped **100** 公开 mutation handler/**100** path（Phase 4 快照 98/97）；`@RequireAction` 50、无 action 50（route gate 50/50、运行时 30/50）；B6 service-enabled 27（22 公开 + 5 internal；**22/22 注册可达**）；B6 live service+OBO 7/19；官方 67 = **49 精确 + 0 变体 + 18 未实现**（storage 17 + accept 1）；Hub SDK/本地扩展列表 48（与官方语义重叠，不可与 100 相加）；Phase 5 关闭 checkpoint 重复路由（G-X1）与 3 条官方 path/method（image/group/favorites；G-X4 路径/方法）；**Phase 6 隔离 live canary（P6）**覆盖 checkpoint/image/group/favorites 四族（image upload/aggregate DELETE 真实 Postgres/Azurite、group DELETE、favorites PUT、checkpoint auth probe；历史 200/1914）；**Phase 7（P7）关闭 G-X6**（group-add duplicate 500；53/53 live；历史 203/1944）；**Phase 8（P8）关闭 G-X7**（sibling direct-member re-add 500；43/43 live；历史 206/1980）；**Phase 9（P9/B4C1）完成 C1**（5 条代表 action routes；25/25 action + 42/42 legacy+write；**B4 4/50 2xx / 5/50 exercised**；version.write auth-only 404；`PATCH /imodels/{id}` 是 doc.write，不是 doc.manage；Phase 9 时 C2/C3/C4 未跑；tests 206/1980 为 Phase 9 时点）；**Phase 10（P10/B6C4）完成 C4 采样 36/36**（ServiceAuthGuard Bearer+header conflict fix；service-token 负例；B4/B6 counts unchanged；tests 206/1990 为 Phase 10 时点；C4 非全矩阵、C2/C3 未跑；generic access log query 残余）；**Phase 11（P11/IMG+FAV）完成 image/favorites 卫生修复**（per-image iTwin DELETE blob cleanup 23/23；favorites guard/23505 26/26；总 49/49；tests 207/2016 为 Phase 11 时点；systemic guard-before-pipe 已由 Phase 12 关闭；briefcaseId/resourceId 500 由 Phase 13 关闭；image prefix 大小写与 aggregate trailing slash 已由 Phase 14 关闭；group direct-viewer 残余仍在）；**Phase 12（P12/GUARD-UUID）完成 systemic guard-side UUID**（shared loose-UUID helper；legacy/action/service 样本；valid nonexistent iTwin 403 RBAC-before-404 decision；service iTwin/repository N/A live；Phase 12 时点 tests 209/2064；briefcaseId/resourceId 500 由 Phase 13 关闭）；**Phase 13（P13/BRIEFCASE-REPO）完成 briefcase/resource/facade malformed-ID 修复**（briefcase UUID-only 400、DELETE pool/UUID、numeric locks untouched、facade 8/8；57/57 live；Phase 13 时点 tests 214/2111；该 surface 无当前 residual 500；legacy auth only）；**Phase 14（P14/IMAGE-STORAGE）完成 image storage hardening**（`getiTwinImagesPrefix`/`getiTwinImagePath` lowercase canonical keyspace；aggregate DELETE per-row `storagePath` + prefix sweep before DB txn；trailing-slash 404；35/35 live；tests 214/2123 为 Phase 14 时点；image casing/trailing slash 关闭；窄 uppercase orphan caveat、group/23505 仍开放）；但 **B6 7/19、B4U 30/50**，image/group **语义缺口仍在**，23505 SQLSTATE-only 与 uppercase orphan narrow caveat 保留（私有 backlog 1（group））；不是完整矩阵/MS/BFF/browser/release/生产 canary；默认仍 B4 legacy/manage_compat、B6 off，X-21/X-27/X-20 open；**PEP 例外当前 42**（公开旧口径 43 为误写）；owner 决策 D-1..D-12 与 C0–C10 canary 顺序；不宣称 B4/B6 完成/激活 |
 | [architecture/AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md](./architecture/AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md) | **AIRR（Proposed；未批准/未实现）**：release-edge tile `edge_exp`/`edge_sig` 签名——私有 MS tile storage wrapper 在 download-config 对 canonical iModel scope `/azurite/<account>/<iModelId>` 签名，nginx `secure_link_md5` 由 `$uri` 改为 account/iModel captures；TTL 300s（60–300）、30s refresh margin、same-secret coordinated rotation（supersedes `RELEASE-EDGE.md` §4.1 dual-write）、public secret regex gate、traversal/non-GET/case 测试；iModel-scoped bearer（非逐用户/非逐对象）；CCB-20261128-001 **Proposed**；当前 release tile 仍 24×403（0×200），无实现/无 release 宣称 |
 | [architecture/G1-WAVE2-STATUS-2026-11-23.md](./architecture/G1-WAVE2-STATUS-2026-11-23.md) | **G1 第二波状态（非 Gate 通过）**：C6/B5a/B1.2/B2 shadow/D1-D2-D4 控制面/D4b worker/J1-J3 门禁的实际证据、未完成项与下一步；G0/G1 Gate 仍未签字/未勾选 |
 | [Architecture.md](./Architecture.md) | 系统架构详细设计 |
@@ -228,6 +228,30 @@
 
 ## 状态注记（2026-11-25；2026-11-28 更新）
 
+- **P1 Phase 14 image storage hardening（2026-11-28，docs-only 收口）**：
+  `StorageService.getiTwinImagesPrefix`/`getiTwinImagePath` 将 iTwin UUID
+  小写化，upload 与 prefix sweep 共享 canonical keyspace。aggregate DELETE
+  在 canonical prefix sweep 外删除每行存储的 `storagePath`（managed prefix
+  + 单一安全对象名），均在 DB 事务前；null/blank 跳过、missing blob
+  absent、unsafe/foreign fail-closed、非 404 storage failure DB intact、
+  `storagePath` 不暴露 DTO。trailing-slash `/itwins/:id/image/`
+  handler-level 404 before state/storage/DB；normal `/image` 204。隔离 live
+  **35/35**：mixed-case upload→200/canonical lowercase path/lower prefix 1/
+  upper 0；GET 200；aggregate DELETE lowercase 204 且 typed/scalar/lower/
+  upper 0；repeat 404；historical mixed-case row→204/row+mixed+lower 0；
+  trailing slash 404 row+blob retained、normal 204/0/0；NULL/blank 204；
+  missing blob 204；traversal 500 fail-closed retained then recovered；
+  Azurite stop 500 DB intact/restart 204/0/0；final rows 0/itwins blobs 0/
+  uppercase orphans 0；invalid UUID SQL/QueryFailed/22P02 0；token/secret
+  logs 0；隔离栈清理、live hashes 未变；仅 legacy auth mode。**B4 4/50 2xx、
+  5/50 exercised、B4U 30/50、B6 7/19 不变；targeted 1 suite/26 tests；
+  tests 214/2123。** residual：窄 caveat（无 `itwin_images` 行的
+  uppercase orphan blobs 可能绕过 lowercase sweep；row-referenced
+  historical blobs 已处理）、group soft-delete/direct-member default
+  viewer、23505 SQLSTATE-only；私有 backlog 1（group）；C2/C3、完整 image
+  matrix、MS/BFF/browser/release 未跑；不是 Gate/release/生产 canary。
+  计数/PEP 42/EXCEPTIONS 27 不变；Gate 不变；storage partial、release
+  blocked；详见 [P1-STATUS §30](./architecture/P1-STATUS-2026-11-25.md)。
 - **P1 Phase 13 briefcase/resource/facade malformed-ID（2026-11-28，docs-only
   收口）**：briefcase UUID-only GET/PATCH/keep-alive/release/sync
   malformed→400 before service/DB；`DELETE /:briefcaseId` 保留 all-digit
@@ -240,11 +264,13 @@
   **该 surface 无当前 residual 500**；fixed-route UUID SQL/invalid-UUID/
   QueryFailed/22P02 0；token/secret logs 0；隔离栈清理、live hashes 未变；
   仅 legacy auth mode。**B4 4/50 2xx、5/50 exercised、B4U 30/50、B6
-  7/19 不变；tests 214/2111。** residual：image prefix/trailing slash/
-  group/23505；私有 backlog 3；C2/C3、完整 matrix、MS/BFF/browser/release
-  未跑；不是 Gate/release/生产 canary。计数/PEP 42/EXCEPTIONS 27 不变；
-  Gate 不变；storage partial、release blocked；详见
-  [P1-STATUS §29](./architecture/P1-STATUS-2026-11-25.md)。
+  7/19 不变；Phase 13 时点 tests 214/2111。** residual（Phase 14 后更新）：
+  image prefix/trailing slash 已由 Phase 14 关闭；group default-viewer、
+  23505 SQLSTATE-only、uppercase orphan narrow caveat；私有 backlog 1
+  （group）；C2/C3、完整 matrix、MS/BFF/browser/release 未跑；不是
+  Gate/release/生产 canary。计数/PEP 42/EXCEPTIONS 27 不变；Gate 不变；
+  storage partial、release blocked；Phase 14 当前 tests 214/2123，见上；
+  详见 [P1-STATUS §29](./architecture/P1-STATUS-2026-11-25.md)。
 - **P1 Phase 12 systemic guard-side UUID（2026-11-28，docs-only 收口）**：
   shared loose-UUID helper；ResourceAccessGuard 在 authorization DB 前校验
   itwin/iModel/repository path params（missing 404；present malformed 400）；
@@ -261,11 +287,12 @@
   wrong pin/invalid token 401；guard-covered 0 UUID SQL/22P02/QueryFailed；
   token/secret logs 0。**service iTwin/repository N/A live（unit/synthetic
   only）；B4 4/50 2xx、5/50 exercised、B4U 30/50、B6 7/19 不变；Phase 12
-  时点 tests 209/2064；Phase 13 当前 214/2111。** residual：changesetId
+  时点 tests 209/2064；Phase 13 时点 214/2111；Phase 14 当前 214/2123。** residual：changesetId
   malformed→404 handled；briefcaseId/resourceId/facade repositoryId 500
-  已由 Phase 13 关闭；valid nonexistent iTwin 403 decision、image prefix/
-  trailing slash/group/23505；私有 backlog 3（image casing/trailing slash/
-  group）；C2/C3、完整 matrix、MS/BFF/browser/release 未跑；不是
+  已由 Phase 13 关闭；image prefix/trailing slash 已由 Phase 14 关闭；
+  valid nonexistent iTwin 403 decision、group default-viewer、23505
+  SQLSTATE-only、uppercase orphan narrow caveat；私有 backlog 1（group）；
+  C2/C3、完整 matrix、MS/BFF/browser/release 未跑；不是
   Gate/release/生产 canary。计数/PEP 42/EXCEPTIONS 27 不变；Gate 不变；
   storage partial、release blocked；详见
   [P1-STATUS §28](./architecture/P1-STATUS-2026-11-25.md)。
@@ -283,11 +310,12 @@
   DELETE 204；5 条 malformed 400/0 mutation、valid/repeat/parallel 204 一行、
   deprecated aliases 204、outsider 403。**B4 4/50 2xx、5/50 exercised、
   B4U 30/50、B6 7/19 不变；Phase 11 时点 tests 207/2016；targeted 9/165。
-  Phase 12 时点 209/2064；Phase 13 当前 214/2111，见上。** residual：系统性 guard-before-pipe
+  Phase 12 时点 209/2064；Phase 13 时点 214/2111；Phase 14 当前 214/2123，见上。** residual：系统性 guard-before-pipe
   UUID 已由 Phase 12 关闭；briefcaseId/resourceId 500 已由 Phase 13 关闭；
-  image prefix 大小写、aggregate trailing slash under Express non-strict、group
-  soft-delete/direct-member default-viewer、23505 SQLSTATE-only；C2/C3、
-  完整 image/favorites 矩阵、MS/BFF/browser/release 未跑；不是 Gate/release/
+  image prefix 大小写与 aggregate trailing slash 已由 Phase 14 关闭；
+  group soft-delete/direct-member default-viewer、23505 SQLSTATE-only、
+  uppercase orphan narrow caveat；C2/C3、完整 image/favorites 矩阵、
+  MS/BFF/browser/release 未跑；不是 Gate/release/
   生产 canary。计数/PEP 42/EXCEPTIONS 27 不变；Gate 不变；storage partial、
   release blocked；详见 [P1-STATUS §27](./architecture/P1-STATUS-2026-11-25.md)。
 - **P1 Phase 10 B6 C4 service-token canary（2026-11-28，docs-only 收口）**：
@@ -302,7 +330,7 @@
   expiry）；clients final both enabled；checkpoint job side effect 0；
   token/secret log hits 0。**B4 4/50 2xx、5/50 exercised、B4U 30/50、B6
   7/19 不变；C4 负例不增加 7/19；Phase 10 时点 tests 206/1990（Phase 11
-  时点 2016；Phase 12 时点 209/2064；Phase 13 当前 214/2111，见上）。** residual：generic pino access log 仍输出
+  时点 2016；Phase 12 时点 209/2064；Phase 13 时点 214/2111；Phase 14 当前 214/2123，见上）。** residual：generic pino access log 仍输出
   originalUrl/query（pre-existing；测试无 token 泄露）；C4 仅采样；C2/C3
   未跑；owner-route/KMS 分别属 C3/C9 未完成；错误 alg 仍无 live 证据；
   无 MS/BFF/
@@ -318,7 +346,7 @@
   403。**25/25 action + 42/42 legacy+write；B4 live full-success 4/50、
   exercised 5/50（4 2xx + 1 auth-only）；B4U 30/50、B6 7/19 不变；HTTP
   500s 0；Phase 9 时点 tests 206/1980（Phase 10 时点 1990；Phase 11 时点
-  2016；Phase 12 时点 209/2064；Phase 13 当前 214/2111，见上）。
+  2016；Phase 12 时点 209/2064；Phase 13 时点 214/2111；Phase 14 当前 214/2123，见上）。
   元数据更正：`PATCH /imodels/{id}` 是 doc.write，不是 doc.manage；
   doc.manage 在 PATCH changeset 实测。C1 only；Phase 9 时 C2/C3/C4 未跑；
   无 MS/BFF/browser/release；不是完整矩阵/生产 canary。** 计数/PEP 42/
@@ -334,11 +362,12 @@
   canonicalized numeric；facade 409/201/403；V1–V8 422；parallel 201+409
   one row；G-X6 smoke 201/201；HTTP 500s 0。targeted **5 suites/49 tests**；
   Phase 8 时点 Hub 全量 **206 suites / 1980 tests**（Phase 10 时点 1990；
-  Phase 11 时点 2016；Phase 12 时点 209/2064；Phase 13 当前 214/2111，见上）；build/lint clean。
+  Phase 11 时点 2016；Phase 12 时点 209/2064；Phase 13 时点 214/2111；Phase 14 当前 214/2123，见上）；build/lint clean。
   **G-X7 closed；
   residual unattributable 23505/multiple historical alias rows one
   restored/historic email not backfilled/owner legacy alias missed/group-add
-  concurrency/422 status（私有 backlog 5）。Phase 8 时点 B4 full-success
+  concurrency/422 status（Phase 8 时点私有 backlog 5；Phase 14 当前
+  backlog 1（group））。Phase 8 时点 B4 full-success
   1/50（Phase 9 后为 4/50 2xx / 5/50 exercised，见上）、B6 7/19、B4U
   30/50；计数/PEP 42/EXCEPTIONS 27 不变；无 MS/BFF/browser/
   release；不是完整矩阵/生产 canary。** Gate 不变；storage partial、
