@@ -22,8 +22,9 @@
 > （G-X1 关闭），并补齐 3 条官方 method/path 路由（G-X4 的路径/方法部分
 > 关闭）。本文当前计数更新为 **100 handler / 100 唯一路径、`@RequireAction`
 > 50、service-enabled 22 公开且 22/22 注册可达、官方 67 = 49 精确 + 0 变体
-> + 18 缺失**。图像 singular/typed-set 与组成员 detach/soft-delete 的语义
-> 缺口仍在；无 live canary；B4/B6 仍不完整、未激活。
+> + 18 缺失**。Hub image 是 typed rows + scalar 列，官方仍是 singular 模型；
+> 图像语义与组成员 detach/soft-delete 的缺口仍在；无 live canary；B4/B6
+> 仍不完整、未激活。
 
 ---
 
@@ -67,8 +68,9 @@
      （Phase 5 新增）；
    - method：官方 `PUT /imodels/favorites/{id}`（Phase 5 新增，Hub `POST`
      保留为 alias）。
-   但**语义不宣称全覆盖**：iTwin image 仍是官方 singular 模型 vs Hub typed
-   image set，`GET/PUT /itwins/{id}/image` 仍发散；group member DELETE 的
+   但**语义不宣称全覆盖**：Hub image 同时有 typed `itwin_images` rows 与
+   scalar `itwins.image`/`imageName` 列，官方仍是 singular 模型；官方 image
+   `GET/PUT` 仍与 Hub 的 typed+scalar 表示发散；group member DELETE 的
    detach 语义与 Hub soft-delete 不同（见 §3.6/§3.9/§3.12）。Hub 扩展
    mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已收敛的重复
    checkpoint handler）；该列表与官方语义有重叠，**不能与 100 相加**。
@@ -143,6 +145,10 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
    当时有 1 条重复 `PUT` checkpoint 路径（见 §3.4）；Phase 5 已删除
    NamedVersionsController 上的重复 handler，CheckpointsController 成为
    单一权威，故 98/97 是历史口径，不是当前计数。
+5. 图像聚合 DELETE 的表示法与事务证据见 §3.6：Hub 同时维护 typed
+   `itwin_images` 行与 scalar `itwins.image`/`imageName` 列；两者在同一 DB
+   事务中清除，且在 managed storage prefix 删除之后。该事务/顺序仅以 mock
+   EntityManager 单测，不是真实 DB 集成测试。
 
 ### 1.3 证据等级
 
@@ -170,7 +176,7 @@ B4/B6 路由通过。**
 | named versions | 3 | 3 | 0 | 0 | 0 | create/update/delete user-only；service 401；update/delete 无 attribution |
 | public checkpoint handler | 1 | 1 | 1 | 0 | 0 | 单一权威 GET/PUT；PUT 支持 user JWT 或签名 MS service；无 live canary；GET 仍共享 key legacy（X-27） |
 | baseline + admin | 6 | 0 | 2 | 0 | 0 | upload/complete 仅 service 元数据、无 live canary；failed/requeue/admin 仍 shared key |
-| images/thumbnails | 7 | 0 | 0 | 0 | 0 | 新增官方 DELETE；无 action 分类；user-only；singular/typed-set 与 blob 语义缺口 |
+| images/thumbnails | 7 | 0 | 0 | 0 | 0 | 新增官方 DELETE；无 action 分类；user-only；Hub 为 typed rows + scalar columns，官方 singular 语义缺口；blob 与 GET/PUT 发散 |
 | favorites/recents | 14 | 0 | 0 | 0 | 0 | 新增官方 PUT alias；非文档写；iModels 无 B3.1f 覆盖 |
 | iModel lifecycle/permissions | 13 | 12 | 0 | 0 | 0 | 管理动作未 canary；无 service |
 | access-control | 21 | 0 | 0 | 0 | 0 | 新增官方 group-member DELETE；iTwin 级；无 action；仍缺 accept |
@@ -346,7 +352,7 @@ OBO/decision closed scope 仍只有 `doc.read/doc.write/briefcase.write/changese
 
 | 路由 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
-| `PUT /itwins/{id}/image`；`DELETE /itwins/{id}/image`（Phase 5 新增）；`DELETE /itwins/{id}/image/{imageId}`（保留） | `ITWINS_MODIFY` | 无 action；iTwin 级 | 无 service | `B3`（B3.1f 图像归属/IDOR）；`P5` | 非 B4 文档写；无 action/service。官方 `DELETE /itwins/{id}/image` 已补齐：清除全部 typed images（thumbnail/banner/gallery），host 缺失 404 `iTwinNotFound`、空集 404 `ImageNotFound`，先删 managed storage prefix `itwins/{id}/images/` 再批量删除 DB 行，返回 204。既有 `DELETE /itwins/{id}/image/{imageId}` 保留且仍留下 blob（known debt）；官方 singular image 模型 vs Hub typed-image set 是**语义缺口**；官方 image `GET/PUT` 仍与 Hub 不一致 |
+| `PUT /itwins/{id}/image`；`DELETE /itwins/{id}/image`（Phase 5 新增）；`DELETE /itwins/{id}/image/{imageId}`（保留） | `ITWINS_MODIFY` | 无 action；iTwin 级 | 无 service | `B3`（B3.1f 图像归属/IDOR）；`P5` | 非 B4 文档写；无 action/service。官方 `DELETE /itwins/{id}/image` 已补齐：先删 managed storage prefix `itwins/{id}/images/`，再在**同一 DB 事务**中清除 typed `itwin_images` rows（thumbnail/banner/gallery）**和** scalar `itwins.image`/`itwins.imageName` 列，返回 204。host 缺失 404 `iTwinNotFound`；仅当 typed 与 scalar 都缺失时 404 `ImageNotFound`，scalar-only 或 typed-only 返回 204。测试安装真实 `ErrorSanitizationFilter` 并断言生产客户端可见的 `res.body.error.code`（`iTwinNotFound`/`ImageNotFound`）；畸形 path UUID 400。既有 `DELETE /itwins/{id}/image/{imageId}` 仍只删 row、不删 blob（known debt）。官方 singular image 模型 vs Hub typed+scalar 表示仍是**语义缺口**；官方 image `GET/PUT` 仍与 Hub 不一致。**证据边界：**storage-prefix-before-DB 顺序与 DB 事务仅以 mock EntityManager 单测，不是真实 DB 集成或 live HTTP 证据 |
 | `POST /imodels/{id}/thumbnail/upload` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 未分类；显式 Write 用户仍 403；需 owner 决定 manage-only 还是 doc.write |
 | `PUT /imodels/{id}/thumbnail` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 官方 upload thumbnail；无 action/canary |
 | `PUT /imodels/{iModelId}/thumbnail/{size}`；`DELETE /imodels/{iModelId}/thumbnail/{size}` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 本地扩展；无 action/canary |
@@ -418,7 +424,7 @@ profile 已在 2026-11-27 加固（private baseline、非 tile `/azurite` 404）
 | Spec | 本审计族内官方 mutation 路由 | Hub 精确 method+path | Hub 变体 | 未实现 | 说明 |
 |---|---:|---:|---:|---:|---|
 | `imodels-v2.json` | 25 | 25 | 0 | 0 | Phase 5 补齐官方 `PUT /imodels/favorites/{id}`；Hub `POST` 保留为 alias |
-| `itwins.json`（images + favorites/recents 子集） | 5 | 5 | 0 | 0 | Phase 5 补齐 `DELETE /itwins/{id}/image`；语义缺口：官方 singular image vs Hub typed set，`GET/PUT` 仍发散 |
+| `itwins.json`（images + favorites/recents 子集） | 5 | 5 | 0 | 0 | Phase 5 补齐 `DELETE /itwins/{id}/image`；语义缺口：官方 singular image vs Hub typed rows + scalar columns，`GET/PUT` 仍发散 |
 | `access-control-v2.json` | 20 | 19 | 0 | 1 | Phase 5 补齐官方 `DELETE /members/groups/{groupId}`；仍缺 `POST /.../members/invitations/{invitationId}/accept`；group DELETE 语义与权限映射见 §3.9 |
 | `storage.json` | 17 | 0 | 0 | 17 | Hub 无 storage REST 面 |
 | **合计** | **67** | **49** | **0** | **18** | **精确 method+path 49/67；路径/method 变体 0；未实现 18（storage 17 + accept 1）。Hub 相关官方路由（不含 storage）精确 49/50 + 1 缺失；语义不宣称全覆盖（image/group 缺口）** |
@@ -507,12 +513,15 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 - **G-X4 官方 method/path 变体（路径/方法已关闭；语义仍开放）：** Phase 5
   已补齐 `DELETE /itwins/{id}/image`、`DELETE /accesscontrol/itwins/{id}/
   members/groups/{groupId}`、`PUT /imodels/favorites/{id}`，官方变体降为 0。
-  但语义等价仍未证明：iTwin image 是官方 singular 模型 vs Hub typed-image
-  set，官方 image `GET/PUT` 仍发散；group-member DELETE 是 detach membership
-  并保留 group，Hub 是 soft-delete iTwin-scoped group，且直接 user-member
-  行仍可能存活并授予默认 viewer 权限（§3.6/§3.9/§3.12）。失败判据：把
-  “0 变体”写成“官方语义全覆盖”；或按官方语义验证时发现 image/group 行为
-  不一致。
+  但语义等价仍未证明：Hub image 是 typed `itwin_images` rows + scalar
+  `itwins.image`/`imageName` 列，官方是 singular 模型，官方 image `GET/PUT`
+  仍发散；group-member DELETE 是 detach membership 并保留 group，Hub 是
+  soft-delete iTwin-scoped group，且直接 user-member 行仍可能存活并授予默认
+  viewer 权限（§3.6/§3.9/§3.12）。**证据边界：**聚合 DELETE 的
+  storage-prefix-before-DB 顺序与 DB 事务仅以 mock EntityManager 单测，错误
+  码形状由真实 `ErrorSanitizationFilter` 的 Nest/supertest 断言覆盖；无
+  真实 DB 集成/live HTTP。失败判据：把“0 变体”写成“官方语义全覆盖”；或按
+  官方语义验证时发现 image/group 行为不一致。
 - **G-X5 scoped 计数与未审计 mutation：** 100/27/22/20 是本次十族的 scoped
   计数，不是 Hub-wide；5 条 versionrefs/history mutation 未计入（§1.1）。
   失败判据：把 scoped 计数写成“全部 Hub mutation 已审计”；或把
@@ -589,10 +598,14 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
   checkpoint service 写已端到端生效；extended-data/groups 仍 user-only；
   baseline upload/complete 只有 service 元数据/单测、无 live canary；
   不宣称 baseline failed/requeue/admin 已迁移或退役。
-- 不宣称官方路由语义全覆盖：path/method 变体虽为 0，但 iTwin image 仍是
-  singular vs typed-set 缺口、官方 image `GET/PUT` 仍发散；group-member
-  DELETE 的 detach 语义与 Hub soft-delete 不等价，且直接 user-member 行残余
-  仍在；accept-invitation 与 storage 17 条仍未实现。
+- 不宣称官方路由语义全覆盖：path/method 变体虽为 0，但 Hub image 是 typed
+  `itwin_images` rows + scalar `itwins.image`/`imageName` 列，官方仍是
+  singular 模型，官方 image `GET/PUT` 仍发散；group-member DELETE 的 detach
+  语义与 Hub soft-delete 不等价，且直接 user-member 行残余仍在；
+  accept-invitation 与 storage 17 条仍未实现。
+- 不宣称 image 聚合 DELETE 的 DB 事务/storage-prefix 顺序已有真实 DB 或
+  live 证据：该事务与顺序仅以 mock EntityManager 单测；错误码形状由真实
+  `ErrorSanitizationFilter` 的 Nest/supertest 断言覆盖，但不是 live HTTP。
 - 不宣称 checkpoint `GET` 的共享 key legacy 行为已关闭（X-27 不变；本次只
   收口 `PUT` 的 `allowLegacyApiKey:false`）。
 - 不宣称 C5 外部写租约/fencing 已实现；C5 仍 **Proposed/BLOCKED**、LS-01..07
@@ -637,8 +650,9 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
   group/favorites 路由已有改动；本文按 Phase 5 的单测/HTTP 路由测试结果更新，
   不把 D7 canary 结果外推到这些新路由）。
 - Phase 5 修复证据为私有 Hub 的单元测试 + Nest/supertest 路由测试（真实
-  guard、service mock），没有 live-stack/e2e canary；本文只引用脱敏计数与
-  行为结论。
+  guard、service mock），没有 live-stack/e2e canary；image 聚合 DELETE 的
+  DB 事务/顺序仅以 mock EntityManager 单测，错误码形状由真实
+  `ErrorSanitizationFilter` 断言覆盖。本文只引用脱敏计数与行为结论。
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
@@ -659,8 +673,9 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
 | B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；Phase 5 后公开 **22/22 注册可达**；Phase 4 为 21/22） |
 | 官方 scoped 路由对账 | 67 条 = **49 精确 method+path + 0 变体 + 18 未实现**（storage 17 + accept 1）；语义 49/67，image/group 语义缺口仍开放 |
 | Hub SDK/本地扩展列表 | 48（Phase 4 为 49；移除重复 checkpoint handler；与官方语义重叠，不可与 100 相加） |
-| Phase 5 Hub 全量单测 | **200 suites / 1903 tests passed**；build/lint clean |
-| Phase 5 路由测试 | 真实 guard + Nest/supertest，service mock；无 live-stack/e2e canary |
+| Phase 5 Hub 全量单测 | **200 suites / 1908 tests passed**；build/lint clean |
+| Phase 5 路由测试 | 真实 guard + Nest/supertest，service mock；image 测试安装真实 `ErrorSanitizationFilter` 并断言生产客户端可见的 `res.body.error.code`；无 live-stack/e2e canary |
+| Phase 5 image DB 证据边界 | storage-prefix-before-DB 顺序与 DB 事务仅以 mock EntityManager 单测；无真实 DB 集成；无 live HTTP |
 | 例外目录 | **42** 条（已对齐；`EXCEPTIONS.md` 仍 27 条） |
 
 ---
@@ -676,9 +691,9 @@ Phase 5（2026-11-28）完成了**路由卫生**收口：公共 checkpoint 单�
 canary；B6 的 service+OBO 仍只覆盖 briefcase/lock/changeset 的一部分；
 NV create/update/delete、extended-data、groups 仍是 user-only；checkpoint
 `PUT` 有签名 service 通道但无 OBO、无 live canary；baseline upload/complete
-只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；image/group
-语义缺口仍开放；shared key/admin/KMS 未退役；C5 外部 lease 仍
-Proposed/BLOCKED。**
+只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；image
+（typed+scalar vs singular）与 group 语义缺口仍开放；shared key/admin/KMS
+未退役；C5 外部 lease 仍 Proposed/BLOCKED。**
 在下一次 owner/ARB 评审前，任何生产激活、默认值变更、X-20/X-21/X-27 关闭或
 “B4/B6 完成”声明都没有证据支持。
 
