@@ -1,7 +1,8 @@
-# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9 更新）
+# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10 更新）
 
-> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9 只收口路由卫生、四族隔离
-> live、G-X6/G-X7 修复与 B4 C1 canary，不改变激活状态。** 本文不改变任何
+> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10 只收口路由卫生、四族
+> 隔离 live、G-X6/G-X7 修复、B4 C1 canary 与 B6 C4 service-token 负例，
+> 不改变激活状态。** 本文不改变任何
 > 默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、共享 key 或人类
 > admin 退役、X-21/X-27 关闭。当前默认仍为 B4
 > `AUTHZ_ACTION_METADATA=legacy` + `AUTHZ_WRITE_SEMANTICS=manage_compat`；
@@ -10,13 +11,14 @@
 > X-21/X-27/X-20 仍 open。**
 >
 > 本文在公共仓是 docs-only：未改公共代码/配置/迁移/测试。Phase 5 的代码/
-> 测试修复、Phase 6 四族 live canary、Phase 7 G-X6、Phase 8 G-X7 与
-> Phase 9 B4 C1 修复/live 均在私有 Hub 完成；本文只记录脱敏计数与结论。
-> Phase 6 证据是 isolated real-HTTP canary（fresh Postgres/Azurite；真实
-> guard/JWT/ACL/service token），仅覆盖 checkpoint/image/group/favorites
-> 四族；Phase 7 仅覆盖 G-X6 group-add；Phase 8 仅覆盖 G-X7 direct-member
-> re-add/facade；Phase 9 仅覆盖 B4 C1 的 5 条代表路由；**均不是完整矩阵、
-> MS/BFF/browser/release 或生产 canary**。
+> 测试修复、Phase 6 四族 live canary、Phase 7 G-X6、Phase 8 G-X7、
+> Phase 9 B4 C1 修复/live 与 Phase 10 ServiceAuthGuard 修复/B6 C4 live
+> 均在私有 Hub 完成；本文只记录脱敏计数与结论。Phase 6 证据是 isolated
+> real-HTTP canary（fresh Postgres/Azurite；真实 guard/JWT/ACL/service
+> token），仅覆盖 checkpoint/image/group/favorites 四族；Phase 7 仅覆盖
+> G-X6 group-add；Phase 8 仅覆盖 G-X7 direct-member re-add/facade；Phase 9
+> 仅覆盖 B4 C1 的 5 条代表路由；Phase 10 仅覆盖 C4 service-token 负例样本；
+> **均不是完整矩阵、MS/BFF/browser/release 或生产 canary**。
 >
 > **2026-11-28 Phase 4 Task 4 收口注（历史时点）**：本文已登记入
 > `docs/README.md`；PEP 例外计数已按本文的 **42** 对齐到
@@ -115,8 +117,9 @@
 > version.write auth-only 404）；B4 live full-success 2xx **4/50**（此前
 > 1/50）；B4U 仍 30/50；B6 live service+OBO 仍 7/19；route catalog 仍 50
 > （4 changeset.push / 6 briefcase.write / 23 doc.write / 4 version.write /
-> 13 doc.manage）；PEP 42、EXCEPTIONS 27；tests 仍 **206 suites / 1980
-> tests**（no code changes）。OBO：admin/editor/writer 四动作 allow；viewer
+> 13 doc.manage）；PEP 42、EXCEPTIONS 27；Phase 9 时点 tests **206 suites /
+> 1980 tests**（no code changes；Phase 10 当前 206/1990，见下）。OBO：admin/
+> editor/writer 四动作 allow；viewer
 > 仅 doc.read（doc.write denied `insufficient_scope`）；outsider OBO exchange
 > 403 `insufficient_permission`。DB：action-phase changesets 2→5、groups
 > 0→3、denied rows 0、checkpoints 1、named versions 0、audit 0→16；
@@ -127,6 +130,32 @@
 > doc.manage 在 `PATCH /imodels/:id/changesets/:changesetId` 上实测通过。
 > **残余：**仅 C1；C2/C3/C4 未跑；version.write 无成功写；signed service
 > 仅 auth probe；无 MS/BFF/browser/release；无 HTTP 500；不宣称 B4/B6/Gate。
+>
+> **2026-11-28 Phase 10 B6 C4 service-token canary（P10）**：隔离栈先复现
+> 并修复 `ServiceAuthGuard` 在 `allowBearerServiceToken:true` 路由同时接受
+> `X-Service-Token` 与 `Authorization: Bearer <service JWT>` 的歧义
+> （`DataPlaneAuthGuard` 已正确拒绝）。修复：验证前两者同时存在且路由已
+> opt-in → **401 `conflicting_service_credentials`**，不进入 handler/
+> principal，不写 token/query guard 日志；单 header-only、单 Bearer-only
+> 与非 opt-in legacy pairing 不变。修复后 fresh Postgres/Redis/Azurite/
+> Maildev、ordered migrations 59/59、真实 JWT/ACL/service clients、TTL=300
+> （valid 300–900；TTL=1 invalid，未使用）上 **C4 36/36**：valid MS token
+> `data.changesets.read` GET 200；worker token scope 403；worker 到
+> MS-only checkpoint PUT 401 `service_not_allowed`；bad `X-Service-Token` +
+> valid `X-API-Key` 401 无 shared-key 回落；service token 到 user-only GET
+> 401 `route_not_service_enabled`（`/itwins` 为 generic passport 401）；
+> disable 后 401 `unknown_or_disabled` / re-enable fresh 200；rotate 后旧
+> token 401 `rotated` / 新 secret 200；单 header-only 与单 Bearer internal
+> claim auth accepted（handler 409 generation-disabled）；双有效凭证 401
+> conflict 且无 handler；malformed/empty Bearer + header 401 conflict
+> fail-closed；query-sentinel 401 且 guard 行 query-free；expiry 306.322s >
+> TTL=300 → 401 `token_rejected`/`verify_TokenExpiredError`；fresh token
+> 恢复；clients final both enabled（MS v2、worker v1）；checkpoint job side
+> effect 0；token/secret log hits 0。**计数不变：B4 4/50 2xx、5/50
+> exercised、B4U 30/50、B6 7/19；C4 36/36 只是 service-token 负例样本，
+> 不是完整 C4/C2/C3 矩阵，不增加 7/19。** 残余：generic pino access log
+> 仍输出 originalUrl/query（pre-existing；测试无 token 泄露）；无 MS/BFF/
+> browser/release；tests **206 suites / 1990 tests**；Gate 不变。
 
 ---
 
@@ -164,7 +193,8 @@
    顺序返回 401（fail-closed deviation，见 §3.4），该路径不计入 7/19。
    baseline upload/complete 已 service-enabled（`data.baseline.write`，无 OBO、
    无 live canary）；baseline failed/requeue 与 admin repair 仍是 shared-key/
-   X-27。shared-key `deny` 只在 2 个探针上实测。
+   X-27。shared-key `deny` 只在 2 个探针上实测。Phase 10 C4 的 36/36
+   service-token 负例增加安全证据，但**不改变 7/19**。
 4. **官方表面：** 以 `docs/api-specs/*.json` 为准，本次十个族的官方 mutation
    路由共 **67** 条（不含 webhooks/users 的相邻表面）；Phase 5 后 Hub 精确
    method+path **49/67**、路径/method 变体 **0** 条、未实现 **18** 条
@@ -185,7 +215,7 @@
    Hub 扩展 mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已
    收敛的重复 checkpoint handler）；该列表与官方语义有重叠，**不能与 100
    相加**。
-5. **Phase 5/6/7/8/9 收口与仍开放项：**
+5. **Phase 5/6/7/8/9/10 收口与仍开放项：**
    - **已关闭：** G-X1（公共 checkpoint 重复路由）——NamedVersionsController
      上重复的 GET/PUT handler 已删除，CheckpointsController 成为唯一权威；
      `PUT` 单独设置 `allowLegacyApiKey:false`，共享 key 不再绕过写 RBAC。
@@ -224,7 +254,23 @@
      **4/50**、exercised **5/50**（version.write 仅 auth-only 404）；OBO
      admin/editor/writer 四动作 allow，viewer 仅 doc.read，outsider 403；
      `PATCH /imodels/{id}` 是 **doc.write**（不是 doc.manage），doc.manage
-     在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测；C2/C3/C4 未跑。
+     在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测；Phase 9 时
+     C2/C3/C4 均未跑。
+   - **Phase 10 C4 采样完成：** `ServiceAuthGuard` 在
+     `allowBearerServiceToken:true` 路由同时收到 `X-Service-Token` 与
+     `Authorization: Bearer <service JWT>` 时曾接受歧义；现在验证前返回
+     **401 `conflicting_service_credentials`**（不进入 handler/principal，
+     不写 token/query guard 日志；单凭证与非 opt-in pairing 不变）。隔离
+     fresh 栈 **36/36** service-token 负例：valid MS `data.changesets.read`
+     GET 200；worker scope 403；worker 到 MS-only checkpoint PUT 401；
+     bad header + valid shared key 401 无回落；user-only GET 401
+     `route_not_service_enabled`；disable/rotate/expiry 均 401；单 header/
+     Bearer internal claim auth accepted（handler 409 generation-disabled）；
+     双凭证/malformed/empty Bearer 401 conflict fail-closed；query-sentinel
+     401 且 guard 行 query-free；checkpoint job side effect 0；token/secret
+     log hits 0。**C4 仅采样负例，不是完整 C4/C2/C3 矩阵，不增加 B6 7/19。**
+     tests **206/1990**；generic pino access log 仍输出 originalUrl/query
+     （pre-existing residual；测试无 token 泄露）。
    - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变）；
      GET 现走 CheckpointsController 类级 `JwtUserValidationGuard`（user JWT
      必须仍映射到现有 user 行；收紧非扩权）；checkpoint `PUT` 无成功写
@@ -236,8 +282,10 @@
    Phase 5 只完成 §6 的 C5（checkpoint 路由收敛）与官方路径补齐；Phase 6
    执行的是 checkpoint/image/group/favorites 四族 focused live canary；
    Phase 7 只做 G-X6 group-add 修复/live；Phase 8 只做 G-X7 direct-member
-   re-add/facade 修复/live；Phase 9 只完成 §6 的 **C1**（5 条代表路由，
-   25/25 action，42/42 legacy）；**C2/C3/C4 未跑**；C0/C5/C6–C10 未完成。
+   re-add/facade 修复/live；Phase 9 完成 §6 的 **C1**（5 条代表路由，
+   25/25 action，42/42 legacy）；Phase 10 只采样 §6 的 **C4** service-token
+   负例（36/36）并修复 Bearer/header 冲突；**C2/C3 未跑，C4 不是完整
+   矩阵**；C0/C5/C6–C10 未完成。
 
 ---
 
@@ -322,9 +370,18 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
    `E2E_AUTO_INIT=true` test initializer only、checkpoint generation off；
    真实 JWT/ACL/share/service tokens；5 条代表 action routes 上 **25/25**
    action checks + **42/42** legacy+write baseline；4 full-success 2xx +
-   1 version.write auth-only 404 = **5/50 exercised** / **4/50 2xx**；无
-   C2/C3/C4；无 MS/BFF/browser/release；不是完整矩阵或生产 canary；live
-   栈未碰，隔离栈已清理。
+   1 version.write auth-only 404 = **5/50 exercised** / **4/50 2xx**；
+   Phase 9 时无 C2/C3/C4；无 MS/BFF/browser/release；不是完整矩阵或生产
+   canary；live 栈未碰，隔离栈已清理。
+10. Phase 10 是 **B6 C4 service-token isolated canary**：fresh Postgres/
+    Redis/Azurite/Maildev、ordered migrations 59/59、真实 JWT/ACL/service
+    clients、TTL=300（valid 300–900；TTL=1 invalid，未使用）；**36/36**
+    service-token 负例/边界检查（wrong service/scope、shared-key fallback、
+    user-only route、disable/re-enable、rotate、单 header/Bearer、双凭证
+    conflict、malformed/empty Bearer、query sentinel、expiry）。先修复
+    `ServiceAuthGuard` 的 Bearer+header 歧义（见 §4 G-C7/§6 C4）；C4 仅
+    采样负例，不是完整 C4/C2/C3 矩阵；无 MS/BFF/browser/release；不是
+    生产 canary；live 栈未碰，隔离栈已清理。
 
 ### 1.3 证据等级
 
@@ -340,13 +397,15 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 | `P7` | Phase 7 G-X6 live canary：isolated fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL；group-add 重复/复活/校验/负例 53/53；**不是完整矩阵/生产 canary；无 MS/BFF/browser/release** |
 | `P8` | Phase 8 G-X7 live canary：isolated fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL；direct-member re-add/soft-delete/alias/facade/validation/race 43/43；**不是完整矩阵/生产 canary；无 MS/BFF/browser/release** |
 | `P9`（B4C1） | Phase 9 B4 C1 isolated action+write canary：fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL/share/service token；5 条代表 action routes 上 25/25 action + 42/42 legacy+write；**4/50 full-success 2xx + 1/50 version.write auth-only = 5/50 exercised**；不是 C2/C3/C4/完整矩阵/生产 canary；无 MS/BFF/browser/release |
+| `P10`（B6C4） | Phase 10 B6 C4 isolated service-token canary：fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL/service clients；TTL=300；**36/36** service-token 负例/边界检查；`ServiceAuthGuard` Bearer+header conflict 修复为 401 `conflicting_service_credentials`；**只是 C4 负例样本，不是完整 C4/C2/C3 矩阵/生产 canary；不增加 B6 7/19** |
 | `B3` | B3.1f/g 与 storage canary 的既有结论；不是 B4/B6 激活证据 |
 | `—` | 只有代码/元数据，无路由级单测或 live canary |
 
 **不许把 `RT`/`B4U`/`P5` 写成 live canary；`P6` 只证明四族真实 HTTP 行为，
 `P7` 只证明 G-X6 group-add，`P8` 只证明 G-X7 direct-member re-add/facade，
-`P9` 只证明 C1 的 5 条代表 action 路由；均不得写成完整 live 矩阵或生产
-canary；不许把 B3 矩阵的 pass 当成 B4/B6 路由通过。**
+`P9` 只证明 C1 的 5 条代表 action 路由，`P10` 只证明 C4 的 service-token
+负例样本；均不得写成完整 live 矩阵或生产 canary；不许把 B3 矩阵的 pass
+当成 B4/B6 路由通过。**
 
 ### 1.4 覆盖台账（本次审计口径）
 
@@ -397,16 +456,24 @@ canary；不许把 B3 矩阵的 pass 当成 B4/B6 路由通过。**
   unattributable 23505、multiple historical alias rows 只恢复 one、historic
   emails 未 backfill、owner legacy alias keys 可能 missed、group-add
   concurrent first-add race、validation 422 不是 400（私有 backlog 5）。
-  当前 Hub 全量单测 **206 suites / 1980 tests**。
+  Phase 8 时点 Hub 全量单测 **206 suites / 1980 tests**。
 - Phase 9 B4 C1 覆盖边界：5 条代表 action 路由（changeset.push、
   briefcase.write、doc.write、version.write、doc.manage）上 **25/25**
   action + **42/42** legacy+write baseline；**4/50 full-success 2xx +
-  1/50 version.write auth-only 404 = 5/50 exercised**；C2/C3/C4 未跑；
-  route catalog 50（4 changeset.push / 6 briefcase.write / 23 doc.write /
-  4 version.write / 13 doc.manage）；无 HTTP 500；无 MS/BFF/browser/
-  release。`PATCH /imodels/{id}` 是 **doc.write**（不是 doc.manage）；
-  doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测。
-  tests 仍 **206 suites / 1980 tests**（no code changes）。
+  1/50 version.write auth-only 404 = 5/50 exercised**；Phase 9 时
+  C2/C3/C4 未跑；route catalog 50（4 changeset.push / 6 briefcase.write /
+  23 doc.write / 4 version.write / 13 doc.manage）；无 HTTP 500；无 MS/
+  BFF/browser/release。`PATCH /imodels/{id}` 是 **doc.write**（不是
+  doc.manage）；doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}`
+  实测。Phase 9 时点 tests **206 suites / 1980 tests**（no code changes）。
+- Phase 10 B6 C4 覆盖边界：只采样 service-token 负例/边界（**36/36**），
+  包括 wrong service/scope、shared-key fallback、user-only route、disable/
+  re-enable、rotate、单 header/Bearer、双凭证 conflict、malformed/empty
+  Bearer、query sentinel、expiry；不覆盖 C2/C3 全矩阵，也不是完整 C4；
+  **无 MS/BFF/browser/release**。`ServiceAuthGuard` 的 Bearer+header 歧义
+  已修复并记录为 closed product gap（见 §4 G-C7/§6 C4）；C4 负例不改变
+  B4 4/50、5/50、B4U 30/50、B6 7/19。tests 当前 **206 suites / 1990
+  tests**（build/lint clean）。
 - B4 D7 的 `POST /internal/v1/authz/decisions` 真值表覆盖四个 P0 action
   （`doc.read/doc.write/briefcase.write/changeset.push`）与两类主体；它是
   **decision 证据，不是公开路由 canary**，不能替代 §3 的路由级覆盖。
@@ -797,7 +864,7 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 | G-C4 | baseline failed/requeue/admin | shared key；无 service | 失败判据：共享 key 单独可调用；无 actor/requestedBy 审计 |
 | G-C5 | public checkpoint `PUT` | **已关闭（Phase 5）**：重复 handler 已删除，CheckpointsController 单一权威；PUT user JWT 或签名 MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；无 OBO | `P5` 单测/路由测试 + `P6` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write）；checkpoint-worker 401 fail-closed deviation；失败判据：把 auth probe 写成 successful write、或把该关闭写成 checkpoint service 已端到端生效。GET 仍共享 key legacy（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
 | G-C6 | service scope 资源绑定 | 跨 iModel 200（D6 known gap） | 失败判据：iModel A 的 service token 可读写 B |
-| G-C7 | 官方 Bearer service JWT | 仅 internal agent opt-in；owner 路由未 opt-in | 失败判据：Bearer 与 `X-Service-Token` 冲突未 401，或错误 alg 被接受 |
+| G-C7 | 官方 Bearer service JWT | 仅 internal agent `allowBearerServiceToken` opt-in；owner 路由未 opt-in。**Phase 10 修复并 live：**opted-in 路由同时带 `X-Service-Token` + Bearer 现返回 401 `conflicting_service_credentials`，不进入 handler/principal、不写 token/query guard 日志；单 header-only/单 Bearer-only 不变；service-token 负例/边界 **36/36** 已 live-sampled（不增加 B6 7/19；closed product gap，无新 open ID） | 失败判据：Bearer 与 `X-Service-Token` 冲突未 401、单凭证回归，或 owner 路由未评审即 opt-in；错误 alg 仍无 live 证据 |
 | G-C8 | release 输入形态 | `POST /briefcases/{id}/release` 数字 pool id 500 | 失败判据：合法官方调用 500 而非 400/404/200 |
 | G-C9 | checkpoint agent 5 条 | 仅单测；storage-token 未 live canary | 失败判据：SAS 来源/短 TTL/续签/日志泄露无证据 |
 | G-C10 | shadow `DELETE /briefcases/:pool` | inferred 401，未实测 | 失败判据：把 inferred 写成 canary-proven |
@@ -926,7 +993,7 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 | C1 | **Phase 9 已完成（2026-11-28）**：5 条代表 action routes（changeset.push、briefcase.write、doc.write、version.write、doc.manage） | 5/50 exercised（4 2xx + 1 auth-only） | action+write **25/25**；legacy+write **42/42**；changeset create 201、briefcase PATCH 200、changeset group 201、changeset PATCH 200；version.write checkpoint 404 auth-reached（无成功写）；viewer/outsider 403；仅 `write` 仍 403；doc.manage 在 PATCH changeset；`PATCH /imodels/{id}` 是 doc.write | 否 |
 | C2 | B4 全 50 路由矩阵 | 50/50 | 每个 action/族 allow/deny 与 decision 一致；记录未覆盖路由为 0 | 否 |
 | C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；shadow 负例 | 否 |
-| C4 | B6 service-token live 负例：wrong service/scope/TTL/expiry/disabled/rotate + Bearer 冲突 | 全部 service 路由 | 每个负例 401/403 且无 legacy 回落 | 否 |
+| C4 | **Phase 10 已采样（2026-11-28）**：service-token 负例/边界；先修复 `ServiceAuthGuard` 的 `X-Service-Token` + Bearer 歧义 | **36/36 sampled checks**（不是全 C4 矩阵） | valid MS `data.changesets.read` GET 200；wrong scope 403；wrong service 401 `service_not_allowed`；bad header + valid shared key 401 无回落；user-only GET 401；disable/rotate/expiry 401；单 header/Bearer auth accepted（handler 409 generation-disabled）；双凭证/malformed/empty Bearer 401 conflict 无 handler；query-sentinel guard 行 query-free；checkpoint job side effect 0；token/secret log hits 0 | 否 |
 | C5 | **Phase 5 已实现（2026-11-28）**：删除 NamedVersionsController 的重复公共 GET/PUT checkpoint handler；CheckpointsController 为唯一权威；PUT 支持 user JWT/signed MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；GET 保留既有 shared-key legacy（X-27） | public checkpoint | Phase 5 `P5` 单测/路由测试 + Phase 6 `P6` live auth probe（admin 404 handler-reached、outsider 403、signed service 404；**无 successful write**；checkpoint-worker 401 deviation）；GET 的 X-27 行为未改，但新增类级 `JwtUserValidationGuard`（user 必须存在；收紧非扩权） | 否（代码） |
 | C6 | baseline failed/requeue + admin repair 的迁移或退役；baseline upload/complete 的 OBO/live-canary 决策；shared-key `deny` 观察 + 隐藏调用方盘点 | 4 条 shared-key handler + 2 条 baseline service 路由 + 全部 legacy key 调用方 | `legacy_key_hits=0`；负例 401；baseline service 正负例；回退演练 | 否（staging deny） |
 | C7 | MS 进程 canary：B3.1d enforce + Hub `write`/`action` + service+OBO | push/lock/NV/acquire | Hub 与 MS allow/deny 一致；无 admin 密码；日志无 token | 否（进程 env） |
@@ -940,14 +1007,15 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 评审。此处“C5”是审计 canary 顺序中的 checkpoint 路由步骤，**不是** C5 外部
 写租约/fencing（后者仍 Proposed/BLOCKED，见 §7）。
 
-**Phase 6/7/8/9 focused route canary 说明（2026-11-28）：** Phase 6 只执行
-checkpoint/image/group/favorites 四族的 isolated live canary；Phase 7/8 分别
-只测 G-X6 group-add 与 G-X7 direct-member re-add/facade；Phase 9 完成 C1
-的 5 条代表 action 路由（**5/50 exercised；4/50 full-success 2xx + 1/50
-version.write auth-only 404；25/25 action；42/42 legacy+write**）。C0 单测门
-重跑（当前 206/1980），但 **C2 50 路由矩阵、C3 19 条 OBO 路由矩阵、C4
-service-token 全负例均未完成**；C4 仅局部 service 负例（含 checkpoint-
-worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 live 矩阵。
+**Phase 6/7/8/9/10 focused route canary 说明（2026-11-28）：** Phase 6 只
+执行 checkpoint/image/group/favorites 四族的 isolated live canary；Phase 7/8
+分别只测 G-X6 group-add 与 G-X7 direct-member re-add/facade；Phase 9 完成
+C1 的 5 条代表 action 路由（**5/50 exercised；4/50 full-success 2xx + 1/50
+version.write auth-only 404；25/25 action；42/42 legacy+write**）；Phase 10
+采样 C4 service-token 负例 **36/36** 并修复 Bearer+header 冲突。C0 单测门
+重跑（当前 **206/1990**），但 **C2 50 路由矩阵、C3 19 条 OBO 路由矩阵
+仍未完成；C4 只是采样负例，不等于完整 C4**。不得把 P6/P7/P8/P9/P10 写成
+C1–C4 完成或完整 live 矩阵。
 
 ---
 
@@ -957,13 +1025,20 @@ worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 l
 - 不宣称 B4/B6 生产激活或默认值变更。Phase 5 仅有 Hub 单测 +
   Nest/supertest；Phase 6 增加了 checkpoint/image/group/favorites 四族的
   isolated real-HTTP canary（P6）；Phase 9 C1 增加了 5 条代表 action 路由
-  的 live action+write canary，但**均不是完整 live 矩阵、MS/BFF/browser/
-  release 或生产 canary**；B4 live full-success **4/50**、exercised
-  **5/50**（1 条 version.write auth-only 404），B6 live service+OBO 仍
-  **7/19**；C2/C3/C4 未跑。
+  的 live action+write canary；Phase 10 C4 增加 service-token 负例样本
+  （36/36），但**均不是完整 live 矩阵、MS/BFF/browser/release 或生产
+  canary**；B4 live full-success **4/50**、exercised **5/50**（1 条
+  version.write auth-only 404），B6 live service+OBO 仍 **7/19**；C2/C3
+  未跑，C4 仅采样 36/36。
 - 不宣称 P6 覆盖全部路由/全部 `@UploadedFile`：只 live 了 checkpoint/
   image/group/favorites 四族；树内 4 个 `@UploadedFile` 路由只有 iTwin
-  image upload 被 live；thumbnail/local files/S3 files 未 live；C1–C4 未完成。
+  image upload 被 live；thumbnail/local files/S3 files 未 live；C1/C2/C3
+  未完成，C4 仅采样。
+- 不宣称 P10/C4 是完整矩阵或 B6 完成：只 36/36 service-token 负例/边界
+  样本，C2/C3 未跑，owner-route/KMS 等分别仍属 C3/C9 未完成；错误 alg
+  仍无 live 证据；C4 负例不增加 B6 7/19。generic pino access log 仍输出
+  originalUrl/query（pre-existing residual；测试无 token 泄露）；token/query
+  guard 行为只在采样路径验证。
 - 不宣称 P7 是完整矩阵或生产 canary：只测 G-X6 group-add（53/53）；
   group-add concurrent first add 未测/open；sibling G-X7 已在 Phase 8 关闭；
   无 MS/BFF/browser/release；不宣称 Gate/release。
@@ -974,10 +1049,11 @@ worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 l
   validation HTTP 422 不是 400；无 MS/BFF/browser/release；不宣称 Gate/
   release。
 - 不宣称 C1/P9 是 50 路由矩阵或 B4 完成：只 **5/50 exercised**（4 full-
-  success 2xx + 1 version.write auth-only 404）；C2/C3/C4 未跑；无 successful
-  checkpoint write；signed service 仅 auth probe；`PATCH /imodels/{id}` 是
-  **doc.write**（不是 doc.manage），doc.manage 在 `PATCH /imodels/{id}/
-  changesets/{changesetId}` 实测；无 MS/BFF/browser/release。
+  success 2xx + 1 version.write auth-only 404）；C2/C3 未跑，C4 仅由 P10
+  采样 36/36；无 successful checkpoint write；signed service 仅 auth
+  probe；`PATCH /imodels/{id}` 是 **doc.write**（不是 doc.manage），
+  doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测；无
+  MS/BFF/browser/release。
 - 不宣称 Write 生产可用、显式 Write/Edit 已端到端生效，或 `action`/`write`
   可以只开一个。
 - 不宣称共享 key 已退役、人类 admin 服务登录已删除、服务身份与用户平面已分离。
@@ -986,7 +1062,8 @@ worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 l
 - 不宣称 KMS/RS256/JWKS/撤销/TLS 已实现或已部署。
 - 不宣称 owner 路由全量服务化；仅 briefcase/lock 的部分路由有 live
   service+OBO 证据。checkpoint `PUT` 有签名 MS service 通道（无 OBO）；
-  P6/P9 live 只到达 handler 后 404，无成功写、无 OBO，不计入 7/19。
+  P6/P9 live 只到达 handler 后 404，无成功写、无 OBO，不计入 7/19；
+  P10 C4 只采样 service-token 负例，也不增加 7/19。
 - 不宣称 Named Version create/update/delete 已服务化（仍 user-only）；不宣称
   checkpoint service 写已端到端生效（P6 仅为 auth probe）；extended-data/
   groups 仍 user-only；baseline upload/complete 只有 service 元数据/单测、
@@ -1048,10 +1125,11 @@ worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 l
   changeset push 的 shadow 归因；不是 B4 action canary）。
 - [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §7、§15.4、§21
   （Phase 5 收口）、§22（Phase 6 隔离 live canary）、§23（Phase 7 G-X6
-  关闭）、§24（Phase 8 G-X7 关闭）、§25（Phase 9 B4 C1 canary）；
+  关闭）、§24（Phase 8 G-X7 关闭）、§25（Phase 9 B4 C1 canary）、§26
+  （Phase 10 B6 C4 service-token canary/guard fix）；
   [TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md) P1-D7、
   P1-P5-T1..T3、P1-P6-T1..T3、P1-P7-T1..T3、P1-P8-T1..T2、
-  P1-P9-T1..T2；[EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
+  P1-P9-T1..T2、P1-P10-T1..T2；[EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
 - 官方路由表面：[imodels-v2](../api-specs/imodels-v2.json)、
   [itwins](../api-specs/itwins.json)、
   [access-control-v2](../api-specs/access-control-v2.json)、
@@ -1100,12 +1178,27 @@ worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 l
   真实 JWT/ACL/share/service tokens；5 条代表 action routes 上 **25/25**
   action + **42/42** legacy+write；4/50 full-success 2xx + 1/50
   version.write auth-only 404 = **5/50 exercised**；DB/audit 计数见 §8.3；
-  无 C2/C3/C4；无 MS/BFF/browser/release；live 栈未碰、隔离栈已清理；
-  no code changes（tests 仍 206/1980）。
+  Phase 9 时无 C2/C3/C4；无 MS/BFF/browser/release；live 栈未碰、隔离栈
+  已清理；Phase 9 时 no code changes（tests 206/1980）。
+- Phase 10 证据为 B6 C4 isolated service-token canary：fresh Postgres/
+  Redis/Azurite/Maildev、ordered migrations 59/59、真实 JWT/ACL/service
+  clients、TTL=300（valid 300–900；TTL=1 invalid，未使用）；先修复
+  `ServiceAuthGuard` 在 `allowBearerServiceToken:true` 路由的 Bearer+
+  header 歧义（401 `conflicting_service_credentials`，不进入 handler/
+  principal，不写 token/query guard 日志；单凭证/非 opt-in 不变）；
+  C4 **36/36** service-token 负例/边界（valid MS read 200、wrong scope
+  403、wrong service 401、shared-key fallback 401、user-only route 401、
+  disable/re-enable、rotate、单 header/Bearer、双凭证/malformed/empty
+  Bearer conflict、query sentinel、expiry 306.322s > TTL=300 401、fresh
+  token 恢复；clients final both enabled；checkpoint job side effect 0；
+  token/secret log hits 0）。C4 只是采样，不是完整 C4/C2/C3；无 MS/BFF/
+  browser/release；live 栈未碰、隔离栈已清理；tests **206/1990**。
+  residual：generic pino access log 仍输出 originalUrl/query（pre-existing；
+  测试无 token 泄露）。
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
-### 8.3 现有证据计数（含 Phase 5/6/7/8/9 增量）
+### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10 增量）
 
 | 证据 | 计数 |
 |---|---|
@@ -1138,14 +1231,18 @@ worker 401 deviation）。不得把 P6/P7/P8/P9 写成 C1–C4 完成或完整 l
 | **Phase 7 G-X6 live canary（P7）** | isolated fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL；**53/53**（main 36 + supplemental 17）；无 MS/BFF/browser/release；不是完整矩阵/生产 canary |
 | **Phase 7 G-X6 closure** | existing direct editor + new group 201（not 500）、repeat 201 无重复；soft-deleted direct member reactivation 201（email preserved、roleIds empty、access 200、cache no old manage）；cross-iTwin/missing 404 无 mutation；outsider 403；HTTP 500 count 0；validation 400 无 mutation/cache change |
 | **Phase 7 residuals** | concurrent first add 仍可 race 500（顺序 repeat 已幂等；并发未测）；sibling direct-member re-add paths 当时开放（G-X7；Phase 8 closed，见下）；group soft-delete/direct-viewer 残余不变 |
-| **Phase 8/9 Hub 全量单测（当前，no code changes）** | **206 suites / 1980 tests passed**；build/lint clean |
+| **Phase 8/9 Hub 全量单测（历史，no code changes）** | **206 suites / 1980 tests passed**；build/lint clean |
 | **Phase 8 G-X7 targeted tests** | **5 suites / 49 tests** |
 | **Phase 8 G-X7 live canary（P8）** | isolated fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL；**43/43**；无 MS/BFF/browser/release；不是完整矩阵/生产 canary |
 | **Phase 8 G-X7 closure** | active duplicate/owner 409 无 write；case-normalized email + padded userId 409（one normalized row/0 untrimmed）；soft-delete uppercase email re-add 201（lowercase email、Viewer role、outbox 1、access 200/cache without old manage）；legacy alias canonicalized numeric；facade 409/201/403；V1–V8 422；parallel 201+409 one row；G-X6 smoke 201/201；HTTP 500s 0 |
 | **Phase 8 residuals** | unattributable 23505 仍可 500；multiple historical soft-deleted alias rows 只恢复 one；historic emails 未 backfill；owner legacy alias keys 可能 missed；group-add concurrent first-add race 仍在；validation HTTP 422 不是 400（私有 backlog 5；G-X7 closed） |
 | **Phase 9 B4 C1 live canary（P9）** | 5 条代表 action routes；**25/25** action + **42/42** legacy+write；**4/50 full-success 2xx + 1/50 version.write auth-only 404 = 5/50 exercised**；route catalog 50（4 changeset.push / 6 briefcase.write / 23 doc.write / 4 version.write / 13 doc.manage）；HTTP 500s 0；无 C2/C3/C4；无 MS/BFF/browser/release；不是完整矩阵/生产 canary |
 | **Phase 9 DB/audit/OBO** | action-phase changesets 2→5、groups 0→3、denied 0、checkpoints 1、named versions 0、audit 0→16；legacy changesets 5→7、groups 3→5、denied 0、audit 16→16；briefcase fields only allowed callers；OBO admin/editor/writer 四动作 allow，viewer 仅 doc.read，outsider 403 `insufficient_permission` |
-| **Phase 9 metadata/residuals** | `PATCH /imodels/{id}` 是 **doc.write**（不是 doc.manage）；doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测；C1 only，C2/C3/C4 未跑；version.write 无成功写、signed service 仅 auth probe；tests 仍 206/1980（no code changes）；PEP 42、EXCEPTIONS 27、route totals 不变 |
+| **Phase 9 metadata/residuals** | `PATCH /imodels/{id}` 是 **doc.write**（不是 doc.manage）；doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测；Phase 9 时 C1 only、C2/C3/C4 未跑；version.write 无成功写、signed service 仅 auth probe；Phase 9 时点 tests 206/1980（no code changes）；PEP 42、EXCEPTIONS 27、route totals 不变 |
+| **Phase 10 Hub 全量单测（当前）** | **206 suites / 1990 tests passed**；build/lint clean；历史 1908/1914/1944/1980 保留 |
+| **Phase 10 B6 C4 live canary（P10）** | TTL=300（valid 300–900；TTL=1 invalid，未使用）；service-token 负例/边界 **36/36**：valid MS read 200、wrong scope 403、wrong service 401 `service_not_allowed`、bad header + valid shared key 401 no fallback、user-only 401、disable/re-enable、rotate、单 header/Bearer internal claim auth accepted（handler 409 generation-disabled）、双凭证/malformed/empty Bearer 401 conflict、query-sentinel 401 query-free、expiry 306.322s > TTL=300 401 `token_rejected`/`verify_TokenExpiredError`、fresh token 恢复；clients final both enabled（MS v2/worker v1）；checkpoint job side effect 0；token/secret log hits 0；**只是 C4 采样，不是完整矩阵；不增加 B6 7/19** |
+| **Phase 10 ServiceAuthGuard conflict fix（closed product gap）** | `allowBearerServiceToken:true` 路由同时收到 `X-Service-Token` + `Authorization: Bearer <service JWT>`：验证前 401 `conflicting_service_credentials`，不进入 handler/principal，不写 token/query guard 日志；单 header-only、单 Bearer-only 与非 opt-in legacy pairing 不变；C4 live 覆盖双凭证/malformed/empty Bearer/query sentinel；无新 open gap ID |
+| **Phase 10 residual** | generic pino access log 仍输出 originalUrl/query（pre-existing；测试无 token 泄露）；C4 仅采样；C2/C3 未跑；owner-route/KMS 分别属 C3/C9 未完成；错误 alg 仍无 live 证据；无 MS/BFF/browser/release |
 | 例外目录 | **42** 条（已对齐；`EXCEPTIONS.md` 仍 27 条） |
 
 ---
@@ -1179,8 +1276,8 @@ Phase 8 关闭 G-X7（sibling direct-member re-add 500）：isolated fresh stack
 email re-add 201（lowercase email、Viewer role、outbox 1、access 200/cache
 without old manage）；legacy email-keyed alias canonicalized numeric；facade
 409/201/403；V1–V8 422；parallel first adds 201+409 one row；G-X6 smoke
-201/201；HTTP 500s 0；targeted 5 suites/49；Hub 全量 **206/1980**（Phase 8/9
-同值，no code changes）。
+201/201；HTTP 500s 0；targeted 5 suites/49；Phase 8 时点 Hub 全量
+**206/1980**（Phase 9 同值，no code changes；Phase 10 当前 **206/1990**）。
 
 Phase 9 完成 B4 C1（5 条代表 action routes）：**25/25** action、**42/42**
 legacy+write；B4 live full-success **4/50**（changeset create、briefcase
@@ -1188,8 +1285,22 @@ PATCH、changeset group、changeset PATCH），exercised **5/50**（第 5 条
 version.write checkpoint 仅 auth-reached 404，无成功写）。OBO：admin/editor/
 writer 四动作 allow，viewer 仅 doc.read，outsider 403；DB/audit 计数见
 §8.3。元数据更正：`PATCH /imodels/{id}` 是 **doc.write**（不是 doc.manage）；
-doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测。C2/C3/C4
-未跑。
+doc.manage 在 `PATCH /imodels/{id}/changesets/{changesetId}` 实测。Phase 9
+时 C2/C3/C4 未跑。
+
+Phase 10 采样 B6 C4 service-token 负例并先修复 `ServiceAuthGuard` 的
+Bearer+header 歧义：opted-in 路由同时收到 `X-Service-Token` 与
+`Authorization: Bearer <service JWT>` 现返回 401
+`conflicting_service_credentials`（不进入 handler/principal，不写
+token/query guard 日志；单凭证与非 opt-in pairing 不变）。隔离栈 **36/36**
+checks：valid MS read 200、wrong scope 403、wrong service 401、shared-key
+fallback 401、user-only route 401、disable/re-enable、rotate、单 header/
+Bearer、双凭证/malformed/empty Bearer conflict、query sentinel、expiry
+306.322s > TTL=300 401、fresh token 恢复；clients final both enabled；
+checkpoint job side effect 0；token/secret log hits 0。C4 只是采样，不是
+完整 C4/C2/C3 矩阵；B4 4/50、5/50、B4U 30/50、B6 7/19 均不变；tests
+**206/1990**。generic pino access log 仍输出 originalUrl/query
+（pre-existing residual；测试无 token 泄露）。
 
 但：**默认仍全部 legacy/off；B4 live full-success 4/50、exercised 5/50
 （checkpoint 只是 auth probe，无成功写）；B6 live service+OBO 仍 7/19
@@ -1203,8 +1314,8 @@ race、unattributable 23505、multiple historical soft-deleted alias rows
 只恢复 one、historic emails 未 backfill、owner legacy alias keys 可能
 missed、validation HTTP 422 不是 400 仍开放（私有 backlog 5；不是 G-X6/
 G-X7 重开）；仅 1/4 `@UploadedFile` 路由 live；shared key/admin/KMS 未退役；
-C5 外部 lease 仍 Proposed/BLOCKED。** 本文不宣称 C1 是 50 路由矩阵、C2–C4
-完成、MS/BFF/browser/release 或生产 canary。
+C5 外部 lease 仍 Proposed/BLOCKED。** 本文不宣称 C1 是 50 路由矩阵、C2/C3
+完成、C4 是完整矩阵、MS/BFF/browser/release 或生产 canary。
 
 在下一次 owner/ARB 评审前，任何生产激活、默认值变更、X-20/X-21/X-27 关闭或
 “B4/B6 完成”声明都没有证据支持。
@@ -1213,4 +1324,6 @@ C5 外部 lease 仍 Proposed/BLOCKED。** 本文不宣称 C1 是 50 路由矩阵
 Phase 5 的证据是 Hub 单测 + Nest/supertest；Phase 6 的证据是四族 isolated
 real-HTTP canary；Phase 7 的证据是 G-X6 isolated live canary；Phase 8 的
 证据是 G-X7 isolated live canary；Phase 9 的证据是 B4 C1 5 条代表路由的
-isolated action+write canary；均不是完整 live 矩阵或生产 canary。
+isolated action+write canary；Phase 10 的证据是 B6 C4 service-token 负例
+样本（36/36）与 `ServiceAuthGuard` conflict fix；均不是完整 live 矩阵或
+生产 canary。
