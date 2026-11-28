@@ -117,7 +117,8 @@
 服务路由单独列出，不计入上面的公开计数。
 
 **本次计数是 scoped，不是 Hub-wide。** 以下 5 个公开 mutation handler 不在
-十族内，**未计入 100/27/22/20**：
+十族内，**未计入 100 公开 mutation / 27 service-enabled / 22 公开 service /
+21 access-control handler 的计数**：
 
 | 路由 | 现状 | 影响 |
 |---|---|---|
@@ -522,10 +523,11 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
   码形状由真实 `ErrorSanitizationFilter` 的 Nest/supertest 断言覆盖；无
   真实 DB 集成/live HTTP。失败判据：把“0 变体”写成“官方语义全覆盖”；或按
   官方语义验证时发现 image/group 行为不一致。
-- **G-X5 scoped 计数与未审计 mutation：** 100/27/22/20 是本次十族的 scoped
-  计数，不是 Hub-wide；5 条 versionrefs/history mutation 未计入（§1.1）。
-  失败判据：把 scoped 计数写成“全部 Hub mutation 已审计”；或把
-  `POST /history/restore` 等写面当成已覆盖。
+- **G-X5 scoped 计数与未审计 mutation：** 本次十族的 scoped 计数是
+  **100 公开 mutation / 27 service-enabled / 22 公开 service / 21
+  access-control handler**，不是 Hub-wide；5 条 versionrefs/history mutation
+  未计入（§1.1）。失败判据：把 scoped 计数写成“全部 Hub mutation 已审计”；
+  或把 `POST /history/restore` 等写面当成已覆盖。
 
 ---
 
@@ -671,7 +673,7 @@ fencing（后者仍 Proposed/BLOCKED，见 §7）。
 | 公共 web 分享/i18n（D7 归档） | 3 files / 49 tests |
 | B6 live service+OBO 公开写路由 | 7/19（briefcase 4 + lock 1 enforce；changeset 2 shadow） |
 | B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；Phase 5 后公开 **22/22 注册可达**；Phase 4 为 21/22） |
-| 官方 scoped 路由对账 | 67 条 = **49 精确 method+path + 0 变体 + 18 未实现**（storage 17 + accept 1）；语义 49/67，image/group 语义缺口仍开放 |
+| 官方 scoped 路由对账 | 67 条 = **49 精确 method+path + 0 变体 + 18 未实现**（storage 17 + accept 1）；method+path 49/67；语义不宣称全覆盖（image/group 缺口） |
 | Hub SDK/本地扩展列表 | 48（Phase 4 为 49；移除重复 checkpoint handler；与官方语义重叠，不可与 100 相加） |
 | Phase 5 Hub 全量单测 | **200 suites / 1908 tests passed**；build/lint clean |
 | Phase 5 路由测试 | 真实 guard + Nest/supertest，service mock；image 测试安装真实 `ErrorSanitizationFilter` 并断言生产客户端可见的 `res.body.error.code`；无 live-stack/e2e canary |
