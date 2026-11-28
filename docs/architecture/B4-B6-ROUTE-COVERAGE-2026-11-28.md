@@ -1,8 +1,9 @@
-# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10/11/12 更新）
+# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10/11/12/13 更新）
 
-> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10/11/12 只收口路由卫生、
-> 四族隔离 live、G-X6/G-X7 修复、B4 C1 canary、B6 C4 service-token 负例、
-> image/favorites 卫生修复与系统性 guard-side UUID 校验，不改变激活状态。**
+> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10/11/12/13 只收口路由
+> 卫生、四族隔离 live、G-X6/G-X7 修复、B4 C1 canary、B6 C4 service-token
+> 负例、image/favorites 卫生、系统性 guard-side UUID 校验与
+> briefcase/resource/facade malformed-ID 修复，不改变激活状态。**
 > 本文不改变任何
 > 默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、共享 key 或人类
 > admin 退役、X-21/X-27 关闭。当前默认仍为 B4
@@ -14,15 +15,17 @@
 > 本文在公共仓是 docs-only：未改公共代码/配置/迁移/测试。Phase 5 的代码/
 > 测试修复、Phase 6 四族 live canary、Phase 7 G-X6、Phase 8 G-X7、
 > Phase 9 B4 C1 修复/live、Phase 10 ServiceAuthGuard 修复/B6 C4 live、
-> Phase 11 image/favorites 修复/live 与 Phase 12 guard-side UUID 修复/live
-> 均在私有 Hub 完成；本文只记录脱敏计数与结论。Phase 6 证据是 isolated
-> real-HTTP canary（fresh Postgres/Azurite；真实 guard/JWT/ACL/service
-> token），仅覆盖 checkpoint/image/group/favorites 四族；Phase 7 仅覆盖
-> G-X6 group-add；Phase 8 仅覆盖 G-X7 direct-member re-add/facade；Phase 9
-> 仅覆盖 B4 C1 的 5 条代表路由；Phase 10 仅覆盖 C4 service-token 负例样本；
+> Phase 11 image/favorites 修复/live、Phase 12 guard-side UUID 修复/live 与
+> Phase 13 briefcase/resource/facade malformed-ID 修复/live 均在私有 Hub
+> 完成；本文只记录脱敏计数与结论。Phase 6 证据是 isolated real-HTTP
+> canary（fresh Postgres/Azurite；真实 guard/JWT/ACL/service token），仅
+> 覆盖 checkpoint/image/group/favorites 四族；Phase 7 仅覆盖 G-X6
+> group-add；Phase 8 仅覆盖 G-X7 direct-member re-add/facade；Phase 9 仅
+> 覆盖 B4 C1 的 5 条代表路由；Phase 10 仅覆盖 C4 service-token 负例样本；
 > Phase 11 仅覆盖 per-image DELETE 与 5 条 favorites writes；Phase 12 仅
-> 覆盖 guard-side UUID 的 legacy/action/service 样本；**均不是完整矩阵、
-> MS/BFF/browser/release 或生产 canary**。
+> 覆盖 guard-side UUID 的 legacy/action/service 样本；Phase 13 仅覆盖
+> briefcase/resource/facade malformed-ID 样本；**均不是完整矩阵、MS/BFF/
+> browser/release 或生产 canary**。
 >
 > **2026-11-28 Phase 4 Task 4 收口注（历史时点）**：本文已登记入
 > `docs/README.md`；PEP 例外计数已按本文的 **42** 对齐到
@@ -123,7 +126,7 @@
 > （4 changeset.push / 6 briefcase.write / 23 doc.write / 4 version.write /
 > 13 doc.manage）；PEP 42、EXCEPTIONS 27；Phase 9 时点 tests **206 suites /
 > 1980 tests**（no code changes；Phase 10 时点 206/1990；Phase 11 时点
-> 207/2016；Phase 12 当前 209/2064，见下）。OBO：admin/editor/writer 四动作 allow；viewer
+> 207/2016；Phase 12 时点 209/2064；Phase 13 当前 214/2111，见下）。OBO：admin/editor/writer 四动作 allow；viewer
 > 仅 doc.read（doc.write denied `insufficient_scope`）；outsider OBO exchange
 > 403 `insufficient_permission`。DB：action-phase changesets 2→5、groups
 > 0→3、denied rows 0、checkpoints 1、named versions 0、audit 0→16；
@@ -160,8 +163,8 @@
 > 不是完整 C4/C2/C3 矩阵，不增加 7/19。** 残余：generic pino access log
 > 仍输出 originalUrl/query（pre-existing；测试无 token 泄露）；无 MS/BFF/
 > browser/release；Phase 10 时点 tests **206 suites / 1990 tests**；Phase 11
-> 时点 **207 suites / 2016 tests**；Phase 12 当前 **209 suites / 2064
-> tests**；Gate 不变。
+> 时点 **207 suites / 2016 tests**；Phase 12 时点 **209 suites / 2064
+> tests**；Phase 13 当前 **214 suites / 2111 tests**；Gate 不变。
 >
 > **2026-11-28 Phase 11 image/favorites live hygiene（P11）**：per-image
 > iTwin DELETE 现删除 managed blob（注入 StorageService；path-iTwin 绑定后
@@ -185,11 +188,11 @@
 > 30/50、B6 7/19；route totals不变；PEP 42、EXCEPTIONS 27。** Phase 11
 > 时点 tests **207 suites / 2016 tests**（targeted 9 suites/165；live 49/49
 > = Task A 23 + Task B 26）；fresh isolated stack、migrations 59/59；live
-> 栈未碰、隔离栈已清理。**残余（Phase 12 后更新）：**系统性
-> guard-before-pipe UUID 已由 Phase 12 修复；briefcaseId/resourceId 500
-> 仍开放（不在 guard-covered itwin/iModel/repository scope）；image
-> upload/aggregate prefix 大小写、aggregate DELETE trailing slash、group
-> soft-delete/direct-member default-viewer、23505 SQLSTATE-only 仍开放。
+> 栈未碰、隔离栈已清理。**残余（Phase 13 后更新）：**系统性
+> guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/
+> facade repositoryId 500 已由 Phase 13 关闭；image upload/aggregate
+> prefix 大小写、aggregate DELETE trailing slash、group soft-delete/
+> direct-member default-viewer、23505 SQLSTATE-only 仍开放。
 > **无完整 image/favorites matrix、C2/C3、B4/B6 完成、Gate/release/
 > production 声明。**
 >
@@ -214,16 +217,35 @@
 > 22P02/QueryFailed；token/secret logs 0。**无 live data-plane route 声明
 > itwinParam/repositoryParam；service iTwin/repository 校验仅 unit/
 > synthetic（N/A live）。** 计数不变：B4 4/50 2xx、5/50
-> exercised、B4U 30/50、B6 7/19；PEP 42、EXCEPTIONS 27；tests **209 suites
-> / 2064 tests**。**残余：**malformed `changesetId` →404 handled；
-> malformed `briefcaseId` 与 `resourceId` 仍 500（outside guard-covered
-> itwin/iModel/repository ID scope；handler/service-validated）；其他 IDs
-> 仍由 handler/service 校验；no full C2/C3；image prefix casing/aggregate
-> trailing slash/group soft-delete；23505 SQLSTATE-only。私有 backlog open
-> count **3**（image casing、trailing slash、group soft delete）；公开仓
-> 另记录 briefcaseId/resourceId 500 为 open，不声称其已有私有 backlog
-> 条目；若尚未登记，实际 count 应为 4。**无 B4/B6/Gate/release/
-> production 声明。**
+> exercised、B4U 30/50、B6 7/19；PEP 42、EXCEPTIONS 27；Phase 12 时点
+> tests **209 suites / 2064 tests**；Phase 13 当前 **214 suites / 2111
+> tests**。**残余（Phase 12 时点；Phase 13 关闭 briefcaseId/resourceId
+> 500）：**malformed `changesetId` →404 handled；Phase 13 P13 已关闭
+> briefcaseId/resourceId/facade repositoryId 的 500；no full C2/C3；
+> image prefix casing/aggregate trailing slash/group soft-delete；23505
+> SQLSTATE-only。私有 backlog open count **3**（image casing、trailing
+> slash、group soft delete）。**无 B4/B6/Gate/release/production 声明。**
+>
+> **2026-11-28 Phase 13 malformed briefcase/resource/facade IDs（P13）**：
+> briefcase UUID-only GET/PATCH/keep-alive/release/sync 在 service/DB 前
+> 拒绝 malformed `briefcaseId` →400；`DELETE /:briefcaseId` 保留 all-digit
+> pool-number 解析和 UUID 支持，malformed→400；numeric locks briefcaseId
+> 语义不动；checkpoint 已用 ParseUUIDPipe。`/repositories/:id/resources/
+> :resourceId` GET/PATCH/DELETE 在 service 前 400；iTwin facade resourceId
+> 路由同样；**全部 8 条 iTwin facade `/itwins/:iTwinId/repositories/
+> :repositoryId...` 在 service/DB 前校验 `repositoryId`→400**，关闭该
+> 区域最后一个已知 malformed-ID 500 surface。隔离 live **57/57**：
+> fixed-route malformed 400；valid/nonexistent 行为不变（200/404/204；
+> numeric pool DELETE 204；release state mutation）；facade 8/8 malformed
+> 400；briefcase/resource regression smoke；**该 surface 无当前 residual
+> 500**；fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/
+> secret logs 0；隔离栈已清理、live hashes 未变。**仅 legacy auth mode；
+> 不对这些路由宣称 action-mode。** 计数不变：B4 4/50 2xx、5/50 exercised、
+> B4U 30/50、B6 7/19；PEP 42、EXCEPTIONS 27；tests **214/2111**。私有
+> backlog open count **3**（image prefix casing、aggregate DELETE trailing
+> slash、group soft-delete/direct-member default viewer）；23505 SQLSTATE-only
+> 等 caveats 保留；**无完整 briefcase/resource/facade matrix、C2/C3、B4/B6
+> 完成、Gate/release/production 声明。**
 
 ---
 
@@ -283,7 +305,7 @@
    Hub 扩展 mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已
    收敛的重复 checkpoint handler）；该列表与官方语义有重叠，**不能与 100
    相加**。
-5. **Phase 5/6/7/8/9/10/11/12 收口与仍开放项：**
+5. **Phase 5/6/7/8/9/10/11/12/13 收口与仍开放项：**
    - **已关闭：** G-X1（公共 checkpoint 重复路由）——NamedVersionsController
      上重复的 GET/PUT handler 已删除，CheckpointsController 成为唯一权威；
      `PUT` 单独设置 `allowLegacyApiKey:false`，共享 key 不再绕过写 RBAC。
@@ -317,8 +339,8 @@
      （私有 backlog 5；G-X7 本身已关闭）。image prefix 大小写与 3 个未
      live `@UploadedFile` 路由仍在；per-image blob 债务已由 Phase 11 关闭；
      favorites 五条写入的 UUID guard 已由 Phase 11 关闭；系统性
-     guard-before-pipe UUID 已由 Phase 12 关闭，briefcaseId/resourceId
-     500 仍开放。
+     guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId
+     500 已由 Phase 13 关闭。
    - **Phase 9 C1 完成：** 5 条代表 annotated routes（changeset.push、
      briefcase.write、doc.write、version.write、doc.manage）；**25/25**
      action checks + **42/42** legacy+write baseline；B4 live full-success
@@ -340,7 +362,7 @@
      双凭证/malformed/empty Bearer 401 conflict fail-closed；query-sentinel
      401 且 guard 行 query-free；checkpoint job side effect 0；token/secret
      log hits 0。**C4 仅采样负例，不是完整 C4/C2/C3 矩阵，不增加 B6 7/19。**
-     Phase 10 时点 tests **206/1990**；Phase 12 当前 **209/2064**；generic
+     Phase 10 时点 tests **206/1990**；Phase 13 当前 **214/2111**；generic
      pino access log 仍输出 originalUrl/query（pre-existing residual；测试
      无 token 泄露）。
    - **Phase 11 image/favorites 卫生修复：** per-image iTwin DELETE 现删除
@@ -358,12 +380,12 @@
      invalid-uuid SQL；valid PUT 204 一行；repeat 204 一行；parallel PUT
      204/204 一行无 500；POST alias/DELETE/deprecated aliases 204 行数正确；
      outsider 403 无行。Phase 11 时点 tests **207/2016**（targeted 9/165；
-     live 49/49 = Task A 23 + Task B 26）。**残余（Phase 12 后更新）：**
+     live 49/49 = Task A 23 + Task B 26）。**残余（Phase 13 后更新）：**
      系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/
-     resourceId 500 仍开放；image prefix 大小写；aggregate DELETE trailing
-     slash under Express non-strict；group soft-delete/direct-member
-     default-viewer；23505 映射仅 SQLSTATE。**不改变 B4/B6 counts，也不
-     宣称完整 image/favorites 矩阵。**
+     resourceId 500 已由 Phase 13 关闭；image prefix 大小写；aggregate
+     DELETE trailing slash under Express non-strict；group soft-delete/
+     direct-member default-viewer；23505 映射仅 SQLSTATE。**不改变 B4/B6
+     counts，也不宣称完整 image/favorites 矩阵。**
    - **Phase 12 系统性 guard-side UUID 完成：** shared loose-UUID helper；
      ResourceAccessGuard 在 authorization DB 前校验 itwin/iModel/repository
      path params（missing 404；present malformed 400）；SystemAgentOrResourceGuard
@@ -382,11 +404,29 @@
      wrong pin/invalid token 401；guard-covered malformed requests 0 UUID
      SQL/22P02/QueryFailed；token/secret logs 0。**无 live data-plane route
      声明 itwinParam/repositoryParam；service iTwin/repository 校验仅
-     unit/synthetic（live N/A）。** **残余：** changesetId malformed→404
-     handled；briefcaseId/resourceId malformed 仍 500（outside guard scope；
-     handler/service-validated）；其他 IDs handler/service-validated；
-     no full C2/C3；image prefix/trailing slash/group residual；23505
-     SQLSTATE-only。tests **209/2064**；B4/B6 counts 不变。
+     unit/synthetic（live N/A）。** **残余（Phase 12 时点；Phase 13 关闭
+     briefcaseId/resourceId 500）：** changesetId malformed→404 handled；
+     其他 IDs handler/service-validated；no full C2/C3；image prefix/
+     trailing slash/group residual；23505 SQLSTATE-only。Phase 12 时点
+     tests **209/2064**；B4/B6 counts 不变。
+   - **Phase 13 malformed briefcase/resource/facade IDs：** briefcase
+     UUID-only GET/PATCH/keep-alive/release/sync malformed→400 before
+     service/DB；`DELETE /:briefcaseId` 保留 all-digit pool-number 解析与
+     UUID 支持，malformed→400；numeric locks briefcaseId 语义不动；
+     checkpoint 已用 ParseUUIDPipe。`/repositories/:id/resources/
+     :resourceId` GET/PATCH/DELETE 在 service 前 400；iTwin facade
+     resourceId 路由同样；全部 8 条 facade `/itwins/:iTwinId/
+     repositories/:repositoryId...` 校验 repositoryId→400，关闭该区域最后
+     一个已知 malformed-ID 500 surface。隔离 live **57/57**：fixed-route
+     malformed 400；valid/nonexistent 行为不变（200/404/204；numeric pool
+     DELETE 204；release state mutation）；facade 8/8 malformed 400；
+     briefcase/resource regression smoke；该 surface 无当前 residual 500；
+     fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret
+     logs 0；隔离栈已清理、live hashes 未变。**仅 legacy auth mode；不
+     对这些路由宣称 action-mode。** tests **214/2111**；B4/B6 counts
+     不变；私有 backlog open count **3**（image casing/trailing slash/
+     group soft delete）；23505 caveat 保留；no full briefcase/resource/
+     facade matrix、C2/C3、B4/B6/Gate/release/production 声明。
    - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变）；
      GET 现走 CheckpointsController 类级 `JwtUserValidationGuard`（user JWT
      必须仍映射到现有 user 行；收紧非扩权）；checkpoint `PUT` 无成功写
@@ -403,8 +443,9 @@
    负例（36/36）并修复 Bearer/header 冲突；Phase 11 只做 per-image blob
    cleanup 与 5 条 favorites write 的 UUID/23505 卫生；Phase 12 做系统性
    guard-side UUID 校验（itwin/iModel/repository + action + signed service
-   branch 1）；**C2/C3 未跑，C4 不是完整矩阵；完整 image/favorites matrix
-   未跑；briefcaseId/resourceId 500 仍开放**；C0/C5/C6–C10 未完成。
+   branch 1）；Phase 13 关闭 briefcase/resource/facade malformed-ID 500
+   surface；**C2/C3 未跑，C4 不是完整矩阵；完整 image/favorites、
+   briefcase/resource/facade matrix 未跑**；C0/C5/C6–C10 未完成。
 
 ---
 
@@ -444,8 +485,10 @@
 **其他不在本次范围：** iTwin create/update/delete、repositories、exports、
 webhooks、users、account-settings、operations、本地 `/files/upload`。它们不
 属于本次 B4/B6 文档内容写路由；webhooks 只有 JWT + WebhookAccessGuard，
-不含 B4 action。上述 5 条 versionrefs/history 应进入下一轮 canary 清单或
-owner 明确接受的 out-of-scope 记录（G-X5）。
+不含 B4 action。Phase 13 修复了 repository/resource/facade malformed-ID
+500（§3.13），但 repositories 仍不在 100 scoped count。上述 5 条
+versionrefs/history 应进入下一轮 canary 清单或 owner 明确接受的
+out-of-scope 记录（G-X5）。
 
 ### 1.2 方法与计数口径
 
@@ -520,8 +563,16 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
     403；malformed 400）；branch 2/legacy 不变；favorites UuidParamGuard
     重构为 shared helper。隔离 live matrix 覆盖 legacy/action/service
     样本；**service iTwin/repository 校验无 live data-plane route 声明，
-    仅 unit/synthetic（N/A live）**；tests **209/2064**。briefcaseId/
-    resourceId 500、changesetId 404 handled 等残余见 §3/§4。
+    仅 unit/synthetic（N/A live）**；Phase 12 时点 tests **209/2064**；
+    briefcaseId/resourceId 500 由 Phase 13 关闭；changesetId 404 handled
+    等残余见 §3/§4。
+13. Phase 13 是 **malformed briefcase/resource/facade ID 修复**：briefcase
+    UUID-only GET/PATCH/keep-alive/release/sync 在 service/DB 前 400；
+    `DELETE /:briefcaseId` 保留 all-digit pool-number 解析与 UUID 支持；
+    numeric locks briefcaseId 语义不动；repository resourceId 与 iTwin
+    facade resourceId 400；全部 8 条 facade repositoryId 路由 400；隔离
+    live **57/57**；valid/nonexistent 行为不变；**该 surface 无当前
+    residual 500**；tests **214/2111**；仅 legacy auth mode。
 
 ### 1.3 证据等级
 
@@ -539,7 +590,8 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 | `P9`（B4C1） | Phase 9 B4 C1 isolated action+write canary：fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL/share/service token；5 条代表 action routes 上 25/25 action + 42/42 legacy+write；**4/50 full-success 2xx + 1/50 version.write auth-only = 5/50 exercised**；不是 C2/C3/C4/完整矩阵/生产 canary；无 MS/BFF/browser/release |
 | `P10`（B6C4） | Phase 10 B6 C4 isolated service-token canary：fresh Postgres/Redis/Azurite/Maildev；真实 JWT/ACL/service clients；TTL=300；**36/36** service-token 负例/边界检查；`ServiceAuthGuard` Bearer+header conflict 修复为 401 `conflicting_service_credentials`；**只是 C4 负例样本，不是完整 C4/C2/C3 矩阵/生产 canary；不增加 B6 7/19** |
 | `P11`（IMG/FAV） | Phase 11 image/favorites isolated live hygiene：per-image iTwin DELETE blob cleanup **23/23**；5 条 favorites write 的 `UuidParamGuard` 400 与 `addToFavorites` 23505→204 **26/26**；总计 **49/49**；**不是完整 image/favorites/C2/C3 矩阵/生产 canary；不改变 B4/B6 counts** |
-| `P12`（GUARD-UUID） | Phase 12 systemic guard-side UUID validation：shared loose-UUID helper；legacy/action/signed-service guard 样本；**live 覆盖 itwin/iModel/repository 的 legacy/action/service 样本；service iTwin/repository validation 无 live data-plane route（N/A live）；briefcaseId/resourceId 500 仍开放**；**不是完整 C2/C3/生产 canary；不改变 B4/B6 counts** |
+| `P12`（GUARD-UUID） | Phase 12 systemic guard-side UUID validation：shared loose-UUID helper；legacy/action/signed-service guard 样本；**live 覆盖 itwin/iModel/repository 的 legacy/action/service 样本；service iTwin/repository validation 无 live data-plane route（N/A live）；briefcaseId/resourceId 500 由 Phase 13 关闭**；**不是完整 C2/C3/生产 canary；不改变 B4/B6 counts** |
+| `P13`（BRIEFCASE/REPO） | Phase 13 malformed briefcase/resource/facade ID 修复：briefcase UUID-only routes、`DELETE /:briefcaseId` pool/UUID、resourceId、8 条 facade repositoryId；隔离 live **57/57**；valid/nonexistent 行为不变；**该 surface 无当前 residual 500；仅 legacy auth mode；不是完整 matrix/C2/C3/生产 canary；不改变 B4/B6 counts** |
 | `B3` | B3.1f/g 与 storage canary 的既有结论；不是 B4/B6 激活证据 |
 | `—` | 只有代码/元数据，无路由级单测或 live canary |
 
@@ -547,21 +599,22 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 `P7` 只证明 G-X6 group-add，`P8` 只证明 G-X7 direct-member re-add/facade，
 `P9` 只证明 C1 的 5 条代表 action 路由，`P10` 只证明 C4 的 service-token
 负例样本，`P11` 只证明 per-image DELETE 与 5 条 favorites write，`P12`
-只证明 guard-side UUID 的 legacy/action/service 样本；均不得写成完整 live
-矩阵或生产 canary；不许把 B3 矩阵的 pass 当成 B4/B6 路由通过。**
+只证明 guard-side UUID 的 legacy/action/service 样本，`P13` 只证明
+briefcase/resource/facade malformed-ID 样本；均不得写成完整 live 矩阵或
+生产 canary；不许把 B3 矩阵的 pass 当成 B4/B6 路由通过。**
 
 ### 1.4 覆盖台账（本次审计口径）
 
 | 路由族 | 公开 mutation handler | `@RequireAction` | service-enabled | B4 live 2xx（exercised） | B6 live 路由 canary | 主要缺口 |
 |---|---:|---:|---:|---:|---:|---|
 | changesets + groups | 21 | 20 | 5 | 3（3） | 2 | file/complete/lock release 未逐条；extended-data/groups 无 service/OBO；P12 malformed iModel 400、changesetId malformed 404 handled |
-| briefcases | 6 | 6 | 6 | 1（1） | 4 | patch/keep-alive 未逐条；shadow body 权威；P12 malformed iModel 400，但 malformed briefcaseId 仍 500（outside guard scope） |
+| briefcases | 6 | 6 | 6 | 1（1） | 4 | patch/keep-alive 未逐条；shadow body 权威；P12 malformed iModel 400；P13 briefcase UUID-only malformed→400、DELETE 保留 pool/UUID 204、numeric locks 语义不动 |
 | locks | 8 | 8 | 8 | 0（0） | 1 | 7 条锁写未 canary |
 | named versions | 3 | 3 | 0 | 0（0） | 0 | create/update/delete user-only；service 401；update/delete 无 attribution |
 | public checkpoint handler | 1 | 1 | 1 | 0（1） | 0 | 单一权威 GET/PUT；PUT 支持 user JWT 或签名 MS service；`P6`/`P9` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write），checkpoint-worker 401 deviation；GET 仍共享 key legacy（X-27），另走类级 JwtUserValidationGuard（user 必须存在） |
 | baseline + admin | 6 | 0 | 2 | 0（0） | 0 | upload/complete 仅 service 元数据、无 live canary；failed/requeue/admin 仍 shared key |
 | images/thumbnails | 7 | 0 | 0 | 0（0） | 0 | 新增官方 DELETE；无 action 分类；user-only；`P6` live：multipart upload 200、aggregate DELETE 204、typed+scalar 清零、blob 0、repeat 404；`P11` live：per-image DELETE row+blob 清理、missing blob 204、cross-iTwin 404、Azurite stop 500 row 保留/restart 204、traversal fail-closed 500 row 保留；prefix 大小写与 aggregate trailing slash 残余仍在；Hub typed+scalar vs 官方 singular 语义缺口；`GET/PUT` 发散 |
-| favorites/recents | 14 | 0 | 0 | 0（0） | 0 | 新增官方 PUT alias；非文档写；`P6` live：editor/viewer 204、repeat 204 一条、POST alias 204、outsider 403、DB 每用户一行；`P11` live：5 条 write 的 malformed/missing UUID 400 before auth/DB、repeat/parallel add 23505→204、deprecated aliases 204、outsider 403 无行；`P12` 系统性 guard-side UUID 关闭其他 iModelParam guard-before-pipe 风险（briefcaseId/resourceId 500 仍开放）；iModels 无 B3.1f 覆盖 |
+| favorites/recents | 14 | 0 | 0 | 0（0） | 0 | 新增官方 PUT alias；非文档写；`P6` live：editor/viewer 204、repeat 204 一条、POST alias 204、outsider 403、DB 每用户一行；`P11` live：5 条 write 的 malformed/missing UUID 400 before auth/DB、repeat/parallel add 23505→204、deprecated aliases 204、outsider 403 无行；`P12` 系统性 guard-side UUID 关闭其他 iModelParam guard-before-pipe 风险；`P13` 关闭 briefcaseId/resourceId/facade repositoryId 500；iModels 无 B3.1f 覆盖 |
 | iModel lifecycle/permissions | 13 | 12 | 0 | 0（0） | 0 | 管理动作未全量 canary；无 service；`P12` malformed iModel 400、action-mode PATCH `/imodels/not-a-uuid` 400 无 resolver/observation（7/7） |
 | access-control | 21 | 0 | 0 | 0（0） | 0 | 新增官方 group-member DELETE；`P6` live：DELETE 204、GET/repeat 404、cross-iTwin 404、cache evicted、直接 user-member 行仍授予默认 viewer；`P7` live G-X6 53/53：重复 add 201 无重复、soft-deleted reactivation 201（email preserved、roleIds empty、access 200、cache old manage cleared）、cross-iTwin/missing 404、outsider 403、HTTP 500 count 0、validation 400；`P8` live G-X7 43/43：active duplicate/owner 409 无 write、soft-delete uppercase email re-add 201（lowercase email、Viewer role、outbox 1、access 200/cache without old manage）、legacy alias canonicalized numeric、facade 409/201/403、V1–V8 422、parallel 201+409 one row、HTTP 500s 0；residual unattributable 23505/multiple alias restore one/historic email not backfilled/owner legacy alias missed/group-add concurrency/422 status（backlog 5）；iTwin 级；无 action；`P12` malformed iTwin 400、valid nonexistent iTwin 403（RBAC-before-404 decision）；仍缺 accept |
 | **公开合计** | **100** | **50** | **22** | **4（5）** | **7** | |
@@ -628,8 +681,16 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
   ActionAccessGuard action+dual action mode、signed service branch 1 的
   malformed 400；legacy/action/service 样本 live；**service iTwin/
   repository 校验无 live data-plane route 声明，仅 unit/synthetic（N/A
-  live）**；tests **209/2064**；briefcaseId/resourceId 500 仍开放；不覆盖
-  完整 C2/C3、B4/B6 completion 或生产 canary。
+  live）**；Phase 12 时点 tests **209/2064**；briefcaseId/resourceId/
+  facade repositoryId 500 由 Phase 13 关闭；不覆盖完整 C2/C3、B4/B6
+  completion 或生产 canary。
+- Phase 13 覆盖边界：briefcase UUID-only GET/PATCH/keep-alive/release/sync
+  malformed→400；DELETE 保留 all-digit pool-number 与 UUID；numeric locks
+  briefcaseId 语义不动；resourceId 与 8 条 facade repositoryId routes
+  400；隔离 live **57/57**；valid/nonexistent 行为不变；**该 surface 无
+  当前 residual 500**；only legacy auth mode；tests **214/2111**；不覆盖
+  完整 briefcase/resource/facade matrix、C2/C3、B4/B6 completion 或生产
+  canary。
 - B4 D7 的 `POST /internal/v1/authz/decisions` 真值表覆盖四个 P0 action
   （`doc.read/doc.write/briefcase.write/changeset.push`）与两类主体；它是
   **decision 证据，不是公开路由 canary**，不能替代 §3 的路由级覆盖。
@@ -718,15 +779,23 @@ repository guard scope，handler/service-validated）。
 |---|---|---|---|---|---|
 | `POST /imodels/{iModelId}/briefcases` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`@modeling-server；OBO | `RT` `B6U` `B6C` | shadow：service-only + body userId=201、body 权威；OBO + 不同 body 也记录 body。enforce：OBO=owner、mismatch 403、service-only 403 `attribution_required`。无 B4 action-mode canary |
 | `POST /imodels/{iModelId}/briefcases/acquire` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B6U` `B6C` | shadow 401（无有效用户）；enforce 201 owner=OBO；无 B4 action-mode canary |
-| `POST /imodels/{iModelId}/briefcases/{briefcaseId}/release` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B6U` `B6C` | enforce 200（row UUID）；shadow 401；数字 pool id 返回 500（输入形态残余） |
-| `DELETE /imodels/{iModelId}/briefcases/{briefcaseId}` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B6U` `B6C` | enforce 204（pool id）；shadow DELETE 未实测（inferred 401） |
-| `PATCH /imodels/{iModelId}/briefcases/{briefcaseId}` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B4U` `B6U` `P9` | Phase 9 C1 briefcase.write：admin/editor 200，viewer/outsider 403；action+write 实测；B6 owner/OBO 仍按既有 `B6U`/`B6C` 边界 |
-| `POST /imodels/{iModelId}/briefcases/{briefcaseId}/keep-alive` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B4U` `B6U` | 无 live canary |
+| `POST /imodels/{iModelId}/briefcases/{briefcaseId}/release` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B6U` `B6C` `P13` | enforce 200（row UUID）；shadow 401；P13 UUID-only malformed `briefcaseId`→400 before service/DB；valid release state mutation |
+| `DELETE /imodels/{iModelId}/briefcases/{briefcaseId}` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B6U` `B6C` `P13` | enforce 204；P13 保留 all-digit pool-number resolution 和 UUID 支持，malformed→400；shadow DELETE 未实测（inferred 401） |
+| `PATCH /imodels/{iModelId}/briefcases/{briefcaseId}` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B4U` `B6U` `P9` `P13` | Phase 9 C1 briefcase.write：admin/editor 200，viewer/outsider 403；P13 malformed `briefcaseId`→400 before service/DB；B6 owner/OBO 仍按既有 `B6U`/`B6C` 边界 |
+| `POST /imodels/{iModelId}/briefcases/{briefcaseId}/keep-alive` | A=`briefcase.write` / `IMODELS_MANAGE` | action；W=Y | `data.briefcases.write`；OBO | `RT` `B4U` `B6U` `P13` | P13 malformed `briefcaseId`→400 before service/DB；其他行为无 live canary |
 
-**Phase 12 guard scope（P12）：** iModel path param malformed→400；但
-`briefcaseId` malformed 仍 500（outside guard-covered itwin/iModel/
-repository ID scope；handler/service-validated），必须作为 open residual
-记录。
+**Phase 12/13 guard scope（P12/P13）：** iModel path param malformed→400；
+Phase 13 为 briefcase UUID-only GET/PATCH/keep-alive/release/sync 加
+malformed `briefcaseId`→400 before service/DB；`DELETE /:briefcaseId`
+保留 all-digit pool-number 与 UUID，malformed→400；numeric locks
+`briefcaseId` 语义不动；checkpoint 已用 ParseUUIDPipe。**该 surface 无
+当前 residual 500。**
+
+**Phase 13 live（P13）：** 57/57 probes/checks；fixed-route malformed 400；
+valid/nonexistent 200/404/204；numeric pool DELETE 204；release state
+mutation；briefcase/resource regression smoke；fixed-route UUID SQL/
+invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；隔离栈清理、live
+hashes 未变；仅 legacy auth mode，不对这些路由宣称 action-mode。
 
 ### 3.3 Locks（8 handler）
 
@@ -857,7 +926,7 @@ image matrix 或官方语义 parity。
 
 | 路由组 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
-| iModels：`POST /imodels/favorites/{id}`、`PUT /imodels/favorites/{id}`（Phase 5 新增）、`POST /imodels/{id}/favorite`、`DELETE /imodels/favorites/{id}`、`DELETE /imodels/{id}/favorite`、`POST /imodels/recents/{id}`、`POST /imodels/{id}/recents`、`DELETE /imodels/recents/{id}`（8 条） | `IMODELS_WEBVIEW` + ResourceAccessGuard | 无 action；user-private | 无 service | `P5` `P6` `P11` `P12`（PUT alias） | 无 action/B4/B6；仍是 B3 PEP 的未覆盖/例外簇；不应被写成 B4 写路由。官方 `PUT /imodels/favorites/{id}` 已补齐，返回 204，与 `POST` 共用 `IMODELS_WEBVIEW` guard 和 `addToFavorites`。**P6 live：** editor 204、viewer 204、GET favorites 含 iModel、repeat PUT 204 一条、POST alias 204、outsider 403；DB 每用户一行。**Phase 11 P11：** 在 5 条 favorites write（POST/PUT/DELETE `/imodels/favorites/:id`、deprecated POST/DELETE `/imodels/:id/favorite`）的 `ResourceAccessGuard` 前加 route-scoped `UuidParamGuard`（loose UUID 8-4-4-4-12 hex）；malformed/missing id 在 authorization/DB 前 400 `id must be a UUID`；valid 204 路径不变。`addToFavorites` 并发重复 23505→幂等 204（仅该路径；23503/其他错误仍传播）。**Phase 12 P12：** shared loose-UUID helper；ResourceAccessGuard 对 itwin/iModel/repository path params、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1 均加 guard-side 400；其他 `iModelParam` 路由的 guard-before-pipe 风险已关闭；**briefcaseId/resourceId 500 仍在 guard scope 外**。`POST /imodels/favorites/{id}` 保留为 Hub alias（G-X4 method 变体已关闭） |
+| iModels：`POST /imodels/favorites/{id}`、`PUT /imodels/favorites/{id}`（Phase 5 新增）、`POST /imodels/{id}/favorite`、`DELETE /imodels/favorites/{id}`、`DELETE /imodels/{id}/favorite`、`POST /imodels/recents/{id}`、`POST /imodels/{id}/recents`、`DELETE /imodels/recents/{id}`（8 条） | `IMODELS_WEBVIEW` + ResourceAccessGuard | 无 action；user-private | 无 service | `P5` `P6` `P11` `P12`（PUT alias） | 无 action/B4/B6；仍是 B3 PEP 的未覆盖/例外簇；不应被写成 B4 写路由。官方 `PUT /imodels/favorites/{id}` 已补齐，返回 204，与 `POST` 共用 `IMODELS_WEBVIEW` guard 和 `addToFavorites`。**P6 live：** editor 204、viewer 204、GET favorites 含 iModel、repeat PUT 204 一条、POST alias 204、outsider 403；DB 每用户一行。**Phase 11 P11：** 在 5 条 favorites write（POST/PUT/DELETE `/imodels/favorites/:id`、deprecated POST/DELETE `/imodels/:id/favorite`）的 `ResourceAccessGuard` 前加 route-scoped `UuidParamGuard`（loose UUID 8-4-4-4-12 hex）；malformed/missing id 在 authorization/DB 前 400 `id must be a UUID`；valid 204 路径不变。`addToFavorites` 并发重复 23505→幂等 204（仅该路径；23503/其他错误仍传播）。**Phase 12 P12：** shared loose-UUID helper；ResourceAccessGuard 对 itwin/iModel/repository path params、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1 均加 guard-side 400；其他 `iModelParam` 路由的 guard-before-pipe 风险已关闭。**Phase 13 P13：** briefcaseId/resourceId/facade repositoryId 500 已关闭。`POST /imodels/favorites/{id}` 保留为 Hub alias（G-X4 method 变体已关闭） |
 | iTwin：`POST /itwins/favorites/{id}`、`POST /itwins/{id}/favorite`、`POST /itwins/recents/{id}`、`POST /itwins/{id}/recents`（4 条） | `ITWINS_WEBVIEW` + ResourceAccessGuard | 无 action | 无 service | `B3`（B3.1f 单测 + canary：viewer 204 / outsider 403） | 无 B4/B6；iTwin 级用户私有 |
 | iTwin：`DELETE /itwins/favorites/{id}`、`DELETE /itwins/{id}/favorite`（2 条） | JWT-only（有意） | 无 action | 无 service | `B3`（B3.1f） | 失去访问后清理陈旧收藏；X-27 例外；不是缺陷但必须标注 |
 
@@ -866,9 +935,9 @@ image matrix 或官方语义 parity。
 一行。**Phase 11 P11 live 26/26：** 5 条 malformed/missing write 均 400
 `id must be a UUID`，0 DB mutation、0 invalid-uuid SQL；valid PUT 204 一行；
 repeat 204 一行；两并行 PUT 204/204 一行且无 500；POST alias、DELETE、
-deprecated aliases 204 且行数正确；outsider 403 无行。**残余（Phase 12 后更新）：** 系统性 guard-before-pipe UUID 已关闭；
-briefcaseId/resourceId 500 仍在 guard scope 外；23505 仅 SQLSTATE 映射
-（当前只有一个 favorites unique）；无完整 favorites matrix。
+deprecated aliases 204 且行数正确；outsider 403 无行。**残余（Phase 13 后更新）：** 系统性 guard-before-pipe UUID 已关闭；
+briefcaseId/resourceId/facade repositoryId 500 已关闭；23505 仅 SQLSTATE
+映射（当前只有一个 favorites unique）；无完整 favorites matrix。
 
 ### 3.8 iModel lifecycle 与 permission 管理（13 handler）
 
@@ -1026,6 +1095,27 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 不穷尽所有 Hub 额外路径（如 §3.9 的 member-specific DELETE）；它**不能与 100
 个公开 mutation handler 相加**，也不能用于宣称“官方能力全覆盖”。
 
+### 3.13 Repository/resource 与 iTwin facade malformed-ID（P13，out-of-scope count）
+
+Repositories 不属于本审计 100 公开 mutation 的十族 scoped count；以下只
+记录 Phase 13 的 malformed-ID 卫生，**不改变 route totals / B4/B6 计数**。
+
+| 路由组 | P13 行为 | 证据 | 残余 |
+|---|---|---|---|
+| `/repositories/:id/resources/:resourceId` GET/PATCH/DELETE | malformed `resourceId`→400 before service；valid/nonexistent 行为不变 | `P13` 57/57 live | 无当前 malformed-ID 500；无完整 repository/resource matrix |
+| iTwin facade resourceId routes | malformed `resourceId`→400 before service | `P13` | 同上 |
+| `/itwins/:iTwinId/repositories/:repositoryId...`（8 条 facade） | malformed `repositoryId`→400 before service/DB；8/8 live | `P13` | 无当前 malformed-ID 500；facade matrix 未跑 |
+| briefcase UUID-only GET/PATCH/keep-alive/release/sync | malformed `briefcaseId`→400 before service/DB；见 §3.2 | `P13` | 无当前 malformed-ID 500 |
+| `DELETE /imodels/:id/briefcases/:briefcaseId` | 保留 all-digit pool-number resolution 和 UUID；malformed→400 | `P13` | numeric pool DELETE 204 live；numeric locks briefcaseId 语义不动 |
+
+**Phase 13 live（P13）：** 隔离栈 **57/57** probes/checks；fixed-route
+malformed→400；valid/nonexistent 行为不变（200/404/204；numeric pool
+DELETE 204；release state mutation）；facade 8/8 malformed→400；
+briefcase/resource regression smoke；**该 surface 无当前 residual 500**；
+fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs
+0；隔离栈已清理、live hashes 未变。**仅 legacy auth mode；不对这些路由
+宣称 action-mode。**
+
 ---
 
 ## 4. 优先缺口清单
@@ -1049,7 +1139,7 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 | G-B1 | 全部 100 条公开 mutation | `AUTHZ_ACTION_METADATA=legacy` 默认；action 元数据不生效 | C1 legacy+write baseline 42/42：admin/editor allowed；share-Edit writer 403 on changeset.push/doc.write/version.write/doc.manage；viewer/outsider denied；证明 `write` 单独打开不改变 legacy。任何“B4 已覆盖全路由”的文案都是错误；失败判据：把元数据存在当成默认生效 |
 | G-B2 | 50 条无 action 的 mutation | baseline/admin、images、favorites、iModel create、access-control、download/batch | 不在 B4 action 面；失败判据：把 iTwin `ITWINS_MODIFY`/shared key 当成 B4 action |
 | G-B3 | baseline failed/requeue/admin 4 条 | X-27 例外；shared key | 共享 key 仍可达（默认）；失败判据：`deny` 后仍 2xx，或 service token 可替代未登记 |
-| G-B4 | iModels favorites/recents 8 条 | `IMODELS_WEBVIEW`，B3.1f 未处理；Phase 11 为 5 条 favorites write 加 `UuidParamGuard`（400 before auth/DB）与 `addToFavorites` 23505→204；Phase 12 共享 helper 关闭其他 iModelParam guard-before-pipe 风险；仍非 B4 action | briefcaseId/resourceId 500 仍在 guard scope 外；失败判据：把 favorites/guard 卫生修复写成 B4 写覆盖 |
+| G-B4 | iModels favorites/recents 8 条 | `IMODELS_WEBVIEW`，B3.1f 未处理；Phase 11 为 5 条 favorites write 加 `UuidParamGuard`（400 before auth/DB）与 `addToFavorites` 23505→204；Phase 12 共享 helper 关闭其他 iModelParam guard-before-pipe 风险；Phase 13 关闭 briefcaseId/resourceId/facade repositoryId 500；仍非 B4 action | 无当前 malformed-ID 500 在本组 scope；失败判据：把 favorites/guard 卫生修复写成 B4 写覆盖 |
 
 ### (c) owner-route / OBO / service-token 缺口（B6）
 
@@ -1062,7 +1152,7 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
 | G-C5 | public checkpoint `PUT` | **已关闭（Phase 5）**：重复 handler 已删除，CheckpointsController 单一权威；PUT user JWT 或签名 MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；无 OBO | `P5` 单测/路由测试 + `P6` live auth probe：admin 404 handler-reached、outsider 403、signed service 404（无 successful write）；checkpoint-worker 401 fail-closed deviation；失败判据：把 auth probe 写成 successful write、或把该关闭写成 checkpoint service 已端到端生效。GET 仍共享 key legacy（X-27），另走类级 `JwtUserValidationGuard`（user JWT 必须映射现有 user 行；收紧非扩权） |
 | G-C6 | service scope 资源绑定 | 跨 iModel 200（D6 known gap） | 失败判据：iModel A 的 service token 可读写 B |
 | G-C7 | 官方 Bearer service JWT | 仅 internal agent `allowBearerServiceToken` opt-in；owner 路由未 opt-in。**Phase 10 修复并 live：**opted-in 路由同时带 `X-Service-Token` + Bearer 现返回 401 `conflicting_service_credentials`，不进入 handler/principal、不写 token/query guard 日志；单 header-only/单 Bearer-only 不变；service-token 负例/边界 **36/36** 已 live-sampled（不增加 B6 7/19；closed product gap，无新 open ID） | 失败判据：Bearer 与 `X-Service-Token` 冲突未 401、单凭证回归，或 owner 路由未评审即 opt-in；错误 alg 仍无 live 证据 |
-| G-C8 | release 输入形态 | `POST /briefcases/{id}/release` 数字 pool id 500 | 失败判据：合法官方调用 500 而非 400/404/200 |
+| G-C8 | release 输入形态 | **P13 关闭**：release UUID-only malformed `briefcaseId`→400 before service/DB；valid release state mutation；`DELETE` 的 numeric pool 204；无当前 500 | 失败判据：合法官方调用 500 而非 400/404/200；或把 UUID-only release 与 DELETE pool 语义混写 |
 | G-C9 | checkpoint agent 5 条 | 仅单测；storage-token 未 live canary | 失败判据：SAS 来源/短 TTL/续签/日志泄露无证据 |
 | G-C10 | shadow `DELETE /briefcases/:pool` | inferred 401，未实测 | 失败判据：把 inferred 写成 canary-proven |
 
@@ -1133,27 +1223,30 @@ templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
   idempotent success/reactivation/validation 后失败。P7 live **53/53**；
   targeted 8 suites/67；Hub 全量 203/1944。失败判据：把 G-X6 写成仍开放或
   把 sibling/concurrent 残余写成 G-X6 重开。
-- **Phase 11 residuals（Phase 12 后更新）：** 系统性 guard-before-pipe
-  UUID 已由 Phase 12 关闭；briefcaseId/resourceId 500 仍开放（outside
-  guard-covered itwin/iModel/repository scope）；image upload/aggregate
-  prefix 大小写（raw path UUID / case-sensitive key）仍在；aggregate
-  DELETE trailing slash 在 Express non-strict routing 下仍在；group
-  soft-delete/direct-member default-viewer 残余仍在；favorites 23505 映射
-  仅 SQLSTATE（当前只有一个 favorites unique）。Phase 11 已修复 per-image
-  blob cleanup 与 5 条 favorites write，但这不关闭上述残余，也不构成完整
-  image/favorites matrix。
-- **Phase 12 residuals（open，不新增例外）：** malformed `changesetId` →
-  404 handled；malformed `briefcaseId` 与 `resourceId` 仍 500（outside
-  guard-covered itwin/iModel/repository ID scope；handler/service-
-  validated）；其他 IDs 仍由 handler/service 校验；service iTwin/
-  repository validation 无 live data-plane route（unit/synthetic only，
-  N/A live）；valid nonexistent iTwin 仍 **403**（pre-existing
-  RBAC-before-404 product/security decision，不是 Phase 12 failure）；
-  无完整 C2/C3；image prefix/trailing slash/group soft-delete/23505
-  SQLSTATE-only 仍开放。私有 backlog open count **3**（image casing、
-  trailing slash、group soft delete）；公开仓另记录 briefcaseId/
-  resourceId 500 为 open，不声称其已有私有 backlog 条目；若尚未登记，
-  实际 count 应为 4。
+- **Phase 11 residuals（Phase 13 后更新）：** 系统性 guard-before-pipe
+  UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500
+  已由 Phase 13 关闭；image upload/aggregate prefix 大小写（raw path UUID /
+  case-sensitive key）仍在；aggregate DELETE trailing slash 在 Express
+  non-strict routing 下仍在；group soft-delete/direct-member default-viewer
+  残余仍在；favorites 23505 映射仅 SQLSTATE（当前只有一个 favorites
+  unique）。Phase 11 已修复 per-image blob cleanup 与 5 条 favorites
+  write，但这不关闭上述残余，也不构成完整 image/favorites matrix。
+- **Phase 12 residuals（Phase 13 后更新）：** malformed `changesetId` →
+  404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13
+  关闭；其他 IDs 仍由 handler/service 校验；service iTwin/repository
+  validation 无 live data-plane route（unit/synthetic only，N/A live）；
+  valid nonexistent iTwin 仍 **403**（pre-existing RBAC-before-404
+  product/security decision，不是 Phase 12 failure）；无完整 C2/C3；
+  image prefix/trailing slash/group soft-delete/23505 SQLSTATE-only 仍开放。
+- **Phase 13 closure（P13，2026-11-28）：** briefcase UUID-only
+  GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit
+  pool-number 与 UUID；numeric locks briefcaseId 语义不动；resourceId 与
+  8 条 facade repositoryId routes 400；隔离 live **57/57**；**该 surface
+  无当前 residual 500**；仅 legacy auth mode，不宣称 action-mode。私有
+  backlog open count 恢复为 **3**（image prefix casing、aggregate DELETE
+  trailing slash、group soft-delete/direct-member default viewer）；
+  image / group / 23505 caveats 保留；no full briefcase/resource/facade
+  matrix、C2/C3 或 B4/B6 completion。
 - **G-X7 sibling direct-member re-add 500（已关闭，2026-11-28 Phase 8）：**
   原因为 `POST /accesscontrol/itwins/{id}/members/users` 与
   `POST /itwins/{id}/members` 无条件创建 direct row，soft-deleted 行仍占用
@@ -1234,11 +1327,12 @@ legacy+write**）；Phase 10 采样 C4 service-token 负例 **36/36** 并修复
 Bearer+header 冲突；Phase 11 关闭 per-image blob 债务并修 5 条 favorites
 write 的 UUID/23505（**23/23 + 26/26 = 49/49**）；Phase 12 加系统性
 guard-side UUID 校验（legacy/action/service 样本；service itwin/repository
-N/A live）。C0 单测门重跑（当前 **209/2064**；Phase 10 时点 1990；
-Phase 11 时点 2016），但 **C2 50 路由矩阵、C3 19 条 OBO 路由矩阵仍未
-完成；C4 只是采样负例，不等于完整 C4；完整 image/favorites matrix 未跑；
-briefcaseId/resourceId 500 仍开放**。不得把 P6/P7/P8/P9/P10/P11/P12
-写成 C1–C4 完成或完整 live 矩阵。
+N/A live）；Phase 13 关闭 briefcase/resource/facade malformed-ID 500
+surface（57/57）。C0 单测门重跑（当前 **214/2111**；Phase 10 时点 1990；
+Phase 11 时点 2016；Phase 12 时点 2064），但 **C2 50 路由矩阵、C3 19
+条 OBO 路由矩阵仍未完成；C4 只是采样负例，不等于完整 C4；完整
+image/favorites、briefcase/resource/facade matrix 未跑**。不得把
+P6/P7/P8/P9/P10/P11/P12/P13 写成 C1–C4 完成或完整 live 矩阵。
 
 ---
 
@@ -1280,10 +1374,16 @@ briefcaseId/resourceId 500 仍开放**。不得把 P6/P7/P8/P9/P10/P11/P12
 - 不宣称 P12 覆盖所有路径参数或数据面路由：只 live 了 legacy iModel/
   iTwin/repository、action-mode iModel 与 signed-service changesets/
   briefcases 样本；service iTwin/repository 无 live data-plane route
-  （unit/synthetic only，N/A live）；briefcaseId/resourceId 500 仍开放，
-  changesetId malformed→404 handled，其他 IDs 仍 handler/service-validated；
-  valid nonexistent iTwin 403 是 pre-existing RBAC-before-404 product/
-  security decision，不是 Phase 12 failure；无完整 C2/C3。
+  （unit/synthetic only，N/A live）；briefcaseId/resourceId 500 已由
+  Phase 13 关闭；changesetId malformed→404 handled，其他 IDs 仍
+  handler/service-validated；valid nonexistent iTwin 403 是 pre-existing
+  RBAC-before-404 product/security decision，不是 Phase 12 failure；无完整
+  C2/C3。
+- 不宣称 P13 是完整 briefcase/resource/facade matrix 或已覆盖 action-mode：
+  只 live 了 fixed-route malformed 400、valid/nonexistent 回归、facade
+  8/8；仅 legacy auth mode；`DELETE /:briefcaseId` 的 numeric pool 语义
+  与 UUID-only release 语义不同，不能混写；numeric locks briefcaseId 未
+  加 UUID 校验；无完整 C2/C3、B4/B6 完成或 Gate/release/production。
 - 不宣称 Write 生产可用、显式 Write/Edit 已端到端生效，或 `action`/`write`
   可以只开一个。
 - 不宣称共享 key 已退役、人类 admin 服务登录已删除、服务身份与用户平面已分离。
@@ -1364,11 +1464,12 @@ briefcaseId/resourceId 500 仍开放**。不得把 P6/P7/P8/P9/P10/P11/P12
   （Phase 5 收口）、§22（Phase 6 隔离 live canary）、§23（Phase 7 G-X6
   关闭）、§24（Phase 8 G-X7 关闭）、§25（Phase 9 B4 C1 canary）、§26
   （Phase 10 B6 C4 service-token canary/guard fix）、§27（Phase 11 image/
-  favorites live hygiene）、§28（Phase 12 guard-side UUID）；
+  favorites live hygiene）、§28（Phase 12 guard-side UUID）、§29（Phase 13
+  briefcase/resource/facade malformed-ID）；
   [TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md) P1-D7、
   P1-P5-T1..T3、P1-P6-T1..T3、P1-P7-T1..T3、P1-P8-T1..T2、
-  P1-P9-T1..T2、P1-P10-T1..T2、P1-P11-T1..T2、P1-P12-T1..T2；
-  [EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
+  P1-P9-T1..T2、P1-P10-T1..T2、P1-P11-T1..T2、P1-P12-T1..T2、
+  P1-P13-T1..T2；[EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
 - 官方路由表面：[imodels-v2](../api-specs/imodels-v2.json)、
   [itwins](../api-specs/itwins.json)、
   [access-control-v2](../api-specs/access-control-v2.json)、
@@ -1432,9 +1533,9 @@ briefcaseId/resourceId 500 仍开放**。不得把 P6/P7/P8/P9/P10/P11/P12
   token 恢复；clients final both enabled；checkpoint job side effect 0；
   token/secret log hits 0）。C4 只是采样，不是完整 C4/C2/C3；无 MS/BFF/
   browser/release；live 栈未碰、隔离栈已清理；Phase 10 时点 tests
-  **206/1990**；Phase 11 时点 **207/2016**；Phase 12 当前 **209/2064**。
-  residual：generic pino access log 仍输出 originalUrl/query（pre-existing；
-  测试无 token 泄露）。
+  **206/1990**；Phase 11 时点 **207/2016**；Phase 12 时点 **209/2064**；
+  Phase 13 当前 **214/2111**。residual：generic pino access log 仍输出
+  originalUrl/query（pre-existing；测试无 token 泄露）。
 - Phase 11 证据为 image/favorites isolated live hygiene：fresh isolated
   stack、migrations 59/59、真实 Postgres/Azurite/JWT/ACL；per-image iTwin
   DELETE blob cleanup **23/23**；5 条 favorites write 的 `UuidParamGuard`
@@ -1452,12 +1553,22 @@ briefcaseId/resourceId 500 仍开放**。不得把 P6/P7/P8/P9/P10/P11/P12
   malformed repository 400/nonexistent 404；action 7/7；signed service
   malformed 400/valid 200/scope 403/pin 401；guard-covered 0 UUID SQL/
   22P02/QueryFailed；token/secret logs 0。**service iTwin/repository 无
-  live data-plane route（unit/synthetic only；N/A live）**；tests
-  **209/2064**；briefcaseId/resourceId 500 仍开放。
+  live data-plane route（unit/synthetic only；N/A live）**；Phase 12 时点
+  tests **209/2064**；briefcaseId/resourceId 500 由 Phase 13 关闭。
+- Phase 13 证据为 malformed briefcase/resource/facade ID isolated live：
+  fresh stack、migrations 59/59、legacy auth mode；briefcase UUID-only
+  GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit
+  pool-number 与 UUID；numeric locks briefcaseId 语义不动；resourceId 与
+  8 条 facade repositoryId routes 400；**57/57** probes/checks；fixed-route
+  malformed 400；valid/nonexistent 200/404/204；numeric pool DELETE 204；
+  release state mutation；facade 8/8 400；fixed-route UUID SQL/invalid-UUID/
+  QueryFailed/22P02 0；token/secret logs 0；隔离栈清理、live hashes 未变；
+  tests **214/2111**。**该 surface 无当前 residual 500；仅 legacy auth
+  mode，不宣称 action-mode。**
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
-### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10/11/12 增量）
+### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10/11/12/13 增量）
 
 | 证据 | 计数 |
 |---|---|
@@ -1503,12 +1614,15 @@ briefcaseId/resourceId 500 仍开放**。不得把 P6/P7/P8/P9/P10/P11/P12
 | **Phase 10 ServiceAuthGuard conflict fix（closed product gap）** | `allowBearerServiceToken:true` 路由同时收到 `X-Service-Token` + `Authorization: Bearer <service JWT>`：验证前 401 `conflicting_service_credentials`，不进入 handler/principal，不写 token/query guard 日志；单 header-only、单 Bearer-only 与非 opt-in legacy pairing 不变；C4 live 覆盖双凭证/malformed/empty Bearer/query sentinel；无新 open gap ID |
 | **Phase 10 residual** | generic pino access log 仍输出 originalUrl/query（pre-existing；测试无 token 泄露）；C4 仅采样；C2/C3 未跑；owner-route/KMS 分别属 C3/C9 未完成；错误 alg 仍无 live 证据；无 MS/BFF/browser/release |
 | **Phase 11 Hub 全量单测（历史）** | **207 suites / 2016 tests passed**；build/lint clean；targeted **9 suites / 165 tests**；历史 1908/1914/1944/1980/1990 保留 |
-| **Phase 12 Hub 全量单测（当前）** | **209 suites / 2064 tests passed**；build/lint clean；历史 1908/1914/1944/1980/1990/2016 保留 |
+| **Phase 12 Hub 全量单测（历史）** | **209 suites / 2064 tests passed**；build/lint clean；历史 1908/1914/1944/1980/1990/2016 保留 |
+| **Phase 13 Hub 全量单测（当前）** | **214 suites / 2111 tests passed**；build/lint clean；历史 1908/1914/1944/1980/1990/2016/2064 保留 |
+| **Phase 13 briefcase/resource/facade ID（P13）** | legacy auth mode；briefcase UUID-only GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit pool-number + UUID；numeric locks briefcaseId 语义不动；resourceId 与 8 条 facade repositoryId 400；**57/57** live；valid/nonexistent 200/404/204；numeric pool DELETE 204；release state mutation；fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；**该 surface 无当前 residual 500；无完整 matrix/C2/C3** |
 | **Phase 12 systemic guard UUID（P12）** | shared loose-UUID helper；ResourceAccessGuard itwin/iModel/repository、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1；legacy malformed iModel 400 `iModelId must be a UUID`/nonexistent 404/existing 200、viewer 200/outsider 403；malformed iTwin 400 `id must be a UUID`/valid nonexistent 403（RBAC-before-404 decision）、editor/viewer 200/200/outsider 403；malformed repository 400/nonexistent 404；action 7/7 no resolver/observation；signed service malformed 400/valid 200/scope 403/pin 401；guard-covered 0 UUID SQL/22P02/QueryFailed；token/secret logs 0；**service iTwin/repository N/A live（unit/synthetic only）** |
 | **Phase 11 image per-image cleanup（P11A）** | isolated fresh stack、migrations 59/59、真实 Postgres/Azurite；**23/23**：2 uploads → 删 row+blob、第二条 0/0；missing blob 204 row 删除；cross-iTwin 404 storage untouched；Azurite stop 500 row retained、restart retry 204；traversal fail-closed 500 row retained；aggregate DELETE 204 typed/scalar/blobs 0 |
 | **Phase 11 favorites guard/23505（P11B）** | 5 条 favorites write 前 `UuidParamGuard`（loose UUID 8-4-4-4-12）；**26/26**：malformed/missing 400 `id must be a UUID` before auth/DB、0 DB mutation/0 invalid-uuid SQL；valid/repeat 204 一行；parallel PUT 204/204 一行无 500；POST alias/DELETE/deprecated aliases 204 行数正确；outsider 403 无行；`addToFavorites` 23505→204（仅该路径） |
-| **Phase 11 residuals（Phase 12 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId 500 仍开放；image prefix 大小写；aggregate DELETE trailing slash under Express non-strict；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
-| **Phase 12 residuals** | malformed `changesetId`→404 handled；malformed `briefcaseId`/`resourceId` 仍 500（outside guard-covered scope；handler/service-validated）；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash/group/23505 仍开放；私有 backlog open count 3（image casing/trailing slash/group）；briefcaseId/resourceId 500 公开记录为 open，未声称已有私有条目；若未登记实际 count 应为 4 |
+| **Phase 11 residuals（Phase 13 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500 已由 Phase 13 关闭；image prefix 大小写；aggregate DELETE trailing slash under Express non-strict；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
+| **Phase 12 residuals（Phase 13 后更新）** | malformed `changesetId`→404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13 关闭；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash/group/23505 仍开放 |
+| **Phase 13 residuals** | image prefix casing、aggregate DELETE trailing slash、group soft-delete/direct-member default viewer 仍开放；23505 SQLSTATE-only caveat；no full briefcase/resource/facade matrix、C2/C3、B4/B6 completion；private backlog open count **3**（image casing/trailing slash/group） |
 | 例外目录 | **42** 条（已对齐；`EXCEPTIONS.md` 仍 27 条） |
 
 ---
@@ -1544,7 +1658,7 @@ without old manage）；legacy email-keyed alias canonicalized numeric；facade
 409/201/403；V1–V8 422；parallel first adds 201+409 one row；G-X6 smoke
 201/201；HTTP 500s 0；targeted 5 suites/49；Phase 8 时点 Hub 全量
 **206/1980**（Phase 9 同值，no code changes；Phase 10 时点 1990；Phase 11
-时点 2016；Phase 12 当前 **209/2064**）。
+时点 2016；Phase 12 时点 2064；Phase 13 当前 **214/2111**）。
 
 Phase 9 完成 B4 C1（5 条代表 action routes）：**25/25** action、**42/42**
 legacy+write；B4 live full-success **4/50**（changeset create、briefcase
@@ -1594,7 +1708,20 @@ legacy malformed iModel 400、valid nonexistent 404、existing 200、viewer
 malformed 400、valid 200、wrong scope 403、wrong pin/invalid token 401；
 guard-covered 0 UUID SQL/22P02/QueryFailed、token/secret logs 0。**service
 iTwin/repository 无 live data-plane route（unit/synthetic only；N/A live）**；
-tests **209/2064**；B4/B6 counts 不变。
+Phase 12 时点 tests **209/2064**；B4/B6 counts 不变。
+
+Phase 13 关闭 briefcase/resource/facade malformed-ID 500 surface：
+briefcase UUID-only GET/PATCH/keep-alive/release/sync malformed→400；
+`DELETE /:briefcaseId` 保留 all-digit pool-number 与 UUID，malformed→400；
+numeric locks briefcaseId 语义不动；`/repositories/:id/resources/
+:resourceId` 与 iTwin facade resourceId 400；8 条 facade
+`/itwins/:iTwinId/repositories/:repositoryId...` 400。隔离 live **57/57**：
+fixed-route malformed 400；valid/nonexistent 行为不变（200/404/204；
+numeric pool DELETE 204；release state mutation）；facade 8/8 malformed
+400；briefcase/resource regression smoke；该 surface 无当前 residual 500；
+fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；
+隔离栈清理、live hashes 未变；仅 legacy auth mode，不宣称 action-mode。
+tests **214/2111**；B4/B6 counts 不变。
 
 但：**默认仍全部 legacy/off；B4 live full-success 4/50、exercised 5/50
 （checkpoint 只是 auth probe，无成功写）；B6 live service+OBO 仍 7/19
@@ -1603,10 +1730,10 @@ groups 仍是 user-only；checkpoint `PUT` 无 OBO、无成功写；baseline upl
 complete 只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；
 image（typed+scalar vs singular）与 group（soft-delete/direct member）语义
 缺口仍开放；Phase 11 已关闭 per-image blob 债务与 favorites 五条写的 UUID/
-23505；Phase 12 已关闭系统性 guard-before-pipe UUID，但 briefcaseId/
-resourceId 500、image prefix 大小写、aggregate DELETE trailing slash、
-group default-viewer 残余仍在；G-X6 与 G-X7 已关闭，但 group-add
-concurrent first-add race、unattributable
+23505；Phase 12 已关闭系统性 guard-before-pipe UUID；Phase 13 已关闭
+briefcaseId/resourceId/facade repositoryId 500；image prefix 大小写、
+aggregate DELETE trailing slash、group default-viewer 残余仍在；G-X6 与
+G-X7 已关闭，但 group-add concurrent first-add race、unattributable
 23505、multiple historical soft-deleted alias rows 只恢复 one、historic
 emails 未 backfill、owner legacy alias keys 可能 missed、validation HTTP
 422 不是 400 仍开放（私有 backlog 5；不是 G-X6/G-X7 重开）；仅 1/4
@@ -1625,4 +1752,5 @@ isolated action+write canary；Phase 10 的证据是 B6 C4 service-token 负例
 样本（36/36）与 `ServiceAuthGuard` conflict fix；Phase 11 的证据是
 per-image DELETE blob cleanup 23/23 与 favorites write guard/23505 26/26；
 Phase 12 的证据是 systemic guard-side UUID 的 legacy/action/service 样本；
+Phase 13 的证据是 briefcase/resource/facade malformed-ID 的 57/57 样本；
 均不是完整 live 矩阵或生产 canary。
