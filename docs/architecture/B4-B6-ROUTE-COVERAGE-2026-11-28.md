@@ -1,21 +1,29 @@
-# B4/B6 路由级覆盖审计与决策包（2026-11-28）
+# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5 更新）
 
-> **状态：审计/决策包，不是批准。**
+> **状态：审计/决策包，不是批准；Phase 5 只收口路由缺陷，不改变激活状态。**
 > 本文不改变任何默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、
 > 共享 key 或人类 admin 退役、X-21/X-27 关闭。当前默认仍为 B4
 > `AUTHZ_ACTION_METADATA=legacy` + `AUTHZ_WRITE_SEMANTICS=manage_compat`；
 > B6 `AUTH_SERVICE_CLIENTS_ENABLED=off`、`AUTH_WRITE_ATTRIBUTION_MODE=off`，
 > 共享 key 与人类 admin 服务登录未退役。**G0 仍 NO-GO、G1 仍 0/15；
-> X-21/X-27 仍 open。**
+> X-21/X-27/X-20 仍 open。**
 >
-> 本文是 docs-only：未改代码/配置/迁移/测试，未改
-> `P1-STATUS-2026-11-25.md`、`TEAM-BOARD-2026-11-25.md`、`docs/README.md` 或
-> `EXCEPTIONS.md`，未 commit/stage/push，未运行真栈。所有“canary”结论来自
-> 既有隔离 canary 的脱敏结果，不新增运行证据。
+> 本文在公共仓是 docs-only：未改公共代码/配置/迁移/测试，未运行真栈。
+> Phase 5 的代码/测试修复在私有 Hub 完成，本文只记录脱敏计数与结论；
+> 证据是 Hub 单元测试 + Nest/supertest 路由测试（真实 guard、service mock），
+> **不是 live-stack/e2e canary**。
 >
-> **2026-11-28 Task 4 收口注**：本文已登记入 `docs/README.md`；PEP 例外计数已按
-> 本文的 **42** 对齐到 P1-STATUS/TEAM-BOARD/EXCEPTIONS/B3（历史 AIRR 的 43
-> 保留原文并加日期注记）；本文结论、计数与不宣称未改；仍不是批准。
+> **2026-11-28 Phase 4 Task 4 收口注（历史时点）**：本文已登记入
+> `docs/README.md`；PEP 例外计数已按本文的 **42** 对齐到
+> P1-STATUS/TEAM-BOARD/EXCEPTIONS/B3（历史 AIRR 的 43 保留原文并加日期
+> 注记）；当时本文计数与不宣称未改；仍不是批准。
+>
+> **2026-11-28 Phase 5 收口注**：私有 Hub 已收敛公共 checkpoint 重复路由
+> （G-X1 关闭），并补齐 3 条官方 method/path 路由（G-X4 的路径/方法部分
+> 关闭）。本文当前计数更新为 **100 handler / 100 唯一路径、`@RequireAction`
+> 50、service-enabled 22 公开且 22/22 注册可达、官方 67 = 49 精确 + 0 变体
+> + 18 缺失**。图像 singular/typed-set 与组成员 detach/soft-delete 的语义
+> 缺口仍在；无 live canary；B4/B6 仍不完整、未激活。
 
 ---
 
@@ -27,51 +35,59 @@
    不会改变任何公开路由；`action` + `write` 同时打开才改变已标注的 50 条路由。
    单个 `write` 还会让 permissions projection 返回 `imodels_write`，而公开路由
    仍 403，**不得**只打开 `write`。
-2. **B4 路由覆盖：** 本次审计范围内 98 个公开 mutation handler（97 条唯一路径；
-   1 条重复 `PUT` checkpoint handler）中，`@RequireAction` 覆盖 **50** 条；
-   其中 37 条对 `AUTHZ_WRITE_SEMANTICS=write` 敏感（`doc.write` 23、
+2. **B4 路由覆盖：** 本次审计范围内 **100** 个公开 mutation handler
+   （**100** 条唯一路径；Phase 4 审计快照为 98 handler / 97 path，差异来自
+   当时重复的 `PUT` checkpoint handler，已在 Phase 5 收敛）中，
+   `@RequireAction` 覆盖 **50** 条；其中 37 条对
+   `AUTHZ_WRITE_SEMANTICS=write` 敏感（`doc.write` 23、
    `briefcase.write` 6、`changeset.push` 4、`version.write` 4），13 条
-   `doc.manage` 不因 Write 放宽。**live 路由 canary 只有
+   `doc.manage` 不因 Write 放宽。**live 路由 canary 仍只有
    `POST /imodels/{iModelId}/changesets` 1/50**；route-metadata 单测固定
-   50/50，运行时 guard 单测覆盖 30/50。
+   50/50，运行时 guard 单测覆盖 30/50。50 条公开 mutation 无 action。
 3. **B6 路由覆盖：** 27 个 mutation handler 接受签名 service token
-   （22 个公开 + 5 个内部 checkpoint agent）；公开侧 1 条（公共 checkpoint
-   `PUT`）按当前控制器注册顺序被 named-versions handler 遮蔽，可达 21 条
-   （该遮蔽尚未被 live 探针单独证明）。本次范围内 20 条公开写路由带 OBO
+   （22 个公开 + 5 个内部 checkpoint agent）；Phase 5 收敛后公开侧
+   **22/22 按注册可达**（Phase 4 为 21/22：公共 checkpoint `PUT` 被
+   named-versions handler 遮蔽）。本次范围内 20 条公开写路由带 OBO
    enforce 元数据，其中 19 条可 service 到达；**live 通过 service+OBO 的
-   公开写路由只有 7/19**（briefcase 4、lock 1 为 enforce owner-route；
-   changeset 2 为 B2.2 shadow push）。Named Version、extended-data、
-   changeset groups 仍是 user-only；baseline upload/complete 已 service-enabled
+   公开写路由仍只有 7/19**（briefcase 4、lock 1 为 enforce owner-route；
+   changeset 2 为 B2.2 shadow push）。Named Version create/update/delete、
+   extended-data、changeset groups 仍是 user-only；checkpoint `PUT` 已有
+   user JWT 或签名 MS service（`data.checkpoints.write`）通道，但无 OBO、
+   无 live canary；baseline upload/complete 已 service-enabled
    （`data.baseline.write`，无 OBO、无 live canary）；baseline failed/requeue
    与 admin repair 仍是 shared-key/X-27。shared-key `deny` 只在 2 个探针上实测。
 4. **官方表面：** 以 `docs/api-specs/*.json` 为准，本次十个族的官方 mutation
-   路由共 **67** 条（不含 webhooks/users 的相邻表面）；Hub 语义上实现
-   **49/67**（**46 条精确 method+path + 3 条变体**）。未实现的 18 条是
-   **storage 17 条**（Hub 无 storage REST 面）和
-   **access-control accept invitation 1 条**。3 条变体是：
-   - 路径：`DELETE /itwins/{iTwinId}/image` 被实现为
-     `DELETE /itwins/{id}/image/{imageId}`；
-   - 路径：`DELETE /accesscontrol/itwins/{id}/members/groups/{groupId}` 被
-     实现为
-     `DELETE /accesscontrol/itwins/{id}/members/groups/{groupId}/members/{userId}`；
-   - method：官方 `PUT /imodels/favorites/{id}` 被实现为
-     `POST /imodels/favorites/{id}`（另有 deprecated `POST /imodels/{id}/favorite`）。
-   Hub 另有 **49 个 SDK/本地扩展 mutation handler**（file/complete/acquire/
-   release/keep-alive、lock 变体、named-version delete、baseline 本地扩展、
-   permission templates/grant、access-control create-invitation 等）。
-5. **关键新发现：**
-   - 公共 `PUT /imodels/{iModelId}/namedversions/{namedVersionId}/checkpoint`
-     由两个控制器重复声明；当前模块注册顺序使 named-versions 的 user-only
-     handler 先匹配，checkpoints 控制器上带 `data.checkpoints.write` 的
-     service handler 实际不可达，且没有 live 探针证明最终由谁处理。
-   - `PEP_ROUTE_EXCEPTIONS` 当前可反射目录为 **42** 条，而 STATUS/board/AIRR
-     引用 **43** 条；B3.1f 的“46−4=43”算术也不成立（应为 42）。这是文档/
-     证据计数漂移，不是 ACL 结论，Task 4 需要对齐口径。
-   - B4 `write` 单独打开时 decision/projection 已承认写权限，而公开路由仍要求
-     Manage；任何灰度都必须把 `action`、MS 写门禁与 UI Write 档一起评审，
-     不能只切 `write`。
+   路由共 **67** 条（不含 webhooks/users 的相邻表面）；Phase 5 后 Hub 精确
+   method+path **49/67**、路径/method 变体 **0** 条、未实现 **18** 条
+   （storage 17 + access-control accept invitation 1）。分 spec：
+   imodels-v2 **25/25**、itwins 子集 **5/5**、access-control-v2 **19/20**、
+   storage **0/17**。Phase 5 关闭的 3 条变体是：
+   - 路径：`DELETE /itwins/{id}/image`（Phase 5 新增）；
+   - 路径：`DELETE /accesscontrol/itwins/{id}/members/groups/{groupId}`
+     （Phase 5 新增）；
+   - method：官方 `PUT /imodels/favorites/{id}`（Phase 5 新增，Hub `POST`
+     保留为 alias）。
+   但**语义不宣称全覆盖**：iTwin image 仍是官方 singular 模型 vs Hub typed
+   image set，`GET/PUT /itwins/{id}/image` 仍发散；group member DELETE 的
+   detach 语义与 Hub soft-delete 不同（见 §3.6/§3.9/§3.12）。Hub 扩展
+   mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已收敛的重复
+   checkpoint handler）；该列表与官方语义有重叠，**不能与 100 相加**。
+5. **Phase 5 收口与仍开放项：**
+   - **已关闭：** G-X1（公共 checkpoint 重复路由）——NamedVersionsController
+     上重复的 GET/PUT handler 已删除，CheckpointsController 成为唯一权威；
+     `PUT` 单独设置 `allowLegacyApiKey:false`，共享 key 不再绕过写 RBAC。
+   - **路径/方法已关闭：** G-X4 的 3 条官方变体；语义缺口（image/group）
+     仍在。
+   - **已对齐：** `PEP_ROUTE_EXCEPTIONS` 当前反射 **42** 条；STATUS/board/
+     EXCEPTIONS/B3 已按 42 对齐；历史 AIRR 的 43 保留原文并加日期注记。
+   - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变，
+     本切片有意未改）；B4 `write` 单独打开时 decision/projection 已承认写
+     权限而公开路由仍要求 Manage；任何灰度都必须把 `action`、MS 写门禁与
+     UI Write 档一起评审，不能只切 `write`。
 6. **Owner 决策与顺序见 §5–§6。** 所有下一步 canary/实现均可在隔离环境
    default-off 下完成；默认值变更与生产激活必须另行 owner/ARB 批准。
+   Phase 5 只完成 §6 的 C5（checkpoint 路由收敛）与官方路径补齐，C0–C4、
+   C6–C10 未因本切片完成。
 
 ---
 
@@ -99,7 +115,7 @@
 服务路由单独列出，不计入上面的公开计数。
 
 **本次计数是 scoped，不是 Hub-wide。** 以下 5 个公开 mutation handler 不在
-十族内，**未计入 98/27/22/20**：
+十族内，**未计入 100/27/22/20**：
 
 | 路由 | 现状 | 影响 |
 |---|---|---|
@@ -123,7 +139,10 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 3. 逐条映射：所需 action/permission、B4 两开关是否影响、B6 service scope/pin、
    OBO/owner 语义、现有单测/canary 证据与精确缺口。
 4. “handler”按 Nest 控制器方法计数；“唯一路径”按 method + path 去重。
-   当前有 1 条重复 `PUT` checkpoint 路径（见 §3.4），故 98 handler / 97 path。
+   **当前为 100 handler / 100 唯一 path。** Phase 4 审计快照为 98/97，
+   当时有 1 条重复 `PUT` checkpoint 路径（见 §3.4）；Phase 5 已删除
+   NamedVersionsController 上的重复 handler，CheckpointsController 成为
+   单一权威，故 98/97 是历史口径，不是当前计数。
 
 ### 1.3 证据等级
 
@@ -134,11 +153,12 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 | `B4C` | B4 live 路由 canary：P1-D7 `POST /changesets`（`action`+`write` 201；legacy 403；viewer/deny/outsider 403） |
 | `B6U` | B6 service 元数据/owner-route/guard 单测：22 条公开 service mutation 的路由装配、owner 身份单测，以及 service-token 负例（后者 3 suites/31 tests） |
 | `B6C` | B6 live canary：P1-D7 owner-route 矩阵 + P1-D4/B2.2 真实 changeset push |
+| `P5` | Phase 5 路由证明：真实 guard + Nest/supertest，service 以 mock 替代；覆盖 checkpoint 单一所有权、image/group/favorites 新路由；**不是 live canary** |
 | `B3` | B3.1f/g 与 storage canary 的既有结论；不是 B4/B6 激活证据 |
 | `—` | 只有代码/元数据，无路由级单测或 live canary |
 
-**不许把 `RT`/`B4U` 写成 live canary；不许把 B3 矩阵的 pass 当成 B4/B6 路由
-通过。**
+**不许把 `RT`/`B4U`/`P5` 写成 live canary；不许把 B3 矩阵的 pass 当成
+B4/B6 路由通过。**
 
 ### 1.4 覆盖台账（本次审计口径）
 
@@ -147,27 +167,31 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 | changesets + groups | 21 | 20 | 5 | 1 | 2 | file/complete/lock release 未逐条；extended-data/groups 无 service/OBO |
 | briefcases | 6 | 6 | 6 | 0 | 4 | patch/keep-alive 未 canary；shadow body 权威 |
 | locks | 8 | 8 | 8 | 0 | 1 | 7 条锁写未 canary |
-| named versions | 4 | 4 | 0 | 0 | 0 | user-only；service 401；3 条无 attribution |
-| public checkpoint handler | 1 | 0 | 1 | 0 | 0 | 重复路径；按注册顺序 service handler 不可达（未 live 证明） |
+| named versions | 3 | 3 | 0 | 0 | 0 | create/update/delete user-only；service 401；update/delete 无 attribution |
+| public checkpoint handler | 1 | 1 | 1 | 0 | 0 | 单一权威 GET/PUT；PUT 支持 user JWT 或签名 MS service；无 live canary；GET 仍共享 key legacy（X-27） |
 | baseline + admin | 6 | 0 | 2 | 0 | 0 | upload/complete 仅 service 元数据、无 live canary；failed/requeue/admin 仍 shared key |
-| images/thumbnails | 6 | 0 | 0 | 0 | 0 | 无 action 分类；user-only |
-| favorites/recents | 13 | 0 | 0 | 0 | 0 | 非文档写；iModels 无 B3.1f 覆盖 |
+| images/thumbnails | 7 | 0 | 0 | 0 | 0 | 新增官方 DELETE；无 action 分类；user-only；singular/typed-set 与 blob 语义缺口 |
+| favorites/recents | 14 | 0 | 0 | 0 | 0 | 新增官方 PUT alias；非文档写；iModels 无 B3.1f 覆盖 |
 | iModel lifecycle/permissions | 13 | 12 | 0 | 0 | 0 | 管理动作未 canary；无 service |
-| access-control | 20 | 0 | 0 | 0 | 0 | iTwin 级；无 action；缺 accept |
-| **公开合计** | **98** | **50** | **22** | **1** | **7** | |
+| access-control | 21 | 0 | 0 | 0 | 0 | 新增官方 group-member DELETE；iTwin 级；无 action；仍缺 accept |
+| **公开合计** | **100** | **50** | **22** | **1** | **7** | |
 | internal checkpoint agent | 5 | 0 | 5 | n/a | 0 | 仅单测；无 live canary |
-| **总计** | **103** | **50** | **27** | **1** | **7** | |
+| **总计** | **105** | **50** | **27** | **1** | **7** | |
 
 补充：
-- 98 handler / 97 唯一公开路径（重复 checkpoint handler 1 条）。
-- 48 个公开 handler 无 `@RequireAction`：changesets download/batch 1、公共
-  checkpoint 1、baseline/admin 6、images 6、favorites 13、iModel create 1、
-  access-control 20。
+- **100 handler / 100 唯一公开路径。** Phase 4 快照为 98/97（重复
+  checkpoint handler 1 条）；Phase 5 收敛后已消除重复。
+- **50 个公开 handler 无 `@RequireAction`**：changesets download/batch 1、
+  baseline/admin 6、images 7、favorites 14、iModel create 1、access-control
+  21。
 - 37 条 action 路由对 `write` 敏感；13 条 `doc.manage` 不因 `write` 放宽。
 - `B4U` 覆盖 30/50：覆盖全部 13 条 `doc.manage`、15/23 条 `doc.write`、
   2/6 条 `briefcase.write`、0/4 条 `changeset.push`、0/4 条 `version.write`。
 - `B6U` 覆盖全部 22 条公开 service mutation 的元数据装配 + 5 条内部 agent
-  guard；`B6C` 覆盖 7 条公开 service 写路由。
+  guard；Phase 5 后公开 service mutation **22/22 注册可达**（Phase 4 为
+  21/22）；`B6C` 覆盖 7 条公开 service 写路由，未因 Phase 5 增加。
+- Phase 5 的 checkpoint/image/group/favorites 路由证据为 `P5`（真实 guard +
+  Nest/supertest、service mock），不改变上面的 live canary 计数。
 - B4 D7 的 `POST /internal/v1/authz/decisions` 真值表覆盖四个 P0 action
   （`doc.read/doc.write/briefcase.write/changeset.push`）与两类主体；它是
   **decision 证据，不是公开路由 canary**，不能替代 §3 的路由级覆盖。
@@ -192,7 +216,7 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 
 ### 2.2 组合行为（关键）
 
-| 组合 | 50 条已标注路由 | 48 条未标注路由 | projection/decision |
+| 组合 | 50 条已标注路由 | 50 条未标注路由 | projection/decision |
 |---|---|---|---|
 | 默认（legacy + manage_compat） | 旧 `IMODELS_MANAGE` 等仍权威；显式 Write/Edit 被拒绝 | 旧 guard/shared key 不变 | `imodels_write` 不返回（除非 Manage） |
 | 只开 `write` | **仍按 Manage 拒绝**显式 Write/Edit；action 元数据不生效 | 不变 | decision/OBO 已按 Write 允许；projection 返回 `imodels_write` → 与路由不一致 |
@@ -202,7 +226,7 @@ owner 明确接受的 out-of-scope 记录（G-X5）。
 
 **结论：** 灰度必须同时评审 `action`、`write`、MS B3.1d 与 UI Write 档；
 单独打开 `write` 会造成“UI 显示可编辑、公开路由 403”的假能力。
-`action` 也不是 Hub 全量 PEP：48 条公开 mutation 与 X-27 例外仍走旧路径。
+`action` 也不是 Hub 全量 PEP：50 条公开 mutation 与 X-27 例外仍走旧路径。
 
 ### 2.3 action 语义
 
@@ -273,19 +297,39 @@ OBO/decision closed scope 仍只有 `doc.read/doc.write/briefcase.write/changese
 | `POST /imodels/{iModelId}/locks/briefcase/{briefcaseId}/release-all` | `RT` `B4U` `B6U` | 无 live canary |
 | `DELETE /imodels/{iModelId}/locks/{lockId}` | `RT` `B4U` `B6U` | 无 live canary |
 
-### 3.4 Named versions 与 checkpoint（4 路径 / 5 handler）
+### 3.4 Named versions 与 checkpoint（4 路径 / 4 handler）
 
 | 路由 | Action / Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
 | `POST /imodels/{iModelId}/namedversions` | A=`version.write` / `IMODELS_MANAGE` | action；W=Y（versions 维度） | 无 service（user JWT）；OBO 元数据存在但无 service 通道 | `RT` `B6U` `B6C`（service 401 负例） | service token 实测 401；无 OBO user 路径；`version.write` 不在 OBO closed scope |
 | `PATCH /imodels/{iModelId}/namedversions/{versionId}` | A=`version.write` / `IMODELS_MANAGE` | action；W=Y | 无 service；**无 attribution** | `RT` `B6U` | 无 live canary；若未来 service 化必须补 attribution，否则只能 user-only |
 | `DELETE /imodels/{iModelId}/namedversions/{versionId}` | A=`version.write` / `IMODELS_MANAGE` | action；W=Y | 无 service；**无 attribution** | `RT` `B6U` | 同上；该 DELETE 是 Hub 本地扩展，不在官方 spec |
-| `PUT /imodels/{iModelId}/namedversions/{namedVersionId}/checkpoint`（named-versions handler） | A=`version.write` / `IMODELS_MANAGE` | action；W=Y | 无 service | `RT` `B6U` `B6C` | 与下一条同路径；当前模块顺序使该 user-only handler 先注册；无 live checkpoint 探针 |
-| `PUT /imodels/{iModelId}/namedversions/{namedVersionId}/checkpoint`（checkpoints handler） | 无 action / `IMODELS_MANAGE` | 两开关均不影响 | `data.checkpoints.write`@modeling-server | `B6U`（元数据） | **重复路径**：service 元数据存在于该 handler，但路径先被 named-versions handler 匹配；可达性未证明。必须收敛为单一权威路由后再宣称 checkpoint service 覆盖 |
+| `PUT /imodels/{iModelId}/namedversions/{namedVersionId}/checkpoint` | A=`version.write` / `IMODELS_MANAGE`（user JWT）；`data.checkpoints.write`@modeling-server（service） | action；W=Y | user JWT 或签名 MS service；service principal 必须显式 `route-scope-authorized` opt-in，默认拒绝；无 OBO | `RT` `B6U` `P5` | 单一权威 handler（CheckpointsController）；无 live HTTP canary；PUT `allowLegacyApiKey:false`；GET 仍保留既有共享 key legacy 行为（X-27，本切片未改） |
 
-**MS 对齐缺口：** MS `pepCoverage` 把 named-version/checkpoint 归类为
-`doc.manage` 且 `p0-not-covered`；Hub 实际使用 `version.write`（named-versions
-handler），两边 action 名称不一致，且 MS 未启用该路径。
+**Phase 5 checkpoint 收敛（G-X1 关闭）：**
+
+- `NamedVersionsController` 上重复的公共 `GET/PUT .../checkpoint` handler 已删除；
+  `CheckpointsController` 现在是唯一的 GET/PUT 权威 handler。
+- `PUT` 接受 user JWT（`IMODELS_MANAGE`；`AUTHZ_ACTION_METADATA=action` 时
+  走 `version.write`）和签名 modeling-server service
+  （`data.checkpoints.write`）。service 分支通过显式、default-deny 的
+  `servicePrincipal: 'route-scope-authorized'` opt-in 授权；未声明的 service
+  principal 默认拒绝。
+- `PUT` 单独设置 `allowLegacyApiKey: false`：user JWT + 有效共享
+  `X-API-Key` 不能再绕过写 RBAC。`allowLegacyApiKey` 现在由
+  `SystemAgentOrResourceGuard` 与 `ServiceAuthGuard` 共同遵守；其他路由未
+  设置该开关。
+- `GET` 仍有既有的共享 key legacy 行为（X-27 不变；本切片有意不改）。
+- 行为差异：畸形 checkpoint UUID 现在返回 400；named-version `PUT` 不再校验
+  它本来就忽略的 request body。
+- 证据：真实 guard + Nest/supertest，service 以 mock 替代；**没有 live HTTP
+  canary**。因此只能宣称“单一权威路由与 guard 语义有单测/路由测试证明”，
+  不能宣称 live 请求命中或 service 写已端到端生效。
+
+**MS 对齐缺口：** MS `pepCoverage` 仍把 named-version/checkpoint 归类为
+`doc.manage` 且 `p0-not-covered`；Hub 的 named-version handler 使用
+`version.write`，checkpoint handler 在 action 模式下也使用 `version.write`，
+两边 action 名称仍不一致；MS 未启用该路径，checkpoint service 分支也无 OBO。
 
 ### 3.5 Baseline 与 admin（6 handler）
 
@@ -298,20 +342,20 @@ handler），两边 action 名称不一致，且 MS 未启用该路径。
 | `POST /imodels/admin/repair-baselines` | `ApiKeyGuard`（共享 key） | 无 action | 无 service；X-27 例外 | `B6C`（仅 deny 的 GET `/imodels/admin/uninitialized` 401） | 管理面仍 shared key；repair POST 未 canary；未退役 |
 | `POST /imodels/admin/repair/{id}` | `ApiKeyGuard`（共享 key） | 无 action | 无 service；X-27 例外 | `B6C`（同上） | 同上 |
 
-### 3.6 Images 与 thumbnails（6 handler）
+### 3.6 Images 与 thumbnails（7 handler）
 
 | 路由 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
-| `PUT /itwins/{id}/image`；`DELETE /itwins/{id}/image/{imageId}` | `ITWINS_MODIFY` | 无 action；iTwin 级 | 无 service | `B3`（B3.1f 图像归属/IDOR） | 非 B4 文档写；无 action/service。官方 `DELETE /itwins/{iTwinId}/image` 的精确路径**未实现**，Hub 变体要求额外 `imageId`（见 G-X4） |
+| `PUT /itwins/{id}/image`；`DELETE /itwins/{id}/image`（Phase 5 新增）；`DELETE /itwins/{id}/image/{imageId}`（保留） | `ITWINS_MODIFY` | 无 action；iTwin 级 | 无 service | `B3`（B3.1f 图像归属/IDOR）；`P5` | 非 B4 文档写；无 action/service。官方 `DELETE /itwins/{id}/image` 已补齐：清除全部 typed images（thumbnail/banner/gallery），host 缺失 404 `iTwinNotFound`、空集 404 `ImageNotFound`，先删 managed storage prefix `itwins/{id}/images/` 再批量删除 DB 行，返回 204。既有 `DELETE /itwins/{id}/image/{imageId}` 保留且仍留下 blob（known debt）；官方 singular image 模型 vs Hub typed-image set 是**语义缺口**；官方 image `GET/PUT` 仍与 Hub 不一致 |
 | `POST /imodels/{id}/thumbnail/upload` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 未分类；显式 Write 用户仍 403；需 owner 决定 manage-only 还是 doc.write |
 | `PUT /imodels/{id}/thumbnail` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 官方 upload thumbnail；无 action/canary |
 | `PUT /imodels/{iModelId}/thumbnail/{size}`；`DELETE /imodels/{iModelId}/thumbnail/{size}` | `IMODELS_MANAGE` | 无 action | 无 service | `—` | 本地扩展；无 action/canary |
 
-### 3.7 Favorites / recents（13 handler）
+### 3.7 Favorites / recents（14 handler）
 
 | 路由组 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
-| iModels：`POST /imodels/favorites/{id}`、`POST /imodels/{id}/favorite`、`DELETE /imodels/favorites/{id}`、`DELETE /imodels/{id}/favorite`、`POST /imodels/recents/{id}`、`POST /imodels/{id}/recents`、`DELETE /imodels/recents/{id}`（7 条） | `IMODELS_WEBVIEW` + ResourceAccessGuard | 无 action；user-private | 无 service | `—`（B3.1f 明确未处理 iModels 级 favorites/recents） | 无 action/B4/B6；仍是 B3 PEP 的未覆盖/例外簇；不应被写成 B4 写路由。官方 imodels `PUT /imodels/favorites/{id}` 被实现为 Hub `POST /imodels/favorites/{id}`（method 变体，G-X4） |
+| iModels：`POST /imodels/favorites/{id}`、`PUT /imodels/favorites/{id}`（Phase 5 新增）、`POST /imodels/{id}/favorite`、`DELETE /imodels/favorites/{id}`、`DELETE /imodels/{id}/favorite`、`POST /imodels/recents/{id}`、`POST /imodels/{id}/recents`、`DELETE /imodels/recents/{id}`（8 条） | `IMODELS_WEBVIEW` + ResourceAccessGuard | 无 action；user-private | 无 service | `P5`（PUT alias） | 无 action/B4/B6；仍是 B3 PEP 的未覆盖/例外簇；不应被写成 B4 写路由。官方 `PUT /imodels/favorites/{id}` 已补齐，返回 204，与 `POST` 共用 `IMODELS_WEBVIEW` guard 和幂等 `addToFavorites`；`POST /imodels/favorites/{id}` 保留为 Hub alias（G-X4 method 变体已关闭） |
 | iTwin：`POST /itwins/favorites/{id}`、`POST /itwins/{id}/favorite`、`POST /itwins/recents/{id}`、`POST /itwins/{id}/recents`（4 条） | `ITWINS_WEBVIEW` + ResourceAccessGuard | 无 action | 无 service | `B3`（B3.1f 单测 + canary：viewer 204 / outsider 403） | 无 B4/B6；iTwin 级用户私有 |
 | iTwin：`DELETE /itwins/favorites/{id}`、`DELETE /itwins/{id}/favorite`（2 条） | JWT-only（有意） | 无 action | 无 service | `B3`（B3.1f） | 失去访问后清理陈旧收藏；X-27 例外；不是缺陷但必须标注 |
 
@@ -326,21 +370,23 @@ handler），两边 action 名称不一致，且 MS 未启用该路径。
 | `PATCH /imodels/{id}/rolepermissions`；`PATCH /imodels/{id}/userpermissions` | A=`doc.manage` + iTwin manage | action；W=N | 无 service | `RT` `B4U` | 授权面仍 iTwin manage；无 action-mode canary |
 | `POST /imodels/{iModelId}/permissions/templates`、`PATCH .../templates/{permissionId}`、`DELETE .../templates/{permissionId}`、`POST .../permissions/grant`、`PATCH .../permissions/users/{permissionId}`、`DELETE .../permissions/users/{userId}`（6 条） | A=`doc.manage` + iTwin manage | action；W=N | 无 service | `RT` `B4U` | 全部无 live canary；`doc.manage` 不因 Write 放宽；不可 OBO |
 
-### 3.9 Access-control（20 handler）
+### 3.9 Access-control（21 handler）
 
 | 路由组 | Perm | B4 | B6 | 证据 | 精确缺口 |
 |---|---|---|---|---|---|
 | roles：`POST/PATCH/DELETE /accesscontrol/itwins/{id}/roles[/{roleId}]`（3 条） | `ITWINS_MODIFY` + ResourceAccessGuard | 无 action；iTwin 级 | 无 service | B3.1f/父绑定单测 | 非 B4 文档写；不由 `doc.manage` 放宽 |
 | members users/owners：`POST/PATCH/DELETE /…/members/users[/{memberId}]`、`POST/DELETE /…/members/owners[/{memberId}]`（5 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f/父绑定单测 | 同上 |
 | groups：`POST/PATCH/DELETE /…/groups[/{groupId}]`（3 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f/父绑定单测 | 同上；IMS 组/嵌套组仍 fail-closed |
-| members groups：`POST/PATCH/DELETE /…/members/groups[...]`（3 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f | 同上。官方 DELETE 是 `DELETE /…/members/groups/{groupId}`；Hub 变体为 `DELETE /…/members/groups/{groupId}/members/{userId}`（见 G-X4） |
+| members groups：`POST /…/members/groups`、`PATCH /…/members/groups/{groupId}`、`DELETE /…/members/groups/{groupId}`（Phase 5 新增）、`DELETE /…/members/groups/{groupId}/members/{userId}`（Hub 额外形态）（4 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f；`P5` | 同上。官方 group-member DELETE alias 已补齐（与既有 member-specific DELETE 并行）：返回 204、`ITWINS_MODIFY`，委托既有的 group soft-delete + authz cache invalidation。Hub 没有 detached iTwin-group membership 行；官方语义是 detach membership 并保留 group，Hub 是 soft-delete iTwin-scoped group（更强）。**残余：** `addGroupMember` 同时创建的直接 user-member 行会存活并仍授予默认 viewer 权限（已披露）；权限映射为 Hub `ITWINS_MODIFY` vs 官方 `administration_remove_member`。既有 `/members/{userId}` DELETE 仍保留为 Hub 额外形态 |
 | invitations：`POST /…/members/invitations`、`DELETE /…/members/invitations/{invitationId}`、`DELETE /…/groups/{groupId}/invitations/{invitationId}`（3 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f | 官方 `POST /…/members/invitations/{invitationId}/accept` **未实现**（唯一缺失的 access-control 官方路由）；Hub `POST /…/members/invitations` 是官方 spec 之外的本地扩展 |
 | shares：`POST /accesscontrol/itwins/{id}/shares`；`DELETE /…/shares/{shareId}`（2 条） | `ITWINS_MODIFY` | 无 action | 无 service | P1-D7 seed 实际创建 share；B4 §11 share/deny 证据 | share 管理仍 iTwin manage；无 action；无 service；无 shares UI |
 | jobs：`POST /accesscontrol/itwins/{id}/jobs`（1 条） | `ITWINS_MODIFY` | 无 action | 无 service | B3.1f | 无 B4/B6 |
 
-对账：官方 20 条 access-control mutation 中，Hub 精确 18 + 路径变体 1
-（group-member delete），accept invitation 1 缺失；Hub 另有
-create-invitation 1（官方无此 operation），故 Hub 仍为 20 个 handler。
+对账：官方 20 条 access-control mutation 中，Phase 5 后 Hub 精确 19 + 路径/
+method 变体 0，accept invitation 1 缺失；Hub 另有 create-invitation 1 与
+`DELETE …/members/groups/{groupId}/members/{userId}` 1 条非官方 operation，
+故 Hub 为 21 个 handler。语义上 group-member DELETE 仍是 soft-delete
+iTwin-scoped group（更强但不等价），见上表残余。
 
 ### 3.10 Storage（官方 17 条；Hub 0 条）
 
@@ -371,17 +417,20 @@ profile 已在 2026-11-27 加固（private baseline、非 tile `/azurite` 404）
 
 | Spec | 本审计族内官方 mutation 路由 | Hub 精确 method+path | Hub 变体 | 未实现 | 说明 |
 |---|---:|---:|---:|---:|---|
-| `imodels-v2.json` | 25 | 24 | 1 | 0 | 变体：官方 `PUT /imodels/favorites/{id}` → Hub `POST /imodels/favorites/{id}`（method） |
-| `itwins.json`（images + favorites/recents 子集） | 5 | 4 | 1 | 0 | 变体：官方 `DELETE /itwins/{iTwinId}/image` → Hub `DELETE /itwins/{id}/image/{imageId}`（path） |
-| `access-control-v2.json` | 20 | 18 | 1 | 1 | 变体：官方 `DELETE /members/groups/{groupId}` → Hub `.../members/groups/{groupId}/members/{userId}`（path）；缺 `POST /.../members/invitations/{invitationId}/accept` |
+| `imodels-v2.json` | 25 | 25 | 0 | 0 | Phase 5 补齐官方 `PUT /imodels/favorites/{id}`；Hub `POST` 保留为 alias |
+| `itwins.json`（images + favorites/recents 子集） | 5 | 5 | 0 | 0 | Phase 5 补齐 `DELETE /itwins/{id}/image`；语义缺口：官方 singular image vs Hub typed set，`GET/PUT` 仍发散 |
+| `access-control-v2.json` | 20 | 19 | 0 | 1 | Phase 5 补齐官方 `DELETE /members/groups/{groupId}`；仍缺 `POST /.../members/invitations/{invitationId}/accept`；group DELETE 语义与权限映射见 §3.9 |
 | `storage.json` | 17 | 0 | 0 | 17 | Hub 无 storage REST 面 |
-| **合计** | **67** | **46** | **3** | **18** | **语义实现 49/67；精确 method+path 46/67。Hub 相关官方路由（不含 storage）语义 49/50、精确 46/50 + 3 变体 + 1 缺失** |
+| **合计** | **67** | **49** | **0** | **18** | **精确 method+path 49/67；路径/method 变体 0；未实现 18（storage 17 + accept 1）。Hub 相关官方路由（不含 storage）精确 49/50 + 1 缺失；语义不宣称全覆盖（image/group 缺口）** |
 
-Hub 另实现 **49 个 SDK/本地扩展 mutation handler**：changesets 13、
-changeset groups 3、briefcases 4、locks 6、named-version delete 1、重复
-checkpoint handler 1、baseline 5、images/thumbnails 3、favorites 6、
-permission templates/grant 6、access-control create-invitation 1。它们没有
-对应的官方 spec 条目，不能用于宣称“官方能力全覆盖”。
+Hub 另实现 **48 个 SDK/本地扩展 mutation handler**（按本审计口径）：
+changesets 13、changeset groups 3、briefcases 4、locks 6、named-version
+delete 1、baseline 5、images/thumbnails 3、favorites 6、permission
+templates/grant 6、access-control create-invitation 1。Phase 4 时该列表为
+49，Phase 5 移除了已收敛的重复 checkpoint handler，故为 48。**注意：**该列表
+与官方语义有重叠（例如 images/favorites 中部分 operation 也有官方对应），也
+不穷尽所有 Hub 额外路径（如 §3.9 的 member-specific DELETE）；它**不能与 100
+个公开 mutation handler 相加**，也不能用于宣称“官方能力全覆盖”。
 
 ---
 
@@ -394,7 +443,7 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 | G-A1 | changesets `file`、`complete`（POST/PATCH）、`locks/release`（4 条） | action 元数据 + service/OBO 已实现 | 无 live action-mode canary；失败判据：同一 principal 在 decision allow 而路由 403，或 deny 而 2xx |
 | G-A2 | briefcases 6 条 | action + service/OBO 已实现 | 只有 4 条有 B6 canary；无 B4 action-mode canary；失败判据同上 + shadow body 权威仍开放 |
 | G-A3 | locks 8 条 | action + service/OBO 已实现 | 仅 `PATCH /locks` 有 B6 canary；无 B4 action-mode canary |
-| G-A4 | named versions 4 条 | action=version.write；无 service | 无 live canary；service token 401；version.write 不在 OBO；失败判据：service/OBO 用户无法写 NV，或路由把 Manage 当 Write |
+| G-A4 | named versions 3 条（create/update/delete） | action=version.write；无 service | 无 live canary；service token 401；version.write 不在 OBO；失败判据：service/OBO 用户无法写 NV，或路由把 Manage 当 Write。checkpoint `PUT` 已单独有 action+service，见 §3.4/G-C5 |
 | G-A5 | extended-data 6 条、changeset groups 7 条 | action=doc.write；无 service/OBO | 无 live canary；失败判据：service-mediated 写无 OBO 仍 201 |
 | G-A6 | iModel lifecycle/permissions 12 条 action | action 元数据 + iTwin manage | 无 live action-mode canary；失败判据：显式 iModel Manage 被提升为 iTwin 管理，或 `isSecured` 被 doc.write 放宽 |
 | G-A7 | `POST /changesets/download/batch` | 无 action，仍 Manage | D-3 未决；失败判据：Read 用户可批量下载 changeset |
@@ -403,10 +452,10 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 
 | ID | 路由/族 | 现状 | 缺口与失败判据 |
 |---|---|---|---|
-| G-B1 | 全部 98 条公开 mutation | `AUTHZ_ACTION_METADATA=legacy` 默认；action 元数据不生效 | 任何“B4 已覆盖全路由”的文案都是错误；失败判据：把元数据存在当成默认生效 |
-| G-B2 | 48 条无 action 的 mutation | baseline/admin、images、favorites、iModel create、access-control、download/batch、公共 checkpoint | 不在 B4 action 面；失败判据：把 iTwin `ITWINS_MODIFY`/shared key 当成 B4 action |
+| G-B1 | 全部 100 条公开 mutation | `AUTHZ_ACTION_METADATA=legacy` 默认；action 元数据不生效 | 任何“B4 已覆盖全路由”的文案都是错误；失败判据：把元数据存在当成默认生效 |
+| G-B2 | 50 条无 action 的 mutation | baseline/admin、images、favorites、iModel create、access-control、download/batch | 不在 B4 action 面；失败判据：把 iTwin `ITWINS_MODIFY`/shared key 当成 B4 action |
 | G-B3 | baseline failed/requeue/admin 4 条 | X-27 例外；shared key | 共享 key 仍可达（默认）；失败判据：`deny` 后仍 2xx，或 service token 可替代未登记 |
-| G-B4 | iModels favorites/recents 7 条 | `IMODELS_WEBVIEW`，B3.1f 未处理 | 无 action；失败判据：被写成 B4 写覆盖 |
+| G-B4 | iModels favorites/recents 8 条 | `IMODELS_WEBVIEW`，B3.1f 未处理 | 无 action；失败判据：被写成 B4 写覆盖 |
 
 ### (c) owner-route / OBO / service-token 缺口（B6）
 
@@ -414,9 +463,9 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 |---|---|---|---|
 | G-C1 | `POST /briefcases` shadow | service-only + body `userId`=201；OBO + 不同 body 记录 body | 生产必须 `AUTH_WRITE_ATTRIBUTION_MODE=enforce`；失败判据：非 enforce 环境接受 body 身份或 OBO mismatch |
 | G-C2 | 19 条 service+OBO 公开写路由 | 只有 7 条 live canary（briefcase 4 + lock 1 enforce；changeset 2 shadow） | 失败判据：service-only 创建/修改 owner 数据；OBO 跨 iModel/缺 scope 未 403 |
-| G-C3 | named versions / extended-data / groups | user-only；无 service/OBO | 需 owner 决定 user-only 还是 OBO；失败判据：无 OBO 的 service 写被接受，或 user-only 被误写成已服务化 |
+| G-C3 | named versions create/update/delete、extended-data、groups | user-only；无 service/OBO（checkpoint `PUT` 的 service 通道单独见 G-C5） | 需 owner 决定 user-only 还是 OBO；失败判据：无 OBO 的 service 写被接受，或 user-only 被误写成已服务化 |
 | G-C4 | baseline failed/requeue/admin | shared key；无 service | 失败判据：共享 key 单独可调用；无 actor/requestedBy 审计 |
-| G-C5 | public checkpoint `PUT` | 重复路径；service handler 不可达 | 失败判据：无法证明哪个 handler 服务；service 元数据被当成已生效 |
+| G-C5 | public checkpoint `PUT` | **已关闭（Phase 5）**：重复 handler 已删除，CheckpointsController 单一权威；PUT user JWT 或签名 MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；无 OBO | 证据为 `P5` Hub 单测 + Nest/supertest（真实 guard、service mock），**无 live canary**；失败判据：把单测写成 live、或把该关闭写成 checkpoint service 已端到端生效。GET 仍共享 key legacy（X-27） |
 | G-C6 | service scope 资源绑定 | 跨 iModel 200（D6 known gap） | 失败判据：iModel A 的 service token 可读写 B |
 | G-C7 | 官方 Bearer service JWT | 仅 internal agent opt-in；owner 路由未 opt-in | 失败判据：Bearer 与 `X-Service-Token` 冲突未 401，或错误 alg 被接受 |
 | G-C8 | release 输入形态 | `POST /briefcases/{id}/release` 数字 pool id 500 | 失败判据：合法官方调用 500 而非 400/404/200 |
@@ -446,21 +495,25 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 
 **新增横切缺口：**
 
-- **G-X1 路由重复：** 公共 checkpoint `PUT` 双 handler（§3.4）；当前顺序下
-  named-versions 先匹配。修复前不得宣称 checkpoint service 写已覆盖。
-- **G-X2 例外计数漂移：** 当前反射目录 42 条，public STATUS/board/AIRR 引 43；
-  B3.1f 的 46−4=43 与目录不符。不是 ACL 结论，Task 4 应统一为实际目录数并
-  说明历史口径。
+- **G-X1 路由重复（已关闭，2026-11-28 Phase 5）：** 公共 checkpoint 的重复
+  GET/PUT handler 已从 NamedVersionsController 删除，CheckpointsController
+  成为单一权威（§3.4）。仍不得把单测/路由测试写成 live checkpoint canary。
+- **G-X2 例外计数漂移（已对齐）：** 当前反射目录 **42** 条；
+  STATUS/board/EXCEPTIONS/B3 已按 42 对齐，历史 AIRR 的 43 保留原文并加
+  日期注记。不是 ACL 结论。
 - **G-X3 投影/路由不一致：** 只开 `write` 时 `imodels_write` 会出现在
   permissions projection，但公开路由仍要求 Manage（D7 实测 403）。失败判据：
   任何环境中 projection 与路由对同一 principal 给出不同写结论。
-- **G-X4 官方 method/path 变体：** `DELETE /itwins/{iTwinId}/image` 与
-  `DELETE /accesscontrol/itwins/{id}/members/groups/{groupId}` 在 Hub 使用了
-  额外 id 的变体路径；官方 imodels `PUT /imodels/favorites/{id}` 在 Hub 是
-  `POST /imodels/favorites/{id}`（§3.6/§3.7/§3.9/§3.12）。失败判据：按官方
-  spec 精确 method+path 调用返回 404/405；或把语义等价的变体写成“官方路由
-  全覆盖”。
-- **G-X5 scoped 计数与未审计 mutation：** 98/27/22/20 是本次十族的 scoped
+- **G-X4 官方 method/path 变体（路径/方法已关闭；语义仍开放）：** Phase 5
+  已补齐 `DELETE /itwins/{id}/image`、`DELETE /accesscontrol/itwins/{id}/
+  members/groups/{groupId}`、`PUT /imodels/favorites/{id}`，官方变体降为 0。
+  但语义等价仍未证明：iTwin image 是官方 singular 模型 vs Hub typed-image
+  set，官方 image `GET/PUT` 仍发散；group-member DELETE 是 detach membership
+  并保留 group，Hub 是 soft-delete iTwin-scoped group，且直接 user-member
+  行仍可能存活并授予默认 viewer 权限（§3.6/§3.9/§3.12）。失败判据：把
+  “0 变体”写成“官方语义全覆盖”；或按官方语义验证时发现 image/group 行为
+  不一致。
+- **G-X5 scoped 计数与未审计 mutation：** 100/27/22/20 是本次十族的 scoped
   计数，不是 Hub-wide；5 条 versionrefs/history mutation 未计入（§1.1）。
   失败判据：把 scoped 计数写成“全部 Hub mutation 已审计”；或把
   `POST /history/restore` 等写面当成已覆盖。
@@ -479,7 +532,7 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 | D-3 | `POST /changesets/download/batch` 读语义 | Platform/Security + Product | 保持 Manage（缩小行为变化）；另立评估是否降 Read | Read 用户可批量下载 changeset | 是（不改） |
 | D-4 | baseline/thumbnail/favorites/access-control 等非 action 写面的分类 | Platform/Security + Hub API + Product | 不新增 B4 action；明确 iTwin 级/服务级/user-private；文档不得写成 B4 覆盖 | 把 `ITWINS_MODIFY`/shared key 冒充 B4 action | 是（标注） |
 | D-5 | B6 shadow body `userId` 权威（enforce 前置） | Hub API + Platform/Security | 生产 owner 写必须 `AUTH_WRITE_ATTRIBUTION_MODE=enforce`；enforce 默认化前不接受 owner-route 安全声明 | service-only + body 201；OBO/body mismatch 2xx | 是（enforce canary） |
-| D-6 | NV / extended-data / groups 的 user-only vs OBO | Hub API + Platform/Security + MS | extended-data/groups 先 user-only；NV 待 D-2 后决定 OBO `version.write`；在此之前 service 401 是正确行为 | service 无 OBO 写入 2xx；user JWT 被错误拒绝 | 是（测试/实现） |
+| D-6 | NV / extended-data / groups 的 user-only vs OBO | Hub API + Platform/Security + MS | extended-data/groups 先 user-only；NV create/update/delete 维持 user-only，待 D-2 后决定是否 OBO `version.write`；**checkpoint `PUT` 的签名 MS service 通道已于 Phase 5 存在（`data.checkpoints.write`，无 OBO）**，但不得据此宣称 NV 写已服务化 | service 无 OBO 写入 2xx；user JWT 被错误拒绝；把 checkpoint service 通道写成 NV service 完成 | 是（测试/实现） |
 | D-7 | baseline failed/requeue/admin 的 service-token 或退役 | Hub API + WA Owner + Platform/Security | 迁移到 `data.baseline.write`/新 `baseline.admin` + ops pin + requestedBy；不保留 shared key | shared key 仍可用；无 actor/requestedBy 审计 | 是（实现/canary） |
 | D-8 | service scope 是否绑定单 iModel | Platform/Security + Hub API | 明确接受 service-wide 或加资源绑定；在有绑定前不得宣称跨 iModel 隔离 | token A 可读写 iModel B | 是（设计/负例） |
 | D-9 | 共享 key/人类 admin 的退役窗口 | Platform/Security + SRE + MS/WA Owner | 先 service token/OBO 全覆盖，再 `deny` 一个周期、`legacy_key_hits=0`、轮换销毁，最后删除 admin 登录 | 任一 `legacy_key_hit`；任一进程仍 email login；key 未轮换 | 是（staging deny 观察） |
@@ -502,28 +555,48 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 | C2 | B4 全 50 路由矩阵 | 50/50 | 每个 action/族 allow/deny 与 decision 一致；记录未覆盖路由为 0 | 否 |
 | C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；shadow 负例 | 否 |
 | C4 | B6 service-token live 负例：wrong service/scope/TTL/expiry/disabled/rotate + Bearer 冲突 | 全部 service 路由 | 每个负例 401/403 且无 legacy 回落 | 否 |
-| C5 | 修复/收敛 checkpoint 重复路径与 named-version/checkpoint 路由；选择唯一权威 handler | public checkpoint | 真实请求命中预期 handler；service 元数据可达或被显式删除 | 否（代码） |
+| C5 | **Phase 5 已实现（2026-11-28）**：删除 NamedVersionsController 的重复公共 GET/PUT checkpoint handler；CheckpointsController 为唯一权威；PUT 支持 user JWT/signed MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；GET 保留既有 shared-key legacy（X-27） | public checkpoint | Hub 单测 + Nest/supertest 路由测试（真实 guard、service mock）证明单一所有权与 guard 语义；**无 live HTTP canary**；GET 的 X-27 行为未改 | 否（代码） |
 | C6 | baseline failed/requeue + admin repair 的迁移或退役；baseline upload/complete 的 OBO/live-canary 决策；shared-key `deny` 观察 + 隐藏调用方盘点 | 4 条 shared-key handler + 2 条 baseline service 路由 + 全部 legacy key 调用方 | `legacy_key_hits=0`；负例 401；baseline service 正负例；回退演练 | 否（staging deny） |
 | C7 | MS 进程 canary：B3.1d enforce + Hub `write`/`action` + service+OBO | push/lock/NV/acquire | Hub 与 MS allow/deny 一致；无 admin 密码；日志无 token | 否（进程 env） |
 | C8 | BFF + UI：BFF 透传 401/403；UI Write 档仅在后端批准后开启 | BFF `/api`、分享对话框 | BFF 不替换结果；UI 不出现假可编辑 | 否（UI 隐藏） |
 | C9 | KMS/RS256/JWKS/撤销/TLS | service token 全链 | kid/JWKS/轮换/撤销/TLS canary | 否（基础设施） |
 | C10 | 默认/生产激活评审 | 全部 | C1–C9 全绿 + owner/ARB 签字 + 回滚演练 | **是** |
 
+**Phase 5 收口说明（2026-11-28）：** 本切片只完成 C5（checkpoint 路由收敛）
+并补齐 3 条官方 path/method（G-X4 路径/方法部分）。C0–C4、C6–C10 未因本切片
+完成；没有 live-stack/e2e canary，没有默认值变更，没有生产激活评审。此处
+“C5”是审计 canary 顺序中的 checkpoint 路由步骤，**不是** C5 外部写租约/
+fencing（后者仍 Proposed/BLOCKED，见 §7）。
+
 ---
 
 ## 7. 明确不宣称
 
 - 不宣称 B4 完成、B6 完成、B3 完成或任何 Gate 通过；G0 仍 NO-GO、G1 仍 0/15。
+- 不宣称 B4/B6 生产激活、默认值变更或 live canary；Phase 5 证据仅为 Hub
+  单测 + Nest/supertest 路由测试（真实 guard、service mock），不是 live
+  HTTP/e2e 证据。
 - 不宣称 Write 生产可用、显式 Write/Edit 已端到端生效，或 `action`/`write`
   可以只开一个。
 - 不宣称共享 key 已退役、人类 admin 服务登录已删除、服务身份与用户平面已分离。
-- 不宣称 X-21/X-27 关闭；不宣称 43 条例外是已验证数字（当前目录为 42）。
+- 不宣称 X-20/X-21/X-27 关闭；不宣称 43 条例外是已验证数字（当前目录为
+  **42**，`EXCEPTIONS.md` 仍 27 条）。
 - 不宣称 KMS/RS256/JWKS/撤销/TLS 已实现或已部署。
 - 不宣称 owner 路由全量服务化；仅 briefcase/lock 的部分路由有 live
-  service+OBO 证据。
-- 不宣称 Named Version、extended-data、groups 已服务化；baseline
-  upload/complete 只有 service 元数据/单测、无 live canary；不宣称 baseline
-  failed/requeue/admin 已迁移或退役。
+  service+OBO 证据。checkpoint `PUT` 有签名 MS service 通道（无 OBO），
+  但**没有 live canary**。
+- 不宣称 Named Version create/update/delete 已服务化（仍 user-only）；不宣称
+  checkpoint service 写已端到端生效；extended-data/groups 仍 user-only；
+  baseline upload/complete 只有 service 元数据/单测、无 live canary；
+  不宣称 baseline failed/requeue/admin 已迁移或退役。
+- 不宣称官方路由语义全覆盖：path/method 变体虽为 0，但 iTwin image 仍是
+  singular vs typed-set 缺口、官方 image `GET/PUT` 仍发散；group-member
+  DELETE 的 detach 语义与 Hub soft-delete 不等价，且直接 user-member 行残余
+  仍在；accept-invitation 与 storage 17 条仍未实现。
+- 不宣称 checkpoint `GET` 的共享 key legacy 行为已关闭（X-27 不变；本次只
+  收口 `PUT` 的 `allowLegacyApiKey:false`）。
+- 不宣称 C5 外部写租约/fencing 已实现；C5 仍 **Proposed/BLOCKED**、LS-01..07
+  未运行。本文 §6 的 C5 是 checkpoint 路由收敛步骤，不是 C5 实现。
 - 不宣称 storage/tile 逐用户鉴权；storage 仍 `partial`、tile 仍 `unproven`。
 - 不宣称 BFF 是 PEP，或 MS 已完成进程级 B4/B6 canary。
 - 不宣称 UI 有 Write 分享档，或 `imodels_write` 投影等于路由可写。
@@ -542,9 +615,9 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
   canary、退役项、阻塞）。
 - [B2.2 AIRR](./AIRR-2026-11-24-B2.2-ATTRIBUTION.md) §12（真实 hub/native
   changeset push 的 shadow 归因；不是 B4 action canary）。
-- [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §7、§15.4；
-  [TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md) P1-D7；
-  [EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
+- [P1-STATUS-2026-11-25.md](./P1-STATUS-2026-11-25.md) §7、§15.4、§21
+  （Phase 5 收口）；[TEAM-BOARD-2026-11-25.md](./TEAM-BOARD-2026-11-25.md)
+  P1-D7、P1-P5-T1..T3；[EXCEPTIONS.md](./EXCEPTIONS.md) X-21/X-27。
 - 官方路由表面：[imodels-v2](../api-specs/imodels-v2.json)、
   [itwins](../api-specs/itwins.json)、
   [access-control-v2](../api-specs/access-control-v2.json)、
@@ -560,14 +633,21 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
   本文只引用 sanitized status/reason 与计数；原始 harness/results/DB field
   notes 留在私有 canary archive（path withheld）。
 - audited Hub tree 与 D7 canary 基线的 B4/B6 路由/authz/service-identity 代码
-  无 diff；因此 D7 结论适用于 audited tree。
+  无 diff；因此 D7 结论适用于 audited tree（Phase 5 之后，checkpoint/image/
+  group/favorites 路由已有改动；本文按 Phase 5 的单测/HTTP 路由测试结果更新，
+  不把 D7 canary 结果外推到这些新路由）。
+- Phase 5 修复证据为私有 Hub 的单元测试 + Nest/supertest 路由测试（真实
+  guard、service mock），没有 live-stack/e2e canary；本文只引用脱敏计数与
+  行为结论。
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
-### 8.3 现有证据计数（引用，不新增）
+### 8.3 现有证据计数（含 Phase 5 增量）
 
 | 证据 | 计数 |
 |---|---|
+| 公共 mutation handler / 唯一路径 | **100 / 100**（Phase 4 快照 98/97） |
+| `@RequireAction` / 无 action | **50 / 50**（Phase 4 无 action 48） |
 | B4 route-metadata gate | 50/50 action 路由精确固定 |
 | B4 运行时 guard 单测 | 30/50 路由（覆盖全部 13 条 doc.manage） |
 | B4 live 路由 canary | 1/50（POST changesets） |
@@ -576,21 +656,31 @@ permission templates/grant 6、access-control create-invitation 1。它们没有
 | MS transport 单测（D7 归档） | 5 files / 203 tests |
 | 公共 web 分享/i18n（D7 归档） | 3 files / 49 tests |
 | B6 live service+OBO 公开写路由 | 7/19（briefcase 4 + lock 1 enforce；changeset 2 shadow） |
-| B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；公开按注册顺序 21 条可达，1 条 checkpoint 遮蔽未 live 证明） |
-| 官方 scoped 路由对账 | 67 条 = 46 精确 method+path + 3 变体 + 18 未实现（storage 17 + accept 1）；语义 49/67 |
-| 例外目录 | 42 条（public 文档引用 43；待对齐） |
+| B6 service-enabled mutation | 27 handler（22 公开 + 5 internal；Phase 5 后公开 **22/22 注册可达**；Phase 4 为 21/22） |
+| 官方 scoped 路由对账 | 67 条 = **49 精确 method+path + 0 变体 + 18 未实现**（storage 17 + accept 1）；语义 49/67，image/group 语义缺口仍开放 |
+| Hub SDK/本地扩展列表 | 48（Phase 4 为 49；移除重复 checkpoint handler；与官方语义重叠，不可与 100 相加） |
+| Phase 5 Hub 全量单测 | **200 suites / 1903 tests passed**；build/lint clean |
+| Phase 5 路由测试 | 真实 guard + Nest/supertest，service mock；无 live-stack/e2e canary |
+| 例外目录 | **42** 条（已对齐；`EXCEPTIONS.md` 仍 27 条） |
 
 ---
 
 ## 9. 决策包结论
 
-本审计把 B4/B6 的残余从“bounded 路由集/部分 owner-route”精确到逐路由矩阵：
-**默认全部 legacy/off；B4 的 action 元数据覆盖 50 条但只有 1 条 live 路由
-canary；B6 的 service+OBO 只覆盖 briefcase/lock/changeset 的一部分；NV/
-extended-data/groups 仍是 user-only；baseline upload/complete 只有 service
-元数据/单测（无 OBO、无 live canary），failed/requeue/admin 仍 shared-key；
-shared key/admin/KMS 未退役。**
-在下一次 owner/ARB 评审前，任何生产激活、默认值变更、X-21/X-27 关闭或
+本审计把 B4/B6 的残余从“bounded 路由集/部分 owner-route”精确到逐路由矩阵。
+Phase 5（2026-11-28）完成了**路由卫生**收口：公共 checkpoint 单一权威
+（G-X1 关闭）、3 条官方 path/method 补齐（G-X4 路径/方法部分关闭）、PEP 42
+对齐；当前计数为 **100/100 公开 mutation、50 action、50 无 action、22/22
+公开 service 注册可达、官方 49 精确 + 0 变体 + 18 缺失**。但：
+**默认仍全部 legacy/off；B4 的 50 条 action 元数据仍只有 1 条 live 路由
+canary；B6 的 service+OBO 仍只覆盖 briefcase/lock/changeset 的一部分；
+NV create/update/delete、extended-data、groups 仍是 user-only；checkpoint
+`PUT` 有签名 service 通道但无 OBO、无 live canary；baseline upload/complete
+只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；image/group
+语义缺口仍开放；shared key/admin/KMS 未退役；C5 外部 lease 仍
+Proposed/BLOCKED。**
+在下一次 owner/ARB 评审前，任何生产激活、默认值变更、X-20/X-21/X-27 关闭或
 “B4/B6 完成”声明都没有证据支持。
 
 本文不是批准；它只给出可执行的 canary 顺序、owner 角色决策与失败判据。
+Phase 5 的证据是 Hub 单测 + Nest/supertest 路由测试，不是 live canary。
