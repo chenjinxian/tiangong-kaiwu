@@ -239,7 +239,7 @@ admin 服务账号（B3 off），不证明逐用户 Hub ACL。
   `0b879c6b`（最终 docs）；private `cb6d383`（timestamps/post-create/error
   detail）+ `2c1c47d`（timestamped backfill archive）+ `9ee64f8`
   （name/code/status-only errors）+ `26dee6e`（archive note）。
-- `EXCEPTIONS.md` **未改**（27 条）；`PEP_ROUTE_EXCEPTIONS=43` 不变。
+- `EXCEPTIONS.md` **未改**（27 条）；`PEP_ROUTE_EXCEPTIONS=43` 不变（**2026-11-28 P4 审计注**：当前 Hub 树反射目录为 **42**；此处 43 为当时公开口径）。
 
 ### 9.7 仍未证明（不宣称）
 

@@ -261,7 +261,7 @@ services:
       - "${RELEASE_EDGE_BIND:-127.0.0.1}:${RELEASE_EDGE_HTTPS_PORT:-443}:443"
     environment:
       RELEASE_DOMAIN: "${RELEASE_DOMAIN:?set RELEASE_DOMAIN to the canonical HTTPS hostname (no scheme or port)}"
-      RELEASE_TILE_SIGNING_SECRET: "${RELEASE_TILE_SIGNING_SECRET:?set RELEASE_TILE_SIGNING_SECRET (base64url/hex, >=32 chars) from the release secret store}"
+      RELEASE_TILE_SIGNING_SECRET: "${RELEASE_TILE_SIGNING_SECRET:?set RELEASE_TILE_SIGNING_SECRET (32-128 chars [A-Za-z0-9_-], no '=' padding) from the release secret store}"
       MS_UPSTREAM: "${RELEASE_MS_UPSTREAM:?set RELEASE_MS_UPSTREAM to the modeling-server host:port}"
       BFF_UPSTREAM: bff:5403
       HUB_UPSTREAM: imodelhub:4000

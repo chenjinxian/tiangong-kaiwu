@@ -209,12 +209,13 @@
 5. 每周一 30 分钟架构同步设固定议题；P1 办公时间（前 4 周周二/周四各 30 分钟）处理
    答疑，不替代正式条目。
 
-### 8.2 当前状态（2026-11-26）
+### 8.2 当前状态（2026-11-26；2026-11-28 更新）
 
 - **P2/P3 契约问题：本会话无待处理。**
 - **入口：已建立**（§6 模板 + §8.1 流程 + 本板）。
 - **Owner：P1 架构/平台（契约 owner 角色）**；P2/P3 为 requester。
-- 不得把“无待处理”写成“已批准”或“已解决”；当前没有 Proposed/Approved 条目。
+- 不得把“无待处理”写成“已批准”或“已解决”；当前有 **1 条 Proposed**
+  （CCB-20261128-001，release-edge tile signing），**无 Approved 条目**，也未签字。
 - 后续 P2（MCP/agent）与 P3（特征/parity）一旦需要 shared/schema/FeatureOp/native
   变更，必须先在此登记；不得以预研/默认 off 为由绕过。
 
@@ -226,10 +227,44 @@
 
 | ID | 契约面 | 类型 | Requester | Owner | Status | 决策日期/签字 |
 |---|---|---|---|---|---|---|
-| — | — | — | — | P1 架构/平台（契约 owner 角色） | **无待处理；入口已建立** | — |
+| CCB-20261128-001 | Release-edge tile signing：tile URL `edge_exp`/`edge_sig` + nginx `secure_link_md5` canonical iModel scope | behavioral | P1 Architecture/Platform | 私有 modeling-server owner + Release Owner | **Proposed**；未批准；实施前需非 requester P1 契约 owner + owner/ARB/Release Owner 裁决 | — |
 
-- 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**。
+- 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
+  P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
 - 若下一条目出现，按 §6 模板追加；Status 只能从 `Proposed` 开始。
+
+### CCB-20261128-001 — Release-edge tile signing scope
+
+- **Status**: Proposed（未批准；未实现；no release claim）
+- **Requester**: P1 Architecture/Platform
+- **Owner**: 私有 modeling-server owner + Release Owner
+- **Approver**: 待定；必须是非 requester 的 P1 契约 owner；另需 ARB/Security 与
+  Release Owner 角色签字（不虚构人名）
+- **Repos**: private-backend / public release config/tests/docs（不写私有路径）
+- **Contract surface**: tile URL query `edge_exp`/`edge_sig`；nginx
+  `secure_link_md5` canonical message `/azurite/<account>/<iModelId>`；不新增
+  shared TS/DTO/schema/RPC 接口
+- **Change type**: behavioral
+- **Version bump**: 无（不触 `@luban-cad/shared`/RPC/schema；release input 名称不变；
+  `LubanFeatureRpcInterface 1.85.0`、`LubanRpcInterface 1.1.0`、
+  `LUBAN_IPC_INTERFACE_VERSION 1.1.0` 不变）
+- **Dual release**: MS signer + public release config/tests/docs 同批；无 shared 发布
+- **Freeze matrix update**: 无冻结 shared 接口；不更新 `contract-freeze.json`；不改
+  `INTERFACE-FREEZE-MATRIX.md`
+- **Compatibility**: 未签名/旧 full-URI 签名 → 403；无生产签名方；无数据迁移；
+  dev signer 默认 off；release 仍 fail-closed
+- **Evidence**: [AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md](./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md)；
+  单元/nginx/browser 测试均 **not run**；无实现
+- **Rollback**: signer off/unset → 当前 fail-closed；回滚 release config；无数据/ACL 变更
+- **Security/license/HITL**: iModel-scoped bearer，TTL 60–300s，MD5 `secure_link`
+  残余，无逐用户 tile ACL；secret 格式 gate；Release Owner 控制部署/轮换；无代码改动
+- **Pre-implementation gates**: AIRR §4.3（public secret regex
+  `^[A-Za-z0-9_-]{32,128}$` + compose comment alignment + RELEASE-EDGE rotation
+  supersession + method/path tests）+ 本条批准；未满足前不得实现
+- **Decision**: 未决策；无签字；Status 仅 Proposed
+- **Links**: [AIRR](./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md)、
+  [RELEASE-EDGE](../operations/RELEASE-EDGE.md)、
+  [release-edge test](../../scripts/test/release-edge.test.mjs)
 
 ---
 
