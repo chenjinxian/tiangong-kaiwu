@@ -170,7 +170,7 @@
 | **B4 action/write** | 🟡 | 50 条 action 路由；C1 5/50；C2 deny/guard 50/50；B4U 30/50；Phase 19 后 B4 7/50 2xx、8/50 exercised（composed）；NV 3 路由 added | 默认 `AUTHZ_ACTION_METADATA=legacy`、`AUTHZ_WRITE_SEMANTICS=manage_compat`、`AUTHZ_ENFORCE=off`；full C2 business 未跑；生产激活未批准；MS B3.1d/UI Write 未对齐；D-1..D-4 | Platform/Security + Hub API + Product + MS/Web | 是（生产激活需 owner/ARB） |
 | **B5 token/transport** | 🟡 | B5a query token 默认 deny；X-18 回滚开关；会话撤销部分 | logout/撤销/旧 WS 仍受 Hub B1.2 阻塞；X-18/X-20 open；token 不进日志的完整证据未闭环 | Platform Security + Hub API | 否（默认 deny） |
 | **B6 service identity/OBO** | 🟡 | 19/19 composed（6 briefcase + 8 locks + 5 changeset）；checkpoint PUT 签名 MS service（无 OBO）；NV 3 路由新增审计/live 但仍 user-only | P4b 不全；shadow body userId 权威；NV/extended-data/groups user-only（NV 仅新增审计/live，扩展/组未跑）；共享 key/人类 admin 未退役；KMS/JWKS/撤销/TLS 未做；D-5/D-6/D-8 未批 | Hub API + Platform/Security + MS | 是（若启用 OBO/服务写） |
-| **B7 审计** | 🟡 | B7 v1 append-only 哈希链、service-only 查询；`write_audit_events` 覆盖 briefcase create/acquire、changeset create、Phase 19 新增 NV create/update/delete + changeset.complete；仍非 WORM | X-26：无 WORM/对象锁/异地副本/legal hold；高风险写未全覆盖；审计失败不阻断；lock/locks-release、briefcase update/keep-alive/release/delete 等仍缺；`/file` initiate 是 read/presign，不计入审计 gap；extended/groups 仍无审计 | Security/Compliance + Hub API | 是（实现/生产） |
+| **B7 审计** | 🟡 | B7 v1 append-only 哈希链、service-only 查询；`write_audit_events` 覆盖 briefcase create/acquire、changeset create、Phase 19 新增 NV create/update/delete + changeset.complete；仍非 WORM | X-26：无 WORM/对象锁/异地副本/legal hold；高风险写未全覆盖；覆盖路径在 attribution enforce 下审计失败回滚（shadow 保留业务结果），未覆盖路径仍无审计；lock/locks-release、briefcase update/keep-alive/release/delete 等仍缺；`/file` initiate 是 read/presign，不计入审计 gap；extended/groups 仍无审计 | Security/Compliance + Hub API | 是（实现/生产） |
 | **B10 多租户** | 🚫 | `tenantId` nullable 占位且恒 NULL；跨租户负例 blocked；X-22 | 需 tenant 映射/RLS/每入口 PEP/配额/删除隔离；完成前不得宣称多租户 | Security/Data + Platform | 是（B10） |
 
 ## 5. B4/B6 路由覆盖、C0–C10 与 D-1..D-12
@@ -374,7 +374,7 @@
 | D-9 | shared key/人类 admin 退役窗口 | 先 service token/OBO 全覆盖，再 deny 一个周期/hits=0/轮换销毁，最后删 admin 登录 | Platform/Security + SRE + MS/WA | 任一 legacy_key_hit；进程仍 email login；key 未轮换 | 是 |
 | D-10 | KMS/RS256/JWKS/撤销/TLS | 服务 token 先行，用户 token 后迁；每项有 canary/回退 | Security + Infrastructure + ARB | HS256 进生产；无 kid/JWKS；撤销依赖 TTL | 是 |
 | D-11 | MS/BFF/UI 对齐 | MS B3.1d 与 Hub write/action 同批 canary；BFF 保持透传不宣称 PEP；UI Write 档路由批准后 | MS Owner + Web/Product + Platform/Security | MS/Hub 结论冲突；BFF 当 PEP；UI 假可编辑 | 是 |
-| D-12 | 审计/B7 扩展 | 至少覆盖 lock/release/NV、service actor、requestedBy/on-behalf、失败回滚 | Hub API + Security/Compliance | 高风险写无审计行；审计失败不阻断 | 是 |
+| D-12 | 审计/B7 扩展 | 至少覆盖 lock/release/NV、service actor、requestedBy/on-behalf、失败回滚 | Hub API + Security/Compliance | 高风险写无审计行；未覆盖路径审计失败不阻断（Phase 19 已覆盖 NV/changeset.complete，enforce 下回滚） | 是 |
 
 > D-2/D-6 的具体选项、后果与推荐见
 > [B6 NV/extended-data/groups 分类决策包](./B6-NV-EXTENDED-GROUPS-CLASSIFICATION-2026-11-29.md)；
