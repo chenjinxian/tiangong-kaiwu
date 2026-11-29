@@ -43,7 +43,7 @@
 | 项目 | 当前值 | 口径/来源 |
 |---|---|---|
 | Gate | **G0 NO-GO；G1 0/15；G2 未冻结；G3 未开始** | [P1-STATUS §10.4](./P1-STATUS-2026-11-25.md)、[G0](./G0-GATE-REPORT-2026-11-24.md)、[G2 ARB](./G2-ARB-DECISION-PACKET-2026-11-27.md) |
-| Hub 测试 | **221 suites / 2209 tests** | P1-STATUS §36；Phase 20 source/test changes |
+| Hub 测试 | **221 suites / 2212 tests** | P1-STATUS §36；Phase 20 source/test changes |
 | P1-D1..D10 | **6 ✅ / 4 🟡**（D1/D2/D3/D4/D9/D10 ✅；D5/D6/D7/D8 🟡） | P1-STATUS §10.1 |
 | B4 action 路由 | 50 条 `@RequireAction`；full-success **20/50 2xx**；exercised **21/50**；B4U **30/50** | P1-STATUS §34–§36；[B4-B6 审计](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) |
 | B4 C2 | deny-side **50/50**；admin guard-allow **50/50**；**full C2 business allow/deny 未跑** | P1-STATUS §34–§36 |
@@ -160,7 +160,7 @@
 | P1-P17 | T1 changeset owner-route + `/file` 修复；T2 收口 | ✅（enforce 29/29） | §33、§35–§36 | Phase 17 时点 changeset file/complete/locks-release audit 缺失；Phase 19 已补 changeset.complete，`/file` 为 read/presign 非 gap；lock/locks-release audit 仍缺；backlog 2；Phase 19 NV live/audit；Phase 20 ext/groups 13/13 live 但仍无 audit/service | Hub API + MS + Platform Security | 否 |
 | P1-P18 | T1 B4 C2 deny-side/guard-allow；T2 收口 | ✅（50 PASS） | §34 | **full C2 business allow/deny 未跑**；admin 2xx/400/404/422 是 guard outcome；Phase 18 时点 C3 NV/extended/groups unrun；Phase 19 NV live/audit；Phase 20 ext/groups 13/13 live，仍无 audit/service；B4 未激活 | Platform Security + Hub API + Product | 否 |
 | P1-P19 | T1 NV DELETE 修复 + B7 同事务 write audit + 19B；T2 19C focused + 收口 | ✅（source fix + audit + 19B/19C；不是完整 C2/B4/B6） | §35；[B4-B6 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) | NV DELETE 缺失/重复/并发 404/204 修复；B7 `write_audit_events` 覆盖 NV create/update/delete + changeset.complete；19B action+write 25/26（worker 401 route-pin deviation，非 pass）+ legacy 24/24；19C delete/complete focused；tests 219/2192；B4 7/50 2xx、8/50 exercised、B4U 30/50；B6 19/19 composed 不变；NV/extended/groups 仍 user-only；backlog 2；full C2 business allow/deny 未跑；checkpoint 无成功写 | Platform Security + Hub API + MS + Product | 否 |
-| P1-P20 | T1 20C full matrix；T2 缺陷/cascade/20D；T3 B7 lock audit AIRR Proposed | ✅（20C/20D + source fixes + AIRR；不是完整 C2/B4/B6） | §36；[B4-B6 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) | ext/group DELETE/member/cascade 修复；20C action+write 119/119 + legacy 119/119、normalized diff 0；20D cascade/stale-child + 13-route regression 52/52；tests 221/2209；B4 20/50 2xx、21/50 exercised、B4U 30/50；C3 13/13 user-only 子集 live-covered；B6 19/19 composed 不变；ext/groups 仍 user-only、无 audit/service/OBO；cross-user ext/group 写 document-scoped（owner/ARB 问题）；lock/release AIRR Proposed；backlog 2；full C2 未跑；checkpoint 无成功写 | Platform Security + Hub API + MS + Product + ARB | 否 |
+| P1-P20 | T1 20C full matrix；T2 缺陷/cascade/20D/20E；T3 B7 lock audit AIRR Proposed | ✅（20C/20D/20E + source fixes + AIRR；不是完整 C2/B4/B6） | §36；[B4-B6 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) | ext/group DELETE/member/cascade 修复；20C action+write 119/119 + legacy 119/119、normalized diff 0；20D cascade/stale-child + 13-route regression 52/52；20E 顺序 204→404、并发 204+404、无 orphan；tests 221/2212；B4 20/50 2xx、21/50 exercised、B4U 30/50；C3 13/13 user-only 子集 live-covered；B6 19/19 composed 不变；ext/groups 仍 user-only、无 audit/service/OBO；cross-user ext/group 写 document-scoped（owner/ARB 问题）；lock/release AIRR Proposed；backlog 2；full C2 未跑；checkpoint 无成功写 | Platform Security + Hub API + MS + Product + ARB | 否 |
 
 ## 4. B1–B7 及 B10 剩余缺口
 
@@ -246,7 +246,7 @@
 
 | 顺序 | 动作 | 状态 | 当前证据/边界 | Owner/approver | 默认变更 |
 |---|---|---|---|---|---|
-| C0 | 当前 Hub 树重跑 unit gate + tree-diff 记录 | 🟡 | **221/2209 已重跑**；build/lint 0；**tree-diff 记录 UNKNOWN/未证实** | Platform/Security + Hub API | 否 |
+| C0 | 当前 Hub 树重跑 unit gate + tree-diff 记录 | 🟡 | **221/2212 已重跑**；build/lint 0；**tree-diff 记录 UNKNOWN/未证实** | Platform/Security + Hub API | 否 |
 | C1 | 5 条代表 action routes | ✅ | 5/50 exercised（4 2xx + 1 auth-only）；action 25/25；legacy+write 42/42；viewer/outsider 403 | Platform/Security + Hub API | 否 |
 | C2 | B4 全 50 路由矩阵 | 🟡 | **仅 deny-side/guard-allow**：50/50 + 50/50；full business allow/deny 未跑；admin 状态非 business success | Platform/Security + Hub API + Product | 否 |
 | C3 | B6 owner-route 全矩阵 | 🟡 | briefcase 6/6、lock 8/8、changeset 5 handlers；**NV 3 + ext 6 + groups 7 全部 user-only live 覆盖**（13 条 doc.write 子集；20C 总 16 含 NV 3 reference）；ext/groups 仍无 audit/service/OBO；lock/locks-release 等 audit 缺行 | Hub API + Platform/Security + MS | 否 |
@@ -425,7 +425,7 @@
 
 以下项目**没有足够公开证据**，不得按“已通过/已完成”填写；需要 next action 时先补证据。
 
-- C0 的 tree-diff 记录（221/2209 已重跑，build/lint 0，但 tree diff 记录 UNKNOWN/未证实）。
+- C0 的 tree-diff 记录（221/2212 已重跑，build/lint 0，但 tree diff 记录 UNKNOWN/未证实）。
 - B3 的 4 个 unproven 格：foreign-iModel service scope（A/B 200，服务级 scope 不是 ACL pass）、WA baseline（仅共享 key，任意 iModel/job 202）、SAS replay（bearer 无用户/session 绑定）、tile public URL（形状 only，无浏览器/渲染证据）。
 - 生产 Azure 账号级 public-access 设置；release/live edge；storage 仍为 **partial**。
 - tile 渲染/逐用户 tile auth；release-edge app tile 24×403。
@@ -452,11 +452,11 @@
 | B4 live | D7/P4–P8 1/50 | **20/50 2xx；21/50 exercised** | Phase 18 时点 4/50、5/50；Phase 19 3 NV；Phase 20 13 doc.write；composed |
 | B6 live service+OBO | D7/P4–P14 7/19 | **19/19 composed** | 19/19 不是单次 run，不是 B6 完成；Phase 19/20 不变 |
 | PEP 例外 | 公开文档旧口径 43 | **42** | 43 已由 2026-11-28 P4 审计更正；历史文本保留并加注 |
-| Phase 9 测试 | 206/1980 | **221/2209** | 后续 Phase 10–20 代码/测试推进 |
-| Phase 10 测试 | 206/1990 | **221/2209** | 同上 |
-| Phase 16 测试 | 215/2133 | **221/2209** | 同上 |
-| Phase 18 测试 | 217/2174 | **221/2209** | Phase 19/20 source/test changes |
-| Phase 19 测试 | 219/2192 | **221/2209** | Phase 20 source/test changes |
+| Phase 9 测试 | 206/1980 | **221/2212** | 后续 Phase 10–20 代码/测试推进 |
+| Phase 10 测试 | 206/1990 | **221/2212** | 同上 |
+| Phase 16 测试 | 215/2133 | **221/2212** | 同上 |
+| Phase 18 测试 | 217/2174 | **221/2212** | Phase 19/20 source/test changes |
+| Phase 19 测试 | 219/2192 | **221/2212** | Phase 20 source/test changes |
 | 主线 backlog | 1 → 2 → 3 | **2** | Phase 19/20 后为 group + lock/locks-release audit gap；另有私有 backlog 5/6，不是同一计数 |
 | storage | fail/security gap → partial | **partial** | dev/default 已加固；生产/release/live/逐用户 ACL/tile 渲染未证 |
 | C5 checkpoint 路由 | Phase 5 收敛 | **代码单一权威；无成功写** | 与外部 lease C5 不同 |

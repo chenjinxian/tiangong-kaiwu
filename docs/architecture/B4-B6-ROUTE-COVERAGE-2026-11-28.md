@@ -7,7 +7,7 @@
 > image storage hardening、B6 C3 briefcase/lock owner-route matrix、
 > changeset owner-route/`/file` 修复、Phase 19 NV DELETE 修复/B7 同事务
 > write audit/19B/19C focused canary、Phase 20 extended-data/groups 缺陷/
-> cascade/20C/20D canary，不改变激活状态。** 本文不改变任何
+> cascade/20C/20D/20E canary，不改变激活状态。** 本文不改变任何
 > 默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、共享 key 或人类
 > admin 退役、X-21/X-27 关闭。当前默认仍为 B4
 > `AUTHZ_ACTION_METADATA=legacy` + `AUTHZ_WRITE_SEMANTICS=manage_compat`；
@@ -25,7 +25,7 @@
 > ownership fix、Phase 17 changeset owner-route/`/file` ownership fix、
 > Phase 18 B4 C2 deny-side/guard-allow matrix、Phase 19 NV DELETE 修复/
 > B7 同事务 write audit/19B/19C focused canary、Phase 20 extended-data/
-> groups 缺陷修复/cascade/20C/20D live 均在私有 Hub 完成；本文只
+> groups 缺陷修复/cascade/20C/20D/20E live 均在私有 Hub 完成；本文只
 > 记录脱敏计数与
 > 结论。Phase 6 证据是 isolated real-HTTP canary（fresh Postgres/Azurite；
 > 真实 guard/JWT/ACL/service token），仅覆盖 checkpoint/image/group/
@@ -446,7 +446,7 @@
 > （group + lock/locks-release audit gap），`/file` initiate 为 read/presign
 > 不计入审计 gap；Gate 不变。** 不是 B4/B6/Gate 完成或生产激活。
 >
-> **2026-11-29 Phase 20 extended-data/groups 缺陷/cascade/20C/20D（P20）**：
+> **2026-11-29 Phase 20 extended-data/groups 缺陷/cascade/20C/20D/20E（P20）**：
 > 修复 missing/deleted flat/nested group DELETE 与 extended-data DELETE 的
 > 静默 204（coded `ChangesetGroupNotFound` / `ChangesetExtendedDataNotFound`；
 > parent changeset `ChangesetNotFound`）；group member add 先验 changeset
@@ -476,7 +476,7 @@
 > 无 per-user ownership contract（owner/ARB 安全语义问题，不是 defect）；
 > concurrent group-member FK/count race 未复现/未关闭；lock/locks-release
 > audit 仍 open；[B7 lock/release AIRR](./AIRR-2026-11-29-B7-LOCK-RELEASE-AUDIT.md)
-> **Proposed**；tests 221/2209；backlog 2；Gate 不变。** 不是 B4/B6/Gate
+> **Proposed**；tests 221/2212；backlog 2；Gate 不变。** 不是 B4/B6/Gate
 > 完成或生产激活，也不是完整 C2/C3。
 
 ---
@@ -795,7 +795,7 @@
      NV/extended/groups 仍 user-only；checkpoint 无成功写；full C2
      business 未跑；tests 219/2192；backlog 2（group + lock/locks-release
      audit gap；`/file` 为 read/presign 不计入）；Gate 不变。**
-   - **Phase 20 extended-data/groups 缺陷/cascade/20C/20D：** flat/nested
+   - **Phase 20 extended-data/groups 缺陷/cascade/20C/20D/20E：** flat/nested
      group DELETE、extended-data DELETE 静默 204 修复为 coded 404；
      parent changeset `ChangesetNotFound`；group member add 先验 changeset
      避免 FK 500，remove absent member idempotent 204、duplicate 409；
@@ -815,7 +815,7 @@
      reference）；B6 19/19 composed 不变；ext/groups 仍 user-only、无
      service/OBO；checkpoint 无成功写；ext/group audit delta 0；cross-user
      写为 document-scoped、无 per-user ownership contract；concurrent
-     member FK/count race 未关闭；tests 221/2209；backlog 2；Gate 不变。**
+     member FK/count race 未关闭；tests 221/2212；backlog 2；Gate 不变。**
    - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变）；
      GET 现走 CheckpointsController 类级 `JwtUserValidationGuard`（user JWT
      必须仍映射到现有 user 行；收紧非扩权）；checkpoint `PUT` 无成功写
@@ -1966,7 +1966,7 @@ shadow 24/24 observations；owner assertion + `/file` descriptor fix；
 file/complete/locks-release audit rows 缺失）；Phase 18 完成 **C2
 deny-side/guard-allow**（50 固定 action routes；viewer/outsider 403
 50/50；admin/owner non-403 50/50 guard-allow；50 PASS/0 deviation/fail/
-N/A）。C0 单测门重跑（Phase 20 当前 **221/2209**；Phase 19 时点
+N/A）。C0 单测门重跑（Phase 20 当前 **221/2212**；Phase 19 时点
 219/2192；Phase 18 时点 217/2174；Phase 16 时点 215/2133；Phase 15 时点
 214/2123；Phase 10 时点
 1990；Phase 11 时点 2016；Phase 12 时点 2064；Phase 13 时点 2111），但
@@ -2402,7 +2402,7 @@ live 矩阵。
 | **Phase 17 Hub 全量单测（历史）** | **217 suites / 2174 tests**；Phase 17 changeset owner assertion/`/file` descriptor fix；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133 保留 |
 | **Phase 18 Hub 全量单测（历史，no code changes）** | **217 suites / 2174 tests**；Phase 18 C2 deny-side/guard-allow；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133 保留 |
 | **Phase 19 Hub 全量单测（历史）** | **219 suites / 2192 tests passed**；build/lint 0 errors；Phase 19 NV DELETE/B7 audit/source fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174 保留 |
-| **Phase 20 Hub 全量单测（当前）** | **221 suites / 2209 tests passed**；build/lint 0 errors；Phase 20 extended-data/groups/cascade/source fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192 保留 |
+| **Phase 20 Hub 全量单测（当前）** | **221 suites / 2212 tests passed**；build/lint 0 errors；Phase 20 extended-data/groups/cascade/source fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192 保留 |
 | **Phase 13 briefcase/resource/facade ID（P13）** | legacy auth mode；briefcase UUID-only GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit pool-number + UUID；numeric locks briefcaseId 语义不动；resourceId 与 8 条 facade repositoryId 400；**57/57** live；valid/nonexistent 200/404/204；numeric pool DELETE 204；release state mutation；fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；**该 surface 无当前 residual 500；无完整 matrix/C2/C3** |
 | **Phase 12 systemic guard UUID（P12）** | shared loose-UUID helper；ResourceAccessGuard itwin/iModel/repository、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1；legacy malformed iModel 400 `iModelId must be a UUID`/nonexistent 404/existing 200、viewer 200/outsider 403；malformed iTwin 400 `id must be a UUID`/valid nonexistent 403（RBAC-before-404 decision）、editor/viewer 200/200/outsider 403；malformed repository 400/nonexistent 404；action 7/7 no resolver/observation；signed service malformed 400/valid 200/scope 403/pin 401；guard-covered 0 UUID SQL/22P02/QueryFailed；token/secret logs 0；**service iTwin/repository N/A live（unit/synthetic only）** |
 | **Phase 11 image per-image cleanup（P11A）** | isolated fresh stack、migrations 59/59、真实 Postgres/Azurite；**23/23**：2 uploads → 删 row+blob、第二条 0/0；missing blob 204 row 删除；cross-iTwin 404 storage untouched；Azurite stop 500 row retained、restart retry 204；traversal fail-closed 500 row retained；aggregate DELETE 204 typed/scalar/blobs 0 |
@@ -2421,10 +2421,11 @@ live 矩阵。
 | **Phase 19 19B canary（P19）** | 最终 SQL predicate 修复前：action+write **25/26**（checkpoint-worker 401 route-pin deviation，不是 pass）；legacy+write **24/24**；NV admin/editor **201/200/204**、viewer/outsider 403；checkpoint admin/editor 409 handler-reached、viewer/outsider 403、missing 404；**无成功 checkpoint write**；audit 24 行（nv.create 13、update 4、delete 4、changeset.complete 1、changeset.create 1、briefcase.acquire 1）；seq/prevHash 有效；missing DELETE 零审计；runtime numeric `actorSessionId` vs DB varchar canonicalization residual |
 | **Phase 19 19C focused canary（P19）** | 最终 `deletedAt IS NULL`：顺序 DELETE 204→404、并发 204+404、无 500、各一个审计事实；missing UUID 404 零审计；generic PATCH `fileUploaded` 首/重复 200 且恰好一个 changeset.complete 事实；10 audit rows、seq/links 有效；HTTP 500/invalid-UUID SQL/QueryFailed/22P02/append-only 0；隔离栈清理、live hashes 未变 |
 | **Phase 19 residuals（历史，Phase 19 时点）** | B4 7/50 2xx、8/50 exercised（composed；3 NV added；checkpoint auth-only；worker 401 不计入）、B4U 30/50；B6 19/19 composed 不变；NV/extended-data/groups 仍 user-only；checkpoint service 非 OBO、无成功写；full C2 business allow/deny 未跑；backlog **2**（group soft-delete/direct-member default viewer；lock/locks-release audit gap）；`/file` initiate 为 read/presign，不计入审计 gap；仍缺 briefcase update/keep-alive/release/delete audit rows；B7 不是 WORM |
-| **Phase 20 source fixes（P20）** | 修复 flat/nested group DELETE、extended-data DELETE 的静默 204：missing/deleted -> coded `ChangesetGroupNotFound` / `ChangesetExtendedDataNotFound`；parent changeset -> `ChangesetNotFound`；group member add 先验 changeset 避免 FK 500；remove absent member idempotent 204、duplicate 409；malformed NV `versionId` GET/PATCH/DELETE 400；移除 group-member `changesetId` 错误 ParseUUIDPipe（官方 40-hex 可用）；changeset DELETE 同事务清理 ext/legacy group/v2 membership 并重算 v2 count；child delete 接受 soft-deleted parent，adds 要求 active parent |
+| **Phase 20 source fixes（P20）** | 修复 flat/nested group DELETE、extended-data DELETE 的静默 204：missing/deleted -> coded `ChangesetGroupNotFound` / `ChangesetExtendedDataNotFound`；parent changeset -> `ChangesetNotFound`；group member add 先验 changeset 避免 FK 500；remove absent member idempotent 204、duplicate 409；malformed NV `versionId` GET/PATCH/DELETE 400；移除 group-member `changesetId` 错误 ParseUUIDPipe（官方 40-hex 可用）；changeset DELETE 同事务清理 ext/legacy group/v2 membership 并重算 v2 count；child delete 接受 soft-deleted parent，adds 要求 active parent；`softDelete` affected=0 映射 404，顺序第二次/并发败者不再 204 |
 | **Phase 20 20C full matrix（P20）** | 最终 route source：action+write **119/119**、legacy+write **119/119**、normalized mode differences 0；16 routes = NV 3 reference + extended-data 6 + groups 7；admin/editor business 2xx all、viewer/outsider 403 all；missing/malformed/invalid/duplicate 4xx 或预期 idempotent 204、零 DB/audit mutation；duplicate member 409；HTTP 500 0；DB delta 32 allow changed、denied/4xx unchanged；focused **34/34** |
 | **Phase 20 20D cascade/stale-child（P20）** | changeset DELETE 204；C soft-deleted、C2 active；C ext/legacy group/v2 membership 消失；group changesetCount 2→1；collection GET 无 C；audit unchanged/chain valid；stale ext 204→404、v2 member 204→idempotent 204、nested group 204→404；13-route regression **52/52**；无 500 |
-| **Phase 20 residuals（当前）** | B4 **20/50 2xx、21/50 exercised**（composed；13 新 doc.write；NV 3 不重复计）、B4U 30/50；C3 **13/13 user-only 子集 live-covered**（20C 16-route 含 NV 3 reference；ext 6 + groups 7 = 13 doc.write）；B6 19/19 composed 不变；ext/groups 仍 user-only、no service/OBO；checkpoint 无成功写；ext/group audit delta 0、无 ext/group audit actions；cross-user ext/group 写为 document-scoped、无 per-user ownership contract（owner/ARB 问题，不是 defect）；concurrent group-member FK/count race 未复现/未关闭；lock/locks-release audit 仍 open；AIRR Proposed；tests 221/2209；backlog 2；Gate 不变 |
+| **Phase 20 20E delete-concurrency（P20）** | 最终源码：顺序 DELETE **204 然后 404 `ChangesetNotFound`**；并发 DELETE **204 + 404**；parent 只软删除一次；ext/legacy/member 0、group count 0；audit 6 行不变/链有效；HTTP 500/SQL 异常 0 |
+| **Phase 20 residuals（当前）** | B4 **20/50 2xx、21/50 exercised**（composed；13 新 doc.write；NV 3 不重复计）、B4U 30/50；C3 **13/13 user-only 子集 live-covered**（20C 16-route 含 NV 3 reference；ext 6 + groups 7 = 13 doc.write）；B6 19/19 composed 不变；ext/groups 仍 user-only、no service/OBO；checkpoint 无成功写；ext/group audit delta 0、无 ext/group audit actions；cross-user ext/group 写为 document-scoped、无 per-user ownership contract（owner/ARB 问题，不是 defect）；concurrent group-member FK/count race 未复现/未关闭；lock/locks-release audit 仍 open；AIRR Proposed；tests 221/2212；backlog 2；Gate 不变 |
 | **Phase 11 residuals（Phase 14 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500 已由 Phase 13 关闭；image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；uppercase orphan narrow caveat；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
 | **Phase 12 residuals（Phase 14 后更新）** | malformed `changesetId`→404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13 关闭；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash 由 Phase 14 关闭；group/23505 仍开放 |
 | **Phase 13 residuals（Phase 14 后更新）** | image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default viewer、23505 SQLSTATE-only、uppercase orphan narrow caveat 仍开放；no full briefcase/resource/facade matrix、C2/C3、B4/B6 completion；private backlog open count **1**（group） |
@@ -2626,7 +2627,7 @@ no service-token/OBO path。Phase 18 时点 B4 full-success 4/50、exercised
 7/50 2xx、exercised 8/50（composed；3 条 NV added；checkpoint auth-only；
 worker 401 不计入）、B4U 30/50；tests 219/2192；backlog 2；B6 19/19
 composed 不变。Phase 20 当前：B4 20/50 2xx、21/50 exercised（13 条新增
-doc.write；NV 3 不重复计）、B4U 30/50；tests 221/2209；backlog 2；C3
+doc.write；NV 3 不重复计）、B4U 30/50；tests 221/2212；backlog 2；C3
 13/13 user-only 子集 live-covered；B6 19/19 composed 不变。**
 
 但：**默认仍全部 legacy/off；B4 live full-success 当前 20/50、exercised
