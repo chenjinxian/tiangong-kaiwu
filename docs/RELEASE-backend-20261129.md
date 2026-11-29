@@ -1,5 +1,9 @@
 # Release backend-20261129（本地体验预览）
 
+> **已由 `backend-20261129b` 取代（2026-11-29）**：镜像 digest 相同，MS 产物更换为
+> W7.1 native（数值 SEH 源侧守卫 + 码级 fail-closed）。新部署请使用
+> [`RELEASE-backend-20261129b.md`](./RELEASE-backend-20261129b.md)；本记录仅作历史。
+
 > **非工业发布**。本 release 用于让新用户 `clone` 后可用 quickstart 完成
 > 注册/登录 → 建文档 → 建模型 → 编辑模型；未提供 SBOM、镜像签名/attestation、
 > release-manifest，未通过 G0/G1 Gate，不得用于生产、合规或对外 SLA 承诺。
