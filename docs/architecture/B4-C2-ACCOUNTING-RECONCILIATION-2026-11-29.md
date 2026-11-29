@@ -1,0 +1,99 @@
+# B4/C2 计数对账与重复扣除（2026-11-29）
+
+> **状态：docs-only 更正记录，不是 Gate/批准/完成声明。**
+> 本文纠正 Phase 20/21 公共文档中的 B4 aggregate 重复计数；不改变任何
+> per-route canary 结果，不改变默认值，不宣称 B4/B6/C2/Gate 完成。
+> 不包含私有源码路径、私有提交 SHA、token、宿主路径或 canary 归档路径。
+
+## 0. 结论
+
+早期 Phase 20/21 文档把“已有 Phase 9 基线路由”再次计入 B4 full-success/
+exercised 的增量，导致公共计数偏高。逐 route 去重后的真实进度是：
+
+| 时点 | 真实 B4 full-success 2xx | 真实 B4 exercised | 说明 |
+|---|---|---|---|
+| Phase 9 基线 | 4/50 | 5/50 | 4 条 business 2xx + 1 条 checkpoint auth-only |
+| Phase 19 | 7/50 | 8/50 | +3 NV user writes |
+| Phase 20 | **19/50** | **20/50** | Phase20 列表 13 条中 `nestedCreate` 是 Phase 9 已计路由；真实新增 **12 doc.write** |
+| Phase 21 | **27/50** | **28/50** | Phase21 列表 9 条中 `PATCH /briefcases/:briefcaseId` 是 Phase 9 已计路由；真实新增 **8**（5 briefcase.write + 3 changeset.push） |
+| Phase 22 | **39/50** | **40/50** | +12 doc.manage；不重复计 Phase9/20/21 |
+
+- **B4U 仍为 30/50**（unit guard coverage；不采用 Phase 22 agent 的 42/50 说法）。
+- 剩余 **10/50** 条尚未 qualified，全部是 `doc.write`；checkpoint PUT 仍是
+  auth-only（不是 2xx），不应写成 full-success。
+- B4 per-route matrices 仍然有效：20C 的 119/119、21B 的 75/75、22C 的
+  108/108 都是各自 route set 的检查，不是可相加的累计数。
+- B6 19/19 composed、backlog 2、Gate 均不变；本文不构成 B4/B6/C2 完成。
+
+## 1. 两次重复的来源
+
+### 1.1 Phase 20 / Phase 9：`nestedCreate`
+
+Phase 9 baseline 的 4 条 full-success 路由是：
+
+- `POST /changesets`
+- `PATCH /briefcases/:briefcaseId`
+- `POST /changesets/:changesetId/groups`（nested group create）
+- `PATCH /changesets/:changesetId`
+
+Phase 20 的 13-route 列表包含 `nestedCreate`，它正是 Phase 9 已经计入的
+`POST /changesets/:changesetId/groups`。因此 Phase 20 的真实新增是 **12
+doc.write**，不是 13；Phase 20 后的真实累计是 **19/50 2xx、20/50
+exercised**，不是 20/21。
+
+### 1.2 Phase 21 / Phase 9：`PATCH /briefcases/:briefcaseId`
+
+Phase 21 的 9-route 列表包含 `PATCH /briefcases/:briefcaseId`，它也是
+Phase 9 baseline 的 4 条之一。因此 Phase 21 的真实新增是 **8**（5
+`briefcase.write` + 3 `changeset.push`），不是 9；Phase 21 后的真实累计是
+**27/50 2xx、28/50 exercised**，不是 29/30。
+
+Phase 21 的 6 briefcase.write 中只有 5 条是 B4 的**新**路由；另 1 条是
+Phase 9 已计路由。21B 的 75/75 仍然是对该 9-route 集合的有效检查，但
+不能把 9 直接加到累计 full-success。
+
+### 1.3 Phase 22：12 doc.manage
+
+Phase 22 的 12 条均为 `doc.manage`，并明确跳过 Phase 9 已计的
+`PATCH /changesets/:changesetId`。因此 Phase 22 可以按 **+12** 计入：
+
+- Phase21 真实 27/50 + 12 = **39/50 full-success 2xx**；
+- Phase21 真实 28/50 + 12 = **40/50 exercised**。
+
+B4U 未因 Phase22 增加 unit coverage，保持 **30/50**。
+
+## 2. 剩余 10 条与 checkpoint
+
+50 条 action 路由中：
+
+- **39** 条 business full-success；
+- **1** 条 checkpoint PUT 仍为 auth-only（计入 exercised，但不是 2xx）；
+- **10** 条仍未 qualified，全部是 `doc.write`。
+
+因此不要把 `39/50` 写成“50 条全部通过”，也不要把 checkpoint 的
+handler-reached/auth probe 写成 successful write。Phase 22 完成后仍不
+宣称 B4/B6/C2/Gate 完成。
+
+## 3. 哪些内容仍然有效
+
+- 每个 Phase 的 route matrix 本身仍有效：Phase 20 20C（119/119 action +
+  119/119 legacy）、Phase 21 21B（75/75 + 75/75）、Phase 22 22C（108/108 +
+  108/108）分别证明其 route set 的 allow/deny 行为。
+- Phase 22 的 12/12 doc.manage qualification 有效；它使真实累计达到
+  39/40。
+- B6 19/19 composed 不变；NV/extended-data/groups 仍 user-only；checkpoint
+  service 非 OBO 且无成功写。
+- B4U 30/50 不变；Phase 22 不增加 B4U unit coverage。
+- 所有历史文本（Phase20 的 20/21、Phase21 的 29/30）保留为历史记录，
+  但在当前/累计上下文必须附本文更正，不得继续作为当前 B4 计数。
+
+## 4. 参考
+
+- [P1-STATUS §36–§38](./P1-STATUS-2026-11-25.md)（Phase 20/21/22 历史证据与当前收口）
+- [B4/B6 路由覆盖审计 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md)（当前计数与 Phase22 行）
+- [P1 总任务清单](./P1-MASTER-TASK-LIST-2026-11-29.md)
+- [TEAM-BOARD](./TEAM-BOARD-2026-11-25.md)
+- [B6 classification](./B6-NV-EXTENDED-GROUPS-CLASSIFICATION-2026-11-29.md)（B6 19/19 不变）
+
+> 结束语：这是簿记/去重更正，不是功能回退。路线矩阵、源码修复和 live
+> canary 结果仍按原 Phase 文档解释；只有累计 B4 计数按本文修正。
