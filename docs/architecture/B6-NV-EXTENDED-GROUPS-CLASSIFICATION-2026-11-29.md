@@ -33,9 +33,11 @@
 
 当前事实：NV create/update/delete、extended-data、groups 仍 **user-only**，
 没有 service 通道、没有 OBO 交换；Phase 19 已为 NV create/update/delete 加
-同事务 `write_audit_events` 行并取得 live allow/deny，extended-data/groups
-仍无审计；checkpoint PUT 是唯一的签名 service 通道，但**无 OBO、无成功写
-证据**，且不被计入 B6 19/19 composed。D-2/D-6 只有建议，没有 ARB 签字。
+同事务 `write_audit_events` 行并取得 live allow/deny；Phase 20 的 20C 已
+覆盖 extended-data 6 + groups 7（13/13 user-only 子集，20C 总 16 条含 NV 3
+reference），但 ext/groups 仍无审计。checkpoint PUT 是唯一的签名 service
+通道，但**无 OBO、无成功写证据**，且不被计入 B6 19/19 composed。D-2/D-6
+只有建议，没有 ARB 签字。
 
 **建议（Proposed，未选择）**：采用 **D. 按路由拆分**：
 - NV create/update/delete：暂保持 **A. user-only**，直到 D-2 对 OBO 范围作出
@@ -62,7 +64,7 @@
 | OBO closed scope | 仅 `doc.read`、`doc.write`、`briefcase.write`、`changeset.push`；`version.write`/`doc.manage` 不在其中 | B4 AIRR §8.2、B4-B6 §2.3 |
 | data scope | 10 个 closed `data.*` scope；**无 `data.namedversions.write`**；无 `data.locks.write`；checkpoint 有 `data.checkpoints.write` | B6 P3 §4.1、B4-B6 §3.4 |
 | 服务 scope 绑定 | service-wide，未绑定单 iModel；跨 iModel 200 是 known gap（D-8） | B4-B6 §5 D-8 |
-| 审计 | Phase 19 新增 NV create/update/delete + changeset.complete 同事务行；已有 briefcase create/acquire + changeset.create；仍缺 lock/locks-release、briefcase update/keep-alive/release/delete、extended-data/groups；`/file` initiate 是 read/presign，不计入；B7 v1 不是 WORM | B7 AIRR §8、B4-B6 §5 D-12、P1-STATUS §35 |
+| 审计 | Phase 19 新增 NV create/update/delete + changeset.complete 同事务行；Phase 20 ext/group audit delta **0**（无 ext/group audit actions）；已有 briefcase create/acquire + changeset.create；仍缺 lock/locks-release、briefcase update/keep-alive/release/delete；`/file` initiate 是 read/presign，不计入；B7 v1 不是 WORM；lock/release AIRR Proposed | B7 AIRR §8、B4-B6 §5 D-12、P1-STATUS §36、[B7 lock AIRR](./AIRR-2026-11-29-B7-LOCK-RELEASE-AUDIT.md) |
 | Gate | G0 NO-GO；G1 0/15；G2 未冻结；G3 未开始 | P1-STATUS §10.4 |
 
 ## 2. 逐路由现状
@@ -89,17 +91,19 @@
 
 | 路由族 | action/legacy | service/OBO | 当前证据 | 缺口 |
 |---|---|---|---|---|
-| extended-data：`POST .../changesets/{changesetId}/extendeddata`、`POST .../extended-data`、`PATCH .../extendeddata`、`PATCH .../extended-data`、`DELETE .../extendeddata`、`DELETE .../extended-data` | `doc.write`；legacy `IMODELS_MANAGE`；W=Y | **无 service；无 OBO** | handler 读 `req.user`；官方形态 `createdBy=req.user?.id`，本地形态 `req.user.id`；无 live canary | B6 明确 legacy-user-write；G-A5/G-C3；MS 归因不分类 `extendeddata`；无 audit |
+| extended-data：`POST .../changesets/{changesetId}/extendeddata`、`POST .../extended-data`、`PATCH .../extendeddata`、`PATCH .../extended-data`、`DELETE .../extendeddata`、`DELETE .../extended-data` | `doc.write`；legacy `IMODELS_MANAGE`；W=Y | **无 service；无 OBO** | handler 读 `req.user`；官方形态 `createdBy=req.user?.id`，本地形态 `req.user.id`；Phase 20 20C live：admin/editor 2xx、viewer/outsider 403；missing DELETE **404 `ChangesetExtendedDataNotFound`**；仍无 audit | B6 明确 legacy-user-write；G-A5/G-C3；MS 归因不分类 `extendeddata`；无 audit；仍 user-only |
 
 ### 2.3 Changeset groups（7 条）
 
 | 路由族 | action/legacy | service/OBO | 当前证据 | 缺口 |
 |---|---|---|---|---|
-| nested：`POST .../changesets/{changesetId}/groups`、`DELETE .../groups/{groupId}` | `doc.write`；legacy `IMODELS_MANAGE`；W=Y | 无 service；无 OBO | 仅 `POST .../groups` live：admin/editor/writer 201，viewer/outsider 403；DELETE 未 live | 无 service/OBO；DELETE 未跑；无 audit |
-| `/changesetgroups`：`POST /imodels/{iModelId}/changesetgroups`、`PATCH .../{id}`、`DELETE .../{id}`、`POST .../{id}/changesets/{changesetId}`、`DELETE .../{id}/changesets/{changesetId}` | 同上 | 无 service；无 OBO | 5 条均无 live | G-A5/G-C3；无 audit |
+| nested：`POST .../changesets/{changesetId}/groups`、`DELETE .../groups/{groupId}` | `doc.write`；legacy `IMODELS_MANAGE`；W=Y | 无 service；无 OBO | Phase 20 20C live：admin/editor 2xx、viewer/outsider 403；missing/repeat DELETE **404 `ChangesetGroupNotFound`**；仍无 audit | 无 service/OBO；仍 user-only；无 audit |
+| `/changesetgroups`：`POST /imodels/{iModelId}/changesetgroups`、`PATCH .../{id}`、`DELETE .../{id}`、`POST .../{id}/changesets/{changesetId}`、`DELETE .../{id}/changesets/{changesetId}` | 同上 | 无 service；无 OBO | Phase 20 20C live：5 条纳入 16-route 矩阵；admin/editor 2xx、viewer/outsider 403；missing/duplicate 4xx 或预期 idempotent 204、零 mutation | G-A5/G-C3；无 audit；仍 user-only |
 
-> 合计 **6 + 7 = 13 条**：全部 user-JWT-only；无签名 service token；无
-> `write_audit_events` 行；无 live 端到端证据（group POST 除外）。
+> 合计 **6 + 7 = 13 条**：全部 user-JWT-only；Phase 20 的 20C 已给出
+> user-only live allow/deny（13/13 doc.write 子集），但仍无签名 service
+> token/OBO，也无 `write_audit_events` 行。cross-user 写为 document-scoped
+> 是待 owner/ARB 裁决的安全语义问题。
 
 ## 3. 问题定义（D-2 / D-6）
 
@@ -231,6 +235,9 @@ OBO；服务 actor 直接写，`createdBy`/actor 由 service principal 决定。
 - 任何子集默认开启都属于 C10，需 owner/ARB 签字。
 
 **为什么推荐 D**
+- Phase 20 的 20C 已证明 ext/groups 的 **user-only** live allow/deny，但
+  没有证明 service/OBO 或审计；推荐 D 因此仍保持 proposed，不改变
+  D-2/D-6 未决状态；
 - 它不把未批准的 `version.write` 塞进 OBO，也不把 checkpoint 系统路由
   错当 owner-route；
 - 它允许 extended-data/groups 在已批准的 `doc.write` 范围内推进，
@@ -315,6 +322,11 @@ OBO；服务 actor 直接写，`createdBy`/actor 由 service principal 决定。
   deviation，需 owner 决定是否保留；
 - D-8：接受 service-wide scope，还是新增 iModel 资源绑定？
 - B7 审计扩展的范围/失败阻断/保留期；A 子集继续无 audit 是否可接受？
+- cross-user 写为 document-scoped（editor2 可 PATCH/DELETE editor1 的
+  ext/group）是否是接受的权限语义？当前没有 per-user ownership contract，
+  需 owner/ARB 记录为决策，不得自行认定为缺陷或隔离通过。
+- concurrent group-member add 的 FK/count race（unique conflicts 409，FK
+  race 未复现/未关闭）是否需要单独切片？
 - 是否需要 CCB/接口冻结矩阵更新；是否需要 public DTO/双端发布？
 
 **没有这些回答前**：不实现、不选择、不改默认、不生产激活、不宣称 B6/B4/
@@ -329,8 +341,9 @@ Gate 完成。
    无 checkpoint/NV/job 行；worker → PUT 401 `Invalid service token`
    （route-pin deviation，不是 pass）。
 3. **NV 已有 Phase 19 live allow/deny**（create/PATCH/DELETE；19B/19C），但
-   仍 user-only/no OBO；6 条 extended-data、group DELETE、5 条
-   `/changesetgroups` 均无 live；仅 nested group POST 有 live。
+   仍 user-only/no OBO；Phase 20 20C 已给 extended-data 6 + groups 7
+   user-only live（13/13 doc.write 子集；20C 总 16 含 NV 3 reference），
+   但仍无 ext/group audit、无 service/OBO live。
 4. **P18 admin 状态映射不是路由级**：18 个 404 中 2 个 `NamedVersionNotFound`
    未注明具体 NV 路由；admin 2xx/404/422 是 guard-allow，不是业务成功。
 5. **OBO closed-scope 实现在 Hub 私有侧**：公开文档只记录四 action 和
@@ -343,9 +356,10 @@ Gate 完成。
    究竟映射哪个 action，未裁决。
 8. **审计部分补齐、部分缺失**：Phase 19 已给 NV create/update/delete +
    changeset.complete 加同事务 `write_audit_events` 行（19B/19C live）；
-   extended-data/groups 仍无审计行；lock/locks-release、
-   briefcase update/keep-alive/release/delete 等仍缺；B7 `audit_events` 只
-   覆盖 authz decision；X-26 open；B7 不是 WORM。
+   Phase 20 ext/group audit delta **0**、无 ext/group audit actions；
+   lock/locks-release、briefcase update/keep-alive/release/delete 等仍缺；
+   lock/release AIRR **Proposed**、未批准/未实现；B7 `audit_events` 只覆盖
+   authz decision；X-26 open；B7 不是 WORM。
 9. **service scope 资源绑定未证**：D-8 service-wide；跨 iModel 200 known gap；
    任一 C 选项必须先解决。
 10. **接口冻结矩阵可能漂移**：服务 token 行未列全部 10 个 `data.*` scope；
@@ -375,8 +389,9 @@ Gate 完成。
 - [D6 NV-checkpoint AIRR](./AIRR-2026-11-24-D6-NV-CHECKPOINT-BINDING.md) §7.3、§8。
 - [接口冻结矩阵](./INTERFACE-FREEZE-MATRIX.md)、[契约变更板](./CONTRACT-CHANGE-BOARD.md)、
   [EXCEPTIONS](./EXCEPTIONS.md) X-17/X-21/X-26/X-27。
-- [P1-STATUS](./P1-STATUS-2026-11-25.md) §7.3–§7.6、§31–§35。
+- [P1-STATUS](./P1-STATUS-2026-11-25.md) §7.3–§7.6、§31–§36。
 - [P1 总任务清单](./P1-MASTER-TASK-LIST-2026-11-29.md) §8.1。
+- [B7 锁/锁释放写审计 AIRR（Proposed；未批准/未实现）](./AIRR-2026-11-29-B7-LOCK-RELEASE-AUDIT.md)（仅审计 gap 相关，不改变本决策包分类）。
 
 > 结束语：本文件只提供 Proposed 选项和推荐，不选择、不实现、不批准。选择
 > 必须由 owner/ARB 在正式记录中作出；在此之前保持 user-only，保持默认关闭。
