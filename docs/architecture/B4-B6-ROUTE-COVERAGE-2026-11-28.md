@@ -1,11 +1,12 @@
-# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18 更新）
+# B4/B6 路由级覆盖审计与决策包（2026-11-28，Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18/19 更新）
 
-> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18 只收口
+> **状态：审计/决策包，不是批准；Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18/19 只收口
 > 路由卫生、四族隔离 live、G-X6/G-X7 修复、B4 C1 canary、B4 C2 deny-side/
 > guard-allow、B6 C4 service-token 负例、image/favorites 卫生、系统性
 > guard-side UUID 校验、briefcase/resource/facade malformed-ID 修复、
-> image storage hardening、B6 C3 briefcase/lock owner-route matrix 与
-> changeset owner-route/`/file` 修复，不改变激活状态。** 本文不改变任何
+> image storage hardening、B6 C3 briefcase/lock owner-route matrix、
+> changeset owner-route/`/file` 修复、Phase 19 NV DELETE 修复/B7 同事务
+> write audit/19B/19C focused canary，不改变激活状态。** 本文不改变任何
 > 默认值，不勾选任何 Gate 项，不构成 B4/B6 完成、生产激活、共享 key 或人类
 > admin 退役、X-21/X-27 关闭。当前默认仍为 B4
 > `AUTHZ_ACTION_METADATA=legacy` + `AUTHZ_WRITE_SEMANTICS=manage_compat`；
@@ -20,8 +21,9 @@
 > Phase 13 briefcase/resource/facade malformed-ID 修复/live、Phase 14
 > image storage hardening/live、Phase 15 B6 C3 briefcase owner-route
 > enforce/shadow matrix、Phase 16 B6 C3 lock owner-route matrix/lock
-> ownership fix、Phase 17 changeset owner-route/`/file` ownership fix 与
-> Phase 18 B4 C2 deny-side/guard-allow matrix 均在私有 Hub 完成；本文只
+> ownership fix、Phase 17 changeset owner-route/`/file` ownership fix、
+> Phase 18 B4 C2 deny-side/guard-allow matrix、Phase 19 NV DELETE 修复/
+> B7 同事务 write audit/19B/19C focused canary 均在私有 Hub 完成；本文只
 > 记录脱敏计数与
 > 结论。Phase 6 证据是 isolated real-HTTP canary（fresh Postgres/Azurite；
 > 真实 guard/JWT/ACL/service token），仅覆盖 checkpoint/image/group/
@@ -37,7 +39,9 @@
 > observations；Phase 17 仅覆盖 5 个 changeset handlers、owner assertion/
 > `/file` 修复与 24/24 shadow observations；Phase 18 仅覆盖 50 条固定
 > `@RequireAction` 路由的 C2 deny-side/guard-allow（viewer/outsider 403
-> 50/50、admin/owner non-403 50/50），**不是完整 C2 business allow/deny
+> 50/50、admin/owner non-403 50/50）；**Phase 19 仅覆盖 NV DELETE 404 修复、
+> B7 NV/changeset.complete 同事务审计、19B action/legacy 矩阵与 19C
+> focused delete/complete 行为**；以上**不是完整 C2 business allow/deny
 > 矩阵、B4 激活/完成**；**combined B6 live 19/19 是跨阶段组合计数，不是
 > 一次运行**；**均不是完整矩阵、MS/BFF/browser/release 或生产 canary**。
 >
@@ -408,6 +412,35 @@
 > 新增 C2 deny-side **50/50** 与 admin guard-allow **50/50**；B6 19/19
 > composed 不变；tests **217/2174**；PEP 42、EXCEPTIONS 27；backlog 3；
 > Gate 不变。
+>
+> **2026-11-29 Phase 19 NV DELETE/B7 audit/19B/19C（P19）**：
+> `DELETE /imodels/{id}/namedversions/{versionId}` 对缺失/已软删除版本
+> 返回 **404 `NamedVersionNotFound`**（不再静默 204）；顺序删除 **204→404**、
+> 并发删除 **204+404**，各只保留一个软删除行与一个 delete 审计事实。
+> B7 同事务 `write_audit_events` 覆盖 `named_version.create/update/delete`
+> 与 `changeset.complete`（POST/PATCH complete、generic PATCH seal）；
+> PATCH/DELETE NV 与 generic PATCH changeset 显式 opt-in
+> `WriteAttributionGuard`，默认仍 off/legacy；归因开启时缺审计基础设施对
+> NV/changeset create+complete/briefcase create+acquire fail-closed。
+> **19B（最终 SQL predicate 修复前）**：action+write **25/26**（1 个
+> checkpoint-worker 401 route-pin deviation，不是 pass）、legacy+write
+> **24/24**；NV admin/editor **201/200/204**、viewer/outsider 403；
+> checkpoint admin/editor 409 handler-reached、viewer/outsider 403、missing
+> 404；**无成功 checkpoint write**。19B audit **24 行**：nv.create 13、
+> update 4、delete 4、changeset.complete 1、changeset.create 1、
+> briefcase.acquire 1；seq 连续、prevHash 有效；missing DELETE 零审计；
+> runtime numeric `actorSessionId` vs DB varchar canonicalization 为 residual。
+> **19C（最终 `deletedAt IS NULL` 源码）**：顺序 DELETE 204→404、并发
+> 204+404、无 500、各自一个审计事实；missing UUID 404 零审计；generic
+> PATCH `fileUploaded` 首/重复 200 且恰好一个 changeset.complete 事实；
+> 10 audit rows、seq/links 有效；HTTP 500/invalid-UUID SQL/QueryFailed/
+> 22P02/append-only 0；隔离栈清理、live hashes 未变。**B4 当前
+> full-success 7/50 2xx、exercised 8/50（composed；新增 3 条 NV；
+> checkpoint auth-only；worker 401 不计入）、B4U 30/50；B6 19/19 composed
+> 不变；NV/extended-data/groups 仍 user-only；checkpoint service 非 OBO、
+> 无成功写；full C2 business allow/deny 未跑；tests 219/2192；backlog 2
+> （group + lock/locks-release audit gap），`/file` initiate 为 read/presign
+> 不计入审计 gap；Gate 不变。** 不是 B4/B6/Gate 完成或生产激活。
 
 ---
 
@@ -425,17 +458,19 @@
    `@RequireAction` 覆盖 **50** 条；其中 37 条对
    `AUTHZ_WRITE_SEMANTICS=write` 敏感（`doc.write` 23、
    `briefcase.write` 6、`changeset.push` 4、`version.write` 4），13 条
-   `doc.manage` 不因 Write 放宽。**B4 live full-success 2xx 4/50**
+   `doc.manage` 不因 Write 放宽。**B4 live full-success 2xx 当前 7/50**
    （Phase 9 C1：changeset create 201、briefcase PATCH 200、changeset group
-   201、changeset PATCH 200；此前 1/50）；**exercised 5/50**（上述 4 条 +
+   201、changeset PATCH 200；Phase 19 新增 NV create/PATCH/DELETE；
+   Phase 9 时点为 4/50、1/50 更早）；**exercised 8/50**（上述 7 条 +
    version.write checkpoint PUT auth-only 404；无 successful checkpoint
-   write）。Phase 6 checkpoint probe 仍是 auth-only；route-metadata 单测固定
-   50/50，运行时 guard 单测覆盖 30/50。50 条公开 mutation 无 action。
+   write；checkpoint-worker 401 route-pin deviation 不计入）。Phase 6
+   checkpoint probe 仍是 auth-only；route-metadata 单测固定 50/50，运行时
+   guard 单测覆盖 30/50。50 条公开 mutation 无 action。
    **Phase 18 C2 deny-side/guard-allow：** viewer JWT 403 50/50、outsider
    JWT 403 50/50、admin/owner JWT non-403 50/50（guard-allow only）；
    classification 50 PASS / 0 DEVIATION / 0 FAIL / 0 N/A。Admin 2xx/400/
-   404/422 是 guard outcomes，不是 business successes；full-success 4/50、
-   exercised 5/50、B4U 30/50 不变；full C2 business allow/deny 未跑。
+   404/422 是 guard outcomes，不是 business successes；full C2 business
+   allow/deny 仍未跑；Phase 19 只增加 NV allow/deny 与审计，不构成完整 C2。
 3. **B6 路由覆盖：** 27 个 mutation handler 接受签名 service token
    （22 个公开 + 5 个内部 checkpoint agent）；Phase 5 收敛后公开侧
    **22/22 按注册可达**（Phase 4 为 21/22：公共 checkpoint `PUT` 被
@@ -445,9 +480,9 @@
    owner-route（Phase 15 6/6）+ lock 8 条 enforce owner-route（Phase 16
    8/8）+ changeset 5 条 handlers（Phase 17 owner assertion：create/file/
    POST complete/PATCH complete/locks-release）；不是一次运行、不是 B6
-   完成。C3 的 NV/extended-data/groups 仍 user-only/unrun。Named Version
-   create/update/delete、
-   extended-data、changeset groups 仍是 user-only；checkpoint `PUT` 已有
+   完成。C3 的 NV create/update/delete 已有 19B/19C live allow/deny 和
+   同事务审计，但仍 user-only/no OBO；extended-data/groups 仍
+   user-only/unrun。checkpoint `PUT` 已有
    user JWT 或签名 MS service（`data.checkpoints.write`）通道，无 OBO；
    Phase 6 live 以随机 namedVersion UUID 到达 handler 后返回 404（admin/
    signed service），并非成功写；checkpoint-worker 因 route pin 与 scope
@@ -477,7 +512,7 @@
    Hub 扩展 mutation 列表按本审计口径为 **48** 条（Phase 4 为 49，移除已
    收敛的重复 checkpoint handler）；该列表与官方语义有重叠，**不能与 100
    相加**。
-5. **Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18 收口与仍开放项：**
+5. **Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18/19 收口与仍开放项：**
    - **已关闭：** G-X1（公共 checkpoint 重复路由）——NamedVersionsController
      上重复的 GET/PUT handler 已删除，CheckpointsController 成为唯一权威；
      `PUT` 单独设置 `allowLegacyApiKey:false`，共享 key 不再绕过写 RBAC。
@@ -703,6 +738,25 @@
      B4 full-success 4/50、exercised 5/50、B4U 30/50 不变；C2 deny-side
      50/50 + admin guard-allow 50/50；B6 19/19 composed 不变；backlog 3；
      Gate 不变。
+   - **Phase 19 NV DELETE/B7 audit/19B/19C：** missing/soft-deleted NV
+     DELETE 返回 **404 `NamedVersionNotFound`**；顺序 204→404、并发
+     204+404、一个软删除行/一个 delete 审计事实；B7 同事务
+     `write_audit_events` 覆盖 NV create/update/delete +
+     `changeset.complete`；PATCH/DELETE NV 与 generic PATCH changeset
+     opt-in `WriteAttributionGuard`（默认 off/legacy）；归因开启且缺审计
+     基础设施时 NV/changeset create+complete/briefcase create+acquire
+     fail-closed。19B action+write **25/26**（checkpoint-worker 401
+     route-pin deviation，不是 pass）、legacy+write **24/24**；19B audit
+     24 行（nv.create 13、update 4、delete 4、changeset.complete 1、
+     changeset.create 1、briefcase.acquire 1），seq/prevHash 有效；
+     missing DELETE 零审计；runtime numeric `actorSessionId` vs DB
+     varchar canonicalization residual。19C 顺序/并发 DELETE 204/404、
+     missing UUID 404 零审计、generic PATCH complete 幂等、10 audit rows、
+     无 500/invalid-UUID SQL/QueryFailed/22P02/append-only。**B4 当前
+     7/50 2xx、8/50 exercised、B4U 30/50；B6 19/19 composed 不变；
+     NV/extended/groups 仍 user-only；checkpoint 无成功写；full C2
+     business 未跑；tests 219/2192；backlog 2（group + lock/locks-release
+     audit gap；`/file` 为 read/presign 不计入）；Gate 不变。**
    - **仍开放：** checkpoint `GET` 的既有共享 key legacy 行为（X-27 不变）；
      GET 现走 CheckpointsController 类级 `JwtUserValidationGuard`（user JWT
      必须仍映射到现有 user 行；收紧非扩权）；checkpoint `PUT` 无成功写
@@ -1818,7 +1872,7 @@ deny-side 在 guard 层关闭，但 **allow/business per-route 仍不完整**，
 | C0 | 在当前 Hub 树重跑既有 unit gate；记录 B4/B6 路径无 diff | 50 路由元数据、30 路由 guard、service 负例 | 全绿 + tree diff 记录 | 否 |
 | C1 | **Phase 9 已完成（2026-11-28）**：5 条代表 action routes（changeset.push、briefcase.write、doc.write、version.write、doc.manage） | 5/50 exercised（4 2xx + 1 auth-only） | action+write **25/25**；legacy+write **42/42**；changeset create 201、briefcase PATCH 200、changeset group 201、changeset PATCH 200；version.write checkpoint 404 auth-reached（无成功写）；viewer/outsider 403；仅 `write` 仍 403；doc.manage 在 PATCH changeset；`PATCH /imodels/{id}` 是 doc.write | 否 |
 | C2 | B4 全 50 路由矩阵（**Phase 18 完成 deny-side/guard-allow；full C2 business allow/deny 未跑**） | deny-side/guard-allow **50/50**；business per-route 未跑 | viewer/outsider 403 50/50；admin/owner non-403 50/50（guard outcomes）；50 PASS/0 DEVIATION/0 FAIL/0 N/A；100 expected action-deny log lines、0 resolver errors；**admin 2xx/400/404/422 不是 business success；B4 4/50 2xx、5/50 exercised、B4U 30/50 不变** | 否 |
-| C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | **Phase 15 完成 briefcase 子集 6/6（enforce 43/43；shadow 23/23 仅记录残余）；Phase 16 完成 lock 子集 8/8（enforce 62/62；shadow 24/24 observations）；Phase 17 完成 changeset 子集（5 handlers、enforce 29/29；shadow 24/24 observations；修复 owner assertion 与 `/file` descriptor）；剩余 NV/extended-data/groups 仍 user-only/unrun**；enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；lock 与 changeset file/complete/locks-release audit rows 缺失 | 否 |
+| C3 | B6 owner-route 全矩阵：6 briefcase + 8 lock + changeset create/file/complete/locks-release + NV/extended-data/groups 分类 | 19 条 OBO 路由 + 用户只读路由 | **Phase 15 完成 briefcase 子集 6/6（enforce 43/43；shadow 23/23 仅记录残余）；Phase 16 完成 lock 子集 8/8（enforce 62/62；shadow 24/24 observations）；Phase 17 完成 changeset 子集（5 handlers、enforce 29/29；shadow 24/24 observations；修复 owner assertion 与 `/file` descriptor）；Phase 19 NV create/update/delete 已有 live allow/deny + 同事务审计但仍 user-only/no OBO；extended-data/groups 仍 user-only/unrun**；enforce 下 OBO owner 一致、service-only 403、mismatch/跨 iModel 403；lock/locks-release audit rows 缺失；`/file` 为 read/presign，不计入审计 gap | 否 |
 | C4 | **Phase 10 已采样（2026-11-28）**：service-token 负例/边界；先修复 `ServiceAuthGuard` 的 `X-Service-Token` + Bearer 歧义 | **36/36 sampled checks**（不是全 C4 矩阵） | valid MS `data.changesets.read` GET 200；wrong scope 403；wrong service 401 `service_not_allowed`；bad header + valid shared key 401 无回落；user-only GET 401；disable/rotate/expiry 401；单 header/Bearer auth accepted（handler 409 generation-disabled）；双凭证/malformed/empty Bearer 401 conflict 无 handler；query-sentinel guard 行 query-free；checkpoint job side effect 0；token/secret log hits 0 | 否 |
 | C5 | **Phase 5 已实现（2026-11-28）**：删除 NamedVersionsController 的重复公共 GET/PUT checkpoint handler；CheckpointsController 为唯一权威；PUT 支持 user JWT/signed MS service（显式 default-deny opt-in），PUT `allowLegacyApiKey:false`；GET 保留既有 shared-key legacy（X-27） | public checkpoint | Phase 5 `P5` 单测/路由测试 + Phase 6 `P6` live auth probe（admin 404 handler-reached、outsider 403、signed service 404；**无 successful write**；checkpoint-worker 401 deviation）；GET 的 X-27 行为未改，但新增类级 `JwtUserValidationGuard`（user 必须存在；收紧非扩权） | 否（代码） |
 | C6 | baseline failed/requeue + admin repair 的迁移或退役；baseline upload/complete 的 OBO/live-canary 决策；shared-key `deny` 观察 + 隐藏调用方盘点 | 4 条 shared-key handler + 2 条 baseline service 路由 + 全部 legacy key 调用方 | `legacy_key_hits=0`；负例 401；baseline service 正负例；回退演练 | 否（staging deny） |
@@ -1853,13 +1907,14 @@ shadow 24/24 observations；owner assertion + `/file` descriptor fix；
 file/complete/locks-release audit rows 缺失）；Phase 18 完成 **C2
 deny-side/guard-allow**（50 固定 action routes；viewer/outsider 403
 50/50；admin/owner non-403 50/50 guard-allow；50 PASS/0 deviation/fail/
-N/A）。C0 单测门重跑（当前 **217/2174**；Phase 16 时点 215/2133；Phase 15
-时点 214/2123；Phase 10 时点 1990；Phase 11 时点 2016；Phase 12 时点
-2064；Phase 13 时点 2111），但 **C2 full business allow/deny per-route
-未跑；C3 剩余 NV/extended-data/groups 仍 user-only/unrun；C4 只是采样
-负例，不等于完整 C4；完整 image/favorites、briefcase/resource/facade、
-image storage matrix 未跑**。不得把
-P6/P7/P8/P9/P10/P11/P12/P13/P14/P15/P16/P17/P18 写成 C1–C4 完成或完整
+N/A）。C0 单测门重跑（Phase 19 当前 **219/2192**；Phase 18 时点
+217/2174；Phase 16 时点 215/2133；Phase 15 时点 214/2123；Phase 10 时点
+1990；Phase 11 时点 2016；Phase 12 时点 2064；Phase 13 时点 2111），但
+**C2 full business allow/deny per-route 未跑；C3 的 NV 已有 live
+allow/deny + audit 但仍 user-only/no OBO，extended-data/groups 仍
+user-only/unrun；C4 只是采样负例，不等于完整 C4；完整 image/favorites、
+briefcase/resource/facade、image storage matrix 未跑**。不得把
+P6/P7/P8/P9/P10/P11/P12/P13/P14/P15/P16/P17/P18/P19 写成 C1–C4 完成或完整
 live 矩阵。
 
 ---
@@ -1950,6 +2005,15 @@ live 矩阵。
   action+write 且 `AUTHZ_ENFORCE=off`、attribution shadow，无 service-
   token/OBO；B4 full-success 4/50、exercised 5/50、B4U 30/50 不变；
   无 B4/B6/Gate 完成声明。
+- 不宣称 P19 是完整 C2/B4/B6：B4 7/50 2xx / 8/50 exercised 是 composed；
+  checkpoint 只是 auth-only 且有 worker 401 route-pin deviation；无成功
+  checkpoint write；full C2 business allow/deny 未跑。
+- 不宣称 P19 关闭全部 audit gaps 或 B7/WORM 完成：lock/locks-release、
+  briefcase update/keep-alive/release/delete 等仍缺；`/file` initiate 是
+  read/presign，不计入审计 gap，但仍不属于 B7 高风险覆盖。
+- 不宣称 NV/extended-data/groups 已服务化：NV 仍 user-only/no OBO（仅新增
+  同事务审计和 live allow/deny）；extended-data/groups 仍 user-only、无新增
+  审计/live；checkpoint service 非 OBO。
 - 不宣称 Write 生产可用、显式 Write/Edit 已端到端生效，或 `action`/`write`
   可以只开一个。
 - 不宣称共享 key 已退役、人类 admin 服务登录已删除、服务身份与用户平面已分离。
@@ -2222,7 +2286,7 @@ live 矩阵。
 - 公共文档不含私有源码路径/文件名、token、密钥、宿主绝对路径或 canary
   归档路径。
 
-### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18 增量）
+### 8.3 现有证据计数（含 Phase 5/6/7/8/9/10/11/12/13/14/15/16/17/18/19 增量）
 
 | 证据 | 计数 |
 |---|---|
@@ -2230,7 +2294,7 @@ live 矩阵。
 | `@RequireAction` / 无 action | **50 / 50**（Phase 4 无 action 48） |
 | B4 route-metadata gate | 50/50 action 路由精确固定 |
 | B4 运行时 guard 单测 | 30/50 路由（覆盖全部 13 条 doc.manage） |
-| B4 full-success live 路由 canary | **4/50 2xx**（POST changesets、PATCH briefcase、POST changeset group、PATCH changeset）；**exercised 5/50**（含 version.write checkpoint auth-only 404） |
+| B4 full-success live 路由 canary | **7/50 2xx**（Phase 9 的 POST changesets、PATCH briefcase、POST changeset group、PATCH changeset + Phase 19 的 NV create/PATCH/DELETE）；**exercised 8/50**（含 version.write checkpoint auth-only 404；checkpoint worker 401 deviation 不计入）；composed |
 | B4 C2 deny-side（P18） | viewer/outsider JWT 403 `insufficient_permission` **50/50**；分类 50 PASS/0 DEVIATION/0 FAIL/0 N/A；100 expected action-deny log lines、0 resolver errors |
 | B4 C2 admin guard-allow（P18） | admin/owner JWT non-403 **50/50**；18×422、18×404（ChangesetNotFound 6、generic 6、BriefcaseNotFound 2、LockNotFound 2、NamedVersionNotFound 2）、8×204、2×201、2×200、2×400；12 admin 2xx 是 guard outcomes，不是 business success |
 | Hub focused unit（D7 归档） | 11 suites / 162 tests |
@@ -2276,7 +2340,8 @@ live 矩阵。
 | **Phase 15 Hub 全量单测（历史）** | **214 suites / 2123 tests**；Phase 15 未新增/修改源码或测试；历史 1908/1914/1944/1980/1990/2016/2064/2111 保留 |
 | **Phase 16 Hub 全量单测（历史）** | **215 suites / 2133 tests**；Phase 16 修复 `POST /locks` ownership blocker；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123 保留 |
 | **Phase 17 Hub 全量单测（历史）** | **217 suites / 2174 tests**；Phase 17 changeset owner assertion/`/file` descriptor fix；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133 保留 |
-| **Phase 18 Hub 全量单测（当前，no code changes）** | **217 suites / 2174 tests**；Phase 18 C2 deny-side/guard-allow；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133 保留 |
+| **Phase 18 Hub 全量单测（历史，no code changes）** | **217 suites / 2174 tests**；Phase 18 C2 deny-side/guard-allow；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133 保留 |
+| **Phase 19 Hub 全量单测（当前）** | **219 suites / 2192 tests passed**；build/lint 0 errors；Phase 19 NV DELETE/B7 audit/source fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174 保留 |
 | **Phase 13 briefcase/resource/facade ID（P13）** | legacy auth mode；briefcase UUID-only GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit pool-number + UUID；numeric locks briefcaseId 语义不动；resourceId 与 8 条 facade repositoryId 400；**57/57** live；valid/nonexistent 200/404/204；numeric pool DELETE 204；release state mutation；fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；**该 surface 无当前 residual 500；无完整 matrix/C2/C3** |
 | **Phase 12 systemic guard UUID（P12）** | shared loose-UUID helper；ResourceAccessGuard itwin/iModel/repository、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1；legacy malformed iModel 400 `iModelId must be a UUID`/nonexistent 404/existing 200、viewer 200/outsider 403；malformed iTwin 400 `id must be a UUID`/valid nonexistent 403（RBAC-before-404 decision）、editor/viewer 200/200/outsider 403；malformed repository 400/nonexistent 404；action 7/7 no resolver/observation；signed service malformed 400/valid 200/scope 403/pin 401；guard-covered 0 UUID SQL/22P02/QueryFailed；token/secret logs 0；**service iTwin/repository N/A live（unit/synthetic only）** |
 | **Phase 11 image per-image cleanup（P11A）** | isolated fresh stack、migrations 59/59、真实 Postgres/Azurite；**23/23**：2 uploads → 删 row+blob、第二条 0/0；missing blob 204 row 删除；cross-iTwin 404 storage untouched；Azurite stop 500 row retained、restart retry 204；traversal fail-closed 500 row retained；aggregate DELETE 204 typed/scalar/blobs 0 |
@@ -2289,7 +2354,12 @@ live 矩阵。
 | **Phase 17 changeset owner-route/`/file`（P17）** | security blocker：changeset create/file/complete/locks-release 缺少 owner assertion；fix effective requester + ownership via briefcase owner；create 在 transaction/chain/audit 前检查；file/complete POST/PATCH/locks-release/generic PATCH state=fileUploaded 同一 assert；other-user/service-only/missing identity 403；missing briefcase 404；duplicate 409；second root/missing/non-head parent 422 不变。**`/file` functional fix：** immutable filePath/fileName/fileSize/state 不再更新；owner different legacy fileName 201 existing path；fileSize mismatch 409 `ChangesetFileSizeMismatch`；missing filePath 409 `ChangesetFileDescriptorMissing`；sealed 409 `ChangesetAlreadySealed`（registry 注册，production nested error.code 已测）。enforce 29/29；shadow 24/24 observations（residual，不是 passes）；DB 15 changesets（4 fileUploaded）；audit 仅 acquire ×1 + changeset.create（14 user_jwt + 1 user_via_service），无 file/complete/locks-release rows；B6 19/19 composed；C3 NV/extended-data/groups 仍 user-only/unrun；tests 217/2174 |
 | **Phase 17 residuals（历史，Phase 17 时点）** | briefcase shadow body-authoritative 与 PATCH/keep-alive/DELETE 无 owner check 仍开放；lock audit actions 与 changeset file/complete/locks-release audit rows 缺失；C3 NV/extended-data/groups 仍 user-only/unrun；B6 19/19 是 composed，不是单次 run 或 B6 完成；backlog 3（group + lock audit-event gap + changeset file/complete/locks-release audit gap）；无完整 C2/C3、MS/BFF/browser/release、Gate/release/production |
 | **Phase 18 B4 C2 deny-side/guard-allow（P18）** | isolated action+write canary（action+write、`AUTHZ_ENFORCE=off`、attribution shadow、真实 JWT/ACL）；50 固定 `@RequireAction` 路由机械提取；viewer JWT 403 `insufficient_permission` 50/50；outsider JWT 50/50；admin/owner JWT non-403 50/50（guard-allow only；18×422、18×404、8×204、2×201、2×200、2×400）；分类 50 PASS/0 DEVIATION/0 FAIL/0 N/A；100 expected action-deny log lines、0 resolver errors；invalid-UUID/22P02/QueryFailed/append-only 0；token/secret logs 0；隔离栈清理、live hashes 未变；tests 217/2174；B4 full-success 4/50、exercised 5/50、B4U 30/50 不变；B6 19/19 composed 不变；backlog 3 |
-| **Phase 18 residuals（当前）** | C2 仅 deny-side/guard-allow 完成，full business allow/deny per-route 未跑；admin 2xx/400/404/422 是 guard outcomes，不是 business success；C1/P15/P16/P17 allow evidence 独立；action+write 仅 `AUTHZ_ENFORCE=off`、attribution shadow，无 service-token/OBO；B4 full-success 4/50、exercised 5/50、B4U 30/50 不变；无 B4/B6/Gate 完成 |
+| **Phase 18 residuals（历史，Phase 18 时点）** | C2 仅 deny-side/guard-allow 完成，full business allow/deny per-route 未跑；admin 2xx/400/404/422 是 guard outcomes，不是 business success；C1/P15/P16/P17 allow evidence 独立；action+write 仅 `AUTHZ_ENFORCE=off`、attribution shadow，无 service-token/OBO；B4 full-success 4/50、exercised 5/50、B4U 30/50 不变；无 B4/B6/Gate 完成 |
+| **Phase 19 NV DELETE 修复（P19）** | missing/soft-deleted DELETE → **404 `NamedVersionNotFound`**；顺序 204→404、并发 204+404；一个软删除行、一个 delete 审计事实；missing UUID 404 零审计；无 500 |
+| **Phase 19 B7 write audit（P19）** | same-transaction `named_version.create/update/delete` + `changeset.complete`；PATCH/DELETE NV 与 generic PATCH changeset opt-in `WriteAttributionGuard`，默认 off/legacy；归因开启时缺审计基础设施对 NV/changeset create+complete/briefcase create+acquire fail-closed；**不是 WORM、不是全量高风险审计** |
+| **Phase 19 19B canary（P19）** | 最终 SQL predicate 修复前：action+write **25/26**（checkpoint-worker 401 route-pin deviation，不是 pass）；legacy+write **24/24**；NV admin/editor **201/200/204**、viewer/outsider 403；checkpoint admin/editor 409 handler-reached、viewer/outsider 403、missing 404；**无成功 checkpoint write**；audit 24 行（nv.create 13、update 4、delete 4、changeset.complete 1、changeset.create 1、briefcase.acquire 1）；seq/prevHash 有效；missing DELETE 零审计；runtime numeric `actorSessionId` vs DB varchar canonicalization residual |
+| **Phase 19 19C focused canary（P19）** | 最终 `deletedAt IS NULL`：顺序 DELETE 204→404、并发 204+404、无 500、各一个审计事实；missing UUID 404 零审计；generic PATCH `fileUploaded` 首/重复 200 且恰好一个 changeset.complete 事实；10 audit rows、seq/links 有效；HTTP 500/invalid-UUID SQL/QueryFailed/22P02/append-only 0；隔离栈清理、live hashes 未变 |
+| **Phase 19 residuals（当前）** | B4 7/50 2xx、8/50 exercised（composed；3 NV added；checkpoint auth-only；worker 401 不计入）、B4U 30/50；B6 19/19 composed 不变；NV/extended-data/groups 仍 user-only；checkpoint service 非 OBO、无成功写；full C2 business allow/deny 未跑；backlog **2**（group soft-delete/direct-member default viewer；lock/locks-release audit gap）；`/file` initiate 为 read/presign，不计入审计 gap；仍缺 briefcase update/keep-alive/release/delete audit rows；B7 不是 WORM |
 | **Phase 11 residuals（Phase 14 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500 已由 Phase 13 关闭；image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；uppercase orphan narrow caveat；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
 | **Phase 12 residuals（Phase 14 后更新）** | malformed `changesetId`→404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13 关闭；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash 由 Phase 14 关闭；group/23505 仍开放 |
 | **Phase 13 residuals（Phase 14 后更新）** | image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default viewer、23505 SQLSTATE-only、uppercase orphan narrow caveat 仍开放；no full briefcase/resource/facade matrix、C2/C3、B4/B6 completion；private backlog open count **1**（group） |
@@ -2485,17 +2555,22 @@ business success。分类 **50 PASS / 0 DEVIATION / 0 FAIL / 0 N/A**；
 C2 deny-side/guard-allow only**；不是完整 C2 business allow/deny、B4
 activation/completion 或 B4/B6/Gate 完成；C1 5-route allow 与 P15/P16/P17
 owner-route allow evidence 独立；action+write only with `AUTHZ_ENFORCE=off`；
-no service-token/OBO path。B4 full-success 4/50、exercised 5/50、B4U
-30/50 不变；C2 deny-side 50/50 + admin guard-allow 50/50；tests 217/2174；
-B6 19/19 unchanged；backlog 3。
+no service-token/OBO path。Phase 18 时点 B4 full-success 4/50、exercised
+5/50、B4U 30/50；C2 deny-side 50/50 + admin guard-allow 50/50；tests
+217/2174；B6 19/19 unchanged；backlog 3。**Phase 19 当前：B4 full-success
+7/50 2xx、exercised 8/50（composed；3 条 NV added；checkpoint auth-only；
+worker 401 不计入）、B4U 30/50；tests 219/2192；backlog 2；B6 19/19
+composed 不变。**
 
-但：**默认仍全部 legacy/off；B4 live full-success 4/50、exercised 5/50
-（checkpoint 只是 auth probe，无成功写）；C2 仅 deny-side/guard-allow
+但：**默认仍全部 legacy/off；B4 live full-success 当前 7/50、exercised
+8/50（checkpoint 只是 auth probe，无成功写；worker 401 route-pin
+deviation 不计入）；C2 仅 deny-side/guard-allow
 完成，full business allow/deny 未跑；admin 2xx/400/404/422 是 guard
 outcomes，不是 business success；B6 live service+OBO 当前 19/19
 composed（6 briefcase + 8 locks + 5 changeset handlers；checkpoint 非 OBO
-404 不计入）；NV create/update/delete、extended-data、
-groups 仍是 user-only；checkpoint `PUT` 无 OBO、无成功写；baseline upload/
+404 不计入）；NV create/update/delete 仍 user-only，但已新增同事务审计和
+19B/19C live allow/deny；extended-data/groups 仍 user-only、无新增审计/
+live；checkpoint `PUT` 无 OBO、无成功写；baseline upload/
 complete 只有 service 元数据/单测，failed/requeue/admin 仍 shared-key；
 image（typed+scalar vs singular）与 group（soft-delete/direct member）语义
 缺口仍开放；Phase 11 已关闭 per-image blob 债务与 favorites 五条写的 UUID/
@@ -2504,17 +2579,22 @@ briefcaseId/resourceId/facade repositoryId 500；Phase 14 已关闭 image
 prefix casing 与 aggregate DELETE trailing slash；Phase 15 完成 C3
 briefcase 子集 6/6（enforce 43/43），Phase 16 完成 C3 lock 子集 8/8
 （enforce 62/62），Phase 17 完成 C3 changeset 子集（5 handlers、enforce
-29/29）并修复 changeset owner/`/file`；但 briefcase shadow body-
-authoritative、PATCH/keep-alive/DELETE shadow 无 owner check、lock audit
-与 changeset file/complete/locks-release audit rows 缺失、C3
-NV/extended-data/groups 仍 user-only/unrun；group default-viewer 残余仍在，
+29/29）并修复 changeset owner/`/file`；Phase 19 新增 changeset.complete
+同事务审计并修复 NV DELETE 404；但 briefcase shadow body-authoritative、
+PATCH/keep-alive/DELETE shadow 无 owner check、lock/locks-release audit
+rows 缺失、changeset locks-release audit rows 缺失、C3
+NV/extended-data/groups 仍 user-only（NV 已新增审计/live，extended-data/
+groups 仍无审计/live）；group default-viewer 残余仍在，
 uppercase orphan narrow caveat 保留；G-X6 与
 G-X7 已关闭，但 group-add concurrent first-add race、unattributable
 23505、multiple historical soft-deleted alias rows 只恢复 one、historic
 emails 未 backfill、owner legacy alias keys 可能 missed、validation HTTP
 422 不是 400 记录为 Phase 8 时点 residual（backlog 5；不是 G-X6/G-X7
-重开）；Phase 18 当前 backlog 3（group + lock audit-event gap + changeset
-file/complete/locks-release audit gap）；C2 full business allow/deny unrun；
+重开）；Phase 18 时点 backlog 3；**Phase 19 当前 backlog 2（group
+soft-delete/direct-member default viewer + lock/locks-release audit gap）；
+`/file` initiate 为 read/presign，不计入审计 gap；仍缺 briefcase
+update/keep-alive/release/delete audit rows；B7 不是 WORM**；C2 full
+business allow/deny unrun；
 仅 1/4
 `@UploadedFile` 路由 live；shared key/admin/KMS 未退役；C5 外部 lease 仍
 Proposed/BLOCKED。** 本文不宣称 C1 是 50 路由矩阵、C2/C3 完成、C4 是完整
@@ -2539,5 +2619,8 @@ Phase 16 的证据是 B6 C3 lock owner-route enforce 8/8（62/62）、`POST
 证据是 5 个 changeset handlers enforce 29/29、changeset owner/`/file`
 fix 与 shadow 24/24 observations；Phase 18 的证据是 50 条固定 action
 routes 的 C2 deny-side/guard-allow（viewer/outsider 403 50/50；admin/
-owner non-403 50/50）与 50 PASS/0 DEVIATION/0 FAIL/0 N/A；均不是完整
-live 矩阵或生产 canary。
+owner non-403 50/50）与 50 PASS/0 DEVIATION/0 FAIL/0 N/A；Phase 19 的证据
+是 19B action+write 25/26（1 个 checkpoint-worker 401 route-pin
+deviation，不是 pass）+ legacy+write 24/24，19C 顺序/并发 DELETE
+204/404、missing UUID 404 零审计、generic PATCH complete 幂等与 10 行
+审计链；**均不是完整 live 矩阵或生产 canary**。
