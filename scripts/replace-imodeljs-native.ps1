@@ -6,9 +6,13 @@
 # iModelJsNodeAddon/api_package/ts 与 npm 包 typings 同源（侦察证实逐行对应），
 # 由本脚本在运行时以独立 tsc 编译产出（不动 fork 构建），逐现场比对后覆盖，
 # 并输出与官方产物的 drift 报告到 docs/。
+# v3 增补: Delivery 不含 Assets（CMake 未翻译 AddonRoot/Assets）；替换时保留现场官方
+# Assets，缺失项依次从 -AssetsSource / 其它现场 / dist-backend 官方备份（pre-*）补齐，
+# 最后从 Delivery 现有资产兜底，避免 dev 包缺 ECSchemas/icudt 导致 populate status=32768。
 # 设计: docs/superpowers/specs/2026-09-26-imodeljs-native-local-replacement-design.md
 #
 # 用法: powershell -File scripts\replace-imodeljs-native.ps1 [-Config debug] [-NativeRepo D:\Github\imodel-native]
+#       [-AssetsSource <官方平台目录或 Assets 目录>]  # 显式指定 Assets 补齐源
 #       [-IncludeTypings:$false]  # 仅替换二进制，跳过 typings/JS wrapper 自产覆盖
 # 注意: 任何 rush update / pnpm install 重装 node_modules 后需重跑本脚本。
 #       （itwinjs-core rush 现场已由 rush.json eventHooks.postRushInstall 自动接线本脚本，
@@ -20,6 +24,7 @@ param(
   [string]$Config = 'release',
   [string[]]$ScanRoots = @(),
   [string]$PlatformDir = 'imodeljs-win32-x64',
+  [string]$AssetsSource = '',
   [switch]$SkipGate,
   [bool]$IncludeTypings = $true
 )
@@ -217,6 +222,51 @@ foreach ($site in $sites) {
   $okSites += $site
 }
 
+# --- 5.4 Assets 种子发现（Delivery 不含 Assets：保留现场/官方备份，缺失项补齐） ---
+# 优先级：显式 -AssetsSource > 现场现存 Assets > dist-backend 官方备份（pre-*）；
+# 完整种子（含 ParasolidSchema）优先。至少需含 ECSchemas + icudt78l.dat，
+# 否则回退 Delivery 现有组件构建（缺 ParasolidSchema 时告警）。
+$AssetsRequired = @('ECSchemas', 'icudt78l.dat')
+$explicitSeed = $null
+if ($AssetsSource) {
+  if (-not (Test-Path -LiteralPath $AssetsSource -PathType Container)) { throw "AssetsSource 不存在: $AssetsSource" }
+  $srcFull = (Resolve-Path -LiteralPath $AssetsSource).Path
+  if (Test-Path -LiteralPath (Join-Path $srcFull 'Assets') -PathType Container) {
+    $explicitSeed = Join-Path $srcFull 'Assets'
+  } elseif ((Split-Path -Leaf $srcFull) -eq 'Assets') {
+    $explicitSeed = $srcFull
+  } else {
+    throw "-AssetsSource 需为 Assets 目录或其父平台目录: $AssetsSource"
+  }
+  $missing = @($AssetsRequired | Where-Object { -not (Test-Path -LiteralPath (Join-Path $explicitSeed $_)) })
+  if ($missing.Count -gt 0) { throw "指定的 -AssetsSource 缺 $($missing -join ', '): $explicitSeed" }
+}
+$seedCandidates = @()
+if ($explicitSeed) { $seedCandidates += $explicitSeed }
+foreach ($site in $okSites) { $seedCandidates += (Join-Path $site "$PlatformDir\Assets") }
+$preRoots = @(Get-ChildItem -Path (Join-Path $RepoRoot 'dist-backend') -Directory -Filter 'modeling-server.pre-*' -ErrorAction SilentlyContinue)
+foreach ($r in $preRoots) {
+  $seedCandidates += (Join-Path $r.FullName "node_modules\@bentley\imodeljs-native\$PlatformDir\Assets")
+  $seedCandidates += (Join-Path $r.FullName "node_modules\.pnpm\@bentley+imodeljs-native@*\node_modules\@bentley\imodeljs-native\$PlatformDir\Assets")
+}
+$validSeeds = @()
+foreach ($cand in @($seedCandidates | Select-Object -Unique)) {
+  foreach ($hit in @(Get-Item -Path $cand -ErrorAction SilentlyContinue)) {
+    if (-not $hit.PSIsContainer) { continue }
+    $missing = @($AssetsRequired | Where-Object { -not (Test-Path -LiteralPath (Join-Path $hit.FullName $_)) })
+    if ($missing.Count -eq 0) { $validSeeds += $hit.FullName }
+  }
+}
+$validSeeds = @($validSeeds | Select-Object -Unique)
+$AssetsSeed = $explicitSeed
+if (-not $AssetsSeed) {
+  # 完整种子优先（官方 Assets 还含 ParasolidSchema）
+  $AssetsSeed = @($validSeeds | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'ParasolidSchema') })[0]
+  if (-not $AssetsSeed) { $AssetsSeed = @($validSeeds)[0] }
+}
+if ($AssetsSeed) { Write-Host "==> Assets 种子: $AssetsSeed" }
+else { Write-Warning "未找到完整 Assets 种子（现场/官方备份）；将从 Delivery 现有组件构建（可能缺 ParasolidSchema）" }
+
 # --- 5.5 typings/JS wrapper 覆盖 + drift 报告（先比对全现场，再统一落盘） ---
 $contractSigs = @('createBRepGeometry', 'updateElementGeometryCache')
 $driftFindings = @()   # 每现场每文件: [pscustomobject]@{Site; File; Status; Detail}
@@ -317,6 +367,37 @@ foreach ($site in $okSites) {
   # 绑到桩则 "Module did not self-register"（2026-10-03 5.15.5 构建实证）
   $realNapi = Join-Path $Delivery 'Node\iTwinNapi.dll'
   if (Test-Path $realNapi) { Copy-Item $realNapi (Join-Path $plat 'iTwinNapi.dll') -Force }
+
+  # Assets 补齐：Delivery 无 Assets；现场已有官方 Assets 则保留，缺项从种子补齐
+  # （跳过种子里的嵌套 Assets，保持一层结构）。无种子时用 Delivery 现有组件兜底。
+  $assetsDst = Join-Path $plat 'Assets'
+  if ($AssetsSeed) {
+    if (-not (Test-Path -LiteralPath $assetsDst)) { New-Item -ItemType Directory -Path $assetsDst | Out-Null }
+    Get-ChildItem -LiteralPath $AssetsSeed | Where-Object { $_.Name -ne 'Assets' } | ForEach-Object {
+      $dst = Join-Path $assetsDst $_.Name
+      if (-not (Test-Path -LiteralPath $dst)) {
+        Copy-Item -LiteralPath $_.FullName -Destination $dst -Recurse -Force
+      }
+    }
+  } else {
+    if (-not (Test-Path -LiteralPath $assetsDst)) { New-Item -ItemType Directory -Path $assetsDst | Out-Null }
+    foreach ($n in @('ECSchemas', 'FallbackFonts.itwin-workspace', 'RscFonts.itwin-workspace', 'icudt78l.dat', 'ParasolidSchema')) {
+      $src = Join-Path $Delivery $n
+      $dst = Join-Path $assetsDst $n
+      if ((Test-Path -LiteralPath $src) -and -not (Test-Path -LiteralPath $dst)) {
+        Copy-Item -LiteralPath $src -Destination $dst -Recurse -Force
+      }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $assetsDst 'ParasolidSchema'))) {
+      Write-Warning "现场 Assets 缺 ParasolidSchema（Delivery 不含该目录）: $site — ACIS-only 可运行；Onshape/Parasolid 场景需官方 Assets"
+    }
+  }
+  foreach ($req in $AssetsRequired) {
+    if (-not (Test-Path -LiteralPath (Join-Path $assetsDst $req))) {
+      throw "Assets 补齐失败: $assetsDst 缺 $req — 用 -AssetsSource 指定含 ECSchemas+icudt78l.dat 的官方 Assets 目录"
+    }
+  }
+
   # devbuild.json 在包根（require.resolve('./devbuild.json') 相对包根入口 imodeljs-native.js）
   Set-Content -Path (Join-Path $site 'devbuild.json') -Value '{"dev-build": true}' -Encoding ascii -NoNewline
   Write-Host "    已覆盖: $site"
