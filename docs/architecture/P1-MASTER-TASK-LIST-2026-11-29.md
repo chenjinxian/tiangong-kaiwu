@@ -43,17 +43,17 @@
 | 项目 | 当前值 | 口径/来源 |
 |---|---|---|
 | Gate | **G0 NO-GO；G1 0/15；G2 未冻结；G3 未开始** | [P1-STATUS §10.4](./P1-STATUS-2026-11-25.md)、[G0](./G0-GATE-REPORT-2026-11-24.md)、[G2 ARB](./G2-ARB-DECISION-PACKET-2026-11-27.md) |
-| Hub 测试 | **221 suites / 2212 tests** | P1-STATUS §36；Phase 20 source/test changes |
+| Hub 测试 | **221 suites / 2218 tests** | P1-STATUS §37；Phase 21 source/test changes |
 | P1-D1..D10 | **6 ✅ / 4 🟡**（D1/D2/D3/D4/D9/D10 ✅；D5/D6/D7/D8 🟡） | P1-STATUS §10.1 |
-| B4 action 路由 | 50 条 `@RequireAction`；full-success **20/50 2xx**；exercised **21/50**；B4U **30/50** | P1-STATUS §34–§36；[B4-B6 审计](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) |
-| B4 C2 | deny-side **50/50**；admin guard-allow **50/50**；**full C2 business allow/deny 未跑** | P1-STATUS §34–§36 |
-| B6 service+OBO | **19/19 composed**（6 briefcase + 8 locks + 5 changeset handlers）；不是单次运行、不是 B6 完成 | P1-STATUS §33–§36 |
-| B6 C3 | briefcase 6/6、lock 8/8、changeset 5 handlers；NV 3 + extended-data 6 + groups 7 的用户只读 live 有覆盖（13/13 doc.write 子集）；**全部仍 user-only，ext/groups 无 audit/service/OBO** | B4-B6 审计 §6、§8.3；P1-STATUS §36 |
-| B7 审计 / lock AIRR | NV create/update/delete + changeset.complete 有同事务行；Phase 20 ext/group audit delta 0；lock/locks-release audit 仍 open；[B7 lock AIRR](./AIRR-2026-11-29-B7-LOCK-RELEASE-AUDIT.md) **Proposed**；B7 不是 WORM | P1-STATUS §36 |
+| B4 action 路由 | 50 条 `@RequireAction`；full-success **29/50 2xx**；exercised **30/50**；B4U **30/50**；full C2 仍有 **21/50 未 qualified** | P1-STATUS §34–§37；[B4-B6 审计](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) |
+| B4 C2 | deny-side **50/50**；admin guard-allow **50/50**；**full C2 business allow/deny 未跑；21/50 未 qualified** | P1-STATUS §34–§37 |
+| B6 service+OBO | **19/19 composed**（6 briefcase + 8 locks + 5 changeset handlers）；不是单次运行、不是 B6 完成 | P1-STATUS §33–§37 |
+| B6 C3 | briefcase 6/6、lock 8/8、changeset 5 handlers；NV 3 + extended-data 6 + groups 7 的用户只读 live 有覆盖（13/13 doc.write 子集）；**全部仍 user-only，ext/groups 无 audit/service/OBO** | B4-B6 审计 §6、§8.3；P1-STATUS §36–§37 |
+| B7 审计 / lock AIRR | NV create/update/delete + changeset.complete 有同事务行；Phase 20 ext/group audit delta 0；Phase 21 briefcase update/keep-alive/release/delete 与 file 仍无 audit；lock/locks-release audit 仍 open；[B7 lock AIRR](./AIRR-2026-11-29-B7-LOCK-RELEASE-AUDIT.md) **Proposed**；B7 不是 WORM | P1-STATUS §36–§37 |
 | Service-enabled | 22 条公开 + 5 条 internal = **27** | B4-B6 审计 |
-| `PEP_ROUTE_EXCEPTIONS` | **42**（当前反射目录；历史 43 是已更正的公开误写） | P1-STATUS §20.2、§36 |
+| `PEP_ROUTE_EXCEPTIONS` | **42**（当前反射目录；历史 43 是已更正的公开误写） | P1-STATUS §20.2、§37 |
 | `EXCEPTIONS.md` | **27 条**（X-01..X-27）；仅 X-01/X-02/X-03/X-14 关闭 | [EXCEPTIONS](./EXCEPTIONS.md) |
-| 主线 backlog | **2**（group soft-delete/direct-member default viewer；lock/locks-release audit gap） | P1-STATUS §36 |
+| 主线 backlog | **2**（group soft-delete/direct-member default viewer；lock/locks-release audit gap） | P1-STATUS §37 |
 | 发布 | **blocked**；G-R1..R9 无退出证据；RC dry-run 不可执行 | [发布决策包](./RELEASE-DECISION-PACKET-2026-11-27.md) |
 | DR | 仅 Phase A 单次非破坏 roundtrip；**RPO≤5m / RTO≤1h 未达标** | P1-STATUS §10.3 |
 | C5 外部租约 | **Proposed / BLOCKED**；未实现；LS-01..07 BLOCKED | [C5 ADR](./ADR-G1-C5-EXTERNAL-LEASE.md) |
@@ -129,12 +129,12 @@
 | P1-D4 | B2.2 真实归因 canary + OBO 日志修复 | ✅（canary） | §4；[B2.2 AIRR](./AIRR-2026-11-24-B2.2-ATTRIBUTION.md) §12 | **B2.2 未完成**：MS 可写 download/acquire 401、正常路径 lock 写 403；enforce 未启用/负例未证；B2.2 canary 写审计仅 create（Phase 19 另加 NV create/update/delete + changeset.complete）；G-H1 已由 P2-T1 交付有序 bootstrap，但 canonical 仍不可用/CI configured-not-run | Platform Security + MS Owner + Hub API | 否 |
 | P1-D5 | D3/D6 账本与版本 canary | 🟡 | §5；[D6 AIRR](./AIRR-2026-11-24-D6-NV-CHECKPOINT-BINDING.md) §7.3 | **G-H1 历史阻塞**（canonical fresh-DB 53/59，42830）；P2-T1 已交付 ordered bootstrap 59/59，但 CI **configured-not-run**、canonical 仍不可用；**G-H3 阻塞**（无真实 native worker/字节/NV 只读打开）；G-H2/G-H4/G-H5；flags 仅隔离 env 打开 | Hub Ledger/DB + Worker Owner + MS | 否 |
 | P1-D6 | B3.1f/g ACL enforce canary | 🟡 | §6；[B3.1g 矩阵](./B3.1g-NEGATIVE-MATRIX-2026-11-24.md) §10 | B3/X-21/X-27 open；B3.1g 基线 61 pass/0 fail/**8 unproven**；T4 后 **4 格 unproven + storage partial**（S1 后 storage 不再 fail）；service scope 跨 iModel=200；WA/storage/tile/export 未全证；真实 native/browser 未证 | Platform Security + Hub API + MS Owner | 否 |
-| P1-D7 | B4/B6 收口真值 canary | 🟡 | §7、§35–§36；[B4 AIRR](./AIRR-2026-11-24-B4-WRITE-SHARE-LINK.md) §11；[B6 P4b AIRR](./AIRR-2026-11-24-B6-P4B-AND-RETIREMENT.md) §11 | B4 默认 legacy/未激活；Phase 20 后 B4 20/50 2xx、21/50 exercised；B6 19/19 composed 但 P4b 不全；shadow body userId 权威；共享 key/人类 admin 未退役；KMS/JWKS/撤销/TLS 未做；NV create/update/delete 已有同事务审计/live allow-deny，但仍 user-only；ext/groups 已有 20C user-only live 但无 audit/service/OBO；cross-user ext/group 写 document-scoped 待 owner/ARB；lock/locks-release audit 缺；AIRR Proposed；B7 不是 WORM | Platform Security + Hub API + MS Owner | 否 |
+| P1-D7 | B4/B6 收口真值 canary | 🟡 | §7、§35–§37；[B4 AIRR](./AIRR-2026-11-24-B4-WRITE-SHARE-LINK.md) §11；[B6 P4b AIRR](./AIRR-2026-11-24-B6-P4B-AND-RETIREMENT.md) §11 | B4 默认 legacy/未激活；Phase 21 后 B4 29/50 2xx、30/50 exercised；B6 19/19 composed 但 P4b 不全；shadow body userId 权威；共享 key/人类 admin 未退役；KMS/JWKS/撤销/TLS 未做；NV create/update/delete 已有同事务审计/live allow-deny，但仍 user-only；ext/groups 已有 20C user-only live 但无 audit/service/OBO；Phase 21 briefcase keep-alive/DELETE 404/file 201、cross-user legacy ownerScope 合同注记；lock/locks-release audit 缺；AIRR Proposed；B7 不是 WORM | Platform Security + Hub API + MS Owner | 否 |
 | P1-D8 | C5/C7 会话切片 | 🟡（仅 C7 AIRR/首切片 owner 批准 2026-11-26） | §8；[C7 AIRR](./AIRR-2026-11-26-C7-SESSION-RECONNECT.md)；[设计 §6.6](./SESSION-ISOLATION-DESIGN.md) | C7 代码默认 off、未 push/未集成；浏览器/native/Hub canary 有部分证据；**C5 仅设计 + 启动守卫，LS-01..07 🚫**；真实双实例/HA 未证 | P1 Architecture/Platform + MS + Session Owner | 否（默认 off） |
 | P1-D9 | G2 Feature Manifest v0 + 契约变更板 | ✅（文档） | §9；[FEATURE-MANIFEST-V0](./FEATURE-MANIFEST-V0.md)；[CONTRACT-CHANGE-BOARD](./CONTRACT-CHANGE-BOARD.md) | 均为 **Proposed/未冻结/无实现**；ARB 待决 S3–S6、D-M0-1..9；shared 1.0.0 vs interfaceVersion 1.85.0 未对齐；G2 未冻结 | Architecture/ARB + P1 Contract Owner | 是（契约变更需批准） |
 | P1-D10 | 收口：RC dry-run、DR、Gate、两周计划 | ✅（收口记录） | §10.2–§10.5 | 本任务不新增完成项；release/DR/Gate/C5/G2 缺口全部保留；任何 ✅ 不得转写为 Gate/发布/DR 通过 | P1 Architecture/Platform + Owner | 否 |
 
-## 3. P1 Phase 2–20 任务执行记录
+## 3. P1 Phase 2–21 任务执行记录
 
 > 任务级原始记录在 [TEAM-BOARD](./TEAM-BOARD-2026-11-25.md)；本表按 Phase 汇总，
 > 列出全部任务 ID，避免把“任务 ✅”误读为“能力完成”。所有 Phase 行均为
@@ -161,6 +161,7 @@
 | P1-P18 | T1 B4 C2 deny-side/guard-allow；T2 收口 | ✅（50 PASS） | §34 | **full C2 business allow/deny 未跑**；admin 2xx/400/404/422 是 guard outcome；Phase 18 时点 C3 NV/extended/groups unrun；Phase 19 NV live/audit；Phase 20 ext/groups 13/13 live，仍无 audit/service；B4 未激活 | Platform Security + Hub API + Product | 否 |
 | P1-P19 | T1 NV DELETE 修复 + B7 同事务 write audit + 19B；T2 19C focused + 收口 | ✅（source fix + audit + 19B/19C；不是完整 C2/B4/B6） | §35；[B4-B6 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) | NV DELETE 缺失/重复/并发 404/204 修复；B7 `write_audit_events` 覆盖 NV create/update/delete + changeset.complete；19B action+write 25/26（worker 401 route-pin deviation，非 pass）+ legacy 24/24；19C delete/complete focused；tests 219/2192；B4 7/50 2xx、8/50 exercised、B4U 30/50；B6 19/19 composed 不变；NV/extended/groups 仍 user-only；backlog 2；full C2 business allow/deny 未跑；checkpoint 无成功写 | Platform Security + Hub API + MS + Product | 否 |
 | P1-P20 | T1 20C full matrix；T2 缺陷/cascade/20D/20E；T3 B7 lock audit AIRR Proposed | ✅（20C/20D/20E + source fixes + AIRR；不是完整 C2/B4/B6） | §36；[B4-B6 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) | ext/group DELETE/member/cascade 修复；20C action+write 119/119 + legacy 119/119、normalized diff 0；20D cascade/stale-child + 13-route regression 52/52；20E 顺序 204→404、并发 204+404、无 orphan；tests 221/2212；B4 20/50 2xx、21/50 exercised、B4U 30/50；C3 13/13 user-only 子集 live-covered；B6 19/19 composed 不变；ext/groups 仍 user-only、无 audit/service/OBO；cross-user ext/group 写 document-scoped（owner/ARB 问题）；lock/release AIRR Proposed；backlog 2；full C2 未跑；checkpoint 无成功写 | Platform Security + Hub API + MS + Product + ARB | 否 |
+| P1-P21 | T1 21B briefcase.write/changeset.push matrix；T2 keep-alive/DELETE/21C/收口 | ✅（21B/21C + source fixes；不是完整 C2/B4/B6） | §37；[B4-B6 §8.3](./B4-B6-ROUTE-COVERAGE-2026-11-28.md) | keep-alive/DELETE 缺失/软删除 404 修复；file annotation 200→201（wire 已 201）；21B action+write 75/75 + legacy 75/75（9 routes = 6 briefcase.write + 3 changeset.push）；21C 51/51；B4 29/50 2xx、30/50 exercised、B4U 30/50；tests 221/2218；B6 19/19 composed 不变；audit 18 rows/mode；briefcase update/keep-alive/release/delete 与 file 无 audit；lastUsedAt DELETE 推进 semantics caveat；cross-user legacy ownerScope contract note；backlog 2；full C2 仍有 21/50 未 qualified；checkpoint 无成功写 | Platform Security + Hub API + MS + Product | 否 |
 
 ## 4. B1–B7 及 B10 剩余缺口
 
@@ -169,10 +170,10 @@
 | **B1 会话/身份** | 🟡 | C7 隔离 canary、B1.2b 每消息新鲜度门、CR-04/CR-06/pending-txn | C7 默认 off、未集成/部署；**X-20 空闲 socket 仍约 30s 周期关闭**；真实部署双用户/浏览器/native 不全；账号状态/自注册缺口 | Platform Security + Session + MS | 否（默认 off） |
 | **B2 归因** | 🟡 | B2.2 shadow canary；`user_via_service`/OpLog author；OBO 日志泄漏已修；Phase 19 新增 NV/changeset.complete 同事务审计 | B2.2 未完成：MS 可写 download/acquire 401、正常 lock 写 403；enforce 非默认；B2.2 canary 写审计仅 create（Phase 19 仅补列出的写类）；官方 changeset creator 未归因 | Platform Security + Hub API + MS | 否 |
 | **B3 ACL/PEP** | 🟡 | B3.1g 基线 61 pass/0 fail/8 unproven；T4 后 4 格 unproven + storage partial；B3.1f 关闭一批 IDOR；B3.1e Hub 内容路由默认 off enforce | X-21/X-27 open；42 条 PEP 例外；service scope 跨 iModel=200；WA/storage/tile/export 未全证；storage partial | Platform Security + Hub API + MS + SRE | 否 |
-| **B4 action/write** | 🟡 | 50 条 action 路由；C1 5/50；C2 deny/guard 50/50；B4U 30/50；Phase 20 后 B4 20/50 2xx、21/50 exercised（composed；13 新 doc.write；NV 3 不重复计） | 默认 `AUTHZ_ACTION_METADATA=legacy`、`AUTHZ_WRITE_SEMANTICS=manage_compat`、`AUTHZ_ENFORCE=off`；full C2 business 未跑；生产激活未批准；MS B3.1d/UI Write 未对齐；D-1..D-4 | Platform/Security + Hub API + Product + MS/Web | 是（生产激活需 owner/ARB） |
+| **B4 action/write** | 🟡 | 50 条 action 路由；C1 5/50；C2 deny/guard 50/50；B4U 30/50；Phase 21 后 B4 29/50 2xx、30/50 exercised（composed；13 doc.write + 9 briefcase.write/changeset.push；NV 3 不重复计）；full C2 仍有 21/50 未 qualified | 默认 `AUTHZ_ACTION_METADATA=legacy`、`AUTHZ_WRITE_SEMANTICS=manage_compat`、`AUTHZ_ENFORCE=off`；full C2 business 未跑；生产激活未批准；MS B3.1d/UI Write 未对齐；D-1..D-4 | Platform/Security + Hub API + Product + MS/Web | 是（生产激活需 owner/ARB） |
 | **B5 token/transport** | 🟡 | B5a query token 默认 deny；X-18 回滚开关；会话撤销部分 | logout/撤销/旧 WS 仍受 Hub B1.2 阻塞；X-18/X-20 open；token 不进日志的完整证据未闭环 | Platform Security + Hub API | 否（默认 deny） |
-| **B6 service identity/OBO** | 🟡 | 19/19 composed（6 briefcase + 8 locks + 5 changeset）；checkpoint PUT 签名 MS service（无 OBO）；NV 3 + ext 6 + groups 7 已有 user-only live，但仍无 service/OBO | P4b 不全；shadow body userId 权威；ext/groups user-only、无 audit/service/OBO；NV 有审计/live 但仍 user-only；共享 key/人类 admin 未退役；KMS/JWKS/撤销/TLS 未做；D-5/D-6/D-8 未批 | Hub API + Platform/Security + MS | 是（若启用 OBO/服务写） |
-| **B7 审计** | 🟡 | B7 v1 append-only 哈希链、service-only 查询；`write_audit_events` 覆盖 briefcase create/acquire、changeset create、Phase 19 NV create/update/delete + changeset.complete；Phase 20 ext/group audit delta 0；lock/release AIRR **Proposed**；仍非 WORM | X-26：无 WORM/对象锁/异地副本/legal hold；高风险写未全覆盖；覆盖路径在 attribution enforce 下审计失败回滚（shadow 保留业务结果），未覆盖路径仍无审计；lock/locks-release、briefcase update/keep-alive/release/delete 等仍缺；`/file` initiate 是 read/presign，不计入审计 gap；extended/groups 仍无审计；lock AIRR 未批准 | Security/Compliance + Hub API | 是（实现/生产） |
+| **B6 service identity/OBO** | 🟡 | 19/19 composed（6 briefcase + 8 locks + 5 changeset）；checkpoint PUT 签名 MS service（无 OBO）；NV 3 + ext 6 + groups 7 已有 user-only live，但仍无 service/OBO；Phase 21 briefcase.write 仍属 B6 owner-route | P4b 不全；shadow body userId 权威；ext/groups user-only、无 audit/service/OBO；NV 有审计/live 但仍 user-only；共享 key/人类 admin 未退役；KMS/JWKS/撤销/TLS 未做；D-5/D-6/D-8 未批 | Hub API + Platform/Security + MS | 是（若启用 OBO/服务写） |
+| **B7 审计** | 🟡 | B7 v1 append-only 哈希链、service-only 查询；`write_audit_events` 覆盖 briefcase create/acquire、changeset create、Phase 19 NV create/update/delete + changeset.complete；Phase 20 ext/group audit delta 0；Phase 21 audit 18 rows/mode，但 briefcase update/keep-alive/release/delete 与 file 仍无 audit；lock/release AIRR **Proposed**；仍非 WORM | X-26：无 WORM/对象锁/异地副本/legal hold；高风险写未全覆盖；覆盖路径在 attribution enforce 下审计失败回滚（shadow 保留业务结果），未覆盖路径仍无审计；lock/locks-release、briefcase update/keep-alive/release/delete 等仍缺；`/file` initiate 是 read/presign，不计入审计 gap；extended/groups 仍无审计；lock AIRR 未批准 | Security/Compliance + Hub API | 是（实现/生产） |
 | **B10 多租户** | 🚫 | `tenantId` nullable 占位且恒 NULL；跨租户负例 blocked；X-22 | 需 tenant 映射/RLS/每入口 PEP/配额/删除隔离；完成前不得宣称多租户 | Security/Data + Platform | 是（B10） |
 
 ## 5. B4/B6 路由覆盖、C0–C10 与 D-1..D-12
@@ -184,7 +185,7 @@
 | 公开 mutation handler / unique path | 100 / 100（scoped） | 不是 Hub-wide 全量；5 条 versionrefs/history mutation 未计入 |
 | `@RequireAction` | 50 | 元数据存在不等于默认生效 |
 | service-enabled | 27（22 公开 + 5 internal） | 公开 service 注册可达 22/22 |
-| B4 live full-success | **20/50 2xx** | 另有 1 条 auth-only；总计 21/50 exercised；composed；13 新 doc.write；NV 3 不重复计 |
+| B4 live full-success | **29/50 2xx** | 另有 1 条 auth-only；总计 30/50 exercised；composed；13 doc.write + 9 briefcase.write/changeset.push；NV 3 不重复计；full C2 21/50 未 qualified |
 | B4 C2 deny/guard | viewer/outsider 403 50/50；admin/owner non-403 50/50 | **guard outcomes，不是 business success** |
 | B6 service+OBO | 19/19 composed | 6 briefcase + 8 locks + 5 changeset；不是单次 run |
 | B6 C3 | briefcase 6/6、lock 8/8、changeset 5 handlers；NV 3 + ext 6 + groups 7 user-only live 覆盖 | 全部仍 user-only；ext/groups 无 audit/service/OBO |
@@ -198,7 +199,7 @@
 | ID | 范围 | 状态 | 当前事实/缺口 | Owner/approver | 默认变更 |
 |---|---|---|---|---|---|
 | G-A1 | changesets file/complete、locks/release（4） | 🟡 | action+service/OBO 已实现；P17 B6 live 29/29 覆盖并修 owner assertion；**无 B4 action-mode canary** | Platform/Security + Hub API | 否（canary） |
-| G-A2 | briefcases（6） | 🟡 | 仅 live `PATCH /briefcases/{id}`；其余 5 条无 B4 action-mode canary；shadow body 权威仍开放 | Platform/Security + Hub API + MS | 否 |
+| G-A2 | briefcases（6） | 🟡 | Phase 21 21B 已覆盖 6 `briefcase.write` routes 的 action+write/legacy 矩阵（admin/editor 2xx、viewer/outsider 403）；仍非完整 C2；briefcase update/keep-alive/release/delete audit 缺失；shadow body 权威仍开放 | Platform/Security + Hub API + MS | 否 |
 | G-A3 | locks（8） | 🟡 | P16 8/8 enforce live（62/62）并修 `POST /locks` ownership；无 B4 action-mode canary | Platform/Security + Hub API + MS | 否 |
 | G-A4 | Named Versions create/update/delete（3） | 🟡 | `version.write`；无 service/OBO，仍 user-only；**Phase 19 已 live allow/deny**（admin/editor 201/200/204；viewer/outsider 403）并新增同事务审计；**已修复 missing/soft-deleted DELETE 404 + 顺序/并发 204/404**；service token 仍 401；version.write 不在 OBO；checkpoint PUT 的 409/404 仍是 auth probe、无成功写 | ARB + Hub API + Security + MS | 是（若进 OBO） |
 | G-A5 | extended-data（6）+ changeset groups（7） | 🟡 | `doc.write`；无 service/OBO；仅 group POST 有 live；DELETE/6 条 extended-data 无 live | Hub API + Platform/Security + MS | 是（若进 OBO） |
@@ -246,7 +247,7 @@
 
 | 顺序 | 动作 | 状态 | 当前证据/边界 | Owner/approver | 默认变更 |
 |---|---|---|---|---|---|
-| C0 | 当前 Hub 树重跑 unit gate + tree-diff 记录 | 🟡 | **221/2212 已重跑**；build/lint 0；**tree-diff 记录 UNKNOWN/未证实** | Platform/Security + Hub API | 否 |
+| C0 | 当前 Hub 树重跑 unit gate + tree-diff 记录 | 🟡 | **221/2218 已重跑**；build/lint 0；**tree-diff 记录 UNKNOWN/未证实** | Platform/Security + Hub API | 否 |
 | C1 | 5 条代表 action routes | ✅ | 5/50 exercised（4 2xx + 1 auth-only）；action 25/25；legacy+write 42/42；viewer/outsider 403 | Platform/Security + Hub API | 否 |
 | C2 | B4 全 50 路由矩阵 | 🟡 | **仅 deny-side/guard-allow**：50/50 + 50/50；full business allow/deny 未跑；admin 状态非 business success | Platform/Security + Hub API + Product | 否 |
 | C3 | B6 owner-route 全矩阵 | 🟡 | briefcase 6/6、lock 8/8、changeset 5 handlers；**NV 3 + ext 6 + groups 7 全部 user-only live 覆盖**（13 条 doc.write 子集；20C 总 16 含 NV 3 reference）；ext/groups 仍无 audit/service/OBO；lock/locks-release 等 audit 缺行 | Hub API + Platform/Security + MS | 否 |
@@ -425,7 +426,7 @@
 
 以下项目**没有足够公开证据**，不得按“已通过/已完成”填写；需要 next action 时先补证据。
 
-- C0 的 tree-diff 记录（221/2212 已重跑，build/lint 0，但 tree diff 记录 UNKNOWN/未证实）。
+- C0 的 tree-diff 记录（221/2218 已重跑，build/lint 0，但 tree diff 记录 UNKNOWN/未证实）。
 - B3 的 4 个 unproven 格：foreign-iModel service scope（A/B 200，服务级 scope 不是 ACL pass）、WA baseline（仅共享 key，任意 iModel/job 202）、SAS replay（bearer 无用户/session 绑定）、tile public URL（形状 only，无浏览器/渲染证据）。
 - 生产 Azure 账号级 public-access 设置；release/live edge；storage 仍为 **partial**。
 - tile 渲染/逐用户 tile auth；release-edge app tile 24×403。
@@ -435,7 +436,9 @@
 - D5/D6/D7/D8 的早期 default-off 实现不是 P1 证据；restore/compare/refs/Where Used 未证。
 - C5 外部 lease、双实例、fencing、epoch、lease DB RPO/RTO、审计 sink、C7 dirty reattach 未证。
 - C7 tracked release compose、生产 PKI、>24h、逐用户 Hub ACL、tile 签名/渲染、pending-txn 崩溃持久性未证。
-- B4 full C2 business allow/deny per-route 未跑；admin 2xx/400/404/422 是 guard outcome；P18/P19 都没有完整 service-token/OBO 业务矩阵。
+- B4 full C2 business allow/deny per-route 未跑；Phase 21 后仍有 **21/50 未 qualified**；admin 2xx/400/404/422 是 guard outcome；P18/P19/P21 都没有完整 service-token/OBO 业务矩阵。
+- **Phase 21 lastUsedAt semantics caveat**：DELETE 经 `@UpdateDateColumn` 推进 `lastUsedAt`；后续 keep-alive 尝试不再改变。除非 owner 明确要求删除时冻结，否则不按产品缺陷处理。
+- **Cross-user briefcase legacy ownerScope**：Phase 21 legacy+write 的 briefcase update/keep-alive/delete 为 document-scoped 200/204/204；release/file/complete 403；记录为 contract note，不是 per-user ownership 通过。`POST /file` 的 201 是 OpenAPI annotation 修正（wire 已 201）。
 - NV create/update/delete 已有 19B/19C live allow/deny + 同事务审计，但仍 user-only/no OBO；extended-data 6 + groups 7 已有 20C user-only live（13 条 doc.write），但仍无 audit、无 service/OBO；checkpoint PUT 无 successful write；worker 401 是 fail-closed route-pin deviation；`G-C9` checkpoint agent 仅单测。
 - **Cross-user ext/group 写为 document-scoped**：editor2 可 PATCH/DELETE editor1 创建的 ext/group；当前无 per-user ownership contract。这是 owner/ARB 要裁决的安全语义问题，不是已确认 defect；不得写成逐用户隔离通过。
 - **Concurrent group-member add FK/count race** 未复现/未关闭；unique conflicts 409，FK race 未证明关闭。
@@ -449,15 +452,16 @@
 
 | 项目 | 历史时点 | 当前口径 | 说明 |
 |---|---|---|---|
-| B4 live | D7/P4–P8 1/50 | **20/50 2xx；21/50 exercised** | Phase 18 时点 4/50、5/50；Phase 19 3 NV；Phase 20 13 doc.write；composed |
-| B6 live service+OBO | D7/P4–P14 7/19 | **19/19 composed** | 19/19 不是单次 run，不是 B6 完成；Phase 19/20 不变 |
+| B4 live | D7/P4–P8 1/50 | **29/50 2xx；30/50 exercised** | Phase 18 时点 4/50、5/50；Phase 19 3 NV；Phase 20 13 doc.write；Phase 21 9 briefcase/changeset；composed |
+| B6 live service+OBO | D7/P4–P14 7/19 | **19/19 composed** | 19/19 不是单次 run，不是 B6 完成；Phase 19/20/21 不变 |
 | PEP 例外 | 公开文档旧口径 43 | **42** | 43 已由 2026-11-28 P4 审计更正；历史文本保留并加注 |
-| Phase 9 测试 | 206/1980 | **221/2212** | 后续 Phase 10–20 代码/测试推进 |
-| Phase 10 测试 | 206/1990 | **221/2212** | 同上 |
-| Phase 16 测试 | 215/2133 | **221/2212** | 同上 |
-| Phase 18 测试 | 217/2174 | **221/2212** | Phase 19/20 source/test changes |
-| Phase 19 测试 | 219/2192 | **221/2212** | Phase 20 source/test changes |
-| 主线 backlog | 1 → 2 → 3 | **2** | Phase 19/20 后为 group + lock/locks-release audit gap；另有私有 backlog 5/6，不是同一计数 |
+| Phase 9 测试 | 206/1980 | **221/2218** | 后续 Phase 10–21 代码/测试推进 |
+| Phase 10 测试 | 206/1990 | **221/2218** | 同上 |
+| Phase 16 测试 | 215/2133 | **221/2218** | 同上 |
+| Phase 18 测试 | 217/2174 | **221/2218** | Phase 19/20/21 source/test changes |
+| Phase 19 测试 | 219/2192 | **221/2218** | Phase 20/21 source/test changes |
+| Phase 20 测试 | 221/2212 | **221/2218** | Phase 21 source/test changes |
+| 主线 backlog | 1 → 2 → 3 | **2** | Phase 19/20/21 后为 group + lock/locks-release audit gap；另有私有 backlog 5/6，不是同一计数 |
 | storage | fail/security gap → partial | **partial** | dev/default 已加固；生产/release/live/逐用户 ACL/tile 渲染未证 |
 | C5 checkpoint 路由 | Phase 5 收敛 | **代码单一权威；无成功写** | 与外部 lease C5 不同 |
 | D5 G-H1 | “blocked” 快照 | **ordered bootstrap 已交付；canonical 仍不可用；CI 未首跑** | D5 仍 🟡，G-H3/G-H2 未解 |

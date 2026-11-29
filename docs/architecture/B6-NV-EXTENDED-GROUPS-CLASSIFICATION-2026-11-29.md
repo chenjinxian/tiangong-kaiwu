@@ -39,6 +39,12 @@ reference），但 ext/groups 仍无审计。checkpoint PUT 是唯一的签名 s
 通道，但**无 OBO、无成功写证据**，且不被计入 B6 19/19 composed。D-2/D-6
 只有建议，没有 ARB 签字。
 
+> **范围提示（Phase 21）**：Phase 21 的 briefcase keep-alive/DELETE 与
+> 6 条 `briefcase.write` + 3 条 `changeset.push` 属于 **B6 owner-route/
+> service+OBO 范围**，不属于本决策包的 NV/extended-data/groups 分类；
+> B6 **19/19 composed 不变**。本决策包不因 Phase 21 改变 Proposed D 或
+> D-2/D-6 未决状态。
+
 **建议（Proposed，未选择）**：采用 **D. 按路由拆分**：
 - NV create/update/delete：暂保持 **A. user-only**，直到 D-2 对 OBO 范围作出
   ARB 决定；
