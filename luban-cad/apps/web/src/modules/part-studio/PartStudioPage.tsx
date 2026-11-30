@@ -980,6 +980,7 @@ function PartStudioSession({
       // 写面成功后刷新页面树/草图派生态（等价 UI applyOp 的收尾）；否则随后
       // 打开的对话框看不到 helper 刚写入的 sketch/extrude。
       const isWrite = method === 'applyFeatureOp'
+        || method === 'applyFeatureOps'
         || method === 'createPartStudio'
         || method === 'renamePartStudio'
         || method === 'deletePartStudio'

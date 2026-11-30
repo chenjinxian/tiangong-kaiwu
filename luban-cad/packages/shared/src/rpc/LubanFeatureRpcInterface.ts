@@ -1218,6 +1218,17 @@ export type FeatureOpResult =
   | { ok: false; error: string };
 
 /**
+ * C7 operation-group result: all members share one native undo operation.
+ * A failed group is rolled back atomically; `results` preserves per-op
+ * outcomes for diagnostics but `ok=false` means the group did not commit.
+ */
+export interface FeatureOpGroupResult {
+  ok: boolean;
+  results: FeatureOpResult[];
+  error?: string;
+}
+
+/**
  * v1.21：预览几何（新特征影子求值结果）。前端把 `entries` 原样作为
  * `DynamicGraphicsRequest3dProps.geometry = { format: 'flatbuffer', data }`
  * 交给 TileRpc `requestElementGraphics`，由后端 Visualization 生成 iMdl，
@@ -1452,7 +1463,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.85.0";
+  public static interfaceVersion = "1.86.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {
@@ -1488,6 +1499,12 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
   public async getFeatureTree(_iModelKey: string, _partStudioId?: string): Promise<FeatureTreeEntry[]> { return this.forward(arguments); }
   /** B-model v1.17：可选 `partStudioId`——缺省=legacy 写路径（含 legacy 写保护：库内有 scoped 分区即拒收）。 */
   public async applyFeatureOp(_iModelKey: string, _op: FeatureOp, _sessionId: string, _partStudioId?: string): Promise<FeatureOpResult> { return this.forward(arguments); }
+  /**
+   * C7 v1.86：把同一用户命令的多个 FeatureOp 作为一个 native operation group 提交。
+   * 一次 undo 回退整组；成员失败整组回滚；空组 no-op；组内不 push。
+   * `results` 为逐项结果（诊断/审计）；`ok=false` 表示整组未提交。
+   */
+  public async applyFeatureOps(_iModelKey: string, _ops: FeatureOp[], _sessionId: string, _partStudioId?: string): Promise<FeatureOpGroupResult> { return this.forward(arguments); }
   public async acquireWriteLease(_iModelKey: string, _sessionId: string, _user?: string): Promise<{ ok: boolean; holder?: string }> { return this.forward(arguments); }
   public async releaseWriteLease(_iModelKey: string, _sessionId: string): Promise<void> { return this.forward(arguments); }
 

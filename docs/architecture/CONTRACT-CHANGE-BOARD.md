@@ -104,7 +104,7 @@
 
 ### 5.2 版本 bump
 
-- `@luban-cad/shared` RPC：bump `interfaceVersion`（当前 `1.85.0`）；包版本对齐机制
+- `@luban-cad/shared` RPC：bump `interfaceVersion`（当前 `1.86.0`）；包版本对齐机制
   尚未建立（见 [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md) §8.4）。
 - `LubanIpcInterface`：bump `LUBAN_IPC_INTERFACE_VERSION`（当前 `1.1.0`）。
 - Feature params：bump 对应类型的 `paramVersion`，登记 `(type, from→to)` 迁移。
@@ -228,6 +228,7 @@
 | ID | 契约面 | 类型 | Requester | Owner | Status | 决策日期/签字 |
 |---|---|---|---|---|---|---|
 | CCB-20261128-001 | Release-edge tile signing：tile URL `edge_exp`/`edge_sig` + nginx `secure_link_md5` canonical iModel scope | behavioral | P1 Architecture/Platform | 私有 modeling-server owner + Release Owner | **Proposed**；未批准；实施前需非 requester P1 契约 owner + owner/ARB/Release Owner 裁决 | — |
+| CCB-20261130-001 | `LubanFeatureRpcInterface` v1.86 `applyFeatureOps`：多 FeatureOp 同 native undo group；服务层+公共 RPC+UI/Agent 入口 | additive | P1 Architecture/Platform | P1 Contract Owner + backend/web owners | **Proposed / owner-directed implementation**；未 ARB/CCB 签字；shared→backend→web 同批，未发布 | 2026-11-30 owner direction |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
@@ -265,6 +266,24 @@
 - **Links**: [AIRR](./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md)、
   [RELEASE-EDGE](../operations/RELEASE-EDGE.md)、
   [release-edge test](../../scripts/test/release-edge.test.mjs)
+
+### CCB-20261130-001 — C7 `applyFeatureOps` operation group
+
+- **Status**: Proposed / owner-directed implementation（未 ARB/CCB 签字；未发布）
+- **Contract surface**: `LubanFeatureRpcInterface.interfaceVersion` 1.85.0 → **1.86.0**；
+  新增 `applyFeatureOps(iModelKey, ops: FeatureOp[], sessionId, partStudioId?)` 与
+  `FeatureOpGroupResult`；`FeatureOp`/params 形状不新增字段
+- **Change type**: additive
+- **Version/Freeze**: `contract-freeze.json` 与 `INTERFACE-FREEZE-MATRIX.md` 更新；
+  旧 `applyFeatureOp`/FeatureOp 载荷不变
+- **Dual release**: shared → backend → web 同批；本切片未发布
+- **Behavior**: 同命令多 FeatureOp 使用 native multi-txn group；一次 undo 回退整组；
+  成员失败整组回滚；空组 no-op；组内不 push；C3 跨 push undo 仍不承诺（X-15 open）
+- **Evidence**: `FeatureOperationGroup` 4/4、backend feature/ipc/auth/middleware 132 files/
+  1289 pass + 1 expected fail + 8 skip、shared 119/119、web useFeatureSystem 37/37；
+  真栈/浏览器 batch e2e 仍 not-run
+- **Rollback**: 移除新 RPC/版本 bump；旧客户端不调用新方法；无 schema 迁移
+- **Owner/Approver**: owner direction 2026-11-30；非 requester 契约 owner 与 ARB 尚未签字
 
 ---
 

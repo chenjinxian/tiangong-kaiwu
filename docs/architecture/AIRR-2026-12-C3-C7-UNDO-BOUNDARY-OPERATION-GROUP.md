@@ -6,9 +6,8 @@
 > 本切片只做两件事：
 > 1. **C3 boundary**：autosave push 导致原生 undo 栈重置时，UI 必须诚实提示；
 >    **不**实现跨 push undo，X-15 保持 open，不宣称 Onshape 等价 undo。
-> 2. **C7 operation group**：为同一用户命令产生的多个 FeatureOp 提供后端
->    `beginMultiTxnOperation`/`endMultiTxnOperation` 分组，使一次原生 undo 覆盖整组；
->    本切片先做服务层与测试，不新增公共 RPC/shared schema。
+> 2. **C7 operation group**：多个 FeatureOp 由 native multi-txn 分组；已从服务层
+>    扩展到公共 `applyFeatureOps` RPC（shared 1.86.0）与 web/Agent 入口。
 
 ## 1. 证据与 ADR 口径
 
@@ -42,8 +41,10 @@
    返回明确错误，不得假成功。空组返回成功且不建 txn。
 4. 组嵌套拒绝（`getMultiTxnOperationDepth() !== 0`）；组不改变 P0-01/P0-05
    管道，不新建第二套事务状态机。
-5. **本切片不新增公共 RPC/shared schema**；只在私有 backend 服务层与测试中提供，
-   待操作组契约/owner 批准后再暴露给 UI/MCP。因此本切片不是用户可见 C7 完成。
+5. **公共 RPC/入口（后续补强）**：shared `LubanFeatureRpcInterface` 1.86.0 新增
+   `applyFeatureOps`/`FeatureOpGroupResult`；backend `FeatureRpcImpl` 薄壳接入；web
+   `useFeatureSystem.applyOps` 与 `__lubanE2EApp.callFeatureRpc` 作为 UI/Agent 入口。
+   契约冻结清单、接口矩阵与 CCB 条目已更新；尚未发布/未跑 batch 真栈 UI e2e。
 6. 组完成后按现有标准事件/重建路径维护投影快照；失败回滚后失效受影响快照，
    不以缓存伪装成功。
 
@@ -64,19 +65,27 @@
 本切片**不**验收 UD-01..UD-10 全量、跨 push undo、直改/草图统一组、用户可见
 MCP/UI batch 或 X-15 关闭。
 
-**当前实现证据（2026-11-30，review 分支，未合并）**：
+**当前实现证据（2026-11-30，main + review）**：
 
 - C3：`useAutoPush` 在 push 前后读取真实 `isUndoPossible`，仅在“前 true → 后
   false”时回调；`PartStudioPage` 显示一次 `part-studio-undo-boundary` 提示。
   `useAutoPush` 13/13、PartStudioPage 102/102、web tsc 0；C3 分支全量 web 177 files/
   2839 passed、vite build green；测试证明 push 失败不误报、push 前 undo 不可用不误报。
-- C7：私有 backend 服务层 `applyOpGroup` 用 `beginMultiTxnOperation` 分组；
-  `FeatureOperationGroup` 4/4：两 FeatureOps 一次 undo、组外 op 不误伤、失败整组
-  回滚、空组 no-op/嵌套拒绝；`src/feature`+`src/ipc` 118 files / 1088 passed +
-  1 expected fail + 8 skipped、tsc 0；C7 分支已推送，未合并。
-- **未完成**：C3 跨 push undo（X-15 仍 open，仅边界可见）；C7 公共 RPC/UI batch
-  （本切片只在服务层）；真栈/浏览器 autosave 边界尚未 e2e；direct-edit/草图统一
-  组、UD-01..UD-10 全量仍未做。
+  **full-stack 浏览器 e2e** run `c3-e2e-20261130T085820Z`（autosave≈1s debounce）：
+  T1/T2 2/2 PASS；boundary 恰好 1 次、文字正确；push 前 undo true / push 后 false，
+  head 2→3、volume 8 保持；push 失败不显示 synced boundary；live hash 未变、栈清理。
+- C7：服务层 `applyOpGroup` 已合并 backend main；公共 RPC v1.86 已实现：
+  shared 119/119、backend `src/feature`+`src/ipc`+`src/authz`+`src/middleware`
+  132 files / 1289 passed + 1 expected fail + 8 skipped、tsc 0；web `useFeatureSystem`
+  37/37（含 applyOps）、全量 web 177 files/2840 passed、build green；
+  `FeatureOperationGroup` 4/4 覆盖一次 undo/失败回滚/空组/嵌套组；contract freeze
+  1.86 OK。UI/Agent 入口为 `useFeatureSystem.applyOps` 与 e2e/Agent 的
+  `callFeatureRpc('applyFeatureOps', …)`。
+- **未完成**：C3 跨 push undo（X-15 仍 open，仅边界可见）；C7 真栈/浏览器 batch
+  e2e 尚未执行（公共 RPC/入口已实现）；direct-edit/草图统一组、UD-01..UD-10 全量
+  仍未做；契约变更 CCB 条目为 Proposed/owner-directed，未 ARB 签字、未发布。
+- C3 的 full-stack 证据只证明边界提示/undo 禁用/head 一致性，不证明跨 push undo；
+  C7 的 full-stack 证据仍为 NOT-RUN（服务层+RPC+web hook 已测）。
 
 ## 5. 回滚与不宣称
 
