@@ -65,6 +65,9 @@ Phase 0.5 只有全部满足才退出；否则不启动 Phase 1 功能波次：
 
 > 1C 的 owner/团队/排期在 Phase 0.5 结束前单独确认；不能把 1C 当作“核心波次
 > 顺手加几个 FeatureType”。
+>
+> 1C-S 规划草案见 `PHASE-0.5-1C-S-SURFACES-CURVES-2026-12.md`（Draft；18 工具
+> 矩阵、内核/许可差距、首切片与 1CS-D1..D12；不含实现/ARB/Gate 结论）。
 
 ---
 
