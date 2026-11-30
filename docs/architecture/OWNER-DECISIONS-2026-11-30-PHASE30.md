@@ -23,7 +23,7 @@
   当 RC，不得复用旧证据。
 - 阻塞：Release Owner 的具体责任人/审批渠道；G-R9 指派记录；registry/
   签名/KMS/OIDC 凭据；P29 脱敏证据/harness 已按 owner 授权提交到 backend
-  审查分支 `p1-phase29-svctoken-20261130`（`2e8b348`，未 merge）；是否纳入
+  审查分支 `p1-phase29-svctoken-20261130`（`f0404b8`，未 merge）；是否纳入
   冻结候选由 Release Owner 决定。未完成前 **release 仍 blocked，G-R1..R9
   无退出，RC 不可执行**。
 
