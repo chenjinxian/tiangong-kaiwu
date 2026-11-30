@@ -1,6 +1,6 @@
 # Phase 0.5 — 架构硬化 8 周计划（2026-12）
 
-> 状态：**Owner-approved plan（2026-11-30）；W1–W2 已授权启动；不是排期承诺、
+> 状态：**Owner-approved plan（2026-11-30）；W1–W4 已授权启动；不是排期承诺、
 > 不是实现授权、不是 Gate 证据。**
 > 依据：[D1 Phase 1 范围](./PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md)、
 > [建模架构评估](./MODELING-ARCHITECTURE-ASSESSMENT-2026-11-30.md)、
