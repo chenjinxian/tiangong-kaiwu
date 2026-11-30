@@ -132,4 +132,25 @@ C2 的 txn id 不变，而不是当前缺陷值。
 - 运行证据包含 `CASE-2/2b/3/5/6/6b/7` 等 JSON 行，日志哈希可复核。
 - 真实 stack/UI、HTTP/auth/worker、多用户和浏览器行为未覆盖。
 - 私有 backend 源路径不进入本文；本文只保留行为/契约级描述。
-- 无修复、无 C1–C4/G2 冻结、无 Gate 变化。
+- 本文 §1–§7 是修复前证据；D20 最小修复状态见 §8。无 C1–C4/G2 冻结、无 Gate 变化。
+
+## 8. D20 最小修复状态（2026-11-30，owner-approved）
+
+已在私有 backend 分支实现最小切片（未提交/未推送，未触碰 live）：
+
+- 新增 per-db 缓存失效 helper：同时删除单目标与 multi-body 两张 FeatureOutputCache
+  子表；在成功的 native `reverseTxns`/`reverseTxnsAsync`/`reverseAllTxn`/
+  `reverseAllTxnsAsync`/`reinstateTxn`/`reinstateTxnAsync` 后调用；在成功的 pull
+  后调用。
+- `previewOp` 冷缓存改为 fail-closed（稳定 `preview-cache-cold` 错误），不再
+  `ensureWarm`/`rebuildAll`；热缓存 preview 仍 shadow-only。
+- 新增回归测试 7 条，TDD 先红后绿；独立复跑：新测试 7/7，FeatureUndo/PartStudioUndo
+  等 3 文件 13/13；代理此前报告 feature 1014 pass + 1 expected fail + 8 skip、
+  `src/ipc` 70/70、tsc 0；临时 harness 13/13，修复后主矩阵 8 PASS/2 FAIL。
+- 修复后：C2/C2b 冷 preview 无 txn；C5/C5b pull 后下一次编辑为 volume 32；
+  C6/C6b native undo 后下一次编辑为 volume 4。C3（autosave push 清 undo）与
+  C7（无操作组）仍是产品缺口。
+- 未覆盖：redo 已做 IPC 测试但无 full-stack UI；direct-edit、多用户、20s
+  wall-clock、cache 容量/soak、cold-init 的 UX（undo/pull 后 preview 会 fail-closed
+  直到写 op 预热）、直接调用 core 的旁路。
+- 该修复不把 CACHE-01 整体改为 PASS；完整 UI/e2e 和 D5/D6 仍需后续。

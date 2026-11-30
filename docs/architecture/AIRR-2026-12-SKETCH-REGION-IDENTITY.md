@@ -179,9 +179,15 @@ R1 静默改指场景；同时发现 5.2 的实体集签名不足：
 - 整圆（一个源实体）被一条弦切出两个半圆时，真实提取的两个面外环实体集都是
   `[21,31]`、无孔、面积相同、方向相同；`outer[sorted IDs]|holes[sorted IDs]`
   得到 2 个匹配/歧义，无法唯一标识面域。
-- 因此 D17-3 的“签名”必须升级为 **loop-fragment/topology identity**（fragment
-  所属边、参数区间/侧别）或 **kernel 持久 face ID**，或两者结合；只加 loop
-  roles/orientation 仍不够。
+- 因此 D17-3 的“签名”必须升级为 **fragment + 方向的主签名**（source stableId +
+  `sign(fragment tangent · source tangent)`；外环/hole 分组）并 fail-closed；只加
+  实体集或 loop roles/orientation 不够。
+- v2 temp 原型在真实提取上重放 12/12 场景，并在额外 10 形状/26 面中 25/26 唯一；
+  原整圆+弦碰撞被方向符号区分。但对称圆+三次样条的两个镜像面仍得到相同主签名，
+  且二次/三次判别随样条微扰变化；该 classic 对称/多交叉 spline 类需要
+  **持久 loop/face ID**（extractor 或 kernel），不能靠面积/质心 tie-break。
+- 当前 extractor 对 cubic BSpline 的 `closestPoint` 归因会漏源实体；产品化必须
+  修正归因或保留 source reference（backend 几何改动，不需要 native kernel 改动）。
 - 仅阻止删除/重编号不够；split-by-addition 也会改指。preflight 必须应用草图编辑后
   重跑真实提取并解析存储签名，只允许唯一不变；legacy 行编辑后无法反推，应标
   `legacy-unresolved`/fail-closed。
@@ -299,7 +305,7 @@ R1 静默改指场景；同时发现 5.2 的实体集签名不足：
 |---|---|---|
 | D17-1 stableId 形态 | 加法式 stableId / 替换 / 复合键 | 加法式 |
 | D17-2 依赖索引 | 派生（无 schema）/ BIS 持久 Relationship | 先派生首切片；规模需要再 ADR |
-| D17-3 region 身份 | 签名 / UUID映射 / kernel face ID / 面积索引 | 签名 + loop-fragment/topology 或 kernel face ID + fail-closed（W4 发现实体集签名碰撞，待 ARB） |
+| D17-3 region 身份 | 签名 / UUID映射 / kernel face ID / 面积索引 | fragment+方向主签名 + fail-closed（常见形状）；对称/多交叉 spline 需持久 loop/face ID（W4 v2 原型 25/26，待 ARB） |
 | D17-4 平面关联 | 快照 / 源跟踪 / 两者兼容 | 源跟踪 + detached 旧快照 |
 | D17-5 paramsVersion/接口 | v1/v2 双读、v2 写入、未知拒绝 | 是 |
 | D17-6 破坏性编辑 | 默认拒绝/自动重选/自动删除 | 默认拒绝 + 同组显式操作 |

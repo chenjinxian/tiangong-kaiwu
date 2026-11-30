@@ -93,12 +93,44 @@ W4 原型使用的实体集签名 `outer[sorted IDs]|holes[sorted IDs]` 在真�
   A3/A6 未运行；不能宣称 identity 已解或冻结 C1–C4/G2。
 - 现有语义原型中的 stableId/依赖守卫方向仍有效，但 region 签名必须升级为
   loop-fragment/topology identity；否则真实圆+弦场景会歧义。
-- D17-3 的推荐值应从“签名”改为“签名 + loop-fragment/topology 或 kernel face ID，
-  fail-closed”；在 ARB 确认前保持 Proposed。
+- D17-3 的推荐值应从“签名”改为“fragment+方向主签名 + fail-closed；对称/多交叉
+  spline 类需要持久 loop/face ID”；v2 原型已验证常见形状 25/26 唯一、原圆+弦碰撞
+  被解决，但对称 spline 碰撞与 extractor 归因缺口仍存在；在 ARB 确认前保持
+  Proposed。常见形状切片可先行，但不能宣称全场景覆盖。
 - 真实 UI/协作/undo/cache 路径未覆盖；与 CACHE-01 的 stale cache 问题叠加时，
   可能出现“索引改指 + 旧缓存”双重错误，需在 D20/D17 联调时覆盖。
 
-## 6. 证据与不宣称
+## 6. v2 loop-fragment 签名原型（temp-only，2026-11-30）
+
+在真实提取结果上继续做 v2 签名原型（未改产品/契约）：
+
+- 每个 loop fragment 的 token = `(source stable entity id, sign(fragment tangent ·
+  source tangent))`；region 主签名 = 外环 token 集合 + 每个 hole 的 token 集合。
+  只做精确主签名匹配：1 个 → OK；0 个 → missing；>1 个 → ambiguous；全部
+  fail-closed，不回退面积/索引/anchor。
+- 12/12 个真实 fixture 按设计解析：面积翻转、冷重开、删除/拆分/合并、boolean/
+  revolve 的 sketch 层、hole/point refs、legacy policy 均符合预期。
+- 额外 10 个真实形状 / 26 个 region：25/26 唯一。原来的整圆+弦碰撞被
+  `circle21|+ / line31|+` 与 `circle21|+ / line31|-` 区分，且在直径/偏心/延长弦和
+  y=2.5/2.2/1.8/1.5 变化下稳定。
+- **新的真实碰撞**：对称圆 + 三次样条的 wave-f 两个面得到相同主签名
+  `O{circle21|+, spline31|-}`；这是对称性导致的镜像面，任何仅由源实体/方向重算的
+  规范签名都无法区分。二次/三次判别在该形状上不稳定（样条微扰即变化），因此
+  必须 fail-closed；要覆盖该类面，需要 **持久 loop/face ID**（extractor 或 kernel），
+  不能再用面积/质心等易变 tie-break。
+- **当前 extractor 归因缺口**：对测试的 cubic BSpline fragment，`closestPoint`
+  归因失败（距离 4.24/1.5，而采样到样条距离为 0），导致 `outerEntityIds` 漏掉
+  样条实体；v2 原型用稳健采样通过，但产品化需要修 extractor 归因或保留 source
+  reference。该修正是 backend 几何/归因改动，不需要 native kernel 改动。
+- 推荐切片：stableId + 主签名/regionId + paramsVersion/identityState 的加法契约；
+  extractor 持久 stableId、方向 token 与稳健归因；精确 resolver + 全 params 依赖
+  索引 + 应用编辑后 preflight；前端存签名/legacy-unresolved reselect；迁移只在显式
+  upgrade window、under lock、编辑前完成；最后再评估持久 loop/face ID 作为全
+  spline/对称覆盖的独立决策。
+- 证据在 `<TEMP>/p1-w4-id/V2-IDENTITY-REPORT.md` 与 `v2-signature-result.json`；
+  这是设计证据，不是 AIRR A4 验收或 D17-3 冻结。
+
+## 7. 证据与不宣称
 
 - 临时 fixture/日志/JSON 在 `<TEMP>/p1-w4-id/`；产品仓库未改。
 - 私有 backend 文件路径不进入本文；只保留行为/契约级描述。

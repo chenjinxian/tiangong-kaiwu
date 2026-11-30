@@ -1,15 +1,15 @@
 # Phase 0.5 W4 Spike 执行记录（prototype + runtime evidence，2026-12）
 
-> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL，DM-01 隔离栈 PARTIAL（required 20/20，额外 2 FAIL）；0 个整体 full-stack Spike PASS。**
+> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL（D20 最小修复已实现），DM-01 隔离栈 PARTIAL（required 20/20，error-envelope 已修 unit-level）；0 个整体 full-stack Spike PASS。**
 > 本文件只记录可分类的 `PROTOTYPE-PASS` / `EXECUTED-FAIL` / `NOT-RUN`，不把原型结果写成 Spike 通过，
 > 不冻结 C1–C4，不勾 G2/Gate，不宣称 Onshape 等价或发布就绪。
-> 执行日期：2026-11-30。Owner 已授权 W4，产物限定在临时目录；未改产品源码、测试、配置或 live 栈。
+> 执行日期：2026-11-30。Owner 已授权 W4；spike 产物限定临时目录，spike 本身未改产品源码/测试/配置或 live 栈；后续 D20/DM 修复在私有分支，见对应文档。
 
 ## 1. 方法与边界
 
 - 原型脚本和生成物位于仓外临时目录（记为 `<TEMP>/p1-w4-spikes`），不进入产品路径，不提交。
 - 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm` 隔离栈执行并已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
-- 本轮没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。
+- W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已在私有分支修改（未提交），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
 - 语义原型用合成实体/面域/端口/拓扑/标签验证**设计语义与失败行为**；它不经过真实
   sketch solver、region extraction、FeatureOp/EDE、BRepCore、iModel、Hub 或 UI。
 - 结构原型只验证 manifest 的生成机制、覆盖集合、确定性与失败行为；manifest 负载是
@@ -27,7 +27,7 @@
 | SPIKE-TOPO-01（S-G2-04）Topology/Selection | `PROTOTYPE-PASS (semantic)` | 16/16 | 未执行 | 验证严格作用域/失效/歧义/原子选择；未接 BRepCore persistent IDs |
 | SPIKE-TAB-01（S-G2-03）Typed tab 双读 | `PROTOTYPE-PASS (semantic)` | 13/13 | 未执行 | 验证 typed 优先/legacy 合成/迁移幂等；未接真实 iModel fixture |
 | SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PARTIAL` | 55 用例 53 PASS / 2 FAIL；required 20/20 | 隔离 Hub/MS/worker 全栈 | 版本/NV/只读/引用 required 全过；2 个额外 error-envelope 契约 FAIL；不按 PARTIAL 算 PASS |
-| SPIKE-CACHE-01 Cache/Undo | `EXECUTED — FAIL (runtime harness)` | 5 PASS / 5 FAIL（10 主用例） | 真实代码 harness；未覆盖 full-stack/UI | 原生 undo 留 stale cache、pull 不失效、冷 preview 写事务；见专文 |
+| SPIKE-CACHE-01 Cache/Undo | `EXECUTED — FAIL (runtime harness)`；D20 最小修复已实现 | 5 PASS / 5 FAIL（原始 10 主用例）；修复后 harness 8 PASS / 2 FAIL | 真实代码 harness；未覆盖 full-stack/UI | 原缺陷见专文；D20 已修 undo/redo/pull/preview，C3/C7 仍缺 |
 
 合计：59 个语义/结构原型检查通过；ID-01 12 个真实集成 fixture 期望命中
 （11 风险 + 1 设计缺口）；CACHE-01 10 个主用例 5 PASS / 5 FAIL；DM-01 55 用例
@@ -72,8 +72,10 @@ StandaloneDb + sketch solver + 面域提取 + FeatureOp/EDE + native kernel，�
   成功后 feature 仍 status 0，冷重开才 status 1，旧几何仍在。
 - **设计缺口**：整圆被一条弦切出两个半圆时，真实提取的两个面外环实体集都是
   `[21,31]`、无孔、面积相同、方向相同；W4 实体集签名会得到 2 个匹配/歧义，
-  无法标识面域。AIRR 的 D17-3 必须升级为 loop-fragment/topology identity 或
-  kernel 持久 face ID（或两者结合），不能只靠实体集签名。
+  无法标识面域。AIRR 的 D17-3 必须升级为 fragment+方向主签名；temp v2 原型在
+  12/12 场景和额外 10 形状/26 面中 25/26 唯一，原圆+弦碰撞被方向符号解决，但
+  对称圆+三次样条仍碰撞（需要持久 loop/face ID），且 extractor 对 cubic spline
+  的归因存在缺口。
 
 AIRR A1/A2/A4/A5/A7/A8 未满足，A3/A6 未运行。详见
 [`W4-REGION-IDENTITY-INTEGRATION-FINDINGS-2026-12.md`](./W4-REGION-IDENTITY-INTEGRATION-FINDINGS-2026-12.md)。
@@ -214,8 +216,10 @@ FeatureService/FeatureEngine + 进程内 HubMock；未启动 full stack/UI。10 
 热缓存失败 op 不提交缓存、冷重开不可见旧缓存、跨 DB 会话隔离。
 
 详见 [`W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md`](./W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md)。
-本 Spike **不是 PASS**；CACHE-01 的 full-stack/UI、redo、direct-edit、多用户和
-20 秒 wall-clock 行为仍未运行。
+本 Spike **原始结果不是 PASS**；D20 最小修复已在私有 backend 分支实现（未提交）：
+native undo/redo 与 pull 后失效缓存、冷 preview fail-closed；新回归 7/7，临时
+harness 13/13，修复后主矩阵 8 PASS / 2 FAIL（C3 autosave 清 undo、C7 无操作组
+仍是产品缺口）。full-stack/UI、direct-edit、多用户和 20 秒 wall-clock 仍未运行。
 
 ## 4. 对决策的含义
 

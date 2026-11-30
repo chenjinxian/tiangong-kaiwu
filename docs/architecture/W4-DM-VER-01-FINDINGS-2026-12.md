@@ -90,4 +90,16 @@ HTTP 状态/守卫行为正确，required 类别仍 PASS；但如果 SDK/MCP 依
 
 - 临时结果在 `<TEMP>/p1-w4-dm/`（仓外）；产品仓库未改。
 - 私有源路径/凭据/短时 SAS 不进入本文；只保留行为/契约级描述。
-- 无产品修复、无 Spike PASS、无 Gate/G2 冻结、无发布/DR/HA 声明。
+- 本文 §1–§6 是修复前证据；error-envelope 修复状态见 §7。无 Spike PASS、无
+  Gate/G2 冻结、无发布/DR/HA 声明。
+
+## 7. Error-envelope 修复状态（2026-11-30，owner-approved）
+
+已在 Hub 分支实现最小修复（未提交/未推送，未触碰 live）：
+
+- 将 `CheckpointNotReady`、`VersionRefKeyExists`、`NamedVersionHasVersionRefs`、
+  `NamedVersionHasCheckpoint` 注册到稳定业务错误码表；HTTP 409 不变，规范化
+  `error.code` 保留稳定码。
+- 新增 4 条 registry 断言 + 4 条 envelope 断言；独立复跑 7 suites / 89 tests 全绿。
+- 这是 unit/envelope-level 修复；C53/C54 的隔离栈 E2E 尚未复跑，DM-01 整体仍是
+  PARTIAL，不据此宣称 PASS 或 Gate 进展。
