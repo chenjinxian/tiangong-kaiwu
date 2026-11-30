@@ -170,6 +170,7 @@
 | P1-P25 | T1 G-H2 源码/单测；T2 隔离 canary + backfill（含硬化复验） | ✅（本地未提交；224/2239 tests；P25 硬化前 11/12 + DB 13/13+2；P25b 硬化后 12/12 counted + 1 recorded、DB 14/14、backfill 8/8+URL 4/4）/ 不勾 Gate | §42 | complete（含幂等）与 remove 后行锁重算 changesetCount、失效缓存；新增 4 例单测；全量 224/2239（+1 suite/+4 tests）；P25 硬化前 canary 预热 0→complete 后缓存失效、1→重复 complete 1→2→删尾 1→单 changeset 删到 0、waitingForFile 不计；P25b 硬化后（SET READ COMMITTED/FOR NO KEY UPDATE/1s cache cap/backfill URL）真实栈 12/12 counted + 1 recorded A5c 409、DB 14/14、backfill 8/8+DATABASE_URL 4/4、SQL 7/7 无错误；A5c 语义未改、并行竞态未跑、全局 tag/分批 follow-up、e2e 未执行；Gate 不变 | Hub API + Platform/Security | 否 |
 | P1-P26 | T1 G-H3 真实 native checkpoint worker canary | ✅（核心切片）/ 不勾 Gate | §43 | 隔离 full-stack：59/59；真实 WA baseline + 真实 MS native push（changeset 1/8,363 B）；Hub 调度 outbox job；worker one-job 6,001 ms exit 0（claim→chain→storage-token→briefcase→CloudSqlite→readback→complete）；checkpoint successful 4,194,304 B、sha/cloudSqliteHash/verifiedAt/chainRoot 齐全、job done；独立进程 account-key 自签 SAS + 新 cache 重算 23 checks + native 只读身份；NV PUT/GET 200、readonly/briefcaseId 0/changeset 1/checkpoint 1、Part Studio 读取、写 RPC 拒绝；未 claim/错误 leaseOwner 409；未跑 queue-mode/service-token/ready event/浏览器/规模/DR/Gate；D5 仍 🟡；未改生产源码、未 commit/push；live 一致 | Hub + Worker + MS + WA + Product | 否 |
 | P1-P27 | T1 G-H3 queue-mode + service-token 内部认证 | ✅（queue/service-token 核心切片；含 rate-limit 失败记录）/ 不勾 Gate | §44 | 隔离 `p1-p27-canary`；真实 baseline/MS push；Hub outbox→BullMQ；worker queue-mode 消费 29 s → checkpoint successful 4 MiB/job done；heartbeat 续租实测；duplicate deferred、Redis down 无 claim；一次 Hub 登录限流 429→index3 dead/failed（隔离修复后成功，不计 pass）；service-token worker（Hub shadow+legacy allow）one-job 成功，claim/chain/storage-token×3/complete 全 `transport=token`/scope checkpoint.agent；wrong secret 401 无 fallback、wrong-name 401、low-scope 403；B data plane 仍 legacy；未跑 service-token queue/heartbeat/data-plane、ready event（AIRR Proposed）、浏览器 UI（缺口/AIRR Proposed）、HA/scale/DR/Gate；D5 仍 🟡；未改源码、未 commit/push；live 一致 | Hub + Worker + MS + WA + Product | 否 |
+| P1-P28 | T1 B4 full C2；T2 ready metrics；T3 NV UI；T4 strict UI canary | ✅ T1 full C2 50/50；T2/T3 实现绿；**T4 UI canary A/B/C 3/3 PASS** / 不勾 Gate | §45 | `c2-20261130015433-66efbc13` 当前 HEAD 单隔离栈分组顺序 full C2：admin/editor 2xx **50/50**、viewer/outsider 403 **50/50**、guardAllow 50/50（另记）、missing/duplicates/deviations 0、deny mutation unchanged、全部 route PASS；断言 40/40、cleanup 11/11；#38 200 scheduled scoped；B4U 30/50、B4/B6/Gate 未宣称；service/OBO/legacy 未跑；B7 gaps 保留。Hub ready metrics（Hub 分支）225/2273 tests、隔离 `/metrics` 四 family；web/viewer NV UI（public 分支 `p1-phase28-nv-ui-20261130`）viewer 175、web 2835 tests、build 绿，含 auto-push flush 门；**strict Playwright UI canary PASS（A/B/C 3/3，run `p28-ui-20261130T024523Z`）**：真实浏览器只读/open/write RPC 拒绝/head 不变、409 retry+真实 worker2 checkpoint2、404 fail-closed、cleanup/live/source/sanitizer 全绿。仍不宣称 ACL/URL/scale/HA/release/Gate。此前 4 次 B4（interval/PowerShell/P9 null/P22 fixture）与 3 次 UI canary 中断均为 harness 问题，不计产品失败。 | Platform + Hub + Web/Viewer + Product | 否 |
 
 ## 4. B1–B7 及 B10 剩余缺口
 
@@ -439,12 +440,12 @@
 - 生产 Azure 账号级 public-access 设置；release/live edge；storage 仍为 **partial**。
 - tile 渲染/逐用户 tile auth；release-edge app tile 24×403。
 - export `/ipc` ACL/native export；revocation window/p95；浏览器/WS 全负例；retry CSRF 中间件先于认证（仍 fail-closed，但不是 handler 401）。
-- G-H3：核心 + queue-mode + service-token 内部 agent 已证（§43/§44）；**剩余** service-token queue/heartbeat/data-plane、ready event/counter（AIRR Proposed）、浏览器 UI（UI 缺口/AIRR Proposed）、规模；**G-H2 已修复**（§42，complete/remove 同步 + backfill，P25b 硬化后真实栈复验；A5c 为既有 history-hole guard，不是计数漂移）；G-H4：无 HTTP checkpoint delete route；G-H5：flag OFF 501 不是验收 4xx。
+- G-H3：核心 + queue-mode + service-token 内部 agent 已证（§43/§44）；ready metrics 与 NV 只读 UI 已实现并提交审查分支（§45；Hub/public 分支，单测/构建绿、AIRR 已批准）；**严格 Playwright UI canary A/B/C 3/3 PASS**；真栈 metrics success/idempotent/conflict 序列仍未跑；剩余 service-token queue/heartbeat/data-plane、规模；**G-H2 已修复**（§42，complete/remove 同步 + backfill，P25b 硬化后真实栈复验；A5c 为既有 history-hole guard，不是计数漂移）；G-H4：无 HTTP checkpoint delete route；G-H5：flag OFF 501 不是验收 4xx。
 - G-H1：canonical `migration:run` 仍不支持 fresh DB；ordered bootstrap 59/59 已有，CI job **configured-not-run**。
 - D5/D6/D7/D8 的早期 default-off 实现不是 P1 证据；restore/compare/refs/Where Used 未证。
 - C5 外部 lease、双实例、fencing、epoch、lease DB RPO/RTO、审计 sink、C7 dirty reattach 未证。
 - C7 tracked release compose、生产 PKI、>24h、逐用户 Hub ACL、tile 签名/渲染、pending-txn 崩溃持久性未证。
-- B4 full C2 business allow/deny per-route 未跑；Phase 24 后 checkpoint PUT 已补 200 scheduled（隔离 canary），**composed 50/50 2xx**，但没有 full 50-route rerun；admin 2xx/400/404/422 是 guard outcome；P18/P19/P21/P22/P23/P24 都没有完整 service-token/OBO 业务矩阵。
+- B4 full C2 business allow/deny per-route 已在 Phase 28 单隔离栈分组顺序完成（当前 HEAD，`c2-20261130015433-66efbc13`）：admin/editor 2xx 50/50、viewer/outsider 403 50/50、missing/duplicates/deviations 0、deny 无 mutation、全部 route PASS；断言 40/40、cleanup 11/11。#38 仍为 `200 scheduled` scoped（无 worker/字节/readback）；service/OBO/legacy 未跑；B4U 仍 30/50，**B4 activation/B6/Gate 未宣称**。Phase 24 的 composed 50/50 是历史时点。
 - **Phase 23/24 coded-4xx deviations**：POST body pool `-1` 为 422（不是 400）；`"not-a-number"` 为 422；valid int4 max 404；checkpoint-worker 401 route-pin deviation；均为 coded 4xx/401，不是 500。没有 full 50-route rerun；50/50 是 composed，不是 full C2/B4 完成。
 - **B4 计数更正**：Phase 20 的 13-list 含 Phase9 nestedCreate、Phase 21 的 9-list 含 Phase9 briefcase PATCH；真实新增分别为 12、8，Phase22 后为 39/40。per-route 20C/21B/22C 矩阵仍有效；见 [B4/C2 对账](./B4-C2-ACCOUNTING-RECONCILIATION-2026-11-29.md)。
 - **Phase 21 lastUsedAt semantics caveat**：DELETE 经 `@UpdateDateColumn` 推进 `lastUsedAt`；后续 keep-alive 尝试不再改变。除非 owner 明确要求删除时冻结，否则不按产品缺陷处理。
@@ -462,7 +463,7 @@
 
 | 项目 | 历史时点 | 当前口径 | 说明 |
 |---|---|---|---|
-| B4 live | D7/P4–P8 1/50 | **50/50 2xx（composed）；50/50 exercised** | Phase 18 4/50、5/50；Phase 19 3 NV；Phase 20 19/20（12 true new）；Phase 21 27/28（8 true new）；Phase 22 39/40（+12 doc.manage）；Phase 23 49/50（+10 doc.write）；Phase 24 checkpoint PUT 200 scheduled；**full C2 未跑**，composed 不等于 B4 完成 |
+| B4 live | D7/P4–P8 1/50 | **Phase 28 full C2 50/50 allow/deny（当前 HEAD）；B4 未完成** | Phase 18 4/50、5/50；Phase 19 3 NV；Phase 20 19/20（12 true new）；Phase 21 27/28（8 true new）；Phase 22 39/40（+12 doc.manage）；Phase 23 49/50（+10 doc.write）；Phase 24 checkpoint PUT 200 scheduled；Phase 28 单栈分组 full C2 admin/editor 50/50、viewer/outsider 50/50、#38 200 scheduled scoped；B4U 30/50，B4/B6/Gate 未宣称 |
 | B6 live service+OBO | D7/P4–P14 7/19 | **19/19 composed** | 19/19 不是单次 run，不是 B6 完成；Phase 19/20/21 不变 |
 | PEP 例外 | 公开文档旧口径 43 | **42** | 43 已由 2026-11-28 P4 审计更正；历史文本保留并加注 |
 | Phase 9 测试 | 206/1980 | **224/2239** | 后续 Phase 10–25 代码/测试推进（+G-H2 1 suite/4 tests） |
@@ -472,7 +473,7 @@
 | Phase 19 测试 | 219/2192 | **223/2235** | Phase 20/21/22/23 source/test changes |
 | Phase 20 测试 | 221/2212 | **224/2239** | Phase 21/22/23/25 source/test changes（+G-H2 1 suite/4 tests） |
 | Phase 21 测试 | 221/2218 | **224/2239** | Phase 22/23/25 source/test changes |
-| Phase 22 测试 | 222/2222 | **224/2239** | Phase 23/25 source/test changes |
+| Phase 22 测试 | 222/2222 | **225/2273** | Phase 23/25/28 Hub source/test changes（ready metrics 新增 registry/control-plane tests）；web/viewer UI tests 单列 |
 | 主线 backlog | 1 → 2 → 3 | **2** | Phase 19/20/21 后为 group + lock/locks-release audit gap；另有私有 backlog 5/6，不是同一计数 |
 | storage | fail/security gap → partial | **partial** | dev/default 已加固；生产/release/live/逐用户 ACL/tile 渲染未证 |
 | C5 checkpoint 路由 | Phase 5 收敛 | **代码单一权威；Phase24 有 200 scheduled 调度写，无 `state=successful` 生成写** | 与外部 lease C5 不同 |

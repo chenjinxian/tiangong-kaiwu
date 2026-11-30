@@ -1,15 +1,17 @@
-# AIRR — Named Version 只读打开 UI（Proposed）
+# AIRR — Named Version 只读打开 UI（已批准实现；strict UI canary PASS）
 
 - 标题：Named Version 只读打开 UI（浏览器入口/只读语义）
 - 日期：2026-11-30
-- Owner：P1 Architecture/Platform + Web/Viewer（**角色占位；未签字**）
+- Owner：P1 Architecture/Platform + Web/Viewer（**owner 决策批准最小会话内实现**）
 - 关联需求：G-H3 “浏览器 UI 只读打开 Named Version”；D5 version-open；ADR-0026
 - 预计影响仓：`tiangong-kaiwu`（web/viewer；shared/MS 预计零改动）
 - 是否需要 ADR：**视方案**——仅会话内“打开版本”动作不新增 URL/typed tab，
   可先不触发新 ADR；若增加持久版本 URL/typed workspace tab，需 ADR（G2/ADR-0026
   范围）。
-- 当前状态：**Proposed；未批准、未实现。** P0-04 要求 AIRR 批准后才能写 UI
-  代码；本 AIRR 不把“缺口”写成已实现，不勾 G1/Gate。
+- 当前状态：**Approved（owner 2026-11-30）；web/viewer 实现已提交到公开
+  审查分支 `p1-phase28-nv-ui-20261130`（未 merge）；严格隔离 Playwright UI
+  canary 已 PASS（run `p28-ui-20261130T024523Z`，A/B/C 3/3）。** 本 AIRR
+  仍不勾 G1/Gate，不宣称版本 URL/typed tab/ACL/规模或发布完成。
 
 ## 1. 目标与验收
 
@@ -117,8 +119,54 @@
 - 跨仓影响明确：**是**（web/viewer；shared/MS/Hub 零契约变更）
 - P0 例外：不适用（不新增第二套建模/编辑 API）
 - ADR：首切片会话内打开**不触发**；持久版本 URL/typed tab 需要 ADR
-- Owner 签字：**空白（Proposed）**
-- 结论：**待批准**；批准前不实现 UI。
+- Owner 决策：**批准最小会话内实现（2026-11-30 owner session）；不批准版本
+  URL/typed tab，不宣称 ACL/规模/生产发布。**
+- 结论：**批准实现**；web/viewer only，shared/MS/Hub 零契约变更。
+
+## 10. 实现与本地证据（2026-11-30，公开审查分支）
+
+- 入口：Part Studio 历史面板 NV 行新增「打开此版本」按钮；活动版本显示
+  「查看中」徽标；版本横幅显示 NV 名、changeset index、checkpoint ready、
+  只读徽标；无版本路由/URL，刷新回 latest-head。
+- 连接：viewer `useBriefcaseConnection` 新增内部 `versionTarget`，调用
+  `downloadVersionBriefcase`，强制 `openFile(readonly:true)`，fail-closed
+  校验 `readonly===true` 且 `briefcaseId===0`；版本身份仅在 openFile 成功后
+  发布；409 `CheckpointNotReady` 保留 `code/statusCode`，同目标重试绝不回退
+  head；404/未支持仅允许显式退出。latest-head 调用形状不变。
+- 写门：版本模式（包括下载中）`writableSession/canEdit` 收口；保存/推送/
+  undo/redo/特征提交/自动推送关闭；服务端只读拒绝仍是兜底（P26 已证）。
+- 安全前置：切换版本会关闭 head 连接，故打开前先 flush 自动保存；若推送
+  在途/失败、`hasPendingTxns` 仍为 true 或查询失败，则拒绝切换并显示错误，
+  不静默丢编辑、不回退 head。无法覆盖的边界（自动保存显式关闭、旧上传失败
+  且 pending=false、无 head 连接、崩溃/关页）已在实现报告中登记。
+- 单元/类型/构建：viewer **18 files / 175 tests**；web **177 files / 2835
+  tests**；web `tsc --noEmit`、ESLint、`vite build` 通过（仅既有 >500 kB
+  chunk warning）；`git diff --check` 无空白错误。
+- **严格隔离 Playwright UI canary：PASS（A/B/C 3/3，run
+  `p28-ui-20261130T024523Z`）**。真实 B 标记 iTwin、真实 WA baseline、真实
+  MS/native push（index 1→2）、真实 checkpoint-worker（index1 与 index2）、
+  NV1/NV2、真实浏览器 web 15300 代理：
+  - A：NV1 打开 `data-version-state=ready`，banner NV 名/changeset 1/
+    checkpoint 1/只读徽标；连接 `isReadonly=true`、`briefcaseId=0`、
+    changeset 1；IPC `downloadVersionBriefcase` target NV1、返回值
+    `checkpoint 1`/`readonly=true`，`openBriefcase readonly=true`；服务端
+    FeatureOp 返回 `{ok:false}` 只读 RPC 错误（无 HTTP 403）；head
+    changesets/NV 不变、tree 不变；退出回写 head（briefcaseId>0，
+    changeset 2）。
+  - B：NV2 未 ready 时真实 Hub 409（`state=scheduled`、Retry-After 30，
+    Hub envelope code 仍为通用 `Conflict`，已记录 B7 gap）；UI 显示
+    retryable banner、同 target、无 head fallback/通用连接错误；在 banner
+    可见时真实 worker2 完成（4,194,304 B，contentSha256/readback），retry
+    到 checkpoint 2 ready；head changesets 不变。
+  - C：在 checkpoint 2 成功后创建并删除 NV3（真实 Hub 204/GET 404），
+    点击 stale row 得到真实 404 `NamedVersionNotFound`；UI fail-closed，
+    无 retry 按钮、仅退出，无 head fallback；head changesets/NV 集合不变。
+  - 清理：compose down -v、canary 资源 0、端口释放、隔离栈与 live
+    container/volume/network 稳定哈希前后一致、public/private 源不变、
+    evidence sanitizer 0 leftovers；浏览器无 pageerror、无 live-port 命中。
+- **仍未证/不宣称**：逐用户 ACL、版本 URL/typed tab、规模/HA、release/DR、
+  Gate 关闭；Hub 409 公开 envelope 仍是 generic `Conflict`（B7 gap）。
+  通过 UI canary **不等于** G-H3 全关闭或 D5/Gate 通过。
 
 > 关联：P1-STATUS §43；ADR-0026（Proposed）；AIRR D5（当前非目标）；
 > `AIRR-2026-11-30-CHECKPOINT-READY-OBSERVABILITY.md`（ready 状态）；

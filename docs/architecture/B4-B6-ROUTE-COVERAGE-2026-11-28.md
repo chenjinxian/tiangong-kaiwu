@@ -17,6 +17,16 @@
 > 共享 key 与人类 admin 服务登录未退役。**G0 仍 NO-GO、G1 仍 0/15；
 > X-21/X-27/X-20 仍 open。**
 >
+> **2026-11-30 Phase 28 追加**：B4 full C2 business allow/deny 已在当前
+> Hub HEAD 的单隔离栈、分组顺序、单一 50-route 聚合中完成（run
+> `c2-20261130015433-66efbc13`）：admin/editor 2xx 50/50、
+> viewer/outsider 403 50/50、missing/duplicates/deviations 0、deny 无
+> mutation、50 行全 PASS；断言 40/40、cleanup 11/11。#38 仍为 owner 批准的
+> `200 scheduled` scoped（无 worker/字节/readback）；service/OBO/legacy
+> 未跑；B4U 仍 30/50；B4 activation/B6/Gate 仍未宣称。本文下方各 Phase
+> 的历史“full C2 未完成”句子保留为当时状态，以本注和
+> [B4/C2 对账](./B4-C2-ACCOUNTING-RECONCILIATION-2026-11-29.md) §3.1 为当前口径。
+>
 > 本文在公共仓是 docs-only：未改公共代码/配置/迁移/测试。Phase 5 的代码/
 > 测试修复、Phase 6 四族 live canary、Phase 7 G-X6、Phase 8 G-X7、
 > Phase 9 B4 C1 修复/live、Phase 10 ServiceAuthGuard 修复/B6 C4 live、
@@ -2568,6 +2578,7 @@ live 矩阵。
 | **Phase 23 residuals（历史，Phase 23 时点）** | 49/50 2xx、50/50 exercised 是 composed；checkpoint auth-only；full C2 未完成；body pool `-1`/`"not-a-number"` 为 422、valid int4 max 404（coded 4xx deviations，不是 500）；B7 不是 WORM；lock/locks-release audit 仍 open；B6 19/19 不变；tests 223/2235；backlog 2；Gate 不变 |
 | **Phase 24 checkpoint PUT canary（P24）** | 隔离 `p1-p24-canary` fresh PG/Redis/Azurite/Maildev + ordered migrations 59/59；action+write + `CHECKPOINT_GENERATION_ENABLED=true`；真实 API seed（iTwin/iModel/briefcase/sealed changeset index1/NV）。admin/editor PUT **200 `state=scheduled`**、重复 PUT 200 同 id 不新增行；GET 409 `CheckpointNotReady` + `Retry-After: 30`/binding 0；viewer/outsider 403、missing 404、malformed 400、anonymous 401；signed modeling-server 200 复用；checkpoint-worker **401 route-pin deviation**（不计 pass）。DB 断言 **20/20**（checkpoint scheduled、job dispatched/attempt0/lease null、binding 0、audit delta 0=B7 gap、无 successful/字节/blob）。 |
 | **Phase 24 B4/audit（P24）** | B4 **49/50→50/50 full-success 2xx、50/50 exercised（composed）**；B4U 30/50 不变；B6 19/19 composed 不变；checkpoint PUT 无 B7 audit row、checkpoint-worker 401 deviation、`CheckpointNotReady` 公开 envelope 仍为通用 `Conflict`；**无 worker/真实字节/readback/NV 打开；full C2 未跑**；Gate 不变；源码未改 |
+| **Phase 28 B4 full C2（2026-11-30 final run）** | 当前 HEAD + 未提交 metrics diff；单隔离栈 `p1-c2-canary`、G1–G8 分组顺序、单一 50-route 聚合：admin **50/50** 2xx、editor **50/50** 2xx、viewer **50/50** 403、outsider **50/50** 403、guardAllow 50/50（另记）、denyMutation unchanged、missing/duplicates/deviations 0；#38 admin+editor **200 scheduled**（1 checkpoint/1 dispatched job/0 binding/无字节，owner scoped）；断言 40/40、cleanup 11/11、deny 日志 100、secret/path scan 0；**B4U 30/50、B4 activation/B6/Gate 未宣称**；service/OBO/legacy 未跑；B7 gaps 保留；最终 run `c2-20261130015433-66efbc13`（此前 4 次中断均为 harness 问题，不计产品） |
 | **Phase 25 G-H2（P25，非 B4/B6）** | Hub 全量单测 **224/2239**（+1 suite/+4 tests）；`changesetCount` 在 complete/remove 后行锁重算并清缓存；隔离 canary 预热 0→complete 后缓存失效、1→重复 complete 1→2→删尾 1→单 changeset 删到 0、waitingForFile 不计；DB 15/15；backfill 8/8；A5c 删除剩余 changeset 409 是既有 history-hole guard 语义；详见 [P1-STATUS §42](./P1-STATUS-2026-11-25.md) |
 | **Phase 11 residuals（Phase 14 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500 已由 Phase 13 关闭；image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；uppercase orphan narrow caveat；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
 | **Phase 12 residuals（Phase 14 后更新）** | malformed `changesetId`→404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13 关闭；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash 由 Phase 14 关闭；group/23505 仍开放 |

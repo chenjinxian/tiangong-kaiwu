@@ -19,11 +19,15 @@ exercised 的增量，导致公共计数偏高。逐 route 去重后的真实进
 | Phase 22 | **39/50** | **40/50** | +12 doc.manage；不重复计 Phase9/20/21 |
 | Phase 23 | **49/50** | **50/50** | +10 new doc.write；**只有 checkpoint PUT auth-only**；full C2 仍未完成 |
 | Phase 24（2026-11-30） | **50/50** | **50/50** | checkpoint PUT 在隔离 action+write canary 中返回 **200 scheduled**（+1，composed；不是 full 50-route rerun）；B4U 仍 30/50 |
+| **Phase 28 / B4 full C2（2026-11-30）** | **50/50** | **50/50** | **当前 HEAD 单隔离栈、分组顺序、单一聚合矩阵的 full C2 business allow/deny 重跑**：admin/editor 2xx 50/50，viewer/outsider 403 50/50；#38 仍为 `200 scheduled` scoped；B4U 仍 30/50，activation/B6/Gate 未宣称 |
 
 - **B4U 仍为 30/50**（unit guard coverage；不采用 42/50 说法）。
-- Phase 24 后 composed 的 50/50 full-success 2xx 已达成；但 **full C2 仍未完成**：
-  Phase 24 是一条 checkpoint 路由的隔离 canary（10/10 matrix + 20/20 DB 断言），
-  不是 50-route business allow/deny 全量重跑，也没有真实 checkpoint worker/字节。
+- Phase 24 时点的 50/50 是 composed，不是 full 50-route rerun；Phase 28
+  （2026-11-30）已在**当前 HEAD、单一隔离栈、分组顺序执行**下完成一次
+  full C2 business allow/deny：admin/editor 2xx **50/50**、viewer/outsider
+  403 **50/50**、missing/duplicates/deviations **0**、deny 无 mutation、
+  聚合 50 route 全部 PASS。它仍**不是** B4 激活/B6/Gate 完成，也不把
+  B4U 从 30/50 推进；#38 仍是 `200 scheduled`（无 worker/字节/readback）。
 - Phase 23 后唯一非 2xx 是 checkpoint PUT（auth-only 404/409）；Phase 24 用
   `CHECKPOINT_GENERATION_ENABLED=true` 补齐其业务 2xx。checkpoint-worker 401
   route-pin 偏差和 checkpoint PUT 无 B7 audit row 仍记录为缺口。
@@ -83,15 +87,16 @@ range-fix 检查仍有效；没有 full 50-route rerun。
 
 50 条 action 路由中：
 
-- **50** 条 business full-success 2xx（composed；Phase 24 补齐 checkpoint PUT）；
+- **50** 条 business full-success 2xx（Phase 28 当前 HEAD full C2 重跑；
+  Phase 24 先补齐 checkpoint PUT）；
 - checkpoint PUT 的 200 只表示 **Hub 调度成功**（`state=scheduled` + queued/
   dispatched job），**不是**真实 checkpoint 字节、readback 或 NV 只读打开；
-- 没有剩余未 exercised 的 doc.write；但 full C2 仍未完成（无 50-route
-  business allow/deny 全量重跑）。
+- Phase 28 已完成 50-route business allow/deny 全量重跑（单栈分组、单一聚合），
+  但 checkpoint 业务允许仍用 owner 批准的 `200 scheduled` scoped 口径。
 
-因此不要把 `50/50 composed` 写成“full C2 完成”或“B4 完成”，也不要把
-checkpoint 的 scheduled 写写成 `state=successful`。B4U 仍 30/50；B6 19/19
-composed；Gate 不变。Phase 22 的 39/40、Phase 23 的 49/50 是历史时点。
+因此不要把 `50/50 current-HEAD C2` 写成“B4 完成”“B6 完成”或“Gate 通过”，
+也不要把 checkpoint 的 scheduled 写写成 `state=successful`。B4U 仍 30/50；B6
+19/19 composed；Gate 不变。Phase 22 的 39/40、Phase 23 的 49/50 是历史时点。
 
 ## 3. 哪些内容仍然有效
 
@@ -108,6 +113,32 @@ composed；Gate 不变。Phase 22 的 39/40、Phase 23 的 49/50 是历史时点
 - 所有历史文本（Phase20 的 20/21、Phase21 的 29/30、Phase22 的 39/40、
   Phase23 的 49/50）保留为历史记录，但在当前/累计上下文必须附本文更正，
   不得继续把 49/50 当作当前 B4 计数。
+
+## 3.1 Phase 28 full C2 最终运行（2026-11-30，私有隔离栈）
+
+- 口径：当前 Hub HEAD + 未提交 ready-metrics diff；单隔离栈
+  `p1-c2-canary`、分组顺序执行、单一 50-route 聚合矩阵；不复用历史 50/50。
+- 结果：`allow2xxAdmin=50/50`、`allow2xxEditor=50/50`、
+  `denyViewer403=50/50`、`denyOutsider403=50/50`、
+  `guardAllow=50/50`（单独记录，不计 business allow）、
+  `denyMutationUnchanged=true`、`missing=0`、`duplicates=0`、
+  `deviations=0`；50 route 全部 `PASS`。断言 **40/40**、cleanup **11/11**。
+- 分组：G1 P18 deny 侧 50/50（100 条 expected deny 日志）；G2 最小 P9
+  #1/#5；G3 20C 16 路由；G4 21B 9 路由；G5 22C 12 路由；G6 23C 10 路由；
+  G7 24 checkpoint PUT；G8 聚合/断言/清理。
+- #38：admin+editor 均 **200**，checkpoint 恰好 1 行 `scheduled`、1 个
+  `dispatched` job、0 binding、无 checkpoint bytes/readback；scoped
+  limitation 已归档。
+- 边界：service/OBO/legacy 未跑；B7 checkpoint PUT 无 write-audit、lock/
+  briefcase/ext/group 无 audit、checkpoint-worker 401 route-pin、
+  `CheckpointNotReady` 公开码为 generic `Conflict`、cross-user
+  document-scoped 语义均作为 gap 记录，不是 C2 matrix 通过；B4U 仍 30/50，
+  B4 activation/B6/Gate 未宣称。
+- 运行 `c2-20261130015433-66efbc13` 为最终成功证据；此前 **4 次中断**均为
+  harness 问题（checkpoint interval 上限、PowerShell `Start-Process` 管道、
+  P9 deny 快照 null 断言、P22 fixture 未等待 `initialized` 导致全局快照
+  漂移），不计产品通过；失败运行已 `down -v` 并保留 partial-no-claim。
+  live 栈前后 hash 不变。
 
 ## 4. 参考
 

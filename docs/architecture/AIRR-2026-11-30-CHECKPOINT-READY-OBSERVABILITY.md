@@ -2,15 +2,19 @@
 
 - 标题：G-H3 checkpoint ready 事件/计数器设计
 - 日期：2026-11-30
-- Owner：P1 Architecture/Platform + Hub Observability（**角色占位；未签字**）
+- Owner：P1 Architecture/Platform + Hub Observability（**owner 决策批准实现；
+  ARB/ADR-G0-18 签字另计**）
 - 关联需求：G-H3 退出条件“ready 事件/计数器设计”；D5/D6 真实 checkpoint 后续
 - 预计影响仓：仅 `imodelhub-services`（Hub）；worker/MS/WA/shared/schema 不变
 - 是否需要 ADR：**否**（无新包/RPC/schema/迁移/native/新依赖；复用现有
   `prom-client` + metrics 模块）。依赖 `ADR-G0-18`（Proposed，未 ARB 签字），
   本 AIRR 不宣称 SLO/告警/生产可观测性完成。
 
-> **状态：Proposed；未批准、未实现。** P0-04 要求 AIRR 批准后才能写实现；
-> 本文只定义设计、最小改动面、测试与审批，不勾 G1/Gate、不关闭 G-H3/D5/D6。
+> **状态：Approved（owner 决策 2026-11-30）；Hub 实现已提交到审查分支
+> `p1-phase25-gh2-20261130`（未 merge/发布）；隔离 `/metrics` family 抓取
+> 已有，真栈 success/idempotent/conflict 业务序列与生产 SLO 证据待补。**
+> 本文定义设计与批准边界；不勾 G1/Gate、不关闭 G-H3/D5/D6，也不宣称
+> SLO/告警/生产可观测性完成。
 
 ## 1. 目标与验收
 
@@ -119,8 +123,35 @@
 - 跨仓影响明确：**是**（Hub only）
 - P0 例外已登记：不适用（无例外）
 - ADR：不触发；依赖 `ADR-G0-18` Proposed（不可宣称 SLO/告警完成）
-- Owner 签字：**空白（Proposed）**
-- 结论：**待批准**；未批准前不写实现代码。
+- Owner 决策：**批准实现（2026-11-30 owner session）；不等于 ARB 签字，
+  也不等于生产可观测性/SLO 验收。**
+- 结论：**批准实现**；Hub-only、无 schema/迁移/契约变更。
+
+## 11. 实现与本地证据（2026-11-30，Hub 审查分支）
+
+- 代码：`src/common/metrics/{metrics.ts,metrics.service.ts}` 新增四个
+  provider/记录方法；`checkpoint-control-plane.service.ts` 在 complete/fail/
+  binding 后记录，baseline（index 0）不计数；失败码 allowlist 与
+  `checkpoint-worker` 的 `WorkerErrorCode` 32 码 union 对齐，未知归一
+  `other`，message 从不作为标签。
+- 单元/类型：定向 `4 suites / 92 tests`、全量 `225 suites / 2273 tests`
+  通过；`npx tsc --noEmit`、`npm run lint` 通过（95 个既有无关 warning）。
+  Registry 测试验证四个 family 的 `# TYPE`、精确标签、无高基数标签。
+- 语义偏差/边界：early idempotent/early conflict 在进入 `complete` 仓储前
+  即记录（结果已确定，不会重复）；ready 延迟是 Hub `scheduledAt` →
+  `completedAt`（Hub receipt `now`），不是 worker 纯生成时间；绑定计数为
+  新插入行数；`fail` 指标只覆盖 worker fail 端点，claim/reaper 内部 terminal
+  化不在本切片；指标 best-effort，进程崩溃可能少计一次，不反向影响状态。
+- 隔离抓取：B4 full C2 栈（Hub `METRICS_ENABLED=true`，metrics 57490）
+  的 `GET /metrics` 返回四个新 family 的 `# TYPE` 行（无 checkpoint 业务
+  序列，因为该栈只调度不执行 worker）。证据文件保存在私有 canary run
+  root，公开仓不复制。
+- 未证：真栈 success/idempotent/conflict 序列、NV binding 实际增量、
+  生产 `/metrics` 暴露/SLO/告警。补齐前不得把本 AIRR 写成生产可观测性
+  完成证据或关闭 D5/G-H3。
+- 证据位置：Hub 审查分支 `p1-phase25-gh2-20261130`（私有 canary
+  `evidence-final-c2-...` 与 metrics scrape）；本 AIRR 只记录测试命令结果，
+  不复制私有日志/密钥。
 
 > 关联：`P1-STATUS` §43（G-H3 核心证据）、`AIRR-2026-11-23-D4B-CHECKPOINT-WORKER.md`
 > （non-goal/ready 事件）、`AIRR-2026-11-24-D6-NV-CHECKPOINT-BINDING.md` §残余、
