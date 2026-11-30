@@ -1,15 +1,15 @@
-# Phase 0.5 W4 Spike 执行记录（prototype-only，2026-12）
+# Phase 0.5 W4 Spike 执行记录（prototype + runtime evidence，2026-12）
 
-> 状态：**W4 执行中 — 5/7 Spike 完成语义/结构原型；0/7 完成产品集成 Spike；DM/CACHE 未执行。**
-> 本文件只记录可分类的 `PROTOTYPE-PASS` / `NOT-RUN`，不把原型结果写成 Spike 通过，
+> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL，DM-01 隔离栈 PARTIAL（required 20/20，额外 2 FAIL）；0 个整体 full-stack Spike PASS。**
+> 本文件只记录可分类的 `PROTOTYPE-PASS` / `EXECUTED-FAIL` / `NOT-RUN`，不把原型结果写成 Spike 通过，
 > 不冻结 C1–C4，不勾 G2/Gate，不宣称 Onshape 等价或发布就绪。
 > 执行日期：2026-11-30。Owner 已授权 W4，产物限定在临时目录；未改产品源码、测试、配置或 live 栈。
 
 ## 1. 方法与边界
 
 - 原型脚本和生成物位于仓外临时目录（记为 `<TEMP>/p1-w4-spikes`），不进入产品路径，不提交。
-- 本轮没有启动任何 Hub/MS/worker/容器；live `tiangong-kaiwu-*` 未被触碰。
-- 本轮没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。
+- 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm` 隔离栈执行并已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
+- 本轮没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。
 - 语义原型用合成实体/面域/端口/拓扑/标签验证**设计语义与失败行为**；它不经过真实
   sketch solver、region extraction、FeatureOp/EDE、BRepCore、iModel、Hub 或 UI。
 - 结构原型只验证 manifest 的生成机制、覆盖集合、确定性与失败行为；manifest 负载是
@@ -21,15 +21,17 @@
 
 | Spike | 本轮状态 | 原型检查 | 产品集成 | 结论边界 |
 |---|---|---:|---|---|
-| SPIKE-ID-01 Sketch/Region 身份 | `PROTOTYPE-PASS (semantic)` | 11/11 | 未执行 | 验证 stableId/签名/依赖守卫语义；未接 StandaloneDb/真实 solver/FeatureOp |
-| SPIKE-MAN-01（S-G2-01）Manifest dry-run | `PROTOTYPE-PASS (structural)` | 8/8 | 未执行 | 21/21 公共类型覆盖、hash 稳定、diff=0；manifest schema 为占位 |
+| SPIKE-ID-01 Sketch/Region 身份 | `PROTOTYPE-PASS (semantic)` + **真实集成证据** | 11/11；12/12 真实 fixture | 真实 StandaloneDb/solver/FeatureOp/EDE；未覆盖 UI/协作 | R1 确认；11 个风险复现 + 实体集签名碰撞；AIRR A1–A8 未满足 |
+| SPIKE-MAN-01（S-G2-01）Manifest dry-run | `PROTOTYPE-PASS (structural)` + 静态语义对拍 | 8/8；21 行语义清单 | 未执行 | 21/21 类型集合一致、hash/diff；shared↔backend 19/21 字段精确；G1–G11 未关闭 |
 | SPIKE-PORT-01（S-G2-02）双端口 | `PROTOTYPE-PASS (semantic)` | 11/11 | 未执行 | 验证端口 envelope/旧 `main`/抑制输出/DAG 顺序；未接真实 executor |
 | SPIKE-TOPO-01（S-G2-04）Topology/Selection | `PROTOTYPE-PASS (semantic)` | 16/16 | 未执行 | 验证严格作用域/失效/歧义/原子选择；未接 BRepCore persistent IDs |
 | SPIKE-TAB-01（S-G2-03）Typed tab 双读 | `PROTOTYPE-PASS (semantic)` | 13/13 | 未执行 | 验证 typed 优先/legacy 合成/迁移幂等；未接真实 iModel fixture |
-| SPIKE-DM-01 DM-VER-01 版本一致性 | `NOT-RUN` | 0/20 | 未执行 | 需要隔离 Hub/MS/worker 栈；为避免误碰 live 栈，本轮未启动 |
-| SPIKE-CACHE-01 Cache/Undo | `NOT-RUN` | 0 | 未执行 | 需要隔离 MS + UI/真实缓存路径；合成状态机不构成证据 |
+| SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PARTIAL` | 55 用例 53 PASS / 2 FAIL；required 20/20 | 隔离 Hub/MS/worker 全栈 | 版本/NV/只读/引用 required 全过；2 个额外 error-envelope 契约 FAIL；不按 PARTIAL 算 PASS |
+| SPIKE-CACHE-01 Cache/Undo | `EXECUTED — FAIL (runtime harness)` | 5 PASS / 5 FAIL（10 主用例） | 真实代码 harness；未覆盖 full-stack/UI | 原生 undo 留 stale cache、pull 不失效、冷 preview 写事务；见专文 |
 
-合计：59 个语义/结构原型检查通过；0 个产品集成 Spike 通过。
+合计：59 个语义/结构原型检查通过；ID-01 12 个真实集成 fixture 期望命中
+（11 风险 + 1 设计缺口）；CACHE-01 10 个主用例 5 PASS / 5 FAIL；DM-01 55 用例
+53 PASS / 2 FAIL（required 20/20）；0 个整体 full-stack Spike PASS。
 
 ## 3. 各 Spike 的具体结果
 
@@ -57,6 +59,26 @@
 **没有证明什么**：没有真实 `SketchDto.regions`、没有 solver 重算、没有 StandaloneDb、
 没有 FeatureOp/EDE、没有 UI 选择路径。R1 仍在产品中。
 
+**真实集成后续（2026-11-30）**：在仓外临时 runner 中驱动私有 modeling-server 的真实
+StandaloneDb + sketch solver + 面域提取 + FeatureOp/EDE + native kernel，执行 12 个
+预注册 fixture，**12/12 期望命中：11 个 R1 风险复现 + 1 个签名设计缺口**：
+
+- 面积翻转后 extrude 25.717→20.357 mm³、booleanSubtract 935.707→949.109、
+  revolve 323.164→255.809，均 status 0；冷重开保持错误目标。
+- split 32→16、merge 16→32、删除选中环 25.717→6.283；删除另一环造成
+  out-of-range/status 1，但旧几何仍可读。
+- hole `pointIds` 局部 id 复用使孔从 (2,2) 移到 (7.5,7.5)，status 0。
+- 跨草图 `endVertexRef.sketchId` 未参与 scope 检查/依赖边；删除 vertex sketch
+  成功后 feature 仍 status 0，冷重开才 status 1，旧几何仍在。
+- **设计缺口**：整圆被一条弦切出两个半圆时，真实提取的两个面外环实体集都是
+  `[21,31]`、无孔、面积相同、方向相同；W4 实体集签名会得到 2 个匹配/歧义，
+  无法标识面域。AIRR 的 D17-3 必须升级为 loop-fragment/topology identity 或
+  kernel 持久 face ID（或两者结合），不能只靠实体集签名。
+
+AIRR A1/A2/A4/A5/A7/A8 未满足，A3/A6 未运行。详见
+[`W4-REGION-IDENTITY-INTEGRATION-FINDINGS-2026-12.md`](./W4-REGION-IDENTITY-INTEGRATION-FINDINGS-2026-12.md)。
+这是风险证据，不是 Spike 通过或 AIRR 验收。
+
 ### 3.2 SPIKE-MAN-01（S-G2-01）— Manifest 结构 dry-run
 
 - 公共 `LubanFeatureType` union：21 个，唯一。
@@ -74,6 +96,45 @@
 **没有证明什么**：manifest 的 `inputs/outputs/formSchema/structuralKeys` 是占位；
 没有从真实 backend zod/UI form model 派生，也未替换任何现有注册点。S-G2-01 的
 “单一来源替换全部注册点”仍未执行，C1 不能冻结。
+
+**后续语义对拍（静态 AST，2026-11-30）**：在只读私有 backend 与公共 UI 上完成
+21 类型逐项对拍，结果仅为**静态语义清单**，不是运行期/UI/产品集成证据：
+
+| 指标 | 结果 |
+|---|---|
+| shared / opDsl / backend 类型集合 | 21/21 完全一致，无缺失/多余 |
+| shared 参数字段总数 | 158 |
+| backend zod 顶层键 / form 字段 | 160 / 160 |
+| shared ↔ backend 顶层字段 | 19/21 精确；21/21 为子集；例外为 booleanAdd/booleanSubtract |
+| backend schema 键 ↔ form 字段名 | 21/21 精确 |
+| 可比较嵌套形状 | 7/7 精确 |
+| 表达式元数据 | 8/21 类型 |
+| zod strict | 5/21 strict，16/21 strip |
+| UI 覆盖 | 17 create、3 edit-only、1 no UI（faceExtrude） |
+
+已确认的阻塞（不是全部）：
+
+- **G1**：booleanAdd/booleanSubtract 的 backend schema 是“内联 profile 旧形态 ∪
+  sketchId 草图驱动形态”双形态 union；shared `BooleanParams` 只建模草图驱动形态，
+  旧内联行没有创建/编辑 UI。
+- **G2**：shared/backend/UI 均无 per-type `paramsVersion`，只有全局
+  `interfaceVersion = 1.85.0`。
+- **G3**：结构化键服务端强制不一致；`featurePattern.sourceFeatureId(s)/axis` 与
+  `featureMirror.sourceFeatureId(s)/planeLine` 在 UI 只读，但未找到 updateParams
+  服务端守卫。
+- **G4**：表达式元数据仅 backend 私有且只覆盖 8/21；shared 无机器可读 applicability。
+- **G5**：UI 并非 21/21；faceExtrude 无 UI，featurePattern/boolean 显式行/edit-only，
+  featureMirror 无编辑、多源创建未暴露；cPlane 高级模式、transform.scaleAxes、
+  moveFace.distancesMm、shell 每面距离、chamfer 模式等字段覆盖不完整。
+- **G6**：backend form model 只有 6 种字段 kind，无法表达 enum/ref 精确类型。
+- **G7**：zod 未知键策略 5 strict / 16 strip，不一致。
+- **G8–G11**：默认值散落在 UI/ evaluator；target-body 绑定类型相关；存在
+  pseudo display types；`parseFeatureParams` 返回类型漏 `DraftParams`（运行期正确）。
+
+对拍还盘点出 **21 个注册/双读点**（shared union/FeatureParams/opDsl、backend
+registry/expression/service/engine/evaluator、web type lists/naming/icon/ribbon/
+canvas/dialog/i18n、test fixtures）。在这些点完成 manifest 生成/双读校验之前，
+**不能宣称 21/21 语义 parity，C1 不能冻结**。
 
 ### 3.3 SPIKE-PORT-01（S-G2-02）— 两端口 envelope（语义原型）
 
@@ -116,46 +177,83 @@ fail-closed；typed/legacy 标签冲突以 typed 为准并记录 warning；迁�
 legacy 标签推断只是示意，最终迁移必须先盘点真实标签；TAB-01 全量双读仍需要
 隔离 legacy fixture。
 
-### 3.6 SPIKE-DM-01 — 版本一致性（NOT-RUN）
+### 3.6 SPIKE-DM-01 — 版本一致性（EXECUTED — PARTIAL）
 
-计划中的 ≥20 个版本/checkpoint/NV/只读/引用用例**一个也没有执行**。原因：需要
-隔离的 Hub/MS/worker 全栈、fresh DB、admin seed、真实文档和真实 checkpoint/
-Named Version；本轮没有启动栈，以避免误碰 live 栈或产生不可归因证据。现有的
-P29 canary 覆盖了部分 NV 只读/worker 路径，但那是服务 token 主题，不能替代
-DM-VER-01 的 20 用例矩阵。
+独立 `p1-w4-dm` 栈执行了 55 个用例：**53 PASS / 2 FAIL / 0 NOT-RUN**；
+20 个 required 类别 **20/20 PASS**。覆盖 sealed changeset、NV create/list/update/
+分页、软删除/重建、未绑定 409、worker 后 bind、checkpoint current/preceding、
+只读打开（briefcaseId 0）与写拒绝、缺失/畸形 ID、owner/non-member ACL、head
+不变、binding guard、version-reference API、重复 bind 不重复绑定。
 
-### 3.7 SPIKE-CACHE-01 — Cache/Undo（NOT-RUN）
+整体仍是 **PARTIAL**：两个额外错误包用例 FAIL——`CheckpointNotReady`、
+`VersionRefKeyExists`、`NamedVersionHasVersionRefs`、`NamedVersionHasCheckpoint`
+未注册到 `BUSINESS_ERROR_CODES`，正确 HTTP 409 的规范化 `error.code` 退化为
+`Conflict`。required 行为通过，但这仍是 SDK/MCP 契约缺口。
 
-未执行。需要隔离 MS + UI/真实 FeatureOutputCache 路径，验证 pull/native undo
-后缓存与几何是否一致、冷缓存 preview 是否写入、操作组边界；合成状态机不作为
-产品证据。
+隔离栈已 `down -v`：W4 容器/卷 0、11 个端口空闲、live hash 前后一致、源工作树
+不变、日志脱敏。详见
+[`W4-DM-VER-01-FINDINGS-2026-12.md`](./W4-DM-VER-01-FINDINGS-2026-12.md)。
+这是隔离栈证据；不证明 G1/G2、发布、HA/DR/规模/多用户。
+
+### 3.7 SPIKE-CACHE-01 — Cache/Undo（EXECUTED — FAIL）
+
+在仓外临时 harness 中运行真实产品代码：StandaloneDb + native ACIS + 生产
+FeatureService/FeatureEngine + 进程内 HubMock；未启动 full stack/UI。10 个主用例
+**5 PASS / 5 FAIL**：
+
+- **Critical**：native undo 后 FeatureOutputCache 仍保留撤销前几何；下一次编辑写入
+  volume 9，而持久化 params 仍为 s=2。
+- **Critical/High**：pull 后 DB 已变为 volume 32，缓存仍是 pull 前 volume 4；下一次本地
+  编辑消费旧缓存。
+- **High**：冷缓存 preview 提交 `cold rebuild` EditTxn；非法 preview 也写。
+- **High**：autosave push 结束 native undo（undo/redo 均不可用）。
+- **High**：没有多特征操作组，native undo 是 document-wide。
+- **Low**：外层缓存 map 无逐键淘汰。
+
+通过的用例包括热缓存 preview shadow-only、FeatureOp semantic undo 刷新缓存、
+热缓存失败 op 不提交缓存、冷重开不可见旧缓存、跨 DB 会话隔离。
+
+详见 [`W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md`](./W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md)。
+本 Spike **不是 PASS**；CACHE-01 的 full-stack/UI、redo、direct-edit、多用户和
+20 秒 wall-clock 行为仍未运行。
 
 ## 4. 对决策的含义
 
-- R1 的语义方案值得继续，但**不能在产品集成 Spike 前冻结 C1/C3 或宣称身份问题已解**。
+- **R1 已在真实产品代码中确认**（11 个风险复现）；语义原型的实体集签名方向仍有效，
+  但真实“整圆+弦”场景出现两个面同实体集/同面积/同方向，**D17-3 必须升级为
+  loop-fragment/topology identity 或 kernel 持久 face ID**；不能冻结 C1/C3 或宣称
+  身份问题已解。
 - S-G2-01 的生成机制可行；下一步必须把占位 schema 换成真实 backend/UI 派生，
   并证明 21/21 语义一致、旧注册点可删除/双写。
 - 双端口和拓扑 envelope 的失败语义已可用；下一步需要真实 executor/多 body 夹具。
 - typed tab 双读的迁移/幂等语义已可用；下一步需要真实 legacy iModel。
-- DM/CACHE 是当前最大的未执行风险；在隔离栈就绪前，Phase 0.5 Exit Gate 不能通过。
+- **CACHE-01 已执行并失败**：native undo/pull/冷 preview 三条不变量被真实运行证据
+  违反；必须开 D20，修复前不能宣称 cache/undo parity。
+- **DM-01 required 20/20 已过，但整体 PARTIAL**；error-envelope 契约和
+  CACHE/ID 的缺陷仍需处理；Phase 0.5 Exit Gate 不能通过。
 
 ## 5. 下一步（按 W3–W4 计划顺序）
 
-1. **DM-01**：在隔离 `p1-w4-dm` 项目启动 fresh Hub/MS/worker，执行 20 用例矩阵，
-   记录 status/head before-after/写拒绝/证据类别；全程脱敏，跑完 `down -v`。
-2. **CACHE-01**：隔离 MS + UI，复现 pull/native undo 后缓存、冷缓存 preview、
-   操作组边界；若发现写入，记录为缺陷而不是通过。
-3. **ID-01 产品集成**：在 StandaloneDb/真实 region extraction 上重跑语义场景；
-   此时才可对照 AIRR A1–A8。
+1. **DM-01 收尾**：required 20/20 已过；决定 error-envelope 业务码注册（或明确
+   SDK 只依赖 HTTP 状态），复跑 C53/C54，再讨论 DM-VER-01 的正式 PASS；隔离栈已清理。
+2. **CACHE-01 / D20**：先修 native undo/pull 缓存失效与冷 preview 写事务，再用
+   隔离 MS + UI 复跑；full-stack/UI、redo、direct-edit、多用户和 20 秒 autosave
+   行为仍待验证；修复前保持 FAIL。
+3. **ID-01 产品集成 / D17-3**：真实 StandaloneDb/solver/FeatureOp 场景已执行并确认
+   R1 与签名碰撞；下一步升级签名（loop-fragment/topology 或 kernel face ID），重跑
+   12 个 fixture，再对照 AIRR A1–A8；UI/Briefcase/undo 仍未覆盖。
 4. **MAN-01 语义对拍**：从 backend zod/UI form model 生成 manifest，验证 21/21
    语义一致，再谈单一来源替换。
 5. 以上完成前，保持 C1–C4 未冻结、G2 未冻结、G0/G1 结论不变。
 
 ## 6. 证据与可复现性
 
-- 结果 JSON 在 `<TEMP>/p1-w4-spikes/{identity,manifest,port,topology,tab}-result.json`；
+- 语义/结构结果 JSON 在 `<TEMP>/p1-w4-spikes/{identity,manifest,port,topology,tab}-result.json`；
   manifest 产物在 `<TEMP>/p1-w4-spikes/artifacts/run{1,2}/`。
-- 这些是临时原型产物，未提交；不含产品源码或 live 凭据。
+- ID 真实集成证据在 `<TEMP>/p1-w4-id/`；CACHE runtime harness/日志在
+  `<TEMP>/p1-w4-cache/`；DM 隔离栈证据在 `<TEMP>/p1-w4-dm/`。三者均为仓外临时产物，
+  未提交；不含产品源码、凭据或短时 SAS。
+- 这些是临时产物，未提交；不含产品源码或 live 凭据。
 - 本文件只汇总可复核的计数/hash/场景，不把临时路径写成发布证据。
 - 若要进入 W4 正式证据，需要把脚本迁入受控 harness、脱敏、固定依赖并重复运行；
-  在此之前保持 `prototype-only` 标签。
+  在此之前保持 `prototype-only`/`runtime-harness` 标签，不当作 release/Gate 证据。

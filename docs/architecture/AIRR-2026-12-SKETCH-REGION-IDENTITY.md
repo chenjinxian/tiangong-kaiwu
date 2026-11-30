@@ -171,6 +171,23 @@
   状态=1，要求重新选择；不静默改写。
 - **性能**：签名按草图 revision 缓存；只在草图/特征写入、冷开、迁移时计算。
 
+#### 5.2.1 W4 真实集成发现（2026-11-30；D17-3 需修订）
+
+真实 StandaloneDb + sketch solver + 面域提取 + FeatureOp/EDE fixture 确认了 11 个
+R1 静默改指场景；同时发现 5.2 的实体集签名不足：
+
+- 整圆（一个源实体）被一条弦切出两个半圆时，真实提取的两个面外环实体集都是
+  `[21,31]`、无孔、面积相同、方向相同；`outer[sorted IDs]|holes[sorted IDs]`
+  得到 2 个匹配/歧义，无法唯一标识面域。
+- 因此 D17-3 的“签名”必须升级为 **loop-fragment/topology identity**（fragment
+  所属边、参数区间/侧别）或 **kernel 持久 face ID**，或两者结合；只加 loop
+  roles/orientation 仍不够。
+- 仅阻止删除/重编号不够；split-by-addition 也会改指。preflight 必须应用草图编辑后
+  重跑真实提取并解析存储签名，只允许唯一不变；legacy 行编辑后无法反推，应标
+  `legacy-unresolved`/fail-closed。
+- AIRR A1/A2/A4/A5/A7/A8 未满足，A3/A6 未运行；真实 UI/Briefcase/undo 未覆盖。
+  证据见 [`W4-REGION-IDENTITY-INTEGRATION-FINDINGS-2026-12.md`](./W4-REGION-IDENTITY-INTEGRATION-FINDINGS-2026-12.md)。
+
 ### 5.3 依赖索引与破坏性编辑守卫
 
 - **索引来源**：从 feature params 派生 `sketchId → {entityStableIds,
@@ -282,7 +299,7 @@
 |---|---|---|
 | D17-1 stableId 形态 | 加法式 stableId / 替换 / 复合键 | 加法式 |
 | D17-2 依赖索引 | 派生（无 schema）/ BIS 持久 Relationship | 先派生首切片；规模需要再 ADR |
-| D17-3 region 身份 | 签名 / UUID映射 / 面积索引 | 签名 + fail-closed |
+| D17-3 region 身份 | 签名 / UUID映射 / kernel face ID / 面积索引 | 签名 + loop-fragment/topology 或 kernel face ID + fail-closed（W4 发现实体集签名碰撞，待 ARB） |
 | D17-4 平面关联 | 快照 / 源跟踪 / 两者兼容 | 源跟踪 + detached 旧快照 |
 | D17-5 paramsVersion/接口 | v1/v2 双读、v2 写入、未知拒绝 | 是 |
 | D17-6 破坏性编辑 | 默认拒绝/自动重选/自动删除 | 默认拒绝 + 同组显式操作 |

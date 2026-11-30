@@ -1,7 +1,7 @@
 # Phase 0.5 W3–W4 Spike 计划与只读基线（2026-12）
 
-> 状态：**W3/W4 进行中 — read-only inventory + 5/7 语义/结构原型；未实现产品代码、
-> 未运行新 canary、不勾 Gate。** 原型结果见
+> 状态：**W3/W4 本轮完成 — 5 语义/结构原型 + ID 真实集成 + CACHE FAIL + DM PARTIAL；
+> 未实现产品代码、不勾 Gate。** 结果见
 > [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 > 依据：D1（owner-approved）、Phase 0.5 计划、参考架构 v1、Sketch/Region AIRR、
 > C1–C4 决策草案、MCP 骨架。
@@ -184,19 +184,20 @@
 
 ## 4. 当前可执行状态
 
-2026-11-30：W4 已执行 5/7 个**语义/结构原型**，0/7 个产品集成 Spike；
-DM/CACHE 未执行。结果与边界见
+2026-11-30：W4 已执行 5/7 个**语义/结构原型**；ID-01 真实集成、CACHE-01
+runtime FAIL、DM-01 隔离栈 PARTIAL（required 20/20）；0 个整体 full-stack
+Spike PASS。结果与边界见
 [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 
 | Spike | W3 只读 | W4 执行 | 阻塞 / 下一步 |
 |---|---|---|---|
-| SPIKE-ID-01 | 影响清单/负例设计 | 语义原型 11/11；未接 StandaloneDb/solver | AIRR/ARB + 产品集成 fixture |
-| SPIKE-MAN-01 | 注册点盘点 | 结构原型 8/8；21/21 覆盖、hash/diff 稳定 | 真实 backend/UI schema 语义对拍 |
+| SPIKE-ID-01 | 影响清单/负例设计 | 语义原型 11/11 + 真实集成 12/12 期望（11 R1 风险 + 签名碰撞） | D17-3 签名升级（loop-fragment/topology 或 kernel face ID）+ UI/协作复跑 |
+| SPIKE-MAN-01 | 注册点盘点 | 结构原型 8/8 + 静态语义对拍（21/21 类型、shared↔backend 19/21 精确；G1–G11） | 运行期/UI parity + manifest 单源迁移 |
 | SPIKE-PORT-01 | 用例设计 | 语义原型 11/11；未接真实 executor | C2 决策 + 隔离 executor fixture |
 | SPIKE-TAB-01 | legacy 夹具设计 | 语义原型 13/13；未接真实 iModel | C4 + legacy document fixture |
 | SPIKE-TOPO-01 | 负例设计 | 语义原型 16/16；未接真实 persistent IDs | C3 + 多 body fixture |
-| SPIKE-DM-01 | 20 用例设计 | **NOT-RUN**（未启动隔离栈） | 隔离 Hub/MS/worker 栈 |
-| SPIKE-CACHE-01 | 复现设计 | **NOT-RUN**（未启动 MS/UI） | 隔离 MS + UI + D20 |
+| SPIKE-DM-01 | 20 用例设计 | **EXECUTED — PARTIAL**（55 用例 53 PASS/2 FAIL；required 20/20；隔离栈已清理） | error-envelope 业务码 + 复跑 C53/C54 |
+| SPIKE-CACHE-01 | 复现设计 | **EXECUTED — FAIL**（10 主用例 5 PASS/5 FAIL；真实代码 runtime harness） | D20 修复 + full-stack/UI/redo/direct-edit 复跑 |
 
 ---
 

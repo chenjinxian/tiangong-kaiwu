@@ -99,6 +99,13 @@ RACI：技术负责人 A（scope/exit）、总架构师 A/R（architecture/contr
 | **W7** | 集成与验证 | 旧库 fixture/迁移；负例矩阵；冷开/undo/preview 测试；MCP 规格由 manifest 生成；数据管理最小集联调；风险复核 | 证据评审；未过项回退 |
 | **W8** | 退出评审 | Phase 0.5 证据包；Exit Gate 逐项勾选；Phase 1A go/no-go；决策日志/账本/矩阵更新 | 未过 Exit Gate 不启动 Phase 1 功能波次 |
 
+> **2026-11-30 W4 执行状态**：7/7 Spike 有分类结果；ID-01 真实集成确认 R1 且
+> 实体集签名碰撞（D17-3 需升级）；DM-01 required 20/20 但整体 **PARTIAL**
+> （2 个 error-envelope FAIL）；CACHE-01 **FAIL**；PORT/TAB/TOPO 仍只有语义原型。
+> 0 个整体 full-stack Spike PASS。证据与边界见
+> [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
+> 不改变本计划的 Gate/授权状态。
+
 ### 3.1 W1–W2 硬规则
 
 - 只写决策/架构/Spike 方案，不改产品代码；不新增 FeatureType；不冻结 G2。
