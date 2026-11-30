@@ -1,6 +1,6 @@
 # Phase 0.5 — 1C-M/1C-B 剩余决策包（2026-12）
 
-> 状态：**Draft；仅决策文档**。范围计数修正与 Phase A 方向（A1–A10）已
+> 状态：**Draft；仅决策文档**。范围计数修正与 Phase A/B 方向（A1–A10 + B1–B4）已
 > Owner-approved 2026-11-30（`PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md` 已加
 > 勘误）；其余 evidence/ARB/appointment gate 仍开放。本包对 22 项决策给出建议、
 > 分类与顺序，**不等于 ADR/schema 冻结**。
@@ -38,18 +38,18 @@
 | **1CM-D6** | Frame profile 引用/库；公司/个人作用域；版本 pin | Owner direction → ARB/legal | 首切片同文档 profile；跨文档/库后置且必须 version pin；自建/授权库，不复制 Onshape 内容 | **Approved direction 2026-11-30** | Frame 完整性 |
 | **1CM-D7** | Cut List/复合件/BOM 边界 | Owner direction | Phase 1 仅 Part Studio Cut List 表；Assembly BOM/PDM/Release 留 Phase 2 | **Approved direction 2026-11-30** | Cut List/Frame |
 | **1CM-D8** | FeatureType/manifest/ports/topology；C1–C4/D11 | ARB/architecture | 不新增 1C-M FeatureType/端口，直到 C1 manifest/C2 端口/C3 拓扑/D11 决策；按 manifest-first | Blocked by C1–C4 | 规格/实现 |
-| **1CM-D9** | 验收/oracle：厚度、折弯角、展开长度、Cut List、profile | Technical/WS4 | 采用“折叠体严格四维 + 展开/表独立 oracle”；具体容差由 WS4/ARB 签 | Proposed | Wave 1 |
+| **1CM-D9** | 验收/oracle：厚度、折弯角、展开长度、Cut List、profile | Technical/WS4 | 采用“折叠体严格四维 + 展开/表独立 oracle”；具体容差由 WS4/ARB 签 | **Approved direction 2026-11-30** | Wave 1 |
 | **1CM-D10** | undo/预览/持久化（激活/Finish/表/展开图） | ARB/D20 | 所有写操作同一用户可见操作组；预览零副作用；冷重开/undo/redo/push 必须覆盖 | Blocked by D20 | 验收 |
 | **1CM-D11** | 1C-M lead/团队/RACI/法务签字人 | Appointment | 任命 1C-M lead 与法务签字人；当前 TBD | Open | 全部 |
 | **1CM-D12** | 公开宣称/排除：不宣称 parity/PDM/BOM；保持 gated/blocked | Owner direction | 保守措辞；无七维证据不称“已实现”；Cut List ≠ BOM | **Approved direction 2026-11-30** | 宣称 |
 | **1CB-D2** | 首切片与顺序：材料/外观先行 vs 等 1C-S | Owner direction | 材料 + 零件级外观先行；不依赖 C3/D17/configurations | **Approved direction 2026-11-30** | Wave B1 |
 | **1CB-D3** | PMI/公差数据模型与事实源 | Owner direction → ARB | 混合：尺寸公差入 `params`（属性），Datum/GT/Weld 用独立 annotation 元素；ARB 冻结 schema | **Approved direction 2026-11-30** | MBD/公差 |
 | **1CB-D4** | 稳定面/尺寸引用；C3 face/D17 stableId；vertex 不支持 | ARB/identity | MBD 只用 face；尺寸用 D17 stableId；缺失/歧义 fail-closed；不改 C3 | Blocked by C3/D17 | MBD/检验 |
-| **1CB-D5** | 材料库资产 + 质量契约：快照 vs 引用；单位 | Architecture | 保存材料快照（名称/密度/力学属性/来源版本）；质量 = 精确体积 × 密度；body 级先行 | Proposed | 材料 |
+| **1CB-D5** | 材料库资产 + 质量契约：快照 vs 引用；单位 | Architecture | 保存材料快照（名称/密度/力学属性/来源版本）；质量 = 精确体积 × 密度；body 级先行 | **Approved direction 2026-11-30** | 材料 |
 | **1CB-D6** | 外观模型/持久化与 Render Studio 边界 | Owner direction → architecture | 首切片仅 part 级颜色/透明度；face/feature/sketch/curve 后置；tessellation 另 gate；Render Studio 排除 | **Approved direction 2026-11-30** | 外观 |
-| **1CB-D7** | 表格投影契约：Variable/Hole/Inspection；无第二事实源 | Architecture | Variable 表写 `updateVariables`；Hole/Inspection 只读投影；Custom 排除；Routing 归 1C-S | Proposed | 表格 |
+| **1CB-D7** | 表格投影契约：Variable/Hole/Inspection；无第二事实源 | Architecture | Variable 表写 `updateVariables`；Hole/Inspection 只读投影；Custom 排除；Routing 归 1C-S | **Approved direction 2026-11-30** | 表格 |
 | **1CB-D8** | Configurations 交互与 fail-closed | Owner direction | configurations 存在前，逐配置公差/颜色/材料输入拒绝或省略；不静默默认 | **Approved direction 2026-11-30** | 配置分支 |
-| **1CB-D9** | 验收/oracle：公差语义、质量、外观、表格、稳定引用 | Technical/WS4 | 机器可读公差期望；质量用精确体积；外观状态持久化；表格精确投影；无最近匹配 | Proposed | 波次退出 |
+| **1CB-D9** | 验收/oracle：公差语义、质量、外观、表格、稳定引用 | Technical/WS4 | 机器可读公差期望；质量用精确体积；外观状态持久化；表格精确投影；无最近匹配 | **Approved direction 2026-11-30** | 波次退出 |
 | **1CB-D10** | 内核/许可：测量/面分类/tessellation；STEP 排除 | Evidence/legal | 测量与 tessellation 逐项探针/法务；STEP/InterOp/healing 保持 excluded；不宣称 MBD full | Evidence-gated | 检验/MBD |
 | **1CB-D11** | 序列化/迁移/回滚；BIS/资产/typed-tab | ARB/architecture | 新元数据默认 off/gated；加法式 schema；旧 fixture；可逆迁移；shared/backend/web 同批 | Blocked by C4/ARB | 实现 |
 | **1CB-D12** | 1C-B lead/团队/法务签字人；公开宣称 | Appointment/Owner | 任命 lead/法务；公开措辞保守；1C-B ≠ Drawing/PDM/STEP | **Claim direction approved 2026-11-30; lead/legal open** | 全部 |
@@ -71,11 +71,23 @@
 | A9 | **1CB-D8** | configurations 存在前，逐配置分支 fail-closed/defer | 静默默认，跨配置数据不可信 |
 | A10 | **1CM-D12 / 1CB-D12（宣称部分）** | 不宣称 parity/PDM/BOM/STEP/MBD full；保持 gated/blocked | 虚假宣称/验收口径失控 |
 
-> **Sign-off record（2026-11-30）**：Owner approved A1–A10 as recommended：
-> 1CM-D3/D4/D5/D6/D7/D12 宣称方向；1CB-D2/D3/D6/D8 与 1CB-D12 宣称方向。
-> 批准仅为方向，ARB/schema/探针仍必须。1CM-D2/D8/D10/D11 与
-> 1CB-D4/D5/D7/D9/D10/D11/D12（lead/法务部分）仍属 Evidence/ARB/Appointment
-> gate，不在本轮方向批准内。
+> **Sign-off record（2026-11-30）**
+> - **Phase A**：Owner approved A1–A10 as recommended：1CM-D3/D4/D5/D6/D7/D12
+>   宣称方向；1CB-D2/D3/D6/D8 与 1CB-D12 宣称方向。
+> - **Phase B**：1CM-D1 首切片 = Frame core；1CB-D5 材料快照模型；1CB-D7 表格
+>   投影契约；1CM-D9/1CB-D9 oracle 方向。
+>
+> 批准仅为方向，ARB/schema/探针仍必须。仍属 Evidence/ARB/Appointment gate：
+> 1CM-D2/D8/D10/D11；1CB-D4/D10/D11 与 1CB-D12 lead/法务部分。
+
+### 3.1 Phase B：Owner-approved directions（2026-11-30）
+
+| # | 决策 | 批准内容 | 仍待 |
+|---|---|---|---|
+| B1 | **1CM-D1（首切片部分）** | 首个实现方向 = Frame core（同文档 profile、连续 path、Frame/Frame Trim/Gusset、Miter/Butt；merge 关闭直到 Composite Part） | Flex PCB 边界细节、后续波次、排除清单 |
+| B2 | **1CB-D5** | 材料快照（名称/密度/力学属性/来源版本）；质量 = 精确体积 × 密度；body 级先行 | ARB 契约、单位、face 级体积归因 |
+| B3 | **1CB-D7** | 表格仅投影：Variable 写 `updateVariables`；Hole/Inspection 只读；Custom 排除；Routing 归 1C-S | WS2/WS4 投影实现与列契约 |
+| B4 | **1CM-D9 / 1CB-D9** | 折叠体用现有严格 volume/centroid/bbox；展开/Cut List/profile 与 sheet/curve 独立 oracle；质量用精确体积；公差用机器可读期望；无最近匹配 | 精确容差、fixtures、WS4/ARB 签字 |
 
 ## 4. Evidence gates（不能靠文档批准的事实）
 
@@ -96,7 +108,10 @@
 3. **ARB**：1CM-D3/D4/D5/D8、1CB-D3/D5/D7/D11 的 ADR/契约；C1–C4/D11/D20
    依赖先决。
 4. **Appointments**：1CM-D11、1CB-D12 的 lead/团队/法务签字人。
-5. **Phase B decisions**：剩余 1CM-D9/D10、1CB-D2/D4/D6/D8/D9 的冻结/验收。
+5. **Phase B（已完成 2026-11-30）**：1CM-D1 首切片 = Frame core；1CB-D5 材料
+   快照；1CB-D7 表格投影；1CM-D9/1CB-D9 oracle 方向。
+6. **Remaining**：1CM-D2/D8/D10/D11；1CB-D4/D10/D11 与 1CB-D12 lead/法务；
+   精确容差/fixtures 由 WS4/ARB 签。
 
 ## 6. 不授权
 

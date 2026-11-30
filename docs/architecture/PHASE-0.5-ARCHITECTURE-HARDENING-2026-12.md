@@ -69,13 +69,13 @@ Phase 0.5 只有全部满足才退出；否则不启动 Phase 1 功能波次：
 > 1C-S 规划草案见 `PHASE-0.5-1C-S-SURFACES-CURVES-2026-12.md`（Draft；18 工具
 > 矩阵、内核/许可差距、首切片与 1CS-D1..D12；不含实现/ARB/Gate 结论）。
 > 1C-M 规划草案见 `PHASE-0.5-1C-M-SHEET-METAL-FRAMES-FLEX-2026-12.md`（Draft；
-> 24 文档/22 工具 + 2 库计数与 Phase A 方向已获 Owner 批准 2026-11-30；Frame core
-> 首切片建议、1CM-D1..D12）。
+> 24 文档/22 工具 + 2 库计数、Phase A 方向与 Frame core 首切片方向已获 Owner 批准
+> 2026-11-30；1CM-D1..D12）。
 > 1C-B 规划草案见 `PHASE-0.5-1C-B-MBD-PMI-MATERIALS-TABLES-2026-12.md`（Draft；
-> 1C-B 核心 8 主题 + 3 表格拆分与 Phase A 方向已获 Owner 批准 2026-11-30；材料 +
-> 零件级外观首切片、1CB-D1..D12）。
-> 剩余决策分类/签核见 `PHASE-0.5-1CM-1CB-DECISION-PACKET-2026-12.md`（A1–A10
-> 已批；evidence/ARB/appointment gate 仍开放）。
+> 1C-B 核心 8 主题 + 3 表格拆分、Phase A/B 方向（含材料/外观首切片、材料快照、
+> 表格投影、oracle）已获 Owner 批准 2026-11-30；1CB-D1..D12）。
+> 剩余决策分类/签核见 `PHASE-0.5-1CM-1CB-DECISION-PACKET-2026-12.md`（A1–A10、
+> B1–B4 已批；evidence/ARB/appointment gate 仍开放）。
 
 ---
 

@@ -1,7 +1,8 @@
 # Phase 0.5 — 1C-M 钣金/框架/Flex PCB 规划与决策包（2026-12）
 
 > 状态：**Phase 0.5 规划/决策包草案（Draft；范围计数 + Phase A 方向 D3–D7/D12
-> 宣称 Owner-approved 2026-11-30；ADR/实现/ARB 未签字）**。本文只做范围、
+> 宣称 + 首切片 Frame core 方向 Owner-approved 2026-11-30；ADR/实现/ARB 未签字）**。
+> 本文只做范围、
 > 数据契约、内核/许可差距、分阶段与验收规划；**不实现 1C-M、不新增 FeatureType/
 > DTO/schema、不改 shared/RPC/UI、不启动真栈/e2e/ctest、不访问私有 native 源码、
 > 不宣称 Onshape 等价**。G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始不变。
@@ -32,14 +33,15 @@
    `ThickenSheet` 是 `blocked-license`，且审计发现其仍经 PSBRep op16 暴露给 JS，
    是 P0-09 的 fail-open 点——1C-M 绝不能利用；`ConvertSolidToSheet` 只是待暴露；
    折弯/展开、平展算法、DWG 导出、型材/Form 库内容的许可均未证。
-4. **建议首切片：Frame core（框架核心），不是钣金**。Frame 体是扫掠实体，可组合现有
+4. **首切片方向（Owner-approved 2026-11-30）：Frame core（框架核心），不是钣金**。
+   Frame 体是扫掠实体，可组合现有
    Sweep/Boolean，不需要新 body kind、折弯表、展开图或 unfold 数学；先用它验证
    跨 Part Studio profile 引用、路径连续性、段身份、多体输出、Miter/Butt 修剪、
    Gusset 布尔与回滚。Sheet Metal 应先在 Phase 0.5 做 Foundation ADR/探针，后实现。
    这与语料“先 Sheet Metal Model + Flange + Table/Flat View”的工作流建议不同，
    因为那是 Onshape 理想流程，不是我们的内核就绪度（1CM-D1）。
-5. **Top 5 阻塞/决策**：① 首切片与后续波次（24 文档计数已决 2026-11-30；Frame vs
-   Sheet Metal 及范围细节仍待决，1CM-D1）；② 逐 op 内核/许可
+5. **Top 5 阻塞/决策**：① 首切片 Frame core 已获方向批准 2026-11-30；后续波次/
+   Flex PCB 边界/排除清单仍待决（1CM-D1）；② 逐 op 内核/许可
    （Convert/Thicken/折弯/展开/缝合/DWG）（1CM-D2）；③ 钣金 model/body/表/展开图
    契约（1CM-D3/D5 方向已批 2026-11-30，ARB 冻结待办）；④ 接头/折弯身份与
    表↔特征同步（1CM-D4 方向已批，实现待）；⑤ Frame 型材库/引用与 Cut List/
@@ -371,9 +373,9 @@ Finish Sheet Metal Model 主题页（`ps-advanced-mbd.md:58,364-368`），且它
    不用 `gated` 掩盖内核缺口。
 9. Owner/RACI 与法务签字人；1C-M lead 当前 TBD。
 
-### 6.2 建议首个实现切片：Frame core（Wave 1）
+### 6.2 首个实现切片：Frame core（Owner-approved direction；Wave 1）
 
-**建议顺序**：首切片 = 同文档 profile Part Studio + 连续路径 + Frame + Frame Trim +
+**批准顺序**：首切片 = 同文档 profile Part Studio + 连续路径 + Frame + Frame Trim +
 Gusset（可选）；Miter/Butt；不做库/外部文档/Cut List/Coped Butt；Merge tangent
 segments 在 1B Composite Part 就绪前显式关闭。
 
@@ -529,11 +531,11 @@ PDM 属 Phase 2+。该边界必须写入 MCP 规格，避免把 “Cut List” �
 
 ---
 
-## 10. 待决事项（1CM-D1 计数与 Phase A 方向已决；其余待登记）
+## 10. 待决事项（1CM-D1 计数/首切片与 Phase A/B 方向已决；其余待登记）
 
 | ID | 决策 | Owner | 需要时点 | 阻塞 |
 |---|---|---|---|---|
-| **1CM-D1（计数已决 2026-11-30）** | 范围计数：24 文档 = 22 工具 + 2 数据库；Finish 纳入；库算数据（Owner-approved）。仍待决：Flex PCB 边界细节、首切片 Frame vs Sheet Metal、排除清单 | 产品 owner + 技术负责人 | 已决（计数）；W5（其余） | 全部 |
+| **1CM-D1（计数/首切片已决 2026-11-30）** | 范围计数：24 文档 = 22 工具 + 2 数据库；Finish 纳入；库算数据；首切片 = Frame core（Owner-approved）。仍待决：Flex PCB 边界细节、后续波次、排除清单 | 产品 owner + 技术负责人 | 已决（计数/首切片）；W5（其余） | 全部 |
 | **1CM-D2** | 逐 op 内核/许可策略：Convert、Thicken、bend/unfold、精确缝合、DWG；探针与停止条件 | Owner + 法务 + 内核 owner | W5 | 全部钣金 |
 | **1CM-D3（方向已决 2026-11-30）** | 钣金数据模型：model state/body kind/多体成员；展开图表示；序列化 | 总架构师 + WS3 + WS2 | W6 | 钣金 |
 | **1CM-D4（方向已决 2026-11-30）** | 折弯/rip/joint 表契约；稳定 joint ID；Modify-joint 同步；Corner Break 冻结 | WS2 + WS4 + ARB | W6 | 钣金编辑 |
@@ -541,7 +543,7 @@ PDM 属 Phase 2+。该边界必须写入 MCP 规格，避免把 “Cut List” �
 | **1CM-D6（方向已决 2026-11-30）** | Frame profile 引用/库契约；公司/个人作用域；版本 pin；内容许可 | WS3 + 法务 + ARB | W6 | Frame 完整性 |
 | **1CM-D7（方向已决 2026-11-30）** | Cut List/复合件/BOM 边界；merge-tangent/composite 依赖；Phase 1 vs Phase 2 | 产品 owner + WS3 + ARB | W6 | Cut List/Frame |
 | **1CM-D8** | FeatureType/manifest 封闭集扩展；ports/多输出；拓扑引用；typed tabs（C1–C4、D11） | WS2 + ARB | W6 | 规格/实现 |
-| **1CM-D9** | 验收/oracle：厚度、折弯角、展开长度、Cut List、profile 几何、容差 | WS4 + 1C-M lead | W6 | Wave 1 |
+| **1CM-D9（方向已决 2026-11-30）** | 验收/oracle：厚度、折弯角、展开长度、Cut List、profile 几何、容差 | WS4 + 1C-M lead | W6 | Wave 1 |
 | **1CM-D10** | undo/预览/持久化（D20）覆盖激活/Finish/表编辑/展开图 | WS2 + WS3 | W7 | 验收 |
 | **1CM-D11** | 1C-M lead/团队/RACI/法务签字人；资源计划 | 技术负责人 | W5 | 全部 |
 | **1CM-D12（宣称方向已决 2026-11-30）** | 公开宣称/排除：保持 gated/planned/blocked；不宣称 Onshape parity；不宣称 PDM/BOM | 产品 owner | W5 | 宣称 |
@@ -559,8 +561,9 @@ PDM 属 Phase 2+。该边界必须写入 MCP 规格，避免把 “Cut List” �
   - 不宣称任何 op 已获 Modeler 授权；所有 “Modeler*” 是待证假设。
   - 不宣称 sheet body/展开图/折弯表/复合件/Cut List/型材库已可用。
   - 不宣称 DWG/DXF/STEP/InterOp/healing/PCB Studio 能力。
-  - 不把本文当作 ADR/实现/ARB 批准；1CM-D1 计数与 Phase A 方向（D3–D7/D12
-    宣称）已获 Owner 批准，首切片/边界及 1CM-D2/D8–D11 仍待决。
+  - 不把本文当作 ADR/实现/ARB 批准；1CM-D1 计数/首切片与 Phase A/B 方向
+    （D3–D7/D9/D12 宣称）已获 Owner 批准；Flex 边界/后续波次及
+    1CM-D2/D8/D10/D11 仍待决。
   - 不勾 G0/G1/G2/G3 或 Phase 0.5 Exit Gate。
 
 ---

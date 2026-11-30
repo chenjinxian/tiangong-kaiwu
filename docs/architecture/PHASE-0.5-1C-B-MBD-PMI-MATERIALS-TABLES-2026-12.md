@@ -1,7 +1,7 @@
 # Phase 0.5 — 1C-B MBD/PMI/材料/外观/表格规划与决策包（2026-12）
 
-> 状态：**Phase 0.5 规划/决策包草案（Draft；范围计数/表格归属 + Phase A 方向
-> D2/D3/D6/D8/D12 宣称 Owner-approved 2026-11-30；ADR/实现/ARB 未签字）**。
+> 状态：**Phase 0.5 规划/决策包草案（Draft；范围计数/表格归属 + Phase A/B 方向
+> D2/D3/D5/D6/D7/D8/D9/D12 宣称 Owner-approved 2026-11-30；ADR/实现/ARB 未签字）**。
 > 本文只做范围、
 > 数据契约、内核/许可差距、分阶段与验收规划；**不实现 1C-B、不新增 FeatureType/
 > DTO/schema、不改 shared/RPC/UI、不启动真栈/e2e/ctest、不访问私有 backend/native、
@@ -302,9 +302,9 @@ Help 组 “曲线/曲面/MBD/表格/材料外观（组 4/14）” 自报 32 主
 
 ### 5.5 材料赋值与材料库资产
 
-- 材料赋值建议先 body/part 级，后 face/feature/sketch 级；保存材料快照（名称、
-  密度、力学属性、来源库/版本），使库更新不追溯旧赋值（与文档行为一致）。若选择
-  活引用，必须显式实现同样的“不追溯”语义。
+- 材料赋值方向（Owner-approved 2026-11-30）：先 body/part 级，后 face/feature/
+  sketch 级；保存材料快照（名称、密度、力学属性、来源库/版本），使库更新不追溯
+  旧赋值（与文档行为一致）。若选择活引用，必须显式实现同样的“不追溯”语义。
 - 材料库是文档资产，有 CSV 导入/导出与显式 Update；不是 Render Studio 场景。
   C4 当前没有 material-library tab kind，需要在“非 tab 文档资产”与“C4 扩展”之间
   决策；本文不改 C4。
@@ -320,9 +320,9 @@ Help 组 “曲线/曲面/MBD/表格/材料外观（组 4/14）” 自报 32 主
 
 ### 5.7 表格 = 投影
 
-- Variable 表是 `variables` 的编辑面，必须走 `updateVariables`；Hole/Inspection 表
-  是特征/标注的只读投影；Custom/Routing 表是 FeatureScript/Routing Curve 的投影，
-  不在 1C-B。
+- 表格投影方向（Owner-approved 2026-11-30）：Variable 表是 `variables` 的编辑面，
+  必须走 `updateVariables`；Hole/Inspection 表是特征/标注的只读投影；
+  Custom/Routing 表是 FeatureScript/Routing Curve 的投影，不在 1C-B。
 - 表内容、列顺序、隐藏列、CSV 必须有单一来源；不得复制模型状态；不得制造第二套
   变量/孔/公差事实源。
 
@@ -484,7 +484,7 @@ BOM，也不能让 “MBD” 拉入 STEP 导出或发布流程。Phase 2 可以�
 
 ---
 
-## 10. 待决事项（1CB-D1 计数/归属与 Phase A 方向已决；其余待登记）
+## 10. 待决事项（1CB-D1 计数/归属与 Phase A/B 方向已决；其余待登记）
 
 | ID | 决策 | Owner | 需要时点 | 阻塞 |
 |---|---|---|---|---|
@@ -492,11 +492,11 @@ BOM，也不能让 “MBD” 拉入 STEP 导出或发布流程。Phase 2 可以�
 | **1CB-D2（方向已决 2026-11-30）** | 首切片与跨轨顺序：材料/外观先行 vs 等 1C-S | 产品 owner + 技术负责人 | W5 | Wave B1 |
 | **1CB-D3（方向已决 2026-11-30）** | PMI/公差数据模型与事实源（params vs 独立标注元素；建议混合） | 总架构师 + WS2/WS3 | W6 | MBD/公差 |
 | **1CB-D4** | 稳定面/尺寸引用；C3 face、D17 stableId；vertex 不支持；本文不改 C3 | WS1 + WS2 + ARB | W6 | MBD/检验 |
-| **1CB-D5** | 材料库资产 + 质量属性契约（密度/质量/单位；快照 vs 引用） | WS3 + WS2 | W6 | 材料 |
+| **1CB-D5（方向已决 2026-11-30）** | 材料库资产 + 质量属性契约（密度/质量/单位；快照 vs 引用） | WS3 + WS2 | W6 | 材料 |
 | **1CB-D6（方向已决 2026-11-30）** | 外观模型/持久化与 Render Studio 边界（part 级先行；面/特征/草图/曲线后续；tessellation Gate） | WS2 + WS3 + 产品 owner | W6 | 外观 |
-| **1CB-D7** | 表格投影契约：Variable/Hole/Inspection 行、CSV 列、隐藏列；无第二事实源 | WS2 + WS4 | W6 | 表格 |
+| **1CB-D7（方向已决 2026-11-30）** | 表格投影契约：Variable/Hole/Inspection 行、CSV 列、隐藏列；无第二事实源 | WS2 + WS4 | W6 | 表格 |
 | **1CB-D8（方向已决 2026-11-30）** | Configurations 交互与 fail-closed 政策；configurations 存在前 defer 逐配置分支 | WS2 + WS3 | W6 | 配置分支 |
-| **1CB-D9** | Oracle/七维验收：公差语义、质量、外观状态、表格内容、稳定引用 | WS4 + 1C-B lead | W6 | 波次退出 |
+| **1CB-D9（方向已决 2026-11-30）** | Oracle/七维验收：公差语义、质量、外观状态、表格内容、稳定引用 | WS4 + 1C-B lead | W6 | 波次退出 |
 | **1CB-D10** | 内核/许可边界：测量/面分类/tessellation；InterOp/STEP 排除；法务签字 | 法务 + 内核 owner | W5–W6 | 检验/MBD |
 | **1CB-D11** | 序列化/迁移/回滚；BIS/资产/typed-tab 影响；旧 fixture | WS3 + ARB | W7 | 实现 |
 | **1CB-D12（宣称方向已决 2026-11-30；lead/法务待定）** | 1C-B lead/团队/RACI 与公开宣称/排除措辞 | 技术负责人 + 产品 owner | W5 | 全部 |
@@ -514,8 +514,8 @@ BOM，也不能让 “MBD” 拉入 STEP 导出或发布流程。Phase 2 可以�
   - 不宣称 MBD/PMI/公差/检验/材料/外观/表格已可用。
   - 不宣称材料质量 = 现有体积；不宣称 tessellation 可作几何/质量依据。
   - 不宣称 STEP/InterOp/healing/Drawing/PDM 能力。
-  - 不把本文当作 ADR/实现/ARB 批准；1CB-D1 计数/归属与 Phase A 方向
-    （D2/D3/D6/D8/D12 宣称）已获 Owner 批准，1CB-D4/D5/D7/D9/D10/D11 与
+  - 不把本文当作 ADR/实现/ARB 批准；1CB-D1 计数/归属与 Phase A/B 方向
+    （D2/D3/D5/D6/D7/D8/D9/D12 宣称）已获 Owner 批准，1CB-D4/D10/D11 与
     D12 lead/法务仍待决。
   - 不勾 G0/G1/G2/G3 或 Phase 0.5 Exit Gate。
 
