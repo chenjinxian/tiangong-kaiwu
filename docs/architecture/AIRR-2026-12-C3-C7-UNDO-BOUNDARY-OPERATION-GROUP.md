@@ -68,12 +68,12 @@ MCP/UI batch 或 X-15 关闭。
 
 - C3：`useAutoPush` 在 push 前后读取真实 `isUndoPossible`，仅在“前 true → 后
   false”时回调；`PartStudioPage` 显示一次 `part-studio-undo-boundary` 提示。
-  `useAutoPush` 13/13、PartStudioPage 102/102、web tsc 0；测试证明 push 失败不
-  误报、push 前 undo 不可用不误报。
+  `useAutoPush` 13/13、PartStudioPage 102/102、web tsc 0；C3 分支全量 web 177 files/
+  2839 passed、vite build green；测试证明 push 失败不误报、push 前 undo 不可用不误报。
 - C7：私有 backend 服务层 `applyOpGroup` 用 `beginMultiTxnOperation` 分组；
   `FeatureOperationGroup` 4/4：两 FeatureOps 一次 undo、组外 op 不误伤、失败整组
   回滚、空组 no-op/嵌套拒绝；`src/feature`+`src/ipc` 118 files / 1088 passed +
-  1 expected fail + 8 skipped、tsc 0。
+  1 expected fail + 8 skipped、tsc 0；C7 分支已推送，未合并。
 - **未完成**：C3 跨 push undo（X-15 仍 open，仅边界可见）；C7 公共 RPC/UI batch
   （本切片只在服务层）；真栈/浏览器 autosave 边界尚未 e2e；direct-edit/草图统一
   组、UD-01..UD-10 全量仍未做。
