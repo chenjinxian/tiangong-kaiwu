@@ -7,18 +7,31 @@ import type { BriefcaseConnection } from '@itwin/core-frontend';
 import { resolveAutoPushEnabled, useAutoPush } from '../hooks/useAutoPush.js';
 
 interface FakeConnection {
-  txns: { hasPendingTxns: ReturnType<typeof vi.fn> };
+  txns: {
+    hasPendingTxns: ReturnType<typeof vi.fn>;
+    isUndoPossible?: ReturnType<typeof vi.fn>;
+    getUndoString?: ReturnType<typeof vi.fn>;
+  };
   pushChanges: ReturnType<typeof vi.fn>;
 }
 
 function makeConnection(options?: {
   pending?: boolean | (() => boolean);
+  undo?: boolean | (() => boolean);
+  undoString?: string;
   push?: () => Promise<unknown>;
 }): FakeConnection {
   const pending = options?.pending ?? true;
+  const undo = options?.undo;
   return {
     txns: {
       hasPendingTxns: vi.fn(async () => (typeof pending === 'function' ? pending() : pending)),
+      ...(undo !== undefined
+        ? {
+          isUndoPossible: vi.fn(async () => (typeof undo === 'function' ? undo() : undo)),
+          getUndoString: vi.fn(async () => options?.undoString ?? 'insert sketch'),
+        }
+        : {}),
     },
     pushChanges: vi.fn(options?.push ?? (async () => ({ index: 1, id: 'cs-1' }))),
   };
@@ -105,6 +118,61 @@ describe('useAutoPush', () => {
     expect(fake.pushChanges).toHaveBeenCalledWith('自动保存');
     expect(onPushed).toHaveBeenCalledTimes(1);
     expect(result.current.state).toBe('idle');
+  });
+
+  it('C3：push 清掉原有 undo 栈 → onUndoBoundary 一次（只报告，不伪造 undo）', async () => {
+    let undo = true;
+    const fake = makeConnection({
+      pending: true,
+      undo: () => undo,
+      undoString: 'update extrude',
+      push: async () => {
+        undo = false;
+        return { index: 1, id: 'cs-1' };
+      },
+    });
+    const onUndoBoundary = vi.fn();
+    renderHook(() =>
+      useAutoPush(asConnection(fake), true, { debounceMs: 100, onUndoBoundary }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(101);
+    });
+    expect(onUndoBoundary).toHaveBeenCalledTimes(1);
+    expect(onUndoBoundary).toHaveBeenCalledWith({ undoStringBefore: 'update extrude' });
+    expect(fake.txns.isUndoPossible).toHaveBeenCalled();
+  });
+
+  it('C3：push 前 undo 不可用 → 不报 boundary', async () => {
+    const fake = makeConnection({ pending: true, undo: false });
+    const onUndoBoundary = vi.fn();
+    renderHook(() =>
+      useAutoPush(asConnection(fake), true, { debounceMs: 100, onUndoBoundary }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(101);
+    });
+    expect(onUndoBoundary).not.toHaveBeenCalled();
+  });
+
+  it('C3：push 失败 → 不报“已同步/undo 边界”', async () => {
+    let undo = true;
+    const fake = makeConnection({
+      pending: true,
+      undo: () => undo,
+      push: async () => {
+        undo = false;
+        throw new Error('hub 503');
+      },
+    });
+    const onUndoBoundary = vi.fn();
+    renderHook(() =>
+      useAutoPush(asConnection(fake), true, { debounceMs: 100, onUndoBoundary }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(101);
+    });
+    expect(onUndoBoundary).not.toHaveBeenCalled();
   });
 
   it('无 pending → 不推送', async () => {

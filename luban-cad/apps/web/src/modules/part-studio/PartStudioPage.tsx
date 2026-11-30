@@ -867,8 +867,11 @@ function PartStudioSession({
   // hasPendingTxns 可能已 false（本地已落盘但未上传），单看 pending 不足以
   // 阻止切走；失败也必须拒绝切换。
   const autoPushFailureRef = React.useRef(false);
+  const [undoBoundaryNotice, setUndoBoundaryNotice] = React.useState(false);
+  React.useEffect(() => setUndoBoundaryNotice(false), [connection]);
   const autoPush = useAutoPush(connection ?? undefined, undoRedo.hasUnsavedChanges, {
     enabled: resolveAutoPushEnabled(canEdit, readonlyBlocked),
+    onUndoBoundary: () => setUndoBoundaryNotice(true),
     onPushed: () => {
       void queryClient.invalidateQueries({ queryKey: ['part-studio', 'changesets', iModelId] });
     },
@@ -1242,6 +1245,15 @@ function PartStudioSession({
       >
         {autoPush.state}
       </span>
+      {undoBoundaryNotice && (
+        <div
+          role="status"
+          className="part-studio-scope-banner"
+          data-testid="part-studio-undo-boundary"
+        >
+          {t('partStudio.autosave.undoBoundary')}
+        </div>
+      )}
       <PartStudioTopBar
         iTwinId={iTwinId}
         iModelId={iModelId}

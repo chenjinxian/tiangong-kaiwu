@@ -2381,7 +2381,8 @@
     "worldPlaneGroupHint": "产品专有通道：世界平面 + 平面偏移 + 保留侧；不是 live 图元拾取器。"
   },
   "autosave": {
-    "failed": "自动保存失败：{{message}}"
+    "failed": "自动保存失败：{{message}}",
+    "undoBoundary": "已同步到云端；撤销历史从本次同步后开始。"
   },
   "expression": {
     "errors": {
