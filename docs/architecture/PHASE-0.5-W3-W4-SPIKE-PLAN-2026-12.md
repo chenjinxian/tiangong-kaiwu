@@ -1,7 +1,8 @@
 # Phase 0.5 W3–W4 Spike 计划与只读基线（2026-12）
 
-> 状态：**W3 started / read-only inventory + spike design；未实现产品代码、
-> 未运行新 canary、不勾 Gate。**
+> 状态：**W3/W4 进行中 — read-only inventory + 5/7 语义/结构原型；未实现产品代码、
+> 未运行新 canary、不勾 Gate。** 原型结果见
+> [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 > 依据：D1（owner-approved）、Phase 0.5 计划、参考架构 v1、Sketch/Region AIRR、
 > C1–C4 决策草案、MCP 骨架。
 > 目的：在 W3–W4 把每个 Spike 的输入、环境、步骤、证据格式、失败动作固定下来；
@@ -183,15 +184,19 @@
 
 ## 4. 当前可执行状态
 
-| Spike | W3 只读 | W4 执行 | 阻塞 |
+2026-11-30：W4 已执行 5/7 个**语义/结构原型**，0/7 个产品集成 Spike；
+DM/CACHE 未执行。结果与边界见
+[`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
+
+| Spike | W3 只读 | W4 执行 | 阻塞 / 下一步 |
 |---|---|---|---|
-| SPIKE-ID-01 | 进行中（影响清单/负例设计） | 需 AIRR 批准 + 临时 fixture | AIRR/ADR |
-| SPIKE-MAN-01 | 注册点盘点 | 临时生成器 | C1 决策/ARB |
-| SPIKE-PORT-01 | 用例设计 | 原型 | C2 决策 |
-| SPIKE-TAB-01 | legacy 夹具 | 双读原型 | C4/隔离栈 |
-| SPIKE-TOPO-01 | 负例设计 | 多 body 夹具 | C3/隔离栈 |
-| SPIKE-DM-01 | 20 用例 | 隔离 Hub/MS | G1/环境 |
-| SPIKE-CACHE-01 | 复现设计 | 隔离夹具 | D20 |
+| SPIKE-ID-01 | 影响清单/负例设计 | 语义原型 11/11；未接 StandaloneDb/solver | AIRR/ARB + 产品集成 fixture |
+| SPIKE-MAN-01 | 注册点盘点 | 结构原型 8/8；21/21 覆盖、hash/diff 稳定 | 真实 backend/UI schema 语义对拍 |
+| SPIKE-PORT-01 | 用例设计 | 语义原型 11/11；未接真实 executor | C2 决策 + 隔离 executor fixture |
+| SPIKE-TAB-01 | legacy 夹具设计 | 语义原型 13/13；未接真实 iModel | C4 + legacy document fixture |
+| SPIKE-TOPO-01 | 负例设计 | 语义原型 16/16；未接真实 persistent IDs | C3 + 多 body fixture |
+| SPIKE-DM-01 | 20 用例设计 | **NOT-RUN**（未启动隔离栈） | 隔离 Hub/MS/worker 栈 |
+| SPIKE-CACHE-01 | 复现设计 | **NOT-RUN**（未启动 MS/UI） | 隔离 MS + UI + D20 |
 
 ---
 
