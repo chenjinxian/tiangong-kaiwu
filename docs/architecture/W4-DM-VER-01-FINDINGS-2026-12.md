@@ -1,6 +1,6 @@
 # W4 SPIKE-DM-01 — 版本 / checkpoint / NV / 只读 / 引用一致性（2026-12）
 
-> 状态：**EXECUTED — PARTIAL（required 20/20 PASS；55 用例 53 PASS / 2 FAIL）。**
+> 状态：**EXECUTED — PARTIAL（required 20/20 PASS；55 用例 53 PASS / 2 FAIL）；error-envelope 已在 review 分支修复（unit-level）。**
 > 这不是整体 PASS；按 W4 “部分通过≠通过” 规则，不得把 required 20/20 写成
 > Spike PASS。两个 FAIL 是额外的 error-envelope 契约发现。
 > 隔离 Compose 项目 `p1-w4-dm` 已 `down -v`；live `tiangong-kaiwu-*` 未变。
@@ -64,7 +64,7 @@ Hub 错误包为 `{statusCode,message,error:{code}}`。以下业务码未注册�
 - `NamedVersionHasCheckpoint`（C54 / C36）
 
 HTTP 状态/守卫行为正确，required 类别仍 PASS；但如果 SDK/MCP 依赖稳定业务码
-分支，这是契约缺口。未修复。
+分支，这是契约缺口。已在 §7 修复（unit-level）；E2E 未复跑。
 
 ## 4. 其他 caveat
 
@@ -95,7 +95,7 @@ HTTP 状态/守卫行为正确，required 类别仍 PASS；但如果 SDK/MCP 依
 
 ## 7. Error-envelope 修复状态（2026-11-30，owner-approved）
 
-已在 Hub 分支实现最小修复（未提交/未推送，未触碰 live）：
+已在 Hub review 分支 `p1-w4-dm-errors-20261130` 提交（`b55c1b1`）并推送；未合并 main，未触碰 live：
 
 - 将 `CheckpointNotReady`、`VersionRefKeyExists`、`NamedVersionHasVersionRefs`、
   `NamedVersionHasCheckpoint` 注册到稳定业务错误码表；HTTP 409 不变，规范化

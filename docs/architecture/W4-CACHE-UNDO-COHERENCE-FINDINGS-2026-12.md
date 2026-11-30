@@ -1,10 +1,10 @@
 # W4 SPIKE-CACHE-01 — Cache / Undo / Preview 一致性发现（2026-12）
 
-> 状态：**EXECUTED — FAIL（runtime harness；非 full-stack/UI 证据）。**
+> 状态：**EXECUTED — FAIL（原始 runtime harness；非 full-stack/UI 证据）；D20 最小修复已提交到私有 review 分支。**
 > 主用例 10 个：**5 PASS / 5 FAIL / 0 NOT-RUN**；真实运行代码为
 > StandaloneDb + native ACIS + 生产 FeatureService/FeatureEngine + 进程内 HubMock。
-> 产品代码只读；未启动 Docker/UI；未改产品源码/测试/配置；未提交。
-> 本文只记录缺陷与通过项，不包含修复，不冻结 C1–C4/G2，不宣称 cache/undo parity。
+> §1–§7 是修复前证据；§8 记录 D20 修复（未合并 main、未跑 full-stack/UI）。
+> 不冻结 C1–C4/G2，不宣称 cache/undo parity。
 
 ## 1. 方法与边界
 
@@ -15,7 +15,7 @@
   cache，不是合成状态机。
 - 没有启动真实 Hub/MS/worker/浏览器；HTTP、认证、worker、焦点、20 秒 wall-clock
   autosave、多用户并发均未覆盖。
-- 产品仓库未被修改；私有 backend 的既有未提交 lockfile/P28 证据与本 Spike 无关。
+- 修复前产品仓库只读；§8 的 D20 修复在私有 backend review 分支，未合并 main。私有 backend 既有未提交 lockfile/P28 证据与本 Spike 无关。
 
 ## 2. 结果矩阵
 
@@ -128,7 +128,7 @@ C2 的 txn id 不变，而不是当前缺陷值。
 
 ## 7. 证据与不宣称
 
-- 临时 harness/结果在 `<TEMP>/p1-w4-cache/`（仓外）；产品仓库未改。
+- 临时 harness/结果在 `<TEMP>/p1-w4-cache/`（仓外）；§1–§7 修复前产品仓库未改。
 - 运行证据包含 `CASE-2/2b/3/5/6/6b/7` 等 JSON 行，日志哈希可复核。
 - 真实 stack/UI、HTTP/auth/worker、多用户和浏览器行为未覆盖。
 - 私有 backend 源路径不进入本文；本文只保留行为/契约级描述。
@@ -136,7 +136,7 @@ C2 的 txn id 不变，而不是当前缺陷值。
 
 ## 8. D20 最小修复状态（2026-11-30，owner-approved）
 
-已在私有 backend 分支实现最小切片（未提交/未推送，未触碰 live）：
+已在私有 backend review 分支 `p1-w4-d20-20261130` 提交（`4d4877f`）并推送；未合并 main，未触碰 live：
 
 - 新增 per-db 缓存失效 helper：同时删除单目标与 multi-body 两张 FeatureOutputCache
   子表；在成功的 native `reverseTxns`/`reverseTxnsAsync`/`reverseAllTxn`/
@@ -144,9 +144,9 @@ C2 的 txn id 不变，而不是当前缺陷值。
   后调用。
 - `previewOp` 冷缓存改为 fail-closed（稳定 `preview-cache-cold` 错误），不再
   `ensureWarm`/`rebuildAll`；热缓存 preview 仍 shadow-only。
-- 新增回归测试 7 条，TDD 先红后绿；独立复跑：新测试 7/7，FeatureUndo/PartStudioUndo
-  等 3 文件 13/13；代理此前报告 feature 1014 pass + 1 expected fail + 8 skip、
-  `src/ipc` 70/70、tsc 0；临时 harness 13/13，修复后主矩阵 8 PASS/2 FAIL。
+- 新增回归测试 7 条，TDD 先红后绿；独立复跑：新测试 7/7；`src/feature`+`src/ipc`
+  全量 117 files / **1084 passed + 1 expected fail + 8 skipped**；tsc 0；临时
+  harness 13/13，修复后主矩阵 8 PASS/2 FAIL。
 - 修复后：C2/C2b 冷 preview 无 txn；C5/C5b pull 后下一次编辑为 volume 32；
   C6/C6b native undo 后下一次编辑为 volume 4。C3（autosave push 清 undo）与
   C7（无操作组）仍是产品缺口。
