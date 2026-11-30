@@ -1,7 +1,8 @@
 # Phase 0.5 — 1C-B MBD/PMI/材料/外观/表格规划与决策包（2026-12）
 
-> 状态：**Phase 0.5 规划/决策包草案（Draft；范围计数/表格归属 Owner-approved
-> 2026-11-30；ADR/实现/ARB 未签字）**。本文只做范围、
+> 状态：**Phase 0.5 规划/决策包草案（Draft；范围计数/表格归属 + Phase A 方向
+> D2/D3/D6/D8/D12 宣称 Owner-approved 2026-11-30；ADR/实现/ARB 未签字）**。
+> 本文只做范围、
 > 数据契约、内核/许可差距、分阶段与验收规划；**不实现 1C-B、不新增 FeatureType/
 > DTO/schema、不改 shared/RPC/UI、不启动真栈/e2e/ctest、不访问私有 backend/native、
 > 不宣称 MBD/PMI/STEP 或 Onshape 等价**。G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始
@@ -10,6 +11,7 @@
 > 关联：`PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md`（1C 纳入 Phase 1，owner-approved）、
 > `PHASE-0.5-ARCHITECTURE-HARDENING-2026-12.md`（1C 只规划）、
 > `PHASE-0.5-1C-S-SURFACES-CURVES-2026-12.md`（同批规划格式）、
+> `PHASE-0.5-1CM-1CB-DECISION-PACKET-2026-12.md`（剩余决策分类/Phase A 签核）、
 > `G2-DECISION-PACKAGE-C1-C4-2026-12.md`（C1–C4 依赖）、
 > `REFERENCE-ARCHITECTURE-V1-2026-12.md`（契约/身份/TopologyRef）、
 > `docs/parity/KERNEL-BOUNDARIES.md`（许可边界）、
@@ -26,8 +28,9 @@
    `ui.material` 为 `gated`；没有 MBD/PMI/公差/检验表/表格的能力行；shared 没有
    annotation/tolerance/material/appearance/table DTO；UI 右缘 5 个按钮里只有
    Appearances 有真实面板，其余是诚实占位；尺寸对话框的公差图标是禁用占位。
-3. **建议首切片：材料 + 零件级外观**。它是唯一不依赖 C3 面引用、D17 尺寸稳定 ID、
-   D17-3 区域身份或 configurations 的 1C-B 切片；可用现有只读精确体积 RPC 建立
+3. **首切片方向（Owner-approved 2026-11-30）：材料 + 零件级外观**。它是唯一
+   不依赖 C3 面引用、D17 尺寸稳定 ID、D17-3 区域身份或 configurations 的 1C-B
+   切片；可用现有只读精确体积 RPC 建立
    `mass = density × volume` 的真实 oracle，并先建立“版本化库资产 + 显式 Update +
    不追溯旧赋值”的模式，后续默认公差库可复用。
 4. **MBD/公差/检验被身份阻塞**：MBD 标注只引用面；C3 的 face 引用仍是提案，
@@ -39,9 +42,10 @@
    tessellation 属于 **Unknown**，必须逐项做许可/内核 gate；MBD 的 STEP 导出属于
    InterOp/STEP，明确排除。
 6. **Top 5 阻塞/决策**：① 范围（1CB-D1 已于 2026-11-30 批准 8 核心 + 表格拆分；
-   剩余表格投影细节与首切片）；② PMI/公差/材料/外观/表格
-   数据模型与事实源（1CB-D3）；③ 稳定面/尺寸引用（1CB-D4）；④ configurations
-   缺失（1CB-D8）；⑤ 测量/tessellation 许可与 1C-B owner/法务签字（1CB-D10/D12）。
+   剩余表格投影细节）；② PMI/公差/材料/外观/表格数据模型与事实源（1CB-D3
+   方向已批，ARB schema 冻结待办）；③ 稳定面/尺寸引用（1CB-D4）；④
+   configurations（1CB-D8 fail-closed 方向已批；逐配置分支仍 deferred）；⑤
+   测量/tessellation 许可与 1C-B owner/法务签字（1CB-D10/D12）。
 
 > 本文没有运行任何栈/e2e/live Onshape，也没有检查私有 backend/native；所有
 > “Unknown/Not run” 均按实际状态登记，不臆造。
@@ -345,7 +349,7 @@ Help 组 “曲线/曲面/MBD/表格/材料外观（组 4/14）” 自报 32 主
 
 ## 6. 分阶段计划（Phase 1 候选顺序；现在不执行）
 
-### 6.1 首切片：材料 + 零件级外观（建议 Wave B1）
+### 6.1 首切片：材料 + 零件级外观（Owner-approved direction；Wave B1）
 
 **为什么先做这个**：
 
@@ -480,22 +484,22 @@ BOM，也不能让 “MBD” 拉入 STEP 导出或发布流程。Phase 2 可以�
 
 ---
 
-## 10. 待决事项（1CB-D1 计数/归属已决；1CB-D2..D12 待登记）
+## 10. 待决事项（1CB-D1 计数/归属与 Phase A 方向已决；其余待登记）
 
 | ID | 决策 | Owner | 需要时点 | 阻塞 |
 |---|---|---|---|---|
 | **1CB-D1（已决 2026-11-30）** | 范围：1C-B 核心 8 主题；表格拆分 Variable/Hole→1B、Custom→排除、Routing→1C-S；修正 32 主题标签；Drawing/Render/FeatureScript 排除（Owner-approved） | 产品 owner + 技术负责人 | 已决 | 全部 |
-| **1CB-D2** | 首切片与跨轨顺序：材料/外观先行 vs 等 1C-S | 产品 owner + 技术负责人 | W5 | Wave B1 |
-| **1CB-D3** | PMI/公差数据模型与事实源（params vs 独立标注元素；建议混合） | 总架构师 + WS2/WS3 | W6 | MBD/公差 |
+| **1CB-D2（方向已决 2026-11-30）** | 首切片与跨轨顺序：材料/外观先行 vs 等 1C-S | 产品 owner + 技术负责人 | W5 | Wave B1 |
+| **1CB-D3（方向已决 2026-11-30）** | PMI/公差数据模型与事实源（params vs 独立标注元素；建议混合） | 总架构师 + WS2/WS3 | W6 | MBD/公差 |
 | **1CB-D4** | 稳定面/尺寸引用；C3 face、D17 stableId；vertex 不支持；本文不改 C3 | WS1 + WS2 + ARB | W6 | MBD/检验 |
 | **1CB-D5** | 材料库资产 + 质量属性契约（密度/质量/单位；快照 vs 引用） | WS3 + WS2 | W6 | 材料 |
-| **1CB-D6** | 外观模型/持久化与 Render Studio 边界（part 级先行；面/特征/草图/曲线后续；tessellation Gate） | WS2 + WS3 + 产品 owner | W6 | 外观 |
+| **1CB-D6（方向已决 2026-11-30）** | 外观模型/持久化与 Render Studio 边界（part 级先行；面/特征/草图/曲线后续；tessellation Gate） | WS2 + WS3 + 产品 owner | W6 | 外观 |
 | **1CB-D7** | 表格投影契约：Variable/Hole/Inspection 行、CSV 列、隐藏列；无第二事实源 | WS2 + WS4 | W6 | 表格 |
-| **1CB-D8** | Configurations 交互与 fail-closed 政策；configurations 存在前 defer 逐配置分支 | WS2 + WS3 | W6 | 配置分支 |
+| **1CB-D8（方向已决 2026-11-30）** | Configurations 交互与 fail-closed 政策；configurations 存在前 defer 逐配置分支 | WS2 + WS3 | W6 | 配置分支 |
 | **1CB-D9** | Oracle/七维验收：公差语义、质量、外观状态、表格内容、稳定引用 | WS4 + 1C-B lead | W6 | 波次退出 |
 | **1CB-D10** | 内核/许可边界：测量/面分类/tessellation；InterOp/STEP 排除；法务签字 | 法务 + 内核 owner | W5–W6 | 检验/MBD |
 | **1CB-D11** | 序列化/迁移/回滚；BIS/资产/typed-tab 影响；旧 fixture | WS3 + ARB | W7 | 实现 |
-| **1CB-D12** | 1C-B lead/团队/RACI 与公开宣称/排除措辞 | 技术负责人 + 产品 owner | W5 | 全部 |
+| **1CB-D12（宣称方向已决 2026-11-30；lead/法务待定）** | 1C-B lead/团队/RACI 与公开宣称/排除措辞 | 技术负责人 + 产品 owner | W5 | 全部 |
 
 > 编号为本文建议，尚未登记到正式决策册/ARB 包；正式编号以登记结果为准。
 
@@ -510,8 +514,9 @@ BOM，也不能让 “MBD” 拉入 STEP 导出或发布流程。Phase 2 可以�
   - 不宣称 MBD/PMI/公差/检验/材料/外观/表格已可用。
   - 不宣称材料质量 = 现有体积；不宣称 tessellation 可作几何/质量依据。
   - 不宣称 STEP/InterOp/healing/Drawing/PDM 能力。
-  - 不把本文当作 ADR/实现/ARB 批准；1CB-D1 的计数/归属已获 Owner 批准，
-    1CB-D2..D12 仍待决。
+  - 不把本文当作 ADR/实现/ARB 批准；1CB-D1 计数/归属与 Phase A 方向
+    （D2/D3/D6/D8/D12 宣称）已获 Owner 批准，1CB-D4/D5/D7/D9/D10/D11 与
+    D12 lead/法务仍待决。
   - 不勾 G0/G1/G2/G3 或 Phase 0.5 Exit Gate。
 
 ---
