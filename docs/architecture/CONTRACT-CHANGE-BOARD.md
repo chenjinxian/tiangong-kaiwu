@@ -228,7 +228,7 @@
 | ID | 契约面 | 类型 | Requester | Owner | Status | 决策日期/签字 |
 |---|---|---|---|---|---|---|
 | CCB-20261128-001 | Release-edge tile signing：tile URL `edge_exp`/`edge_sig` + nginx `secure_link_md5` canonical iModel scope | behavioral | P1 Architecture/Platform | 私有 modeling-server owner + Release Owner | **Proposed**；未批准；实施前需非 requester P1 契约 owner + owner/ARB/Release Owner 裁决 | — |
-| CCB-20261130-001 | `LubanFeatureRpcInterface` v1.86 `applyFeatureOps`：多 FeatureOp 同 native undo group；服务层+公共 RPC+UI/Agent 入口 | additive | P1 Architecture/Platform | P1 Contract Owner + backend/web owners | **Proposed / owner-directed implementation**；未 ARB/CCB 签字；shared→backend→web 同批，未发布 | 2026-11-30 owner direction |
+| CCB-20261130-001 | `LubanFeatureRpcInterface` v1.86 `applyFeatureOps`：多 FeatureOp 同 native undo group；服务层+公共 RPC+UI/Agent 入口 | additive | P1 Architecture/Platform | P1 Contract Owner + backend/web owners | **Proposed / owner-directed implementation**；未 ARB/CCB 签字；shared→backend→web 同批已合 main（public `8402307290`、backend `3bb1379`），未发布 | 2026-11-30 owner direction |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
