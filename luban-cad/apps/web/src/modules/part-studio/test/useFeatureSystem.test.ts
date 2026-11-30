@@ -27,7 +27,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { BodyInfo, FeatureOp, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult } from '@luban-cad/shared';
+import type { BodyInfo, FeatureOp, FeatureOpGroupResult, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult } from '@luban-cad/shared';
 import { FEATURE_OP_TIMEOUT_MS, useFeatureSystem } from '../hooks/useFeatureSystem.js';
 import { useEditorSession } from '../hooks/useEditorSession.js';
 
@@ -50,6 +50,10 @@ const fakeClient = vi.hoisted(() => {
     // 返回型宽化到契约联合（旧源 as const 字面量型在 mockResolvedValueOnce 改写
     // 拒收分支时与 strict tsc 相抵——web build 门含 tsc --noEmit 全量测）。
     applyFeatureOp: vi.fn(async (_key: string, _op: FeatureOp, _sessionId: string): Promise<FeatureOpResult> => ({ ok: true, featureId: 'f2' })),
+    applyFeatureOps: vi.fn(async (_key: string, ops: FeatureOp[], _sessionId: string): Promise<FeatureOpGroupResult> => ({
+      ok: true,
+      results: ops.map(() => ({ ok: true as const, featureId: 'f2' })),
+    })),
     previewFeatureOp: vi.fn(async (_key: string, _op: FeatureOp, _sessionId: string): Promise<PreviewResult> => ({
       ok: true,
       affected: [],
@@ -204,6 +208,28 @@ describe('useFeatureSystem（旧 useFeatureSystem.ts 子集移植）', () => {
       expect.any(String),
       'ps-1',
     );
+  });
+
+  it('v1.86 applyOps：多 FeatureOp 同通道转发并携带 scope，成功后刷新', async () => {
+    const connection = createMockConnection();
+    const { result } = renderFeatureSystem(connection, undefined, '/documents/twin-1/im-1?model=ps-1');
+    await waitFor(() => expect(result.current.bodiesLoaded).toBe(true));
+    const ops: FeatureOp[] = [
+      { kind: 'deleteFeature', featureId: 'f1' },
+      { kind: 'deleteFeature', featureId: 'f2' },
+    ];
+    let group: FeatureOpGroupResult | undefined;
+    await act(async () => {
+      group = await result.current.applyOps(ops);
+    });
+    expect(group?.ok).toBe(true);
+    expect(fakeClient.applyFeatureOps).toHaveBeenCalledWith(
+      'test-model.bim',
+      ops,
+      expect.any(String),
+      'ps-1',
+    );
+    expect(fakeClient.applyFeatureOps.mock.calls.at(-1)).toHaveLength(4);
   });
 
   it('F6：scopeMode=A 时即使 URL 带 ?model= 也恒省略 scope（A 不进入 legacy scoped 读）', async () => {

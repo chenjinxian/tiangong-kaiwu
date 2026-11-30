@@ -72,6 +72,7 @@ import type { BriefcaseConnection } from '@itwin/core-frontend';
 import {
   type BodyInfo,
   type FeatureOp,
+  type FeatureOpGroupResult,
   type FeatureOpResult,
   type FeatureTreeEntry,
   type PreviewResult,
@@ -123,6 +124,11 @@ export interface UseFeatureSystem {
   refresh(): Promise<void>;
   /** 成功后自动 refresh；失败仅返回错误结果不刷新 */
   applyOp(op: FeatureOp): Promise<FeatureOpResult>;
+  /**
+   * C7 v1.86：同一用户命令的多个 FeatureOp 作为一个 native undo group 提交。
+   * 与 applyOp 共用租约/只读门/超时/刷新通道；组内不 push。
+   */
+  applyOps(ops: FeatureOp[]): Promise<FeatureOpGroupResult>;
   /**
    * v1.21：预览 op（不落库）。fillet 首切片返回后端影子求值的真实几何
    * （`PreviewResult.preview`），前端经 TileRpc requestElementGraphics 显示。
@@ -295,6 +301,30 @@ export function useFeatureSystem(
     return result;
   }, [connectionKey, connection, refresh, partStudioId, session, sessionId]);
 
+  const applyOps = useCallback(async (ops: FeatureOp[]): Promise<FeatureOpGroupResult> => {
+    if (!connectionKey) return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), results: [] };
+    if (connection?.isReadonly)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), results: [] };
+    const client = LubanFeatureRpcInterface.getClient();
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const lease = await session.acquire({
+      budgetMs: LEASE_OP_ACQUIRE_BUDGET_MS,
+      retryMs: LEASE_OP_ACQUIRE_RETRY_MS,
+    });
+    if (!lease.ok) {
+      return {
+        ok: false,
+        error: lease.holder
+          ? i18next.t('partStudio.featureSystem.leaseHeldBy', { holder: lease.holder })
+          : i18next.t('partStudio.featureSystem.leaseAcquireFailed'),
+        results: [],
+      };
+    }
+    const result = await withOpTimeout(client.applyFeatureOps(connectionKey, ops, sessionId, ...scopeArgs));
+    if (result.ok) await refresh();
+    return result;
+  }, [connectionKey, connection, refresh, partStudioId, session, sessionId]);
+
   const previewOp = useCallback(async (op: FeatureOp): Promise<PreviewResult> => {
     if (!connectionKey)
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), affected: [] };
@@ -360,6 +390,7 @@ export function useFeatureSystem(
     leaseOk,
     refresh,
     applyOp,
+    applyOps,
     previewOp,
     renameFeature,
     renameBody,
