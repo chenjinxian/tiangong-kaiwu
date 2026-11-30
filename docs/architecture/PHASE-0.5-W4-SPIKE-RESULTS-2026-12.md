@@ -9,7 +9,7 @@
 
 - 原型脚本和生成物位于仓外临时目录（记为 `<TEMP>/p1-w4-spikes`），不进入产品路径，不提交。
 - 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm`/`p1-w4-dm2` 隔离栈执行并均已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
-- W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已提交到私有 review 分支（未合并 main），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
+- W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已合并到私有 main（backend `9c11c0e`、Hub `ba98c27`），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
 - 语义原型用合成实体/面域/端口/拓扑/标签验证**设计语义与失败行为**；它不经过真实
   sketch solver、region extraction、FeatureOp/EDE、BRepCore、iModel、Hub 或 UI。
 - 结构原型只验证 manifest 的生成机制、覆盖集合、确定性与失败行为；manifest 负载是
@@ -26,7 +26,7 @@
 | SPIKE-PORT-01（S-G2-02）双端口 | `PROTOTYPE-PASS (semantic)` | 11/11 | 未执行 | 验证端口 envelope/旧 `main`/抑制输出/DAG 顺序；未接真实 executor |
 | SPIKE-TOPO-01（S-G2-04）Topology/Selection | `PROTOTYPE-PASS (semantic)` | 16/16 | 未执行 | 验证严格作用域/失效/歧义/原子选择；未接 BRepCore persistent IDs |
 | SPIKE-TAB-01（S-G2-03）Typed tab 双读 | `PROTOTYPE-PASS (semantic)` | 13/13 | 未执行 | 验证 typed 优先/legacy 合成/迁移幂等；未接真实 iModel fixture |
-| SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PASS (isolated stack)` | 55/55 PASS；required 20/20 | 隔离 Hub/MS/worker 全栈 | Hub `b55c1b1` 重建后 C53/C54 稳定业务码；无浏览器 UI/Gate/生产声明 |
+| SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PASS (isolated stack)` | 55/55 PASS；required 20/20 | 隔离 Hub/MS/worker 全栈 | Hub 修复 `b55c1b1`（main `ba98c27`）重建后 C53/C54 稳定业务码；无浏览器 UI/Gate/生产声明 |
 | SPIKE-CACHE-01 Cache/Undo | 原始 `EXECUTED — FAIL`；D20 最小切片 **full-stack UI PASS** | 原始 5 PASS/5 FAIL；修复后 harness 8/2；UI T1/T2 2/2 | 真实代码 harness + 隔离 Chromium UI | D20 slice 修 undo/redo/pull/preview；C3/C7/pull UI 仍缺，CACHE-01 整体未 PASS |
 
 合计：59 个语义/结构原型检查通过；ID-01 12 个真实集成 fixture 期望命中
@@ -185,7 +185,7 @@ legacy 标签推断只是示意，最终迁移必须先盘点真实标签；TAB-
 首跑 `p1-w4-dm` 55 用例为 53 PASS / 2 FAIL（required 20/20）；两个额外
 error-envelope 用例因 `CheckpointNotReady`、`VersionRefKeyExists`、
 `NamedVersionHasVersionRefs`、`NamedVersionHasCheckpoint` 未注册而退化为
-`Conflict`。Hub 修复分支 `b55c1b1` 重建 dist 后，在全新 `p1-w4-dm2` 复跑：
+`Conflict`。Hub 修复 `b55c1b1`（main `ba98c27`）重建 dist 后，在全新 `p1-w4-dm2` 复跑：
 **55/55 PASS，required 20/20**；C53/C54 的 409 envelope 现在保留稳定业务码，
 无 generic `Conflict`。其余 53 用例状态不变。
 
@@ -217,8 +217,7 @@ FeatureService/FeatureEngine + 进程内 HubMock；未启动 full stack/UI。10 
 热缓存失败 op 不提交缓存、冷重开不可见旧缓存、跨 DB 会话隔离。
 
 详见 [`W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md`](./W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md)。
-本 Spike **原始结果不是 PASS**；D20 最小切片已在私有 backend review 分支
-`4d4877f` 提交并推送：native undo/redo 与 pull 后失效缓存、冷 preview fail-closed；
+本 Spike **原始结果不是 PASS**；D20 最小切片已合并到 backend main `9c11c0e`（修复 commit `4d4877f`）：native undo/redo 与 pull 后失效缓存、冷 preview fail-closed；
 新回归 7/7，`src/feature`+`src/ipc` 117 files/1084 pass，临时 harness 13/13，修复后
 主矩阵 8 PASS/2 FAIL（C3 autosave 清 undo、C7 无操作组仍是产品缺口）。隔离
 full-stack UI run `d20-ui-20261130T075318Z`：T1/T2 **2/2 PASS**（2.25→9、undo→4、

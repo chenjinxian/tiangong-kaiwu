@@ -100,7 +100,7 @@ HTTP 状态/守卫行为正确，required 类别仍 PASS；但首跑时如果 SD
 
 ## 7. Error-envelope 修复状态（2026-11-30，owner-approved）
 
-已在 Hub review 分支 `p1-w4-dm-errors-20261130` 提交（`b55c1b1`）并推送；未合并 main，未触碰 live。Hub dist 已从该 commit 重建并复跑 E2E：
+已在 Hub review 分支 `p1-w4-dm-errors-20261130` 提交（`b55c1b1`）并合并/推送 main `ba98c27`；未触碰 live。Hub dist 已从该 commit 重建并复跑 E2E：
 
 - 将 `CheckpointNotReady`、`VersionRefKeyExists`、`NamedVersionHasVersionRefs`、
   `NamedVersionHasCheckpoint` 注册到稳定业务错误码表；HTTP 409 不变，规范化

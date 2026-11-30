@@ -1,9 +1,9 @@
 # W4 SPIKE-CACHE-01 — Cache / Undo / Preview 一致性发现（2026-12）
 
-> 状态：**原始 CACHE-01 FAIL；D20 最小切片已提交 review 分支 `4d4877f`，并在隔离 full-stack UI canary 通过（T1/T2 2/2）；CACHE-01 整体仍因 C3/C7/pull 未完成保持 FAIL。**
+> 状态：**原始 CACHE-01 FAIL；D20 最小切片已合并 main `9c11c0e`（修复 commit `4d4877f`），并在隔离 full-stack UI canary 通过（T1/T2 2/2）；CACHE-01 整体仍因 C3/C7/pull 未完成保持 FAIL。**
 > 主用例 10 个：**5 PASS / 5 FAIL / 0 NOT-RUN**；真实运行代码为
 > StandaloneDb + native ACIS + 生产 FeatureService/FeatureEngine + 进程内 HubMock。
-> §1–§7 是修复前证据；§8 记录 D20 修复（未合并 main、未跑 full-stack/UI）。
+> §1–§7 是修复前证据；§8 记录 D20 修复（已合并 main、隔离 full-stack UI T1/T2 通过）。
 > 不冻结 C1–C4/G2，不宣称 cache/undo parity。
 
 ## 1. 方法与边界
@@ -15,7 +15,7 @@
   cache，不是合成状态机。
 - 没有启动真实 Hub/MS/worker/浏览器；HTTP、认证、worker、焦点、20 秒 wall-clock
   autosave、多用户并发均未覆盖。
-- 修复前产品仓库只读；§8 的 D20 修复在私有 backend review 分支，未合并 main。私有 backend 既有未提交 lockfile/P28 证据与本 Spike 无关。
+- 修复前产品仓库只读；§8 的 D20 修复已合并 backend main `9c11c0e`。私有 backend 既有未提交 lockfile/P28 证据与本 Spike 无关。
 
 ## 2. 结果矩阵
 
@@ -136,7 +136,7 @@ C2 的 txn id 不变，而不是当前缺陷值。
 
 ## 8. D20 最小修复状态（2026-11-30，owner-approved）
 
-已在私有 backend review 分支 `p1-w4-d20-20261130` 提交（`4d4877f`）并推送；未合并 main，未触碰 live：
+已在私有 backend review 分支 `p1-w4-d20-20261130` 提交（`4d4877f`）并合并/推送 main `9c11c0e`；未触碰 live：
 
 - 新增 per-db 缓存失效 helper：同时删除单目标与 multi-body 两张 FeatureOutputCache
   子表；在成功的 native `reverseTxns`/`reverseTxnsAsync`/`reverseAllTxn`/

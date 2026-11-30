@@ -1,8 +1,8 @@
 # AIRR — Cache / Undo / Pull 失效最小切片（2026-12）
 
 > 状态：**Owner-approved 2026-11-30；最小切片已实现、提交到私有 review 分支
-> `p1-w4-d20-20261130`（`4d4877f`）并通过定向测试/临时 harness + 隔离 full-stack
-> UI canary（T1/T2 2/2）；未合并 main；不是完成/Gate/发布证据。**
+> `p1-w4-d20-20261130`（`4d4877f`），已合并 main `9c11c0e`；通过定向测试/临时
+> harness + 隔离 full-stack UI canary（T1/T2 2/2）；不是完成/Gate/发布证据。**
 > 授权范围：仅 D20 最小切片（native undo/redo 与 pull 后失效缓存、冷缓存 preview
 > fail-closed）。不包含操作组、autosave/undo 语义重设计、缓存容量淘汰、UI/full-stack
 > 验收或 D17-3 签名实现。
@@ -60,7 +60,7 @@ FeatureService/FeatureEngine + in-process HubMock）确认：
 
 不满足任一项即 FAIL；不得用“部分通过=通过”。
 
-**当前实现证据（2026-11-30，私有 backend review 分支 `p1-w4-d20-20261130`，commit `4d4877f`）**：新增 per-db 失效
+**当前实现证据（2026-11-30，backend main `9c11c0e`，修复 commit `4d4877f`）**：新增 per-db 失效
 helper，覆盖同步/异步 reverse、reverseAll、reinstate 与 pull；冷 preview
 fail-closed。TDD 新回归 7/7；独立复跑 `src/feature`+`src/ipc` 全量 117 files / 1084 passed +
 1 expected fail + 8 skipped、tsc 0；临时 harness 13/13，主矩阵 8 PASS/2 FAIL
