@@ -579,17 +579,18 @@
    `@RequireAction` 覆盖 **50** 条；其中 37 条对
    `AUTHZ_WRITE_SEMANTICS=write` 敏感（`doc.write` 23、
    `briefcase.write` 6、`changeset.push` 4、`version.write` 4），13 条
-   `doc.manage` 不因 Write 放宽。**B4 live full-success 2xx 当前 49/50**
-   （Phase9 4 + Phase19 3 + Phase20 **12 真实新增** + Phase21 **8 真实新增**
-   + Phase22 12 doc.manage + Phase23 **10 新 doc.write**；Phase20 的
-   13-list 含 nestedCreate、Phase21 的 9-list 含 briefcase PATCH，均已在
-   Phase9 计过，见 [B4/C2 对账](./B4-C2-ACCOUNTING-RECONCILIATION-2026-11-29.md)）；
-   **exercised 50/50**（49 full + checkpoint PUT auth-only 404/409；无
-   successful checkpoint write；checkpoint-worker 401 route-pin deviation
-   不计入）；**只有 checkpoint PUT 未 2xx**。Phase 6 checkpoint probe 仍是
-   auth-only；route-metadata 单测固定 50/50，运行时 guard 单测覆盖
-   **30/50**（Phase22/23 不增加 B4U；不采用 42/50）。50 条公开 mutation
-   无 action。
+   `doc.manage` 不因 Write 放宽。**B4 live full-success 2xx 当前 50/50
+   （composed）**（Phase9 4 + Phase19 3 + Phase20 **12 真实新增** + Phase21
+   **8 真实新增** + Phase22 12 doc.manage + Phase23 **10 新 doc.write** +
+   Phase24 checkpoint PUT 200 scheduled；Phase20 的 13-list 含 nestedCreate、
+   Phase21 的 9-list 含 briefcase PATCH，均已在 Phase9 计过，见
+   [B4/C2 对账](./B4-C2-ACCOUNTING-RECONCILIATION-2026-11-29.md)）；
+   **exercised 50/50**（Phase24 的 checkpoint PUT 是 Hub 调度写 200
+   `state=scheduled`，不是 `state=successful`/真实字节/readback/NV 打开；
+   checkpoint-worker 401 route-pin deviation 不计入）。**full C2 未跑**
+   （无 50-route 全量 business allow/deny）；route-metadata 单测固定 50/50，
+   运行时 guard 单测覆盖 **30/50**（Phase22/23/24 不增加 B4U；不采用
+   42/50）。50 条公开 mutation 无 action。
    **Phase 18 C2 deny-side/guard-allow：** viewer JWT 403 50/50、outsider
    JWT 403 50/50、admin/owner JWT non-403 50/50（guard-allow only）；
    classification 50 PASS / 0 DEVIATION / 0 FAIL / 0 N/A。Admin 2xx/400/
@@ -969,9 +970,11 @@
    keep-alive/DELETE 21B/21C；C3 NV/ext/groups 已有 user-only live，但仍
    无 service/OBO，ext/groups 无 audit；C4 不是完整矩阵；完整
    image/favorites、briefcase/resource/facade、image storage matrix 未跑；
-   **Phase 23 当前 B4 49/50 2xx、50/50 exercised、B4U 30/50；tests
-   223/2235；backlog 2（group + lock/locks-release audit gap）；只有
-   checkpoint PUT auth-only；full C2 未完成**；C0/C5/C6–C10 未完成。
+   **Phase 24 当前 B4 50/50 2xx（composed）、50/50 exercised、B4U 30/50；
+   tests 224/2239（G-H2 +1 suite/+4 tests）；backlog 2（group +
+   lock/locks-release audit gap）；checkpoint PUT 已有 200 scheduled，但无
+   successful/真实字节/readback/NV 打开；full C2 未完成**；C0/C5/C6–C10
+   未完成。
 
 ---
 
@@ -2474,7 +2477,7 @@ live 矩阵。
 | `@RequireAction` / 无 action | **50 / 50**（Phase 4 无 action 48） |
 | B4 route-metadata gate | 50/50 action 路由精确固定 |
 | B4 运行时 guard 单测 | 30/50 路由（覆盖全部 13 条 doc.manage） |
-| B4 full-success live 路由 canary | **49/50 2xx**（Phase9 4 + Phase19 NV 3 + Phase20 **12 真实新增 doc.write** + Phase21 **8 真实新增** + Phase22 12 doc.manage + Phase23 **10 新 doc.write**；deduplicated，见 [B4/C2 对账](./B4-C2-ACCOUNTING-RECONCILIATION-2026-11-29.md)）；**exercised 50/50**（49 full + checkpoint PUT auth-only 404/409）；**唯一未 2xx 是 checkpoint PUT**，不是 remaining doc.write；B4U 30/50；full C2 仍未完成；composed |
+| B4 full-success live 路由 canary | **50/50 2xx（composed）**（Phase9 4 + Phase19 NV 3 + Phase20 **12 真实新增 doc.write** + Phase21 **8 真实新增** + Phase22 12 doc.manage + Phase23 **10 新 doc.write** + Phase24 checkpoint PUT 200 scheduled；deduplicated，见 [B4/C2 对账](./B4-C2-ACCOUNTING-RECONCILIATION-2026-11-29.md)）；**exercised 50/50**；Phase24 只证明 Hub 调度写成功，**无 worker/真实 checkpoint 字节/readback/NV 打开**；B4U 30/50；**full C2 仍未完成**（无 50-route 全量 business allow/deny）；composed |
 | B4 C2 deny-side（P18） | viewer/outsider JWT 403 `insufficient_permission` **50/50**；分类 50 PASS/0 DEVIATION/0 FAIL/0 N/A；100 expected action-deny log lines、0 resolver errors |
 | B4 C2 admin guard-allow（P18） | admin/owner JWT non-403 **50/50**；18×422、18×404（ChangesetNotFound 6、generic 6、BriefcaseNotFound 2、LockNotFound 2、NamedVersionNotFound 2）、8×204、2×201、2×200、2×400；12 admin 2xx 是 guard outcomes，不是 business success |
 | Hub focused unit（D7 归档） | 11 suites / 162 tests |
@@ -2525,7 +2528,9 @@ live 矩阵。
 | **Phase 20 Hub 全量单测（历史）** | **221 suites / 2212 tests passed**；build/lint 0 errors；Phase 20 extended-data/groups/cascade/source fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192 保留 |
 | **Phase 21 Hub 全量单测（历史）** | **221 suites / 2218 tests passed**；build/lint 0 errors；Phase 21 briefcase keep-alive/DELETE/source fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192/2212 保留 |
 | **Phase 22 Hub 全量单测（历史）** | **222 suites / 2222 tests passed**；build/lint 0 errors；Phase 22 permission malformed-ID fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192/2212/2218 保留 |
-| **Phase 23 Hub 全量单测（当前）** | **223 suites / 2235 tests passed**；build/lint 0 errors；Phase 23 lock/pool malformed-ID fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192/2212/2218/2222 保留 |
+| **Phase 23 Hub 全量单测（历史）** | **223 suites / 2235 tests passed**；build/lint 0 errors；Phase 23 lock/pool malformed-ID fixes；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192/2212/2218/2222 保留 |
+| **Phase 24 Hub 单测（no code changes）** | **223 suites / 2235 tests**；Phase 24 checkpoint PUT 隔离 canary 未改源码/测试 |
+| **Phase 25 Hub 全量单测（当前）** | **224 suites / 2239 tests passed**；build/lint 0 errors；G-H2 changesetCount sync（+1 suite/+4 tests）；历史 1908/1914/1944/1980/1990/2016/2064/2111/2123/2133/2174/2192/2212/2218/2222/2235 保留 |
 | **Phase 13 briefcase/resource/facade ID（P13）** | legacy auth mode；briefcase UUID-only GET/PATCH/keep-alive/release/sync malformed→400；DELETE 保留 all-digit pool-number + UUID；numeric locks briefcaseId 语义不动；resourceId 与 8 条 facade repositoryId 400；**57/57** live；valid/nonexistent 200/404/204；numeric pool DELETE 204；release state mutation；fixed-route UUID SQL/invalid-UUID/QueryFailed/22P02 0；token/secret logs 0；**该 surface 无当前 residual 500；无完整 matrix/C2/C3** |
 | **Phase 12 systemic guard UUID（P12）** | shared loose-UUID helper；ResourceAccessGuard itwin/iModel/repository、SystemAgentOrResourceGuard branch 3、ActionAccessGuard action+dual action mode、signed service branch 1；legacy malformed iModel 400 `iModelId must be a UUID`/nonexistent 404/existing 200、viewer 200/outsider 403；malformed iTwin 400 `id must be a UUID`/valid nonexistent 403（RBAC-before-404 decision）、editor/viewer 200/200/outsider 403；malformed repository 400/nonexistent 404；action 7/7 no resolver/observation；signed service malformed 400/valid 200/scope 403/pin 401；guard-covered 0 UUID SQL/22P02/QueryFailed；token/secret logs 0；**service iTwin/repository N/A live（unit/synthetic only）** |
 | **Phase 11 image per-image cleanup（P11A）** | isolated fresh stack、migrations 59/59、真实 Postgres/Azurite；**23/23**：2 uploads → 删 row+blob、第二条 0/0；missing blob 204 row 删除；cross-iTwin 404 storage untouched；Azurite stop 500 row retained、restart retry 204；traversal fail-closed 500 row retained；aggregate DELETE 204 typed/scalar/blobs 0 |
@@ -2560,7 +2565,10 @@ live 矩阵。
 | **Phase 23 source fixes（P23）** | malformed `lockId` GET/PATCH/release/DELETE 经 ParseUUIDPipe 400；CreateLockDto numeric-string validation、GET/release-all pool ParseIntPipe、service positive-int4 range check（verifyBriefcase/assertBriefcaseOwnership）；malformed path 400、body shape 422、out-of-range 3,000,000,000/2,147,483,648/0 400、valid int4 max 404、无 integer SQL errors；legacy `POST /locks/batch` 与 `/locks/:id/release` annotation 200→201（无 runtime change） |
 | **Phase 23 23C/23D（P23）** | 23B 停在 malformed pool 500；23C（最终 route source、range fix 前）action+write **96/96**、legacy **96/96**、normalized diff 0、all **10/10** remaining doc.write；23D（range-fix 后）action+write **40/40**、legacy **40/40**、out-of-range pool 400/no mutation、valid pools work、9-route regression quick checks pass；无 full 50-route rerun |
 | **Phase 23 B4/audit（P23）** | B4 **49/50 2xx、50/50 exercised**（Phase22 39/40 + 10 new doc.write；B4U 30/50）；只有 checkpoint PUT auth-only 404/409，不是 2xx；full C2 未完成；audit 每 mode **16 行**（briefcase.create 14、changeset.create 2），链有效；cross-user lock 403、iModel PATCH cross-user 200 document-scoped；tests 223/2235；B6 19/19 composed 不变；backlog 2；Gate 不变 |
-| **Phase 23 residuals（当前）** | 49/50 2xx、50/50 exercised 是 composed；checkpoint auth-only；full C2 未完成；body pool `-1`/`"not-a-number"` 为 422、valid int4 max 404（coded 4xx deviations，不是 500）；B7 不是 WORM；lock/locks-release audit 仍 open；B6 19/19 不变；tests 223/2235；backlog 2；Gate 不变 |
+| **Phase 23 residuals（历史，Phase 23 时点）** | 49/50 2xx、50/50 exercised 是 composed；checkpoint auth-only；full C2 未完成；body pool `-1`/`"not-a-number"` 为 422、valid int4 max 404（coded 4xx deviations，不是 500）；B7 不是 WORM；lock/locks-release audit 仍 open；B6 19/19 不变；tests 223/2235；backlog 2；Gate 不变 |
+| **Phase 24 checkpoint PUT canary（P24）** | 隔离 `p1-p24-canary` fresh PG/Redis/Azurite/Maildev + ordered migrations 59/59；action+write + `CHECKPOINT_GENERATION_ENABLED=true`；真实 API seed（iTwin/iModel/briefcase/sealed changeset index1/NV）。admin/editor PUT **200 `state=scheduled`**、重复 PUT 200 同 id 不新增行；GET 409 `CheckpointNotReady` + `Retry-After: 30`/binding 0；viewer/outsider 403、missing 404、malformed 400、anonymous 401；signed modeling-server 200 复用；checkpoint-worker **401 route-pin deviation**（不计 pass）。DB 断言 **20/20**（checkpoint scheduled、job dispatched/attempt0/lease null、binding 0、audit delta 0=B7 gap、无 successful/字节/blob）。 |
+| **Phase 24 B4/audit（P24）** | B4 **49/50→50/50 full-success 2xx、50/50 exercised（composed）**；B4U 30/50 不变；B6 19/19 composed 不变；checkpoint PUT 无 B7 audit row、checkpoint-worker 401 deviation、`CheckpointNotReady` 公开 envelope 仍为通用 `Conflict`；**无 worker/真实字节/readback/NV 打开；full C2 未跑**；Gate 不变；源码未改 |
+| **Phase 25 G-H2（P25，非 B4/B6）** | Hub 全量单测 **224/2239**（+1 suite/+4 tests）；`changesetCount` 在 complete/remove 后行锁重算并清缓存；隔离 canary 预热 0→complete 后缓存失效、1→重复 complete 1→2→删尾 1→单 changeset 删到 0、waitingForFile 不计；DB 15/15；backfill 8/8；A5c 删除剩余 changeset 409 是既有 history-hole guard 语义；详见 [P1-STATUS §42](./P1-STATUS-2026-11-25.md) |
 | **Phase 11 residuals（Phase 14 后更新）** | 系统性 guard-before-pipe UUID 已由 Phase 12 关闭；briefcaseId/resourceId/facade repositoryId 500 已由 Phase 13 关闭；image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default-viewer；23505 SQLSTATE-only；uppercase orphan narrow caveat；C2/C3、完整 image/favorites matrix、MS/BFF/browser/release 未完成 |
 | **Phase 12 residuals（Phase 14 后更新）** | malformed `changesetId`→404 handled；briefcaseId/resourceId/facade repositoryId 500 由 Phase 13 关闭；其他 IDs handler/service-validated；valid nonexistent iTwin 403（RBAC-before-404 decision）；service iTwin/repository N/A live；image prefix/trailing slash 由 Phase 14 关闭；group/23505 仍开放 |
 | **Phase 13 residuals（Phase 14 后更新）** | image prefix casing 与 aggregate DELETE trailing slash 已由 Phase 14 关闭；group soft-delete/direct-member default viewer、23505 SQLSTATE-only、uppercase orphan narrow caveat 仍开放；no full briefcase/resource/facade matrix、C2/C3、B4/B6 completion；private backlog open count **1**（group） |
@@ -2769,13 +2777,17 @@ composed 不变。Phase 21 时点（去重后）：B4 **27/50 2xx、28/50 exerci
 221/2218；backlog 2；B6 19/19 composed 不变。Phase 22 时点：B4 **39/50
 2xx、40/50 exercised**（+12 doc.manage）、B4U 30/50；tests 222/2222；
 remaining **10/50 doc.write** 未 qualified；B6 19/19 composed 不变。
-Phase 23 当前：B4 **49/50 2xx、50/50 exercised**（+10 new doc.write）、
-B4U 30/50；tests 223/2235；只有 checkpoint PUT auth-only；full C2 未完成；
-B6 19/19 composed 不变。**
+Phase 23 历史：B4 **49/50 2xx、50/50 exercised**（+10 new doc.write）、
+B4U 30/50；tests 223/2235；只有 checkpoint PUT auth-only。Phase 24 当前：
+B4 **50/50 2xx、50/50 exercised（composed）**（checkpoint PUT 200
+scheduled）；B4U 30/50；tests 223/2235；**full C2 未完成**（无 50-route
+全量 business allow/deny；无真实 checkpoint worker/字节）；B6 19/19
+composed 不变。**
 
-但：**默认仍全部 legacy/off；B4 live full-success 当前 49/50、exercised
-50/50（checkpoint 只是 auth probe，无成功写；worker 401 route-pin
-deviation 不计入；只有 checkpoint 未 2xx）；C2 仅 deny-side/guard-allow
+但：**默认仍全部 legacy/off；B4 live full-success 当前 50/50 composed、
+exercised 50/50（checkpoint PUT 已有 200 scheduled 调度写，但没有
+`state=successful`/真实字节/readback/NV 打开；worker 401 route-pin
+deviation 不计入）；C2 仅 deny-side/guard-allow
 完成，full business allow/deny 未跑；admin 2xx/400/404/422 是 guard
 outcomes，不是 business success；B6 live service+OBO 当前 19/19
 composed（6 briefcase + 8 locks + 5 changeset handlers；checkpoint 非 OBO
