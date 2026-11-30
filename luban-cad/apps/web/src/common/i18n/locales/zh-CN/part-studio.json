@@ -228,6 +228,21 @@
     "readonlyOpened": "已以只读方式打开此文档：编辑与保存不会生效。请刷新页面以可写方式重新打开。",
     "reload": "刷新页面"
   },
+  "version": {
+    "open": "打开此版本",
+    "viewing": "查看中",
+    "opening": "正在打开命名版本「{{name}}」…",
+    "identity": "命名版本「{{name}}」 · changeset {{changesetIndex}}",
+    "checkpointReady": "checkpoint {{checkpointIndex}} 就绪",
+    "readonlyBadge": "只读",
+    "connectionStatus": "版本只读：{{name}}",
+    "openFailed": "命名版本打开失败：{{message}}",
+    "checkpointNotReady": "命名版本的 checkpoint 尚未就绪（409），请稍后重试。",
+    "unsavedChangesBlocked": "存在未保存的本地变更，无法打开命名版本；请等待自动保存完成后重试。",
+    "saveInProgress": "自动保存正在上传，请等待完成后再打开命名版本。",
+    "retry": "重试",
+    "returnToLatest": "返回最新版本"
+  },
   "tools": {
     "registrationFailed": "工具注册失败: {{message}}",
     "waitForAdminTimeout": "工具初始化等待超时：ToolAdmin 未在 5 秒内就绪，编辑工具未注册——请检查建模服务连接后重试。"

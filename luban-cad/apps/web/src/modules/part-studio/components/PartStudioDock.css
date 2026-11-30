@@ -83,6 +83,38 @@
   font-size: var(--iui-font-size-0);
 }
 
+/* G-H3：Named Version 行（名称/描述/查看中徽标/「打开此版本」动作）。 */
+.part-studio-dock-history__named-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--iui-size-3xs, 2px) var(--iui-size-2xs);
+  padding: var(--iui-size-3xs, 2px) 0;
+  border-block-end: 1px solid var(--iui-color-border-subtle, var(--iui-color-border));
+}
+
+.part-studio-dock-history__named-row:last-child {
+  border-block-end: none;
+}
+
+.part-studio-dock-history__open-version {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border: 1px solid var(--iui-color-border);
+  border-radius: var(--iui-border-radius-1);
+  background: transparent;
+  color: var(--iui-color-text);
+  font-size: var(--iui-font-size-0);
+  padding: 0 var(--iui-size-xs);
+  cursor: pointer;
+}
+
+.part-studio-dock-history__open-version:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* 动作钮行：保存（本地兜底）+ 推送（开描述对话框）。 */
 .part-studio-dock-history__actions {
   display: flex;

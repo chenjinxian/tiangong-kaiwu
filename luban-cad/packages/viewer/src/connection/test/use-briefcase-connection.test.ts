@@ -5,7 +5,11 @@
 //  2) 正常流：downloadBriefcase(iTwinId,iModelId,readonly) → openFile({fileName,readonly,key}) → connection 就位；
 //  3) 卸载 close 恰一次 + isClosing 重入保护（连卸两次只关一次）；
 //  4) saveChanges/pushChanges/pullChanges 代理到 connection 同名方法（未就绪时 no-op）；
-//  5) downloadBriefcase/openFile 拒绝 → error 就位、connection 恒 null、isLoading 归 false。
+//  5) downloadBriefcase/openFile 拒绝 → error 就位、connection 恒 null、isLoading 归 false；
+//  6) G-H3 版本目标：versionTarget 存在 → downloadVersionBriefcase（只读/0 号 briefcase）
+//     → openFile readonly:true → version 身份就位；latest-head 路径零版本调用；
+//     契约违例 fail-closed；409 CheckpointNotReady 保留 code/statusCode 且不回退 head；
+//     retry 同目标重试；切换 target 重开连接；切回 head 清空版本身份。
 //
 // mock 口径与旧查看器包 useBriefcaseConnection.test.ts 同族：core-frontend 与
 // @luban-cad/shared 模块级 mock（零真实 IPC），hook 本体的状态机语义真实参与。
@@ -18,6 +22,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const {
   makeIpcProxyMock,
   downloadBriefcaseMock,
+  downloadVersionBriefcaseMock,
   openFileMock,
   closeMock,
   saveChangesMock,
@@ -31,6 +36,7 @@ const {
   return {
     makeIpcProxyMock: vi.fn(),
     downloadBriefcaseMock: vi.fn(),
+    downloadVersionBriefcaseMock: vi.fn(),
     openFileMock: vi.fn(),
     closeMock: vi.fn(),
     saveChangesMock: vi.fn(),
@@ -77,20 +83,41 @@ const DOWNLOAD_RESULT = {
   changeset: { id: 'cs1', index: 5 },
 };
 
-const OPTIONS: UseBriefcaseConnectionOptions = { iTwinId: 'xyz', iModelId: 'abc' };
+/** G-H3：版本打开结果（shared 1.1.0 契约形态：0 号 briefcase + readonly）。 */
+const VERSION_RESULT = {
+  fileName: '/cache/xyz/abc/versions/nv-1/changeset-3.bim',
+  briefcaseId: 0,
+  changeset: { id: 'cs3', index: 3 },
+  requested: { namedVersionId: 'nv-1' },
+  target: { changesetId: 'cs3', changesetIndex: 3, namedVersionId: 'nv-1' },
+  checkpoint: { changesetId: 'cs2', changesetIndex: 2 },
+  readonly: true as const,
+};
 
-/** 推进宏任务队列，让 hook 内 async 打开流走完。 */
-async function flushAsync(): Promise<void> {
+const OPTIONS: UseBriefcaseConnectionOptions = { iTwinId: 'xyz', iModelId: 'abc' };
+const VERSION_OPTIONS: UseBriefcaseConnectionOptions = {
+  ...OPTIONS,
+  readonly: true,
+  versionTarget: { namedVersionId: 'nv-1' },
+};
+
+/** 推进宏任务队列，让 hook 内 async 打开流走完（切换连接时需跨过
+ *  isClosing 重入保护的 50ms 轮询窗口）。 */
+async function flushAsync(delayMs = 0): Promise<void> {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
   });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   ipcSessionMock.active = {};
-  makeIpcProxyMock.mockReturnValue({ downloadBriefcase: downloadBriefcaseMock });
+  makeIpcProxyMock.mockReturnValue({
+    downloadBriefcase: downloadBriefcaseMock,
+    downloadVersionBriefcase: downloadVersionBriefcaseMock,
+  });
   downloadBriefcaseMock.mockResolvedValue(DOWNLOAD_RESULT);
+  downloadVersionBriefcaseMock.mockResolvedValue(VERSION_RESULT);
   openFileMock.mockResolvedValue(mockConnection);
   closeMock.mockResolvedValue(undefined);
   queryConcurrencyMock.mockResolvedValue(4);
@@ -123,6 +150,9 @@ describe('useBriefcaseConnection（移植自旧查看器包）', () => {
       key: '/cache/abc/briefcases/42.bim',
       readonly: false,
     });
+    // latest-head 回归：版本身份为空、不触碰版本通道（默认路径零行为漂移）。
+    expect(result.current.version).toBeNull();
+    expect(downloadVersionBriefcaseMock).not.toHaveBeenCalled();
   });
 
   it('P2.8：IpcApp.isValid 但 IpcSession 未激活时等待（RPC-over-IPC 就绪门）', async () => {
@@ -279,5 +309,153 @@ describe('useBriefcaseConnection（移植自旧查看器包）', () => {
     expect(result.current.error?.message).toBe('open failed');
     expect(result.current.isLoading).toBe(false);
     expect(result.current.connection).toBeNull();
+  });
+});
+
+// ── G-H3：Named Version 只读打开（viewer 内部 option 扩展）────────────────────
+describe('useBriefcaseConnection 版本只读目标（G-H3）', () => {
+  it('versionTarget → downloadVersionBriefcase（0 号/只读）→ openFile readonly:true → 版本身份就位', async () => {
+    const { result } = renderHook(() => useBriefcaseConnection(VERSION_OPTIONS));
+    await flushAsync();
+
+    expect(downloadVersionBriefcaseMock).toHaveBeenCalledWith({
+      iTwinId: 'xyz',
+      iModelId: 'abc',
+      target: { namedVersionId: 'nv-1' },
+    });
+    // 版本模式绝不走 latest-head（不回退 head 的静态保证）。
+    expect(downloadBriefcaseMock).not.toHaveBeenCalled();
+    expect(openFileMock).toHaveBeenCalledWith({
+      fileName: VERSION_RESULT.fileName,
+      key: VERSION_RESULT.fileName,
+      readonly: true,
+    });
+    expect(result.current.version).toEqual(VERSION_RESULT);
+    expect(result.current.connection).toBe(mockConnection);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('调用方 readonly:false 时版本模式仍强制只读打开', async () => {
+    renderHook(() => useBriefcaseConnection({ ...OPTIONS, readonly: false, versionTarget: { namedVersionId: 'nv-1' } }));
+    await flushAsync();
+    expect(openFileMock).toHaveBeenCalledWith(expect.objectContaining({ readonly: true }));
+  });
+
+  it('版本目标同内容对象不重建连接；切换 target 才重开（旧连接关闭一次）', async () => {
+    const { rerender } = renderHook<
+      UseBriefcaseConnectionResult,
+      UseBriefcaseConnectionOptions | null
+    >((o) => useBriefcaseConnection(o), { initialProps: VERSION_OPTIONS });
+    await flushAsync();
+    expect(downloadVersionBriefcaseMock).toHaveBeenCalledTimes(1);
+
+    // 同内容新对象：JSON 键不变 → 不重开（避免父级渲染对象身份抖动打爆连接）。
+    rerender({ ...VERSION_OPTIONS, versionTarget: { namedVersionId: 'nv-1' } });
+    await flushAsync();
+    expect(downloadVersionBriefcaseMock).toHaveBeenCalledTimes(1);
+    expect(closeMock).not.toHaveBeenCalled();
+
+    // 切换版本：重开且只关旧连接一次。
+    const nextResult = {
+      ...VERSION_RESULT,
+      fileName: '/cache/xyz/abc/versions/nv-2/changeset-4.bim',
+      changeset: { id: 'cs4', index: 4 },
+      requested: { namedVersionId: 'nv-2' },
+      target: { changesetId: 'cs4', changesetIndex: 4, namedVersionId: 'nv-2' },
+    };
+    downloadVersionBriefcaseMock.mockResolvedValueOnce(nextResult);
+    rerender({ ...VERSION_OPTIONS, versionTarget: { namedVersionId: 'nv-2' } });
+    // 关旧连接 → isClosing 轮询窗口（50ms）后才重开。
+    await flushAsync(100);
+    expect(downloadVersionBriefcaseMock).toHaveBeenCalledTimes(2);
+    expect(downloadVersionBriefcaseMock).toHaveBeenLastCalledWith({
+      iTwinId: 'xyz',
+      iModelId: 'abc',
+      target: { namedVersionId: 'nv-2' },
+    });
+    expect(closeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('版本契约违例（非 0 号或非 readonly）→ fail-closed，不 openFile', async () => {
+    downloadVersionBriefcaseMock.mockResolvedValue({ ...VERSION_RESULT, briefcaseId: 42 });
+    const { result } = renderHook(() => useBriefcaseConnection(VERSION_OPTIONS));
+    await flushAsync();
+
+    expect(openFileMock).not.toHaveBeenCalled();
+    expect(result.current.connection).toBeNull();
+    expect(result.current.version).toBeNull();
+    expect(result.current.error?.message).toContain('非只读');
+  });
+
+  it('openFile 拒绝：version 保持 null（不发布伪就绪身份），不回退 latest-head', async () => {
+    openFileMock.mockRejectedValue(new Error('version open failed'));
+    const { result } = renderHook(() => useBriefcaseConnection(VERSION_OPTIONS));
+    await flushAsync();
+
+    expect(downloadVersionBriefcaseMock).toHaveBeenCalledTimes(1);
+    expect(downloadBriefcaseMock).not.toHaveBeenCalled();
+    expect(result.current.error?.message).toBe('version open failed');
+    expect(result.current.connection).toBeNull();
+    expect(result.current.version).toBeNull();
+  });
+
+  it('409 CheckpointNotReady：error 保留 code/statusCode，不发起 downloadBriefcase（不回退 head）', async () => {
+    downloadVersionBriefcaseMock.mockRejectedValue({
+      code: 'CheckpointNotReady',
+      statusCode: 409,
+      message: 'checkpoint for named version nv-1 is not ready',
+    });
+    const { result } = renderHook(() => useBriefcaseConnection(VERSION_OPTIONS));
+    await flushAsync();
+
+    const error: { message: string; code?: unknown; statusCode?: unknown } | null = result.current.error;
+    expect(error?.message).toBe('checkpoint for named version nv-1 is not ready');
+    expect(error?.code).toBe('CheckpointNotReady');
+    expect(error?.statusCode).toBe(409);
+    expect(result.current.connection).toBeNull();
+    expect(result.current.version).toBeNull();
+    expect(downloadBriefcaseMock).not.toHaveBeenCalled();
+    expect(openFileMock).not.toHaveBeenCalled();
+  });
+
+  it('retry()：同目标重试（409 → ready），不切换 head', async () => {
+    downloadVersionBriefcaseMock
+      .mockRejectedValueOnce({ code: 'CheckpointNotReady', statusCode: 409, message: 'not ready' })
+      .mockResolvedValueOnce(VERSION_RESULT);
+    const { result } = renderHook(() => useBriefcaseConnection(VERSION_OPTIONS));
+    await flushAsync();
+    expect(result.current.error).not.toBeNull();
+
+    act(() => result.current.retry());
+    await flushAsync();
+
+    expect(downloadVersionBriefcaseMock).toHaveBeenCalledTimes(2);
+    expect(downloadVersionBriefcaseMock).toHaveBeenLastCalledWith({
+      iTwinId: 'xyz',
+      iModelId: 'abc',
+      target: { namedVersionId: 'nv-1' },
+    });
+    expect(downloadBriefcaseMock).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+    expect(result.current.version).toEqual(VERSION_RESULT);
+    expect(result.current.connection).toBe(mockConnection);
+  });
+
+  it('版本 → latest-head：清空版本身份并恢复 head 通道', async () => {
+    const { result, rerender } = renderHook<
+      UseBriefcaseConnectionResult,
+      UseBriefcaseConnectionOptions | null
+    >((o) => useBriefcaseConnection(o), { initialProps: VERSION_OPTIONS });
+    await flushAsync();
+    expect(result.current.version).toEqual(VERSION_RESULT);
+
+    rerender(OPTIONS);
+    // 版本连接关闭 → 50ms 重入窗口后才以 latest-head 重开。
+    await flushAsync(100);
+
+    expect(downloadBriefcaseMock).toHaveBeenCalledWith('xyz', 'abc', undefined);
+    expect(result.current.version).toBeNull();
+    expect(result.current.connection).toBe(mockConnection);
+    expect(closeMock).toHaveBeenCalledTimes(1);
   });
 });

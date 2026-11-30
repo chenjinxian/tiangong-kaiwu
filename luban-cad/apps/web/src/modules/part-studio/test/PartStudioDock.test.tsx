@@ -71,6 +71,9 @@ interface DockProps {
   sketches?: readonly { id: string; label: string }[];
   bodyColors?: Readonly<Record<string, string>>;
   onBodyColorChange?: (bodyKey: string, color: string) => void;
+  activeVersionId?: string | null;
+  canOpenNamedVersion?: boolean;
+  onOpenNamedVersion?: (version: { id: string; name: string }) => void;
 }
 
 function renderDock(props: DockProps = {}): { unmount: () => void } {
@@ -238,6 +241,66 @@ describe('PartStudioDock 版本历史真面板（M4 Task 7）', () => {
     expect(within(named).getAllByTestId('part-studio-named-version-row')).toHaveLength(1);
   });
 
+  // G-H3：Named Version 只读打开动作（会话内；无版本 URL/路由）。
+  it('版本行动作：点击调用 onOpenNamedVersion（传行版本）', async () => {
+    const user = userEvent.setup();
+    const onOpenNamedVersion = vi.fn();
+    mocks.namedVersions = [{ id: 'nv-1', name: 'V1' }];
+    renderDock({ canOpenNamedVersion: true, onOpenNamedVersion });
+    const body = await openHistoryTab(user);
+
+    const button = within(body).getByTestId('part-studio-open-named-version') as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe('打开此版本');
+    await user.click(button);
+    expect(onOpenNamedVersion).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'nv-1', name: 'V1' }),
+    );
+  });
+
+  it('版本行动作：canOpenNamedVersion=false 时禁用（A 文档/连接在途诚实门）', async () => {
+    const user = userEvent.setup();
+    const onOpenNamedVersion = vi.fn();
+    mocks.namedVersions = [{ id: 'nv-1', name: 'V1' }];
+    renderDock({ canOpenNamedVersion: false, onOpenNamedVersion });
+    const body = await openHistoryTab(user);
+
+    const button = within(body).getByTestId('part-studio-open-named-version') as HTMLButtonElement;
+    expect(isDisabled(button)).toBe(true);
+    await user.click(button);
+    expect(onOpenNamedVersion).not.toHaveBeenCalled();
+  });
+
+  it('活动版本行：查看中徽标 + 动作禁用；其它行仍可打开', async () => {
+    const user = userEvent.setup();
+    mocks.namedVersions = [{ id: 'nv-1', name: 'V1' }, { id: 'nv-2', name: 'V2' }];
+    renderDock({
+      canOpenNamedVersion: true,
+      activeVersionId: 'nv-1',
+      onOpenNamedVersion: vi.fn(),
+    });
+    const body = await openHistoryTab(user);
+
+    const rows = within(body).getAllByTestId('part-studio-named-version-row');
+    const activeRow = rows.find((row) => row.getAttribute('data-active-version') === 'true');
+    expect(activeRow).toBeDefined();
+    expect(within(activeRow!).getByTestId('part-studio-version-viewing-badge').textContent).toBe('查看中');
+    const activeButton = within(activeRow!).getByTestId('part-studio-open-named-version') as HTMLButtonElement;
+    expect(activeButton.disabled).toBe(true);
+
+    // 未选中行动作可用。
+    const inactiveRow = rows.find((row) => row.getAttribute('data-active-version') !== 'true');
+    expect(inactiveRow).toBeDefined();
+    expect((within(inactiveRow!).getByTestId('part-studio-open-named-version') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('无 onOpenNamedVersion：不渲染版本动作（纯展示调用方零破坏）', async () => {
+    const user = userEvent.setup();
+    mocks.namedVersions = [{ id: 'nv-9', name: 'V9' }];
+    renderDock();
+    const body = await openHistoryTab(user);
+    expect(within(body).queryByTestId('part-studio-open-named-version')).toBeNull();
+  });
 });
 
 // ── M4 Task 8（M3 终审挂账清偿）────────────────────────────────────────────

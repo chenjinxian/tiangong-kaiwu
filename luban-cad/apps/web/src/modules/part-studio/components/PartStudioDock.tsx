@@ -12,6 +12,8 @@
  *   日期，useChangesets react-query 通道）+ 当前版本标记（connection.changeset.id
  *   比对）；ADR-0017 Stage F 起不再有「保存/推送」按钮与「未推送」徽标——
  *   提交由 useAutoPush 静默同步（Onshape 语义），版本入口在左栏「创建版本…」；
+ *   G-H3：Named Version 行增加「打开此版本」只读动作（会话内打开，无版本 URL/
+ *   路由；启用门由页面下传），活动版本行显示「查看中」徽标；
  *   六态完备：loading 骨架 / error（就地错误条 + 重试）/ empty（无 changeset =
  *   初始版本语义）；面板随页签挂载（未开的占位页签不发起查询）；工具设置/
  *   显示设置仍壳期占位（T8+ 接管）；
@@ -23,7 +25,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Text } from '@itwin/itwinui-react';
 import type { BodyInfo } from '@luban-cad/shared';
-import type { Changeset } from '@clients/imodels/ImodelsClient.js';
+import type { Changeset, NamedVersion } from '@clients/imodels/ImodelsClient.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
 import { useChangesets } from '../hooks/useChangesets.js';
 import { useNamedVersions } from '../hooks/useNamedVersions.js';
@@ -62,6 +64,12 @@ export interface PartStudioDockProps {
   bodyColors?: Readonly<Record<string, string>>;
   /** 外观面板：颜色变更回调（宿主应用 FeatureOverride）。 */
   onBodyColorChange?: (bodyKey: string, color: string) => void;
+  /** G-H3：当前会话打开的命名版本 id（版本只读）；null/缺省=latest-head。 */
+  activeVersionId?: string | null;
+  /** G-H3：「打开此版本」动作启用门（B 文档 ∧ 权限/模式落定 ∧ 无连接切换在途）。 */
+  canOpenNamedVersion?: boolean;
+  /** G-H3：打开命名版本（会话内只读；缺省不渲染动作——纯展示兼容）。 */
+  onOpenNamedVersion?: (version: NamedVersion) => void;
 }
 
 export function PartStudioDock({
@@ -71,6 +79,9 @@ export function PartStudioDock({
   sketches = [],
   bodyColors = {},
   onBodyColorChange,
+  activeVersionId = null,
+  canOpenNamedVersion = false,
+  onOpenNamedVersion,
 }: PartStudioDockProps): React.JSX.Element {
   const { t } = useTranslation();
   const activeTab = usePartStudioStore((s) => s.dock.activeTab);
@@ -135,6 +146,9 @@ export function PartStudioDock({
             <ChangesetsPanel
               iModelId={iModelId ?? null}
               currentChangesetId={currentChangesetId ?? null}
+              activeVersionId={activeVersionId}
+              canOpenNamedVersion={canOpenNamedVersion}
+              onOpenNamedVersion={onOpenNamedVersion}
             />
           ) : activeTab === 'display' ? (
             <AppearancesPanel
@@ -156,6 +170,9 @@ export function PartStudioDock({
 interface ChangesetsPanelProps {
   iModelId: string | null;
   currentChangesetId: string | null;
+  activeVersionId: string | null;
+  canOpenNamedVersion: boolean;
+  onOpenNamedVersion?: (version: NamedVersion) => void;
 }
 
 /**
@@ -165,6 +182,9 @@ interface ChangesetsPanelProps {
 function ChangesetsPanel({
   iModelId,
   currentChangesetId,
+  activeVersionId,
+  canOpenNamedVersion,
+  onOpenNamedVersion,
 }: ChangesetsPanelProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const { changesets, isLoading, error, refetch } = useChangesets(iModelId);
@@ -193,14 +213,44 @@ function ChangesetsPanel({
           <div className="part-studio-dock-history__named" data-testid="part-studio-named-versions">
             <Text isMuted>{t('partStudio.dock.history.namedVersions')}</Text>
             <ul>
-              {namedVersions.map((version) => (
-                <li key={version.id} data-testid="part-studio-named-version-row">
-                  <span className="part-studio-dock-history__description">{version.name}</span>
-                  {version.description && (
-                    <span className="part-studio-dock-history__date">{version.description}</span>
-                  )}
-                </li>
-              ))}
+              {namedVersions.map((version) => {
+                const isActiveVersion = version.id === activeVersionId;
+                return (
+                  <li
+                    key={version.id}
+                    className="part-studio-dock-history__named-row"
+                    data-testid="part-studio-named-version-row"
+                    data-active-version={isActiveVersion ? 'true' : undefined}
+                  >
+                    <span className="part-studio-dock-history__description">{version.name}</span>
+                    {version.description && (
+                      <span className="part-studio-dock-history__date">{version.description}</span>
+                    )}
+                    {isActiveVersion && (
+                      <span data-testid="part-studio-version-viewing-badge">
+                        <Badge backgroundColor="accent">
+                          {t('partStudio.version.viewing')}
+                        </Badge>
+                      </span>
+                    )}
+                    {onOpenNamedVersion && (
+                      /* G-H3：只读打开入口（会话内；无版本 URL/路由）。 */
+                      <button
+                        type="button"
+                        className="part-studio-dock-history__open-version"
+                        data-testid="part-studio-open-named-version"
+                        title={t('partStudio.version.open')}
+                        // 行内同名按钮的 a11y 区分（可见文案 + NV 名，Label-in-Name）。
+                        aria-label={`${t('partStudio.version.open')} ${version.name}`}
+                        disabled={!canOpenNamedVersion || isActiveVersion}
+                        onClick={() => onOpenNamedVersion(version)}
+                      >
+                        {t('partStudio.version.open')}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

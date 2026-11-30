@@ -228,6 +228,21 @@
     "readonlyOpened": "This document was opened read-only; edits and saves will not take effect. Reload the page to reopen it with write access.",
     "reload": "Reload page"
   },
+  "version": {
+    "open": "Open this version",
+    "viewing": "Viewing",
+    "opening": "Opening named version \"{{name}}\"…",
+    "identity": "Named version \"{{name}}\" · changeset {{changesetIndex}}",
+    "checkpointReady": "checkpoint {{checkpointIndex}} ready",
+    "readonlyBadge": "Read-only",
+    "connectionStatus": "Version read-only: {{name}}",
+    "openFailed": "Failed to open named version: {{message}}",
+    "checkpointNotReady": "The named version's checkpoint is not ready yet (409). Try again later.",
+    "unsavedChangesBlocked": "Cannot open the named version while local changes are still unsaved. Wait for auto-save to finish and try again.",
+    "saveInProgress": "Auto-save is still uploading. Wait for it to finish before opening the named version.",
+    "retry": "Retry",
+    "returnToLatest": "Return to latest version"
+  },
   "tools": {
     "registrationFailed": "Tool registration failed: {{message}}",
     "waitForAdminTimeout": "Tool initialization timed out: ToolAdmin was not ready within 5s, edit tools are not registered — check the modeling service connection and retry."

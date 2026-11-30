@@ -342,6 +342,11 @@ const REQUIRED_PART_STUDIO_KEYS = [
   'scope.modelFilterFailed',
   'aMode.banner',
   'connection.readonlyOpened', 'connection.reload',
+  // G-H3：Named Version 会话内只读打开（版本动作/版本身份/只读状态/409 重试）。
+  'version.open', 'version.viewing', 'version.opening', 'version.identity',
+  'version.checkpointReady', 'version.readonlyBadge', 'version.connectionStatus',
+  'version.openFailed', 'version.checkpointNotReady', 'version.unsavedChangesBlocked',
+  'version.saveInProgress', 'version.retry', 'version.returnToLatest',
   // M3 Task 7：页签管理器（os-33）+ 汉堡文档菜单（os-24）chrome 键——
   // capabilities.*（20 条）由 capabilities.test.ts 数据驱动守卫。
   // P2.4 起页签管理器数据面=Part Studio 注册表（iModel 列表/筛选/预览键退役）。

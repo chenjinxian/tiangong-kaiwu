@@ -12,18 +12,35 @@
  *   卸载 cleanup + beforeunload 同步置空引用后 fire-and-forget close（防「key in use」）；
  * - 出口代理 saveChanges/pushChanges/pullChanges（connection 未就绪时 no-op 不抛）。
  * 前置：LocalhostIpcApp 已 startup（host/web-initializer 的 acquireViewer 负责）。
+ *
+ * G-H3（Named Version 会话内只读打开）：新增内部 option `versionTarget`——
+ * 存在时改走 shared 1.1.0 的 `downloadVersionBriefcase`（不占用 briefcase 写位、
+ * 不触碰 head），强制 `readonly: true` 打开，并以 `version` 暴露不可变版本身份。
+ * 缺省（versionTarget 缺省）仍走 latest-head `downloadBriefcase` 原路径，行为不变。
+ * 目标内容参与重开判定（JSON 键），版本→head/版本→版本切换会重建连接；`retry`
+ * 只重跑打开流（409 CheckpointNotReady 的可重试入口），绝不回退 head。
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BriefcaseConnection, IpcApp } from '@itwin/core-frontend';
 import { IpcSession, RpcManager } from '@itwin/core-common';
-import { lubanIpcChannel, type LubanIpcInterface } from '@luban-cad/shared';
+import {
+  lubanIpcChannel,
+  type LubanIpcInterface,
+  type VersionOpenResult,
+  type VersionOpenTarget,
+} from '@luban-cad/shared';
 
 export interface UseBriefcaseConnectionOptions {
   iTwinId: string;
   iModelId: string;
   /** 只读打开（不占 briefcase 写位） */
   readonly?: boolean;
+  /**
+   * 只读命名版本目标（G-H3）：存在时走 `downloadVersionBriefcase` 并强制只读；
+   * 缺省=latest-head 原路径。对象内容以 JSON 键参与重开判定（同内容不重建）。
+   */
+  versionTarget?: VersionOpenTarget;
 }
 
 /** IPC 存活探针上限：后端重启后旧 WebSocket 已死但 IpcApp.isValid 仍为真。 */
@@ -57,11 +74,42 @@ async function assertIpcAlive(): Promise<void> {
   }
 }
 
+/** IPC 拒绝会跨传输丢失 Error 类型/prototype——此型只用于在包装后的 Error 上
+ * 保留 `code`/`statusCode`（web 侧 409 CheckpointNotReady 可重试判定消费）。 */
+type ErrorWithMetadata = Error & { code?: unknown; statusCode?: unknown };
+
+function toConnectionError(err: unknown): Error {
+  const record = typeof err === 'object' && err !== null
+    ? err as Record<string, unknown>
+    : undefined;
+  const message = err instanceof Error
+    ? err.message
+    : (record && typeof record.message === 'string' ? record.message : String(err));
+  const error: ErrorWithMetadata = err instanceof Error ? err : new Error(message);
+  if (record) {
+    if (record.code !== undefined && error.code === undefined) {
+      Object.defineProperty(error, 'code', { value: record.code, enumerable: true, configurable: true });
+    }
+    if (record.statusCode !== undefined && error.statusCode === undefined) {
+      Object.defineProperty(error, 'statusCode', {
+        value: record.statusCode,
+        enumerable: true,
+        configurable: true,
+      });
+    }
+  }
+  return error;
+}
+
 export interface UseBriefcaseConnectionResult {
   /** 已打开的可写连接；未就绪为 null */
   connection: BriefcaseConnection | null;
   isLoading: boolean;
   error: Error | null;
+  /** 版本目标打开成功后的不可变版本身份（G-H3）；latest-head 路径恒 null。 */
+  version: VersionOpenResult | null;
+  /** 重试打开流（同 iTwin/iModel/target；409 CheckpointNotReady 的可重试入口）。 */
+  retry: () => void;
   /** 本地保存未提交变更；connection 未就绪时 no-op */
   saveChanges: (description?: string) => Promise<void>;
   /** 推送本地 changeset 到 iModelHub（需要时先 pull） */
@@ -76,6 +124,10 @@ export function useBriefcaseConnection(
   const [connection, setConnection] = useState<BriefcaseConnection | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // G-H3：版本目标成功打开后的不可变身份；latest-head/关闭/重开时清空。
+  const [version, setVersion] = useState<VersionOpenResult | null>(null);
+  // 重试只递增此 token（同 options/target 重跑 effect）；不改目标、不回退 head。
+  const [retryToken, setRetryToken] = useState(0);
 
   // 清理用的连接引用与关团重入哨兵（ref 持有，避开 effect 依赖）
   const connectionRef = useRef<BriefcaseConnection | null>(null);
@@ -85,6 +137,9 @@ export function useBriefcaseConnection(
   const iTwinId = options?.iTwinId;
   const iModelId = options?.iModelId;
   const readonly = options?.readonly;
+  const versionTarget = options?.versionTarget;
+  // 对象内容键（缺省 null）：同内容目标不重建连接；切换 target 才重开。
+  const versionKey = versionTarget ? JSON.stringify(versionTarget) : null;
 
   // 清理：同步置关团哨兵防重入，再异步关连接
   const cleanup = useCallback(async (): Promise<void> => {
@@ -97,6 +152,8 @@ export function useBriefcaseConnection(
     }
 
     const conn = connectionRef.current;
+    // 版本身份与连接同生命周期：无连接（含下载中切换）也必须清空。
+    setVersion(null);
     if (!conn) return;
 
     isClosingRef.current = true;
@@ -122,6 +179,7 @@ export function useBriefcaseConnection(
       void cleanup();
       setIsLoading(false);
       setError(null);
+      setVersion(null);
       return;
     }
 
@@ -158,6 +216,7 @@ export function useBriefcaseConnection(
 
       setIsLoading(true);
       setError(null);
+      setVersion(null);
 
       try {
         // 存活探针（2026-11-10）：isValid/IpcSession.active 不能证明 socket
@@ -165,18 +224,42 @@ export function useBriefcaseConnection(
         await assertIpcAlive();
         if (cancelled) return;
 
-        // Step 1：后端定位（或下载）briefcase
+        // Step 1：后端定位（或下载）briefcase。版本目标（G-H3）走只读版本
+        // 通道——绝不取写位/绝不动 head；latest-head 原路径逐字节不变。
         const lubanIpc = IpcApp.makeIpcProxy<LubanIpcInterface>(lubanIpcChannel);
-        const result = await lubanIpc.downloadBriefcase(iTwinId, iModelId, readonly);
-
-        if (cancelled) return;
+        let fileName: string;
+        // 版本身份只在 openFile 成功后才对外发布（见 Step 2 之后）——下载成功
+        // 但打开失败/取消时不得暴露「有版本、无连接」的伪就绪态。
+        let resolvedVersion: VersionOpenResult | null = null;
+        if (versionTarget) {
+          const versionResult = await lubanIpc.downloadVersionBriefcase({
+            iTwinId,
+            iModelId,
+            target: versionTarget,
+          });
+          if (cancelled) return;
+          // fail-closed：shared 1.1.0 契约恒为未分配保留位（0）且只读；任何偏差
+          // 都不得以写连接打开（宁可报错，不把版本误开成可写 head）。
+          if (versionResult.readonly !== true || versionResult.briefcaseId !== 0) {
+            throw new Error(
+              `版本打开返回非只读 briefcase（readonly=${String(versionResult.readonly)}, `
+              + `briefcaseId=${String(versionResult.briefcaseId)}），已拒绝打开`,
+            );
+          }
+          resolvedVersion = versionResult;
+          fileName = versionResult.fileName;
+        } else {
+          const result = await lubanIpc.downloadBriefcase(iTwinId, iModelId, readonly);
+          if (cancelled) return;
+          fileName = result.fileName;
+        }
 
         // Step 2：开连接（内部自动触发 openBriefcase IPC）；
-        // key 用 fileName，供后端按文件名查找
+        // key 用 fileName，供后端按文件名查找。版本目标强制只读。
         const conn = await BriefcaseConnection.openFile({
-          fileName: result.fileName,
-          readonly: readonly ?? false,
-          key: result.fileName,
+          fileName,
+          readonly: versionTarget ? true : (readonly ?? false),
+          key: fileName,
         });
 
         if (cancelled) {
@@ -194,13 +277,18 @@ export function useBriefcaseConnection(
 
         connectionRef.current = conn;
         setConnection(conn);
+        // 连接就位后才发布版本身份（openFile 失败/取消 → version 恒 null）。
+        if (resolvedVersion) setVersion(resolvedVersion);
         // eslint-disable-next-line no-console
-        console.log('[useBriefcaseConnection] Connection opened:', result.fileName);
+        console.log('[useBriefcaseConnection] Connection opened:', fileName);
       } catch (err) {
         // eslint-disable-next-line no-console
         console.error('[useBriefcaseConnection] Failed to open connection:', err);
         if (!cancelled) {
-          setError(err instanceof Error ? err : new Error(String(err)));
+          // 保留 code/statusCode（IPC 普通对象拒绝）——409 CheckpointNotReady
+          // 的可重试判定在 web 侧消费，不在此处吞成裸 message。
+          setVersion(null);
+          setError(toConnectionError(err));
         }
       } finally {
         if (!cancelled) {
@@ -215,7 +303,10 @@ export function useBriefcaseConnection(
       cancelled = true;
       void cleanup();
     };
-  }, [iTwinId, iModelId, cleanup]);
+    // readonly 是首开定读写语义（刻意不入依赖，权限/模式漂移不得重开）；
+    // versionKey 只随 target 内容变化——同内容对象不重建，切换版本/回 head 才重开。
+    // retryToken 仅由 retry() 推进（同目标重试，409 可重试入口）。
+  }, [iTwinId, iModelId, versionKey, retryToken, cleanup]);
 
   // 页面卸载：同步置空引用 + fire-and-forget close（beforeunload 里无法 await），
   // 防「key in use」——与旧应用同款处理
@@ -255,5 +346,11 @@ export function useBriefcaseConnection(
     }
   }, []);
 
-  return { connection, isLoading, error, saveChanges, pushChanges, pullChanges };
+  // 重试打开流（同 iTwin/iModel/target/readonly 首开语义）：只推进 token；
+  // effect cleanup 会先关旧连接（失败态通常无连接），绝不回退 latest head。
+  const retry = useCallback((): void => {
+    setRetryToken((token) => token + 1);
+  }, []);
+
+  return { connection, isLoading, error, version, retry, saveChanges, pushChanges, pullChanges };
 }
