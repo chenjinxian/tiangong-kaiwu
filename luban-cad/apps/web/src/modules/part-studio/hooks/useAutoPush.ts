@@ -43,6 +43,8 @@ export interface UseAutoPushResult {
   error?: string;
   /** 立即落库（有 pending 才推送）；无连接/关闭/推送中 → false。 */
   flush: () => Promise<boolean>;
+  /** 同步推送态（ref 口径）：供「切换连接前」并发判定（state 有渲染滞后）。 */
+  isPushing: () => boolean;
 }
 
 export const AUTO_SAVE_DESCRIPTION = '自动保存';
@@ -195,5 +197,8 @@ export function useAutoPush(
     clearRetry();
   }, [clearTimer, clearRetry]);
 
-  return { state, error, flush };
+  // 同步推送态：React state 有渲染滞后，连接切换前的并发判定必须读 ref。
+  const isPushing = React.useCallback((): boolean => pushingRef.current, []);
+
+  return { state, error, flush, isPushing };
 }

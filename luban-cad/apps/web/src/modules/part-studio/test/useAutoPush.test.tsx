@@ -196,4 +196,30 @@ describe('useAutoPush', () => {
     expect(flushed).toBe(true);
     expect(fake.pushChanges).toHaveBeenCalledTimes(1);
   });
+
+  it('isPushing()：同步推送态（flush 在途 true，落定 false）', async () => {
+    let resolvePush!: (value: unknown) => void;
+    const gate = new Promise<unknown>((resolve) => {
+      resolvePush = resolve;
+    });
+    const fake = makeConnection({ push: () => gate });
+    const { result } = renderHook(() =>
+      useAutoPush(asConnection(fake), true, { debounceMs: 60_000 }),
+    );
+    expect(result.current.isPushing()).toBe(false);
+
+    let flushPromise!: Promise<boolean>;
+    await act(async () => {
+      flushPromise = result.current.flush();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.isPushing()).toBe(true);
+
+    await act(async () => {
+      resolvePush({ index: 1, id: 'cs-1' });
+      await flushPromise;
+    });
+    expect(result.current.isPushing()).toBe(false);
+  });
 });
