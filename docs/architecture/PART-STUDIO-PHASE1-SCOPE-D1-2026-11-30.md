@@ -123,8 +123,16 @@ Owner 2026-11-30：
 | 子轨道 | Onshape 基准 | 现状 | 建议 |
 |---|---|---|---|
 | 曲面/曲线 | 18 工具（7 曲面 + 11 曲线） | 0 FeatureType；gated | **纳入 Phase 1C**（若 Full Part Studio）；独立 ADR/内核暴露 |
-| 钣金/框架/Flex PCB | 23 主题（15 钣金/6 框架/2 Flex） | gated；明确排除过 | **纳入 1C 或书面排除**；独立子系统/折弯表/展开图 |
-| MBD/PMI/材料/外观/表格 | 32 主题 | 仅 gated/无 | **纳入 1C 或书面排除**；依赖稳定面引用/尺寸/配置 |
+| 钣金/框架/Flex PCB | 24 文档（22 工具 + 2 数据库：15 钣金工具含 Finish、5 框架工具、2 Flex；Forms/Frame Profiles 库为数据） | gated；明确排除过 | **纳入 1C 或书面排除**；独立子系统/折弯表/展开图 |
+| MBD/PMI/材料/外观/表格 | 1C-B 核心 8 主题（5 MBD/PMI/公差 + 2 材料 + 1 外观）+ 3 表格主题拆分（Variable/Hole→1B，Custom 排除，Routing→1C-S） | 仅 gated/无 | **纳入 1C 或书面排除**；依赖稳定面引用/尺寸/配置 |
+
+> **计数勘误（Owner-approved 2026-11-30）**
+> - **1C-M**：Help `ps-sheet-frame` 自报 23 主题（15/6/2），其中 2 个是数据库页；
+>   `Finish Sheet Metal Model` 在 `ps-advanced-mbd` 是独立主题，未计入 23。1C-M 按
+>   **24 文档 = 22 工具 + 2 数据库** 计；不改变 1C 纳入结论。
+> - **1C-B**：Help 组 4/14 的 32 主题混合 1C-S 18 + 1C-M 1 + 共享列表/工具 2 +
+>   1C-B 相关 11；1C-B 自有 **8 核心主题**；Variable/Hole 表归 1B，Custom 表排除，
+>   Routing 表属 1C-S。原 “32 主题” 是组级计数，不是 1C-B 净范围。
 | Custom Features / FeatureScript | 1 工具 + Studio | gated；排除 | **推荐排除 Phase 1**；如必须纳入，另立 1D 语言/解释器平台 |
 
 **结论（owner 已批准）**：Phase 1 = **1A + 1B + 1C**，且 1C 是三个独立子项目

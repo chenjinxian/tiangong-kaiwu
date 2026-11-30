@@ -148,8 +148,8 @@ fixed、mirror、symmetric、slotWidth。
 | F-8 | 构造/参考几何 | 3 工具（Plane/Helix/Mate Connector） | cPlane `partial`；MC gated；Helix 无 | AML-1/2 | 任意面/边参考、非世界帧、方向约束缺失 | WS2 |
 | F-9 | 参数化数据复用 | 6 工具（Derived/Variable/Query Variable/Composite/Tag/Custom） | 全部 gated/无 | AML-1 | 无 Derived/Query/Composite/Tag FeatureType；无版本引用 | WS2 + WS3 |
 | F-10 | 曲面/曲线 | 18 工具（7 曲面 + 11 曲线） | 0 行；`ui.surfaces`/`ui.curves` 各一个 gated key | AML-0 | 整族无契约/无执行器 | 后置（需子系统 ADR） |
-| F-11 | 钣金/框架/Flex PCB | 23 主题 | 仅 gated key | AML-0 | 独立子系统，未立项 | 后置 |
-| F-12 | MBD/材料/外观/表格 | 32 主题 | 仅 gated key | AML-0/1 | MBD/PMI/公差/表格/材料投影无数据模型 | 后置 |
+| F-11 | 钣金/框架/Flex PCB | 24 文档（22 工具 + 2 库；Owner-approved 2026-11-30 计数修正） | 仅 gated key | AML-0 | 独立子系统，未立项 | 后置 |
+| F-12 | MBD/材料/外观/表格 | 1C-B 核心 8 主题 + 3 表格拆分（Owner-approved 2026-11-30；32 为 Help 组混合计数） | 仅 gated key | AML-0/1 | MBD/PMI/公差/表格/材料投影无数据模型 | 后置 |
 | F-13 | 选项/端条件 | 3 创建类型 × 4 结果 × 6 端条件 + 第二端/薄壁/merge | 0 行；`feature-depth-matrix` 只覆盖 20 类型 | AML-1 | 账本一行/类型无法表达互斥矩阵 | WS2 + WS4 |
 | F-14 | 输出/body/拓扑 | 多输出、消费/保留工具体、merge、双侧 split、pattern 实例、持久面/边/顶点 | 0 行；每特征单输出、每 body 单源、tail-only 删除 | AML-1/2 | 无输出端口表/DAG 调度；多目标输出是终端特例 | WS2（关键） |
 | F-15 | 特征状态/重建 | rollback/suppression/dynamic suppress/pause rebuild/Final/失败/重建时间 | 部分 UI gated；无状态家族 | AML-1/2 | 无 feature history/回滚条/暂停重建执行器 | WS2 |

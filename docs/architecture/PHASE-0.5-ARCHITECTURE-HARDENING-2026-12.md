@@ -60,14 +60,20 @@ Phase 0.5 只有全部满足才退出；否则不启动 Phase 1 功能波次：
 | 子轨道 | 范围 | Phase 0.5 交付 | 明确不做 |
 |---|---|---|---|
 | 1C-S | 曲面/曲线 18 工具 | 内核暴露/许可/ADR/验收计划；与核心特征的数据交互 | 不实现曲面/曲线 FeatureType |
-| 1C-M | 钣金/框架/Flex PCB 23 主题 | 独立子系统 ADR；折弯表/展开图/框架 profile 数据模型；许可/内核 | 不实现钣金/框架 |
-| 1C-B | MBD/PMI/材料/外观/表格 32 主题 | 与稳定面引用/尺寸/配置的依赖 ADR；PMI/公差/材料/表格数据模型 | 不实现 MBD/PMI |
+| 1C-M | 钣金/框架/Flex PCB 24 文档（22 工具 + 2 数据库；Owner-approved 2026-11-30 计数修正） | 独立子系统 ADR；折弯表/展开图/框架 profile 数据模型；许可/内核 | 不实现钣金/框架 |
+| 1C-B | MBD/PMI/材料/外观/表格 1C-B 核心 8 主题 + 3 表格主题拆分（Owner-approved 2026-11-30 计数修正） | 与稳定面引用/尺寸/配置的依赖 ADR；PMI/公差/材料/表格数据模型 | 不实现 MBD/PMI |
 
 > 1C 的 owner/团队/排期在 Phase 0.5 结束前单独确认；不能把 1C 当作“核心波次
 > 顺手加几个 FeatureType”。
 >
 > 1C-S 规划草案见 `PHASE-0.5-1C-S-SURFACES-CURVES-2026-12.md`（Draft；18 工具
 > 矩阵、内核/许可差距、首切片与 1CS-D1..D12；不含实现/ARB/Gate 结论）。
+> 1C-M 规划草案见 `PHASE-0.5-1C-M-SHEET-METAL-FRAMES-FLEX-2026-12.md`（Draft；
+> 24 文档/22 工具 + 2 库计数已获 Owner 批准 2026-11-30；Frame core 首切片、
+> 1CM-D1..D12）。
+> 1C-B 规划草案见 `PHASE-0.5-1C-B-MBD-PMI-MATERIALS-TABLES-2026-12.md`（Draft；
+> 1C-B 核心 8 主题 + 3 表格拆分已获 Owner 批准 2026-11-30；材料 + 零件级外观
+> 首切片、1CB-D1..D12）。
 
 ---
 
