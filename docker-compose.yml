@@ -183,6 +183,13 @@ services:
       AZURE_ACCOUNT_NAME: devstoreaccount1
       AZURE_ACCOUNT_KEY: ${AZURITE_ACCOUNT_KEY:-Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==}
       AZURE_CONTAINER_NAME: imodelhub
+      # B3：显式钉死驱动与容器内 endpoint，避免镜像烘焙 .env 的
+      # STORAGE_BASE_URL=localhost:10000 在容器内生效。本地栈使用 Azurite
+      # 公开开发 key，因此显式声明 dev waiver；managed-storage 部署不得设置。
+      BLOB_DRIVER: azure
+      FILE_DRIVER: local
+      STORAGE_BASE_URL: http://azurite:10000/devstoreaccount1
+      ALLOW_DEV_STORAGE_IN_PRODUCTION: "true"
       # ---- 共享密钥映射（根 .env 单源；environment 优先于镜像内 .env）----
       AGENT_API_KEY: ${IMODELHUB_API_KEY:?IMODELHUB_API_KEY missing in root .env (run scripts/generate-env.ps1)}
       # ApiKeyGuard（/imodels/admin/* 等管理端点）直读 INTERNAL_API_KEY；
@@ -204,6 +211,9 @@ services:
       WEB_AGENT_URL: http://webhook-agent:4002
       WEBHOOK_SEED_CALLBACK_URL: http://webhook-agent:4002/webhook/events
       SEED_ADMIN_PASSWORD: ${IMODELHUB_ADMIN_PASSWORD:?IMODELHUB_ADMIN_PASSWORD missing in root .env (run scripts/generate-env.ps1)}
+    volumes:
+      # FILE_DRIVER=local 的持久落盘（否则容器重建丢失上传文件）
+      - hub-files:/usr/src/app/files
     depends_on:
       postgres:
         condition: service_healthy
@@ -246,6 +256,9 @@ services:
       # verify-stack 的轮询窗口约 300s，默认间隔恰好卡边界造成偶发超时）
       RECOVERY_CHECK_INTERVAL_MINUTES: "1"
       AZURITE_HOST: azurite:10000
+    volumes:
+      # forward-queue.json 必须跨容器重建存活（at-least-once 转发）
+      - wa-data:/build/luban-backend/webhook-agent/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -405,6 +418,8 @@ volumes:
   pgdata:
   redis-data:
   azurite-data:
+  hub-files:
+  wa-data:
 
 networks:
   stack:

@@ -184,6 +184,24 @@ function Get-AzuriteVolume {
     return $name
 }
 
+function Get-WebhookAgentVolume {
+    param($ContainerInfo)
+    $destination = '/build/luban-backend/webhook-agent/data'
+    $mounts = @($ContainerInfo.Mounts | Where-Object { $_.Destination -eq $destination })
+    if ($mounts.Count -ne 1) {
+        throw "webhook-agent 的 $destination 挂载数为 $($mounts.Count)，期望恰好一个命名卷；请用包含 wa-data 的 compose 重建容器。"
+    }
+    $m = $mounts[0]
+    if ([string]$m.Type -ne 'volume') {
+        throw "webhook-agent $destination 是 $($m.Type) 挂载，不是 Docker 命名卷；本脚本只支持命名卷。"
+    }
+    $name = [string]$m.Name
+    if (-not $name -or $name -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]*$') {
+        throw "webhook-agent 卷名无效或缺失：'$name'"
+    }
+    return $name
+}
+
 function Get-RunningServices {
     $composeArgs = @(
         'compose', '--project-name', $projectName,
@@ -341,9 +359,18 @@ try {
         }
     }
 
+    $hasWaArtifact = $verifiedArtifacts.ContainsKey('wa-queue-data.tar.gz')
+    $expectedOrder = if ($hasWaArtifact) {
+        'postgres.dump|azurite-data.tar.gz|wa-queue-data.tar.gz'
+    } else {
+        'postgres.dump|azurite-data.tar.gz'
+    }
     $recordedOrder = @($manifest.restoreOrder | Where-Object { $_ } | ForEach-Object { [string]$_ })
-    if ($recordedOrder.Count -gt 0 -and (($recordedOrder -join '|') -ne 'postgres.dump|azurite-data.tar.gz')) {
+    if ($recordedOrder.Count -gt 0 -and (($recordedOrder -join '|') -ne $expectedOrder)) {
         throw "manifest.restoreOrder 不受支持：$($recordedOrder -join ', ')"
+    }
+    if (-not $hasWaArtifact) {
+        Write-Warn '备份不含 wa-queue-data.tar.gz（旧备份）；本次不恢复 webhook-agent 转发队列。'
     }
 
     $currentCommit = Get-GitText -GitArgs @('rev-parse', 'HEAD')
@@ -424,6 +451,23 @@ try {
     if ($manifest.stack -and $manifest.stack.azuriteVolume -and ([string]$manifest.stack.azuriteVolume -ne $azVolume)) {
         Write-Warn "备份卷名 '$($manifest.stack.azuriteVolume)' 与目标卷 '$azVolume' 不同；确认这是有意跨环境恢复。"
     }
+
+    $waContainer = $null
+    $waVolume = $null
+    if ($hasWaArtifact) {
+        $waContainer = Get-ComposeServiceContainer -Service 'webhook-agent' -IncludeStopped
+        if (-not $waContainer) {
+            throw '找不到 compose 服务 webhook-agent 的容器；先运行 docker compose up -d webhook-agent。'
+        }
+        $waInfo = Get-ContainerInfo -ContainerId $waContainer
+        $waVolume = Get-WebhookAgentVolume -ContainerInfo $waInfo
+        if ([bool]$waInfo.State.Running) {
+            throw "webhook-agent 容器仍在运行（$waContainer）。恢复队列卷前必须停止它：docker compose stop webhook-agent；然后重新运行。"
+        }
+        if ($manifest.stack -and $manifest.stack.webhookAgentVolume -and ([string]$manifest.stack.webhookAgentVolume -ne $waVolume)) {
+            Write-Warn "备份 WA 队列卷名 '$($manifest.stack.webhookAgentVolume)' 与目标卷 '$waVolume' 不同；确认这是有意跨环境恢复。"
+        }
+    }
     if ($manifest.stack -and $manifest.stack.database -and ([string]$manifest.stack.database -ne $pgDb)) {
         Write-Warn "备份库名 '$($manifest.stack.database)' 与目标库 '$pgDb' 不同；pg_restore 将写入目标库 '$pgDb'。"
     }
@@ -488,12 +532,31 @@ try {
     $volumeEntries = @($volumeCheck.Output | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $volumeNonEmpty = $volumeEntries.Count -gt 0
 
+    $waVolumeNonEmpty = $false
+    if ($hasWaArtifact) {
+        $waVolumeCheck = Invoke-DockerCapture -Arguments @(
+            'run', '--rm',
+            '-v', "${waVolume}:/data:ro",
+            $TarImage,
+            'sh', '-c', 'ls -A /data'
+        )
+        if ($waVolumeCheck.ExitCode -ne 0) {
+            $tail = @($waVolumeCheck.Output | Select-Object -Last 12) -join ' | '
+            throw "无法检查目标 webhook-agent 队列卷（$waVolume）：$tail"
+        }
+        $waVolumeEntries = @($waVolumeCheck.Output | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $waVolumeNonEmpty = $waVolumeEntries.Count -gt 0
+    }
+
     $forceReasons = New-Object System.Collections.Generic.List[string]
     if ($dbTableCount -gt 0) {
         $forceReasons.Add("目标数据库 '$pgDb' 已有 $dbTableCount 个用户表")
     }
     if ($volumeNonEmpty) {
         $forceReasons.Add("目标 Azurite 卷 '$azVolume' 非空")
+    }
+    if ($waVolumeNonEmpty) {
+        $forceReasons.Add("目标 webhook-agent 队列卷 '$waVolume' 非空")
     }
     $writerRunning = @($runningServices | Where-Object { @('imodelhub', 'webhook-agent') -contains $_ })
     if ($writerRunning.Count -gt 0) {
@@ -511,6 +574,9 @@ try {
 
     Write-Info "目标 PostgreSQL：容器 $pgContainer，库 '$pgDb'，用户表 $dbTableCount"
     Write-Info "目标 Azurite：卷 '$azVolume'，非空=$volumeNonEmpty，容器已停止"
+    if ($hasWaArtifact) {
+        Write-Info "目标 webhook-agent：队列卷 '$waVolume'，非空=$waVolumeNonEmpty，容器已停止"
+    }
     if ($runningServices.Count -gt 0) {
         Write-Info "运行中的 compose 服务：$($runningServices -join ', ')"
     }
@@ -553,11 +619,26 @@ try {
     ) -What 'Azurite 归档可读性校验' | Out-Null
     Write-Info 'azurite-data.tar.gz 归档校验通过。'
 
+    if ($hasWaArtifact) {
+        Write-Info '校验 wa-queue-data.tar.gz 归档可读性...'
+        Invoke-DockerChecked -Arguments @(
+            'run', '--rm',
+            '-v', "${backupFull}:/backup:ro",
+            $TarImage,
+            'sh', '-c', 'tar -tzf /backup/wa-queue-data.tar.gz > /dev/null'
+        ) -What 'WA 队列归档可读性校验' | Out-Null
+        Write-Info 'wa-queue-data.tar.gz 归档校验通过。'
+    }
+
     Write-Step '3. 恢复执行计划（破坏性）'
+    $stepCount = if ($hasWaArtifact) { 3 } else { 2 }
     Write-Info "备份目录：$backupFull"
-    Write-Info "步骤 1/2：pg_restore --clean --if-exists --no-owner --single-transaction 到 '$pgDb'（容器 $pgContainer）。"
-    Write-Info "步骤 2/2：清空卷 '$azVolume' 并从 azurite-data.tar.gz 解包（Azurite 已停止）。"
-    Write-Info '顺序固定为：先 DB，后对象存储；两侧必须来自同一个 manifest。'
+    Write-Info "步骤 1/$stepCount：pg_restore --clean --if-exists --no-owner --single-transaction 到 '$pgDb'（容器 $pgContainer）。"
+    Write-Info "步骤 2/$stepCount：清空卷 '$azVolume' 并从 azurite-data.tar.gz 解包（Azurite 已停止）。"
+    if ($hasWaArtifact) {
+        Write-Info "步骤 3/$stepCount：清空卷 '$waVolume' 并从 wa-queue-data.tar.gz 解包（webhook-agent 已停止）。"
+    }
+    Write-Info '顺序固定为：先 DB，再对象存储，最后 WA 队列；各侧必须来自同一个 manifest。'
 } catch {
     $preflightError = $_
 }
@@ -574,6 +655,8 @@ if ($preflightError) {
 $dbRestored = $false
 $azWriteStarted = $false
 $azRestored = $false
+$waWriteStarted = $false
+$waRestored = $false
 $restoreError = $null
 $containerTmp = $null
 
@@ -646,6 +729,47 @@ try {
     }
     $azRestored = $true
     Write-Info 'Azurite 卷恢复成功。'
+
+    if ($hasWaArtifact) {
+        Write-Step '6. 恢复 Webhook-agent 队列卷'
+        # 防竞态：预检后若 webhook-agent 被重新启动，绝不覆盖运行中的卷。
+        $waStateText = ((Invoke-DockerChecked -Arguments @('inspect', '-f', '{{.State.Running}}', $waContainer) -What 'docker inspect webhook-agent.State.Running') -join '').Trim()
+        if ($waStateText -eq 'true') {
+            throw "webhook-agent 在恢复过程中被启动（$waContainer）；队列卷未写入。请停止后从同一备份重跑。"
+        }
+
+        $waWriteStarted = $true
+        $waRestoreSh = 'find /data -mindepth 1 -maxdepth 1 -exec rm -rf {} \; && tar -xzf /backup/wa-queue-data.tar.gz -C /data'
+        $waResult = Invoke-DockerCapture -Arguments @(
+            'run', '--rm',
+            '-v', "${waVolume}:/data",
+            '-v', "${backupFull}:/backup:ro",
+            $TarImage,
+            'sh', '-c', $waRestoreSh
+        )
+        if ($waResult.ExitCode -ne 0) {
+            $tail = @($waResult.Output | Select-Object -Last 20) -join ' | '
+            throw "Webhook-agent 队列卷解包失败：$tail"
+        }
+
+        $waPostCheck = Invoke-DockerCapture -Arguments @(
+            'run', '--rm',
+            '-v', "${waVolume}:/data:ro",
+            $TarImage,
+            'sh', '-c', 'ls -A /data'
+        )
+        if ($waPostCheck.ExitCode -ne 0) {
+            $tail = @($waPostCheck.Output | Select-Object -Last 12) -join ' | '
+            throw "解包命令返回成功，但无法读取目标 webhook-agent 队列卷：$tail"
+        }
+        if (-not (@($waPostCheck.Output | Where-Object { $_ -and $_.Trim() }).Count -gt 0)) {
+            Write-Warn '解包成功但目标 webhook-agent 队列卷为空；源卷本为空时这是正常现象。'
+        }
+        $waRestored = $true
+        Write-Info 'Webhook-agent 队列卷恢复成功。'
+    } else {
+        Write-Warn '备份不含 wa-queue-data.tar.gz（旧备份）；未恢复 webhook-agent 转发队列。'
+    }
 } catch {
     $restoreError = $_
 } finally {
@@ -659,7 +783,12 @@ if ($restoreError) {
     Write-Err $restoreError.Exception.Message
     Write-Info "数据库已恢复：$dbRestored"
     Write-Info "Azurite 已恢复：$azRestored（是否已开始写卷：$azWriteStarted）"
-    if ($azWriteStarted -and -not $azRestored) {
+    if ($hasWaArtifact) {
+        Write-Info "WA 队列已恢复：$waRestored（是否已开始写卷：$waWriteStarted）"
+    }
+    if ($waWriteStarted -and -not $waRestored) {
+        Write-Host '  CRITICAL：webhook-agent 队列卷已被清空/部分写入但恢复未完成。不要启动 webhook-agent；从同一 backupId 重新恢复该卷。' -ForegroundColor Red
+    } elseif ($azWriteStarted -and -not $azRestored) {
         Write-Host '  CRITICAL：Azurite 卷已被清空/部分写入但恢复未完成。不要启动服务；排查磁盘/归档后从同一 backupId 重新恢复到该卷。' -ForegroundColor Red
     } elseif ($dbRestored -and -not $azRestored) {
         Write-Host '  WARNING：DB 已恢复但对象存储未恢复，两侧暂时不一致。启动服务前必须完成对象恢复。' -ForegroundColor Red
@@ -673,8 +802,12 @@ if ($restoreError) {
 # ============================================================
 # 完成：只打印检查项，不自动启动/重启
 # ============================================================
-Write-Step '6. 恢复完成（需要人工验收）'
-Write-Host 'RESTORE OK：先 PostgreSQL，后 Azurite；两侧来自同一个 manifest。' -ForegroundColor Green
+Write-Step '7. 恢复完成（需要人工验收）'
+if ($hasWaArtifact) {
+    Write-Host 'RESTORE OK：先 PostgreSQL，再 Azurite，最后 WA 队列；三侧来自同一个 manifest。' -ForegroundColor Green
+} else {
+    Write-Host 'RESTORE OK（legacy）：先 PostgreSQL，后 Azurite；备份不含 WA 队列。' -ForegroundColor Green
+}
 Write-Info '请按顺序执行（脚本不会自动做）：'
 Write-Info '  1) 启动 Azurite 并等待 healthy：docker compose up -d azurite'
 Write-Info '  2) 启动其余栈：docker compose up -d'

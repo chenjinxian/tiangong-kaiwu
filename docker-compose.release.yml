@@ -124,8 +124,14 @@ services:
       AZURITE_ACCOUNT_NAME: "${RELEASE_AZURITE_ACCOUNT_NAME:?set RELEASE_AZURITE_ACCOUNT_NAME explicitly (devstoreaccount1 only for the internal emulator)}"
       AZURITE_ACCOUNT_KEY: "${RELEASE_AZURITE_ACCOUNT_KEY:?set RELEASE_AZURITE_ACCOUNT_KEY from the release secret store}"
       AZURE_ACCOUNT_NAME: "${RELEASE_AZURITE_ACCOUNT_NAME:?set RELEASE_AZURITE_ACCOUNT_NAME explicitly (devstoreaccount1 only for the internal emulator)}"
+      # Hub 生产存储闸拒绝 Azurite 公开开发 key；release 必须注入非默认 key。
       AZURE_ACCOUNT_KEY: "${RELEASE_AZURITE_ACCOUNT_KEY:?set RELEASE_AZURITE_ACCOUNT_KEY from the release secret store}"
       AZURE_CONTAINER_NAME: "${RELEASE_AZURE_CONTAINER_NAME:-imodelhub}"
+      # B3：显式钉死驱动/基址/文件驱动，禁止落回镜像烘焙 dev .env
+      # （azure + localhost:10000 + FILE_DRIVER=local）。生产存储必须显式配置。
+      BLOB_DRIVER: "${RELEASE_BLOB_DRIVER:?set RELEASE_BLOB_DRIVER to azure|s3|minio}"
+      STORAGE_BASE_URL: "${RELEASE_STORAGE_BASE_URL:?set RELEASE_STORAGE_BASE_URL to the storage endpoint base URL}"
+      FILE_DRIVER: "${RELEASE_FILE_DRIVER:?set RELEASE_FILE_DRIVER to local|s3|s3-presigned}"
       AGENT_API_KEY: "${RELEASE_HUB_API_KEY:?set RELEASE_HUB_API_KEY from the release secret store}"
       INTERNAL_API_KEY: "${RELEASE_HUB_API_KEY:?set RELEASE_HUB_API_KEY from the release secret store}"
       AUTH_JWT_SECRET: "${RELEASE_AUTH_JWT_SECRET:?set RELEASE_AUTH_JWT_SECRET from the release secret store}"
@@ -137,6 +143,9 @@ services:
       WEB_AGENT_URL: http://webhook-agent:4002
       WEBHOOK_SEED_CALLBACK_URL: http://webhook-agent:4002/webhook/events
       SEED_ADMIN_PASSWORD: "${RELEASE_ADMIN_PASSWORD:?set RELEASE_ADMIN_PASSWORD from the release secret store}"
+    volumes:
+      # FILE_DRIVER=local 的持久落盘；managed S3 部署可保留空卷
+      - hub-files:/usr/src/app/files
     depends_on:
       postgres:
         condition: service_healthy
@@ -176,6 +185,9 @@ services:
       # file. Signed service identity + job binding on these routes is still a
       # private WA/Hub residual, documented in docs/operations/RELEASE-EDGE.md.
       BASELINE_TRIGGER_AUTH: "service"
+    volumes:
+      # forward-queue.json 必须跨容器重建存活（at-least-once 转发）
+      - wa-data:/build/luban-backend/webhook-agent/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -312,6 +324,8 @@ volumes:
   pgdata:
   redis-data:
   azurite-data:
+  hub-files:
+  wa-data:
 
 networks:
   stack:

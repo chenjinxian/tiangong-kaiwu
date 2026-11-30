@@ -95,6 +95,8 @@ jobs:
           node --test scripts/test/release-script-tags.test.mjs
           node --test scripts/test/release-images.test.mjs
           node --test scripts/test/release-edge.test.mjs
+          node --test scripts/test/release-storage.test.mjs
+          node --test scripts/test/wa-queue-backup.test.mjs
 
       - name: Release hygiene (J3.3)
         # local/ci mode applies the recorded dev waivers; release-gate.ps1

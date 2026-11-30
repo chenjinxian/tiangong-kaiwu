@@ -76,6 +76,10 @@ release manifest 必须为 `luban-web-public`/`luban-bff-public`/
 - `RELEASE_MS_UPSTREAM` 必须显式提供；不再默认 `host.docker.internal:5401`。
   modeling-server 仍是宿主进程（native/link: 依赖不能入 Linux 容器），将其
   变为可 pin 的发布产物是私有仓待办。
+- `RELEASE_BLOB_DRIVER`、`RELEASE_STORAGE_BASE_URL`、`RELEASE_FILE_DRIVER`
+  必须显式提供，禁止落回镜像烘焙 dev `.env`（azure + `localhost:10000` +
+  local 文件驱动）。`FILE_DRIVER=local` 时 Hub `files/` 挂 `hub-files` 命名卷；
+  webhook-agent 转发队列挂 `wa-data` 命名卷并纳入 `backup-stack.ps1`。
 
 必填输入清单在 `deploy/release/release-profile.json`（只有变量名，不含密钥
 值），其中 edge 相关输入为 `RELEASE_DOMAIN`、`RELEASE_TLS_CERT_FILE`、

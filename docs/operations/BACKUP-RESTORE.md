@@ -1,7 +1,7 @@
 # 备份与恢复 Runbook（G1 E1/E2 基线）
 
-> 状态：**Baseline v1**（2026-11-22）
-> 适用：本仓根 `docker-compose.yml` 的单机开发/内网验证栈（PostgreSQL + Azurite）。
+> 状态：**Baseline v1**（2026-11-22；2026-11-30 增量：WA 转发队列卷纳入）
+> 适用：本仓根 `docker-compose.yml` 的单机开发/内网验证栈（PostgreSQL + Azurite + webhook-agent 队列）。
 > 定位：G1 E1/E2 的**可备份、可恢复、可演练基线**，不是生产 HA/PITR 方案。
 > 关联：`docs/architecture/G0-DECISION-REGISTER.md`（D0-14 灾备等级）、
 > `docs/architecture/G1-EXECUTION-PLAN.md`（E1/E2、E3/E5、E8）、
@@ -9,14 +9,15 @@
 >
 > **2026-11-25 增量注记**：生产级 PITR / 对象版本化恢复的 provider-neutral 定义与 runbook 已登记在
 > `docs/operations/PRODUCTION-DR-DRILL.md`，但**未执行**。本文件仍是开发/内网基线：
-> `pg_dump` + Azurite 卷 `tar` **不是** HA/PITR，也**不是**对象版本化；**RPO≤5m / RTO≤1h 未达成**，
+> `pg_dump` + Azurite 卷 `tar` + WA 队列卷 `tar` **不是** HA/PITR，也**不是**对象版本化；**RPO≤5m / RTO≤1h 未达成**，
 > G1 E1/E2/E8 与 DR Gate **未勾选**。两者是不同能力层，不能互相替代。
 
 ## 0. 一句话结论
 
-当前栈的持久数据只有两处：**PostgreSQL 平台元数据**与 **Azurite 对象卷（changeset / baseline / tile 等 blob）**。
-`scripts/backup-stack.ps1` 对两者做时点快照并写 `manifest.json`；`scripts/restore-stack.ps1`
-先校验 SHA-256，再按 **PostgreSQL → Azurite** 的顺序恢复。两者必须成套恢复，单独恢复任一侧都会留下悬挂引用。
+当前栈的持久数据有三处：**PostgreSQL 平台元数据**、**Azurite 对象卷（changeset / baseline / tile 等 blob）**与
+**webhook-agent 转发队列卷（`data/forward-queue.json`）**。`scripts/backup-stack.ps1` 对三者做时点快照并写
+`manifest.json`；`scripts/restore-stack.ps1` 先校验 SHA-256，再按 **PostgreSQL → Azurite → WA 队列** 的顺序恢复。
+三侧必须成套恢复，单独恢复任一侧都会留下悬挂引用或丢失待转发事件。
 
 **明确限制：本基线本身不是 HA，也不是 PITR；它不能单独承诺 RPO≤5m/RTO≤1h。**
 **明确限制：Azurite 仅用于开发/本地验证；生产必须使用 S3/Azure Blob 等带版本化/复制能力的持久对象存储。**
@@ -29,13 +30,15 @@
 
 - PostgreSQL：HUB/平台元数据（iModel、changeset 行、用户/项目、权限等）。
 - Azurite：`/data` 命名卷中的 blob 与 Azurite 自身元数据文件。
+- webhook-agent：`/build/luban-backend/webhook-agent/data` 命名卷中的 `forward-queue.json`（未转发的 at-least-once 队列）。
 - 备份产物完整性：文件大小 + SHA-256 清单、源提交、一致性说明。
 - 同一备份集的成套恢复与恢复后验收步骤。
 - 恢复演练记录模板（RPO/RTO 实测）。
 
 ### 1.2 不在范围
 
-- Redis/队列（WA forward queue 等）、宿主 briefcase 缓存、宿主 `dist-backend`/镜像/原生库。
+- Redis（cron/锁/限流状态）、宿主 briefcase 缓存、Hub `files/` 命名卷（`FILE_DRIVER=local` 上传文件）、
+  宿主 `dist-backend`/镜像/原生库。
 - 生产对象存储（S3/Azure Blob）的版本化、跨区复制、对象锁；本脚本只认 Docker 命名卷。
 - HA、自动故障切换、WAL 归档/PITR、自动调度与告警。
 - 应用一致性（application-consistent）快照；在线备份最多是 crash-consistent/best-effort。
@@ -85,6 +88,14 @@
 - **空卷哨兵**：备份 tar 必须含 `__azurite_db_blob__.json`，否则脚本默认失败；仅当
   全新栈从未写入对象时才用 `-AllowEmptyAzurite` 显式放行。恢复前先用
   `tar -tzf azurite-data.tar.gz` 确认 blob 元数据文件存在。
+- webhook-agent 数据挂载：容器内 `/build/luban-backend/webhook-agent/data` 且类型必须是
+  **Docker 命名卷**；预期卷名 `tiangong-kaiwu_wa-data`。旧 compose/旧容器没有该卷时备份直接报错。
+  一次性迁移：先 `docker cp <wa-container>:/build/luban-backend/webhook-agent/data/forward-queue.json <host>`
+  保存现有队列，再用包含 `wa-data` 的 compose 重建 webhook-agent，最后通过一次性 alpine 容器把文件写回
+  `wa-data` 卷；确认没有待转发事件时可直接重建。
+- Hub 文件卷：`/usr/src/app/files` 挂 `hub-files` 命名卷（`FILE_DRIVER=local`）。旧 Hub 容器如已有上传，
+  重建前先 `docker cp <hub-container>:/usr/src/app/files/. <host>`，重建后通过一次性容器写回
+  `hub-files` 卷；未迁移的文件仍留在旧容器层，新容器不可见。
 - 恢复假设目标 compose 栈已创建数据库/角色（`docker compose up -d postgres` 即可），
   本基线不负责 `CREATE ROLE` / `CREATE DATABASE`。
 
@@ -188,6 +199,7 @@ backups/
   backup-20261122-101500/
     postgres.dump             # pg_dump custom format
     azurite-data.tar.gz       # Azurite /data 卷快照
+    wa-queue-data.tar.gz      # webhook-agent 转发队列卷快照
     manifest.json             # 源提交、容器/卷、大小、SHA-256、一致性、限制
     manifest.sha256           # manifest.json 自身的 SHA-256 + 文件名
 ```
@@ -197,7 +209,7 @@ backups/
 - `schemaVersion`、`kind`（`tiangong-kaiwu-baseline-backup`）、`backupId`、`createdAtUtc/Local`；
 - `source.commit/branch/describe/dirtyTracked`；
 - `stack`（compose 项目、容器、镜像、卷、库名、角色——**不含密码**）；
-- `postgres` / `azurite`（格式、版本、采集起止时间）；
+- `postgres` / `azurite` / `webhookAgent`（格式、版本、采集起止时间）；
 - `artifacts[]`（`path`、`bytes`、`sha256`、起止时间）；
 - `consistency`（`mode`、运行中的服务、写者、顺序窗口秒数、说明、跨存储说明）；
 - `restoreOrder`、`retention`、`rpo`、`rto`、`limitations`。
@@ -214,8 +226,8 @@ PostgreSQL 行引用 Azurite 中的 blob（changeset、baseline、tile）。
 
 ### 5.2 本脚本的采集顺序与一致性模式
 
-采集顺序：**先 PostgreSQL dump，后 Azurite 卷 tar**。两者是顺序执行，**不是跨存储原子快照**。
-manifest 的 `consistency.mode` 记录：
+采集顺序：**先 PostgreSQL dump，再 Azurite 卷 tar，最后 webhook-agent 队列卷 tar**。三者是顺序执行，
+**不是跨存储原子快照**。manifest 的 `consistency.mode` 记录：
 
 | mode | 含义 | 风险 |
 |---|---|---|
@@ -275,13 +287,14 @@ powershell -File scripts/backup-stack.ps1 -TarImage registry.internal/alpine:3.2
 
 脚本行为：
 
-1. 读取 `.env`，发现 compose 项目、postgres/azurite 容器、Azurite `/data` 命名卷。
+1. 读取 `.env`，发现 compose 项目、postgres/azurite/webhook-agent 容器、Azurite `/data` 与 WA `data` 命名卷。
 2. 在 `BackupRoot` 下创建 `.partial-<guid>` 暂存目录（同盘 rename，避免半成品出现在最终目录）。
 3. `pg_dump --format=custom --no-password` → 容器 `/tmp` → `docker cp` 到 `postgres.dump`。
-4. `docker run --rm -v <volume>:/data:ro -v <stage>:/backup alpine:3.20 tar -czf ...` → `azurite-data.tar.gz`。
-5. 计算 SHA-256/大小，写 `manifest.json` + `manifest.sha256`，rename 为 `backup-<timestamp>`。
-6. 按 `-KeepDays` 清理过期备份（仅完整 manifest 目录）。
-7. 失败：非零退出，删除 `.partial-*`，不留下没有 manifest 的“成功”目录。
+4. `docker run --rm -v <azurite-volume>:/data:ro -v <stage>:/backup alpine:3.20 tar -czf ...` → `azurite-data.tar.gz`。
+5. 同一方式归档 WA 队列卷 → `wa-queue-data.tar.gz`（队列为空也生成归档；无 `forward-queue.json` 时告警）。
+6. 计算 SHA-256/大小，写 `manifest.json` + `manifest.sha256`，rename 为 `backup-<timestamp>`。
+7. 按 `-KeepDays` 清理过期备份（仅完整 manifest 目录）。
+8. 失败：非零退出，删除 `.partial-*`，不留下没有 manifest 的“成功”目录。
 
 **脚本不停止、不重启、不重建任何容器。** 若 tar 返回 1（文件在读取中变化），脚本会保留归档并
 在 manifest/控制台显式告警；这通常意味着在线卷快照不一致，需要停写者重跑。
@@ -296,6 +309,7 @@ Get-Content (Join-Path $dir 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-J
 # 抽查哈希（恢复脚本会自动全量校验）
 Get-FileHash (Join-Path $dir 'postgres.dump') -Algorithm SHA256
 Get-FileHash (Join-Path $dir 'azurite-data.tar.gz') -Algorithm SHA256
+Get-FileHash (Join-Path $dir 'wa-queue-data.tar.gz') -Algorithm SHA256
 Get-Content (Join-Path $dir 'manifest.sha256')
 ```
 
@@ -325,14 +339,15 @@ docker compose stop web nginx bff
 powershell -File scripts/stop-ms-host.ps1
 ```
 
-4. 确认 Azurite 已停止：
+4. 确认 Azurite 与 webhook-agent 已停止：
 
 ```powershell
-docker compose ps azurite
+docker compose ps azurite webhook-agent
 docker inspect -f '{{.State.Running}}' (docker compose ps -q -a azurite)
+docker inspect -f '{{.State.Running}}' (docker compose ps -q -a webhook-agent)
 ```
 
-5. 确认备份目录完整（manifest + 两个产物），记录 `backupId`、时间、源提交。
+5. 确认备份目录完整（manifest + 三个产物；旧备份可只有前两个），记录 `backupId`、时间、源提交。
 
 ### 7.2 执行恢复
 
@@ -352,17 +367,19 @@ powershell -File scripts/restore-stack.ps1 `
 
 1. **校验（写入前）**：`manifest.sha256`（必须存在）→ `manifest.json` schema/kind → 每个产物的
    大小 + SHA-256 → 必需产物 → `restoreOrder`。
-2. **目标检查（写入前）**：`.env`、Docker、compose 项目、postgres 运行、azurite 存在且**已停止**、
-   `/data` 命名卷、目标 DB 用户表数、目标卷是否非空、运行中的写者、宿主 MS 端口 5401。
+2. **目标检查（写入前）**：`.env`、Docker、compose 项目、postgres 运行、azurite 与 webhook-agent 存在且**已停止**、
+   `/data` 与 WA 队列命名卷、目标 DB 用户表数、目标卷是否非空、运行中的写者、宿主 MS 端口 5401。
 3. **HITL 判定**：非空 DB / 非空卷 / 写者仍运行 / 宿主 MS 运行 → 无 `-Force` 时 `exit 3`，不写任何数据；
-   Azurite 运行中是**硬阻断**，`-Force` 也不覆盖。
-4. **归档格式校验**：`pg_restore --list`（容器内临时文件）与 `tar -tzf`，均在目标数据写入前完成。
+   Azurite 或 webhook-agent 运行中是**硬阻断**，`-Force` 也不覆盖。
+4. **归档格式校验**：`pg_restore --list`（容器内临时文件）与 `tar -tzf`（Azurite 与 WA 队列），均在目标数据写入前完成。
 5. **PostgreSQL 恢复**：`docker cp` dump 到容器 `/tmp` →
    `pg_restore --clean --if-exists --no-owner --single-transaction --exit-on-error`。
    失败时单事务预期回滚；脚本报告 DB 未恢复，不继续对象卷。
 6. **Azurite 恢复**：再次确认容器已停止 → 清空目标卷 → `tar -xzf` 解包 → 复查卷（空卷仅告警；
    归档可读性已在第 4 步验证）。
-7. **不自动启动**：打印后续启动与验收命令。
+7. **WA 队列恢复**：再次确认 webhook-agent 已停止 → 清空目标卷 → `tar -xzf` 解包 → 复查卷
+   （旧备份不含 WA 产物时跳过并告警）。
+8. **不自动启动**：打印后续启动与验收命令。
 
 > `pg_restore --clean` 只删除 dump 中存在的对象；目标库若有 dump 之外的对象会保留。
 > 需要“完全干净”的恢复时，应在空数据库/空栈上恢复（先让 compose 创建空库），不要依赖 `--clean` 清空历史残留。
@@ -406,11 +423,12 @@ powershell -File scripts/verify-stack.ps1
 ### 8.3 交叉一致性检查
 
 - 若备份是 `online-best-effort`：重点检查最近 changeset 的 blob 是否 404、历史链是否连续、
-  iModel 打开是否报缺失文件；发现悬挂引用时，从同一备份集重恢复两侧，不要只补一侧。
+  iModel 打开是否报缺失文件；发现悬挂引用时，从同一备份集重恢复相关各侧，不要只补一侧。
 - 如已有 E8 scrubber/reconciler，运行并保存对账报告；当前只读 v1 见
   `docs/operations/INTEGRITY-SCAN.md`（不修复，exit 3 表示未验证，不得当作 clean），
   未覆盖部分人工抽查。
-- Redis/队列未恢复：确认 WA recovery checker 能重新排队 baseline；检查是否有丢失的 forward 事件。
+- WA 队列已恢复时，检查 `data/forward-queue.json` 是否与备份一致；Redis 未恢复，确认 WA recovery checker
+  能重新排队 baseline，并检查是否有备份窗口之后丢失的 forward 事件。
 
 ### 8.4 记录
 
@@ -469,8 +487,10 @@ powershell -File scripts/verify-stack.ps1
 3. **对象存储**：Azurite 是开发模拟器（well-known 密钥、无版本化/对象锁/跨区复制）。
    生产必须使用具备版本化能力的持久对象存储；本脚本的卷 tar 方法不适用于生产对象存储。
    生产版本化恢复演练定义见 `PRODUCTION-DR-DRILL.md` §5，**未执行**，无版本 ID/SHA-256 对账证据。
-4. **Redis/队列**：未备份；WA forward queue、cron、锁/限流状态可能在恢复后丢失或需重建。
+4. **Redis**：未备份；cron、锁/限流状态可能在恢复后丢失或需重建。WA forward queue 已随
+   `wa-queue-data.tar.gz` 纳入基线与恢复（旧备份不含该产物时需单独处理）。
 5. **briefcase/本地缓存**：未备份；恢复后应重启宿主 MS 并清理陈旧缓存，避免旧本地状态覆盖服务端。
+   Hub `files/` 命名卷（`FILE_DRIVER=local` 上传文件）也未纳入本基线备份；生产应改用对象存储文件驱动。
 6. **应用一致性**：没有全局写屏障；在线备份最多 crash-consistent，可能包含跨存储时序偏差。
 7. **加密/合规**：本地备份未加密、未做保留期/删除合规；生产需 KMS、静态加密、审计与 legal hold。
 8. **自动化**：本基线无调度、无告警、无异地复制、无备份完整性周期巡检（E8 未落地）。
@@ -495,8 +515,11 @@ powershell -File scripts/verify-stack.ps1
 | `备份目录缺少 manifest.sha256` | 不是 `backup-stack.ps1` 生成的完整备份；换用完整备份，不能跳过校验。 |
 | 恢复被拒（`RESTORE REFUSED`） | 目标有数据/写者；先做新备份、停写者，再显式 `-Force`。 |
 | 恢复被拒（Azurite 运行中） | 硬阻断：`docker compose stop azurite webhook-agent imodelhub`；`-Force` 不覆盖。 |
+| 恢复被拒（webhook-agent 运行中） | 硬阻断：`docker compose stop webhook-agent`；`-Force` 不覆盖。 |
+| `webhook-agent 的 .../data 挂载数不是 1` | 旧栈没有 `wa-data` 卷；用更新后的 compose 重建 webhook-agent 后再备份。 |
 | `pg_restore` 失败（活动连接/权限） | 停 imodelhub/webhook-agent/宿主 MS；检查 `pg_stat_activity`；失败在单事务内应回滚，确认后重试。 |
 | Azurite 恢复 CRITICAL（卷已清空但解包失败） | **不要启动服务**；修复磁盘/权限/归档后，从同一备份重新解包到该卷；在成功前该卷数据不可用。 |
+| WA 队列恢复 CRITICAL（卷已清空但解包失败） | **不要启动 webhook-agent**；修复后从同一备份重新解包到该卷；在成功前该卷数据不可用。 |
 | 恢复后 `verify-stack` baseline 未 initialized | 等 WA recovery checker 重试；查 `docker compose logs webhook-agent` 与宿主 MS 日志；必要时重跑验收。 |
 | 打开文档报缺失 blob / 历史缺口 | 典型跨存储不一致；从同一 `backupId` 重恢复 DB+对象，禁止只补一侧。 |
 | 备份根下残留 `.partial-*` 目录 | 上次备份被硬中断（进程被杀/断电），不是有效备份；确认没有备份进程在跑后手动删除。 |

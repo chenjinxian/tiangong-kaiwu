@@ -197,6 +197,24 @@ function Get-AzuriteVolume {
     return $name
 }
 
+function Get-WebhookAgentVolume {
+    param($ContainerInfo)
+    $destination = '/build/luban-backend/webhook-agent/data'
+    $mounts = @($ContainerInfo.Mounts | Where-Object { $_.Destination -eq $destination })
+    if ($mounts.Count -ne 1) {
+        throw "webhook-agent 的 $destination 挂载数为 $($mounts.Count)，期望恰好一个命名卷；请用包含 wa-data 的 compose 重建容器。"
+    }
+    $m = $mounts[0]
+    if ([string]$m.Type -ne 'volume') {
+        throw "webhook-agent $destination 是 $($m.Type) 挂载，不是 Docker 命名卷；本脚本只支持命名卷。"
+    }
+    $name = [string]$m.Name
+    if (-not $name -or $name -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]*$') {
+        throw "webhook-agent 卷名无效或缺失：'$name'"
+    }
+    return $name
+}
+
 function Get-RunningServices {
     $composeArgs = @(
         'compose', '--project-name', $projectName,
@@ -365,6 +383,13 @@ try {
     $azInfo = Get-ContainerInfo -ContainerId $azContainer
     $azVolume = Get-AzuriteVolume -ContainerInfo $azInfo
 
+    $waContainer = Get-ComposeServiceContainer -Service 'webhook-agent' -IncludeStopped
+    if (-not $waContainer) {
+        throw "找不到 compose 服务 webhook-agent 的容器；先运行 docker compose up -d webhook-agent。"
+    }
+    $waInfo = Get-ContainerInfo -ContainerId $waContainer
+    $waVolume = Get-WebhookAgentVolume -ContainerInfo $waInfo
+
     $runningResult = Get-RunningServices
     $runningServices = $null
     if ($runningResult.Ok) { $runningServices = @($runningResult.Services) }
@@ -407,9 +432,10 @@ try {
     Write-Info "compose 项目：$projectName"
     Write-Info "PostgreSQL：容器 $pgContainer，库 '$pgDb'，角色 '$pgUser'"
     Write-Info "Azurite：容器 $azContainer，卷 '$azVolume'，运行中=$([bool]$azInfo.State.Running)"
+    Write-Info "Webhook-agent：容器 $waContainer，队列卷 '$waVolume'，运行中=$([bool]$waInfo.State.Running)"
     if ($consistencyMode -eq 'online-best-effort') {
         Write-Warn "检测到写者/宿主 MS 仍在运行（$writerText）。"
-        Write-Warn 'DB dump 与 Azurite tar 将顺序执行，跨存储配对为 best-effort；需要一致性快照请先停写者再跑。'
+        Write-Warn 'DB dump、Azurite tar 与 WA 队列 tar 将顺序执行，跨存储配对为 best-effort；需要一致性快照请先停写者再跑。'
     } elseif ($consistencyMode -eq 'unknown') {
         Write-Warn "一致性模式记为 unknown：$($unknownReasons -join '；')。"
     } else {
@@ -454,9 +480,11 @@ try {
         Write-Info "  docker cp ${pgContainer}:/tmp/tiangong-kaiwu-<guid>.dump $finalDir\postgres.dump"
         Write-Info 'Azurite（一次性 alpine 容器，/data 只读挂载）：'
         Write-Info "  docker run --rm -v ${azVolume}:/data:ro -v ${stageDir}:/backup $TarImage tar -czf /backup/azurite-data.tar.gz -C /data ."
+        Write-Info 'Webhook-agent forward queue（一次性 alpine 容器，/data 只读挂载）：'
+        Write-Info "  docker run --rm -v ${waVolume}:/data:ro -v ${stageDir}:/backup $TarImage tar -czf /backup/wa-queue-data.tar.gz -C /data ."
         Write-Info '产物：'
-        Write-Info '  postgres.dump、azurite-data.tar.gz、manifest.json、manifest.sha256'
-        Write-Info "一致性记录：mode=$consistencyMode；顺序 = 先 DB 后对象存储。"
+        Write-Info '  postgres.dump、azurite-data.tar.gz、wa-queue-data.tar.gz、manifest.json、manifest.sha256'
+        Write-Info "一致性记录：mode=$consistencyMode；顺序 = 先 DB，再对象存储，最后 WA 队列。"
         Write-Info '保留策略：'
         Invoke-Retention -Root $backupRootFull -Days $KeepDays -PlanOnly
         Write-Info 'WhatIf 完成：没有创建目录，也没有执行 pg_dump/tar。'
@@ -567,6 +595,48 @@ try {
     }
     Write-Info "完成：azurite-data.tar.gz（$([math]::Round(($azEnd - $azStart).TotalSeconds, 1)) s）。"
 
+    # ---- Webhook-agent forward queue ----
+    Write-Step 'Webhook-agent 队列卷快照'
+    $waStart = (Get-Date).ToUniversalTime()
+    $waTarResult = Invoke-DockerCapture -Arguments @(
+        'run', '--rm',
+        '-v', "${waVolume}:/data:ro",
+        '-v', "${stageDir}:/backup",
+        $TarImage,
+        'tar', '-czf', '/backup/wa-queue-data.tar.gz', '-C', '/data', '.'
+    )
+    $waEnd = (Get-Date).ToUniversalTime()
+
+    $waTarWarning = $null
+    $hostWaTar = Join-Path $stageDir 'wa-queue-data.tar.gz'
+    if ($waTarResult.ExitCode -ne 0) {
+        $hasWaArchive = (Test-Path -LiteralPath $hostWaTar -PathType Leaf) -and ((Get-Item -LiteralPath $hostWaTar).Length -gt 0)
+        if ($waTarResult.ExitCode -eq 1 -and $hasWaArchive) {
+            $waTarWarning = 'tar 返回 1（通常表示文件在读取时发生变化）；归档保留，但 WA 队列快照可能不一致。'
+            Write-Warn $waTarWarning
+        } else {
+            $tail = @($waTarResult.Output | Select-Object -Last 12) -join ' | '
+            throw "Webhook-agent 队列 tar 失败（exit $($waTarResult.ExitCode)）：$tail"
+        }
+    }
+    # 队列文件可能尚不存在（从未收到待转发事件）；空卷归档是有效状态，
+    # 但若归档中应有 forward-queue.json 时给出提示，便于核对卷挂载是否正确。
+    $waListing = Invoke-DockerCapture -Arguments @(
+        'run', '--rm',
+        '-v', "${stageDir}:/backup:ro",
+        $TarImage,
+        'tar', '-tzf', '/backup/wa-queue-data.tar.gz'
+    )
+    if ($waListing.ExitCode -ne 0) {
+        $tail = @($waListing.Output | Select-Object -Last 12) -join ' | '
+        throw "Webhook-agent 队列归档校验失败（exit $($waListing.ExitCode)）：$tail"
+    }
+    $hasForwardQueueFile = @($waListing.Output | Where-Object { $_ -match '(^|/)forward-queue\.json$' }).Count -gt 0
+    if (-not $hasForwardQueueFile) {
+        Write-Warn '归档中无 forward-queue.json（队列为空或尚未写入）；卷本身已归档。'
+    }
+    Write-Info "完成：wa-queue-data.tar.gz（$([math]::Round(($waEnd - $waStart).TotalSeconds, 1)) s）。"
+
     # ---- manifest ----
     Write-Step '生成 manifest'
     $pgArtifact = Get-ArtifactRecord `
@@ -583,20 +653,27 @@ try {
         -FinishedAtUtc $azEnd.ToString('o') `
         -Description "tar.gz of named volume '$azVolume' mounted at /data"
 
+    $waArtifact = Get-ArtifactRecord `
+        -FullPath $hostWaTar `
+        -RelativePath 'wa-queue-data.tar.gz' `
+        -StartedAtUtc $waStart.ToString('o') `
+        -FinishedAtUtc $waEnd.ToString('o') `
+        -Description "tar.gz of named volume '$waVolume' (webhook-agent forward queue)"
+
     $commit = Get-GitText -GitArgs @('rev-parse', 'HEAD')
     $branch = Get-GitText -GitArgs @('rev-parse', '--abbrev-ref', 'HEAD')
     $describe = Get-GitText -GitArgs @('describe', '--always', '--dirty')
     $dirtyOut = Get-GitText -GitArgs @('status', '--porcelain', '--untracked-files=no')
     $dirtyTracked = [bool]($dirtyOut)
 
-    $seqWindowSeconds = [math]::Round(($azEnd - $pgStart).TotalSeconds, 1)
+    $seqWindowSeconds = [math]::Round(($waEnd - $pgStart).TotalSeconds, 1)
     if ($consistencyMode -eq 'quiesced') {
-        $consistencyNote = '写者似乎在快照时已停止。PostgreSQL 先 dump，随后 tar Azurite 卷；两者仍是顺序采集，不是原子事务。'
+        $consistencyNote = '写者似乎在快照时已停止。PostgreSQL dump、Azurite tar 与 WA 队列 tar 顺序执行；三侧仍是顺序采集，不是原子事务。'
     } elseif ($consistencyMode -eq 'online-best-effort') {
-        $consistencyNote = "采集时仍有写者/宿主 MS 运行（$writerText）。PostgreSQL dump 与 Azurite tar 顺序执行；两次快照之间提交的写入不会同时出现在两侧。需要一致性配对时，请停止 azurite/imodelhub/webhook-agent/宿主 MS 后重跑。"
+        $consistencyNote = "采集时仍有写者/宿主 MS 运行（$writerText）。PostgreSQL dump、Azurite tar 与 WA 队列 tar 顺序执行；两次快照之间提交的写入不会同时出现在各侧。需要一致性配对时，请停止 azurite/imodelhub/webhook-agent/宿主 MS 后重跑。"
     } else {
         $unknownDetail = if ($unknownReasons.Count -gt 0) { "：$($unknownReasons -join '；')" } else { '' }
-        $consistencyNote = "无法确认写者状态（consistency mode=unknown$unknownDetail）。PostgreSQL dump 与 Azurite tar 顺序执行，跨存储配对按 best-effort 对待。"
+        $consistencyNote = "无法确认写者状态（consistency mode=unknown$unknownDetail）。PostgreSQL dump、Azurite tar 与 WA 队列 tar 顺序执行，跨存储配对按 best-effort 对待。"
     }
 
     $manifest = [ordered]@{
@@ -623,6 +700,11 @@ try {
             azuriteImageId    = [string]$azInfo.Image
             azuriteVolume     = $azVolume
             azuriteRunning    = [bool]$azInfo.State.Running
+            webhookAgentContainer = ([string]$waInfo.Name).TrimStart('/')
+            webhookAgentImageRef  = [string]$waInfo.Config.Image
+            webhookAgentImageId   = [string]$waInfo.Image
+            webhookAgentVolume    = $waVolume
+            webhookAgentRunning   = [bool]$waInfo.State.Running
             database          = $pgDb
             databaseUser      = $pgUser
         }
@@ -641,7 +723,16 @@ try {
             startedAtUtc  = $azStart.ToString('o')
             finishedAtUtc = $azEnd.ToString('o')
         }
-        artifacts     = @($pgArtifact, $azArtifact)
+        webhookAgent  = [ordered]@{
+            format        = 'tar.gz of named volume /build/luban-backend/webhook-agent/data'
+            tarImage      = $TarImage
+            tarExitCode   = $waTarResult.ExitCode
+            tarWarning    = $waTarWarning
+            hasForwardQueueFile = $hasForwardQueueFile
+            startedAtUtc  = $waStart.ToString('o')
+            finishedAtUtc = $waEnd.ToString('o')
+        }
+        artifacts     = @($pgArtifact, $azArtifact, $waArtifact)
         consistency   = [ordered]@{
             mode                    = $consistencyMode
             runningServices         = if ($null -eq $runningServices) { @() } else { @($runningServices) }
@@ -649,9 +740,9 @@ try {
             hostModelingServerPort  = if ($hostMsRunning) { $msPort } else { $null }
             sequentialWindowSeconds = $seqWindowSeconds
             note                    = $consistencyNote
-            crossStoreNote          = '数据库与对象存储必须从同一个 backupId/manifest 成套恢复；只恢复一侧会留下悬挂的 changeset/blob 引用。恢复顺序：先 PostgreSQL，再 Azurite 卷。'
+            crossStoreNote          = '数据库、对象存储与 WA 转发队列必须从同一个 backupId/manifest 成套恢复；只恢复部分会留下悬挂的 changeset/blob 引用或丢失待转发事件。恢复顺序：先 PostgreSQL，再 Azurite 卷，最后 WA 队列卷。'
         }
-        restoreOrder  = @('postgres.dump', 'azurite-data.tar.gz')
+        restoreOrder  = @('postgres.dump', 'azurite-data.tar.gz', 'wa-queue-data.tar.gz')
         retention     = [ordered]@{
             keepDays = $KeepDays
             policy   = '0 = 不清理；>0 = 删除 manifest 完整且目录名/时间戳超过保留期的 backup-* 目录'
@@ -668,7 +759,7 @@ try {
             'Point-in-time baseline only; not HA and not PITR.',
             'Online DB dump + Azurite tar are sequential, not an atomic cross-store snapshot.',
             'Azurite is development-only; production requires S3/Azure Blob with versioning/replication.',
-            'Redis, briefcase caches, host-local files, and deployment images are not included.',
+            'Webhook-agent forward queue is included as a named volume; Redis, briefcase caches, the Hub files/ volume, host-local files, and deployment images are not included.',
             'Local backup files are unencrypted; protect access, encrypt at rest, and copy off-host.'
         )
     }
@@ -687,6 +778,7 @@ try {
     Write-Host "BACKUP OK: $finalDir" -ForegroundColor Green
     Write-Info "postgres.dump        $($pgArtifact.bytes) 字节  sha256=$($pgArtifact.sha256)"
     Write-Info "azurite-data.tar.gz  $($azArtifact.bytes) 字节  sha256=$($azArtifact.sha256)"
+    Write-Info "wa-queue-data.tar.gz $($waArtifact.bytes) 字节  sha256=$($waArtifact.sha256)"
     Write-Info "manifest.json        sha256=$manifestHash"
     Write-Info "source commit        $($manifest.source.commit)（dirtyTracked=$dirtyTracked）"
     Write-Info "consistency          $consistencyMode（顺序窗口 $seqWindowSeconds s）"

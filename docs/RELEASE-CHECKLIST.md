@@ -102,6 +102,10 @@ docker compose -f docker-compose.release.yml \
   SBOM 生成器与签名格式；密钥轮换与吊销流程。
 - **secret store**：生产密钥托管、注入方式、轮换周期；Postgres/Redis/对象
   存储/SMTP 使用托管服务还是随栈容器；TLS/证书与 edge 暴露面。
+- **存储 driver/文件驱动**：显式提供 `RELEASE_BLOB_DRIVER`、
+  `RELEASE_STORAGE_BASE_URL`、`RELEASE_FILE_DRIVER`；不得使用镜像烘焙的
+  Azurite 已知 key/localhost base URL。`FILE_DRIVER=local` 必须挂
+  `hub-files`，WA `data/` 必须挂 `wa-data` 并纳入备份。
 - **TLS/域名/证书**：CA 选择、证书链与私钥托管、续期/轮换、OCSP/CRL；
   `RELEASE_DOMAIN` 与证书 SAN 对齐；`RELEASE_ALLOWED_ORIGINS` 使用
   `https://<domain>`。不得用自签名证书发布。
