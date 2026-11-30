@@ -1,6 +1,6 @@
 # ADR-G1-C5：Postgres 外部写租约与 fencing（C5）
 
-> 状态：**Proposed; no ARB signature; C5 not implemented; LS-01..07 BLOCKED; P0-04 gate open**（草案；无 owner/ARB 签字；C5 未实现）
+> 状态：**Proposed; owner direction approved 2026-11-30; no ARB signature; C5 not implemented; LS-01..07 BLOCKED; P0-04 gate open**（owner 已批准 ADR 方向与独立 lease DB 方向，见 [D30-3](./OWNER-DECISIONS-2026-11-30-PHASE30.md)；ARB 签字/实现未开始）
 > 日期：2026-11-28
 > 决策来源：`AIRR-2026-11-27-C5-EXTERNAL-LEASE.md` §5.11（实施前开放决策）、`SESSION-ISOLATION-DESIGN.md` §6/§6.6（§6.6.1–§6.6.8）、`P1-STATUS-2026-11-25.md` §8.2/§15.4、`G1-EXECUTION-PLAN.md` C5（“写租约外置；session router/tie-break；双实例不双写”）。
 > 关联：`AIRR-2026-11-26-C7-SESSION-RECONNECT.md`（C5/C7 边界的主源，只读）、`ADR-G0-03-collaboration-model.md`（D-C 第 13 条租约/fencing 前置）、`ADR-G0-09-session-process-model.md`（D-A/D-D 单实例与 docId 租约）、`ADR-G0-17-data-platform-object-storage-queue.md`（Postgres HA/迁移门）、`ADR-G0-14-dr-rpo-rto.md`（DR 等级/恢复顺序）、`ADR-G0-18-observability-release-rollback.md`（观测/发布/回滚）、`EXCEPTIONS.md` X-06/X-26、`CONTRACT-CHANGE-BOARD.md`、`INTERFACE-FREEZE-MATRIX.md`。

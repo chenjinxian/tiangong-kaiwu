@@ -1,6 +1,6 @@
 # ADR-G0-14：灾备等级、RPO/RTO 与恢复顺序
 
-> 状态：**Proposed under owner directive 2026-11-24; not ARB-signed**
+> 状态：**Proposed under owner directive 2026-11-24; owner approved RPO≤5m/RTO≤1h threshold + isolated drill direction 2026-11-30; not ARB-signed; no production DR evidence**（见 [D30-4](./OWNER-DECISIONS-2026-11-30-PHASE30.md)）
 > 日期：2026-11-24
 > 关联：`G0-DECISION-REGISTER.md`（D0-14）、`G1-EXECUTION-PLAN.md`（E1/E2/E3/E8、J8/J9）、`../operations/BACKUP-RESTORE.md`、`09-INDUSTRIAL-TARGET-ARCHITECTURE.md` §4.4、`10-ARCHITECTURE-HARDENING-PLAN.md` WS-E/WS-J
 > 影响面：PostgreSQL、对象存储、Redis/队列、modeling-server（MS）宿主进程、webhook-agent（WA）、备份/恢复 runbook、生产 DR 承诺

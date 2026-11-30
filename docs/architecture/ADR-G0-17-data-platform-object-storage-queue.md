@@ -1,6 +1,6 @@
 # ADR-G0-17：数据平台、生产对象存储、队列与迁移门
 
-> 状态：**Proposed under owner directive 2026-11-24; not ARB-signed**
+> 状态：**Proposed under owner directive 2026-11-24; owner approved B3 production storage direction 2026-11-30 (managed object storage/private endpoint/short credentials/tile signing/ACL); not ARB-signed; not implemented**（见 [D30-2](./OWNER-DECISIONS-2026-11-30-PHASE30.md)）
 > 日期：2026-11-24
 > 关联：`G0-DECISION-REGISTER.md`（D0-14 灾备等级、D0-15 迁移契约、D0-2 租户键）、`G1-EXECUTION-PLAN.md`（E1/E2/E4/E7/E8、J8）、`ADR-G0-14-dr-rpo-rto.md`、`ADR-G0-04-ledger-version-checkpoint.md`、`../operations/BACKUP-RESTORE.md`、`09-INDUSTRIAL-TARGET-ARCHITECTURE.md` §4、`10-ARCHITECTURE-HARDENING-PLAN.md` WS-E/WS-J
 > 影响面：对象存储布局与生命周期、PostgreSQL 拓扑、Redis/队列、WA forward queue、checkpoint 作业、数据库/schema 迁移门、开发/生产环境隔离

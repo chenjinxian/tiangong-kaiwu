@@ -11,8 +11,9 @@
   本 AIRR 不宣称 SLO/告警/生产可观测性完成。
 
 > **状态：Approved（owner 决策 2026-11-30）；Hub 实现已提交到审查分支
-> `p1-phase25-gh2-20261130`（未 merge/发布）；隔离 `/metrics` family 抓取
-> 已有，真栈 success/idempotent/conflict 业务序列与生产 SLO 证据待补。**
+> `p1-phase25-gh2-20261130`（未 merge/发布）；隔离 `/metrics` family 与
+> P29 真栈 success/ready/binding 成功序列已抓取；idempotent/conflict 真栈
+> 序列与生产 SLO 证据待补。**
 > 本文定义设计与批准边界；不勾 G1/Gate、不关闭 G-H3/D5/D6，也不宣称
 > SLO/告警/生产可观测性完成。
 
@@ -142,16 +143,19 @@
   `completedAt`（Hub receipt `now`），不是 worker 纯生成时间；绑定计数为
   新插入行数；`fail` 指标只覆盖 worker fail 端点，claim/reaper 内部 terminal
   化不在本切片；指标 best-effort，进程崩溃可能少计一次，不反向影响状态。
-- 隔离抓取：B4 full C2 栈（Hub `METRICS_ENABLED=true`，metrics 57490）
-  的 `GET /metrics` 返回四个新 family 的 `# TYPE` 行（无 checkpoint 业务
-  序列，因为该栈只调度不执行 worker）。证据文件保存在私有 canary run
-  root，公开仓不复制。
-- 未证：真栈 success/idempotent/conflict 序列、NV binding 实际增量、
-  生产 `/metrics` 暴露/SLO/告警。补齐前不得把本 AIRR 写成生产可观测性
-  完成证据或关闭 D5/G-H3。
-- 证据位置：Hub 审查分支 `p1-phase25-gh2-20261130`（私有 canary
-  `evidence-final-c2-...` 与 metrics scrape）；本 AIRR 只记录测试命令结果，
-  不复制私有日志/密钥。
+- 隔离抓取：B4 full C2 栈（metrics 57490）返回四个新 family 的 `# TYPE`
+  行；P29 service-token 栈（metrics 19192）进一步验证真实成功序列：
+  `checkpoint_generation_total{result="success",source="periodic"}=1`、
+  `checkpoint_ready_seconds_count{source="periodic"}=1`（sum≈58.056s）、
+  `checkpoint_named_version_bindings_total{trigger="complete"}=1`、
+  failures=0。NV1 在 worker 前创建、完成后自动绑定；NV2 reuse binding
+  断言 PASS。证据文件保存在私有 canary，公开仓不复制。
+- 未证：真栈 idempotent/conflict 序列（单测覆盖）、`data.briefcases.read`
+  worker 数据面路由、生产 `/metrics` 暴露/SLO/告警。补齐前不得把本 AIRR
+  写成生产可观测性完成证据或关闭 D5/G-H3。
+- 证据位置：Hub 审查分支 `p1-phase25-gh2-20261130`（B4/P29 私有
+  canary 与 metrics scrape）；本 AIRR 只记录测试命令结果，不复制私有
+  日志/密钥。
 
 > 关联：`P1-STATUS` §43（G-H3 核心证据）、`AIRR-2026-11-23-D4B-CHECKPOINT-WORKER.md`
 > （non-goal/ready 事件）、`AIRR-2026-11-24-D6-NV-CHECKPOINT-BINDING.md` §残余、

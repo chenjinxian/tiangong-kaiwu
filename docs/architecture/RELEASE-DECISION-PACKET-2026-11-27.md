@@ -1,5 +1,10 @@
 # Release Gate G-R1..R9 决策包（2026-11-27）
 
+> **2026-11-30 owner update：approved industrial RC preparation (D30-1), but no
+> publish/RC yet; Release Owner must be explicitly named and G-R9 recorded; RC
+> remains not executable until G-R1..R8 evidence.** See
+> [OWNER-DECISIONS-2026-11-30-PHASE30.md](./OWNER-DECISIONS-2026-11-30-PHASE30.md).
+>
 > **Decision packet — not an approval, not release evidence; RC remains not executable;
 > release remains blocked by G-R1..R9; G0 NO-GO, G1 0/15.**
 >
