@@ -2381,7 +2381,8 @@
     "worldPlaneGroupHint": "Product-specific channel: world plane + plane offset + side to keep; not a live entity picker."
   },
   "autosave": {
-    "failed": "Auto-save failed: {{message}}"
+    "failed": "Auto-save failed: {{message}}",
+    "undoBoundary": "Synced to cloud; undo history starts after this sync."
   },
   "expression": {
     "errors": {

@@ -36,6 +36,11 @@ export interface UseAutoPushOptions {
   onPushed?: () => void;
   /** 推送失败（宿主走 notifications；不静默）。 */
   onError?: (message: string) => void;
+  /**
+   * C3（ADR-G0-10 D-F / X-15）：push 成功且该 push 清掉了原有原生 undo 栈时回调。
+   * 只报告真实边界；不提供跨 push undo，不伪造 undo 成功。
+   */
+  onUndoBoundary?: (info: { undoStringBefore?: string }) => void;
 }
 
 export interface UseAutoPushResult {
@@ -76,6 +81,21 @@ function resolveDebounce(raw: string | undefined = import.meta.env.VITE_EDITOR_A
   return Number.isFinite(value) && value >= 0 ? value : DEFAULT_DEBOUNCE_MS;
 }
 
+/** C3：push 前后读取真实原生 undo 状态；测试/旧连接缺方法时返回 undefined，不猜。 */
+async function readUndoState(conn: BriefcaseConnection): Promise<{ possible?: boolean; undoString?: string }> {
+  const txns = conn.txns as unknown as {
+    isUndoPossible?: () => Promise<boolean>;
+    getUndoString?: () => Promise<string>;
+  };
+  const possible = typeof txns.isUndoPossible === 'function'
+    ? await txns.isUndoPossible().catch(() => undefined)
+    : undefined;
+  const undoString = typeof txns.getUndoString === 'function'
+    ? await txns.getUndoString().catch(() => undefined)
+    : undefined;
+  return { possible, undoString };
+}
+
 export function useAutoPush(
   connection: BriefcaseConnection | undefined,
   hasPendingChanges: boolean,
@@ -88,6 +108,7 @@ export function useAutoPush(
     description = AUTO_SAVE_DESCRIPTION,
     onPushed,
     onError,
+    onUndoBoundary,
   } = options;
 
   const [state, setState] = React.useState<AutoPushState>('idle');
@@ -103,6 +124,8 @@ export function useAutoPush(
   onPushedRef.current = onPushed;
   const onErrorRef = React.useRef(onError);
   onErrorRef.current = onError;
+  const onUndoBoundaryRef = React.useRef(onUndoBoundary);
+  onUndoBoundaryRef.current = onUndoBoundary;
   const pushingRef = React.useRef(false);
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const retryTimerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -144,6 +167,7 @@ export function useAutoPush(
     clearTimer();
     clearRetry();
     if (mountedRef.current) setState('pushing');
+    const undoBeforePush = await readUndoState(conn);
     try {
       // 标准通道：pushChanges 内部先保存本地 changeset 再上传（PushChangesetDialog
       // 同通道）。服务端态刷新由 onChangesPushed 事件驱动。
@@ -151,6 +175,11 @@ export function useAutoPush(
       if (mountedRef.current) {
         setState('idle');
         setError(undefined);
+      }
+      const undoAfterPush = await readUndoState(conn);
+      if (undoBeforePush.possible === true && undoAfterPush.possible === false) {
+        // ADR-G0-10 D-F：push 是 undo 的持久化边界；只报告，不伪造跨 push undo。
+        onUndoBoundaryRef.current?.({ undoStringBefore: undoBeforePush.undoString });
       }
       onPushedRef.current?.();
       // 推送期间又有新提交：重查后补一次。

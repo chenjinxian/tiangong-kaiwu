@@ -1205,6 +1205,34 @@ describe('M4-T7 版本历史真面板接线（dock 数据源 + 推送对话框�
     }
   });
 
+  it('C3：autosave push 清掉 undo 栈 → 显示一次 undo 边界（不宣称保留 undo）', async () => {
+    vi.stubEnv('VITE_EDITOR_AUTOSAVE', '1');
+    vi.useFakeTimers();
+    try {
+      let undo = true;
+      FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(true);
+      FAKE_CONNECTION.txns.isUndoPossible.mockImplementation(async () => undo);
+      FAKE_CONNECTION.pushChanges.mockImplementation(async () => {
+        undo = false;
+        return { id: 'cs-boundary', index: 4 };
+      });
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.queryByTestId('part-studio-undo-boundary')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_100);
+      });
+      expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalled();
+      const boundary = screen.getByTestId('part-studio-undo-boundary');
+      expect(boundary.textContent).toContain('撤销历史从本次同步后开始');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  }, 10_000);
+
   it('ADR-0017 Stage F：dock 无保存/推送钮；自动保存状态节点在场（Onshape 语义）', async () => {
     const user = userEvent.setup();
     FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(false);
