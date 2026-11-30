@@ -98,6 +98,7 @@
 | P1-P25-T1 | Phase 25 | **G-H2 count sync 源码 + 单测（本地未提交）** | ✅（224 suites/2239 tests；typecheck/build/lint 绿） | [P1-STATUS §42](./P1-STATUS-2026-11-25.md)：complete（含同摘要幂等 early return）与 remove 后行锁重算 `fileUploaded AND deletedAt IS NULL` 计数，失效 `imodels`/`imodel:<id>` 缓存；异常只 warn 不失败业务。新增 `changeset-count-sync` 4 例并更新 complete/remove mock；全量 224/2239（+1 suite/+4 tests）；sdk-compat e2e 加 detail count 断言（未跑）；无 schema/迁移；源码/测试未 commit/push，待授权。 |
 | P1-P25-T2 | Phase 25 | **G-H2 隔离 canary + backfill（本地未提交）** | ✅（P25 硬化前 probe 11/12 + DB 13/13+2 记录；P25b 硬化后 12/12 counted + 1 recorded、DB 14/14、backfill 8/8+URL 4/4）/ 不勾 Gate | [P1-STATUS §42](./P1-STATUS-2026-11-25.md)：`p1-p25-canary`/`p1-p25b-canary` 真实 HTTP/PG/Redis。P25 硬化前：预热 0→complete 后缓存立即失效、detail/list/DB=1→重复 complete 仍 1→第二条=2→删尾=1→重复删 404；删除剩余 changeset 409（既有 history-hole guard，不是计数漂移）；单 changeset iModel 删到 0、waitingForFile 不计；backfill 8/8。P25b 硬化后（SET TRANSACTION READ COMMITTED + FOR NO KEY UPDATE + 1s cache cap + backfill URL/SSL）：12/12 counted PASS + 1 recorded A5c 409；DB/cache 14/14；backfill 8/8 + DATABASE_URL 4/4；日志两种 SQL 各 7 次/0 错误，sync/cache error/timeout 0；live 前后一致。残余：A5c 语义未改、并行 complete/delete 未重跑、best-effort 漂移、全局 tag 失效/backfill 分批为 follow-up、e2e 未执行；Gate 不变；未 commit/push。 |
 | P1-P26 | Phase 26 | **G-H3 真实 native checkpoint worker canary** | ✅（核心切片：真实 worker/字节/readback/NV 只读打开）/ 不勾 Gate | [P1-STATUS §43](./P1-STATUS-2026-11-25.md)：隔离 `p1-p26-canary`；Hub ordered bootstrap 59/59；真实 WA baseline + 真实 MS native push（changeset 1，8,363 B，chainHash 非空）；Hub 调度 outbox job；worker one-job **6,001 ms exit 0**（claim→chain→storage-token→真实 briefcase→CloudSqlite 生成/上传→fresh-cache readback→complete）；Hub checkpoint `successful`、4,194,304 B、contentSha256/cloudSqliteHash/verifiedAt/chainRoot 齐全、job done；独立进程 account-key 自签 SAS + 新 cache 下载重算 23 checks 与 native 只读打开一致；NV PUT/GET 200、`downloadVersionBriefcase` readonly/briefcaseId 0/changeset 1/checkpoint 1、Part Studio 读取、写 FeatureOp 被只读 RPC 拒绝；未 claim/错误 leaseOwner complete 409。**未跑**：queue-mode、service-token、ready event/counter、浏览器 UI、规模/HA/DR/Gate；D5 仍 🟡；未改生产源码、未 commit/push；live 前后一致。 |
+| P1-P27 | Phase 27 | **G-H3 queue-mode worker + service-token 内部认证** | ✅（queue 与 service-token 核心切片；含 1 次 rate-limit 失败记录）/ 不勾 Gate | [P1-STATUS §44](./P1-STATUS-2026-11-25.md)：隔离 `p1-p27-canary`；真实 baseline/MS push；Hub 调度 outbox；worker `node dist/main.js` 消费 BullMQ 29 s → checkpoint successful 4 MiB/job done；heartbeat 续租实测；duplicate `CheckpointJobBusy`、Redis down 无 claim；一次 Hub 登录限流 429 导致 index3 dead/failed（隔离修复后成功，不计 pass）；service-token worker（Hub shadow+legacy allow）one-job 成功，ServiceAuthGuard claim/chain/storage-token×3/complete 全部 `transport=token`/scope checkpoint.agent；错误 secret 401 无 shared-key fallback、wrong-name 401、low-scope 403；B data plane 仍 legacy；未跑 service-token queue/heartbeat/data-plane、ready event（AIRR Proposed）、浏览器 UI（UI 缺口/AIRR Proposed）、HA/scale/DR/Gate；D5 仍 🟡；未改源码、未 commit/push；live 一致。 |
 | P1-D10 | D10 | 收口：release candidate dry run、DR 状态、Gate 仪表、下两周计划 | ✅ | [P1-STATUS §10](./P1-STATUS-2026-11-25.md)：D1–D10 总表（6 ✅ / 4 🟡；D8 的 P0-04 owner 门已批 2026-11-26）。RC dry-run 尝试；`release-gate.ps1` 未跑；RC 不可执行：`check-release-hygiene --mode release` **exit 1**（唯一 FAIL=缺 manifest；waived=0/skipped=2），`check-contract-freeze` **exit 0**（1.85.0/1.1.0 未漂移）；`release-gate.ps1` 未跑（无 manifest/RC tag/产物证据，且默认串联 live `verify-stack`）→ **RC 不可执行**，release 仍 blocked by G-R1..R9、无发布证据。DR 仅引用 Phase A 单次非破坏 roundtrip（rpo≈193.82s/rto≈38.78s，integrity exit 1=3 error+7 unverified）；RPO/RTO 未达标、无新演练、无 DR 宣称。Gate：G0 **NO-GO**、G1 **0/15**、G2 未冻结、G3 未开始，未勾任何项。下两周计划含 C7 集成/真实栈 canary（P0-04 owner 已批）、G-H1、G-R1..R9、B3/B4/B6（T4 后 storage fail/security gap + 4 格 unproven，见 [P1-STATUS §14](./P1-STATUS-2026-11-25.md)）、C5/LS-01..07、G2 ARB、P2/P3 契约入口、G-H3/WS-D D7/D8/规模、DR 前置；Phase 2 收口见 [P1-STATUS §15](./P1-STATUS-2026-11-25.md)。 |
 
 > **D10 收口复核**：P1-D1..D9 状态与本表一致；D5/D6/D7 保持 🟡，D8 保持 🟡
@@ -644,6 +645,19 @@
 > **未跑**：queue-mode、service-token、ready event/counter、浏览器 UI、
 > 规模/HA/DR/Gate；D5 仍 🟡；未改生产源码、未 commit/push；live 前后一致。
 > 详见 [P1-STATUS §43](./P1-STATUS-2026-11-25.md)。
+>
+> **P1 Phase 27 G-H3 queue-mode + service-token（P1-P27-T1，2026-11-30）**：
+> 隔离 `p1-p27-canary`；真实 baseline/MS push；Hub 调度 outbox；worker
+> `node dist/main.js` 消费 BullMQ **29 s** → checkpoint successful 4 MiB/job
+> done；heartbeat 续租实测；duplicate `CheckpointJobBusy`、Redis down 无
+> claim；一次 Hub 登录限流 429 导致 index3 dead/failed（隔离修复后成功，
+> 不计 pass）。service-token worker（Hub shadow+legacy allow）one-job 成功，
+> ServiceAuthGuard **claim/chain/storage-token×3/complete 全部
+> `transport=token`/scope checkpoint.agent**；错误 secret 401 无 shared-key
+> fallback、wrong-name 401、low-scope 403；B data plane 仍 legacy。未跑
+> service-token queue/heartbeat/data-plane、ready event（AIRR Proposed）、
+> 浏览器 UI（UI 缺口/AIRR Proposed）、HA/scale/DR/Gate；D5 仍 🟡；未改
+> 源码、未 commit/push；live 一致。
 
 ---
 
