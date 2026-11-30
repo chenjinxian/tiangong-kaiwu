@@ -1,6 +1,6 @@
 # Phase 0.5 W3–W4 Spike 计划与只读基线（2026-12）
 
-> 状态：**W3/W4 本轮完成 — 5 语义/结构原型 + ID 真实集成 + CACHE FAIL（D20 最小修复已实现/待 full-stack） + DM isolated-stack PASS；
+> 状态：**W3/W4 本轮完成 — 5 语义/结构原型 + ID 真实集成 + CACHE 原始 FAIL / D20 slice full-stack UI PASS（C3/C7 仍缺） + DM isolated-stack PASS；
 > 不勾 Gate。** 结果见
 > [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 > 依据：D1（owner-approved）、Phase 0.5 计划、参考架构 v1、Sketch/Region AIRR、
@@ -185,7 +185,7 @@
 ## 4. 当前可执行状态
 
 2026-11-30：W4 已执行 5/7 个**语义/结构原型**；ID-01 真实集成、CACHE-01
-runtime FAIL（D20 最小修复已实现）、DM-01 isolated-stack PASS（55/55，required
+runtime FAIL（D20 slice full-stack UI T1/T2 PASS；整体 C3/C7 仍缺）、DM-01 isolated-stack PASS（55/55，required
 20/20）；1 个 isolated full-stack Spike PASS。结果与边界见
 [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 
@@ -197,7 +197,7 @@ runtime FAIL（D20 最小修复已实现）、DM-01 isolated-stack PASS（55/55�
 | SPIKE-TAB-01 | legacy 夹具设计 | 语义原型 13/13；未接真实 iModel | C4 + legacy document fixture |
 | SPIKE-TOPO-01 | 负例设计 | 语义原型 16/16；未接真实 persistent IDs | C3 + 多 body fixture |
 | SPIKE-DM-01 | 20 用例设计 | **EXECUTED — PASS**（isolated stack；修复后 55/55，required 20/20；C53/C54 稳定码；隔离栈已清理） | 无（本 Spike）；浏览器 UI/发布/规模另列 |
-| SPIKE-CACHE-01 | 复现设计 | **EXECUTED — FAIL**（10 主用例 5 PASS/5 FAIL；真实代码 runtime harness） | D20 修复 + full-stack/UI/redo/direct-edit 复跑 |
+| SPIKE-CACHE-01 | 复现设计 | **原始 FAIL**（10 主 5/5）；**D20 slice full-stack UI PASS**（T1/T2 2/2；undo/redo/pull 失效+冷 preview fail-closed） | C3 autosave undo、C7 操作组、浏览器 pull、UI 文案、direct-edit/多用户/20s/soak |
 
 ---
 

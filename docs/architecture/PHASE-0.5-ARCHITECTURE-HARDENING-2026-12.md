@@ -101,9 +101,10 @@ RACI：技术负责人 A（scope/exit）、总架构师 A/R（architecture/contr
 
 > **2026-11-30 W4 执行状态**：7/7 Spike 有分类结果；ID-01 真实集成确认 R1 且
 > fragment/方向签名碰撞（D17-3 需升级）；DM-01 isolated-stack **PASS** 55/55
-> （required 20/20；error-envelope 修复后复跑）；CACHE-01 **FAIL**（D20 最小修复
-> 已提交 review 分支，未 full-stack）；PORT/TAB/TOPO 仍只有语义原型。
-> 1 个 isolated full-stack Spike PASS（DM-01）。证据与边界见
+> （required 20/20；error-envelope 修复后复跑）；CACHE-01 **原始 FAIL**；D20 slice
+> 已提交 review 分支并在隔离 full-stack UI T1/T2 2/2 PASS（C3/C7 仍缺）；
+> PORT/TAB/TOPO 仍只有语义原型。
+> 1 个 isolated full-stack Spike PASS（DM-01）+ D20 slice UI PASS。证据与边界见
 > [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 > 不改变本计划的 Gate/授权状态。
 

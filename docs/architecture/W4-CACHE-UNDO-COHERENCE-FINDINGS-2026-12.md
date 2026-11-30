@@ -1,6 +1,6 @@
 # W4 SPIKE-CACHE-01 — Cache / Undo / Preview 一致性发现（2026-12）
 
-> 状态：**EXECUTED — FAIL（原始 runtime harness；非 full-stack/UI 证据）；D20 最小修复已提交到私有 review 分支。**
+> 状态：**原始 CACHE-01 FAIL；D20 最小切片已提交 review 分支 `4d4877f`，并在隔离 full-stack UI canary 通过（T1/T2 2/2）；CACHE-01 整体仍因 C3/C7/pull 未完成保持 FAIL。**
 > 主用例 10 个：**5 PASS / 5 FAIL / 0 NOT-RUN**；真实运行代码为
 > StandaloneDb + native ACIS + 生产 FeatureService/FeatureEngine + 进程内 HubMock。
 > §1–§7 是修复前证据；§8 记录 D20 修复（未合并 main、未跑 full-stack/UI）。
@@ -153,4 +153,16 @@ C2 的 txn id 不变，而不是当前缺陷值。
 - 未覆盖：redo 已做 IPC 测试但无 full-stack UI；direct-edit、多用户、20s
   wall-clock、cache 容量/soak、cold-init 的 UX（undo/pull 后 preview 会 fail-closed
   直到写 op 预热）、直接调用 core 的旁路。
-- 该修复不把 CACHE-01 整体改为 PASS；完整 UI/e2e 和 D5/D6 仍需后续。
+- 该修复不把 CACHE-01 整体改为 PASS；D20 slice 已有 full-stack UI 证据，见 §9；D4/D5/D6 仍需后续。
+
+## 9. D20 full-stack UI canary（2026-11-30）
+
+隔离 `p1-w4-d20-canary`（PG 15832/Redis 15879/Azurite 12450-52/Maildev 12465/12470/Hub 15810/MS 15811/WA 15812/web 15400）真实 Chromium 复跑，run `d20-ui-20261130T075318Z`：
+
+- MS dist 从 D20 branch `4d4877f` 重建；`preview-cache-cold`/`invalidateFeatureOutputCacheFor` greps 命中；public shared/viewer/web 构建，web `VITE_E2E_HOOKS=true`、`VITE_EDITOR_AUTOSAVE=false`；public worktree clean。
+- **U0–U6 PASS（T1）**：U0 基础 2×2×1 volume 4；U1 UI 深度 `2.25` 输入读回 2.25、WS payload `distance=2.25`、volume 9；U2 热 preview `ok:true` 且 txn/undoString 不变；U3 native undo → volume 4、redo enabled；U4 冷 preview `ok:false` + `preview-cache-cold:`、txn 前后一致、WS frame 含错误、MS log `svc.preview.coldCacheRejected=1`；U5 contained add（1×1×1，`operation=add`，第二个 extrude）→ **volume/mass 4**、base distance 1（stale 路径会是 9）；U6 写后热 preview 仍 shadow-only。
+- **T2 PASS**：update 2.25 → 9，undo → 4，redo → 9，contained add → 9；base params 2.25。
+- **2/2 Playwright passed**；sanitizer 12 secrets/2686 replacements/94 text files/0 leftovers；`p1-w4-d20-canary` down -v，容器/卷 0、12 个端口全部空闲，live hash 前后 `c1efb697…` 一致，live 容器 8→8；public worktree clean。
+- 前两次失败均为夹具断言错误：第一次用 depth 3（2×2×3=12）却期望 9；第二次把 UI“加入”误当成 `booleanAdd`，实际是第二个 `extrude`（`operation=add`）。最终 2.25 run 证明小数深度端到端生效；12 只属于 depth-3 尝试。
+- **NOT-RUN/BLOCKED**：浏览器 pull 路径（无 web caller，enforce 单写者；P1–P3 BLOCKED）、UI 可见 cold-preview 文案（dialog 吞掉 preview 错误，B2 BLOCKED）、pre-D20 negative control（T3 未跑；stale-9 为反事实推理）、direct-edit/多用户/20s autosave/cache soak（X1 out of slice）。
+- 该结果证明 D20 slice 的 undo/redo、冷 preview、contained-add 在真实 UI 成立；不证明 pull UI、C3 autosave/undo、C7 操作组或 CACHE-01 整体完成。

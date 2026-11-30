@@ -1,6 +1,6 @@
 # Phase 0.5 W4 Spike 执行记录（prototype + runtime evidence，2026-12）
 
-> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL（D20 最小修复已实现），DM-01 isolated-stack PASS（required 20/20，55/55）；1 个 isolated full-stack PASS（DM-01），无 Gate/发布声明。**
+> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL（D20 最小切片已修，full-stack UI T1/T2 2/2 PASS），DM-01 isolated-stack PASS（required 20/20，55/55）；D20 slice + DM-01 有 full-stack/隔离 PASS，CACHE 整体 C3/C7 仍缺，无 Gate/发布声明。**
 > 本文件只记录可分类的 `PROTOTYPE-PASS` / `EXECUTED-FAIL` / `NOT-RUN`，不把原型结果写成 Spike 通过，
 > 不冻结 C1–C4，不勾 G2/Gate，不宣称 Onshape 等价或发布就绪。
 > 执行日期：2026-11-30。Owner 已授权 W4；spike 产物限定临时目录，spike 本身未改产品源码/测试/配置或 live 栈；后续 D20/DM 修复在私有分支，见对应文档。
@@ -9,7 +9,7 @@
 
 - 原型脚本和生成物位于仓外临时目录（记为 `<TEMP>/p1-w4-spikes`），不进入产品路径，不提交。
 - 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm`/`p1-w4-dm2` 隔离栈执行并均已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
-- W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已在私有分支修改（未提交），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
+- W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已提交到私有 review 分支（未合并 main），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
 - 语义原型用合成实体/面域/端口/拓扑/标签验证**设计语义与失败行为**；它不经过真实
   sketch solver、region extraction、FeatureOp/EDE、BRepCore、iModel、Hub 或 UI。
 - 结构原型只验证 manifest 的生成机制、覆盖集合、确定性与失败行为；manifest 负载是
@@ -27,12 +27,12 @@
 | SPIKE-TOPO-01（S-G2-04）Topology/Selection | `PROTOTYPE-PASS (semantic)` | 16/16 | 未执行 | 验证严格作用域/失效/歧义/原子选择；未接 BRepCore persistent IDs |
 | SPIKE-TAB-01（S-G2-03）Typed tab 双读 | `PROTOTYPE-PASS (semantic)` | 13/13 | 未执行 | 验证 typed 优先/legacy 合成/迁移幂等；未接真实 iModel fixture |
 | SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PASS (isolated stack)` | 55/55 PASS；required 20/20 | 隔离 Hub/MS/worker 全栈 | Hub `b55c1b1` 重建后 C53/C54 稳定业务码；无浏览器 UI/Gate/生产声明 |
-| SPIKE-CACHE-01 Cache/Undo | `EXECUTED — FAIL (runtime harness)`；D20 最小修复已实现 | 5 PASS / 5 FAIL（原始 10 主用例）；修复后 harness 8 PASS / 2 FAIL | 真实代码 harness；未覆盖 full-stack/UI | 原缺陷见专文；D20 已修 undo/redo/pull/preview，C3/C7 仍缺 |
+| SPIKE-CACHE-01 Cache/Undo | 原始 `EXECUTED — FAIL`；D20 最小切片 **full-stack UI PASS** | 原始 5 PASS/5 FAIL；修复后 harness 8/2；UI T1/T2 2/2 | 真实代码 harness + 隔离 Chromium UI | D20 slice 修 undo/redo/pull/preview；C3/C7/pull UI 仍缺，CACHE-01 整体未 PASS |
 
 合计：59 个语义/结构原型检查通过；ID-01 12 个真实集成 fixture 期望命中
 （11 风险 + 1 设计缺口）；CACHE-01 原始 10 主用例 5 PASS / 5 FAIL（D20 修复后
-8 PASS/2 FAIL）；DM-01 55/55 PASS（required 20/20）；1 个 isolated full-stack
-Spike PASS（DM-01），无整体 Gate/发布声明。
+8 PASS/2 FAIL；D20 UI T1/T2 2/2）；DM-01 55/55 PASS（required 20/20）；D20 slice
+与 DM-01 各有隔离 full-stack PASS；CACHE-01 整体仍缺 C3/C7，无 Gate/发布声明。
 
 ## 3. 各 Spike 的具体结果
 
@@ -217,10 +217,13 @@ FeatureService/FeatureEngine + 进程内 HubMock；未启动 full stack/UI。10 
 热缓存失败 op 不提交缓存、冷重开不可见旧缓存、跨 DB 会话隔离。
 
 详见 [`W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md`](./W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md)。
-本 Spike **原始结果不是 PASS**；D20 最小修复已在私有 backend 分支实现（未提交）：
-native undo/redo 与 pull 后失效缓存、冷 preview fail-closed；新回归 7/7，临时
-harness 13/13，修复后主矩阵 8 PASS / 2 FAIL（C3 autosave 清 undo、C7 无操作组
-仍是产品缺口）。full-stack/UI、direct-edit、多用户和 20 秒 wall-clock 仍未运行。
+本 Spike **原始结果不是 PASS**；D20 最小切片已在私有 backend review 分支
+`4d4877f` 提交并推送：native undo/redo 与 pull 后失效缓存、冷 preview fail-closed；
+新回归 7/7，`src/feature`+`src/ipc` 117 files/1084 pass，临时 harness 13/13，修复后
+主矩阵 8 PASS/2 FAIL（C3 autosave 清 undo、C7 无操作组仍是产品缺口）。隔离
+full-stack UI run `d20-ui-20261130T075318Z`：T1/T2 **2/2 PASS**（2.25→9、undo→4、
+冷 preview fail-closed、contained add→4；T2 redo→9、add→9），live 未变、栈已清理。
+浏览器 pull、UI 文案、direct-edit、多用户和 20 秒 wall-clock 仍未运行。
 
 ## 4. 对决策的含义
 
@@ -232,8 +235,9 @@ harness 13/13，修复后主矩阵 8 PASS / 2 FAIL（C3 autosave 清 undo、C7 �
   并证明 21/21 语义一致、旧注册点可删除/双写。
 - 双端口和拓扑 envelope 的失败语义已可用；下一步需要真实 executor/多 body 夹具。
 - typed tab 双读的迁移/幂等语义已可用；下一步需要真实 legacy iModel。
-- **CACHE-01 已执行并失败**：native undo/pull/冷 preview 三条不变量被真实运行证据
-  违反；必须开 D20，修复前不能宣称 cache/undo parity。
+- **CACHE-01 原始失败，D20 slice 已修并在隔离 full-stack UI 通过**：native undo/
+pull/冷 preview 不变量已修复/验证（pull UI 仍 BLOCKED）；C3 autosave undo、C7
+操作组未解，不能宣称 CACHE-01 整体完成。
 - **DM-01 isolated-stack PASS（required 20/20，55/55）**；error-envelope 已修复并
   复跑。CACHE/ID 的缺陷和浏览器 UI 仍未完成；Phase 0.5 Exit Gate 不能通过。
 
@@ -241,9 +245,9 @@ harness 13/13，修复后主矩阵 8 PASS / 2 FAIL（C3 autosave 清 undo、C7 �
 
 1. **DM-01 收尾**：已 isolated-stack PASS（55/55，required 20/20），error-envelope
    已修复并复跑 C53/C54；隔离栈已清理。剩余是浏览器 UI/发布/规模等非本 Spike 项。
-2. **CACHE-01 / D20**：先修 native undo/pull 缓存失效与冷 preview 写事务，再用
-   隔离 MS + UI 复跑；full-stack/UI、redo、direct-edit、多用户和 20 秒 autosave
-   行为仍待验证；修复前保持 FAIL。
+2. **CACHE-01 / D20**：最小切片已修复并完成隔离 full-stack UI T1/T2；下一步是
+   pull UI（需要产品接线/单写者方案）、UI 可见冷 preview 文案、direct-edit、
+   多用户、20s autosave 和 C3/C7；CACHE-01 整体仍保持 FAIL。
 3. **ID-01 产品集成 / D17-3**：真实 StandaloneDb/solver/FeatureOp 场景已执行并确认
    R1 与签名碰撞；下一步升级签名（loop-fragment/topology 或 kernel face ID），重跑
    12 个 fixture，再对照 AIRR A1–A8；UI/Briefcase/undo 仍未覆盖。
