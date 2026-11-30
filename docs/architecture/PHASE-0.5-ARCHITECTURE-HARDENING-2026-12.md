@@ -100,9 +100,10 @@ RACI：技术负责人 A（scope/exit）、总架构师 A/R（architecture/contr
 | **W8** | 退出评审 | Phase 0.5 证据包；Exit Gate 逐项勾选；Phase 1A go/no-go；决策日志/账本/矩阵更新 | 未过 Exit Gate 不启动 Phase 1 功能波次 |
 
 > **2026-11-30 W4 执行状态**：7/7 Spike 有分类结果；ID-01 真实集成确认 R1 且
-> 实体集签名碰撞（D17-3 需升级）；DM-01 required 20/20 但整体 **PARTIAL**
-> （2 个 error-envelope FAIL）；CACHE-01 **FAIL**；PORT/TAB/TOPO 仍只有语义原型。
-> 0 个整体 full-stack Spike PASS。证据与边界见
+> fragment/方向签名碰撞（D17-3 需升级）；DM-01 isolated-stack **PASS** 55/55
+> （required 20/20；error-envelope 修复后复跑）；CACHE-01 **FAIL**（D20 最小修复
+> 已提交 review 分支，未 full-stack）；PORT/TAB/TOPO 仍只有语义原型。
+> 1 个 isolated full-stack Spike PASS（DM-01）。证据与边界见
 > [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
 > 不改变本计划的 Gate/授权状态。
 

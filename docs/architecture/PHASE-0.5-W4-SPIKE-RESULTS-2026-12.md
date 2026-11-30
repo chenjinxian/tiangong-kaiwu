@@ -1,6 +1,6 @@
 # Phase 0.5 W4 Spike 执行记录（prototype + runtime evidence，2026-12）
 
-> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL（D20 最小修复已实现），DM-01 隔离栈 PARTIAL（required 20/20，error-envelope 已修 unit-level）；0 个整体 full-stack Spike PASS。**
+> 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL（D20 最小修复已实现），DM-01 isolated-stack PASS（required 20/20，55/55）；1 个 isolated full-stack PASS（DM-01），无 Gate/发布声明。**
 > 本文件只记录可分类的 `PROTOTYPE-PASS` / `EXECUTED-FAIL` / `NOT-RUN`，不把原型结果写成 Spike 通过，
 > 不冻结 C1–C4，不勾 G2/Gate，不宣称 Onshape 等价或发布就绪。
 > 执行日期：2026-11-30。Owner 已授权 W4；spike 产物限定临时目录，spike 本身未改产品源码/测试/配置或 live 栈；后续 D20/DM 修复在私有分支，见对应文档。
@@ -8,7 +8,7 @@
 ## 1. 方法与边界
 
 - 原型脚本和生成物位于仓外临时目录（记为 `<TEMP>/p1-w4-spikes`），不进入产品路径，不提交。
-- 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm` 隔离栈执行并已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
+- 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm`/`p1-w4-dm2` 隔离栈执行并均已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
 - W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已在私有分支修改（未提交），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
 - 语义原型用合成实体/面域/端口/拓扑/标签验证**设计语义与失败行为**；它不经过真实
   sketch solver、region extraction、FeatureOp/EDE、BRepCore、iModel、Hub 或 UI。
@@ -26,12 +26,13 @@
 | SPIKE-PORT-01（S-G2-02）双端口 | `PROTOTYPE-PASS (semantic)` | 11/11 | 未执行 | 验证端口 envelope/旧 `main`/抑制输出/DAG 顺序；未接真实 executor |
 | SPIKE-TOPO-01（S-G2-04）Topology/Selection | `PROTOTYPE-PASS (semantic)` | 16/16 | 未执行 | 验证严格作用域/失效/歧义/原子选择；未接 BRepCore persistent IDs |
 | SPIKE-TAB-01（S-G2-03）Typed tab 双读 | `PROTOTYPE-PASS (semantic)` | 13/13 | 未执行 | 验证 typed 优先/legacy 合成/迁移幂等；未接真实 iModel fixture |
-| SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PARTIAL` | 55 用例 53 PASS / 2 FAIL；required 20/20 | 隔离 Hub/MS/worker 全栈 | 版本/NV/只读/引用 required 全过；2 个额外 error-envelope 契约 FAIL；不按 PARTIAL 算 PASS |
+| SPIKE-DM-01 DM-VER-01 版本一致性 | `EXECUTED — PASS (isolated stack)` | 55/55 PASS；required 20/20 | 隔离 Hub/MS/worker 全栈 | Hub `b55c1b1` 重建后 C53/C54 稳定业务码；无浏览器 UI/Gate/生产声明 |
 | SPIKE-CACHE-01 Cache/Undo | `EXECUTED — FAIL (runtime harness)`；D20 最小修复已实现 | 5 PASS / 5 FAIL（原始 10 主用例）；修复后 harness 8 PASS / 2 FAIL | 真实代码 harness；未覆盖 full-stack/UI | 原缺陷见专文；D20 已修 undo/redo/pull/preview，C3/C7 仍缺 |
 
 合计：59 个语义/结构原型检查通过；ID-01 12 个真实集成 fixture 期望命中
-（11 风险 + 1 设计缺口）；CACHE-01 10 个主用例 5 PASS / 5 FAIL；DM-01 55 用例
-53 PASS / 2 FAIL（required 20/20）；0 个整体 full-stack Spike PASS。
+（11 风险 + 1 设计缺口）；CACHE-01 原始 10 主用例 5 PASS / 5 FAIL（D20 修复后
+8 PASS/2 FAIL）；DM-01 55/55 PASS（required 20/20）；1 个 isolated full-stack
+Spike PASS（DM-01），无整体 Gate/发布声明。
 
 ## 3. 各 Spike 的具体结果
 
@@ -179,23 +180,23 @@ fail-closed；typed/legacy 标签冲突以 typed 为准并记录 warning；迁�
 legacy 标签推断只是示意，最终迁移必须先盘点真实标签；TAB-01 全量双读仍需要
 隔离 legacy fixture。
 
-### 3.6 SPIKE-DM-01 — 版本一致性（EXECUTED — PARTIAL）
+### 3.6 SPIKE-DM-01 — 版本一致性（EXECUTED — PASS，isolated stack）
 
-独立 `p1-w4-dm` 栈执行了 55 个用例：**53 PASS / 2 FAIL / 0 NOT-RUN**；
-20 个 required 类别 **20/20 PASS**。覆盖 sealed changeset、NV create/list/update/
-分页、软删除/重建、未绑定 409、worker 后 bind、checkpoint current/preceding、
-只读打开（briefcaseId 0）与写拒绝、缺失/畸形 ID、owner/non-member ACL、head
-不变、binding guard、version-reference API、重复 bind 不重复绑定。
+首跑 `p1-w4-dm` 55 用例为 53 PASS / 2 FAIL（required 20/20）；两个额外
+error-envelope 用例因 `CheckpointNotReady`、`VersionRefKeyExists`、
+`NamedVersionHasVersionRefs`、`NamedVersionHasCheckpoint` 未注册而退化为
+`Conflict`。Hub 修复分支 `b55c1b1` 重建 dist 后，在全新 `p1-w4-dm2` 复跑：
+**55/55 PASS，required 20/20**；C53/C54 的 409 envelope 现在保留稳定业务码，
+无 generic `Conflict`。其余 53 用例状态不变。
 
-整体仍是 **PARTIAL**：两个额外错误包用例 FAIL——`CheckpointNotReady`、
-`VersionRefKeyExists`、`NamedVersionHasVersionRefs`、`NamedVersionHasCheckpoint`
-未注册到 `BUSINESS_ERROR_CODES`，正确 HTTP 409 的规范化 `error.code` 退化为
-`Conflict`。required 行为通过，但这仍是 SDK/MCP 契约缺口。
+覆盖 sealed changeset、NV create/list/update/分页、软删除/重建、未绑定 409、
+worker 后 bind、checkpoint current/preceding、只读打开（briefcaseId 0）与写拒绝、
+缺失/畸形 ID、owner/non-member ACL、head 不变、binding guard、version-reference
+API、重复 bind 不重复绑定。两次隔离栈均已 `down -v`：容器/卷 0、端口空闲、
+live hash 前后一致、源工作树不变、日志脱敏。
 
-隔离栈已 `down -v`：W4 容器/卷 0、11 个端口空闲、live hash 前后一致、源工作树
-不变、日志脱敏。详见
-[`W4-DM-VER-01-FINDINGS-2026-12.md`](./W4-DM-VER-01-FINDINGS-2026-12.md)。
-这是隔离栈证据；不证明 G1/G2、发布、HA/DR/规模/多用户。
+详见 [`W4-DM-VER-01-FINDINGS-2026-12.md`](./W4-DM-VER-01-FINDINGS-2026-12.md)。
+这是 isolated-stack PASS；不证明浏览器 UI、G1/G2、发布、HA/DR/规模/多用户。
 
 ### 3.7 SPIKE-CACHE-01 — Cache/Undo（EXECUTED — FAIL）
 
@@ -233,13 +234,13 @@ harness 13/13，修复后主矩阵 8 PASS / 2 FAIL（C3 autosave 清 undo、C7 �
 - typed tab 双读的迁移/幂等语义已可用；下一步需要真实 legacy iModel。
 - **CACHE-01 已执行并失败**：native undo/pull/冷 preview 三条不变量被真实运行证据
   违反；必须开 D20，修复前不能宣称 cache/undo parity。
-- **DM-01 required 20/20 已过，但整体 PARTIAL**；error-envelope 契约和
-  CACHE/ID 的缺陷仍需处理；Phase 0.5 Exit Gate 不能通过。
+- **DM-01 isolated-stack PASS（required 20/20，55/55）**；error-envelope 已修复并
+  复跑。CACHE/ID 的缺陷和浏览器 UI 仍未完成；Phase 0.5 Exit Gate 不能通过。
 
 ## 5. 下一步（按 W3–W4 计划顺序）
 
-1. **DM-01 收尾**：required 20/20 已过；决定 error-envelope 业务码注册（或明确
-   SDK 只依赖 HTTP 状态），复跑 C53/C54，再讨论 DM-VER-01 的正式 PASS；隔离栈已清理。
+1. **DM-01 收尾**：已 isolated-stack PASS（55/55，required 20/20），error-envelope
+   已修复并复跑 C53/C54；隔离栈已清理。剩余是浏览器 UI/发布/规模等非本 Spike 项。
 2. **CACHE-01 / D20**：先修 native undo/pull 缓存失效与冷 preview 写事务，再用
    隔离 MS + UI 复跑；full-stack/UI、redo、direct-edit、多用户和 20 秒 autosave
    行为仍待验证；修复前保持 FAIL。
