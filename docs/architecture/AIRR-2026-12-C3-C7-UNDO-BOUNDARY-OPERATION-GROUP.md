@@ -1,6 +1,6 @@
 # AIRR — C3 push/undo 边界 + C7 操作组最小切片（2026-12）
 
-> 状态：**Owner-approved 2026-11-30；C3 boundary + C7 服务层/公共 RPC 已在 main 实现，并通过定向测试与 C3 full-stack浏览器 e2e；不是完成/Gate/发布证据。**
+> 状态：**Owner-approved 2026-11-30；C3 boundary + C7 服务层/公共 RPC 已在 main 实现，并通过定向测试、C3 autosave full-stack 浏览器 e2e 与 C7 batch 真栈 UI e2e（T1/T2 2/2）；不是完成/Gate/发布证据。**
 > 关联：`ADR-G0-10-undo-granularity.md`、`ADR-G0-13-persistence-ack.md`、X-15、
 > W4 CACHE-01 的 C3/C7 证据（`W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md`）。
 > 本切片只做两件事：
@@ -85,14 +85,20 @@ MCP/UI batch 或 X-15 关闭。
   e2e 尚未执行（公共 RPC/入口已实现）；direct-edit/草图统一组、UD-01..UD-10 全量
   仍未做；契约变更 CCB 条目为 Proposed/owner-directed，未 ARB 签字、未发布。
 - C3 的 full-stack 证据只证明边界提示/undo 禁用/head 一致性，不证明跨 push undo；
-  C7 的 full-stack 证据仍为 NOT-RUN（服务层+RPC+web hook 已测）。
+  C7 batch 真栈 UI e2e 已 PASS；仍不覆盖多用户/发布/跨 push undo。
 
 **合并状态（2026-11-30）**：C3 基础 public main `0af907900d`；C7 服务层
 backend main `b2f9215`；C7 公共 RPC/UI 入口 public main `8402307290`、backend
 main `3bb1379`；shared 契约冻结 1.86 `b8bf8b02…`。C3 full-stack run
 `c3-e2e-20261130T085820Z`：T1/T2 2/2 PASS；boundary 1 次、push 前 undo true →
 push 后 false、head 2→3、volume 8；push 失败无 synced boundary；live hash 未变、
-sanitizer 0 leftovers。C7 batch 真栈 UI e2e/多用户/发布仍 NOT-RUN。
+sanitizer 0 leftovers。C7 batch 真栈 UI e2e run `c7-e2e-20261130T091802Z`（isolated real stack + Chromium）：
+T1/T2 2/2 PASS。T1 经 `__lubanE2EApp.callFeatureRpc('applyFeatureOps', …)` 将两个
+`insertSketch` 作为一组提交，得到 `{ok:true, results:2}`；**一次 native undo** 将
+两者同时移除（tree 4→2、sketch 3→1、volume 4、head 仍 2）。T2 有效+无效组成组
+返回 `ok:false`，tree/head/volume 不变，无半成功；失败后读树触发一次
+`cold rebuild` txn（D20 缓存预热，不是组数据），已记录为 caveat。live hash 未变、
+栈清理、sanitizer 0 leftovers。C7 多用户/发布/跨 push undo 仍 NOT-RUN。
 
 ## 5. 回滚与不宣称
 
