@@ -3,7 +3,8 @@
 > 状态：**Assessment / Proposed；不是 Gate、不是冻结、不是完成证据。**
 > 范围：Onshape 对标下的草图、约束、参数化特征建模，以及文档/版本/分支/配置/
 > 引用/发布/PLM 的完整数据管理流程。
-> 关联：[能力与成熟度矩阵](./MODELING-CAPABILITY-MATRIX-2026-11-30.md)、
+> 关联：[草图/约束/特征树路线深度评估](./SKETCH-CONSTRAINT-FEATURE-TREE-ROUTE-ASSESSMENT-2026-12.md)、
+> [能力与成熟度矩阵](./MODELING-CAPABILITY-MATRIX-2026-11-30.md)、
 > [P1 角色与下一阶段目标](./P1-NEXT-GOALS-2026-12.md)、
 > `docs/research/lubancad-architecture-assessment/{03,04,06,09,10}.md`、
 > `docs/parity/STATUS-DEFINITIONS.md`、ADR-G2-01..04、`FEATURE-MANIFEST-V0.md`。
