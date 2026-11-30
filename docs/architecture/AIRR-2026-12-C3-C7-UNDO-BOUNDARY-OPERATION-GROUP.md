@@ -95,10 +95,12 @@ push 后 false、head 2→3、volume 8；push 失败无 synced boundary；live h
 sanitizer 0 leftovers。C7 batch 真栈 UI e2e run `c7-e2e-20261130T091802Z`（isolated real stack + Chromium）：
 T1/T2 2/2 PASS。T1 经 `__lubanE2EApp.callFeatureRpc('applyFeatureOps', …)` 将两个
 `insertSketch` 作为一组提交，得到 `{ok:true, results:2}`；**一次 native undo** 将
-两者同时移除（tree 4→2、sketch 3→1、volume 4、head 仍 2）。T2 有效+无效组成组
-返回 `ok:false`，tree/head/volume 不变，无半成功；失败后读树触发一次
-`cold rebuild` txn（D20 缓存预热，不是组数据），已记录为 caveat。live hash 未变、
-栈清理、sanitizer 0 leftovers。C7 多用户/发布/跨 push undo 仍 NOT-RUN。
+两者同时移除（tree 4→2、sketch 3→1、volume 4、head 仍 2）。**一次 undo 后仍有
+一个 pre-group `cold rebuild` txn**（service 初始化/缓存预热，不是组员；未按第二次
+undo），已记录为 caveat。T2 有效+无效组成组返回 `ok:false`，tree/head/volume 不变，
+无半成功；失败后读树同样残留 pre-group `cold rebuild` txn（不是组数据）；已记录。
+C7 e2e 期间 autosave/push 关闭，未测跨 push undo。live hash 未变、栈清理、sanitizer
+0 leftovers。C7 多用户/发布/跨 push undo 仍 NOT-RUN。
 
 ## 5. 回滚与不宣称
 
