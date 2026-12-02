@@ -9,7 +9,7 @@
 > 影响面：SketchSolve/SketchProjection/SketchExternalRefWrite、FeatureEngine
 > EDE 与 rebuild、FeatureService 全部写/预览/rebuild 路径、group、pull/import。
 >
-> **实现进展（2026-12-01，未提交）**：认证核心 `SketchSolvePrecertification`
+> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批提交中）**：认证核心 `SketchSolvePrecertification`
 > （批量去重/顺序/overlay/seed/稳定失败）与闭包收集（sketchId/sketchIds/
 > profile/path/endVertex/vertexRefs/projections）已实现；全写/preview/warm/
 > rebuild/group 预检已接入；**strict readers 已翻转**：同步读 miss 抛
@@ -52,12 +52,16 @@
 > memo 审计未发现泄漏**（overlay/envelope/cache key 均含 `db.key`）；**第二条
 > 写管道 `LubanIpcHandler.createAssembly` 与 editor `startCommand` 的
 > `requestFinish` override 也已纳入窗口守卫**（未知 override 无法证明只 abandon，
-> 窗口内 fail-closed；基类 abandon-only 路径放行）。**OPEN：group 单成员 apply
-> 内 txn 交错仅部分可检、其他 native/in-process finish 路径、读路径瞬态独占
-> （owner/ARB 政策）、cross-scope 多源 body 仍 warn-and-skip、read-miss 持久化
-> （owner 未决）**。跨 scope **单源** 无 ready cache 的 hard fail 是当前实现
-> 默认；正式政策仍待 Owner/ARB（见 `STAGE-0B-N9-RESIDUAL-POLICY-DECISION-PACKET-2026-12.md`）。
-> 全 suite 264 files/3071 pass/1 expected/24 skip（含 Windows 上跳过的
+> 窗口内 fail-closed；基类 abandon-only 路径放行）。**D27（2026-12-02）方向已批
+> 并已实现/钉住**：N9-01 read-miss 保持零写 + `readMissSeedsDiscarded`/
+> metrics；N9-02 冷重建跨 scope 多源 body 在认证/求值/txn 前
+> `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` fail-closed，同 scope 多源保持 T4
+> warn-and-skip、EDE 热路径 no-throw；N9-03 接受成员边界+组尾检测；N9-04
+> 接受 pull/import 窗口内非快照一致读。**ARB 确认与以下残余仍 OPEN**：其他
+> native/in-process finish 路径、group 单成员 apply 内 txn 交错仅部分可检、
+> 跨 scope hard-fail 不变量的 ARB 确认、N9 整体关闭。跨 scope **单源** 无
+> ready cache 的 hard fail 是当前实现默认。
+> 全 suite 266 files/3110 pass/1 expected/24 skip（含 Windows 上跳过的
 > Linux-only tests 及其余环境条件 skip）、tsc 0 错。S6 真实栈 E2E 的
 > FeatureOp/preview/group 路径已通过版本门负例与 current 控制组，但不构成
 > N9 全路径预认证的真实栈证据；N9 仍 OPEN。

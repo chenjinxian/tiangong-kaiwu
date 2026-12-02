@@ -54,6 +54,8 @@ curl -fsS http://127.0.0.1:5401/health
 - `cap_drop: [ALL]`、`no-new-privileges`、`pids_limit`、`mem_limit`、`cpus`；
 - 只挂 `ms-briefcase-cache:/data/briefcase-cache`；
 - `LUBAN_SOLVER_MODE=worker`、`LUBAN_SOLVER_CONTAINMENT=required`；
+- `LUBAN_SOLVER_PROFILE=local-lan`（Stage 1 本地/LAN 显式选择；`single-user` 为
+  pool 1；未设置保留既有 gate/云默认；空串/未知值 fail-closed）；
 - healthcheck 同时要求 `/health` 200 与 `solver.state=available`；
 - 宿主端口仅回环 `127.0.0.1:${MS_PORT:-5401} -> 4001`。
 

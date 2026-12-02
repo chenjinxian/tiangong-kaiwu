@@ -142,16 +142,20 @@
 - 失败注入/负路径：未知版本、降级、legacy、forward/self/cycle、suppressed/
   hidden、inactive config、callback throw、worker abort/hang。
 - known-red 登记：N6 ShengMo 未研发；N7/GPL/legal；生产 OAuth/真实用户归因。
-- 已实现首片（2026-12-01，未提交）：NoLocking baseline/checkpoint 修复
-  （webhook 129/129、checkpoint 243/243）；S6 DocumentVersionGate 纯核。
-- 后续实现（2026-12-02，未提交）：S6 schema 1.0.2 + 34 入口 gate + push/pull
-  TOCTOU；真实栈 E2E v1 47/47 + 前端 2/2、v2 93/93（真实 changeset inbound/
-  positive push/hostile 状态/ACL enforce）；L2 plan/cursor；N9 全路径预认证 +
-  group 永久限制/微窗口/FeatureService neutral window；N8 Windows/Linux 进程
-  隔离 + 打包/镜像/SBOM scaffolding；N10 tenant queue/config；local-sink +
-  `finalizeSession` abandon-before-close。全量 264 files/3071 pass/1 expected/
-  24 skip、tsc 0 错。证据见受控 store `refresh-20261202`。**仍不构成 Stage 1
-  入口或发布授权**。
+- 已实现首片（2026-12-01）：NoLocking baseline/checkpoint 修复（webhook
+  129/129、checkpoint 243/243）；S6 DocumentVersionGate 纯核。已随 gate-only
+  第一批提交（public `a72bb2e…`、private `2d740b5…`）。
+- 后续实现（2026-12-02）：S6 schema 1.0.2 + 34 入口 gate + push/pull TOCTOU；
+  真实栈 E2E v1 47/47 + 前端 2/2、v2 93/93（真实 changeset inbound/positive
+  push/hostile 状态/ACL enforce）；L2 plan/cursor；N9 全路径预认证 + group
+  永久限制/微窗口/FeatureService neutral window；N8 Windows/Linux 进程隔离 +
+  打包/镜像/SBOM scaffolding；N10 tenant queue/config；local-sink +
+  `finalizeSession` abandon-before-close。**D27 第二批（同分支提交中）**：config
+  容器方案 A 首片、N10 `LUBAN_SOLVER_PROFILE` 阈值编码、N9-01 读 miss 指标、
+  N9-02 跨 scope 多源冷重建 fail-closed。全量 266 files/3110 pass/1
+  expected/24 skip、tsc 0 错；D27 targeted 10 files/213 tests。证据见受控
+  store `refresh-20261202`（INDEX 55/55，SHA-256 `611BE837…E18B`）。**仍不构成
+  Stage 1 入口或发布授权**。
 
 ---
 

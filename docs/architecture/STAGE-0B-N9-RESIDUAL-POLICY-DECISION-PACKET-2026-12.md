@@ -1,9 +1,9 @@
 # Stage 0b N9 残余政策决策包（本地/LAN，2026-12）
 
-> 状态：**Owner 2026-12-02 D27 已批准四项推荐方向（本地/LAN）；实现/证据仍按各项关闭证据补齐，未进入 Stage 1、不是发布授权。**
+> 状态：**Owner 2026-12-02 D27 已批准四项推荐方向（本地/LAN）；N9-01/N9-02 已实现并验证，N9-03/N9-04 行为已由负例钉住；ARB 确认/正式 N9 关闭仍未完成，未进入 Stage 1、不是发布授权。**
 > 日期：2026-12-02
-> 性质：供 Owner/ARB 裁决的输入材料。本文 docs-only：未改产品代码、未 commit/push/publish，
-> 未替 Owner/ARB 作出任何决定。
+> 性质：供 Owner/ARB 裁决的输入材料。本文本身 docs-only；D27 后的产品实现已按
+> gate-only 授权提交并记录于决策册/受控证据库，本文不替 ARB 作出签字决定。
 > 环境口径：**D26（2026-12-02）：Stage 1 目标 = 本地 + 局域网；Phase 1 单写者/多只读。**
 > 生产云/公网/生产 OAuth/OIDC/registry/K8s/多架构/远端 CI/签名 SBOM/attestation 等按 D26
 > 转未来发布里程碑，本文不裁决、也不作为 Stage 1 入口证据。
@@ -11,21 +11,22 @@
 > `STAGE-0-DECISION-REGISTER-2026-12.md`、私有仓 Stage 0b gate-only 设计文档（2026-12-01，
 > 只读证据）、私有仓 `modeling-server` N9 模块/测试（只读证据）。
 > 证据边界：只使用公开/脱敏事实；**不复制私有仓源码、绝对路径、密钥、native 构建证据或
-> 客户数据**；模块名/测试名只作脱敏引用。所有“推荐”均为 **Proposed**；未由 Owner/ARB
-> 签字前不得写进 Stage 1 入口、schema/port/ABI 冻结或发布记录。
+> 客户数据**；模块名/测试名只作脱敏引用。D27 已批准四项推荐方向；ARB 对不变量的
+> 确认前，不得写成 N9 关闭、Stage 1 入口、schema/port/ABI 冻结或发布记录。
 
 ---
 
 ## 0. 本包怎么用
 
 1. **只整理，不裁决。** 本文把 N9 剩余的四项政策残余变成逐项决策卡：问题、当前行为/证据、
-   本地/LAN 影响、选项、Proposed 推荐、失败判据、回滚、owner、关闭证据与 Stage 1 影响。
+   本地/LAN 影响、选项、推荐、失败判据、回滚、owner、关闭证据与 Stage 1 影响。
 2. **不重开已批准方向。** D25（N9 全路径预认证、不接受未认证 miss 的 params 回退）与
    D26（本地/LAN、单写多读）是本文前提；本文不重开 ADR-G2-10 的 strict readers、EDE save
    guard、两阶段 rebuild、group 累积预检、pull/import neutral guard、跨 scope 单源
    fail-closed 等已实现方向，也不把它们升级为“已冻结/已发布”。
-3. **不把建议当批准。** 四项 `S0B-N9R-01..04` 只是本包内追踪号；在写入
-   `STAGE-0-DECISION-REGISTER-2026-12.md` 并由 Owner/ARB 确认前，不得作为正式 D 编号引用。
+3. **区分 Owner 方向与 ARB 签字。** D27（2026-12-02）已批准四项推荐方向并可
+   按 `S0B-N9R-01..04` 追踪；ARB 对不变量的确认与正式 N9 关闭仍 OPEN，不得把
+   “方向已批”写成“N9 已关闭”。
 4. **不宣称 N9 关闭或 Stage 1。** 本文只覆盖请求的四项残余；N9 OPEN 列表中的
    “其他 native/in-process finish 路径”等不在本包范围。四项任一关闭都不单独构成 N9 关闭
    或 Stage 1 入口。
@@ -40,8 +41,10 @@
   `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` fail-closed。
 - **仍 OPEN 的四项 N9 政策残余（本包范围）**：
   1. **read-miss 持久化**：读面 miss 的 solve seeds 被故意丢弃，零写；owner 未决。
-  2. **cross-scope 多源 body**：逐 body warn-and-skip（T4 钉住）；跨 scope 无 ready cache
-     的单源 path 已 hard fail，但多源 path 未纳入该 hard fail。
+  2. **cross-scope 多源 body**：~~逐 body warn-and-skip（T4 钉住）~~ **D27 后已改**：
+     跨 scope 且任一源在 scope 外的多源 body 在认证/求值/txn 前
+     `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` fail-closed；同 scope 多源仍保持
+     T4 warn-and-skip，EDE 热路径保持 no-throw。
   3. **group 单成员 apply 内 txn 交错**：只在成员边界/组尾检查；部分可检。
   4. **pull/import 读路径瞬态一致性**：读 RPC 不排队/不拒绝；`ensureWarm` 冷重建 defer；
      strict readers 在 overlay/envelope miss 时 fail closed；warm read 可观察 pre/mid-apply。
@@ -50,12 +53,12 @@
 
 ### 0.2 编号与状态
 
-| ID | 决策 | Proposed 推荐方向（未批准） | 主 owner | 状态 |
+| ID | 决策 | D27 推荐方向（Owner 已批；ARB 确认 open） | 主 owner | 状态 |
 |---|---|---|---|---|
-| S0B-N9R-01 | read-miss 持久化 | 本地/LAN 保持零写；读面不落 envelope；将读 miss 作为瞬时性能成本并观测 | Owner + ARB（N9） | Proposed |
-| S0B-N9R-02 | cross-scope 多源 body | 冷重建对跨 scope 多源 body fail-closed；EDE 热路径保持逐 body skip 且不抛错；补结构化诊断 | Owner + ARB（N9/body） | Proposed |
-| S0B-N9R-03 | group 单成员 apply txn 交错 | 本地/LAN 单写者接受“成员边界 + 组尾”最优努力检测；不宣称完全独占 | Owner + ARB（N9） | Proposed |
-| S0B-N9R-04 | pull/import 读路径瞬态一致性 | 本地/LAN 接受“读非快照一致”语义；不阻塞读；strict readers 仅在 miss 时 fail closed | Owner + ARB（N9） | Proposed |
+| S0B-N9R-01 | read-miss 持久化 | 本地/LAN 保持零写；读面不落 envelope；将读 miss 作为瞬时性能成本并观测 | Owner + ARB（N9） | **Owner D27 方向已批；已实现（`readMissSeedsDiscarded` + metrics，零写）；ARB 确认 OPEN** |
+| S0B-N9R-02 | cross-scope 多源 body | 冷重建对跨 scope 多源 body fail-closed；EDE 热路径保持逐 body skip 且不抛错；补结构化诊断 | Owner + ARB（N9/body） | **Owner D27 方向已批；已实现（fail-closed + 结构化诊断）；ARB 确认 OPEN** |
+| S0B-N9R-03 | group 单成员 apply txn 交错 | 本地/LAN 单写者接受“成员边界 + 组尾”最优努力检测；不宣称完全独占 | Owner + ARB（N9） | **Owner D27 已接受方向；行为已由边界/微窗口负例钉住；ARB 确认 OPEN** |
+| S0B-N9R-04 | pull/import 读路径瞬态一致性 | 本地/LAN 接受“读非快照一致”语义；不阻塞读；strict readers 仅在 miss 时 fail closed | Owner + ARB（N9） | **Owner D27 已接受方向；行为已由负例钉住；ARB 确认 OPEN** |
 
 ### 0.3 证据引用约定（脱敏）
 
@@ -64,11 +67,12 @@
 | 读面 seed 丢弃 | `SketchSolveCertification.certifySketchSolvesForRead` | 故意不返回 seeds、零 EditTxn/零 envelope 写；诊断 `readMissSeedsDiscarded` |
 | 读面零写 | `FeatureService.getSketchReadAsync` / `getSketchAsync` | miss 可有一次 worker solve；DTO 组装零 DB 写、不落 envelope |
 | 读面契约测试 | `SketchSolveReadCertification.test.ts` | miss 恰好一次 worker、txn id 不变、envelope absent；同步读 miss 为 `SKETCH_SOLVE_NOT_PREPARED`；`readResolvedSketch` miss 抛 `SKETCH_SOLVE_NOT_CERTIFIED` |
-| 多源 body 写回 | `FeatureEngine.writeBodyFromCache` | >1 源 → warn + skip，保留旧几何 |
-| 冷重建多源 | `FeatureEngine.collectRebuildBodyTerminals` | >1 源 → warn + skip |
+| 多源 body 写回 | `FeatureEngine.writeBodyFromCache` | EDE 热路径 >1 源 → warn + skip，保留旧几何且 no-throw |
+| 冷重建多源 | `FeatureEngine.collectRebuildBodyTerminals` | 同 scope >1 源 → warn + skip；跨 scope 且任一源在 scope 外 → hard fail |
 | 多源策略钉 | `MultiBodyFoundation.test.ts` T4 | 同 scope 双源 body：writeBody 跳过、旧几何保留、warn 留痕 |
-| 跨 scope 单源 | `FeatureEngine.assertCrossScopeBodyTerminalsCertified` | 单源跨 scope：ready real-cache（status=0/恰 1 BRep）可复用；否则 `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` 零 solver/零 txn/零写；0/>1 源不在该预检内 |
-| 跨 scope 证据 | `N9CachePublication.test.ts` | ready cache 重用；未就绪 hard fail（零求解/零事务/零写入） |
+| 跨 scope 单源 | `FeatureEngine.assertCrossScopeBodyTerminalsCertified` | 单源跨 scope：ready real-cache（status=0/恰 1 BRep）可复用；否则 `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` 零 solver/零 txn/零写 |
+| 跨 scope 多源（D27 后） | `FeatureEngine` + `N9CachePublication.test.ts` | 冷重建跨 scope 多源在认证/求值/txn 前 `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED`；ready cache 不豁免（无唯一 terminal）；同 scope 仍 T4；EDE 仍 no-throw |
+| 跨 scope 证据 | `N9CachePublication.test.ts` | ready cache 重用；未就绪/多源 hard fail（零求解/零事务/零写入） |
 | group 成员边界 | `FeatureService.applyOpGroupLocked` | 每个成员前查外部窗口 + 组 epoch；成员提交后记录 expected txn；组尾复查 |
 | group 微窗口 | `N9GroupCumulativePreflight.test.ts` | 成员 1→成员 2 之间外部 txn/changeset 变化 → `SKETCH_SOLVE_PRECERT_STALE` 零写；不证明成员内交错 |
 | 嵌套 guard | `FeatureEngine.enterFeaturePlanGuard` | 已有 guard 时抛 `FEATURE_PLAN_CALLBACK_VIOLATION`（内部码），不是稳定窗口码 |
@@ -77,6 +81,25 @@
 | strict reader | `SketchProjection.readResolvedSketch` | overlay/envelope miss → `SKETCH_SOLVE_NOT_CERTIFIED`（missing/in-txn） |
 | 诚实 OPEN | `N9ExternalApplyExclusivity.test.ts` 头注 | 读路径本身不覆盖：认证不持久化，读可能看到窗口内瞬时态；需 owner/ARB 政策 |
 | 设计文档 OPEN | 私有 Stage 0b gate-only 设计文档 | 四项 OPEN 的脱敏摘要与“部分可检”说明（不复制原文/路径） |
+
+### 0.4 D27 后实现状态（2026-12-02）
+
+- **N9-01 已实现**：每次丢弃读 miss seeds 发 `svc.sketchCertify.readMissSeedsDiscarded`
+  （discardedSeeds/solveCalls/persisted=false/usedExistingScope），并增进程内
+  `readMissSeedDiscardMetrics()`；真实 StandaloneDb 多读者测试证明各自求解、零
+  EditTxn/envelope/lease 变化、无跨会话 overlay 泄漏。
+- **N9-02 已实现**：冷重建跨 scope 多源 body 在任何认证/求值/txn 前 fail-closed；
+  结构化诊断 `engine.rebuildAll.crossScopeMultiSourceUncertified`；同 scope 多源
+  `engine.rebuildAll.multiSourceSkipped`、EDE `engine.writeBody.multiSourceSkip`
+  保持 no-throw；RED/GREEN 真 StandaloneDb 覆盖 fail-closed、ready-cache、同 scope、
+  EDE no-throw。
+- **N9-03/04 已钉住**：边界级检测与非快照读的既有负例保持；未宣称完全独占/快照
+  一致。
+- **验证**：D27 targeted 10 files / 213 tests PASS（含 N9 4 files / 34 tests）；全量
+  final6 266 files / 3110 passed / 1 expected / 24 skipped，tsc 0。证据见受控 store
+  `refresh-20261202`（INDEX 55/55，SHA-256 `611BE837…E18B`）。
+- **仍 OPEN**：ARB 对四项不变量的确认、其他 native/in-process finish 路径、N9 整体
+  关闭；Stage 1 仍 NO-GO。
 
 ---
 
@@ -122,7 +145,7 @@
 | C | 在 `getSketchAsync` 内直接建 EditTxn 落 envelope | 实现最直接 | 违反读路径零写；可能无写租约/无 ACL/无审计；产生 undo 历史；与 pull/import 窗口交错；**拒绝** |
 | D | 进程内非持久 memo（按 db+sketch solve-input 哈希 + TTL/容量上限） | 不写库即可跨请求复用；对多读者有加速 | 跨会话内存共享需防泄漏/淘汰；无持久化；缓存失效与 changeset 绑定复杂；不是 Stage 1 必需 |
 
-### 1.4 推荐（Proposed，未批准）
+### 1.4 推荐（D27 已批方向；ARB 确认 open）
 
 **A：Stage 1 本地/LAN 保持 read-miss 零写。** 读面继续“请求级 overlay + 不落 envelope”，
 把 read-miss 作为显式性能成本记录（`readMissSeedsDiscarded`、solve 次数/时延），并在
@@ -230,7 +253,7 @@ Stage 1 说明中写明“读不保证第一次即命中持久缓存；写/rebui
 | C | EDE 热路径也整 scope 抛错 | 最强一致性 | EDE 回调抛错会破坏 save/级联；T4 钉住 skip；**拒绝** |
 | D | fault/quarantine：标记 body 多源 fault、暂停再生、在 `getBodies`/树读面暴露 fault，阻止需要权威几何的写 | 无静默陈旧；可修复/可解释；不改 EDE 不抛错原则 | 需要 body fault 语义/读面字段/可能的 schema 或 DTO 变更；Stage 1 工作量较大 |
 
-### 2.4 推荐（Proposed，未批准）
+### 2.4 推荐（D27 已批方向；ARB 确认 open）
 
 **B + 结构化诊断（最小）**：
 
@@ -346,7 +369,7 @@ Stage 1 说明中写明“读不保证第一次即命中持久缓存；写/rebui
 | C | 全文档写互斥：group、pull、push、import、direct-edit、autosave 共享同一写锁/写者令牌 | 结构性消除交错；最强 | 需要跨所有写入口的统一锁/租约；可能改变 pull/push 并发与 UX；超出本地/LAN Stage 1 最小范围；应留到多写者/Stage 2 |
 | D | 延迟到多写者架构再解决 | 不增加当前复杂度 | N9 OPEN 仍在；不能声称已关闭；对单写者不是致命，但不满足“诚实关闭” |
 
-### 3.4 推荐（Proposed，未批准）
+### 3.4 推荐（D27 已批方向；ARB 确认 open）
 
 **A：在 D26 本地/LAN Phase 1 单写者口径下，接受“成员边界 + 组尾”检查为 Stage 1 政策。**
 明确写入 Stage 1 语义：
@@ -453,7 +476,7 @@ body 回调；窗口结束后统一失效派生缓存。但**读 RPC 本身不�
 | C | 读屏障：等待窗口结束再有界超时后读 | 读一致；无需客户端重试逻辑 | 增加延迟；若 apply 等待读/锁，可能死锁；需要读侧并发控制 |
 | D | 读响应携带 apply epoch/版本；客户端在 epoch 变化时重试/刷新 | 非阻塞且可检测混合；对多读者友好 | 需要读 DTO/契约（可能 shared/RPC）或内部字段；客户端改动；Stage 1 工作量 |
 
-### 4.4 推荐（Proposed，未批准）
+### 4.4 推荐（D27 已批方向；ARB 确认 open）
 
 **A：本地/LAN Stage 1 接受“pull/import 窗口内读非快照一致”的语义。** 明确：
 
@@ -510,7 +533,7 @@ body 回调；窗口结束后统一失效派生缓存。但**读 RPC 本身不�
 
 ## 5. 决策矩阵（compact）
 
-| ID | 残余 | 当前行为（稳定码） | Proposed 推荐（未批准） | 本地/LAN Stage 1 影响 | 主 owner |
+| ID | 残余 | 当前行为（稳定码） | D27 推荐（Owner 已批；ARB open） | 本地/LAN Stage 1 影响 | 主 owner |
 |---|---|---|---|---|---|
 | S0B-N9R-01 | read-miss 持久化 | seeds 丢弃、零写；`readMissSeedsDiscarded`；strict reader `SKETCH_SOLVE_NOT_CERTIFIED` | A：保持零写，补指标/多会话证据 | 不阻塞（若接受首次读重复求解）；B/D 才可能阻塞 | Owner + ARB |
 | S0B-N9R-02 | cross-scope 多源 body | 逐 body warn-and-skip；跨 scope 单源无缓存 `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` | B：冷重建对跨 scope 多源 hard fail；EDE 仍 skip；A 为可接受备选 | 不构成即时功能阻塞；N9 关闭需 A 书面接受或 B 小实现 | Owner + ARB |
@@ -523,7 +546,7 @@ body 回调；窗口结束后统一失效派生缓存。但**读 RPC 本身不�
 
 ---
 
-## 6. 最小代码/测试计划汇总（若采纳 Proposed A/B）
+## 6. 最小代码/测试计划汇总（D27 A/B 实现状态）
 
 | ID | 推荐 | 最小代码面 | 最小测试面 | 契约/schema | 回滚 |
 |---|---|---|---|---|---|
@@ -532,8 +555,9 @@ body 回调；窗口结束后统一失效派生缓存。但**读 RPC 本身不�
 | 03 | A 边界级 | 无 | 保留边界测试；补“成员内交错仅在下一边界/save 暴露”的诚实测试（证明现状，不声称修复） | 无 | 无 |
 | 04 | A 非快照一致 | 无读路径写/锁变更（可选 UI 重试提示） | neutral 窗口内读零写/无死锁；strict reader miss 稳定码；窗口后收敛 | 无 | 删除提示 |
 
-> 若 Owner 选择 B（03）或 D（04），应先补 AIRR/ADR 级边界与测试，再进入实现；不得在
-> docs-only 阶段宣称已实现。
+> N9-01（A）与 N9-02（B）已按 D27 实现并验证；N9-03/04 保持 A，行为由负例钉住。
+> 若未来改为 03-B 或 04-D，应先补 AIRR/ADR 级边界与测试，再进入实现；不得把
+> docs-only 决策写成已实现。
 
 ---
 
@@ -568,23 +592,24 @@ body 回调；窗口结束后统一失效派生缓存。但**读 RPC 本身不�
 
 ---
 
-## 8. Owner 必须裁决什么（最小签字集）
+## 8. Owner 裁决状态（D27）与 ARB 确认
 
-> 下面是本包的最小裁决集；缺任一，本包不构成 N9 残余政策关闭，也不构成 Stage 1 入口。
-> 签字不能由本文替代，也不能用“已批准方向”代替“已裁决具体政策”。
+> D27（2026-12-02）已批准四项推荐方向（勾选项）。以下 ARB 确认仍缺；缺任一，
+> 本包不构成 N9 残余政策关闭，也不构成 Stage 1 入口。本文不能替代 ARB 签字；
+> “Owner 已批准方向”不等于“N9 已关闭”。
 
-- [ ] **S0B-N9R-01**：read-miss 是否保持零写（A），或授权写者侧 warm/B；若 A，接受
-      “首次读可能重复求解”的 Stage 1 性能语义。
-- [ ] **S0B-N9R-02**：跨 scope 多源 body 采用 A（书面接受 warn-and-skip/旧几何）还是 B
-      （冷重建 hard fail）；并确认跨 scope 单源 hard fail 是否为正式政策。
-- [ ] **S0B-N9R-03**：group 单成员内 txn 交错是否接受“边界级 + 组尾”最优努力（A）；
-      若要求完全可检/稳定归因，批准 B 作为关闭前实现项；C 留 Stage 2/多写者。
-- [ ] **S0B-N9R-04**：pull/import 窗口内读是否接受“非快照一致”（A）；若要求一致性，
-      选择 D（epoch）或 C（读屏障）。
-- [ ] **元决策**：以上四项是否作为 D26 本地/LAN Stage 1 入口的**必需关闭项**；若某项被
-      接受为“已知残余”，必须在 Stage 1 入口/证据中显式登记，不得静默跳过。
+- [x] **S0B-N9R-01**（D27 2026-12-02 批准 A）：read-miss 保持零写；接受“首次读
+      可能重复求解”的 Stage 1 性能语义；已补指标 `readMissSeedsDiscarded`。
+- [x] **S0B-N9R-02**（D27 2026-12-02 批准 B）：跨 scope 多源 body 冷重建
+      fail-closed；跨 scope 单源 hard fail 保持正式政策；EDE 热路径 no-throw。
+- [x] **S0B-N9R-03**（D27 2026-12-02 接受 A）：group 单成员内 txn 交错接受
+      “边界级 + 组尾”最优努力；不宣称完全独占；B/C 留后续。
+- [x] **S0B-N9R-04**（D27 2026-12-02 接受 A）：pull/import 窗口内读接受“非快照
+      一致”；不阻塞读；strict readers 仅在 miss 时 fail closed。
+- [x] **元决策**（D27 2026-12-02）：四项作为 D26 本地/LAN Stage 1 入口的已知残余，
+      已在决策册/证据中显式登记；不得静默跳过。
 - [ ] **ARB 确认**：四项推荐不破坏 ADR-G2-10 的 strict reader/无 params 回退、EDE 不抛错、
-      group 一次 undo、pull/import 窗口零 EDE 求值等不变量。
+      group 一次 undo、pull/import 窗口零 EDE 求值等不变量；N9 整体关闭仍 OPEN。
 
 **附加确认（非签字但必需）**：不把本文写成“N9 已关闭”/“Stage 1 已进入”/“schema 已冻结”；
 不发布、不云部署、不 on-prem/default。
@@ -593,10 +618,10 @@ body 回调；窗口结束后统一失效派生缓存。但**读 RPC 本身不�
 
 ## 9. 不宣称
 
-- 本文是 **Proposed 决策输入**，不是 Owner/ARB 签字、不是 ADR、不是冻结、不是 Stage 1
-  入口判定或发布授权；
-- 不宣称 S0B-N9R-01..04 的任何推荐已获批准；不宣称 read-miss/cross-scope 多源/group
-  单成员交错/读瞬态任一项已关闭；
+- 本文是 **决策输入**，不是 ARB 签字、不是 ADR、不是冻结、不是 Stage 1 入口判定
+  或发布授权；D27 批准的是四项推荐方向，不是 N9 关闭；
+- 不宣称 read-miss/cross-scope 多源/group 单成员交错/读瞬态任一项作为 N9 整体
+  已关闭；ARB 对不变量的确认仍 OPEN；
 - 不宣称 N9 已关闭、Stage 1 已启动、schema/port/ABI 已冻结、生产 Hub/OAuth/lease 已
   通过；
 - 不改变 G0/G1/G2/G3；Gate 仍 **G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始**；

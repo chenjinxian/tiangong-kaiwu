@@ -35,9 +35,17 @@
   admin 允许、非成员 403 零写、Editor 撤权后拒绝、default-off 不变。
   local-sink（`closeIModel`/重开前关闭/`finalizeSession`）已单源化
   abandon-before-close（6/6 真实 StandaloneDb；Hub push 结构性未测）。
-  **OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）；S6
-  测试/harness 转提交（需 owner 授权）；ARB/schema freeze 未签字**；
-  全 suite 264 files/3071 pass/1 expected/24 skip、tsc 0 错。
+  **OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）；
+  ARB/schema freeze 未签字**；S6 测试/harness 已随 gate-only 第一批提交
+  （public `a72bb2e…`、private `2d740b5…`），D27 第二批在同分支提交中。
+  全 suite 266 files/3110 pass/1 expected/24 skip、tsc 0 错。
+  D27 第二批已实现/验证：config 容器方案 A 首片（独立 LubanConfig、单一 active、
+  inactive 写拒绝、config-scoped cache、A1 级联+audit，12/12）；N10
+  `LUBAN_SOLVER_PROFILE` 以 `single-user`/`local-lan` 编码 D27 阈值并接入
+  queue/runtime；N9-01 读 miss 零写指标、N9-02 跨 scope 多源冷重建 fail-closed。
+  config overlay 被 FeatureEngine/N9 消费、direct-edit/EDE inactive deny、
+  BriefcaseDb/真实栈 e2e、pull-level cache epoch、stableId 迁移与 ARB schema
+  freeze 仍 OPEN。
   S5 local rebase + HubMock + **真实本机 Hub core pull/push PASS**（briefcase
   6/7，cs1/cs2，duplicate/attribution）；client lock semantics PASS；**new-source
   product default lock path PASS**（baseline→download→no NoLocking→
@@ -180,6 +188,12 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
 
 ## 4. 签字状态
 
+> 文档指针：schema/BIS 1.0.2 方向的冻结依据/ARB 未决项见
+> [`ADR-G2-12-schema-bis-freeze-local-lan.md`](./ADR-G2-12-schema-bis-freeze-local-lan.md)；
+> N7/GPL 内部使用 vs LAN 交付的 Proposed 分析见
+> [`N7-GPL-INTERNAL-USE-POSITION-2026-12.md`](./N7-GPL-INTERNAL-USE-POSITION-2026-12.md)。
+> 两者均不改变本文签字状态，也不构成 Stage 1 入口。
+
 - K1/S9：Owner+ARB 方向有效，但**不构成 Stage 1 入口**；schema/BIS 映射/0b
   证据仍须完整。
 - N6 ShengMo：**FUTURE / NOT STARTED（owner 2026-12-01）**——ShengMo 尚未
@@ -198,10 +212,12 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
   回读与备份/恢复。生产 OAuth/OIDC、lease TTL/fencing、公网多写不纳入 Stage 1。
   本地/LAN 隔离栈证据 **55 PASS/0 FAIL/3 UNKNOWN**：LAN IP/容器视角、双用户
   ACL/PEP、会话隔离、单写租约冲突/交接、checkpoint 回读、在线备份 + 隔离恢复
-  PASS；第二物理机、checkpoint REST download、deny audit 为 UNKNOWN，需 owner
-  接受或补证。
-- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 51/51，
-  SHA-256 `5E306822…E6A0B`）；长期外部存储策略仍待 owner 确认。
+  PASS；第二物理机、checkpoint REST download、deny audit 为 UNKNOWN；Owner D27
+  已接受 3 UNKNOWN 作为冻结证据（第二物理机环境限制、checkpoint storage+open
+  回读、deny audit 例外）。
+- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 55/55，
+  SHA-256 `611BE837…E18B`，含 final6 全量与 D27 config/N10/N9 实现验证）；
+  长期外部存储策略仍待 owner 确认。
 
 ## 5. Stage 1 入口（严格，D26 本地/LAN 口径）
 

@@ -144,8 +144,9 @@ MCP/Agent dispatcher
 
 ## 7. 2026-12-01 再审计（工作树）
 
-> 只读复核，不是提交/发布证据。全量 264 files / 3071 passed / 1 expected /
-> 24 skipped、tsc 0 错。后端 gate 文件多为未提交工作树。
+> 只读复核，不是提交/发布证据。全量 266 files / 3110 passed / 1 expected /
+> 24 skipped、tsc 0 错。gate 第一批已提交（public `a72bb2e…` / private
+> `2d740b5…`），D27 第二批 config/N10/N9 在同一分支提交中。
 
 | 状态 | 入口 |
 |---|---|
