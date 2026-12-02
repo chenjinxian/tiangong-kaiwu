@@ -24,6 +24,7 @@ on:
       - 'docker-compose*.yml'
       - 'docs/architecture/contract-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
+      - '.env.example'
       - '.github/workflows/ci.yml'
   push:
     branches: [main]
@@ -36,6 +37,7 @@ on:
       - 'docker-compose*.yml'
       - 'docs/architecture/contract-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
+      - '.env.example'
       - '.github/workflows/ci.yml'
 
 concurrency:
@@ -97,6 +99,7 @@ jobs:
           node --test scripts/test/release-edge.test.mjs
           node --test scripts/test/release-storage.test.mjs
           node --test scripts/test/wa-queue-backup.test.mjs
+          node --test scripts/test/solver-profile-wiring.test.mjs
 
       - name: Release hygiene (J3.3)
         # local/ci mode applies the recorded dev waivers; release-gate.ps1
@@ -195,6 +198,7 @@ jobs:
           AUTH_REFRESH_SECRET=ci-smoke-refresh-secret-0000000000001
           AUTH_FORGOT_SECRET=ci-smoke-forgot-secret-0000000000000001
           AUTH_CONFIRM_EMAIL_SECRET=ci-smoke-confirm-secret-000000000001
+          LUBAN_SOLVER_PROFILE=local-lan
           EOF
 
           # Default dev flow must not silently gain the Linux MS service.
@@ -218,6 +222,44 @@ jobs:
           done
           grep -qF 'LUBAN_SOLVER_CONTAINMENT: required' <<<"$rendered"
           grep -qF "solver.state==='available'" <<<"$rendered"
+
+          # N10/D27: local/LAN must explicitly select the capacity profile; the
+          # image-baked gate/cloud defaults (pool 1 / global 64 / age 30s /
+          # guard 15s / solve 30s) are not acceptable for this stack.
+          grep -qF 'LUBAN_SOLVER_PROFILE: local-lan' <<<"$rendered"
+          default_profile="$(sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' <<<"$rendered" | head -n1)"
+          test "$default_profile" = 'local-lan'
+          node scripts/check-solver-profile.mjs --value "$default_profile"
+
+          # An explicit operator value must pass through unchanged.
+          override="$(LUBAN_SOLVER_PROFILE=single-user docker compose --profile container config)"
+          override_profile="$(sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' <<<"$override" | head -n1)"
+          test "$override_profile" = 'single-user'
+
+          # The deployment checker fails closed on a missing profile (the MS
+          # keeps its gate/cloud defaults when the variable is unset).
+          if env -u LUBAN_SOLVER_PROFILE node scripts/check-solver-profile.mjs >/dev/null 2>&1; then
+            echo 'missing LUBAN_SOLVER_PROFILE must fail deployment validation' >&2
+            exit 1
+          fi
+
+          # An explicit empty value must pass through unchanged (not be masked
+          # as local-lan) and be rejected by the deployment checker; the MS
+          # itself also fails closed before admitting work.
+          empty_profile="$(LUBAN_SOLVER_PROFILE= docker compose --profile container config | sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' | head -n1 | sed 's/^"\(.*\)"$/\1/')"
+          test -z "$empty_profile"
+          if node scripts/check-solver-profile.mjs --value "$empty_profile" >/dev/null 2>&1; then
+            echo 'empty LUBAN_SOLVER_PROFILE must fail deployment validation' >&2
+            exit 1
+          fi
+
+          # Unknown values must pass through and be rejected by the checker.
+          unknown_profile="$(LUBAN_SOLVER_PROFILE=unknown-profile docker compose --profile container config | sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' | head -n1)"
+          test "$unknown_profile" = 'unknown-profile'
+          if node scripts/check-solver-profile.mjs --value "$unknown_profile" >/dev/null 2>&1; then
+            echo 'unknown LUBAN_SOLVER_PROFILE must fail deployment validation' >&2
+            exit 1
+          fi
 
       - name: Install kubectl
         uses: azure/setup-kubectl@v4

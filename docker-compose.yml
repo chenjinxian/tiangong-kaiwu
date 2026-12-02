@@ -328,6 +328,13 @@ services:
       BRIEFCASE_CACHE_LOCATION: /data/briefcase-cache
       LUBAN_SOLVER_MODE: worker
       LUBAN_SOLVER_CONTAINMENT: required
+      # N10/D27（2026-12-02）：本地/LAN 容量档。generate-env 默认写 local-lan；
+      # 这里再用单项默认（`${VAR-default}`，非 `:-`）保证未生成 .env 时也显式选择
+      # local-lan，而不是静默沿用生产云默认；操作者显式 single-user 原样保留。
+      # 空串/未知值不被 compose 掩盖，原样传给 MS 由其 fail-closed。
+      # 该档只选择容量阈值，不授予租户身份：tenantId 仍须由 Hub 签发/校验的 active
+      # session 或单独配置的服务端 allowlisted 映射提供（本仓不提供默认租户映射）。
+      LUBAN_SOLVER_PROFILE: "${LUBAN_SOLVER_PROFILE-local-lan}"
       # 根 .env 的 localhost/10500 只对宿主进程有效；容器形态走服务名。
       IMODELHUB_URL: ${MS_IMODELHUB_URL:-http://imodelhub:4000}
       AZURITE_HOST: ${MS_AZURITE_HOST:-azurite:10000}

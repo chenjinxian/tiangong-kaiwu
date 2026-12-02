@@ -1,6 +1,6 @@
 # Stage 0b 剩余 ARB 决策包（2026-12）
 
-> 状态：**Owner 2026-12-02 D27 已批准推荐方向/本地阈值（本地/LAN 范围）；config 方案 A 首片、N10 `LUBAN_SOLVER_PROFILE` 编码、N9-01/N9-02 已实现并验证；gate-only 第一批已提交，第二批已提交（public `339d7824` / private `f9a097e`）。本文仍是决策包，不替代 ARB schema 冻结、Legal 意见或其他签字；未进入 Stage 1、不是发布授权。**
+> 状态：**Owner 2026-12-02 D27 已批准推荐方向/本地阈值（本地/LAN 范围）；config 方案 A 首片 + overlay 求值 + direct-edit/editor/IPC 拒绝 + BriefcaseDb/HubMock 7/7、N10 `LUBAN_SOLVER_PROFILE` 编码 + missing-tenant 真实栈 94/94、N9-01/02 + R1/R2/R3/R5–R10 残余 writer guard 已实现并验证；gate-only 第一批、第二批已提交（public `339d7824` / private `f9a097e`），第三批待提交记录。本文仍是决策包，不替代 ARB schema 冻结、Legal 意见或其他签字；未进入 Stage 1、不是发布授权。**
 > 日期：2026-12-01（状态更新 2026-12-02）
 > 性质：供 Owner/ARB/Legal/Release 裁决的输入材料。本文本身 docs-only；gate-only
 > 代码提交由 D27 授权并记录于 §6 与决策册。本文不预填批准、不预填日期/人名，
@@ -99,10 +99,10 @@
 
 | ID | 决策 | 推荐方向 | 主 owner | 状态 |
 |---|---|---|---|---|
-| S0B-ARB-01 | Config 容器/BIS 基类/overlay 存储/cache/非活动写/A1 audit | 单树 + overlay；A1 级联+audit；config-scoped cache；非活动写拒绝 | ARB + WS2/config owner | **Owner D27 方向已批；方案 A 首片已实现/验证 12/12；overlay 消费/direct-edit deny/真实栈 e2e/ARB schema freeze OPEN** |
+| S0B-ARB-01 | Config 容器/BIS 基类/overlay 存储/cache/非活动写/A1 audit | 单树 + overlay；A1 级联+audit；config-scoped cache；非活动写拒绝 | ARB + WS2/config owner | **Owner D27 方向已批；方案 A 首片 + overlay 求值（FeatureEngine/N9/cache epoch）+ direct-edit/editor/IPC 文档级拒绝已实现/验证；BriefcaseDb/HubMock 7/7 已实现/验证；真实外部 Hub/真实栈 e2e、stableId、visible/properties DTO、config 写 lease/ACL/rebuild、ARB schema freeze OPEN** |
 | S0B-ARB-02 | Cursor/Final 持久化与 RPC 形状 | 会话级优先；RPC 后置；不持久化；ghost/hidden 固定语义 | ARB + editor/backend owner | **Owner D25/D27 方向已批；会话级首切片已实现；RPC/持久化/edit-at-cursor/ghost-hidden OPEN** |
 | S0B-ARB-03 | N8 安全策略 | cgroup v2 + pidfd + subtree kill + seccomp/LSM + native attestation；Slvs 仅 SaaS | Security owner + native owner | **Owner D27 本地/LAN 方向已批；Windows/WSL2 containment PASS；生产 cgroup/seccomp/LSM 转发布里程碑；Security 签字 OPEN** |
-| S0B-ARB-04 | N10 阈值与租户身份 | 有界 quota/queue-age/fairness；Hub tenantId 缺失 fail-closed、不 fallback | Solver owner + platform/security | **Owner D27 阈值已批并编码为 `LUBAN_SOLVER_PROFILE`；targeted tests PASS；ARB 确认与 missing-tenant 本地 Hub e2e OPEN** |
+| S0B-ARB-04 | N10 阈值与租户身份 | 有界 quota/queue-age/fairness；Hub tenantId 缺失 fail-closed、不 fallback | Solver owner + platform/security | **Owner D27 阈值已批并编码；服务端 allowlist + 隔离本地 Hub e2e 94/94 PASS；ARB 阈值/身份源确认与 production tenant claim 仍 OPEN** |
 | S0B-ARB-05 | 真实 Hub 环境/等价性 | 定义 Stage 0b Hub 等价环境；或由 owner 显式修订 Stage 1 入口 | Owner + Hub/backend owner | **Owner D27 已接受 3 UNKNOWN；本地/LAN 55/0/3 证据有效；Stage 1 仍 NO-GO** |
 | S0B-ARB-06 | 证据与提交策略 | gate-only 分支提交、无 release；受控证据 store + sanitized index | Owner + Release owner | **Owner D27 已授权 gate-only commit/push；第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）；无 release/tag/publish** |
 | S0B-ARB-07 | N7/GPL/legal | 移除/隔离 GPL artifact；notice/source offer/SBOM/signature/attestation；Legal/Release 签字 | Legal + Release owner | Proposed；N7/GPL Legal 未签 |
@@ -320,7 +320,10 @@ N8 已能从 worker abort/hang 恢复，Windows Job Object 与 Linux 进程组/P
     AppArmor/SELinux profile（或容器等价 LSM）；profile 未加载即 fail-closed；
   - native binding attestation：发布 manifest 记录 `slvs.node`/`job_object.node`
     的 SHA-256/build-id/source commit/profile，worker 启动校验已加载模块哈希；
-    mismatch 拒绝（`SOLVER_NATIVE_IDENTITY_MISMATCH`）；不把配置回显当 attestation；
+    mismatch 拒绝（实现稳定码 `SOLVER_IDENTITY_ATTESTATION_MISMATCH`；旧文写的
+    `SOLVER_NATIVE_IDENTITY_MISMATCH` 不是实际代码名）；不把配置回显当 attestation；
+    该能力当前仅在设置 `LUBAN_SLVS_NODE_SHA256` 时启用，默认 off，需在 Security
+    签字的 local/LAN 档案中明确是否强制；
   - Slvs 仅 SaaS profile；on-prem/default 产物不得含 libslvs；on-prem 只在未来
     ShengMo N6 证据后另立 ADR。
 - **方案 B**：只做部署侧建议（文档/SOP），接受未配置 cgroup/seccomp 的部署。不可接受：
@@ -339,8 +342,8 @@ N8 已能从 worker abort/hang 恢复，Windows Job Object 与 Linux 进程组/P
 | 网络 | 无（仅 IPC） | 禁止外联/宿主路径 |
 | seccomp | default-deny allowlist | solve/IPC/内存/退出所需 |
 | LSM | AppArmor/SELinux（或容器等价） | 生产必选 |
-| 心跳 | native control thread | JS 循环不可作心跳权威 |
-| 取消 | 抢占式 worker 终止 + 有界 solve liveness | 硬超时仍由 worker kill；协作式仅 direct protocol 兼容 |
+| 心跳 | 生产要求 native control thread；local/LAN 当前为 JS 事件循环 tick + hard timeout | **不得把 JS tick 宣称为 native 进度证明**；当前实现仅证明事件循环存活，native 线程挂起最终靠 `solveTimeoutMs` kill；native control thread 属未来/生产项（D26） |
+| 取消 | 抢占式 worker 终止 + 有界 solve liveness | 硬超时仍由 worker kill；协作式仅 direct protocol 兼容；当前 `SolverWorkerHost.cancel` 已有真实测试，但产品 `SolverClient`/RPC 未暴露取消入口，Stage 1 是否要求用户/IPC 取消仍待 owner/Security 明确 |
 
 ### 3.4 失败判据
 
@@ -371,14 +374,22 @@ N9/N10（worker/client/queue）、AIRR gate-only、ADR-G2-06。
 
 - **Owner**：Security owner 签安全策略；native owner 签实现；ARB 接受残余风险；
   Legal 签 on-prem/GPL 边界。
-- **关闭证据**：
-  1. Linux/Windows containment 矩阵：OOM、pids 耗尽、CPU 限流、hard kill、hang、
-     abort、parent-crash+grandchild、PID 复用模拟；
-  2. 非 root/no-new-privs/只读 rootfs/无网络/seccomp/LSM 真实拒绝日志；
-  3. cgroup 未配置/limit 缺失时启动拒绝；
-  4. native 哈希 tamper 负例 `SOLVER_NATIVE_IDENTITY_MISMATCH`；
-  5. on-prem/default artifact scan 不含 Slvs；SaaS profile 隔离；
-  6. 部署 runbook/Guard 配置、签名/provenance（与 N7 联动）。
+- **D26 本地/LAN 证据边界（不得混入生产声明）**：Stage 1 只要求进程/容器 containment、
+  required fail-closed、attestation 能力、本地容器姿态（非 root/只读 rootfs/cap drop/
+  no-new-privs）；生产 systemd/K8s cgroup 委派、生产 seccomp/LSM proof、内存/运行时
+  attestation、K8s/registry/多架构/远端 CI/签名 SBOM 按 D26 转未来发布里程碑。
+- **关闭证据（local/LAN）**：
+  1. Linux/Windows containment 矩阵：hard kill、hang（hard timeout）、abort、
+     parent-crash+同组孙进程、PID 复用/start-time 变化 close-skip；
+  2. worker 以 required 姿态启动、非 root/只读 rootfs/cap drop/no-new-privs 的
+     容器 smoke；生产 seccomp/LSM 另列；
+  3. native 哈希 tamper 负例（实际码 `SOLVER_IDENTITY_ATTESTATION_MISMATCH`）；
+  4. on-prem/default artifact scan 不含 Slvs；SaaS profile 隔离（与 N7 联动）；
+  5. 部署 runbook/Guard 配置、签名/provenance（发布时）。
+- **Security 必须显式接受的残余**：无 cgroup 时 parent-crash 后 `setsid` 孙进程可能
+  存活；pidfd-less verify-then-kill 竞态；自定义 worker entry 的 child-side arming；
+  native 线程挂起仅 hard timeout；Windows 宿主非专用 UID/沙箱。任一项未修则签字必须
+  写明 accepted residual，不得写成“完全封闭”。
 
 ---
 
@@ -407,6 +418,14 @@ fail-closed，不 fallback iTwin/user**。仍未决定：
 - **方案 C**：等生产流量再定阈值。无法关闭 0b Gate，不可接受。
 - **方案 D**：用 iTwinId/userId/session 派生租户键。D25 明确禁止，不可接受。
 
+> **实现现状（2026-12-02）**：代码稳定码为 `SOLVER_TENANT_UNAVAILABLE`，缺失与非法
+> 值目前共用该码；决策包旧文的 `SOLVER_TENANT_MISSING`/`SOLVER_TENANT_INVALID` 尚未
+> 实现。是否拆分/改名由 ARB 在 B5 决定，文档不得把未实现码写成已存在。更关键的是：
+> 当前本地 Hub 的 `/auth/me` 没有 tenantId，MS 若不配置服务端 allowlist 映射，所有
+> 求解都会按 D25 fail-closed——本地/LAN solver 功能在 tenant 身份源落地前不可用。
+> 允许的服务端 allowlist 映射必须显式、服务端维护、默认关闭，且不得读取客户端
+> 字段或回退 iTwin/user；需 Owner/ARB/Security 签字（见 §4.4/§4.8）。
+
 ### 4.3 D27 已批准/编码阈值（ARB 确认仍 open）
 
 | 项 | D27 值（2026-12-02） | 说明 |
@@ -423,8 +442,8 @@ fail-closed，不 fallback iTwin/user**。仍未决定：
 
 阈值已编码为两个命名档（`single-user`/`local-lan`）及结构性不变量（per-tenant ≤
 global、pool ≤ 4、weight ≤ 2、guard < age、正整数、公平量子 = 1）。Owner D27
-批准的是本地/LAN 阈值；ARB 正式确认与 missing-tenant 本地 Hub e2e 仍为关闭证据，
-不得据此宣称生产容量/SLO。
+批准的是本地/LAN 阈值；missing-tenant 本地 Hub 真实栈 e2e 已提供（94/94），
+ARB 正式确认仍未签字；不得据此宣称生产容量/SLO。
 
 ### 4.4 租户身份与部署保证
 
@@ -441,6 +460,22 @@ global、pool ≤ 4、weight ≤ 2、guard < age、正整数、公平量子 = 1�
 - **部署保证**：部署配置必须证明每个 solver 请求在进入队列前已有可信 tenantId；
   若 Hub 无法保证，Stage 1 入口保持 blocked，或由 owner 显式修订 D25/入口定义，
   不得静默 fallback。
+- **当前事实（2026-12-02）**：本地 Hub 用户实体/`/auth/me` 没有 tenantId；D25 的
+  fail-closed 行为正确，但意味着本地/LAN solver 在 tenant 身份源落地前不可用。
+  最小可行路径是服务端 allowlist（Hub verified subject/email → tenantId），显式配置、
+  默认关闭、无客户端输入、无 iTwin/user fallback；这需要 Owner/ARB 修订/确认 D25
+  的部署保证，并与 Security 的 B6 签字一起关闭。不得以 iTwin/user/session 派生。
+- **实现接缝（2026-12-02，未提交/未批准）**：已增加服务端
+  `LUBAN_SOLVER_TENANT_MAP` 解析与 `SolverTenantIdentity` 解析顺序（verified
+  principal.tenantId 优先；缺失时仅 allowlist；冲突/歧义/非法 fail-closed）；
+  allowlist 默认禁用、缺失 tenant 仍 `SOLVER_TENANT_UNAVAILABLE`。这不是 D25
+  关闭，也不代表 Hub 已签发 tenant；Owner/ARB 必须批准 map 的 owner/轮换/审计，
+  Security 必须确认身份源和 no-fallback。**隔离本地 Hub/MS 真实栈 e2e 已 PASS
+  （94/94）**：stock Hub `/auth/me` 无 tenantId；缺失 tenant 零 admission/
+  queue/pending/active、无请求相关 spawn/restart、零 briefcase/Hub 写；服务端
+  映射正例真实求解；/auth/me 注入非法值标注为 synthetic；invalid map 启动拒绝；
+  主机 contract 证明绝对零 admission/spawn。生产 tenant claim/多租户公平性仍
+  未测/未宣称。
 
 ### 4.5 失败判据
 
@@ -582,11 +617,14 @@ ADR-G0-16、B10（长期租户）、D24/D25、AIRR gate-only。
 ### 6.1 问题
 
 Stage 0b gate-only 第一批已提交（public `a72bb2e…` / private `2d740b5…`）；
-D27 第二批（config 容器、N10 档案编码、N9-01/02）已实现/验证并已提交（public `339d7824` / private `f9a097e`）。
+D27 第二批（config 容器、N10 档案编码、N9-01/02）已实现/验证并已提交（public
+`339d7824` / private `f9a097e`）；第三批（config overlay/直接编辑拒绝/BriefcaseDb、
+N10 missing-tenant 真实栈、N9 残余 writer guard、证据刷新）待本提交记录。
 证据已复制到 repo 外 local controlled store `stage0-20261201/refresh-20261202`
-（当前 INDEX 55 条：20 份 manifest + 20 个 artifact + 15 个早期条目，SHA-256
-已复核，INDEX SHA-256 `25B1C9DB…015D`；含 S6 v1/v2 真栈 E2E、final6 全量
-266/3110、N8 WSL2 Docker 真路径 containment、N10 本地容量/D27 阈值、本地/LAN
+（当前 INDEX 62 条：23 份 manifest + 24 个 artifact + 15 个早期条目，SHA-256
+已复核，INDEX SHA-256 `C41ABE29…CBFA`；含 S6 v1/v2 真栈 E2E、final7 全量
+279/3221、N8 WSL2 Docker 真路径 containment、N10 本地容量/D27 阈值与
+missing-tenant 隔离真实栈 94/94、config BriefcaseDb 7/7、本地/LAN
 全栈 55/0/3、public 验证 16/17 与 hygiene 刷新 PASS），长期外部存储/owner
 策略仍 open。
 公开仓不得出现私有路径/源码/密钥/native 证据；历史 corpus 已做 P0-07 sweep 并
@@ -779,12 +817,12 @@ ADR-G2-06、D23、U9/U12。
 
 | 决策 | Gate 项 | 当前状态 | 关闭所需证据 | 签字 |
 |---|---|---|---|---|
-| S0B-ARB-01 Config 容器 | S3/S8、D11/U6、schema freeze | Owner D27 方案 A 方向已批；**方案 A 首片已实现/验证**（独立 LubanConfig、single active、inactive 写拒绝、config-scoped cache、A1 级联+audit，12/12）；overlay 被 FeatureEngine/N9 消费、direct-edit/EDE deny、BriefcaseDb/真实栈 e2e、pull-level cache epoch、stableId 迁移未做 | 2 config 真实 BIS fixture；cache 隔离/失效；inactive 写零写；删除级联+audit；旧 fixture/迁移回滚；ARB schema ADR；上述集成项 | ARB + config owner |
+| S0B-ARB-01 Config 容器 | S3/S8、D11/U6、schema freeze | Owner D27 方案 A 方向已批；**方案 A 首片 + overlay 求值 + direct-edit/editor/IPC 文档级拒绝已实现/验证**（独立 LubanConfig、single active、inactive 写拒绝、config epoch、A1 级联+audit；ConfigEvaluation/Container/Gate 40/40；direct gate 100/100）；BriefcaseDb/HubMock 7/7 已实现/验证；真实外部 Hub/真实栈 e2e、stableId 迁移、visible/properties DTO、config 写 lease/ACL/rebuild、literal cache key 未做 | 2 config 真实 BIS fixture；cache 隔离/失效；inactive 写零写；删除级联+audit；旧 fixture/迁移回滚；ARB schema ADR；上述集成项 | ARB + config owner |
 | S0B-ARB-02 Cursor/Final | S3/S7、D25、ADR-G2-11 | 会话级首切片已做；RPC/持久化/edit-at-cursor/ghost-hidden 未定 | 会话隔离；deny 零写/零 txn/零 warm；stale fail-closed；真实几何 Final 不变；RPC 前 precheck；无持久化/schema | ARB + editor/backend |
 | S0B-ARB-03 N8 安全 | N8、未来发布 | 本地 Windows Job Object + WSL2 Linux Docker containment PASS；binding SHA-256 attestation；生产 cgroup/K8s/seccomp/LSM/CI 属未来发布 | 本地/LAN containment + required fail-closed + attestation；安全签字；生产集群证据转发布里程碑 | Security + native |
-| S0B-ARB-04 N10 | N10、本地/LAN Gate | 本地容量 benchmark PASS（24 场景/756 warm/135 cold）；**D27 阈值已批并编码为 `LUBAN_SOLVER_PROFILE`（single-user/local-lan）**；targeted profile/queue/runtime tests PASS | ARB 确认阈值；missing tenant 本地 Hub e2e；边界/默认值/真实 worker 证据 | Solver + platform/security + ARB |
+| S0B-ARB-04 N10 | N10、本地/LAN Gate | 本地容量 benchmark PASS（24 场景/756 warm/135 cold）；**D27 阈值已批并编码为 `LUBAN_SOLVER_PROFILE`（single-user/local-lan）**；missing-tenant 本地 Hub/MS 真实栈 e2e **94/94 PASS**（含 host contract 零 admission）；targeted profile/queue/runtime tests PASS | ARB 确认阈值与身份源/allowlist 运维；边界/默认值/真实 worker 证据 | Solver + platform/security + ARB |
 | S0B-ARB-05 本地/LAN Hub | S4/S5、本地全栈、0b Gate | 本地/LAN 全栈 **55 PASS/0 FAIL/3 UNKNOWN**：LAN IP/容器视角、双用户 ACL、会话隔离、单写租约、checkpoint 回读、备份/恢复 PASS；第二物理机、checkpoint REST download、deny audit UNKNOWN；**D27 已接受 3 UNKNOWN** | owner/ARB 签字确认；清理记录；生产 OAuth/lease TTL 转发布里程碑（D26） | Owner + Hub/backend + Security |
-| S0B-ARB-06 证据/提交 | 证据治理、0b 出口 | **INDEX 55/55 已入 repo 外 store**（SHA-256 `25B1C9DB…015D`；final6 266/3110 + D27 实现验证）；public 验证 16/17 + hygiene 经本地 1.86.0 artifact 刷新 PASS（dirty 非发布）；历史 P0-07 sweep + X-28；**D27 授权 gate-only commit/push，第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）** | commit hash 与 CI；冻结点重跑；无 release/tag/publish；回滚演练 | Owner + Release + Security |
+| S0B-ARB-06 证据/提交 | 证据治理、0b 出口 | **INDEX 62/62 已入 repo 外 store**（SHA-256 `C41ABE29…CBFA`；final7 279/3221 + D27 实现验证）；public 验证 16/17 + hygiene 经本地 1.86.0 artifact 刷新 PASS（dirty 非发布）；历史 P0-07 sweep + X-28；**D27 授权 gate-only commit/push，第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）** | commit hash 与 CI；冻结点重跑；无 release/tag/publish；回滚演练 | Owner + Release + Security |
 | S0B-ARB-07 N7/GPL | N6/N7、U12、本地/LAN 法务 | synthetic 17/17；真实 artifact 3/3 FAIL；Legal/Release 未签 | 内部使用/局域网交付是否构成 distribution 的法务结论；如构成：notice/source offer/provenance；生产 SBOM/signature/attestation 转发布里程碑（D26） | Legal + Release + Security |
 
 **派生 Gate 项**：

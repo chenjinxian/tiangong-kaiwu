@@ -14,7 +14,7 @@
 > 纯核 11/11、StandaloneDb 服务 12/12、session cleanup 6/6；cursor 期间
 > apply/group/preview/rename/reparameterize 稳定 `FEATURE_VIEW_ROLLED_BACK`
 > 且零写/零 txn/零 warm/零缓存；无 cursor 行为不变。RPC/持久化/edit-at-cursor/
-> 几何回滚未做。全 suite 266 files/3110 pass/1 expected/24 skip（含 Windows 上
+> 几何回滚未做。全 suite 279 files/3221 pass/1 expected/24 skip（含 Windows 上
 > 跳过的 Linux-only tests 及其余环境条件 skip）、tsc 0 错。
 
 ## 1. 问题

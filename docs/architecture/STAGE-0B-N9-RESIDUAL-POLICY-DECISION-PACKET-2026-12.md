@@ -96,8 +96,19 @@
 - **N9-03/04 已钉住**：边界级检测与非快照读的既有负例保持；未宣称完全独占/快照
   一致。
 - **验证**：D27 targeted 10 files / 213 tests PASS（含 N9 4 files / 34 tests）；全量
-  final6 266 files / 3110 passed / 1 expected / 24 skipped，tsc 0。证据见受控 store
-  `refresh-20261202`（INDEX 55/55，SHA-256 `25B1C9DB…015D`）。
+  final7 279 files / 3221 passed / 1 expected / 24 skipped，tsc 0。证据见受控 store
+  `refresh-20261202`（INDEX 62/62，SHA-256 `C41ABE29…CBFA`）。
+- **残余 writer 收口（2026-12-02）**：R1 PartStudioRegistry create/rename/remove
+  在写前拒绝窗口内变更；R2 `maybePush`/`pushQuietly` 在窗口内不触发 native push
+  （保留本地 committed 变更）；R3 editor `callMethod("requestFinish")` 保存型
+  override 纳入同一窗口/配置拒绝；R5 post-warm 无条件复查窗口/changeset；R6
+  init-lock 二次检查；R7 config create/setActive/delete/setValue/removeValue 全入口
+  零写拒绝；R8 `PartStudioMigration` 入口/complete-marker 零写拒绝（真实
+  StandaloneDb）；R9 `rebuildAll`/`rebuildAllInScope`/`rebuildBody` direct rebuild
+  入口拒绝；R10 `terminate` 先 finalize 当前会话、仍有 live session 时拒绝
+  shutdown。新增 4 个窗口测试文件（17 tests）与 residual 测试 6 个。R4 任意
+  in-process finish、R13 `DOC_VERSION_MISMATCH`、R14 group 成员内交错、R15
+  非快照读需 ARB 确认或结构钩子，仍未关闭。
 - **仍 OPEN**：ARB 对四项不变量的确认、其他 native/in-process finish 路径、N9 整体
   关闭；Stage 1 仍 NO-GO。
 

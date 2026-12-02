@@ -16,8 +16,10 @@
 #   powershell -File scripts/start-ms-host.ps1              # 产物模式，前台 node dist
 #   powershell -File scripts/start-ms-host.ps1 -Detach      # 产物模式，后台 + 日志文件
 #   powershell -File scripts/start-ms-host.ps1 -Mode prod -Source <私有 backend 检出>\modeling-server
-# 配置: 仓库根 .env（缺失时 scripts/generate-env.ps1 生成；MS 对缺失
-#       密钥自身 fail-fast，本脚本只做前置检查与提示）。
+# 配置: 仓库根 .env（缺失时先跑 scripts/generate-env.ps1；MS 对缺失密钥自身
+#       fail-fast）。MS config 自身会从 dist 向上查找并加载根 .env
+#       （process.loadEnvFile；已有环境变量优先）；本脚本仍显式校验 N10/D27
+#       LUBAN_SOLVER_PROFILE 并注入子进程环境，缺失/空串/未知值即拒绝启动。
 # ============================================================
 [CmdletBinding()]
 param(
@@ -62,6 +64,31 @@ $MsPort = '5401'
 foreach ($line in Get-Content $EnvFile) {
     if ($line -match '^\s*PORT\s*=\s*(\d+)\s*$') { $MsPort = $Matches[1]; break }
 }
+
+# --- 1.5 N10/D27：本地/LAN 求解容量档（显式选择；缺失/空/未知 fail-closed）---
+# MS config 会从 dist 向上探测根 .env（process.loadEnvFile；已有环境变量优先），
+# 此处显式校验并注入 process env，避免目录布局变化时静默回落到生产云默认。
+$SolverProfile = $null
+foreach ($line in Get-Content $EnvFile) {
+    if ($line -cmatch '^\s*LUBAN_SOLVER_PROFILE\s*=\s*(.*)$') { $SolverProfile = $Matches[1].Trim(); break }
+}
+if ($null -eq $SolverProfile) {
+    Write-Host "根 .env 缺少 LUBAN_SOLVER_PROFILE：本地/LAN 必须显式选择 single-user|local-lan。重跑 scripts/generate-env.ps1（写入 local-lan）或手工补键。" -ForegroundColor Red
+    exit 1
+}
+if ($SolverProfile.Length -ge 2) {
+    $first = $SolverProfile.Substring(0, 1)
+    $last = $SolverProfile.Substring($SolverProfile.Length - 1, 1)
+    if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+        $SolverProfile = $SolverProfile.Substring(1, $SolverProfile.Length - 2).Trim()
+    }
+}
+if ($SolverProfile.Length -eq 0 -or @('single-user', 'local-lan') -cnotcontains $SolverProfile) {
+    Write-Host "LUBAN_SOLVER_PROFILE 非法：只接受 single-user|local-lan（空串/未知值 fail-closed）。" -ForegroundColor Red
+    exit 1
+}
+$env:LUBAN_SOLVER_PROFILE = $SolverProfile
+Write-Host "求解容量档（N10/D27）: $SolverProfile" -ForegroundColor DarkGray
 
 # --- 2. 启动 ---
 if (-not $Source) {

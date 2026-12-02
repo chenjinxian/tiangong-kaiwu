@@ -152,10 +152,12 @@
   打包/镜像/SBOM scaffolding；N10 tenant queue/config；local-sink +
   `finalizeSession` abandon-before-close。**D27 第二批已提交（public `339d7824` / private `f9a097e`）**：config
   容器方案 A 首片、N10 `LUBAN_SOLVER_PROFILE` 阈值编码、N9-01 读 miss 指标、
-  N9-02 跨 scope 多源冷重建 fail-closed。全量 266 files/3110 pass/1
-  expected/24 skip、tsc 0 错；D27 targeted 10 files/213 tests。证据见受控
-  store `refresh-20261202`（INDEX 55/55，SHA-256 `25B1C9DB…015D`）。**仍不构成
-  Stage 1 入口或发布授权**。
+  N9-02 跨 scope 多源冷重建 fail-closed。**第三批（本提交）**：config overlay
+  求值、direct-edit/editor/IPC 文档级拒绝、BriefcaseDb/HubMock 7/7、N10
+  missing-tenant 隔离真实栈 94/94、N9 R1/R2/R3/R5–R10 残余 writer guard。
+  全量 279 files/3221 pass/1 expected/24 skip、tsc 0 错；D27 targeted 10
+  files/213 tests、freeze targeted 24/24。证据见受控 store `refresh-20261202`
+  （INDEX 62/62，SHA-256 `C41ABE29…CBFA`）。**仍不构成 Stage 1 入口或发布授权**。
 
 ---
 

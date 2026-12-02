@@ -14,8 +14,14 @@
   pre-EDE L2/config/cursor/cycle seam BLOCKED）；**FeatureGraphPrecheck 18/18
   已接线 FeatureService，deny 零写（314 tests）**；**cursor/Final 会话级首切片
   已做**（feature-id cursor/Final 哨兵、树前缀、cursor 期间全写/preview 拒绝、
-  零写/零 warm；RPC/持久化/edit-at-cursor 未做）；**config container 未做；
-  EDE plan-aware/body writeback 首切片已做**（`FeaturePlan`/`executeFeaturePlan`
+  零写/零 warm；RPC/持久化/edit-at-cursor 未做）；**config container 方案 A 首片
+  已做**（独立 LubanConfig、single active、inactive 写拒绝、config-scoped cache、
+  A1 级联+audit，12/12）；**overlay 求值（FeatureEngine/N9/preview/group/tree/
+  config epoch）与 direct-edit/editor/IPC 文档级拒绝已实现/验证**（config 40/40；
+  direct gate 100/100）；BriefcaseDb/HubMock 7/7 已补（schema import、只读零写、
+  legacy 不迁移、half/future fail-closed、push/pull/reopen、pull epoch 失效）；
+  真实外部 Hub/真实栈 e2e、stableId 迁移、visible/properties DTO、config 写
+  lease/ACL/rebuild、literal cache key 仍 OPEN；**EDE plan-aware/body writeback 首 slice 已做**（`FeaturePlan`/`executeFeaturePlan`
   + EDE plan guard，覆盖 updateParams/suppress/sketchConstraint；34/34）；
   S6 **pull pre-apply 只读探测 + push merge-pull 入站预探测已实现**；**push
   TOCTOU 已关闭**（core `beforeApplyChangesets` 下载后/apply 前固定 target 复查，
@@ -38,14 +44,15 @@
   **OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）；
   ARB/schema freeze 未签字**；S6 测试/harness 已随 gate-only 第一批提交
   （public `a72bb2e…`、private `2d740b5…`），D27 第二批已提交（public `339d7824` / private `f9a097e`）。
-  全 suite 266 files/3110 pass/1 expected/24 skip、tsc 0 错。
+  全 suite 279 files/3221 pass/1 expected/24 skip、tsc 0 错。
   D27 第二批已实现/验证：config 容器方案 A 首片（独立 LubanConfig、单一 active、
   inactive 写拒绝、config-scoped cache、A1 级联+audit，12/12）；N10
   `LUBAN_SOLVER_PROFILE` 以 `single-user`/`local-lan` 编码 D27 阈值并接入
   queue/runtime；N9-01 读 miss 零写指标、N9-02 跨 scope 多源冷重建 fail-closed。
-  config overlay 被 FeatureEngine/N9 消费、direct-edit/EDE inactive deny、
-  BriefcaseDb/真实栈 e2e、pull-level cache epoch、stableId 迁移与 ARB schema
-  freeze 仍 OPEN。
+  config overlay 被 FeatureEngine/N9 消费、direct-edit/editor/IPC 文档级拒绝、
+  配置 pull epoch 失效与 BriefcaseDb/HubMock 7/7 已验证；真实外部 Hub/真实栈
+  e2e、stableId 迁移、visible/properties DTO、config 写 lease/ACL/rebuild、
+  literal per-config cache key 与 ARB schema freeze 仍 OPEN。第三批待本提交记录。
   S5 local rebase + HubMock + **真实本机 Hub core pull/push PASS**（briefcase
   6/7，cs1/cs2，duplicate/attribution）；client lock semantics PASS；**new-source
   product default lock path PASS**（baseline→download→no NoLocking→
@@ -210,13 +217,17 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
   单写者/多只读口径下，本地 Hub 无 lease API 不单独构成 Stage 1 阻断；仍需
   本地会话隔离、ACL、单写租约、审计归因（人工/服务可区分时）、checkpoint
   回读与备份/恢复。生产 OAuth/OIDC、lease TTL/fencing、公网多写不纳入 Stage 1。
+  **Solver tenant 身份是入口阻塞**：本地 Hub 当前 `/auth/me` 无 tenantId；D25 要求
+  缺失 fail-closed，正确行为是求解全部 `SOLVER_TENANT_UNAVAILABLE`。在 Hub tenant
+  claim 或服务端 allowlist 映射（显式、默认关闭、无客户端/iTwin/user fallback）
+  经 Owner/ARB/Security 批准并部署前，本地/LAN solver 不可用。
   本地/LAN 隔离栈证据 **55 PASS/0 FAIL/3 UNKNOWN**：LAN IP/容器视角、双用户
   ACL/PEP、会话隔离、单写租约冲突/交接、checkpoint 回读、在线备份 + 隔离恢复
   PASS；第二物理机、checkpoint REST download、deny audit 为 UNKNOWN；Owner D27
   已接受 3 UNKNOWN 作为冻结证据（第二物理机环境限制、checkpoint storage+open
   回读、deny audit 例外）。
-- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 55/55，
-  SHA-256 `25B1C9DB…015D`，含 final6 全量与 D27 config/N10/N9 实现验证）；
+- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 62/62，
+  SHA-256 `C41ABE29…CBFA`，含 final7 全量与 D27 config/N10/N9 实现验证）；
   长期外部存储策略仍待 owner 确认。
 
 ## 5. Stage 1 入口（严格，D26 本地/LAN 口径）

@@ -50,7 +50,7 @@
 | 15 | external saved views/camera sidecar | 文件 sidecar，不是 schema/params | N/A | 文件权限/路径门 | N/A |
 | 16 | schema import/ensureInitialized | schema import、init graph/body、init push | **非 fail-closed**：只按 schema/class 存在性幂等早退，未知高/legacy 不拒 | 统一 DocumentVersionGate 在 `importTo`/ensureInitialized 前；legacy 显式 migration 或 fail-closed | 未覆盖 |
 | 17 | FeatureService applyOpInternal（insert/update/delete/suppress/reorder/sketch/variables/undo） | feature/params/geometry/OpLog/EDE | 无；仅租约/mode/zod 形状 | service 入口在 `ensureWarm`/EditTxn 前；RPC 层双保险 | 未覆盖 |
-| 18 | reparameterizeBody | body geometry/feature 状态 | 无 | 方法内 txn 前；入口暴露 UNKNOWN | 未覆盖/UNKNOWN |
+| 18 | reparameterizeBody | body geometry/feature 状态 | 无 | 方法内 txn 前；方法内门已测（#18 all-state 真实 DB）；产品 RPC 暴露未发现 | 已覆盖（方法内）；暴露 N/A |
 | 19 | PartStudioRegistry create/rename/remove | schema import/model/body/metadata/tombstone/model delete | 无 | registry 入口在 import/EditTxn/push 前 | 未覆盖 |
 | 20 | maybePush/pushQuietly（init/migration/create/rename/delete） | push | 无 | 统一 push wrapper，与 #9 共用 | 不支持 |
 | 21 | PartStudioMigration.replayPartStudio | migration/import 写目标 | 仅 target mode；无 schema/paramsVersion | migration 入口在目标写前；显式 migration mode | UNKNOWN |
@@ -144,7 +144,7 @@ MCP/Agent dispatcher
 
 ## 7. 2026-12-01 再审计（工作树）
 
-> 只读复核，不是提交/发布证据。全量 266 files / 3110 passed / 1 expected /
+> 只读复核，不是提交/发布证据。全量 279 files / 3221 passed / 1 expected /
 > 24 skipped、tsc 0 错。gate 第一批已提交（public `a72bb2e…` / private
 > `2d740b5…`），D27 第二批 config/N10/N9 已提交（public `339d7824` / private `f9a097e`）。
 
@@ -157,9 +157,19 @@ MCP/Agent dispatcher
 | 未门禁/政策 | 本地写 sink 策略已单源化（`closeIModel`/重开前关闭/`finalizeSession` abandon-before-close，6/6 真实 StandaloneDb；Hub push 结构性未测）；#33 MCP 无实现；#34 aspect/bulk 无实现（createAssembly 已按 #13 覆盖） |
 | N/A / 未来 | #6/#12/#14/#15/#22/#32；#21 仍无产品调用方（门已加）；#34 未来 API 必须复用同 gate |
 
-最高价值剩余：S6 gate 测试与 harness 转提交（需 owner 授权）；
-`DOC_VERSION_MISMATCH` inbound 保持单测（pull/push 无 client 声明版本）；
-schema/BIS/ARB 签字与 Stage 1 入口判定。#27–#31 前端真实栈拒绝、
-#1/#2/#3/#7/#8/#9/#13/#24/#25 的 legacy 拒绝与 current 正向已在 v1；inbound、
-push、hostile 状态与 createAssembly ACL 已在 v2 覆盖，证据见 controlled store
-`refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`。
+**残余处置（2026-12-02，D27 后）**：
+
+- S6 gate 测试与 harness 已按 D27 授权提交/推送（第一批 public `a72bb2e…` /
+  private `2d740b5…`；后续 public `339d7824` / private `f9a097e`），不再列为提交阻塞。
+- `DOC_VERSION_MISMATCH` inbound 保持单测：pull/push 没有 client-declared request
+  version，当前协议下不可达；关闭需二选一：加入显式请求版本握手并补真实栈负例，
+  或由 Owner/ARB 书面接受该残余（不得宣称 34 入口已全闭）。
+- #33 Agent/MCP 无产品实现；未来 dispatcher 必须复用 FeatureRpc/FeatureService gate，
+  当前不是入口、也不是已闭入口。
+- #34 aspect/bulk API 无产品实现（createAssembly 已按 #13 覆盖）；未来 API 必须复用同
+  gate，当前记未来/UNKNOWN，不得计入 34 入口全闭。
+- schema/BIS/ARB 签字与 Stage 1 入口判定仍独立 OPEN。
+
+#27–#31 前端真实栈拒绝、#1/#2/#3/#7/#8/#9/#13/#24/#25 的 legacy 拒绝与 current
+正向已在 v1；inbound、push、hostile 状态与 createAssembly ACL 已在 v2 覆盖，
+证据见 controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`。

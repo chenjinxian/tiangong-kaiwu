@@ -59,9 +59,11 @@ D27 同时明确：N7/GPL 按内部使用/分发事实处理；本地/LAN 3 个 
 - config packet §1：S0B-ARB-01 的 D27 推荐方向已批准，config 方案 A 首片已
   实现并验证（独立 `LubanConfig` 1.0.0、`ConfigOverlay/ConfigValue/ConfigAudit`、
   Part Studio DefinitionModel、single active、inactive 写拒绝、config-scoped
-  cache、A1 级联 + audit，12/12）；overlay 被 FeatureEngine/N9 消费、direct-edit/
-  EDE inactive deny、BriefcaseDb/真实栈 e2e、pull-level cache epoch、stableId
-  迁移仍未完成，最终 BIS 基类/容器/唯一性/索引/cache key/inactive 写策略/A1
+  cache、A1 级联 + audit，12/12）；overlay 被 FeatureEngine/N9 消费、
+  direct-edit/editor/IPC 文档级拒绝、pull-level config epoch 失效与
+  BriefcaseDb/HubMock 7/7 已实现/验证；真实外部 Hub/真实栈 e2e、stableId
+  迁移、visible/properties DTO、config 写 lease/ACL/rebuild、literal cache key
+  仍未完成，最终 BIS 基类/容器/唯一性/索引/cache key/inactive 写策略/A1
   audit 与 freeze 时点仍待 ARB 签字。
 
 因此本 ADR 的定位是：把 D19/D27、S9 packet、config packet 与 ADR-G2-09 已经

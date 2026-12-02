@@ -55,7 +55,16 @@ curl -fsS http://127.0.0.1:5401/health
 - 只挂 `ms-briefcase-cache:/data/briefcase-cache`；
 - `LUBAN_SOLVER_MODE=worker`、`LUBAN_SOLVER_CONTAINMENT=required`；
 - `LUBAN_SOLVER_PROFILE=local-lan`（Stage 1 本地/LAN 显式选择；`single-user` 为
-  pool 1；未设置保留既有 gate/云默认；空串/未知值 fail-closed）；
+  pool 1；空串/未知值 fail-closed）。该变量由根 `.env`（`generate-env` 默认
+  `local-lan`）与 compose `modeling-server.environment` 显式注入：未设置时
+  compose 用单项默认渲染 `local-lan`（不沿用生产云默认），空串/未知值不被
+  compose 掩盖，原样传给 MS 由其 fail-closed。未设置时 MS 会保留既有 gate/云
+  默认，因此本地部署不得依赖“未设置”状态。**该档只选择容量阈值，不授予租户
+  身份**：tenantId 仍须来自 Hub 签发/校验的 active session，或单独配置的服务端
+  allowlisted 映射；本仓不提供默认租户映射或密钥。若使用可选
+  `LUBAN_SOLVER_TENANT_MAP`（默认禁用），格式为已验证 Hub user id/email =
+  tenantId、逗号分隔；出现即必须全部合法，否则 MS 启动 fail-closed，且不得用
+  客户端/iTwin/user 值直接充当 tenant。
 - healthcheck 同时要求 `/health` 200 与 `solver.state=available`；
 - 宿主端口仅回环 `127.0.0.1:${MS_PORT:-5401} -> 4001`。
 
@@ -77,7 +86,12 @@ WA_MODELING_SERVER_URL=http://modeling-server:4001
 - `docker compose --profile container config --quiet` 通过；服务集合含
   `modeling-server`；渲染结果含 `read_only: true`、`no-new-privileges`、
   `cap_drop: ALL`、`pids_limit`、`mem_limit`、`LUBAN_SOLVER_CONTAINMENT:
-  required`，healthcheck 要求 `solver.state==='available'`。
+  required`、`LUBAN_SOLVER_PROFILE: local-lan`，healthcheck 要求
+  `solver.state==='available'`。
+- 本地/D27 部署 wiring（2026-12-02）：显式 `LUBAN_SOLVER_PROFILE=single-user`
+  时渲染值原样透传；空值渲染为空而非被默认值掩盖（MS fail-closed）；
+  `scripts/check-solver-profile.mjs` 对缺失/空/未知值一律拒绝。本仓无默认租户
+  映射；租户身份仍为独立 OPEN 项。
 - 隔离 compose smoke（唯一 project，本地实验镜像，dummy env；未使用真实
   密钥）：
   - 容器健康 `healthy`；`GET /health` → `status=healthy`,
@@ -150,7 +164,8 @@ WA_MODELING_SERVER_URL=http://modeling-server:4001
 - 私有 backend 仓的 native workflow：Windows/Linux 原生 addon 构建与探针
   （缺 addon/求解/containment 硬失败）；远程执行 UNKNOWN。
 - 本仓 `ci.yml` 新增 `deploy-scaffolds`：`docker compose config`（默认不含
-  MS、profile 含 MS）+ 安全字段断言 + `kubectl kustomize deploy/k8s` 安全
+  MS、profile 含 MS）+ 安全字段断言 + `LUBAN_SOLVER_PROFILE` 显式选择/
+  空值 fail-closed/未知值拒绝断言 + `kubectl kustomize deploy/k8s` 安全
   字段断言；不 apply、不启动容器。远程执行 UNKNOWN。
 
 ## 8. 已闭合 / OPEN

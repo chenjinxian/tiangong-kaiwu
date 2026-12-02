@@ -61,7 +61,7 @@
 > native/in-process finish 路径、group 单成员 apply 内 txn 交错仅部分可检、
 > 跨 scope hard-fail 不变量的 ARB 确认、N9 整体关闭。跨 scope **单源** 无
 > ready cache 的 hard fail 是当前实现默认。
-> 全 suite 266 files/3110 pass/1 expected/24 skip（含 Windows 上跳过的
+> 全 suite 279 files/3221 pass/1 expected/24 skip（含 Windows 上跳过的
 > Linux-only tests 及其余环境条件 skip）、tsc 0 错。S6 真实栈 E2E 的
 > FeatureOp/preview/group 路径已通过版本门负例与 current 控制组，但不构成
 > N9 全路径预认证的真实栈证据；N9 仍 OPEN。
