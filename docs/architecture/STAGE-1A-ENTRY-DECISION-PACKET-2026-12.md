@@ -21,9 +21,9 @@
   direct gate 100/100）；BriefcaseDb/HubMock 7/7 已补（schema import、只读零写、
   legacy 不迁移、half/future fail-closed、push/pull/reopen、pull epoch 失效）；
   隔离真实本地 Hub config e2e 64/64、config 写 lease/ACL/version/window/rebuild
-  编排、stableId P0/tree DTO 1.87.0 已验证；显式 1.0.3 stableId/import/undo、
-  literal cache key、durable rebuild marker、MS transport/session/ACL 变体仍
-  OPEN；**EDE plan-aware/body writeback 首 slice 已做**（`FeaturePlan`/`executeFeaturePlan`
+  编排、stableId P0/tree DTO 1.87.0 已验证；显式 LubanCAD 1.0.3 stableId 与 FederationGuid 回填迁移已验证；
+  PartStudioMigration legacy-source stableId 合成/undo e2e、literal cache key、
+  durable rebuild marker、MS transport/session/ACL 变体仍 OPEN；**EDE plan-aware/body writeback 首 slice 已做**（`FeaturePlan`/`executeFeaturePlan`
   + EDE plan guard，覆盖 updateParams/suppress/sketchConstraint；34/34）；
   S6 **pull pre-apply 只读探测 + push merge-pull 入站预探测已实现**；**push
   TOCTOU 已关闭**（core `beforeApplyChangesets` 下载后/apply 前固定 target 复查，
@@ -47,7 +47,7 @@
   HubMock；真实栈 MISMATCH fixture 未跑）；ARB/schema freeze 未签字**；S6
   测试/harness 已随 gate-only 第一批提交
   （public `a72bb2e…`、private `2d740b5…`），D27 第二批已提交（public `339d7824` / private `f9a097e`）。
-  全 suite 286 files/3303 pass/1 expected/24 skip、tsc 0 错。
+  全 suite 286 files/3312 pass/1 expected/24 skip、tsc 0 错。
   D27 第二批已实现/验证：config 容器方案 A 首片（独立 LubanConfig、单一 active、
   inactive 写拒绝、config-scoped cache、A1 级联+audit，12/12）；N10
   `LUBAN_SOLVER_PROFILE` 以 `single-user`/`local-lan` 编码 D27 阈值并接入
@@ -55,9 +55,9 @@
   config overlay 被 FeatureEngine/N9 消费、direct-edit/editor/IPC 文档级拒绝、
   配置 pull epoch 失效、BriefcaseDb/HubMock 7/7、隔离真实本地 Hub config e2e
   64/64、config 写 lease/ACL/version/window/rebuild 编排、stableId P0/tree DTO
-  1.87.0 已验证；显式 1.0.3 stableId/import/undo、literal per-config cache key、
-  durable rebuild marker、MS transport/session/ACL 变体与 ARB schema freeze 仍
-  OPEN。第三批已提交（public `aab9b2bba1` / private `154a777`）；本批已提交（public `1affe65267` / private `448092c`）。
+  1.87.0 已验证；显式 LubanCAD 1.0.3 stableId 与回填迁移已验证；PartStudioMigration
+  legacy-source stableId 合成/undo e2e、literal per-config cache key、durable
+  rebuild marker、MS transport/session/ACL 变体与 ARB schema freeze 仍 OPEN。第三批已提交（public `aab9b2bba1` / private `154a777`）；本批已提交（public `1affe65267` / private `448092c`）。
   S5 local rebase + HubMock + **真实本机 Hub core pull/push PASS**（briefcase
   6/7，cs1/cs2，duplicate/attribution）；client lock semantics PASS；**new-source
   product default lock path PASS**（baseline→download→no NoLocking→
@@ -231,8 +231,8 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
   PASS；第二物理机、checkpoint REST download、deny audit 为 UNKNOWN；Owner D27
   已接受 3 UNKNOWN 作为冻结证据（第二物理机环境限制、checkpoint storage+open
   回读、deny audit 例外）。
-- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 66/66，
-  SHA-256 `0F332DD9…7B6F`，含 final8 全量与 D27 config/N10/N9 实现验证）；
+- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 68/68，
+  SHA-256 `F377A71B…7B74`，含 final9 全量与 D27 config/N10/N9 实现验证）；
   长期外部存储策略仍待 owner 确认。
 
 ## 5. Stage 1 入口（严格，D26 本地/LAN 口径）

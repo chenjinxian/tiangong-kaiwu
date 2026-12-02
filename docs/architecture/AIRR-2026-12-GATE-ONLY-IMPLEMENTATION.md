@@ -159,9 +159,9 @@
   R13 local-version inbound mismatch、R15 read lease/drain；config 写 lease/ACL/
   version/window/rebuild 编排；stableId P0（FederationGuid + legacy dual-read/
   migration）与 tree stableId/visible/properties DTO 1.87.0；隔离真实本地 Hub
-  config e2e 64/64。全量 286 files/3303 pass/1 expected/24 skip、tsc 0 错；D27
+  config e2e 64/64。全量 286 files/3312 pass/1 expected/24 skip、tsc 0 错；D27
   targeted 10 files/213 tests、freeze targeted 24/24。证据见受控 store
-  `refresh-20261202`（INDEX 66/66，SHA-256 `0F332DD9…7B6F`）。**仍不构成
+  `refresh-20261202`（INDEX 68/68，SHA-256 `F377A71B…7B74`）。**仍不构成
   Stage 1 入口或发布授权**；R4/R15 core raw API、显式 1.0.3 stableId、跨进程
   协调等仍 OPEN。
 

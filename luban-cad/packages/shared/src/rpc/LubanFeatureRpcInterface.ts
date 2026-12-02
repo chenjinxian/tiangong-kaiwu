@@ -1206,8 +1206,10 @@ export interface FeatureTreeEntry {
   /** v1.70：用户自定义特征名（Onshape 行内重命名；缺省=前端按「类型 + 序号」派生）。
    * 存储于特征元素 jsonProperties（`luban.feature.name`），不改 schema/params。 */
   name?: string;
-  /** v1.87：BIS FederationGuid stable target id（跨保存/重开不变）。
-   * 缺省=旧后端或草图行（草图不是 Feature/config 目标）；客户端必须回退到 `id`。 */
+  /** v1.87/P1：稳定目标 id（跨保存/重开不变）。1.0.3 文档使用显式
+   * `LubanCAD.Feature.stableId`；旧 1.0.2 只读回退 BIS FederationGuid。值为不透明
+   * GUID 字符串。缺省=旧后端或草图行（草图不是 Feature/config 目标）；客户端必须
+   * 回退到 `id`。 */
   stableId?: string;
   /** v1.87：active config 生效可见性；缺省=true（旧后端/无 active config 投影）。 */
   visible?: boolean;
