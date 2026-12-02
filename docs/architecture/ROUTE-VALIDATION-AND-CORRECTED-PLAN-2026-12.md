@@ -625,13 +625,15 @@ invalid 精确状态拒绝（`DOC_VERSION_MISSING`/`UNSUPPORTED`/`INVALID`），
 `AuthorizationDenied` 零写、Editor 撤权后拒绝、default-off 不变。
 local-sink 策略已单源化到 `closeIModel`/重开前关闭/`finalizeSession`
 （abandon-before-close，6/6 真实 StandaloneDb 测试；Hub push 为结构性未测）。
-**OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（无 client-declared
-version，仅单测）；ARB/schema freeze 未签**。D27 已授权 gate-only 提交；第一批
-已提交（public `a72bb2e…` / private `2d740b5…`），第二批 config/N10/N9-01/02
-已提交（public `339d7824` / private `f9a097e`），第三批已提交（public `aab9b2bba1` / private `154a777`）。证据：
-controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`
-（v1 保留；INDEX 62/62，SHA-256 `C41ABE29…CBFA`）。
-全 suite **279 files/3221 passed/1 expected fail/24 skipped**（含 10 个
+**`DOC_VERSION_MISMATCH` inbound 已由服务端本地版本预检可达（R13；
+unit/HubMock；真实栈 MISMATCH fixture 未跑）；ARB/schema freeze 未签**。D27 已
+授权 gate-only 提交；第一批已提交（public `a72bb2e…` / private `2d740b5…`），
+第二批 config/N10/N9-01/02 已提交（public `339d7824` / private `f9a097e`），
+第三批已提交（public `aab9b2bba1` / private `154a777`），第四批待本提交记录。
+证据：controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`
+与 `config-realhub-20261202.json`（v1 保留；INDEX 66/66，SHA-256
+`0F332DD9…7B6F`）。
+全 suite **286 files/3303 passed/1 expected fail/24 skipped**（含 10 个
 Windows 上跳过的 Linux-only containment tests 及其余环境条件 skip）、tsc 0 错。
 L2 **FeatureGraphPrecheck** 已接线；**plan-scoped 执行首切片已落地**：
 `FeaturePlan` 纯核 17/17、`executeFeaturePlan` + EDE plan guard 10/10、接入

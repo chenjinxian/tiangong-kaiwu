@@ -15,6 +15,67 @@ import { EditCommandIpc, EditorIpc, editorIpcStrings } from "@itwin/editor-commo
 export type EditCommandType = typeof EditCommand;
 
 /**
+ * Context for one EditCommand transaction commit (G1 N9 R4).
+ *
+ * The guard runs synchronously in the same call stack as the native save; the
+ * editor package never awaits between the check and `EditTxn.saveChanges`.
+ * @beta
+ */
+export interface EditCommitContext {
+  /** Registered command id (the command class being committed). */
+  commandId: string;
+  /** Backend key of the command's iModel. */
+  iModelKey: string;
+}
+
+/**
+ * Synchronous host guard for EditCommand transaction commits (G1 N9 R4).
+ *
+ * The editor package creates every command's `EditTxn` as a subclass whose
+ * `saveChanges` calls this guard before `super.saveChanges`, so the guard also
+ * covers `endEdits` (`end("save")`), explicit `saveChanges`, and the implicit
+ * save on iModel close. Abandon paths (`abandonEdits`, `abandonChanges`,
+ * `end("abandon")`, the base abandon-only `requestFinish`) never call it.
+ *
+ * The host installs the guard to require external-apply/write-group windows,
+ * config policy, document version, etc. Throwing rejects the commit before any
+ * native save; the transaction and its pending edits stay intact. A missing
+ * guard leaves the historical editor behavior unchanged.
+ * @beta
+ */
+export interface EditCommitGuard {
+  beforeCommit(context: EditCommitContext): void;
+}
+
+/**
+ * Context for one EditCommand finish attempt (G1 N9 R4).
+ *
+ * Only overridden `requestFinish` implementations are offered to the guard:
+ * the base implementation abandons pending edits and can never persist.
+ * @beta
+ */
+export interface EditFinishContext {
+  /** Registered command id (the command class being finished). */
+  commandId: string;
+  /** Backend key of the command's iModel. */
+  iModelKey: string;
+}
+
+/**
+ * Synchronous host guard for EditCommand finishes (G1 N9 R4).
+ *
+ * `EditCommandAdmin.finishCommandFor` calls it before invoking an overridden
+ * `requestFinish` (which is unknown host code and may save). Throwing rejects
+ * the finish before `requestFinish` runs; the active command and its pending
+ * edits stay intact. The base abandon-only `requestFinish` is never guarded
+ * and remains allowed.
+ * @beta
+ */
+export interface EditFinishGuard {
+  beforeFinish(context: EditFinishContext): void;
+}
+
+/**
  * Context for one direct-edit write call (G1 C3.3).
  *
  * `args` is opaque client input. Gates must never log or persist it: it can
@@ -200,7 +261,12 @@ export class EditCommand implements EditCommandIpc {
 
   public constructor(iModel: IModelDb, ..._args: any[]) {
     this.iModel = iModel;
-    this.txn = new EditTxn(iModel, this.ctor.name);
+    // N9 R4: every save of this command's transaction (saveChanges/endEdits/
+    // onClose) goes through the host commit guard before the native save.
+    this.txn = new EditCommandTxn(iModel, this.ctor.name, () => ({
+      commandId: this.ctor.commandId,
+      iModelKey: this.iModel.key,
+    }));
   }
   public get ctor(): EditCommandType {
     return this.constructor as EditCommandType;
@@ -266,6 +332,32 @@ export class EditCommand implements EditCommandIpc {
   }
 }
 
+/**
+ * EditCommand's transaction: the single save choke point for one command.
+ *
+ * `EditTxn.end("save")` (used by `endEdits`), explicit `saveChanges`, and
+ * `onClose` all funnel through `saveChanges`, so overriding it here covers
+ * every persistence path without changing the public `EditCommand` API.
+ * Abandon paths are inherited untouched (they never call `saveChanges`).
+ *
+ * @internal Exported so host applications can unit-test the guarded txn.
+ */
+export class EditCommandTxn extends EditTxn {
+  private readonly _commitContext: () => EditCommitContext;
+
+  public constructor(iModel: IModelDb, description: string, commitContext: () => EditCommitContext) {
+    super(iModel, description);
+    this._commitContext = commitContext;
+  }
+
+  public override saveChanges(args?: string | SaveChangesArgs): void {
+    // Synchronous and before the native save: a denial leaves the transaction
+    // active and every pending edit unsaved (retryable).
+    EditCommandAdmin.beforeCommit(this._commitContext());
+    super.saveChanges(args);
+  }
+}
+
 /** @internal Exported so host applications can unit-test the IPC wrapper. */
 export class EditorAppHandler extends IpcHandler implements EditorIpc {
   public get channelName() { return editorIpcStrings.channel; }
@@ -301,6 +393,13 @@ export class EditorAppHandler extends IpcHandler implements EditorIpc {
     const func = (cmd as any)[methodName];
     if (typeof func !== "function")
       throw new IModelError(IModelStatus.FunctionNotFound, `Method ${methodName} not found on ${cmd.ctor.commandId}`);
+
+    // N9 R4: `requestFinish` dispatched over IPC is a direct finish path too.
+    // It skips `finishCommandFor`, so the finish guard runs here for an
+    // overridden (potentially saving) implementation; the base abandon-only
+    // implementation stays unguarded.
+    if ("requestFinish" === methodName && cmd.requestFinish !== EditCommand.prototype.requestFinish)
+      EditCommandAdmin.beforeFinish({ commandId: cmd.ctor.commandId, iModelKey: cmd.iModel.key });
 
     if (!write)
       return func.call(cmd, ...args);
@@ -359,6 +458,8 @@ export class EditCommandAdmin {
   private static _activeByOwner = new Map<string, EditCommand>();
   private static _ownerProvider?: EditCommandOwnerProvider;
   private static _writeGuard?: EditWriteGuard;
+  private static _commitGuard?: EditCommitGuard;
+  private static _finishGuard?: EditFinishGuard;
   private static _isInitialized = false;
 
   /**
@@ -412,6 +513,32 @@ export class EditCommandAdmin {
     }
   }
 
+  /**
+   * Install (or remove, with `undefined`) the synchronous transaction commit
+   * guard used by every EditCommand's transaction (N9 R4).
+   */
+  public static setCommitGuard(guard: EditCommitGuard | undefined): void {
+    this._commitGuard = guard;
+  }
+
+  /**
+   * Install (or remove, with `undefined`) the finish guard used before an
+   * overridden (potentially saving) `requestFinish` (N9 R4).
+   */
+  public static setFinishGuard(guard: EditFinishGuard | undefined): void {
+    this._finishGuard = guard;
+  }
+
+  /** Run the installed commit guard; a missing guard leaves legacy behavior. */
+  public static beforeCommit(context: EditCommitContext): void {
+    this._commitGuard?.beforeCommit(context);
+  }
+
+  /** Run the installed finish guard; a missing guard leaves legacy behavior. */
+  public static beforeFinish(context: EditFinishContext): void {
+    this._finishGuard?.beforeFinish(context);
+  }
+
   /** If this owner has an active command, wait for it to finish.
    * Other owners are never touched.
    * @throws BackendError if the command fails to finish.
@@ -419,6 +546,11 @@ export class EditCommandAdmin {
   public static async finishCommandFor(ownerKey: string): Promise<void> {
     const active = this._activeByOwner.get(ownerKey);
     if (active) {
+      // N9 R4: the base requestFinish only abandons and is always safe. An
+      // override is unknown host code that may persist, so the host finish
+      // guard runs before it. A denial leaves the command active for retry.
+      if (active.requestFinish !== EditCommand.prototype.requestFinish)
+        this.beforeFinish({ commandId: active.ctor.commandId, iModelKey: active.iModel.key });
       const finished = await active.requestFinish();
       if ("done" !== finished)
         throw new BackendError(IModelStatus.ServerTimeout, editorIpcStrings.commandBusy, finished);
@@ -465,6 +597,8 @@ export class EditCommandAdmin {
     this._activeByOwner.clear();
     this._ownerProvider = undefined;
     this._writeGuard = undefined;
+    this._commitGuard = undefined;
+    this._finishGuard = undefined;
   }
 
   /**

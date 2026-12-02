@@ -25,14 +25,14 @@
 
 | ID | 项 | 当前状态 | 关闭证据 | 责任 |
 |---|---|---|---|---|
-| E1 | Config 方案 A 集成 | 首片 + overlay 求值（FeatureEngine/N9/preview/group/tree/config epoch）+ direct-edit/editor/IPC 文档级拒绝已实现/验证（config tests 40/40；direct gate 100/100）；BriefcaseDb/HubMock config 集成 7/7（schema import、只读零写、legacy 不迁移、half/future fail-closed、push/pull/reopen、pull epoch 失效）；**真实外部 Hub/真实栈 e2e、stableId、visible/properties DTO、config 写 lease/ACL/rebuild、literal cache key 仍 OPEN** | A/B 真实 BIS fixture；feature rows 零改写；config 切换/undo/pull 缓存一致；inactive/direct-edit/EDE 零写；真实外部 Hub e2e | backend/config |
+| E1 | Config 方案 A 集成 | 首片 + overlay 求值 + direct-edit/editor/IPC 文档级拒绝 + BriefcaseDb/HubMock 7/7；**隔离真实本地 Hub config e2e 64/64 PASS**（schema import、push/pull/reopen、外部 changeset、只读零写、epoch 0→1→2，in-process production pull handler）；config 写 lease/ACL/version/window/rebuild 编排已实现（16 tests）；stableId P0（FederationGuid + legacy dual-read/migration）与 tree stableId/visible/properties DTO 1.87.0 已实现 | A/B 真实 BIS fixture；feature rows 零改写；config 切换/undo/pull 缓存一致；inactive/direct-edit/EDE 零写；真实 Hub e2e | backend/config；剩余：MS WebSocket transport/session/ACL 变体、literal cache key、durable rebuild marker |
 | E2 | S6 入口残余 | 34 入口负例/真实栈 v1 47/47、v2 93/93；`DOC_VERSION_MISMATCH` inbound 仅单测；#33/#34 无实现；#18 暴露 N/A | 显式请求版本握手并补真实栈负例，或 Owner/ARB 接受残余；#33/#34 记未来并复用同 gate | backend/owner/ARB |
-| E3 | N9 剩余 writer 路径 | N9-01/02 已实现；N9-03/04 行为钉住；R1 registry、R2 push sink、R3 editor requestFinish、R5 post-warm、R6 init-lock、R7 config writes、R8 migration、R9 direct rebuild、R10 terminate 均已加窗口/配置零写 guard（4 个专测文件共 17 tests，含 residual 6）；R4 in-process finish/R13/R14/R15 需 ARB 或结构钩子 | 全 finish 路径清单 + 零写测试；ARB 确认不变量；N9 close 记录 | backend/ARB |
+| E3 | N9 剩余 writer 路径 | N9-01/02 已实现；R1/R2/R3/R5–R10 guards；**R14 write-group exclusive window + commit fence**, **R4 editor `EditCommandTxn` commit/finish guard**, **R13 server-authoritative local-version inbound mismatch**, **R15 read lease/drain barrier** 已实现并测试（final8 全量 286/3303）；主要 product 入口已闭合 | 全 finish 路径清单 + 零写测试；ARB 确认不变量；N9 close 记录 | backend/ARB；剩余：任意 raw `EditTxn`/`db.saveChanges`、core-native reads、cross-process coordination 是新 API 边界 |
 | E4 | N10 tenant 身份与 e2e | 服务端 `LUBAN_SOLVER_TENANT_MAP` allowlist（默认禁用、无客户端/iTwin/user fallback）；隔离本地 Hub/MS 真实栈 **94/94 PASS**（missing/invalid 零 admission/queue/pending/active、无请求相关 spawn/restart、零写；mapped positive solve；invalid map 启动拒绝；host contract 绝对零 admission）；ARB/Security 身份源签字仍 OPEN | Hub tenant claim 或 allowlist 的部署/轮换/审计证明；多租户公平性/生产 claim | backend/Security/ARB |
 | E5 | N8 本地/LAN containment | Windows Job Object/Linux 进程组/PDEATHSIG/pidfd/attestation 已有；本地/WSL2 证据 scoped；生产项按 D26 后置 | 提交绑定的本地 containment 矩阵、tamper 负例、容器姿态证据；残余书面接受 | backend/Security |
 | E6 | N7/GPL 打包准备 | synthetic 17/17；真实 artifact 3/3 FAIL；`slvs.node` stop-ship | isolate GPL plugin/profile、COPYING/NOTICE/source offer/SBOM/provenance、artifact scan；Legal 判定 | native/Release/Legal |
-| E7 | Schema/BIS fixture 包 | 1.0.2 实现/迁移/E2E 已做；最终 BIS 基类/容器/索引/stableId/time 未冻结 | 1.0.0/1.0.1 只读、1.0.2 当前、迁移回滚、34 入口零写；ARB ballot 输入 | backend/ARB |
-| E8 | 证据冻结点 | INDEX 62/62、final7 279/3221、freeze targeted 24/24（D27 targeted 213）；N8/N9/N10 已绑定 public `aab9b2bba1` / private `154a777` | 冻结点重跑、commit↔manifest 映射、sanitization、回滚演练 | Release/Security |
+| E7 | Schema/BIS fixture 包 | 1.0.2 实现/迁移/E2E 已做；stableId P0（FederationGuid + legacy dual-read + explicit config migration）已实现；LubanConfig 独立 schema 与 interface 1.87.0 tree DTO 已冻结清单更新；**显式 LubanCAD 1.0.3 stableId 属性/迁移、1.0.0/1.0.1 fixtures、最终 BIS 基类/容器/索引仍未冻结** | 1.0.0/1.0.1 只读、1.0.2 当前、1.0.3 迁移/回滚、ARB ballot 输入 | backend/ARB |
+| E8 | 证据冻结点 | INDEX 66/66、final8 286/3303、freeze targeted 24/24（D27 targeted 213）；N8/N9/N10 已绑定 public `aab9b2bba1` / private `154a777` | 冻结点重跑、commit↔manifest 映射、sanitization、回滚演练 | Release/Security |
 
 ## 3. 必须由人签字的事项（工程不可替代）
 
@@ -89,7 +89,8 @@ Stage 1A 启动前必须同时具备：
    责任（不产生独立 Legal 意见；N7/GPL 仅内部使用/不分发）；
 2. N7/GPL artifact 处置：`slvs.node` stop-ship/隔离，不进入可分发包；
 3. E1–E8 的工程证据在冻结点重跑并绑定 commit；
-4. S4 的 R4/R13/R14/R15 及 E1 的配置真实外部 Hub e2e 等工程项关闭；
+4. S4 的 R4/R13/R14/R15 产品面已实现并测试；core raw API/cross-process、
+   R13 真实栈 MISMATCH fixture、显式 1.0.3 stableId 等新 API 边界仍须关闭；
 5. G0/G1/G2/G3 的独立状态未被本清单改变；不得用 Stage 1 工作宣称其通过。
 
 ## 6. 不宣称

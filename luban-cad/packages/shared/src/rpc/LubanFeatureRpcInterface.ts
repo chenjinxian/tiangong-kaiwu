@@ -1206,6 +1206,14 @@ export interface FeatureTreeEntry {
   /** v1.70：用户自定义特征名（Onshape 行内重命名；缺省=前端按「类型 + 序号」派生）。
    * 存储于特征元素 jsonProperties（`luban.feature.name`），不改 schema/params。 */
   name?: string;
+  /** v1.87：BIS FederationGuid stable target id（跨保存/重开不变）。
+   * 缺省=旧后端或草图行（草图不是 Feature/config 目标）；客户端必须回退到 `id`。 */
+  stableId?: string;
+  /** v1.87：active config 生效可见性；缺省=true（旧后端/无 active config 投影）。 */
+  visible?: boolean;
+  /** v1.87：active config 生效后的非保留属性（已过滤 `luban.*`）；缺省=无 active
+   * config 投影（旧后端逐字输出，不暴露原始 jsonProperties）。 */
+  properties?: Record<string, unknown>;
 }
 
 /** v1.70：特征/零件重命名结果（写 RPC 统一形态；失败给服务端原因，不抛裸错误）。 */
@@ -1463,7 +1471,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.86.0";
+  public static interfaceVersion = "1.87.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {

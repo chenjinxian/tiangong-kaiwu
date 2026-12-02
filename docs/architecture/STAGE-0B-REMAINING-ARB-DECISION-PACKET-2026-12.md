@@ -99,7 +99,7 @@
 
 | ID | 决策 | 推荐方向 | 主 owner | 状态 |
 |---|---|---|---|---|
-| S0B-ARB-01 | Config 容器/BIS 基类/overlay 存储/cache/非活动写/A1 audit | 单树 + overlay；A1 级联+audit；config-scoped cache；非活动写拒绝 | ARB + WS2/config owner | **Owner D27 方向已批；方案 A 首片 + overlay 求值（FeatureEngine/N9/cache epoch）+ direct-edit/editor/IPC 文档级拒绝已实现/验证；BriefcaseDb/HubMock 7/7 已实现/验证；真实外部 Hub/真实栈 e2e、stableId、visible/properties DTO、config 写 lease/ACL/rebuild、ARB schema freeze OPEN** |
+| S0B-ARB-01 | Config 容器/BIS 基类/overlay 存储/cache/非活动写/A1 audit | 单树 + overlay；A1 级联+audit；config-scoped cache；非活动写拒绝 | ARB + WS2/config owner | **Owner D27 方向已批；方案 A 首片 + overlay 求值（FeatureEngine/N9/cache epoch）+ direct-edit/editor/IPC 文档级拒绝已实现/验证；BriefcaseDb/HubMock 7/7 + 隔离真实本地 Hub config e2e 64/64 已实现/验证；config 写 lease/ACL/version/window/rebuild 编排 16 tests；stableId P0/tree DTO 1.87.0 已实现；显式 1.0.3 stableId、literal cache key、durable rebuild marker、MS transport/session/ACL 变体与 ARB schema freeze OPEN** |
 | S0B-ARB-02 | Cursor/Final 持久化与 RPC 形状 | 会话级优先；RPC 后置；不持久化；ghost/hidden 固定语义 | ARB + editor/backend owner | **Owner D25/D27 方向已批；会话级首切片已实现；RPC/持久化/edit-at-cursor/ghost-hidden OPEN** |
 | S0B-ARB-03 | N8 安全策略 | cgroup v2 + pidfd + subtree kill + seccomp/LSM + native attestation；Slvs 仅 SaaS | Security owner + native owner | **Owner D27 本地/LAN 方向已批；Windows/WSL2 containment PASS；生产 cgroup/seccomp/LSM 转发布里程碑；Security 签字 OPEN** |
 | S0B-ARB-04 | N10 阈值与租户身份 | 有界 quota/queue-age/fairness；Hub tenantId 缺失 fail-closed、不 fallback | Solver owner + platform/security | **Owner D27 阈值已批并编码；服务端 allowlist + 隔离本地 Hub e2e 94/94 PASS；ARB 阈值/身份源确认与 production tenant claim 仍 OPEN** |
@@ -622,9 +622,9 @@ D27 第二批（config 容器、N10 档案编码、N9-01/02）已实现/验证�
 N10 missing-tenant 真实栈、N9 残余 writer guard、证据刷新）已提交
 （public `aab9b2bba1` / private `154a777`）。
 证据已复制到 repo 外 local controlled store `stage0-20261201/refresh-20261202`
-（当前 INDEX 62 条：23 份 manifest + 24 个 artifact + 15 个早期条目，SHA-256
-已复核，INDEX SHA-256 `C41ABE29…CBFA`；含 S6 v1/v2 真栈 E2E、final7 全量
-279/3221、N8 WSL2 Docker 真路径 containment、N10 本地容量/D27 阈值与
+（当前 INDEX 66 条：26 份 manifest + 25 个 artifact + 15 个早期条目，SHA-256
+已复核，INDEX SHA-256 `0F332DD9…7B6F`；含 S6 v1/v2 真栈 E2E、final8 全量
+286/3303、N8 WSL2 Docker 真路径 containment、N10 本地容量/D27 阈值与
 missing-tenant 隔离真实栈 94/94、config BriefcaseDb 7/7、本地/LAN
 全栈 55/0/3、public 验证 16/17 与 hygiene 刷新 PASS），长期外部存储/owner
 策略仍 open。
@@ -818,12 +818,12 @@ ADR-G2-06、D23、U9/U12。
 
 | 决策 | Gate 项 | 当前状态 | 关闭所需证据 | 签字 |
 |---|---|---|---|---|
-| S0B-ARB-01 Config 容器 | S3/S8、D11/U6、schema freeze | Owner D27 方案 A 方向已批；**方案 A 首片 + overlay 求值 + direct-edit/editor/IPC 文档级拒绝已实现/验证**（独立 LubanConfig、single active、inactive 写拒绝、config epoch、A1 级联+audit；ConfigEvaluation/Container/Gate 40/40；direct gate 100/100）；BriefcaseDb/HubMock 7/7 已实现/验证；真实外部 Hub/真实栈 e2e、stableId 迁移、visible/properties DTO、config 写 lease/ACL/rebuild、literal cache key 未做 | 2 config 真实 BIS fixture；cache 隔离/失效；inactive 写零写；删除级联+audit；旧 fixture/迁移回滚；ARB schema ADR；上述集成项 | ARB + config owner |
+| S0B-ARB-01 Config 容器 | S3/S8、D11/U6、schema freeze | Owner D27 方案 A 方向已批；**方案 A 首片 + overlay 求值 + direct-edit/editor/IPC 文档级拒绝已实现/验证**（独立 LubanConfig、single active、inactive 写拒绝、config epoch、A1 级联+audit；ConfigEvaluation/Container/Gate 40/40；direct gate 100/100）；BriefcaseDb/HubMock 7/7 + 隔离真实本地 Hub config e2e 64/64 已实现/验证；config 写 lease/ACL/version/window/rebuild 编排 16 tests；stableId P0/tree DTO 1.87.0 已实现；显式 1.0.3 stableId/import/undo、literal cache key、durable rebuild marker、MS transport/session/ACL 变体未做 | 2 config 真实 BIS fixture；cache 隔离/失效；inactive 写零写；删除级联+audit；旧 fixture/迁移回滚；ARB schema ADR；上述集成项 | ARB + config owner |
 | S0B-ARB-02 Cursor/Final | S3/S7、D25、ADR-G2-11 | 会话级首切片已做；RPC/持久化/edit-at-cursor/ghost-hidden 未定 | 会话隔离；deny 零写/零 txn/零 warm；stale fail-closed；真实几何 Final 不变；RPC 前 precheck；无持久化/schema | ARB + editor/backend |
 | S0B-ARB-03 N8 安全 | N8、未来发布 | 本地 Windows Job Object + WSL2 Linux Docker containment PASS；binding SHA-256 attestation；生产 cgroup/K8s/seccomp/LSM/CI 属未来发布 | 本地/LAN containment + required fail-closed + attestation；安全签字；生产集群证据转发布里程碑 | Security + native |
 | S0B-ARB-04 N10 | N10、本地/LAN Gate | 本地容量 benchmark PASS（24 场景/756 warm/135 cold）；**D27 阈值已批并编码为 `LUBAN_SOLVER_PROFILE`（single-user/local-lan）**；missing-tenant 本地 Hub/MS 真实栈 e2e **94/94 PASS**（含 host contract 零 admission）；targeted profile/queue/runtime tests PASS | ARB 确认阈值与身份源/allowlist 运维；边界/默认值/真实 worker 证据 | Solver + platform/security + ARB |
 | S0B-ARB-05 本地/LAN Hub | S4/S5、本地全栈、0b Gate | 本地/LAN 全栈 **55 PASS/0 FAIL/3 UNKNOWN**：LAN IP/容器视角、双用户 ACL、会话隔离、单写租约、checkpoint 回读、备份/恢复 PASS；第二物理机、checkpoint REST download、deny audit UNKNOWN；**D27 已接受 3 UNKNOWN** | owner/ARB 签字确认；清理记录；生产 OAuth/lease TTL 转发布里程碑（D26） | Owner + Hub/backend + Security |
-| S0B-ARB-06 证据/提交 | 证据治理、0b 出口 | **INDEX 62/62 已入 repo 外 store**（SHA-256 `C41ABE29…CBFA`；final7 279/3221 + D27 实现验证）；public 验证 16/17 + hygiene 经本地 1.86.0 artifact 刷新 PASS（dirty 非发布）；历史 P0-07 sweep + X-28；**D27 授权 gate-only commit/push，第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）** | commit hash 与 CI；冻结点重跑；无 release/tag/publish；回滚演练 | Owner + Release + Security |
+| S0B-ARB-06 证据/提交 | 证据治理、0b 出口 | **INDEX 66/66 已入 repo 外 store**（SHA-256 `0F332DD9…7B6F`；final8 286/3303 + D27 实现验证）；public 验证 16/17 + hygiene 经本地 1.86.0 artifact 刷新 PASS（dirty 非发布）；历史 P0-07 sweep + X-28；**D27 授权 gate-only commit/push，第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）** | commit hash 与 CI；冻结点重跑；无 release/tag/publish；回滚演练 | Owner + Release + Security |
 | S0B-ARB-07 N7/GPL | N6/N7、U12、本地/LAN 法务 | synthetic 17/17；真实 artifact 3/3 FAIL；Legal/Release 未签 | 内部使用/局域网交付是否构成 distribution 的法务结论；如构成：notice/source offer/provenance；生产 SBOM/signature/attestation 转发布里程碑（D26） | Legal + Release + Security |
 
 **派生 Gate 项**：

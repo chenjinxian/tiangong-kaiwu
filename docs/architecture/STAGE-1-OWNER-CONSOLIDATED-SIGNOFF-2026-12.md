@@ -20,7 +20,7 @@
 
 | 项 | Owner 决定 | 记录 |
 |---|---|---|
-| S1 Schema/BIS | 批准 **1.0.2 方向**；保留独立 `LubanConfig` 1.0.0；采用显式持久 `stableId`；`LubanDocumentVersion`/容器/索引与 freeze 时点按 ADR-G2-12 评审后冻结 | Owner 承担 ARB 审批责任；`stableId` 迁移、旧 fixture、回滚必须完成后方可声称冻结 |
+| S1 Schema/BIS | 批准 **1.0.2 方向**；保留独立 `LubanConfig` 1.0.0；采用显式持久 `stableId`（可先以 FederationGuid 作为稳定键，P1 增列并回填）；`LubanDocumentVersion`/容器/索引与 freeze 时点按 ADR-G2-12 评审后冻结 | Owner 承担 ARB 审批责任；`stableId` 迁移、旧 fixture、回滚必须完成后方可声称冻结 |
 | S2 Config | 批准方案 A、config-scoped cache、epoch + 全量失效、结构参数限制、有 overlay 即 direct-edit/editor/IPC 拒绝；config 写 lease/ACL/rebuild 在暴露 config RPC/UI 前必须补齐 | 当前实现为 gate-only；不以本签字替代未完成的配置写编排 |
 | S3 Cursor/Final | 批准会话级、无持久化、无 RPC 冻结、无几何回滚的语义 | 与 D25 一致 |
 | S4 N9 | 批准 N9-01..04 方向；**R4/R13/R14/R15 不豁免、不延后**，必须按严格口径结构闭合 | 本签字不宣告 N9 关闭；R4/R13/R14/R15 仍为工程阻断项 |
@@ -42,6 +42,7 @@ Scope: S1–S10 consolidated owner signoff, local/LAN Stage 1 preparation
 ## 4. 不宣称
 
 - 不宣称独立 ARB/Security/Legal/Release 审查已发生；这些责任由 Owner 合并承担。
-- 不宣称 E1–E8 工程项已完成；config 真实外部 Hub e2e、stableId 迁移、visible/
-  properties DTO、config 写 lease/ACL/rebuild、N9 R4/R13/R14/R15 等仍需关闭。
+- 不宣称 E1–E8 工程项已完成；隔离真实 Hub config e2e 64/64、config 写编排、
+  stableId P0/tree DTO、N9 R4/R13/R14/R15 产品面已提供；显式 1.0.3 stableId、
+  core raw API/cross-process 协调、R13 真实栈 MISMATCH 等仍需关闭。
 - 不宣称 N9/N10/N7/schema 已关闭，不宣称 Stage 1 已启动或可发布。

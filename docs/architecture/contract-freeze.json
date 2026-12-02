@@ -9,8 +9,8 @@
       "package": "@luban-cad/shared",
       "interfaceName": "LubanFeatureRpcInterface",
       "source": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts",
-      "interfaceVersion": "1.86.0",
-      "sourceHash": "sha256:b8bf8b027cf5462995583b782bf4c871001646c5591cececfc969d5a4f2e9ec1",
+      "interfaceVersion": "1.87.0",
+      "sourceHash": "sha256:b655608df6716300e074c8cb6d604de74c1fa48b1eb16a5d3301c3c5f0aa342a",
       "note": "Cross-repo Feature RPC: FeatureOp/FeatureParams/LubanFeatureType/DTOs and the RPC class surface."
     },
     {

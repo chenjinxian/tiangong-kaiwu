@@ -155,9 +155,15 @@
   N9-02 跨 scope 多源冷重建 fail-closed。**第三批（已提交 public `aab9b2bba1` / private `154a777`）**：config overlay
   求值、direct-edit/editor/IPC 文档级拒绝、BriefcaseDb/HubMock 7/7、N10
   missing-tenant 隔离真实栈 94/94、N9 R1/R2/R3/R5–R10 残余 writer guard。
-  全量 279 files/3221 pass/1 expected/24 skip、tsc 0 错；D27 targeted 10
-  files/213 tests、freeze targeted 24/24。证据见受控 store `refresh-20261202`
-  （INDEX 62/62，SHA-256 `C41ABE29…CBFA`）。**仍不构成 Stage 1 入口或发布授权**。
+  **第四批（本提交）**：N9 R14 write-group 独占、R4 editor commit/finish fence、
+  R13 local-version inbound mismatch、R15 read lease/drain；config 写 lease/ACL/
+  version/window/rebuild 编排；stableId P0（FederationGuid + legacy dual-read/
+  migration）与 tree stableId/visible/properties DTO 1.87.0；隔离真实本地 Hub
+  config e2e 64/64。全量 286 files/3303 pass/1 expected/24 skip、tsc 0 错；D27
+  targeted 10 files/213 tests、freeze targeted 24/24。证据见受控 store
+  `refresh-20261202`（INDEX 66/66，SHA-256 `0F332DD9…7B6F`）。**仍不构成
+  Stage 1 入口或发布授权**；R4/R15 core raw API、显式 1.0.3 stableId、跨进程
+  协调等仍 OPEN。
 
 ---
 
