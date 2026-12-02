@@ -1,9 +1,12 @@
 # Stage 1 入口签字矩阵（2026-12，本地/LAN）
 
-> 状态：**Proposed / 未签字**。本文把 Stage 1 入口所需的工程证据、Owner/ARB/
-> Security/Legal/Release 签字和已接受残余集中到一张可执行清单；不改变 Gate。
-> 截至 2026-12-02：**0b Gate NO-GO、Stage 1A 未启动、schema/port/ABI 未冻结、
-> G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始**。本文不宣称任何签字已取得。
+> 状态：**Owner consolidated signoff recorded 2026-12-02；工程 E1–E8 未全关，Stage 1 仍未启动。**
+> Owner chenjinxian 已在 `STAGE-1-OWNER-CONSOLIDATED-SIGNOFF-2026-12.md` 承担
+> S1–S10 的合并签字责任；该记录不是独立 ARB/Security/Legal/Release 意见，也不
+> 自动关闭工程证据。本文把 Stage 1 入口所需的工程证据、签字和已接受残余集中
+> 到一张可执行清单；不改变 Gate。截至 2026-12-02：**0b Gate NO-GO、Stage 1A
+> 未启动、schema/port/ABI 未冻结、G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始**。
+> 本文不宣称 Stage 1 入口已取得。
 
 ## 1. 当前口径
 
@@ -14,6 +17,9 @@
   N9-01..04 方向、3 个本地/LAN UNKNOWN 的接受，以及 gate-only commit/push；D27
   不是 ARB/Legal 签字，也不是 schema 冻结或 Stage 1 入口。
 - N6 ShengMo 未来；当前 SolveSpace/Slvs SaaS-only；N7/GPL stop-ship 不变。
+- D28（2026-12-02）：Owner chenjinxian 以合并签字方式承担 S1–S10；详见
+  `STAGE-1-OWNER-CONSOLIDATED-SIGNOFF-2026-12.md`。合并签字不替代工程关闭，
+  也不产生独立 Legal 意见。
 
 ## 2. 工程关闭项（可由代码/测试/证据完成）
 
@@ -29,6 +35,10 @@
 | E8 | 证据冻结点 | INDEX 62/62、final7 279/3221、freeze targeted 24/24（D27 targeted 213）；N8/N9/N10 已绑定 public `aab9b2bba1` / private `154a777` | 冻结点重跑、commit↔manifest 映射、sanitization、回滚演练 | Release/Security |
 
 ## 3. 必须由人签字的事项（工程不可替代）
+
+> 2026-12-02：Owner chenjinxian 已以合并签字承担 S1–S10；具体决定见
+> `STAGE-1-OWNER-CONSOLIDATED-SIGNOFF-2026-12.md`。表中的角色列保留为责任
+> 追溯，不表示存在独立第三方签署。
 
 | ID | 事项 | 签字人 | 必须写明 |
 |---|---|---|---|
@@ -75,10 +85,11 @@
 
 Stage 1A 启动前必须同时具备：
 
-1. S1–S6 的 ARB/Security/native 签字；
-2. S7 Legal/Release 结论与 artifact 处置；
-3. S8–S10 Owner 入口/残余接受；
-4. E1–E8 的工程证据在冻结点重跑并绑定 commit；
+1. S1–S10 的有效签字；D28 已由 Owner chenjinxian 以合并签字承担全部签字
+   责任（不产生独立 Legal 意见；N7/GPL 仅内部使用/不分发）；
+2. N7/GPL artifact 处置：`slvs.node` stop-ship/隔离，不进入可分发包；
+3. E1–E8 的工程证据在冻结点重跑并绑定 commit；
+4. S4 的 R4/R13/R14/R15 及 E1 的配置真实外部 Hub e2e 等工程项关闭；
 5. G0/G1/G2/G3 的独立状态未被本清单改变；不得用 Stage 1 工作宣称其通过。
 
 ## 6. 不宣称
