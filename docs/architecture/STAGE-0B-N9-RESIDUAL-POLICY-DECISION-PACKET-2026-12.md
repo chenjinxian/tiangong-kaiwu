@@ -106,7 +106,7 @@
   零写拒绝；R8 `PartStudioMigration` 入口/complete-marker 零写拒绝（真实
   StandaloneDb）；R9 `rebuildAll`/`rebuildAllInScope`/`rebuildBody` direct rebuild
   入口拒绝；R10 `terminate` 先 finalize 当前会话、仍有 live session 时拒绝
-  shutdown。新增 4 个窗口测试文件（17 tests）与 residual 测试 6 个。R4 任意
+  shutdown。新增 4 个窗口测试文件共 17 tests（含 residual 6）。R4 任意
   in-process finish、R13 `DOC_VERSION_MISMATCH`、R14 group 成员内交错、R15
   非快照读需 ARB 确认或结构钩子，仍未关闭。
 - **仍 OPEN**：ARB 对四项不变量的确认、其他 native/in-process finish 路径、N9 整体
