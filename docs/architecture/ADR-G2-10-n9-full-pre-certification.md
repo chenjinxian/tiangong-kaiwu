@@ -9,7 +9,7 @@
 > 影响面：SketchSolve/SketchProjection/SketchExternalRefWrite、FeatureEngine
 > EDE 与 rebuild、FeatureService 全部写/预览/rebuild 路径、group、pull/import。
 >
-> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批提交中）**：认证核心 `SketchSolvePrecertification`
+> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批已提交（public `339d7824` / private `f9a097e`））**：认证核心 `SketchSolvePrecertification`
 > （批量去重/顺序/overlay/seed/稳定失败）与闭包收集（sketchId/sketchIds/
 > profile/path/endVertex/vertexRefs/projections）已实现；全写/preview/warm/
 > rebuild/group 预检已接入；**strict readers 已翻转**：同步读 miss 抛

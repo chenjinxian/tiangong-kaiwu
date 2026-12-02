@@ -10,7 +10,7 @@
 > 影响面：FeatureService（写/preview/rename/group 门）、getTree 会话视图、
 > session 生命周期；不涉及 shared/schema/BIS。
 >
-> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批提交中）**：首切片已实现——`FeaturePlannerView`
+> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批已提交（public `339d7824` / private `f9a097e`））**：首切片已实现——`FeaturePlannerView`
 > 纯核 11/11、StandaloneDb 服务 12/12、session cleanup 6/6；cursor 期间
 > apply/group/preview/rename/reparameterize 稳定 `FEATURE_VIEW_ROLLED_BACK`
 > 且零写/零 txn/零 warm/零缓存；无 cursor 行为不变。RPC/持久化/edit-at-cursor/

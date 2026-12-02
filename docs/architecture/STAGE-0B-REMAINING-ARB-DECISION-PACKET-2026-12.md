@@ -1,6 +1,6 @@
 # Stage 0b 剩余 ARB 决策包（2026-12）
 
-> 状态：**Owner 2026-12-02 D27 已批准推荐方向/本地阈值（本地/LAN 范围）；config 方案 A 首片、N10 `LUBAN_SOLVER_PROFILE` 编码、N9-01/N9-02 已实现并验证；gate-only 第一批已提交，第二批同分支提交中。本文仍是决策包，不替代 ARB schema 冻结、Legal 意见或其他签字；未进入 Stage 1、不是发布授权。**
+> 状态：**Owner 2026-12-02 D27 已批准推荐方向/本地阈值（本地/LAN 范围）；config 方案 A 首片、N10 `LUBAN_SOLVER_PROFILE` 编码、N9-01/N9-02 已实现并验证；gate-only 第一批已提交，第二批已提交（public `339d7824` / private `f9a097e`）。本文仍是决策包，不替代 ARB schema 冻结、Legal 意见或其他签字；未进入 Stage 1、不是发布授权。**
 > 日期：2026-12-01（状态更新 2026-12-02）
 > 性质：供 Owner/ARB/Legal/Release 裁决的输入材料。本文本身 docs-only；gate-only
 > 代码提交由 D27 授权并记录于 §6 与决策册。本文不预填批准、不预填日期/人名，
@@ -104,7 +104,7 @@
 | S0B-ARB-03 | N8 安全策略 | cgroup v2 + pidfd + subtree kill + seccomp/LSM + native attestation；Slvs 仅 SaaS | Security owner + native owner | **Owner D27 本地/LAN 方向已批；Windows/WSL2 containment PASS；生产 cgroup/seccomp/LSM 转发布里程碑；Security 签字 OPEN** |
 | S0B-ARB-04 | N10 阈值与租户身份 | 有界 quota/queue-age/fairness；Hub tenantId 缺失 fail-closed、不 fallback | Solver owner + platform/security | **Owner D27 阈值已批并编码为 `LUBAN_SOLVER_PROFILE`；targeted tests PASS；ARB 确认与 missing-tenant 本地 Hub e2e OPEN** |
 | S0B-ARB-05 | 真实 Hub 环境/等价性 | 定义 Stage 0b Hub 等价环境；或由 owner 显式修订 Stage 1 入口 | Owner + Hub/backend owner | **Owner D27 已接受 3 UNKNOWN；本地/LAN 55/0/3 证据有效；Stage 1 仍 NO-GO** |
-| S0B-ARB-06 | 证据与提交策略 | gate-only 分支提交、无 release；受控证据 store + sanitized index | Owner + Release owner | **Owner D27 已授权 gate-only commit/push；第一批已 push，第二批提交中；无 release/tag/publish** |
+| S0B-ARB-06 | 证据与提交策略 | gate-only 分支提交、无 release；受控证据 store + sanitized index | Owner + Release owner | **Owner D27 已授权 gate-only commit/push；第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）；无 release/tag/publish** |
 | S0B-ARB-07 | N7/GPL/legal | 移除/隔离 GPL artifact；notice/source offer/SBOM/signature/attestation；Legal/Release 签字 | Legal + Release owner | Proposed；N7/GPL Legal 未签 |
 
 ---
@@ -582,10 +582,10 @@ ADR-G0-16、B10（长期租户）、D24/D25、AIRR gate-only。
 ### 6.1 问题
 
 Stage 0b gate-only 第一批已提交（public `a72bb2e…` / private `2d740b5…`）；
-D27 第二批（config 容器、N10 档案编码、N9-01/02）已实现/验证并在同一分支提交中。
+D27 第二批（config 容器、N10 档案编码、N9-01/02）已实现/验证并已提交（public `339d7824` / private `f9a097e`）。
 证据已复制到 repo 外 local controlled store `stage0-20261201/refresh-20261202`
 （当前 INDEX 55 条：20 份 manifest + 20 个 artifact + 15 个早期条目，SHA-256
-已复核，INDEX SHA-256 `611BE837…E18B`；含 S6 v1/v2 真栈 E2E、final6 全量
+已复核，INDEX SHA-256 `25B1C9DB…015D`；含 S6 v1/v2 真栈 E2E、final6 全量
 266/3110、N8 WSL2 Docker 真路径 containment、N10 本地容量/D27 阈值、本地/LAN
 全栈 55/0/3、public 验证 16/17 与 hygiene 刷新 PASS），长期外部存储/owner
 策略仍 open。
@@ -784,7 +784,7 @@ ADR-G2-06、D23、U9/U12。
 | S0B-ARB-03 N8 安全 | N8、未来发布 | 本地 Windows Job Object + WSL2 Linux Docker containment PASS；binding SHA-256 attestation；生产 cgroup/K8s/seccomp/LSM/CI 属未来发布 | 本地/LAN containment + required fail-closed + attestation；安全签字；生产集群证据转发布里程碑 | Security + native |
 | S0B-ARB-04 N10 | N10、本地/LAN Gate | 本地容量 benchmark PASS（24 场景/756 warm/135 cold）；**D27 阈值已批并编码为 `LUBAN_SOLVER_PROFILE`（single-user/local-lan）**；targeted profile/queue/runtime tests PASS | ARB 确认阈值；missing tenant 本地 Hub e2e；边界/默认值/真实 worker 证据 | Solver + platform/security + ARB |
 | S0B-ARB-05 本地/LAN Hub | S4/S5、本地全栈、0b Gate | 本地/LAN 全栈 **55 PASS/0 FAIL/3 UNKNOWN**：LAN IP/容器视角、双用户 ACL、会话隔离、单写租约、checkpoint 回读、备份/恢复 PASS；第二物理机、checkpoint REST download、deny audit UNKNOWN；**D27 已接受 3 UNKNOWN** | owner/ARB 签字确认；清理记录；生产 OAuth/lease TTL 转发布里程碑（D26） | Owner + Hub/backend + Security |
-| S0B-ARB-06 证据/提交 | 证据治理、0b 出口 | **INDEX 55/55 已入 repo 外 store**（SHA-256 `611BE837…E18B`；final6 266/3110 + D27 实现验证）；public 验证 16/17 + hygiene 经本地 1.86.0 artifact 刷新 PASS（dirty 非发布）；历史 P0-07 sweep + X-28；**D27 授权 gate-only commit/push，第一批已 push，第二批提交中** | commit hash 与 CI；冻结点重跑；无 release/tag/publish；回滚演练 | Owner + Release + Security |
+| S0B-ARB-06 证据/提交 | 证据治理、0b 出口 | **INDEX 55/55 已入 repo 外 store**（SHA-256 `25B1C9DB…015D`；final6 266/3110 + D27 实现验证）；public 验证 16/17 + hygiene 经本地 1.86.0 artifact 刷新 PASS（dirty 非发布）；历史 P0-07 sweep + X-28；**D27 授权 gate-only commit/push，第一批已 push，第二批已提交（public `339d7824` / private `f9a097e`）** | commit hash 与 CI；冻结点重跑；无 release/tag/publish；回滚演练 | Owner + Release + Security |
 | S0B-ARB-07 N7/GPL | N6/N7、U12、本地/LAN 法务 | synthetic 17/17；真实 artifact 3/3 FAIL；Legal/Release 未签 | 内部使用/局域网交付是否构成 distribution 的法务结论；如构成：notice/source offer/provenance；生产 SBOM/signature/attestation 转发布里程碑（D26） | Legal + Release + Security |
 
 **派生 Gate 项**：

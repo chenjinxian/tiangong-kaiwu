@@ -36,7 +36,7 @@ manifestHash + paramsVersion + solver/kernel` 握手。S6 inventory 证明，产
 - 隔离栈真实 E2E v1 47/47 + 前端 2/2、v2 93/93（scoped）。
 
 但这些实现**不等于 schema/BIS 冻结**：D19 仍列“ARB/schema freeze 未关”；提交已由
-D27 授权（gate-only 第一批已推送，第二批同分支提交中），不改变冻结状态。
+D27 授权（gate-only 第一批已推送，第二批已提交（public `339d7824` / private `f9a097e`）），不改变冻结状态。
 
 ### 1.2 D27：Owner 已批准的方向
 

@@ -37,7 +37,7 @@
   abandon-before-close（6/6 真实 StandaloneDb；Hub push 结构性未测）。
   **OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）；
   ARB/schema freeze 未签字**；S6 测试/harness 已随 gate-only 第一批提交
-  （public `a72bb2e…`、private `2d740b5…`），D27 第二批在同分支提交中。
+  （public `a72bb2e…`、private `2d740b5…`），D27 第二批已提交（public `339d7824` / private `f9a097e`）。
   全 suite 266 files/3110 pass/1 expected/24 skip、tsc 0 错。
   D27 第二批已实现/验证：config 容器方案 A 首片（独立 LubanConfig、单一 active、
   inactive 写拒绝、config-scoped cache、A1 级联+audit，12/12）；N10
@@ -216,7 +216,7 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
   已接受 3 UNKNOWN 作为冻结证据（第二物理机环境限制、checkpoint storage+open
   回读、deny audit 例外）。
 - 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 55/55，
-  SHA-256 `611BE837…E18B`，含 final6 全量与 D27 config/N10/N9 实现验证）；
+  SHA-256 `25B1C9DB…015D`，含 final6 全量与 D27 config/N10/N9 实现验证）；
   长期外部存储策略仍待 owner 确认。
 
 ## 5. Stage 1 入口（严格，D26 本地/LAN 口径）

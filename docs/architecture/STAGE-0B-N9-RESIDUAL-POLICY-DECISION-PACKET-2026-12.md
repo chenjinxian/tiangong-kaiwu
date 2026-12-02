@@ -97,7 +97,7 @@
   一致。
 - **验证**：D27 targeted 10 files / 213 tests PASS（含 N9 4 files / 34 tests）；全量
   final6 266 files / 3110 passed / 1 expected / 24 skipped，tsc 0。证据见受控 store
-  `refresh-20261202`（INDEX 55/55，SHA-256 `611BE837…E18B`）。
+  `refresh-20261202`（INDEX 55/55，SHA-256 `25B1C9DB…015D`）。
 - **仍 OPEN**：ARB 对四项不变量的确认、其他 native/in-process finish 路径、N9 整体
   关闭；Stage 1 仍 NO-GO。
 

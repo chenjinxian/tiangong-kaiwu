@@ -9,7 +9,7 @@
 > 影响面：shared FeatureOp/FeatureTreeEntry、LubanCAD schema additive、FeatureRpc/
 > FeatureService、DirectEditWriteGate、pull/push/import、旧 iModel fixture、cache key。
 >
-> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批提交中）**：schema 1.0.2 + `LubanDocumentVersion`
+> **实现进展（2026-12-01；第一批已提交 `a72bb2e…`/`2d740b5…`，D27 第二批已提交（public `339d7824` / private `f9a097e`））**：schema 1.0.2 + `LubanDocumentVersion`
 > store + 显式迁移已实现；版本门已接线 FeatureRpc/FeatureService/DirectEdit/
 > PartStudioRegistry/push。**pull pre-apply 只读探测已实现**（目标 changeset
 > 只读副本探测；no-op 不下发；HubMock 拒绝矩阵通过）；**push merge-pull 入站
@@ -36,7 +36,7 @@
 > live release 栈未变，隔离栈已 teardown。**OPEN：`DOC_VERSION_MISMATCH`
 > inbound 经 pull/push 不可达（无 client-declared version；仅单测覆盖）；
 > ARB/schema freeze 未签字**；gate-only 提交由 D27 授权，第一批已提交，
-> 第二批同分支提交中。
+> 第二批已提交（public `339d7824` / private `f9a097e`）。
 > 全 suite 266 files/3110 passed/1 expected/24 skipped（含 Windows 上跳过的
 > Linux-only tests 及其余环境条件 skip）、tsc 0 错。legacy 写 init
 > fail-closed，读不升级；尚未冻结/签字。

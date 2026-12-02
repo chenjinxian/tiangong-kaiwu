@@ -146,7 +146,7 @@ MCP/Agent dispatcher
 
 > 只读复核，不是提交/发布证据。全量 266 files / 3110 passed / 1 expected /
 > 24 skipped、tsc 0 错。gate 第一批已提交（public `a72bb2e…` / private
-> `2d740b5…`），D27 第二批 config/N10/N9 在同一分支提交中。
+> `2d740b5…`），D27 第二批 config/N10/N9 已提交（public `339d7824` / private `f9a097e`）。
 
 | 状态 | 入口 |
 |---|---|
