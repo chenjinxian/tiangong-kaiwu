@@ -513,7 +513,7 @@ semantics 已在 disposable copy 通过）。
 | 项 | 当前状态 | 关闭条件/下一步 |
 |---|---|---|
 | S5 pull/apply | **PASS（local rebase+HubMock+real local Hub core pull/push）；new-source product default lock path PASS；lease+attribution open** | 真实测试 iModel `b1d45918-...` initialized；briefcase 6/7 download+open（readonly=false）；cs1 index1 push、B pull（A=10/2 edges/cacheAfter=10）、重复 pull no-op；cs2 index2 push/pull（A=20/cachePrime=10）；Hub changeset 归因 briefcase6。**LE.0–LE.8**：删除 `NoLocking` 局部值后 `ServerBasedLocks`，exclusive/conflict/shared/升级/release/`checkExclusiveLock` PASS；**new-source e2e（2026-12-01）product default lock path PASS**；lease API 不存在、`userCreated`/human-vs-service 未建立；测试 iModel 未删除。冲突 rebase 后必须 L2 全量重算 derived state；产品层必须 reverse local、`rebaser.resume()`、id/index/parent guard；raw `applyChangeset` 不得暴露为可重试产品路径 |
-| S6 版本门 | **PASS（temp 7 入口 + 产品 gate + 真实栈 E2E v1/v2 scoped）** | read-only + temp 7 入口 gate 已过；产品 schema 1.0.2 + 34 入口 gate + TOCTOU core 钩子已接线；真实栈 v1 47/47 拒绝且零写 + 前端 2/2，v2 93/93（真实 changeset inbound/positive push/hostile 状态/ACL enforce）；local-sink + `finalizeSession` abandon-before-close；**OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）、测试/harness 提交、ARB/schema freeze**；Stage 1 见 S6 inventory 文档 |
+| S6 版本门 | **PASS（temp 7 入口 + 产品 gate + 真实栈 E2E v1/v2 scoped）** | read-only + temp 7 入口 gate 已过；产品 schema 1.0.2 + 34 入口 gate + TOCTOU core 钩子已接线；真实栈 v1 47/47 拒绝且零写 + 前端 2/2，v2 93/93（真实 changeset inbound/positive push/hostile 状态/ACL enforce）；local-sink + `finalizeSession` abandon-before-close；**OPEN：`DOC_VERSION_MISMATCH` inbound 已由 R13 本地版本预检可达（unit/HubMock；真实栈 fixture 未跑）、测试/harness 提交、ARB/schema freeze**；Stage 1 见 S6 inventory 文档 |
 | S9 instance/Part/fault | **PASS（temp BIS prototype）；Owner+ARB approved semantics；BIS mapping/freeze open** | `LubanStage0` 1.0.0 原型覆盖 Feature/owned Port/PortDrivesPort/Part/Body/FeatureInstance/ConfigOverlay/fault；删除级联、实例 skip/mirror、fault/repair/release-blocked、undo/redo 均过；语义对象/所有权/cleanup A1 已批准；最终 BIS 基类/几何映射/Part metadata 与 D1、config 删除 cleanup 仍需 schema ADR/ARB |
 | K1 region identity | **CONDITIONAL PASS（design）/Owner+ARB approved plan A** | Owner 2026-11-30 批准、2026-12-01 以 ARB 身份批准 extractor `regionId` + fragment/方向签名 + 精确 resolver + FC-A..G；对称/多交叉 spline、cubic/wave-f out-of-full，M5 后置；25/26 唯一；kernel ID 仅 B-rep 且有 0/>1 guard；**full spline 不得宣称；schema/port freeze 仍 open** |
 | S1 caveat | **PASS with fault caveat** | EDE callback exception swallowed/cycle poison：L2 必须把 propagation failure 视为 session-fatal；fault/repair 状态在 EDE 之上持久化 |
@@ -629,7 +629,7 @@ local-sink 策略已单源化到 `closeIModel`/重开前关闭/`finalizeSession`
 unit/HubMock；真实栈 MISMATCH fixture 未跑）；ARB/schema freeze 未签**。D27 已
 授权 gate-only 提交；第一批已提交（public `a72bb2e…` / private `2d740b5…`），
 第二批 config/N10/N9-01/02 已提交（public `339d7824` / private `f9a097e`），
-第三批已提交（public `aab9b2bba1` / private `154a777`），第四批待本提交记录。
+第三批已提交（public `aab9b2bba1` / private `154a777`），第四批已提交（public `1affe65267` / private `448092c`）。
 证据：controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`
 与 `config-realhub-20261202.json`（v1 保留；INDEX 66/66，SHA-256
 `0F332DD9…7B6F`）。

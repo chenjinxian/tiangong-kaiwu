@@ -155,7 +155,7 @@
   N9-02 跨 scope 多源冷重建 fail-closed。**第三批（已提交 public `aab9b2bba1` / private `154a777`）**：config overlay
   求值、direct-edit/editor/IPC 文档级拒绝、BriefcaseDb/HubMock 7/7、N10
   missing-tenant 隔离真实栈 94/94、N9 R1/R2/R3/R5–R10 残余 writer guard。
-  **第四批（本提交）**：N9 R14 write-group 独占、R4 editor commit/finish fence、
+  **第四批（已提交 public `1affe65267` / private `448092c`）**：N9 R14 write-group 独占、R4 editor commit/finish fence、
   R13 local-version inbound mismatch、R15 read lease/drain；config 写 lease/ACL/
   version/window/rebuild 编排；stableId P0（FederationGuid + legacy dual-read/
   migration）与 tree stableId/visible/properties DTO 1.87.0；隔离真实本地 Hub

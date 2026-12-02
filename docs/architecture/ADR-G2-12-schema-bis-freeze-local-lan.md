@@ -359,5 +359,5 @@ D27 已批准 config 方案 A；本 ADR 将其纳入 schema 冻结候选的**语
    门禁/迁移路径，不足以证明最终 BIS 基类/容器/索引；不得用实现替代 ARB 决策。
 5. **config 方案 A 已批准方向 vs config container 未实现**：D27 批的是方向；
    config packet 的实现/关闭证据仍在进行，不能标记 config container 完成。
-6. **`DOC_VERSION_MISMATCH` inbound 仅单测**：当前真实 pull/push 无
+6. **`DOC_VERSION_MISMATCH` inbound 已由 R13 本地版本预检可达（unit/HubMock；真实栈 fixture 未跑）**：当前真实 pull/push 无
    client-declared version，不能宣称该状态已真栈覆盖；需在关闭证据中如实保留。

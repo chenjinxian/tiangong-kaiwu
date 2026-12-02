@@ -43,8 +43,9 @@
   admin 允许、非成员 403 零写、Editor 撤权后拒绝、default-off 不变。
   local-sink（`closeIModel`/重开前关闭/`finalizeSession`）已单源化
   abandon-before-close（6/6 真实 StandaloneDb；Hub push 结构性未测）。
-  **OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）；
-  ARB/schema freeze 未签字**；S6 测试/harness 已随 gate-only 第一批提交
+  **`DOC_VERSION_MISMATCH` inbound 已由 R13 服务端本地版本预检可达（unit/
+  HubMock；真实栈 MISMATCH fixture 未跑）；ARB/schema freeze 未签字**；S6
+  测试/harness 已随 gate-only 第一批提交
   （public `a72bb2e…`、private `2d740b5…`），D27 第二批已提交（public `339d7824` / private `f9a097e`）。
   全 suite 286 files/3303 pass/1 expected/24 skip、tsc 0 错。
   D27 第二批已实现/验证：config 容器方案 A 首片（独立 LubanConfig、单一 active、
@@ -56,7 +57,7 @@
   64/64、config 写 lease/ACL/version/window/rebuild 编排、stableId P0/tree DTO
   1.87.0 已验证；显式 1.0.3 stableId/import/undo、literal per-config cache key、
   durable rebuild marker、MS transport/session/ACL 变体与 ARB schema freeze 仍
-  OPEN。第三批已提交（public `aab9b2bba1` / private `154a777`）；本批待记录。
+  OPEN。第三批已提交（public `aab9b2bba1` / private `154a777`）；本批已提交（public `1affe65267` / private `448092c`）。
   S5 local rebase + HubMock + **真实本机 Hub core pull/push PASS**（briefcase
   6/7，cs1/cs2，duplicate/attribution）；client lock semantics PASS；**new-source
   product default lock path PASS**（baseline→download→no NoLocking→

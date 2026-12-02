@@ -28,7 +28,7 @@
 | S6 N8 | 接受本地/LAN“进程 containment”范围及已登记残余；生产 cgroup/seccomp/LSM/K8s 证明按 D26 后置 | Security 审批责任由 Owner 合并承担；残余清单仍须随证据保留 |
 | S7 N7/GPL | 记录为**仅内部使用、不对外分发**；`slvs.node` 保持 stop-ship/隔离，不进入可分发包；不产生独立 Legal 意见 | 若分发事实变化，重新评审 |
 | S8 Stage 1 入口 | Owner 接受 D26 范围、D27 残余、3 个本地/LAN UNKNOWN、在线备份 best-effort、受控证据 store；在 E1–E8 关闭后签入口 | 入口签字不得早于最终冻结点复核 |
-| S9 S6 残余 | 接受 `DOC_VERSION_MISMATCH` inbound 当前不可达的单测边界与 #33/#34 未来处置，但要求保留在登记册；若要求完全结构闭合，则不得宣告 34 入口全闭 | 与严格口径一致 |
+| S9 S6 残余 | 接受 `DOC_VERSION_MISMATCH` inbound 的 R13 本地版本预检边界（真实栈 fixture 待补）与 #33/#34 未来处置，但要求保留在登记册；若要求完全结构闭合，则不得宣告 34 入口全闭 | 与严格口径一致 |
 | S10 UNKNOWN/备份 | 接受第二物理机、checkpoint REST download、deny audit 3 个 UNKNOWN；接受在线备份 best-effort | D27 已记录；仍须在入口证据中保留 |
 
 ## 3. 签字
