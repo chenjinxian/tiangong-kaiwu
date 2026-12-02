@@ -98,7 +98,7 @@
   `DOC_READ_APPLY_WINDOW_BLOCKED` 拒绝，窗口前排队的读先 drain。组窗口不阻塞读。
 - **验证**：D27 targeted 10 files / 213 tests PASS（含 N9 4 files / 34 tests）；全量
   final9 286 files / 3312 passed / 1 expected / 24 skipped，tsc 0。证据见受控 store
-  `refresh-20261202`（INDEX 68/68，SHA-256 `F377A71B…7B74`）。
+  `refresh-20261202`（INDEX 70/70，SHA-256 `467B4AEC…477B`）。
 - **残余 writer 收口（2026-12-02）**：R1 PartStudioRegistry create/rename/remove
   在写前拒绝窗口内变更；R2 `maybePush`/`pushQuietly` 在窗口内不触发 native push
   （保留本地 committed 变更）；R3 editor `callMethod("requestFinish")` 保存型
@@ -113,8 +113,7 @@
   R13 服务端本地版本预检使 inbound `DOC_VERSION_MISMATCH` 可达；R15 读租约/
   drain 屏障。final9 全量 286/3312、tsc 0。
 - **仍 OPEN（新 API 边界）**：任意 raw `EditTxn`/`db.saveChanges`/core-native
-  读路径与跨进程协调需要 core hook 或 durable lease；R13 真实栈 MISMATCH
-  fixture 未跑；ARB 对不变量的确认与 N9 整体关闭仍 OPEN；Stage 1 仍 NO-GO。
+  读路径与跨进程协调需要 core hook 或 durable lease；R13 真实栈 88/88（client-declared protocol 仍缺）；ARB 对不变量的确认与 N9 整体关闭仍 OPEN；Stage 1 仍 NO-GO。
 
 ---
 

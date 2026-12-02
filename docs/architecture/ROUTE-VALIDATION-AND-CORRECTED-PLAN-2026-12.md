@@ -626,13 +626,13 @@ invalid 精确状态拒绝（`DOC_VERSION_MISSING`/`UNSUPPORTED`/`INVALID`），
 local-sink 策略已单源化到 `closeIModel`/重开前关闭/`finalizeSession`
 （abandon-before-close，6/6 真实 StandaloneDb 测试；Hub push 为结构性未测）。
 **`DOC_VERSION_MISMATCH` inbound 已由服务端本地版本预检可达（R13；
-unit/HubMock；真实栈 MISMATCH fixture 未跑）；ARB/schema freeze 未签**。D27 已
+unit/unit/HubMock + 真实栈 88/88 PASS）；ARB/schema freeze 未签**。D27 已
 授权 gate-only 提交；第一批已提交（public `a72bb2e…` / private `2d740b5…`），
 第二批 config/N10/N9-01/02 已提交（public `339d7824` / private `f9a097e`），
 第三批已提交（public `aab9b2bba1` / private `154a777`），第四批已提交（public `1affe65267` / private `448092c`）。
 证据：controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`
-与 `config-realhub-20261202.json`（v1 保留；INDEX 68/68，SHA-256
-`F377A71B…7B74`）。
+与 `config-realhub-20261202.json`（v1 保留；INDEX 70/70，SHA-256
+`467B4AEC…477B`）。
 全 suite **286 files/3312 passed/1 expected fail/24 skipped**（含 10 个
 Windows 上跳过的 Linux-only containment tests 及其余环境条件 skip）、tsc 0 错。
 L2 **FeatureGraphPrecheck** 已接线；**plan-scoped 执行首切片已落地**：

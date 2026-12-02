@@ -44,7 +44,7 @@
   local-sink（`closeIModel`/重开前关闭/`finalizeSession`）已单源化
   abandon-before-close（6/6 真实 StandaloneDb；Hub push 结构性未测）。
   **`DOC_VERSION_MISMATCH` inbound 已由 R13 服务端本地版本预检可达（unit/
-  HubMock；真实栈 MISMATCH fixture 未跑）；ARB/schema freeze 未签字**；S6
+  unit/HubMock + 真实栈 88/88 PASS）；ARB/schema freeze 未签字**；S6
   测试/harness 已随 gate-only 第一批提交
   （public `a72bb2e…`、private `2d740b5…`），D27 第二批已提交（public `339d7824` / private `f9a097e`）。
   全 suite 286 files/3312 pass/1 expected/24 skip、tsc 0 错。
@@ -231,8 +231,8 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
   PASS；第二物理机、checkpoint REST download、deny audit 为 UNKNOWN；Owner D27
   已接受 3 UNKNOWN 作为冻结证据（第二物理机环境限制、checkpoint storage+open
   回读、deny audit 例外）。
-- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 68/68，
-  SHA-256 `F377A71B…7B74`，含 final9 全量与 D27 config/N10/N9 实现验证）；
+- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 70/70，
+  SHA-256 `467B4AEC…477B`，含 final9 全量与 D27 config/N10/N9 实现验证）；
   长期外部存储策略仍待 owner 确认。
 
 ## 5. Stage 1 入口（严格，D26 本地/LAN 口径）

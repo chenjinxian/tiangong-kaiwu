@@ -44,5 +44,5 @@ Scope: S1–S10 consolidated owner signoff, local/LAN Stage 1 preparation
 - 不宣称独立 ARB/Security/Legal/Release 审查已发生；这些责任由 Owner 合并承担。
 - 不宣称 E1–E8 工程项已完成；隔离真实 Hub config e2e 64/64、config 写编排、
   stableId P0/tree DTO、N9 R4/R13/R14/R15 产品面已提供；显式 1.0.3 stableId、
-  core raw API/cross-process 协调、R13 真实栈 MISMATCH 等仍需关闭。
+  core raw API/cross-process 协调、R13 client-declared protocol、PartStudioMigration stableId 合成 等仍需关闭。
 - 不宣称 N9/N10/N7/schema 已关闭，不宣称 Stage 1 已启动或可发布。

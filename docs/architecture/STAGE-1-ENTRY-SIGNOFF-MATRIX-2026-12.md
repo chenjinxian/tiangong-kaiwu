@@ -32,7 +32,7 @@
 | E5 | N8 本地/LAN containment | Windows Job Object/Linux 进程组/PDEATHSIG/pidfd/attestation 已有；本地/WSL2 证据 scoped；生产项按 D26 后置 | 提交绑定的本地 containment 矩阵、tamper 负例、容器姿态证据；残余书面接受 | backend/Security |
 | E6 | N7/GPL 打包准备 | synthetic 17/17；真实 artifact 3/3 FAIL；`slvs.node` stop-ship | isolate GPL plugin/profile、COPYING/NOTICE/source offer/SBOM/provenance、artifact scan；Legal 判定 | native/Release/Legal |
 | E7 | Schema/BIS fixture 包 | 1.0.2 实现/迁移/E2E 已做；stableId P0（FederationGuid + legacy dual-read + explicit config migration）已实现；LubanConfig 独立 schema 与 interface 1.87.0 tree DTO 已冻结清单更新；显式 LubanCAD 1.0.3 stableId 属性/FederationGuid 回填迁移已实现；PartStudioMigration legacy-source stableId 合成/undo e2e 与最终 BIS 基类/容器/索引仍未冻结 | 1.0.0/1.0.1 只读、1.0.2 当前、1.0.3 迁移/回滚、ARB ballot 输入 | backend/ARB |
-| E8 | 证据冻结点 | INDEX 68/68、final9 286/3312、freeze targeted 24/24（D27 targeted 213）；N8/N9/N10 已绑定 public `1affe65267` / private `448092c` | 冻结点重跑、commit↔manifest 映射、sanitization、回滚演练 | Release/Security |
+| E8 | 证据冻结点 | INDEX 70/70、final9 286/3312、freeze targeted 24/24（D27 targeted 213）；N8/N9/N10 已绑定 public `1affe65267` / private `448092c` | 冻结点重跑、commit↔manifest 映射、sanitization、回滚演练 | Release/Security |
 
 ## 3. 必须由人签字的事项（工程不可替代）
 
@@ -90,7 +90,7 @@ Stage 1A 启动前必须同时具备：
 2. N7/GPL artifact 处置：`slvs.node` stop-ship/隔离，不进入可分发包；
 3. E1–E8 的工程证据在冻结点重跑并绑定 commit；
 4. S4 的 R4/R13/R14/R15 产品面已实现并测试；core raw API/cross-process、
-   R13 真实栈 MISMATCH fixture、显式 1.0.3 stableId 等新 API 边界仍须关闭；
+   R13 client-declared protocol、R4/R15 core raw API/cross-process 等新 API 边界仍须关闭；
 5. G0/G1/G2/G3 的独立状态未被本清单改变；不得用 Stage 1 工作宣称其通过。
 
 ## 6. 不宣称
