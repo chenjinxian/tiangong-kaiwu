@@ -628,7 +628,7 @@ local-sink 策略已单源化到 `closeIModel`/重开前关闭/`finalizeSession`
 **OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（无 client-declared
 version，仅单测）；ARB/schema freeze 未签**。D27 已授权 gate-only 提交；第一批
 已提交（public `a72bb2e…` / private `2d740b5…`），第二批 config/N10/N9-01/02
-已提交（public `339d7824` / private `f9a097e`），第三批待本提交记录。证据：
+已提交（public `339d7824` / private `f9a097e`），第三批已提交（public `aab9b2bba1` / private `154a777`）。证据：
 controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`
 （v1 保留；INDEX 62/62，SHA-256 `C41ABE29…CBFA`）。
 全 suite **279 files/3221 passed/1 expected fail/24 skipped**（含 10 个

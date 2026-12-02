@@ -52,7 +52,7 @@
   config overlay 被 FeatureEngine/N9 消费、direct-edit/editor/IPC 文档级拒绝、
   配置 pull epoch 失效与 BriefcaseDb/HubMock 7/7 已验证；真实外部 Hub/真实栈
   e2e、stableId 迁移、visible/properties DTO、config 写 lease/ACL/rebuild、
-  literal per-config cache key 与 ARB schema freeze 仍 OPEN。第三批待本提交记录。
+  literal per-config cache key 与 ARB schema freeze 仍 OPEN。第三批已提交（public `aab9b2bba1` / private `154a777`）。
   S5 local rebase + HubMock + **真实本机 Hub core pull/push PASS**（briefcase
   6/7，cs1/cs2，duplicate/attribution）；client lock semantics PASS；**new-source
   product default lock path PASS**（baseline→download→no NoLocking→

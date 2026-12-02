@@ -1,6 +1,6 @@
 # Stage 0b 剩余 ARB 决策包（2026-12）
 
-> 状态：**Owner 2026-12-02 D27 已批准推荐方向/本地阈值（本地/LAN 范围）；config 方案 A 首片 + overlay 求值 + direct-edit/editor/IPC 拒绝 + BriefcaseDb/HubMock 7/7、N10 `LUBAN_SOLVER_PROFILE` 编码 + missing-tenant 真实栈 94/94、N9-01/02 + R1/R2/R3/R5–R10 残余 writer guard 已实现并验证；gate-only 第一批、第二批已提交（public `339d7824` / private `f9a097e`），第三批待提交记录。本文仍是决策包，不替代 ARB schema 冻结、Legal 意见或其他签字；未进入 Stage 1、不是发布授权。**
+> 状态：**Owner 2026-12-02 D27 已批准推荐方向/本地阈值（本地/LAN 范围）；config 方案 A 首片 + overlay 求值 + direct-edit/editor/IPC 拒绝 + BriefcaseDb/HubMock 7/7、N10 `LUBAN_SOLVER_PROFILE` 编码 + missing-tenant 真实栈 94/94、N9-01/02 + R1/R2/R3/R5–R10 残余 writer guard 已实现并验证；gate-only 第一批、第二批已提交（public `339d7824` / private `f9a097e`），第三批已提交（public `aab9b2bba1` / private `154a777`）。本文仍是决策包，不替代 ARB schema 冻结、Legal 意见或其他签字；未进入 Stage 1、不是发布授权。**
 > 日期：2026-12-01（状态更新 2026-12-02）
 > 性质：供 Owner/ARB/Legal/Release 裁决的输入材料。本文本身 docs-only；gate-only
 > 代码提交由 D27 授权并记录于 §6 与决策册。本文不预填批准、不预填日期/人名，
@@ -619,7 +619,8 @@ ADR-G0-16、B10（长期租户）、D24/D25、AIRR gate-only。
 Stage 0b gate-only 第一批已提交（public `a72bb2e…` / private `2d740b5…`）；
 D27 第二批（config 容器、N10 档案编码、N9-01/02）已实现/验证并已提交（public
 `339d7824` / private `f9a097e`）；第三批（config overlay/直接编辑拒绝/BriefcaseDb、
-N10 missing-tenant 真实栈、N9 残余 writer guard、证据刷新）待本提交记录。
+N10 missing-tenant 真实栈、N9 残余 writer guard、证据刷新）已提交
+（public `aab9b2bba1` / private `154a777`）。
 证据已复制到 repo 外 local controlled store `stage0-20261201/refresh-20261202`
 （当前 INDEX 62 条：23 份 manifest + 24 个 artifact + 15 个早期条目，SHA-256
 已复核，INDEX SHA-256 `C41ABE29…CBFA`；含 S6 v1/v2 真栈 E2E、final7 全量
