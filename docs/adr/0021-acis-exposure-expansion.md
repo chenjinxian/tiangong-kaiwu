@@ -3,7 +3,7 @@
 - 状态：**Accepted（2026-11-19 Owner 批准 TaperFaces 切片；其余 op 仍按本协议逐项批准）**
 - 日期：2026-11-19
 - 关联：`docs/superpowers/plans/2026-11-19-onshape-full-parity.md`（W4）；
-  `docs/parity/KERNEL-BOUNDARIES.md`；私有 `imodel-native/docs/audit/ACIS-EXPOSURE-MATRIX.md`；
+  `docs/parity/KERNEL-BOUNDARIES.md`；私有 native 仓的 ACIS 暴露矩阵；
   `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（批准后登记 op/接口）
 - 影响仓：私有 `imodel-native`（native/PSBRep/ctest）、`luban-cad`（editor IPC）、
   私有 `luban-backend`（evaluator）、`luban-cad/packages/shared`（新增 FeatureOp 时）

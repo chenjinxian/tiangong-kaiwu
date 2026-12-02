@@ -21,18 +21,18 @@ iModel 创建 → Webhook 发送 → webhook-agent 接收 → 生成 Baseline �
 
 ### 1. 健康检查与就绪检测 (Health Check)
 
-#### 实现位置: `webhook-agent/src/health-check.ts`
+#### 实现位置: 私有 webhook-agent 的 `health-check.ts`
 - 检查 Azurite 连接状态
 - 检查 imodelhub-services API 可达性
 - 检查磁盘空间（baseline 生成需要临时空间）
 
-#### 实现位置: `imodelhub-services/src/health/webhook-health.ts`
+#### 实现位置: 私有 Hub 仓的 `webhook-health.ts`
 - 检查 webhook 处理器状态
 - 检查待处理事件队列深度
 
 ### 2. 补偿任务调度器 (Compensation Job)
 
-#### 实现位置: `imodelhub-services/src/imodels/jobs/baseline-compensation.job.ts`
+#### 实现位置: 私有 Hub 仓的 `baseline-compensation.job.ts`
 
 ```typescript
 /**
@@ -61,7 +61,7 @@ async compensateMissingBaselines() {
 
 ### 3. 死信队列 (Dead Letter Queue)
 
-#### 实现位置: `imodelhub-services/src/webhooks/dead-letter.service.ts`
+#### 实现位置: 私有 Hub 仓的 `dead-letter.service.ts`
 
 ```typescript
 /**
@@ -112,7 +112,7 @@ async processDeadLetterQueue() {
 
 ### 4. 状态验证器 (State Validator)
 
-#### 实现位置: `imodelhub-services/src/imodels/validation/imodel-state.validator.ts`
+#### 实现位置: 私有 Hub 仓的 `imodel-state.validator.ts`
 
 ```typescript
 /**
@@ -157,7 +157,7 @@ export class IModelStateValidator {
 
 ### 5. 启动自检 (Startup Self-Check)
 
-#### 实现位置: `webhook-agent/src/startup-check.ts`
+#### 实现位置: 私有 webhook-agent 的 `startup-check.ts`
 
 ```typescript
 /**
@@ -190,7 +190,7 @@ export async function performStartupChecks(config: WebhookConfig): Promise<Start
 
 ### 6. API 端点：手动触发重试
 
-#### 实现位置: `imodelhub-services/src/imodels/imodels-admin.controller.ts`
+#### 实现位置: 私有 Hub 仓的 `imodels-admin.controller.ts`
 
 ```typescript
 /**
@@ -319,12 +319,12 @@ curl http://localhost:5400/admin/webhooks/dead-letter/stats
 ### 已实施 ✅
 
 1. **补偿任务调度器** (`BaselineCompensationJob`)
-   - 文件: `imodelhub-services/src/imodels/jobs/baseline-compensation.job.ts`
+   - 文件: 私有 Hub 仓的 `baseline-compensation.job.ts`
    - 每 2 分钟自动检查并修复孤儿 iModel
    - 批量处理，避免系统过载
 
 2. **Admin API 端点**
-   - 文件: `imodelhub-services/src/imodels/imodels-admin.controller.ts`
+   - 文件: 私有 Hub 仓的 `imodels-admin.controller.ts`
    - `GET /imodels/admin/uninitialized` - 获取未初始化 iModel 列表
    - `POST /imodels/admin/repair-baselines` - 批量修复
    - `POST /imodels/admin/repair/:id` - 单个修复

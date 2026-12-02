@@ -302,6 +302,13 @@ compose 内 **9 个服务**，镜像来源如下；MS 不占 compose 服务位�
 | nginx | 官方 `nginx:alpine`（单域名入口） | 宿主 5301（容器内 80） |
 | modeling-server | **非 compose 服务**：宿主进程，`scripts/start-ms-host.ps1` 跑 `dist-backend\` 产物 | 宿主 5401 |
 
+> **实验性 opt-in（2026-12-01 N8）**：compose 新增 `profiles: ["container"]`
+> 的 `modeling-server` 服务，使用私有仓本地构建的 `luban-ms-linux:dev`
+> 镜像；默认 `docker compose up` 不启动它，宿主 MS 裁决不变。该镜像链接
+> GPLv3 libslvs，**N7 stop-ship：不推送/不发布**；K8s 脚手架未授权部署。
+> 用法与限制见 [`operations/LINUX-MS-CONTAINER.md`](operations/LINUX-MS-CONTAINER.md)
+> 与 [`../deploy/k8s/README.md`](../deploy/k8s/README.md)。
+
 ## 生产环境部署
 
 ### 1. 拉取产物与镜像
@@ -420,7 +427,8 @@ curl http://localhost:5300
 
 ```bash
 # modeling-server 日志（宿主进程；start-ms-host.ps1 -Detach 重定向）
-#   %TEMP%\luban-cad-modeling-server.log（.err 为错误流）
+#   宿主临时目录下的 luban-cad-modeling-server.log（.err 为错误流；
+#   PowerShell 取 $env:TEMP）
 
 # Webhook-Agent 日志（GHCR 镜像容器）
 docker logs -f tiangong-kaiwu-webhook-agent-1
@@ -508,7 +516,7 @@ docker compose restart nginx
    - 先确认产物就位：`dist-backend\modeling-server\dist\main.js`（缺则跑 `scripts/fetch-backend.ps1`）
    - 检查 imodelhub-services 是否运行、Azurite 是否运行
    - 检查端口 5401 是否被占用（`scripts/stop-ms-host.ps1` 可安全停止旧实例）
-   - 查看日志: `%TEMP%\luban-cad-modeling-server.log(.err)`（宿主进程）
+   - 查看日志: 宿主临时目录下的 `luban-cad-modeling-server.log(.err)`（PowerShell 取 `$env:TEMP`；宿主进程）
    - 若日志报 `VCRUNTIME140.dll` / `MSVCP140.dll` 缺失：安装 **Microsoft Visual C++ Redistributable 2015–2022 x64**（原生几何库依赖）
    - 若日志报 `Cannot find module './imodeljs-win-x64/imodeljs.node'`：产物解压不完整，重跑 `scripts/fetch-backend.ps1`
 

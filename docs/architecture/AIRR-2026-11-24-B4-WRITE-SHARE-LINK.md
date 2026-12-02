@@ -76,14 +76,14 @@
 
 | 项 | 当前 | 代码位置 |
 |---|---|---|
-| iModel 等级 | `None < Read < Write < Manage < Owner` | `imodels/domain/permission.ts` |
-| 官方语义 | Read=只读打开；Write=可修改、可创建/修改 Named Version；Manage=可创建 iModel/配置访问/管理锁与本地副本；Delete=iTwin 级 | `imodels/domain/imodel-permission.enum.ts` |
-| Action 目录 | `doc.read`、`doc.write`、`briefcase.write`、`changeset.push` | `authz/domain/authz-action.ts` |
+| iModel 等级 | `None < Read < Write < Manage < Owner` | `permission.ts` |
+| 官方语义 | Read=只读打开；Write=可修改、可创建/修改 Named Version；Manage=可创建 iModel/配置访问/管理锁与本地副本；Delete=iTwin 级 | `imodel-permission.enum.ts` |
+| Action 目录 | `doc.read`、`doc.write`、`briefcase.write`、`changeset.push` | `authz-action.ts` |
 | `doc.write` | Manage on briefcases AND changesets AND locks | 同上 |
 | `briefcase.write` | Manage on briefcases | 同上 |
 | `changeset.push` | Manage on changesets AND briefcases | 同上 |
 | 响应标记 | 预切片：固定 `P0_WRITE_SEMANTICS='manage_compat'`；第一切片后：OBO response `writeSemantics` 反映 `AUTHZ_WRITE_SEMANTICS` | `authz-action.ts`、`obo-tokens.service.ts` |
-| 路由等级 | `IMODELS_WEBVIEW` → Read；`IMODELS_MANAGE` → Manage；其它按 Manage fail closed | `common/authorization/authorization.service.ts` |
+| 路由等级 | `IMODELS_WEBVIEW` → Read；`IMODELS_MANAGE` → Manage；其它按 Manage fail closed | `authorization.service.ts` |
 
 **结论**：预切片所有 mutation 路由都要求 Manage；`Write` 等级在路由层是惰性的。第一切片后 action resolver/OBO/decision/projection 可按 `AUTHZ_WRITE_SEMANTICS=write` 激活 Write，但公开 mutation 路由仍是 Manage-only，仍不得宣传为端到端显式 Write 强制。（**2026-11-24 第一切片口径；2026-11-25 bounded `@RequireAction` 已存在但默认 `legacy`，见 §11。**）
 
@@ -489,12 +489,12 @@ doc.manage      -> [ { permission: IMODELS_MANAGE } ]  // 任一维度；iTwin m
 
 | # | 变更 | 位置（私有 `imodelhub-services`） | 行为 |
 |---|---|---|---|
-| I-1 | `AUTHZ_WRITE_SEMANTICS=manage_compat\|write`，默认 `manage_compat`，非法值启动失败 | `src/auth/config/auth.config.ts`、`auth-config.type.ts`、`env-example-relational` | 未设置→默认 `manage_compat`；非法值启动失败；`write` 仅显式开启 |
-| I-2 | action 目录新增 route-level `version.write`；`doc.write`/`briefcase.write`/`changeset.push`/`version.write` 在 `write` 模式映射为 `IMODELS_WRITE`（资源维度不变） | `src/authz/domain/authz-action.ts` | `manage_compat` 映射与旧版逐项一致（Manage） |
-| I-3 | OBO exchange、decision endpoint 使用同一语义，并在 OBO 响应报告实际 `writeSemantics` | `src/authz/services/{action-resolver,obo-tokens.service,authz-decisions.service}.ts`、`delegation.controller.ts` | 默认响应仍为 `manage_compat` |
-| I-4 | 新增 `Permission.IMODELS_WRITE='imodels_write'`，resolver 映射到 `iModelPermissionLevel.Write`；iTwin `imodels_manage` 隐含 Write；不加入 `ALL_PERMISSIONS`/默认角色 | `src/common/authorization/{permissions.enum,authorization.service}.ts` | iTwin RBAC 输出/角色模板不变 |
-| I-5 | **share 分支修复**：unsecured iModel 上 `IMODELS_WRITE` 纳入 iTwin share 展开；`Edit` → Write，`View` 仍不足以 Write，`Manage` 保留；denyList 仍先于所有 grant；secured 仍需显式 grant 或 iTwin manage | `src/common/authorization/authorization.service.ts` | 默认 `manage_compat` 下公开路由不请求 `IMODELS_WRITE`，行为不变 |
-| I-6 | `GET /imodels/:id/permissions` 投影随 flag：`write` 模式按 briefcases+changesets+locks 的 Write 返回 `imodels_write`；`manage_compat` 保持 Manage 口径 | `src/common/authorization/authorization.service.ts`、`src/imodels/permissions.service.ts` | UI 无需改判断（`usePermissions` 已识别 `imodels_write`） |
+| I-1 | `AUTHZ_WRITE_SEMANTICS=manage_compat\|write`，默认 `manage_compat`，非法值启动失败 | `auth.config.ts`、`auth-config.type.ts`、`env-example-relational` | 未设置→默认 `manage_compat`；非法值启动失败；`write` 仅显式开启 |
+| I-2 | action 目录新增 route-level `version.write`；`doc.write`/`briefcase.write`/`changeset.push`/`version.write` 在 `write` 模式映射为 `IMODELS_WRITE`（资源维度不变） | `authz-action.ts` | `manage_compat` 映射与旧版逐项一致（Manage） |
+| I-3 | OBO exchange、decision endpoint 使用同一语义，并在 OBO 响应报告实际 `writeSemantics` | `{action-resolver,obo-tokens.service,authz-decisions.service}.ts`、`delegation.controller.ts` | 默认响应仍为 `manage_compat` |
+| I-4 | 新增 `Permission.IMODELS_WRITE='imodels_write'`，resolver 映射到 `iModelPermissionLevel.Write`；iTwin `imodels_manage` 隐含 Write；不加入 `ALL_PERMISSIONS`/默认角色 | `{permissions.enum,authorization.service}.ts` | iTwin RBAC 输出/角色模板不变 |
+| I-5 | **share 分支修复**：unsecured iModel 上 `IMODELS_WRITE` 纳入 iTwin share 展开；`Edit` → Write，`View` 仍不足以 Write，`Manage` 保留；denyList 仍先于所有 grant；secured 仍需显式 grant 或 iTwin manage | `authorization.service.ts` | 默认 `manage_compat` 下公开路由不请求 `IMODELS_WRITE`，行为不变 |
+| I-6 | `GET /imodels/:id/permissions` 投影随 flag：`write` 模式按 briefcases+changesets+locks 的 Write 返回 `imodels_write`；`manage_compat` 保持 Manage 口径 | `authorization.service.ts`、`permissions.service.ts` | UI 无需改判断（`usePermissions` 已识别 `imodels_write`） |
 
 **未改**：MS/BFF/WA/native/shared IPC；公开 REST DTO；数据库 schema（无迁移）；公开路由的 `@RequirePermission(IMODELS_MANAGE)` 元数据；UI/分享对话框/link 页签。
 
@@ -556,7 +556,7 @@ doc.manage      -> [ { permission: IMODELS_MANAGE } ]  // 任一维度；iTwin m
 | U-1 | `luban-cad/apps/web/src/modules/documents/components/ShareDocumentDialog.tsx` | A 旧文档/B 项目容器移除 `link` 页签、只读链接输入框、复制按钮、`shareLink`/`handleCopyLink`/`copied` 状态；只保留成员/邀请两页签。平台没有 link share（无 token/兑换/guest 访问），不再把普通导航 URL 装扮成分享能力。 |
 | U-2 | 同上（`BShareDialog`） | `canManageShare=false` 时不渲染邀请页签、撤销按钮、secured 开关，只保留只读权限列表与 `manageRequired` 说明；`canManageShare=true` 时 Read/Manage 授权、撤销、secured 切换行为不变。分享管理仍只由既有 iTwin 权限投影派生，不由 `imodels_write`/editable 派生。 |
 | U-3 | 同上（`AccessLevel` 注释） | B 文档仍只有 `read`/`manage` 两档；代码注释明确：Hub 公开写路由仍 Manage-only，且前端无服务端写能力响应，不接受“先做惰性 Write UI”。 |
-| U-4 | `src/common/i18n/locales/{zh-CN,en}/documents.json`、`DocumentsPage.css` | 删除 `shareDialog.tabs.link`、`shareDialog.link.*` 与 `share-link-*` 死样式；中英键集保持奇偶。 |
+| U-4 | `documents.json`、`DocumentsPage.css` | 删除 `shareDialog.tabs.link`、`shareDialog.link.*` 与 `share-link-*` 死样式；中英键集保持奇偶。 |
 | U-5 | `DocumentsPage.tsx`、`PartStudioTopBar.tsx`、`useDocumentFilters.ts` 注释 | 去除“三页签/分享链接”表述，避免文档与代码继续暗示 link share。 |
 | U-6 | 单元测试（documents/part-studio/i18n） | A 分支断言两页签、无链接页签/复制链接/链接提示；B 分支新断言 `canManageShare=false` 不显示邀请页签/撤销/安全开关；行菜单与顶栏分享入口测试同步为两页签。 |
 

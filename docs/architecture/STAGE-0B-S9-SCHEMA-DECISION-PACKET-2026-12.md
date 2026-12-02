@@ -22,8 +22,10 @@ S9 temp 原型已证明下列对象/语义可实现，但**不是产品 schema**
 Owner 选择 **方案 A**，并于 2026-12-01 以 ARB 身份批准：语义对象集/所有权/级联；
 config 删除 feature 采用 **A1 级联删除 + audit**；Part 字段按 U3 收窄为
 name/material/appearance/body identity；最终 BIS 基类/几何映射/索引留 schema
-ADR/Stage 1A 首切片；temp schema 不冻结、不提升。N6 延后、N7/GPL 仅开发、
-真实 Hub lock/lease 为 G1 residual。
+ADR/Stage 1A 首切片；temp schema 不冻结、不提升。**Owner strict directive
+2026-12-01：N7/GPL（N6 转未来 backend；当前 SolveSpace）、真实 Hub 产品默认 lock 路径/lease 语义/用户归因、
+schema/legal 全部必须先关闭；
+不允许延后或开发-only 例外；Stage 1A 不启动。**
 
 ## 2. 语义对象集（S9 原型已验证）
 
@@ -84,7 +86,55 @@ Part Number/Revision/state 与 D1 冲突（U3），未修订前不得进入 sche
 cleanup 选 A1；最终 BIS 基类/几何映射在 schema ADR/Stage 1A 首切片解决；temp
 schema 不冻结、不提升。
 
-## 6. 不宣称
+## 6. BIS 映射候选（read-only；未冻结）
+
+基于公开 BisCore 01.00.28 的候选，不是 schema 决定：
+
+- **Scope**：Document root Subject；Part Studio 用 `DefinitionPartition`→`DefinitionModel`
+  （features/ports/instances/config/fault）与 `PhysicalPartition`→`PhysicalModel`
+  （Parts/Bodies）。BIS embedding 要求父子同 model；跨 model Part→Body 不能靠
+  BIS embedding 级联。
+- **Feature**：`DefinitionElement` 或 `InformationRecordElement`；DefinitionModel，
+  child of Part Studio container；stableId unique in scope。
+- **Port**：`InformationRecordElement`（或 IsPrivate DefinitionElement），owned by
+  feature via `ElementOwnsChildElements`；portId unique per feature。
+- **PortDrivesPort**：subclass `BisCore:ElementDrivesElement`；source/target
+  `LubanPort`；L2 校验 duplicate/self/forward/cycle；EDE 只存储/通知。
+- **FeatureInstance**：`InformationRecordElement`（或 occurrence 的
+  `PhysicalElement`），child of pattern/mirror；instance index/skip/seed order。
+- **Part/Body**：Part `PhysicalElement`（PhysicalModel）拥有 Body
+  `PhysicalElement`（GeometryStream+Category），可用
+  `PhysicalElementAssemblesElements` 级联；或 Part 为 `DefinitionElement` +
+  应用层显式 cleanup。两者不能混用；ARB 决定。
+- **ConfigOverlay/Value**：`InformationRecordElement`，overlay 不 feature-owned；
+  value child of overlay；`(overlay,targetStableId,param)` unique；删除 feature
+  A1 跨 overlay 级联 + audit。
+- **Fault/repair/release-blocker**：feature-owned `ElementUniqueAspect` +
+  multi-aspect/record history；releaseBlocked 可查询；last healthy 不复制几何。
+- **feature-set**：child `InformationRecordElement` 或带 order 的 reference
+  relationship；targetStableId 必须存在且 historyPos 更早；顺序唯一。
+
+**所有权/级联**：BIS embedding 可级联 model/child/aspect；EDE/reference 无 native
+cascade，backend 必须在同一 operation group 删除 incident edges/references 并拒绝
+orphan；EDE pair uniqueness 必须应用层强制。
+
+**身份/索引**：不用 ECInstanceId/UserLabel 作稳定身份；stableId 需 scope 唯一；
+historyPos 唯一并定义 active prefix；索引至少 `(scope,stableId)`、
+`(scope,historyPos)`、`(feature,portId/direction)`、EDE source/target、
+`(pattern,instanceIndex)`、`(part,body)`、`(overlay,targetStableId)`、fault
+status/releaseBlocked；可查询事实不得只放 JsonProperties。
+
+**迁移**：additive versioned Luban schema；temp schema 不提升；legacy flat 行合成
+`main` port，Part/Body 只在无歧义时创建；dry-run/audit/idempotent/rollback；
+stableId 缺失 fail-closed；旧客户端双读。
+
+**仍需 ARB/BIS owner**：final base class/aspect vs child、Part physical vs
+definition、Part/Body 跨 model 所有权、SpatialCategory/GeometryStream/GeometryPart
+instancing、EDE subclass/handler/uniqueness、tab container/Subject 形状、
+stableId vs FederationGuid、historyPos reorder、config audit 位置、fault 历史形状、
+consumed body tombstone、schema freeze 时机。
+
+## 7. 不宣称
 
 - 不宣称本对象集已获 ARB/owner 签字，或 temp schema 可冻结/发布。
 - 不宣称 Part metadata、config cleanup、fault/repair 已产品化。

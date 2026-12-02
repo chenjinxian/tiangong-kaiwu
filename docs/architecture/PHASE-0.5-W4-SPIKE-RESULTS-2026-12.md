@@ -7,7 +7,7 @@
 
 ## 1. 方法与边界
 
-- 原型脚本和生成物位于仓外临时目录（记为 `<TEMP>/p1-w4-spikes`），不进入产品路径，不提交。
+- 原型脚本和生成物位于仓外临时目录（路径不写入公开仓），不进入产品路径，不提交。
 - 语义/结构原型批次没有启动 Hub/MS/worker/容器；DM-01 由独立 `p1-w4-dm`/`p1-w4-dm2` 隔离栈执行并均已 `down -v`；live `tiangong-kaiwu-*` 未被触碰。
 - W4 spike 原始执行没有修改 `luban-cad`、`itwinjs-core`、Hub 或私有 backend 的源码/测试/配置。CACHE-01 的 harness 在仓外，直接驱动真实 StandaloneDb/native/FeatureService。后续 owner-approved D20/DM error-envelope 修复已合并到私有 main（backend `9c11c0e`、Hub `ba98c27`），见 §3.7 与对应发现文档；不改变原始 Spike 证据口径。
 - 语义原型用合成实体/面域/端口/拓扑/标签验证**设计语义与失败行为**；它不经过真实
@@ -218,7 +218,7 @@ FeatureService/FeatureEngine + 进程内 HubMock；未启动 full stack/UI。10 
 
 详见 [`W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md`](./W4-CACHE-UNDO-COHERENCE-FINDINGS-2026-12.md)。
 本 Spike **原始结果不是 PASS**；D20 最小切片已合并到 backend main `9c11c0e`（修复 commit `4d4877f`）：native undo/redo 与 pull 后失效缓存、冷 preview fail-closed；
-新回归 7/7，`src/feature`+`src/ipc` 117 files/1084 pass，临时 harness 13/13，修复后
+新回归 7/7，MS 的 feature/ipc 模块 117 files/1084 pass，临时 harness 13/13，修复后
 主矩阵 8 PASS/2 FAIL（C3 autosave 清 undo、C7 无操作组仍是产品缺口）。隔离
 full-stack UI run `d20-ui-20261130T075318Z`：T1/T2 **2/2 PASS**（2.25→9、undo→4、
 冷 preview fail-closed、contained add→4；T2 redo→9、add→9），live 未变、栈已清理。
@@ -256,10 +256,10 @@ pull/冷 preview 不变量已修复/验证（pull UI 仍 BLOCKED）；C3 autosav
 
 ## 6. 证据与可复现性
 
-- 语义/结构结果 JSON 在 `<TEMP>/p1-w4-spikes/{identity,manifest,port,topology,tab}-result.json`；
-  manifest 产物在 `<TEMP>/p1-w4-spikes/artifacts/run{1,2}/`。
-- ID 真实集成证据在 `<TEMP>/p1-w4-id/`；CACHE runtime harness/日志在
-  `<TEMP>/p1-w4-cache/`；DM 隔离栈证据在 `<TEMP>/p1-w4-dm/`。三者均为仓外临时产物，
+- 语义/结构结果 JSON（`{identity,manifest,port,topology,tab}-result.json`）与
+  manifest 产物在仓外临时工作区；路径不写入公开仓。
+- ID 真实集成证据、CACHE runtime harness/日志与 DM 隔离栈证据分别在仓外临时
+  工作区（K1 manifest 已转存受控证据库 `stage0-20261201`）；均为仓外临时产物，
   未提交；不含产品源码、凭据或短时 SAS。
 - 这些是临时产物，未提交；不含产品源码或 live 凭据。
 - 本文件只汇总可复核的计数/hash/场景，不把临时路径写成发布证据。

@@ -141,3 +141,24 @@ MCP/Agent dispatcher
 - 本清单是只读分析，不是产品 gate 实现，不声称产品写入口已封。
 - 未读到的入口标 UNKNOWN，不猜测；aspect/bulk/model/assembly 未全量扫描。
 - 不改变 G0/G1/G2/G3；不替代 owner/ARB/法务签字。
+
+## 7. 2026-12-01 再审计（工作树）
+
+> 只读复核，不是提交/发布证据。全量 264 files / 3071 passed / 1 expected /
+> 24 skipped、tsc 0 错。后端 gate 文件多为未提交工作树。
+
+| 状态 | 入口 |
+|---|---|
+| 已闭（负例 + 证据） | #1/#2/#3/#7/#8/#9/#13/#16/#24/#26；#4/#5/#17/#18/#19 all-state 真实 StandaloneDb；#25 18/18 write-optional + `isEditWriteMethod`；#10 undo/redo/reinstate/restart 七个入口 all-state 门禁；#11 rw open legacy 不升级 + openStandalone/Snapshot 稳定拒绝；#20 auto-push/pushQuietly 稳定码诊断（本地提交保持）；#21 replayPartStudio 目标/源版本门 + 零写；#23 cache changeset guard + 显式 epoch + 迁移失效矩阵 |
+| 服务器已覆盖、前端单元已补、E2E 缺 | #27–#31 均经服务器门；前端已补五类 `DOC_VERSION_*` 拒绝的可见性与零本地变更测试；`useAutoPush` 对 DOC_VERSION 拒绝为终态、停止重试 |
+| 真实栈 E2E（2026-12-02，v1） | 隔离栈 + legacy/current fixture：后端 **47/47**（FeatureOp/preview/group/PartStudio/direct-edit/save/push/createAssembly/undo/redo 均稳定拒绝，文件 SHA/txn/read-only 快照零写）；前端 Playwright **2/2**（apply/preview 拒绝、树/列表不变、autosave idle、Hub head 不变） |
+| 真实栈 E2E（2026-12-02，v2） | **93/93**：真实 remote changesets（product export/upload）验证 benign inbound 应用、positive push（index 3→4、parentId 正确）、legacy inbound 拒绝、missing/higher/unknown/invalid 精确状态拒绝，25 项零写断言；createAssembly ACL enforce：admin 允许、非成员 403 `AuthorizationDenied` 零写、Editor 撤权后拒绝、default-off 不变；live 栈未变、隔离栈 teardown。`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（无 client-declared version，仅单测） |
+| 未门禁/政策 | 本地写 sink 策略已单源化（`closeIModel`/重开前关闭/`finalizeSession` abandon-before-close，6/6 真实 StandaloneDb；Hub push 结构性未测）；#33 MCP 无实现；#34 aspect/bulk 无实现（createAssembly 已按 #13 覆盖） |
+| N/A / 未来 | #6/#12/#14/#15/#22/#32；#21 仍无产品调用方（门已加）；#34 未来 API 必须复用同 gate |
+
+最高价值剩余：S6 gate 测试与 harness 转提交（需 owner 授权）；
+`DOC_VERSION_MISMATCH` inbound 保持单测（pull/push 无 client 声明版本）；
+schema/BIS/ARB 签字与 Stage 1 入口判定。#27–#31 前端真实栈拒绝、
+#1/#2/#3/#7/#8/#9/#13/#24/#25 的 legacy 拒绝与 current 正向已在 v1；inbound、
+push、hostile 状态与 createAssembly ACL 已在 v2 覆盖，证据见 controlled store
+`refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`。

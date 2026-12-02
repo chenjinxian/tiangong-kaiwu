@@ -20,7 +20,13 @@ dist-backend/
 dist-out/
 # Release profile 生成的镜像 env（digest 来自 release-manifest.json，可重建，不入库）
 /deploy/release/*.env
+# K8s 真实 Secret（secret.example.yaml 只是占位；真实值由 secret store 注入，勿入库）
+/deploy/k8s/secret.yaml
+/deploy/k8s/*.secret.yaml
 test-results/
+# SQLite sidecars created when opening test .bim fixtures/briefcases (transient; never commit)
+*.bim-shm
+*.bim-wal
 # Playwright MCP 浏览器观测产物（快照/日志/截图；证据入私有仓）
 .playwright-mcp/
 # Playwright 认证产物（auth.setup 生成，含实时 token——勿入库）

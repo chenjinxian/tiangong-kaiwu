@@ -54,7 +54,7 @@ Part Studio 中仍有大量缺口；6244 条 PROJECTED 约束的 `external0` 查
 
 ### L0 会话与副本（人工登录一次）
 
-- 使用 `D:\ChromeProfiles\onshape-capture` CDP Chrome（9222）；账号密码不由
+- 使用 `<CHROME_PROFILE_DIR>/onshape-capture` CDP Chrome（9222）；账号密码不由
   仓库/脚本保存，登录由用户在该窗口完成。
 - 每个公开文档只创建**一个**可编辑副本，记录 `docId → copyDocId/copyUrl/
   copiedAt/owner` 到私有 `staging/live-copies.json`（幂等；已存在则复用）。

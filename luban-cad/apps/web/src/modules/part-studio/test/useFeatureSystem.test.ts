@@ -30,6 +30,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { BodyInfo, FeatureOp, FeatureOpGroupResult, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult } from '@luban-cad/shared';
 import { FEATURE_OP_TIMEOUT_MS, useFeatureSystem } from '../hooks/useFeatureSystem.js';
 import { useEditorSession } from '../hooks/useEditorSession.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 // ---------------------------------------------------------------------------
 // LubanFeatureRpcInterface.getClient() 可编程替身（本版子集五方法；M-A3.2a 增 getBodies）
@@ -872,6 +873,148 @@ describe('useFeatureSystem（旧 useFeatureSystem.ts 子集移植）', () => {
       });
       expect(result.current.loading).toBe(false);
       expect(result.current.error).toContain('超时');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// S6 Stage 0b：DOC_VERSION_* 写拒绝（FeatureRpc 服务端 gate 的稳定码契约）。
+// 前端语义：错误结果原样透出（不吞码）、零本地树/params 变更、零自动刷新/
+// 自动重试；写事务未发生，因此也不会触发自动保存。
+// ---------------------------------------------------------------------------
+describe('S6 DOC_VERSION 写拒绝（FeatureOp）', () => {
+  // 本 describe 在文件级 beforeEach 的作用域之外：独立复位替身调用史/实现。
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useRealTimers();
+  });
+
+  async function renderIdleFeatureSystem() {
+    const connection = createMockConnection();
+    const rendered = renderFeatureSystem(connection);
+    await waitFor(() => expect(rendered.result.current.bodiesLoaded).toBe(true));
+    return rendered;
+  }
+
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'applyOp(insertFeature) 返回 %s → 稳定码透出、树/body 读面不变、零刷新零重试',
+    async (code) => {
+      const { result } = await renderIdleFeatureSystem();
+      const treeBefore = result.current.tree;
+      const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+      const bodyFetches = fakeClient.getBodies.mock.calls.length;
+      fakeClient.applyFeatureOp.mockResolvedValueOnce({ ok: false, error: code });
+
+      let applyResult: FeatureOpResult | undefined;
+      await act(async () => {
+        applyResult = await result.current.applyOp({
+          kind: 'insertFeature',
+          featureType: 'extrude',
+          params: { profile: [], distance: 10 },
+        });
+      });
+
+      expect(applyResult).toEqual({ ok: false, error: code });
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+      // 等一个宏任务窗口：任何自动重试/补偿刷新都会在此暴露。
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(result.current.tree).toEqual(treeBefore);
+      expect(result.current.bodies).toEqual(fakeClient.makeBodies());
+      expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+      expect(fakeClient.getBodies.mock.calls.length).toBe(bodyFetches);
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('applyOp(updateParams) 返回 DOC_VERSION_MISMATCH → 稳定码透出且零刷新', async () => {
+    const { result } = await renderIdleFeatureSystem();
+    const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+    fakeClient.applyFeatureOp.mockResolvedValueOnce({
+      ok: false,
+      error: 'DOC_VERSION_MISMATCH',
+    });
+
+    let applyResult: FeatureOpResult | undefined;
+    await act(async () => {
+      applyResult = await result.current.applyOp({
+        kind: 'updateParams',
+        featureId: 'f1',
+        params: { profile: [], distance: 20 },
+      });
+    });
+
+    expect(applyResult).toEqual({ ok: false, error: 'DOC_VERSION_MISMATCH' });
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+  });
+
+  it('RPC 异常拒绝（transport reject）→ 稳定码上抛、树不变、零刷新零重试', async () => {
+    const { result } = await renderIdleFeatureSystem();
+    const treeBefore = result.current.tree;
+    const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+    const code = 'DOC_VERSION_UNSUPPORTED' as const;
+    fakeClient.applyFeatureOp.mockRejectedValueOnce(new Error(docVersionDenialMessage(code)));
+
+    let caught: unknown;
+    await act(async () => {
+      try {
+        await result.current.applyOp({ kind: 'deleteFeature', featureId: 'f1' });
+      } catch (err) {
+        caught = err;
+      }
+    });
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toContain(code);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+    expect(result.current.tree).toEqual(treeBefore);
+    expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+  });
+
+  it('拒绝后 60s 观察窗：无二次 dispatch、无补偿刷新（自动保存无提交源）', async () => {
+    const connection = createMockConnection();
+    vi.useFakeTimers();
+    try {
+      const { result } = renderFeatureSystem(connection);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      fakeClient.applyFeatureOp.mockResolvedValueOnce({
+        ok: false,
+        error: 'DOC_VERSION_LEGACY_WRITE_BLOCKED',
+      });
+
+      let applyResult: FeatureOpResult | undefined;
+      await act(async () => {
+        const pending = result.current
+          .applyOp({ kind: 'deleteFeature', featureId: 'f1' })
+          .then((value) => {
+            applyResult = value;
+          });
+        await vi.advanceTimersByTimeAsync(0);
+        await pending;
+      });
+      expect(applyResult).toEqual({ ok: false, error: 'DOC_VERSION_LEGACY_WRITE_BLOCKED' });
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+
+      const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+      const bodyFetches = fakeClient.getBodies.mock.calls.length;
+      // 越过 15s 特征超时、10s 租约续期与 20s 自动保存防抖窗口。
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+      expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+      expect(fakeClient.getBodies.mock.calls.length).toBe(bodyFetches);
+      expect(fakeClient.releaseWriteLease).not.toHaveBeenCalled(); // 会话仍存活（无卸载/中止）
     } finally {
       vi.useRealTimers();
     }

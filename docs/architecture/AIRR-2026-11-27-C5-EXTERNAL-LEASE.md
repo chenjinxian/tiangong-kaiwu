@@ -4,7 +4,7 @@
 - 日期：2026-11-27
 - Owner：平台/MS（G1 C5；角色，签字栏见 §9）
 - 关联：`SESSION-ISOLATION-DESIGN.md` §6、§6.6（§6.6.1–§6.6.8）、§7.1、§7.2 Phase 4、§7.4、§8.5、§9.2、§9.3；`G1-EXECUTION-PLAN.md` C5（“写租约外置；session router/tie-break；双实例不双写”）；`P1-STATUS-2026-11-25.md` §8.2；`TEAM-BOARD-2026-11-25.md` P1-D8；`EXCEPTIONS.md` X-06；`DEVELOPMENT-RULES.md` P0-04；`CONTRACT-CHANGE-BOARD.md`；`ADR-G0-03`/`ADR-G0-09`（均为 Proposed，未 ARB 签字）；`AIRR-2026-11-26-C7-SESSION-RECONNECT.md`（关系，只读）
-- 预计影响仓：私有 `luban-backend/modeling-server`（未来实现，本任务不写）；公共仓仅本文档。`shared`/`web`/`viewer`/`editor`/`itwinjs-core`/`imodel-native`/`luban-backend/webhook-agent`/`imodelhub-services` 均不改。
+- 预计影响仓：`<私有 backend 仓>/modeling-server`（未来实现，本任务不写）；公共仓仅本文档。`shared`/`web`/`viewer`/`editor`/`itwinjs-core`/`imodel-native`/`<私有 backend 仓>/webhook-agent`/`imodelhub-services` 均不改。
 - 是否需要 ADR：**是（Proposed；尚未落盘、未编号、未批准）**。C5 新增 Postgres lease 表与迁移、新的外部 lease 服务接口/后端选型、跨实例 epoch/fencing 语义与恢复流程，按 P0-04 与设计 §6.6.8/§9.3 必须先有 ADR；本 AIRR 只提供评审输入，不替代 ADR，也不构成批准。
 
 > **状态：Proposed（2026-11-27）。未批准；不是实现、不是发布、不是 C5 完成。**
@@ -88,8 +88,8 @@
 | luban-cad/packages/editor | 直改命令生命周期与写门禁接缝 | `EditWriteGuard` DI 钩子（设计 §9.1） | 当前包；不改 | **复用接缝**；C5 只在门禁后追加 lease/epoch 检查，不改 editor 导出 |
 | luban-cad/packages/viewer | IPC/连接/前端展示 | 现有 viewer 连接层 | 当前包；不改 | **不适用/不改**；epoch 只在服务端内部，不下发客户端 |
 | luban-cad/packages/shared | 跨仓契约 | `LubanFeatureRpcInterface`/`LubanIpcInterface`/`LubanRpcInterface`；`interfaceVersion` 1.85.0、`LUBAN_IPC_INTERFACE_VERSION` 1.1.0 | 冻结；本 AIRR 不改 | **不变**；若 C5 后续需要 shared 字段，必须 `CONTRACT-CHANGE-BOARD.md` 登记 + ADR + 版本 bump + 双端同发布 |
-| luban-backend/modeling-server | 会话/写租约/部署守卫/briefcase manifest/OpLog/FeatureOp/直改/推送 | `SessionRegistry`、`WriteLease`、deployment guard、config、FeatureService、直改门禁、briefcase 记录 | 私有实现未读取；设计 §6.6/§9.2 描述模块角色 | **实现**（未来、需批准）；复用现有模块，不新建第二套会话/租约状态机 |
-| luban-backend/webhook-agent | baseline 生成/上传 | 现有 WA 流程 | — | **不适用**；WA 不是 lease 权威，不改；baseline 仍按既有 webhook-agent 路径 |
+| <私有 backend 仓>/modeling-server | 会话/写租约/部署守卫/briefcase manifest/OpLog/FeatureOp/直改/推送 | `SessionRegistry`、`WriteLease`、deployment guard、config、FeatureService、直改门禁、briefcase 记录 | 私有实现未读取；设计 §6.6/§9.2 描述模块角色 | **实现**（未来、需批准）；复用现有模块，不新建第二套会话/租约状态机 |
+| <私有 backend 仓>/webhook-agent | baseline 生成/上传 | 现有 WA 流程 | — | **不适用**；WA 不是 lease 权威，不改；baseline 仍按既有 webhook-agent 路径 |
 | imodel-native | 几何内核/native addon | — | — | **不适用**；无 native 改动、无 native 证据进入本 AIRR |
 | imodelhub-services | 数据面/changeset/checkpoint/briefcase/locks | 官方 REST 语义（公开 API specs） | 现有；不改 | **只读/数据面语义不变**；Hub 不是 lease 权威；无新端点/表/迁移；lease 故障与 Hub 故障分离测试 |
 | 官方 clients/BisSchemas | REST DTO/BIS schema | 官方 clients/BisSchemas | — | **不适用**；无 DTO/schema 变更 |

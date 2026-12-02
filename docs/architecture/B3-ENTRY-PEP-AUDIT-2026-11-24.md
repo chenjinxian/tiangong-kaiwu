@@ -9,7 +9,7 @@
 ## 1. 当前权限模型（代码核对）
 
 - 权限枚举是 **iTwin 级**：`itwins_modify`、`itwins_webview`、`imodels_manage`、
-  `imodels_webview`、`owner`（`imodelhub-services/src/common/authorization/permissions.enum.ts`）。
+  `imodels_webview`、`owner`（私有 Hub 仓的 `permissions.enum.ts`）。
 - 解析链：owner 表 → `itwins.createdBy` 隐式 owner → 成员 `roleIds` → 角色权限并集；
   否则空集（`authorization.service.ts`）。成员表为
   `access_control_owner_members` / `access_control_user_members` /

@@ -29,8 +29,8 @@
 | luban-cad/packages/editor | | | | |
 | luban-cad/packages/viewer | | | | |
 | luban-cad/packages/shared | | | | |
-| luban-backend/modeling-server | | | | |
-| luban-backend/webhook-agent | | | | |
+| <私有 backend 仓>/modeling-server | | | | |
+| <私有 backend 仓>/webhook-agent | | | | |
 | imodel-native | | | | |
 | imodelhub-services | | | | |
 | 官方 clients/BisSchemas | | | | |

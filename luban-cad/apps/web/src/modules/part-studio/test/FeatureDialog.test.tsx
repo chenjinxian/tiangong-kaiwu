@@ -52,6 +52,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
+
 const mocks = vi.hoisted(() => ({
   toolsRun: vi.fn(),
   outputMessage: vi.fn(),
@@ -1812,6 +1814,54 @@ describe('M4-T6 提交接线（new 模式 → applyOp）', () => {
     expect(alert.textContent).toContain('写租约被 other-page 持有');
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  // S6 Stage 0b：DOC_VERSION_* 写拒绝必须到达就地 Alert（稳定码原样），
+  // 对话框保留、不关闭、不自动重试；FeatureOp 事务未发生 → 无树/params 变更。
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：insertFeature 返回 %s → alert 显示稳定码、不 onConfirm、不重试、对话框保留',
+    async (code) => {
+      const applyOp = makeApplyOp(() => ({ ok: false, error: code }));
+      const { user, onConfirm } = await renderReadyDialog(applyOp);
+      await user.click(screen.getByRole('button', { name: '确认' }));
+
+      const alert = screen.getByTestId('part-studio-feature-dialog-error');
+      expect(alert.textContent).toContain(code);
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(screen.getByTestId('part-studio-feature-dialog')).toBeDefined();
+
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(applyOp).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：updateParams 返回 %s → 稳定码可见、落库 params 不被本地改写、不 onConfirm、不重试',
+    async (code) => {
+      const initialParams = { ...EDIT_WITH_EXPRESSION };
+      const before = JSON.stringify(initialParams);
+      const applyOp = makeApplyOp(() => ({ ok: false, error: code }));
+      const { user, onConfirm } = await renderReadyDialog(applyOp, {
+        mode: 'edit',
+        featureId: 'f-1',
+        featureName: '拉伸 1',
+        variables: [DEPTH_VARIABLE],
+        initialParams,
+      });
+      await user.click(screen.getByRole('button', { name: '确认' }));
+
+      expect(applyOp.mock.calls[0]?.[0]).toMatchObject({ kind: 'updateParams', featureId: 'f-1' });
+      expect(screen.getByTestId('part-studio-feature-dialog-error').textContent).toContain(code);
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(JSON.stringify(initialParams)).toBe(before);
+
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(applyOp).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('提交中禁重入：✓/成品 禁用，pending 期间再点不二次 applyOp', async () => {
     let release!: (r: FeatureOpResult) => void;

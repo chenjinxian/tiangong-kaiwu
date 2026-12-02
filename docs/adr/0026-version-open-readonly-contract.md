@@ -3,7 +3,7 @@
 - 状态：Proposed（Owner 待签字；未 ARB 签字）
 - 日期：2026-11-23
 - 关联：AIRR `docs/architecture/AIRR-2026-11-23-D5-VERSION-OPEN.md`；G1 D5；`ADR-G0-04`（Proposed）；`CHECKPOINT-GENERATOR-DESIGN.md` §4/§7
-- 影响仓：`tiangong-kaiwu`（`@luban-cad/shared` 契约、文档）；私有 `luban-backend/modeling-server`；`imodelhub-services` 只读消费既有端点，无改动
+- 影响仓：`tiangong-kaiwu`（`@luban-cad/shared` 契约、文档）；`<私有 backend 仓>/modeling-server`；`imodelhub-services` 只读消费既有端点，无改动
 
 ## 1. 背景
 
@@ -113,7 +113,7 @@ downloadVersionBriefcase(request: VersionOpenRequest): Promise<VersionOpenResult
 - `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（`LubanIpcInterface` 1.1.0）
 - `docs/architecture/G1-EXECUTION-PLAN.md` D5
 - itwinjs-core `core/backend/src/BriefcaseManager.ts`、`core/common/src/BriefcaseTypes.ts`（`OpenCheckpointArgs`）
-- Hub `src/imodels/checkpoints.controller.ts`、`named-versions.controller.ts`、`checkpoint-control-plane.service.ts`（当前源码）
+- Hub `checkpoints.controller.ts`、`named-versions.controller.ts`、`checkpoint-control-plane.service.ts`（当前源码）
 
 ## 8. 评审结论
 

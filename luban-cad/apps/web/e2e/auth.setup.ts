@@ -67,7 +67,10 @@ setup('authenticate', async ({ request }) => {
   //    - A 旧文档：`测试项目` / `E2E Seed`（未标记，只读规格）；
   //    - B-model：`E2E B 项目`（data.luban.modelMode='B'）/ `E2E B Seed`。
   //    逻辑在 seed.ts，供同文件多个建模用例在各自 beforeEach 复用。
-  await resetE2eSeeds(request, auth.accessToken);
+  //    隔离夹具栈显式跳过（E2E_SKIP_SEED_RESET=1）：夹具由外部 seed 脚本准备，
+  //    不得在隔离栈里额外创建/重置 A/B 种子。
+  if (process.env.E2E_SKIP_SEED_RESET !== '1')
+    await resetE2eSeeds(request, auth.accessToken);
 
   // 3) 产物落盘（setup ↔ 消费方唯一交接面）
   mkdirSync('playwright/.auth', { recursive: true });

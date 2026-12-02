@@ -74,8 +74,11 @@ release manifest 必须为 `luban-web-public`/`luban-bff-public`/
   release tile 读取 fail-closed，不得恢复匿名直通。
 - 禁止 `build:`；发布只消费已发布镜像与 release manifest 中的 digest。
 - `RELEASE_MS_UPSTREAM` 必须显式提供；不再默认 `host.docker.internal:5401`。
-  modeling-server 仍是宿主进程（native/link: 依赖不能入 Linux 容器），将其
-  变为可 pin 的发布产物是私有仓待办。
+  modeling-server 默认仍是宿主进程（native/link: 依赖不能入 Linux 容器），将其
+  变为可 pin 的发布产物是私有仓待办。2026-12-01 N8 的 Linux 容器镜像/开发
+  compose profile/K8s 脚手架是实验形态；镜像链接 GPLv3 libslvs（N7 stop-ship），
+  **不得进入 release profile/manifest，也不得推送/分发**。见
+  [`LINUX-MS-CONTAINER.md`](LINUX-MS-CONTAINER.md)。
 - `RELEASE_BLOB_DRIVER`、`RELEASE_STORAGE_BASE_URL`、`RELEASE_FILE_DRIVER`
   必须显式提供，禁止落回镜像烘焙 dev `.env`（azure + `localhost:10000` +
   local 文件驱动）。`FILE_DRIVER=local` 时 Hub `files/` 挂 `hub-files` 命名卷；
@@ -120,12 +123,12 @@ node scripts/check-release-hygiene.mjs --mode release \
 
 # 发布 owner 本地只读审计私有后端（产物不在公开 CI；不修改私有仓）
 node scripts/check-release-hygiene.mjs --mode local \
-  --backend-root ../luban-backend --format text
+  --backend-root <私有 backend 仓检出> --format text
 ```
 
-`--backend-root` 只读扫描 `scripts/{build-ms-dist,build-images,publish}.ps1`
-与私有 `.github/workflows/ci.yml`，输出文件前缀为 `backend/`；公开 CI 永不使用
-该参数，因此私有路径/证据不会进入公开流水线。
+`--backend-root` 只读扫描私有 backend 仓的构建/发布/CI 脚本（仓外；具体文件名
+不写入公开仓），输出文件前缀为 `backend/`；公开 CI 永不使用该参数，因此私有路径/
+证据不会进入公开流水线。
 
 退出码：`0` 通过；`1` 存在未豁免 error；`2` 用法/配置错误（含非法 waiver
 文件）。waiver 只用于本地/CI 开发债，必须有 `file`、`reason` 与 `expires`；
@@ -244,7 +247,7 @@ node scripts/release-manifest.mjs verify \
 校验内容：必填字段与类型、digest 格式、`latest` 拒绝、镜像名唯一、
 `artifacts`/`evidence` 路径/重复/未知字段拒绝、未知字段拒绝，以及可选的源
 commit / 契约版本一致性。`--require-native-provenance` 按发布策略要求
-`nativeProvenance` 必须存在（当前所有含 modeling-server/native 产物的发布都应
+`nativeProvenance` 必须存在（当前所有含 modeling-server 与 native 产物的发布都应
 带此参数）。`--require-release-evidence` 要求 `evidence[]` 至少包含一个
 `sbom`、一个 `signature` 或 `attestation`、一个 `provenance`；两个策略参数
 缺省时保持 schema 级可选，避免破坏本地/CI 仅做结构校验的旧调用。发布门与
@@ -362,7 +365,7 @@ HTTP 失败/连接失败/超时/用法错误（全部使用 `127.0.0.1` 回环 H
    `verify-files --root <repo> --require-native-provenance
    --require-release-evidence`。未提供 `-ManifestPath` 时默认仓根
    `release-manifest.json`（缺失即 FAIL，不生成假清单）。可选 `-BackendRoot`
-   以 release 模式只读审计私有仓 `build-ms-dist/build-images/publish` 脚本。
+   以 release 模式只读审计私有 backend 仓的构建/发布脚本（仓外）。
 2. public CI（`.github/workflows/ci.yml`）运行本工具全部 `node:test` 用例、
    release hygiene/profile/evidence 测试与 J1.2 契约门；CI 不生成真实 release
    manifest（无真实镜像/registry/evidence 环境）。

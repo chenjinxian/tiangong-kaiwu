@@ -164,7 +164,7 @@ const edgeSig = createHash('md5')
 构造 URL：`baseUrl` + object key + Azurite SAS，**不会**自动追加
 `edge_exp`/`edge_sig`。因此：
 
-- 在私有 modeling-server/BFF 接入 tile URL 签名之前，release 的 tile
+- 在私有 modeling-server 与 BFF 接入 tile URL 签名之前，release 的 tile
   读取会被 edge 以 `403` 拒绝（fail-closed），不会回退到匿名存储直取。
 - 这是已知残余，不是静默降级。签名方属于私有仓工作：在 tile storage
   `getDownloadConfig`/URL 生成处对规范化路径签名，返回带 edge 参数的 URL；
@@ -289,7 +289,7 @@ curl -ksS -o /dev/null -w '%{http_code}\n' https://<edge>/azurite/a/i/baseline/f
 - **对外绑定与传输层防护**：`RELEASE_EDGE_BIND` 默认仅回环；公网暴露前需
   决定外部 LB/WAF/DDoS/限流（当前 edge 未内置 `limit_req`），并确认 TLS
   终止位置（edge 还是外部 LB）。
-- **tile 签名方**：如上，私有 modeling-server/BFF 尚未生成 `edge_exp`/
+- **tile 签名方**：如上，私有 modeling-server 与 BFF 尚未生成 `edge_exp`/
   `edge_sig`；在此之前 release tile 读取 fail-closed。签名密钥轮换、TTL
   策略、403/410 监控需与 edge 同步。
 - **MD5 `secure_link`**：仅作过期门禁；后续评估 HMAC 签名网关、单次 nonce、

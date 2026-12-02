@@ -257,6 +257,7 @@ import { viewerNotifications } from '@app/providers/ViewerNotifications.js';
 // M4-T8：超时用例需在 mock 对象上改写 initialized（importOriginal 摊平的
 // 同一实例——vi.mock 工厂与测试文件共享模块图）。
 import { IModelApp } from '@itwin/core-frontend';
+import { docVersionDenialMessage } from './doc-version-denial.js';
 
 // B-model P2.4：默认夹具 = B 项目（marker data.luban.modelMode='B'）——编辑链
 // 仅在 B 文档开放（A 旧文档只读）；A 专用用例经 renderAPage 覆写标记。
@@ -1227,6 +1228,39 @@ describe('M4-T7 版本历史真面板接线（dock 数据源 + 推送对话框�
       expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalled();
       const boundary = screen.getByTestId('part-studio-undo-boundary');
       expect(boundary.textContent).toContain('撤销历史从本次同步后开始');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  }, 10_000);
+
+  it('S6：自动保存收到 DOC_VERSION_* 拒绝 → 稳定码到 toast/状态，且不自动重试', async () => {
+    vi.stubEnv('VITE_EDITOR_AUTOSAVE', '1');
+    vi.useFakeTimers();
+    try {
+      const code = 'DOC_VERSION_LEGACY_WRITE_BLOCKED';
+      const message = docVersionDenialMessage(code);
+      FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(true);
+      FAKE_CONNECTION.pushChanges.mockRejectedValue(new Error(message));
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_100);
+      });
+      expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalledTimes(1);
+      const status = screen.getByTestId('part-studio-autosave-state');
+      expect(status.getAttribute('data-state')).toBe('error');
+      expect(status.getAttribute('data-error-code')).toBe(code);
+      const messages = coreFrontendMocks.outputMessage.mock.calls
+        .map(([details]) => (details as { briefMessage: string }).briefMessage);
+      expect(messages.some((brief) => brief.includes(code))).toBe(true);
+      // 终止：越过 retry + debounce 窗口也不再自动推送。
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
       vi.unstubAllEnvs();

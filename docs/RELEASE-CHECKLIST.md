@@ -112,31 +112,35 @@ docker compose -f docker-compose.release.yml \
 - **HSTS/preload 与公开绑定**：是否加入 HSTS preload（默认不加）、哪些
   子域支持 HTTPS、`RELEASE_EDGE_BIND` 是否对外（默认仅回环）、外部 LB/WAF/
   DDoS/限流是否前置（edge 本身未内置 `limit_req`）。
-- **tile 签名方**：由私有 modeling-server/BFF 生成 `edge_exp`/`edge_sig`
+- **tile 签名方**：由私有 modeling-server 与 BFF 生成 `edge_exp`/`edge_sig`
   并轮换 `RELEASE_TILE_SIGNING_SECRET`；在签名方接入前 release tile 读取
   fail-closed。替代方案（mTLS/JWT 认证网关）由发布 owner 决策。
-- **modeling-server 形态**：当前仍是宿主进程（native/link: 依赖不能入
-  Linux 容器）。工业发布前需决定并实现可 pin 的 MS 发布产物（镜像或受控
-  宿主包），否则 `RELEASE_MS_UPSTREAM` 仍依赖宿主运维。
+- **modeling-server 形态**：默认仍是宿主进程（native/link: 依赖不能入
+  Linux 容器）。2026-12-01 N8 已提供**实验性** Linux 镜像 + compose
+  `--profile container` + `deploy/k8s` 脚手架（见
+  [`operations/LINUX-MS-CONTAINER.md`](operations/LINUX-MS-CONTAINER.md)），
+  但镜像链接 GPLv3 libslvs，**N7 stop-ship**；不得推送/分发，K8s 部署未
+  授权。工业发布前仍需 owner 决定 MS 形态并完成可 pin 的发布产物、SBOM/
+  签名、内存配额与远程 CI，否则 `RELEASE_MS_UPSTREAM` 仍依赖宿主运维。
 - **回滚与灾备**：manifest/tag 保留窗口、数据库 PITR、对象存储恢复演练。
 
 ### 0.3 私有仓构建状态（公开仓不修改私有构建脚本）
 
-- `luban-backend/scripts/build-ms-dist.ps1`（2026-11-25 已收口）：release
+- 私有 backend 仓的 MS 发布构建脚本（仓外；2026-11-25 已收口）：release
   lock `npm ci --omit=dev` + pnpm frozen 锁检查；真实 `tsc` 类型检查
   （`--noCheck` 已移除）；`-NativeDelivery` 必填、无宿主路径默认值、无
   store 兜底；产物只带脱敏 `provenance.public.json`，完整私有证据写到
-  `dist-out/private/` 且不入 tgz。`backend-20261125` 的 native Delivery
+  产物内的私有子目录且不入 tgz。`backend-20261125` 的 native Delivery
   组合在打开 briefcase 时挂起，已废弃；**`backend-20261125b`** 改用
   pinned `v5.15.5` 的冻结 Delivery 重建，并通过 §0.1 产物模式编辑器
   冒烟（注册 → 建 B 项目 → 建 iModel → Part Studio → 草图/拉伸/undo/redo），
   作为**本地体验预览**发布（[`RELEASE-backend-20261125b.md`](RELEASE-backend-20261125b.md)）。
   该预览仍缺 SBOM/签名/attestation/manifest，工业发布前必须补齐全部证据。
-- `luban-backend/scripts/build-images.ps1` / `publish.ps1`：发布构建仍不得以
+- 私有 backend 仓的镜像构建/发布脚本（仓外）：发布构建仍不得以
   `latest` 作为唯一可追溯引用；推送不可变 tag 并输出 registry digest；
   SBOM、镜像签名与 attestation 仍待发布 owner 用签名身份生成（本仓不得
   伪造或自签）。
-- `luban-backend/.github/workflows/ci.yml`：发布相关安装使用
+- 私有 backend 仓的 CI workflow（仓外）：发布相关安装使用
   `--frozen-lockfile`，并让 public release hygiene 以 `-BackendRoot` 可审计。
 - 在私有仓完成前，public `check-release-hygiene.mjs --mode release
   --backend-root <luban-backend>` 会把上述问题列为 FAIL；发布 owner 必须
@@ -167,7 +171,7 @@ expiry 的例外：
   （`fetch-backend.ps1`/`rebuild-web.ps1` 从 `ProgramFiles` 派生 Docker
   PATH；`dedupe-artifact-deps.ps1` 默认值从脚本根派生）。`quickstart.ps1`
   仍有 Docker Desktop 路径，但它是 dev-only，release 模式不审计。私有
-  `build-ms-dist.ps1` 仍硬编码 `D:\...`（见 0.3）。
+  MS 构建脚本（仓外）仍硬编码宿主盘符路径（见 0.3）。
 - **公开产物 provenance**：本机 `dist-backend` 的 native provenance 含
   宿主路径与私有 native 证据；release 模式 FAIL。公开 Release 只能发布
   脱敏 provenance，私有证据留在私有仓发布记录。
@@ -197,7 +201,7 @@ expiry 的例外：
 - [ ] `/azurite` 非匿名：未签名 tile `403`、过期 `410`、非 tile 存储路径
       `404`、`/tiles|/storage|/blob` `404`；有效 `edge_exp`/`edge_sig` 才可
       代理到内部存储。
-- [ ] tile 签名方已接入：私有 modeling-server/BFF 对规范化路径生成
+- [ ] tile 签名方已接入：私有 modeling-server 与 BFF 对规范化路径生成
       `edge_sig`，TTL 短且密钥可轮换；若尚未接入，发布记录必须明确写
       “release tile 读取 fail-closed”，不得恢复匿名 `/azurite` 直通。
 - [ ] WA baseline/debug 残余已复核并写入发布记录：release compose 固定
@@ -223,7 +227,7 @@ expiry 的例外：
 ## 2. 构建
 
 - [ ] shared build：`cd luban-cad/packages/shared && corepack pnpm@10 build`。
-- [ ] MS 产物：backend 私有仓 `scripts/build-ms-dist.ps1` 重建；禁止手工修补
+- [ ] MS 产物：私有 backend 仓的 MS 构建脚本（仓外）重建；禁止手工修补
       产物或复用旧 tag。
 - [ ] web 生产镜像：`powershell -File scripts/rebuild-web.ps1 -BModelEnabled true`
       （**不带** `-E2EHooks`）；镜像 LABEL `b-model-enabled=true`。

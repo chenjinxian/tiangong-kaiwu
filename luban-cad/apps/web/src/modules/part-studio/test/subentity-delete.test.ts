@@ -30,6 +30,7 @@ import type { BriefcaseConnection } from '@itwin/core-frontend';
 import { deleteSelectedSubEntity } from '../canvas/subentity-delete.js';
 import { registerBrepHoverController } from '../internal/brep-command-coordinator.js';
 import type { CanvasSelection } from '../types.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 function connection(): { key: string; saveChanges: ReturnType<typeof vi.fn> } {
   return { key: 'briefcase-key', saveChanges: vi.fn() };
@@ -166,4 +167,26 @@ describe('deleteSelectedSubEntity', () => {
     expect(events).toEqual(['suspend', 'delete', 'resume']);
     expect(conn.saveChanges).not.toHaveBeenCalled();
   });
+
+  // S6 Stage 0b：direct edit 的 DOC_VERSION_* 拒绝发生在 editor 写门
+  // （deleteSubEntities 之前/之中）；前端必须把稳定码原样上抛给宿主 toast，
+  // 且不得 saveChanges（本地事务零写）、不得重试。
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：deleteSubEntities 拒绝 %s → 稳定码上抛、零 saveChanges、零重试',
+    async (code) => {
+      editorMocks.deleteSubEntities.mockRejectedValueOnce(new Error(docVersionDenialMessage(code)));
+      const conn = connection();
+
+      await expect(deleteSelectedSubEntity(conn as unknown as BriefcaseConnection, [
+        { kind: 'face', id: 'face:1:3', ownerBodyKey: '0x18', topologyId: { nodeId: 1, entityId: 3 } },
+      ])).rejects.toThrow(code);
+
+      expect(editorMocks.startCommand).toHaveBeenCalledTimes(1);
+      expect(editorMocks.createElementGeometryCache).toHaveBeenCalledTimes(1);
+      expect(editorMocks.deleteSubEntities).toHaveBeenCalledTimes(1);
+      expect(conn.saveChanges).not.toHaveBeenCalled();
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(editorMocks.deleteSubEntities).toHaveBeenCalledTimes(1);
+    },
+  );
 });

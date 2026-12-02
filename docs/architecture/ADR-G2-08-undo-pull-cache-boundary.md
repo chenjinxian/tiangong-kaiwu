@@ -124,8 +124,8 @@
 - S6：read-only + temp 7 入口写/import 门 6/6；未知高版本/legacy/缺失版本/
   downgrade 在 native 前拒绝且零变更；产品入口 inventory 未完成。
 - C3/C7：一次 undo 整组、失败无半成功；W4 CACHE。
-- EDE manifest：`%TEMP%\p1-stage0-ede\run\STAGE0B-EVIDENCE-MANIFEST.txt`，
-  SHA-256 `b8dde77f...fc17013`；temp-only。
+- EDE manifest：`STAGE0B-EVIDENCE-MANIFEST.txt` 存于仓外受控证据库
+  `stage0-20261201`，SHA-256 `b8dde77f...fc17013`。
 
 ## 6. 未决 owner/ARB 事项
 

@@ -29,7 +29,7 @@
 
 > **旧源码模式编排退役（2026-10-29）**：`luban-cad/docker-compose.dev.yml` 已删除。
 > 后端源码（modeling-server / webhook-agent）已迁至私有仓 `luban-backend`，该文件
-> 引用的 `../modeling-server`、`../webhook-agent`、`../../imodelhub-services` 构建
+> 引用的旧 `modeling-server`、`webhook-agent`、`imodelhub-services` 源码构建
 > 上下文不复存在；根 `docker-compose.yml` 为唯一部署权威，后端源码调试见私有仓 README。
 
 ## 关键环境变量（根 `.env`）

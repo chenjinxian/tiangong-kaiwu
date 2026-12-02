@@ -5,7 +5,7 @@
 > `luban-cad/apps/web` + `luban-cad/packages/{shared,viewer,editor}`，见
 > `docs/MIGRATION-2026-10-29.md`。
 
-**最后更新**: 2026-11-22
+**最后更新**: 2026-12-01
 **基准**: upstream master 8bdef3e3cd（5.15.0-dev.2；2026-10-03 同步后基线）
 **汇总**: 20 个文件，+10,963 行 / -58 行（2026-09-22 基线快照；5.15 同步后未重算，以逐文件明细为准；不含 `luban-cad/` 与 lockfile）
 
@@ -30,6 +30,24 @@
 **验证**：`rush build --to @itwin/core-backend` 通过（core-common/core-backend 重建）；双客户端真栈 e2e 仍待 G1 执行。
 
 **回滚**：回退上述三文件即可；无 schema/持久化变化。
+
+---
+
+## 0.1 2026-12-01：pull/merge 入站 changeset 异步门（Stage 0b S6）
+
+**动机**：`BriefcaseDb.pushChanges` 内部 `pullMergePush` 会先下载并 apply 远端 changeset 再上传；产品侧在 push 前做的入站文档版本探测与 core 内部重新解析 latest 之间存在 TOCTOU，远端在探测后推进的 changeset 可能未经版本门就被 apply。
+
+**改动（1 文件）**：
+
+| 文件 | 改动 |
+|---|---|
+| `core/backend/src/BriefcaseManager.ts` | 新增 `@internal` `IncomingChangesetGate`/`IncomingChangesetGateInfo` 与可选 `beforeApplyChangesets` 参数（`PushChangesArgs`、`PullChangesArgs`）；`pullAndApplyChangesets` 在 changeset **下载完成后、任何本地事务反转/native apply 之前**调用该异步门，携带 core 已固定的 target changeset（含 reverse 方向）；抛错即中止，`isPullMerge` 时补 `notifyPullMergeEnd` |
+
+**边界**：门只在下载后、apply 前执行；拒绝会留下已下载的 changeset 文件（briefcase 数据零写）。未改变默认行为（未传参数时逐字旧路径）。
+
+**验证**：`rush build --to @itwin/core-backend` 通过；modeling-server 真 HubMock 用例证明：即使预探测被注入为放行，core 钩子仍对固定 legacy target 拒绝，B 的 changeset/版本记录不变（`DocumentVersionPullProbe.hubmock.test.ts` 8/8）。
+
+**回滚**：回退 `BriefcaseManager.ts` 即可；无 schema/持久化变化。
 
 ---
 
@@ -68,7 +86,7 @@
 | 文件 | 变更行 | 说明 |
 |------|--------|------|
 | `editor/frontend/src/TransformElementsTool.ts` | +511 | 含 import 修复（补齐 Id64Array/Code/ColorDef 等缺失导入） |
-| `editor/modeling-server/src/EditBuiltInCommand.ts` | +736 | 与 1.1 同 commit（`c76e2ab36d`）的后端配套 |
+| 私有 `modeling-server` 的编辑命令配套（仓外） | +736 | 与 1.1 同 commit（`c76e2ab36d`）的后端配套 |
 | `editor/frontend/src/DeleteElementsTool.ts` | +42 | |
 | `editor/frontend/src/EditTool.ts` | +16 | |
 | `editor/frontend/src/EditToolIpc.ts` | +6 | |
@@ -94,11 +112,11 @@
 | `common/config/rush/repo-state.json` | +2 | rush update 产物 |
 | **小计** | **247** | |
 
-**d) core/modeling-server 小修（1 文件，4 行）**
+**d) 私有 `modeling-server` 小修（1 文件，4 行，仓外）**
 
 | 文件 | 变更行 | 说明 |
 |------|--------|------|
-| `core/modeling-server/src/CheckpointManager.ts` | +4 | V2 Checkpoint 认证/自愈修复（`91b94097e1`） |
+| 私有 `modeling-server` 的 checkpoint 实现（仓外） | +4 | V2 Checkpoint 认证/自愈修复（`91b94097e1`） |
 | **小计** | **4** | |
 
 1.3 合计：6 + 3 + 4 + 1 = **14 文件**；1,317 + 1,239 + 247 + 4 = **2,807 行**。
@@ -116,7 +134,7 @@
 5. **依赖小版本升级的类型收紧**：vitest/react-query/@types/react/iTwinUI 局部小修；
 6. **git 邮箱策略**：本地操作 `--bypass-policy` 跳过。
 
-**本周实例（坑 #4 的实况预演）**：上游合并后 `IpcAppFunctions` 新增 `cancelPushChangesRequest`（`core/common/src/IpcAppProps.ts:219`），导致本仓 `AppFunctionIpcHandler`（实现该接口）编译失败，由 `8feafd5efc` "Fix luban-cad compile errors and update lockfile after master merge" 补 no-op 实现（`modeling-server/src/ipc/AppFunctionIpcHandler.ts:300`）。此类破损与 §1.2 的共享接口扩展同属一个风险类：**只要 fork 持有上游共享接口的扩展或实现，上游每次接口演进都是一次强制跟进**。
+**本周实例（坑 #4 的实况预演）**：上游合并后 `IpcAppFunctions` 新增 `cancelPushChangesRequest`（`core/common/src/IpcAppProps.ts:219`），导致本仓 `AppFunctionIpcHandler`（实现该接口）编译失败，由 `8feafd5efc` "Fix luban-cad compile errors and update lockfile after master merge" 补 no-op 实现（私有 `modeling-server` 的 IPC 处理器，仓外）。此类破损与 §1.2 的共享接口扩展同属一个风险类：**只要 fork 持有上游共享接口的扩展或实现，上游每次接口演进都是一次强制跟进**。
 
 ---
 

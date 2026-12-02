@@ -4,7 +4,7 @@
 - 日期：2026-11-23
 - Owner：平台/安全（owner directive 2026-11-23）
 - 关联 Issue/需求：`G1-EXECUTION-PLAN.md` WS-B B5（token 全生命周期）；`IDENTITY-ACL-DESIGN.md` §2.5/§3.2；`SESSION-ISOLATION-DESIGN.md` §3.1
-- 预计影响仓：私有 `luban-backend/modeling-server`、公共仓 `services/bff`、公共仓 `docs/architecture`
+- 预计影响仓：`<私有 backend 仓>/modeling-server`、公共仓 `services/bff`、公共仓 `docs/architecture`
 - 是否需要 ADR：**否（本切片不新增令牌契约/schema/渲染/求解器接口）**。身份归因总体方向另见 `ADR-G0-16-identity-attribution.md`（Proposed，未 ARB 签字）。兼容回滚开关登记为 `EXCEPTIONS.md` X-18。
 
 > 状态：**Owner directive 2026-11-23 授权实施；ARB 签字未记录（Proposed）**。本 AIRR 不勾选任何 G1 Gate 项；B5 的登出/撤权/改密即时失效与旧 WS 关闭仍阻塞于 Hub B1.2。
@@ -44,8 +44,8 @@
 | itwinjs-core | WS/IPC 升级与 `verifyClient` | `express-ws` + 标准 `LocalhostIpcHost`；无第二套 WS 栈 | `itwinjs-core/core/backend` | 复用；不改 fork |
 | luban-cad/packages/viewer | WS 握手 token 传输 | 同源 `luban_cad_auth` cookie；日志只记 origin/path | `packages/viewer/src/host/web-initializer.ts` | 复用，不修改 |
 | luban-cad/packages/shared | 契约 | 本切片无 RPC/接口变更 | `packages/shared` | 不适用 |
-| luban-backend/modeling-server | WS/RPC 认证 | `extractToken`（header/cookie/query）、`verifyWsUpgrade`、`rpcGuard`、`validateToken` | `src/middleware/wsAuth.ts`、`rpcGuard.ts` | 扩展：单一提取器 + 配置门 |
-| luban-backend/modeling-server | 日志 | 自研 `logger`；401/429/安全/RPC 错误日志 | `src/utils/logger.ts`、`src/middleware/security.ts`、`src/main.ts` | 扩展：统一脱敏 helper |
+| <私有 backend 仓>/modeling-server | WS/RPC 认证 | `extractToken`（header/cookie/query）、`verifyWsUpgrade`、`rpcGuard`、`validateToken` | `wsAuth.ts`、`rpcGuard.ts` | 扩展：单一提取器 + 配置门 |
+| <私有 backend 仓>/modeling-server | 日志 | 自研 `logger`；401/429/安全/RPC 错误日志 | `logger.ts`、`security.ts`、`main.ts` | 扩展：统一脱敏 helper |
 | imodelhub-services | token 校验 | `/auth/me` 仅被调用；本切片不改 hub | 私有仓 | 复用，不修改 |
 | services/bff | `/api` JWT 终止 | `extractToken` 三形态；`createApp` 中间件 | `services/bff/src/{auth,app,config}.ts` | 扩展：同一配置门 |
 | 官方 clients/BisSchemas | 认证头 | `Authorization: Bearer` | — | 复用 |
@@ -148,11 +148,11 @@
 
 | 测试 | 覆盖 | 结果 |
 |---|---|---|
-| `modeling-server/src/utils/logSanitize.test.ts`（新） | pathname-only；`?token=`/`access_token=`/`id_token=`/`refresh_token=`/JWT 脱敏；空值 | **通过**（合并运行） |
-| `modeling-server/src/middleware/wsAuth.test.ts` | 默认拒绝 query-only、cookie+query；兼容开关接受；cookie/header/无效 token 不回归；不调用 Hub | **通过**（合并运行） |
-| `modeling-server/src/middleware/rpcGuard.test.ts` | 默认拒绝 query-only、cookie+query；兼容开关接受；401/503 日志脱敏 | **通过**（合并运行） |
-| `modeling-server/src/middleware/security.test.ts` | 429 日志只含 pathname；安全审计日志脱敏 | **通过**（合并运行） |
-| `modeling-server/src/config.test.ts` | 默认 `deny`；`allow` 显式；非法值退出 1 并点名 | **通过（12/12）** |
+| 私有 modeling-server 的 `logSanitize.test.ts`（新） | pathname-only；`?token=`/`access_token=`/`id_token=`/`refresh_token=`/JWT 脱敏；空值 | **通过**（合并运行） |
+| 私有 modeling-server 的 `wsAuth.test.ts` | 默认拒绝 query-only、cookie+query；兼容开关接受；cookie/header/无效 token 不回归；不调用 Hub | **通过**（合并运行） |
+| 私有 modeling-server 的 `rpcGuard.test.ts` | 默认拒绝 query-only、cookie+query；兼容开关接受；401/503 日志脱敏 | **通过**（合并运行） |
+| 私有 modeling-server 的 `security.test.ts` | 429 日志只含 pathname；安全审计日志脱敏 | **通过**（合并运行） |
+| 私有 modeling-server 的 `config.test.ts` | 默认 `deny`；`allow` 显式；非法值退出 1 并点名 | **通过（12/12）** |
 | `services/bff/test/app.test.ts` | 默认拒绝 query；兼容开关接受；cookie/Bearer 不回归；配置默认/非法值 | **通过（22/22）** |
 
 ### 7.1.1 实际运行记录（2026-11-23）

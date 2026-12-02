@@ -48,12 +48,12 @@
 | F3 | C1 残留：分片重组状态进程级共享 | `IpcWebSocketTransport.notifyIncoming` 的 `_partial/_received/_outstanding` 为单实例字段 | 两个连接并发发送大消息（含二进制分片）可能互相拼接；C2 前必须改为 per-connection |
 | F4 | C1 残留：处理队列全局 | `IpcWebSocketBackend._processingQueue` / `processMessages()` 全局递归 | 连接 A 的慢请求阻塞 B；若用“包住 listener”的方式做 AsyncLocalStorage，后续消息会在错误上下文里执行 |
 | F5 | C1 残留：push/progress 广播 | `LocalTransport.send` 无来源即广播；`/ws` 的 `broadcastProgress(wsClients, ...)` 向所有连接推 | 进度/推送仍可跨用户泄露；C1.3 未完成 |
-| F6 | briefcase 缓存按 iModelId 复用 | 私有 `modeling-server/src/ipc/LubanIpcHandler.ts`：`getCachedBriefcases(iModelId)`，读写共用已缓存文件；`_inFlight` 键为 `iModelId:readonly` | 两个用户会拿到同一个 `.bim`，后开者复用前者的 briefcaseId/文件 |
-| F7 | `openBriefcase` 会关闭同 key/同文件名的既有库 | 私有 `modeling-server/src/ipc/AppFunctionIpcHandler.ts`：先 `findByKey`/`findByFilename`，命中即 `close()`，再 `BriefcaseDb.open` | 用户 B 打开同文档会踢掉 A；且 `args.fileName` 是客户端字符串，可指向任意本地 `.bim` |
+| F6 | briefcase 缓存按 iModelId 复用 | 私有 modeling-server 的 `LubanIpcHandler.ts`：`getCachedBriefcases(iModelId)`，读写共用已缓存文件；`_inFlight` 键为 `iModelId:readonly` | 两个用户会拿到同一个 `.bim`，后开者复用前者的 briefcaseId/文件 |
+| F7 | `openBriefcase` 会关闭同 key/同文件名的既有库 | 私有 modeling-server 的 `AppFunctionIpcHandler.ts`：先 `findByKey`/`findByFilename`，命中即 `close()`，再 `BriefcaseDb.open` | 用户 B 打开同文档会踢掉 A；且 `args.fileName` 是客户端字符串，可指向任意本地 `.bim` |
 | F8 | `closeIModel/saveChanges/pull/push/undo` 只按 key 操作、无 owner 校验 | 同上：`closeIModel(key)`、`saveChanges(key)`、`abandonChanges`、`pullChanges`、`pushChanges`、`reverseTxns*`、`reinstateTxn*`、`restartTxnSession`、`isUndoPossible` 等 | 知道/猜到 key 即可关闭、保存、推送、撤销别人的库 |
 | F9 | Editor 进程级单槽 | `luban-cad/packages/editor/backend/src/EditCommand.ts`：`EditCommandAdmin._activeCommand` 为 static 单值；`EditorAppHandler.startCommand()` 先全局 `finishCommand()`；`callMethod()` 直接取全局 `activeCommand` | B 启动直改会结束 A 的活跃命令；B 的 `callMethod` 打到 A 的命令 |
-| F10 | OpLog undo 不按用户/briefcase 过滤 | 私有 `modeling-server/src/feature/OpLog.ts`：`queryOpLog(db, partStudioId?)` 只按 Part Studio 过滤；`findUndoTarget` 取最新未撤销行 | A 的 undo 可能回退 B 已 pull 入本地的操作；`payload.user` 来自租约 holderUser，不是可信身份 |
-| F11 | 写租约键是文件 key，身份来自客户端参数 | 私有 `modeling-server/src/feature/WriteLease.ts`：`acquire(key, sessionId, user)`，内存 30s TTL；`FeatureRpcImpl.acquireWriteLease(..., user?)`；FeatureService 全部 `assertHeld(this.dbKey, sessionId)` | per-session 文件会让租约键分裂；客户端可伪造 `sessionId/user`；多 MS 实例无互斥 |
+| F10 | OpLog undo 不按用户/briefcase 过滤 | 私有 modeling-server 的 `OpLog.ts`：`queryOpLog(db, partStudioId?)` 只按 Part Studio 过滤；`findUndoTarget` 取最新未撤销行 | A 的 undo 可能回退 B 已 pull 入本地的操作；`payload.user` 来自租约 holderUser，不是可信身份 |
+| F11 | 写租约键是文件 key，身份来自客户端参数 | 私有 modeling-server 的 `WriteLease.ts`：`acquire(key, sessionId, user)`，内存 30s TTL；`FeatureRpcImpl.acquireWriteLease(..., user?)`；FeatureService 全部 `assertHeld(this.dbKey, sessionId)` | per-session 文件会让租约键分裂；客户端可伪造 `sessionId/user`；多 MS 实例无互斥 |
 | F12 | 前端 sessionId 由页面生成、key 用 fileName | `luban-cad/apps/web/src/modules/part-studio/hooks/useEditorSession.ts`（`crypto.randomUUID()`）；`packages/viewer/src/connection/use-briefcase-connection.ts`（`key: result.fileName`） | 客户端身份不能作为授权；fileName 作为 key 把路径语义带入协议 |
 | F13 | 其他客户端可控路径面 | 私有 `LubanRpcImpl` 的 `read/writeExternalSavedViews`、`read/writeExternalCameraPaths`（由 `bimFileName` 拼路径）；`LubanIpcHandler._findDb`（相对 cwd 解析）；`getConfiguration` 返回 `cacheDir` | C6 必须覆盖所有文件入口，不能只堵 `openBriefcase` |
 | F14 | HTTP RPC 面存在 | 私有 `main.ts` 的 `/:title/:version/mode/*` + `rpcGuard`；`/rpc/metadata` 开放 | HTTP 请求没有 WS 连接上下文；写 RPC 若不在 enforce 模式拒绝，等于绕过会话隔离 |
@@ -105,7 +105,7 @@
 
 ### 3.1 WS upgrade → 主体
 
-现状：`verifyWsUpgrade(req)` 只返回 boolean（`modeling-server/src/middleware/wsAuth.ts`），
+现状：`verifyWsUpgrade(req)` 只返回 boolean（私有 modeling-server 的 `wsAuth.ts`），
 只拿 `/auth/me` 的 200/非 200，不保存 userId；token 可来自 `Authorization`、cookie 或
 `?token=` 查询参数。
 
@@ -182,8 +182,8 @@ listener 上包 ALS，B 的消息会继承 A 的上下文。
 
 新增（私有仓相对路径）：
 
-- `modeling-server/src/session/SessionRegistry.ts`
-- `modeling-server/src/session/SessionContext.ts`
+- 私有 modeling-server 的 `SessionRegistry.ts`
+- 私有 modeling-server 的 `SessionContext.ts`
 
 记录形状（设计，不是私有代码）：
 
@@ -825,7 +825,7 @@ RETURNING epoch, expires_at;
 
 #### 6.6.7 多实例 fail-closed 守卫（本轮唯一 C5 代码）
 
-已实现的最小守卫（`modeling-server/src/session/deploymentGuard.ts`）：
+已实现的最小守卫（私有 modeling-server 的 `deploymentGuard.ts`）：
 
 ```text
 writableDeploymentIssues({ externalLeaseMode, instanceCount })
@@ -1085,7 +1085,7 @@ drain、不保留 writable reservation、不设 grace timer），下一次升级
 
 ## 9. 文件级实现计划
 
-> 公共仓只列相对路径；私有仓以“`modeling-server/src/...`”相对路径表示。设计不复制
+> 公共仓只列相对路径；私有仓只列组件/符号名，不写目录或文件路径。设计不复制
 > 私有代码。所有 PR 按“代码 + 单测/契约 + 真栈/故障注入 + 文档/例外更新”交付。
 
 ### 9.1 公共仓（itwinjs-core / luban-cad）
@@ -1111,35 +1111,35 @@ drain、不保留 writable reservation、不设 grace timer），下一次升级
 | `luban-cad/apps/web/e2e/session-isolation.spec.ts`（新） | 双浏览器上下文真栈 | BC/ED/CR 全 |
 | `docs/ITWINJS_CORE_MODIFICATIONS.md` | 记录 core 改动与回滚 | — |
 
-### 9.2 私有仓（luban-backend/modeling-server）
+### 9.2 私有仓（<私有 backend 仓>/modeling-server）
 
 | 文件（相对路径） | 改动 | 对应用例 |
 |---|---|---|
-| `modeling-server/src/session/SessionRegistry.ts`（新） | session/connection/briefcase/lease 注册表；TTL/drain/reconnect | IPC/CR |
-| `modeling-server/src/session/SessionContext.ts`（新） | ALS→SessionRecord；`require()`/测试注入 | IPC |
-| `modeling-server/src/session/SessionPrincipal.ts`（新） | token→principal；短 TTL 缓存；重验策略 | IPC-06 |
-| `modeling-server/src/session/PathGuard.ts`（新） | realpath/白名单/Windows 规则/GUID 校验 | BC-09..12 |
-| `modeling-server/src/session/BriefcaseRegistry.ts`（新） | 会话目录、manifest、in-flight、清理/quota | BC-01..15 |
-| `modeling-server/src/session/ExternalLeaseClient.ts`（新，接口） | C5 normalize；本地 shadow | LS |
-| `modeling-server/src/middleware/wsAuth.ts` | `verifyWsUpgrade` 返回 principal；query token 策略 | IPC-06 |
-| `modeling-server/src/main.ts` | `/ipc`/`/ws` 建 session；per-connection 进度；HTTP 写拒绝；启动守卫 | IPC-07/08, CP |
-| `modeling-server/src/ipc/AppFunctionIpcHandler.ts` | 所有 key 方法 owner；open 不关闭他人；path/lease 校验 | BC-01..08 |
-| `modeling-server/src/ipc/LubanIpcHandler.ts` | `downloadBriefcase` per-session；`_findDb` key-only；清理 | BC-01..14 |
-| `modeling-server/src/feature/FeatureRpcImpl.ts` | 每方法 `requireOwnedKey`；session 来自 context | IPC-05, ED-06 |
-| `modeling-server/src/feature/FeatureService.ts` | lease docId；OpLog author；dispose per dbKey | ED-06..12, PF |
-| `modeling-server/src/feature/OpLog.ts` | author 字段/过滤；undo/redo/discard | ED-06..12 |
-| `modeling-server/src/feature/WriteLease.ts` | 稳定 docId；principal holder；epoch 预留；beginOperation | ED-06, LS |
-| `modeling-server/src/feature/DirectEditGuard.ts` | 注入 write guard 的 MS 实现（ACL/lease/audit） | ED-05 |
-| `modeling-server/src/rpc/LubanRpcImpl.ts` | ESV/camera 改为 key；不返回 cacheDir | BC-15/16 |
-| `modeling-server/src/rpc/export-gltf.ts` | 文件名派生只接受会话文件 | BC-16 |
-| `modeling-server/src/middleware/rpcGuard.ts` | HTTP 有状态接口拒绝/会话绑定 | IPC-08 |
-| `modeling-server/src/middleware/webhookEvents.ts` | 进度订阅按 session/ACL（C1.3 协同） | IPC-07 |
-| `modeling-server/src/config.ts` | 开关与默认值/非法组合拒绝 | CP-03 |
-| `modeling-server/src/session/*.test.ts` | registry/context/path/lease 单测 | 全部 |
-| `modeling-server/src/ipc/AppFunctionIpcHandler.session.test.ts` | 跨 session close/save/push/undo | BC/ED |
-| `modeling-server/src/feature/FeatureService.undoOwnership.test.ts` | OpLog author 过滤 | ED |
-| `modeling-server/src/feature/WriteLease.docKey.test.ts` | 同文档不同文件 key 的互斥 | ED/LS |
-| `modeling-server/src/rpc/LubanRpcImpl.pathGuard.test.ts` | ESV/camera/路径 | BC-16 |
+| 私有 modeling-server 的 `SessionRegistry.ts`（新） | session/connection/briefcase/lease 注册表；TTL/drain/reconnect | IPC/CR |
+| 私有 modeling-server 的 `SessionContext.ts`（新） | ALS→SessionRecord；`require()`/测试注入 | IPC |
+| 私有 modeling-server 的 `SessionPrincipal.ts`（新） | token→principal；短 TTL 缓存；重验策略 | IPC-06 |
+| 私有 modeling-server 的 `PathGuard.ts`（新） | realpath/白名单/Windows 规则/GUID 校验 | BC-09..12 |
+| 私有 modeling-server 的 `BriefcaseRegistry.ts`（新） | 会话目录、manifest、in-flight、清理/quota | BC-01..15 |
+| 私有 modeling-server 的 `ExternalLeaseClient.ts`（新，接口） | C5 normalize；本地 shadow | LS |
+| 私有 modeling-server 的 `wsAuth.ts` | `verifyWsUpgrade` 返回 principal；query token 策略 | IPC-06 |
+| 私有 modeling-server 的 `main.ts` | `/ipc`/`/ws` 建 session；per-connection 进度；HTTP 写拒绝；启动守卫 | IPC-07/08, CP |
+| 私有 modeling-server 的 `AppFunctionIpcHandler.ts` | 所有 key 方法 owner；open 不关闭他人；path/lease 校验 | BC-01..08 |
+| 私有 modeling-server 的 `LubanIpcHandler.ts` | `downloadBriefcase` per-session；`_findDb` key-only；清理 | BC-01..14 |
+| 私有 modeling-server 的 `FeatureRpcImpl.ts` | 每方法 `requireOwnedKey`；session 来自 context | IPC-05, ED-06 |
+| 私有 modeling-server 的 `FeatureService.ts` | lease docId；OpLog author；dispose per dbKey | ED-06..12, PF |
+| 私有 modeling-server 的 `OpLog.ts` | author 字段/过滤；undo/redo/discard | ED-06..12 |
+| 私有 modeling-server 的 `WriteLease.ts` | 稳定 docId；principal holder；epoch 预留；beginOperation | ED-06, LS |
+| 私有 modeling-server 的 `DirectEditGuard.ts` | 注入 write guard 的 MS 实现（ACL/lease/audit） | ED-05 |
+| 私有 modeling-server 的 `LubanRpcImpl.ts` | ESV/camera 改为 key；不返回 cacheDir | BC-15/16 |
+| 私有 modeling-server 的 `export-gltf.ts` | 文件名派生只接受会话文件 | BC-16 |
+| 私有 modeling-server 的 `rpcGuard.ts` | HTTP 有状态接口拒绝/会话绑定 | IPC-08 |
+| 私有 modeling-server 的 `webhookEvents.ts` | 进度订阅按 session/ACL（C1.3 协同） | IPC-07 |
+| 私有 modeling-server 的 `config.ts` | 开关与默认值/非法组合拒绝 | CP-03 |
+| 私有 modeling-server 的 session 测试（`*.test.ts`） | registry/context/path/lease 单测 | 全部 |
+| 私有 modeling-server 的 `AppFunctionIpcHandler.session.test.ts` | 跨 session close/save/push/undo | BC/ED |
+| 私有 modeling-server 的 `FeatureService.undoOwnership.test.ts` | OpLog author 过滤 | ED |
+| 私有 modeling-server 的 `WriteLease.docKey.test.ts` | 同文档不同文件 key 的互斥 | ED/LS |
+| 私有 modeling-server 的 `LubanRpcImpl.pathGuard.test.ts` | ESV/camera/路径 | BC-16 |
 
 ### 9.3 交付顺序与门禁
 

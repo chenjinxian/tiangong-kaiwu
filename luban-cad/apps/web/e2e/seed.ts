@@ -326,7 +326,7 @@ export async function resetFixtureImodel(
         return undefined;
       }
     })();
-  const processed = await request.post('http://localhost:5402/baseline/process', {
+  const processed = await request.post(`${process.env.E2E_WA_URL ?? 'http://localhost:5402'}/baseline/process`, {
     headers: internalApiKey ? { 'x-api-key': internalApiKey } : undefined,
     data: {
       iModelId: imodelId,

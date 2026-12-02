@@ -551,7 +551,7 @@ export const ViewerWithUI: React.FC = (props) => {
 ## 三、后端 API
 
 ```typescript
-// modeling-server/src/routes/markup.ts
+// 私有 modeling-server 的 markup.ts
 import { Router } from 'express';
 import { db } from '../db';
 

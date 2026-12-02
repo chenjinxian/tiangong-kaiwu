@@ -5,7 +5,7 @@
 - 关联：`B3.1g-NEGATIVE-MATRIX-2026-11-24.md` §11.8（T4 storage fail/security gap 的
   加固复测）、`P1-STATUS-2026-11-25.md` §16、`deploy/default.conf.template`、
   `deploy/release/nginx-tls.conf.template`、`docs/operations/RELEASE-EDGE.md`
-- 影响仓：私有 `luban-backend/webhook-agent`（ACL/回填工具 + 测试）、公共
+- 影响仓：`<私有 backend 仓>/webhook-agent`（ACL/回填工具 + 测试）、公共
   `deploy/default.conf.template`/`apps/web/vite.config.ts`（dev `/azurite` 收敛）与文档。
   `shared`/`itwinjs-core`/Hub schema/native/契约不改。
 - 是否需要 ADR：**否**。不改公共 RPC/shared 契约/schema/数据迁移/native/渲染/求解器；

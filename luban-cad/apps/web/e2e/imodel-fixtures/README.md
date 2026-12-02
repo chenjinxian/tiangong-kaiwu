@@ -1,6 +1,6 @@
 # e2e iModel 夹具
 
-这两个 `.bim` 是 P2.8 残项的真栈夹具资产，**已提交、勿在测试中重新生成**。测试经
+这些 `.bim` 是真栈夹具资产，**已提交、勿在测试中重新生成**。测试经
 `seed.ts#resetFixtureImodel` 走 hub `fromBaseline` 上传 + webhook-agent 转 CloudSqlite，
 再以真实编辑器打开。
 
@@ -8,19 +8,20 @@
 |---|---|---|
 | `a-geometry.bim` | 无 B 标记的 BIS 文档：2 个 `PhysicalModel`，各含一个 `Generic:PhysicalObject` Box primitive，带默认 `SpatialViewDefinition` | `a-geometry.spec.ts`（A 只读编辑器加载全部模型/几何） |
 | `b-half-graph.bim` | 导入 LubanCAD schema，仅含 `LubanFeaturePartition:half-graph-fixture` 的 DefinitionPartition + DefinitionModel（无 physical 分区），带默认物理视图 | `half-graph.spec.ts`（recovery → damaged → HITL 删除 → 默认 Part Studio） |
+| `doc-version-legacy.bim` | 导入 LubanCAD schema 1.0.1，无 `LubanDocumentVersion` 记录；含完整 scoped Part Studio；SHA-256 `5f5f4de0270e768d556d85715dea5ec74c56ca13fa7ccfb26326a8f0c3c30836` | `doc-version-denied.spec.ts`（legacy 写拒绝；默认 skip 除非设置 `E2E_DOC_VERSION_SCOPE_ID`） |
+| `doc-version-current.bim` | 导入 LubanCAD schema 1.0.2，含当前版本记录；含完整 scoped Part Studio；SHA-256 `7d235d2ef65596570ec366946820f88900bf7fc4a0ee9bc1b852fe98a74347de` | 同一 spec 的 current 控制组/夹具校验 |
+
+> `.bim-shm`/`.bim-wal` 是打开夹具时生成的 SQLite 临时 sidecar，已在 `.gitignore`
+> 忽略；不要提交或手工删除主 `.bim`。
 
 ## 重新生成
 
-生成器在私有仓 `luban-backend`：
-
-```powershell
-# modeling-server 目录；需本地原生库与已构建的 itwinjs-core 依赖
-corepack pnpm@10 exec tsx scripts/generate-e2e-fixtures.ts
-```
-
-默认输出到本目录。生成器源码提交 `d1c5f7b`；基线的构造方式与 webhook-agent
-空 baseline 一致（`SnapshotDb.createEmpty` → native 设 iTwinId/重置 briefcase id/NoLocking
-→ `BriefcaseDb` 补默认视图），因此能通过 `POST /imodels {creationMode:'fromBaseline'}`。
+生成器在私有 backend 仓（公开仓不记录私有路径）。在私有 backend 的 modeling-server
+目录执行其夹具生成器即可输出到本目录；需本地原生库与已构建的 itwinjs-core 依赖。
+基线的构造方式与 webhook-agent 空 baseline 一致（`SnapshotDb.createEmpty` → native
+设 iTwinId/重置 briefcase id/NoLocking → `BriefcaseDb` 补默认视图），因此能通过
+`POST /imodels {creationMode:'fromBaseline'}`。生成后须核对上表 SHA-256 并跑
+`doc-version-denied.spec.ts`（隔离真栈 + scope）或至少运行夹具哈希校验。
 
 ## 约束
 

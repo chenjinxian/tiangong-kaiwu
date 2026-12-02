@@ -86,8 +86,8 @@ Onshape 的 Extrude 支持把**已有实体的一个平面**（通常是草图 i
 | luban-cad/packages/editor | 标准编辑命令、面/边子实体 | `EditorBuiltInIpc`、`EditTools` | workspace | 复用 |
 | luban-cad/packages/viewer | 面拾取、选择、高亮 | `OnshapeSelectTool`、`solidModelingIpc.getClosestPoint` | workspace | 复用 |
 | luban-cad/packages/shared | 拉伸契约、拓扑 id | `ExtrudeParams`、`LubanTopologyId`、`FeatureOp` | 1.28.0 | **扩展**（可选 faceRef） |
-| luban-backend/modeling-server | FeatureEngine/AsyncFeatureEval、面求值、草图面域 | 私有产物；`FeatureEngine.extrude`、`FacesFromId`、`sketchRegionsFrom` | 当前发布列车 | 扩展求值器 |
-| luban-backend/webhook-agent | 无直接关系 | — | — | 不适用 |
+| <私有 backend 仓>/modeling-server | FeatureEngine/AsyncFeatureEval、面求值、草图面域 | 私有产物；`FeatureEngine.extrude`、`FacesFromId`、`sketchRegionsFrom` | 当前发布列车 | 扩展求值器 |
+| <私有 backend 仓>/webhook-agent | 无直接关系 | — | — | 不适用 |
 | imodel-native | BRep/内核 | `SolidKernel.h`、`FacesFromId` | canonical | 复用，不改 native |
 | imodelhub-services | 无直接关系 | — | — | 不适用 |
 | 官方 clients/BisSchemas | 参考契约 | BisSchemas/官方 editor | 本地 | 参考，不新增 API |

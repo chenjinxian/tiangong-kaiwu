@@ -21,6 +21,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PartStudioInfo } from '@luban-cad/shared';
 
 import { PartStudioTabs } from '../components/PartStudioTabs.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 const ITWIN_ID = 'itwin-9';
 const IMODEL_ID = 'im-1';
@@ -168,6 +169,29 @@ describe('创建（「插入新页签」菜单，ADR-0017 Stage C）', () => {
     );
   });
 
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：创建返回 %s → 错误条显示稳定码、不导航、不重试',
+    async (code) => {
+      const user = userEvent.setup();
+      const onCreate = vi.fn(async (): Promise<PartStudioInfo> => {
+        throw new Error(docVersionDenialMessage(code));
+      });
+      renderTabs({ onCreate });
+      await user.click(screen.getByRole('button', { name: '插入新页签' }));
+      const menu = await screen.findByRole('menu');
+      await user.click(within(menu).getByRole('menuitem', { name: '创建 Part Studio' }));
+
+      const error = await screen.findByTestId('part-studio-tabs-error');
+      expect(error.textContent).toContain(code);
+      expect(screen.getByTestId('location-probe').textContent).toBe(
+        `/documents/${ITWIN_ID}/${IMODEL_ID}?model=ps-1`,
+      );
+      expect(onCreate).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(onCreate).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('A 旧文档：单页签 + 「插入新页签」禁用（零 registry 回调、不挂菜单）', () => {
     renderTabs({ mode: 'A', studios: [] });
     expect(screen.getByRole('tab', { name: 'Part Studio 1' }).getAttribute('aria-selected')).toBe('true');
@@ -214,6 +238,28 @@ describe('重命名 / 删除（注册表写通道，删除 HITL）', () => {
     await user.click(within(dialog).getByRole('button', { name: '保存' }));
     expect(await within(dialog).findByText(/不存在或不是注册表 scope/)).toBeDefined();
   });
+
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：重命名返回 %s → 对话框就地显示稳定码、不关闭、不重试',
+    async (code) => {
+      const user = userEvent.setup();
+      const onRename = vi.fn(async (): Promise<void> => {
+        throw new Error(docVersionDenialMessage(code));
+      });
+      renderTabs({ onRename });
+      await user.click(screen.getByTestId('part-studio-tab-actions'));
+      const menu = await screen.findByRole('menu');
+      await user.click(within(menu).getByRole('menuitem', { name: '重命名 Part Studio' }));
+      const dialog = await screen.findByRole('dialog', { name: '重命名 Part Studio' });
+      await user.click(within(dialog).getByRole('button', { name: '保存' }));
+
+      expect(await within(dialog).findByText(new RegExp(code))).toBeDefined();
+      expect(dialog).toBeDefined();
+      expect(onRename).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(onRename).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('删除 HITL：确认前不调 onDelete；确认后调用', async () => {
     const user = userEvent.setup();

@@ -2,7 +2,7 @@
 
 - 状态：Implemented（S2 首切片，未发布）
 - 关联：ADR-0018（草图直接操纵，S2 为其后续切片）；私有证据
-  `D:/Github/onshape-parity-data/ui-evidence/tree-interactions-20261112/`
+  `仓外 parity 数据仓（onshape-parity-data）/ui-evidence/tree-interactions-20261112/`
 - 影响仓：luban-cad（web）；无 shared/backend 契约变更
 
 ## 1. 需求与 live 证据

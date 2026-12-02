@@ -22,6 +22,7 @@ import type {
   FeatureOpResult,
   FeatureTreeEntry,
   PartStudioInfo,
+  PreviewResult,
   SketchDto,
   VariableDto,
 } from '@luban-cad/shared';
@@ -154,8 +155,9 @@ export async function getApiToken(): Promise<string> {
 // 共享会话单飞（refresh 竞态防线）
 // ============================================================================
 
-/** hub 直连（vite 代理同目标；Node 侧取 token 不走浏览器）。 */
-const HUB_BASE = 'http://localhost:5400';
+/** hub 直连（vite 代理同目标；Node 侧取 token 不走浏览器）。
+ *  E2E_HUB_URL 供隔离栈（canary）使用；缺省保持既有 :5400 口径。 */
+const HUB_BASE = process.env.E2E_HUB_URL ?? 'http://localhost:5400';
 /** 提前刷新余量：token 将过期前 2 分钟即换新（套件尾段用例不吃过期边界）。 */
 const REFRESH_MARGIN_MS = 2 * 60 * 1000;
 
@@ -726,7 +728,7 @@ export function authHeaders(accessToken: string): Record<string, string> {
 // ============================================================================
 
 /** 宿主 modeling-server 直连基址（vite 代理同目标；Node 侧调用不走浏览器）。 */
-const MS_BASE = 'http://localhost:5401';
+const MS_BASE = process.env.E2E_MS_URL ?? 'http://localhost:5401';
 /** RPC 操作路径版本取自共享契约（禁止硬编码——契约升版自动跟随，测试与 MS 不漂移）。 */
 const FEATURE_RPC_VERSION = LubanFeatureRpcInterface.interfaceVersion;
 
@@ -915,6 +917,34 @@ export async function applyFeatureOpRpc(
     [ctx.dbKey, op, lease.sessionId, scopeId],
     accessToken,
   )) as FeatureOpResult;
+}
+
+/**
+ * 带 scope 的特征 op 预览（影子求值，不落库）。与 applyFeatureOpRpc 同页内
+ * 桥/HTTP 双通道；版本门拒绝时返回 `{ ok:false, error:DOC_VERSION_* }`。
+ */
+export async function previewFeatureOpRpc(
+  ctx: BSeedEditorContext,
+  op: FeatureOp,
+  lease: WriteLease,
+  accessToken: string,
+  scopeId: string = ctx.scopeId,
+): Promise<PreviewResult> {
+  if (activePage && !activePage.isClosed()) {
+    return (await callFeatureRpcViaPage('previewFeatureOp', [
+      ctx.dbKey,
+      op,
+      lease.sessionId,
+      scopeId,
+    ])) as PreviewResult;
+  }
+  return (await msRpc(
+    ctx.itwinId,
+    ctx.imodelId,
+    'previewFeatureOp',
+    [ctx.dbKey, op, lease.sessionId, scopeId],
+    accessToken,
+  )) as PreviewResult;
 }
 
 /**

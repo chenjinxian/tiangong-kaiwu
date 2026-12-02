@@ -4,7 +4,7 @@
 - 日期：2026-11-23
 - Owner：平台/安全（G1 C6 验证切片）
 - 关联：`docs/architecture/SESSION-ISOLATION-DESIGN.md` §4.4 第 5 条（BC-15，路径不出网）、§10 开放问题 8（HTTP RPC）；`docs/architecture/G1-EXECUTION-PLAN.md`（G1 会话隔离）；C6 只读审计（2026-11-23）；`EXCEPTIONS.md` X-19
-- 预计影响仓：私有 `luban-backend/modeling-server`（middleware/config/RPC/IPC 测试）；公共文档。`shared`/`web`/`viewer`/`editor`/`imodelhub-services` **不改**
+- 预计影响仓：`<私有 backend 仓>/modeling-server`（middleware/config/RPC/IPC 测试）；公共文档。`shared`/`web`/`viewer`/`editor`/`imodelhub-services` **不改**
 - 是否需要 ADR：**否**。不新增 RPC/契约/schema/数据迁移；只收紧既有 HTTP 面的可达性并删除一个静态配置字段
 
 > 状态：**实施完成（单元/静态检查；Proposed，ARB 签字未记录）**。真栈未执行；
@@ -16,15 +16,15 @@
 
 ### 1.1 审计事实（C6 只读审计）
 
-1. `modeling-server/src/rpc/LubanRpcImpl.ts` 的 `getConfiguration()` 返回
+1. 私有 modeling-server 的 `LubanRpcImpl.ts` 的 `getConfiguration()` 返回
    `cacheDir: config.BRIEFCASE_CACHE_LOCATION`，把宿主绝对路径经 RPC 回给客户端，
    违反 `SESSION-ISOLATION-DESIGN.md` §4.4 第 5 条“服务端路径不出网”。
-2. HTTP RPC 面 `GET/POST /:title/:version/mode/*`（`src/main.ts`）只做 JWT 认证
-   （`src/middleware/rpcGuard.ts`），没有连接会话。`src/session/guards.ts` 对
+2. HTTP RPC 面 `GET/POST /:title/:version/mode/*`（`main.ts`）只做 JWT 认证
+   （`rpcGuard.ts`），没有连接会话。`guards.ts` 对
    “无 SessionContext” 的调用按 legacy/unit/HTTP 放行，因此 HTTP 调用可以触达
    **有状态/文档绑定** 操作（briefcase、save/push/undo 类、Feature RPC、`terminate`），
    绕过 `/ipc` 的连接会话与所有权边界。这是设计开放问题 8 的缺口。
-3. `src/ipc/AppFunctionIpcHandler.ts` 的 `saveChanges`/`pushChanges` 只做 key 所有权
+3. `AppFunctionIpcHandler.ts` 的 `saveChanges`/`pushChanges` 只做 key 所有权
    （`_assertKey(key, true)`），不校验本会话是否仍持有稳定 docId 的写租约。
 
 ### 1.2 验收标准
@@ -63,10 +63,10 @@
 | 需求能力 | 候选复用 | 覆盖度 | 决策 | 不新建的理由 | 许可证 |
 |---|---|---|---|---|---|
 | 从 RPC URL 解析接口/操作名 | `itwinjs-core/core/common/src/rpc/web/BentleyCloudRpcProtocol.ts` `getOperationFromPath()`（`new URL` + 末段 `<interface>-<version>-<operation>`） | 完整 | **复用**（middleware 接收该 protocol 实例；仅额外做形状校验以返回 400） | 与协议实际分发逻辑同源，避免自造解析器漂移 | MIT（vendored fork 内） |
-| HTTP RPC 认证 | `modeling-server/src/middleware/rpcGuard.ts`（B5a 同源 token 提取/校验） | 完整 | **复用且保留**；新门禁串在其前 | 认证语义不变；新门禁只做静态拒绝 | 本仓 |
-| 配置/开关校验 | `modeling-server/src/config.ts` zod schema | 完整 | **扩展**：新增 `HTTP_STATEFUL_RPC_MODE` | 与既有 `SESSION_*`、`DIRECT_EDIT_GUARD_MODE` 同风格 | 本仓 |
+| HTTP RPC 认证 | 私有 modeling-server 的 `rpcGuard.ts`（B5a 同源 token 提取/校验） | 完整 | **复用且保留**；新门禁串在其前 | 认证语义不变；新门禁只做静态拒绝 | 本仓 |
+| 配置/开关校验 | 私有 modeling-server 的 `config.ts` zod schema | 完整 | **扩展**：新增 `HTTP_STATEFUL_RPC_MODE` | 与既有 `SESSION_*`、`DIRECT_EDIT_GUARD_MODE` 同风格 | 本仓 |
 | 错误码/HTTP 形态 | `SessionError`/`rpcGuard` 的 `{error:{code,message}}` | 完整 | **复用形态**；HTTP 门禁用独立稳定码 | 不把 HTTP 拒绝伪装成 session 错误 | 本仓 |
-| 写租约 | `modeling-server/src/feature/WriteLease.ts` `writeLeases.assertHeld(docId, sessionId)` | 完整 | **复用** | 已有稳定 docId/租约；禁止第二套锁 | 本仓 |
+| 写租约 | 私有 modeling-server 的 `WriteLease.ts` `writeLeases.assertHeld(docId, sessionId)` | 完整 | **复用** | 已有稳定 docId/租约；禁止第二套锁 | 本仓 |
 | 会话所有权 | `assertSessionKeyAccess` / `sessionRegistry.findOwn` | 完整 | **复用**作为租约前置 | 不重复 key/文件比对 | 本仓 |
 | 日志脱敏 | `utils/logSanitize.ts` `sanitizeUrlForLog` | 完整 | **复用** | B5a 已消除 query 串泄漏 | 本仓 |
 
@@ -78,12 +78,12 @@
 
 | 文件 | 入口 | 变更 |
 |---|---|---|
-| `modeling-server/src/rpc/LubanRpcImpl.ts` | `getConfiguration()` | 删除 `cacheDir`；只保留 `version/apiVersion/maxUploadSize` |
-| `modeling-server/src/middleware/httpStatefulRpcGuard.ts`（新） | `httpStatefulRpcGuard(protocol, {mode?})` | 复用协议解析器；静态定义有状态操作；deny 时 403/400，先于认证与协议处理 |
-| `modeling-server/src/main.ts` | `GET/POST /:title/:version/mode/*` | 链路改为 `httpStatefulRpcGuard → rpcGuard → protocol`；启动日志打印模式 |
-| `modeling-server/src/config.ts` | `HTTP_STATEFUL_RPC_MODE` | `deny|allow`，默认 `deny` |
-| `modeling-server/src/ipc/AppFunctionIpcHandler.ts` | `saveChanges` / `pushChanges` | 在 key 所有权之后、db 操作之前校验写租约（stable `docId`） |
-| `modeling-server/src/session/guards.ts` | 文件头注释 | 更新“HTTP 有状态缺口”为已在 HTTP 边界关闭 |
+| 私有 modeling-server 的 `LubanRpcImpl.ts` | `getConfiguration()` | 删除 `cacheDir`；只保留 `version/apiVersion/maxUploadSize` |
+| 私有 modeling-server 的 `httpStatefulRpcGuard.ts`（新） | `httpStatefulRpcGuard(protocol, {mode?})` | 复用协议解析器；静态定义有状态操作；deny 时 403/400，先于认证与协议处理 |
+| 私有 modeling-server 的 `main.ts` | `GET/POST /:title/:version/mode/*` | 链路改为 `httpStatefulRpcGuard → rpcGuard → protocol`；启动日志打印模式 |
+| 私有 modeling-server 的 `config.ts` | `HTTP_STATEFUL_RPC_MODE` | `deny|allow`，默认 `deny` |
+| 私有 modeling-server 的 `AppFunctionIpcHandler.ts` | `saveChanges` / `pushChanges` | 在 key 所有权之后、db 操作之前校验写租约（stable `docId`） |
+| 私有 modeling-server 的 `guards.ts` | 文件头注释 | 更新“HTTP 有状态缺口”为已在 HTTP 边界关闭 |
 | `docs/architecture/EXCEPTIONS.md` | X-19 | 登记 `allow` 回滚窗口（owner/失效日期/退出计划） |
 | `docs/architecture/SESSION-ISOLATION-DESIGN.md` | §10 开放问题 8 | 记录 C6 默认 deny 决策 |
 
@@ -179,12 +179,12 @@ allow（仅回滚窗口，X-19）：
 
 | 测试 | 覆盖 |
 |---|---|
-| `src/rpc/LubanRpcImpl.test.ts` | `getConfiguration` 不含 `cacheDir`、不含绝对路径；其余字段保留 |
-| `src/middleware/httpStatefulRpcGuard.test.ts`（新） | deny：`pushChanges`/`applyFeatureOp`/`getFeatureTree`/未知接口 → 403；stateless `getConfiguration`/`getFeatureFormModel`/read/tile → next；畸形路径 → 400；allow → next；拒绝时不调用 Hub；日志/响应无 token/路径 |
-| `src/middleware/rpcGuard.test.ts` | B5a 认证行为不回归 |
-| `src/config.test.ts` | `HTTP_STATEFUL_RPC_MODE` 默认 `deny`；`allow` 可显式设置；非法值退出 1 |
-| `src/ipc/AppFunctionIpcHandler.session.test.ts` | 跨会话 key 仍先拒；rw 记录无租约 → save/push 拒绝且 db 未写；持租约 → 成功；readonly → `SessionOwnership`；无会话 legacy 路径不变 |
-| `src/ipc/AppFunctionIpcHandler.test.ts` / `.perSession.test.ts` | 既有保存/推送/打开/关闭行为不回归 |
+| `LubanRpcImpl.test.ts` | `getConfiguration` 不含 `cacheDir`、不含绝对路径；其余字段保留 |
+| `httpStatefulRpcGuard.test.ts`（新） | deny：`pushChanges`/`applyFeatureOp`/`getFeatureTree`/未知接口 → 403；stateless `getConfiguration`/`getFeatureFormModel`/read/tile → next；畸形路径 → 400；allow → next；拒绝时不调用 Hub；日志/响应无 token/路径 |
+| `rpcGuard.test.ts` | B5a 认证行为不回归 |
+| `config.test.ts` | `HTTP_STATEFUL_RPC_MODE` 默认 `deny`；`allow` 可显式设置；非法值退出 1 |
+| `AppFunctionIpcHandler.session.test.ts` | 跨会话 key 仍先拒；rw 记录无租约 → save/push 拒绝且 db 未写；持租约 → 成功；readonly → `SessionOwnership`；无会话 legacy 路径不变 |
+| `AppFunctionIpcHandler.test.ts` / `.perSession.test.ts` | 既有保存/推送/打开/关闭行为不回归 |
 
 ### 7.2 `tsc` / ESLint
 
@@ -222,7 +222,7 @@ allow（仅回滚窗口，X-19）：
 ### 7.4 实际结果（2026-11-23 执行）
 
 ```text
-cd D:\Github\luban-backend\modeling-server
+cd <私有 backend 仓>/modeling-server
 npx vitest run src/middleware src/ipc src/rpc src/session
 # Test Files  24 passed (24)
 # Tests       234 passed (234)
@@ -240,13 +240,13 @@ npx tsc --noEmit
   - `AppFunctionIpcHandler.session.test.ts`：无租约 save/push → `DocumentLocked` 且 db 未写；
     持租约成功；他人租约阻断；readonly → `SessionOwnership`；跨会话 key 仍先拒。
   - `config.test.ts`：`HTTP_STATEFUL_RPC_MODE` 默认 deny / allow / 非法退出 1。
-- ESLint（本次新增/改动逻辑文件）：`src/middleware/httpStatefulRpcGuard.ts`、
-  `httpStatefulRpcGuard.test.ts`、`src/main.ts`、`src/session/guards.ts`、
-  `src/ipc/AppFunctionIpcHandler.session.test.ts` → **exit 0**。
+- ESLint（本次新增/改动逻辑文件）：`httpStatefulRpcGuard.ts`、
+  `httpStatefulRpcGuard.test.ts`、`main.ts`、`guards.ts`、
+  `AppFunctionIpcHandler.session.test.ts` → **exit 0**。
   对既有文件整体执行 ESLint 仍会报**本次未触碰行**的历史债务
-  （`src/rpc/LubanRpcImpl.ts` 未用导入/deprecated 类型、`src/ipc/AppFunctionIpcHandler.ts`
-  的 deprecated `db.saveChanges/abandonChanges`、`src/config.ts` 既有 `no-console`、
-  `src/rpc/LubanRpcImpl.test.ts` 的命名规则）；本切片未扩大这些债务。
+  （`LubanRpcImpl.ts` 未用导入/deprecated 类型、`AppFunctionIpcHandler.ts`
+  的 deprecated `db.saveChanges/abandonChanges`、`config.ts` 既有 `no-console`、
+  `LubanRpcImpl.test.ts` 的命名规则）；本切片未扩大这些债务。
 - 真栈：**未执行**（栈未起；未宣称）。
 
 ### 7.5 已知残余 / 后续

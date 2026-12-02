@@ -22,7 +22,7 @@
 ## 终审清扫修复（2026-10-29）
 
 - 保留的 active 设计文档加顶注：`2026-10-21-web-onshape-parity-design.md`（执行状态）、`2026-09-28-cad-full-program-roadmap.md`（历史口径）；本文件旧命名残留说明同步修正。
-- 删除失效 `luban-cad/docker-compose.dev.yml`（构建上下文 `../modeling-server` 等已随后端源码迁私有仓 `luban-backend` 消失；根 `docker-compose.yml` 为唯一部署权威）；`docs/PORTS.md`/`docs/HISTORY.md` 登记退役。
+- 删除失效 `luban-cad/docker-compose.dev.yml`（构建上下文旧 `modeling-server` 源码构建上下文已随后端源码迁私有仓 `luban-backend` 消失；根 `docker-compose.yml` 为唯一部署权威）；`docs/PORTS.md`/`docs/HISTORY.md` 登记退役。
 - 健康检查收敛到根 `scripts/verify-stack.ps1`：更新 `docs/Deployment-Guide.md`、`docs/baseline-reliability-design.md`；删除 `luban-cad/scripts/health-check.sh` 等 11 个硬编码退役端口且无引用的旧脚本。
 - `docker-compose.yml` 的 `HUB_ALLOWED_ORIGINS` 缺省移除 `:5310`（保留 5300/5301）。
 - 删除 ignored 陈旧目录 `services/bff/dist`。

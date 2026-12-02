@@ -204,7 +204,7 @@ ViewCube 与相机/渲染菜单、默认几何图元实时可见性、视口渲�
   （origin/normal/xDir）与 `sourceFeatureId`。草图编辑态若来源平面存在，字段
   显示「平面 N」；来源已删除则显示「自定义平面」。平面被草图引用时，改参/删除
   由后端诚实拒收（切片 B1 不改参传播）；视口半透明平面渲染归 B1b。
-  live 证据：`D:\Github\onshape-parity-data\ui-evidence\cplane-dialog-20261105\`。
+  live 证据：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\cplane-dialog-20261105\`。
 - **偏移/自定义平面草图编辑（2026-11-05 修正）**：编辑既有草图时平面字段只读；
   平面若不在世界原点（如 Front 偏移 x=2/4）或非轴对齐且无 `sourceFeatureId`，
   字段显示「自定义平面」而不是空占位；✓ 不再因 plane 为空而禁用——`updateSketch`
@@ -421,7 +421,7 @@ ViewCube 与相机/渲染菜单、默认几何图元实时可见性、视口渲�
 ## 2026-11-05 追加：工具栏下拉 / ViewCube / 图形首选项 / 外观面板
 
 > 本节 **supersede** 上文旧 ViewCube 与右 dock DisplaySettingsPanel 的部分描述。live 证据目录：
-> `D:\Github\onshape-parity-data\ui-evidence\ui-polish-20261105\`（工具栏下拉 07、ViewCube 04/05、
+> `仓外 parity 数据仓（onshape-parity-data）\ui-evidence\ui-polish-20261105\`（工具栏下拉 07、ViewCube 04/05、
 > 图形首选项 09/12、外观面板 11/13）。
 
 ### 工具栏下拉（`ribbon/RibbonDropdown.tsx` + `PartStudioPage.css`）
@@ -565,7 +565,7 @@ Onshape 模式保留为 `?viewcube=onshape` 回退/Onshape 演示用。
 - **代价/边界**：官方 cube 为独立 lazy chunk（JS 492 kB / gzip 144 kB；CSS 114 kB /
   gzip 15 kB），默认加载。官方模式下没有自研的罗盘 15°、三色轴、隐藏面边带、Home
   （菜单已补齐相机/渲染项）；Onshape UI 复刻演示用回退模式。
-- 证据：`D:\Github\onshape-parity-data\ui-evidence\itwin-viewcube-20261105\`
+- 证据：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\itwin-viewcube-20261105\`
   （`00-side-by-side.png`、ISO、Top+箭头、原生 64px、自研回退）。
 
 ## 2026-11-06 全 UI Onshape live 对齐（第一轮）
@@ -575,7 +575,7 @@ Onshape live（Sample Assignment 副本、documents 首页、create 流程、sig
 与 luban-cad 同屏证据，逐区修正。渲染引擎差异（iTwin WebGL vs Onshape）保留，
 UI 布局/密度/字段顺序/文案按 live 对齐。
 
-**证据**：`D:\Github\onshape-parity-data\ui-evidence\ui-full-audit-20261106\`
+**证据**：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\ui-full-audit-20261106\`
 （Onshape shell 2000×1160@2x、12 个特征对话框、documents/create/sign-in；
 luban-cad 对照截图同目录）。sign-in live：`onshape/pages/signin-live.png`。
 

@@ -4,7 +4,7 @@
 - Owner：平台 / 编辑器架构 owner
 - 关联规则：`docs/DEVELOPMENT-RULES.md` P0-03、P0-05、P0-06、P0-07、P1-01、P1-02
 - 关联例外：`docs/architecture/EXCEPTIONS.md` X-01、X-02、X-03（2026-11-04 已确认，目标 2026-12-31）
-- 预计影响仓：`luban-cad/packages/{shared,editor,viewer}`、`luban-cad/apps/web`、`luban-backend/modeling-server`、`docs`
+- 预计影响仓：`luban-cad/packages/{shared,editor,viewer}`、`luban-cad/apps/web`、`<私有 backend 仓>/modeling-server`、`docs`
 - 是否需要 ADR：**是**（删除 P0 RPC 方法 + 选择权威裁决）→ `docs/adr/0002-retire-legacy-edit-channel-and-unify-selection.md`
 
 ---
@@ -21,7 +21,7 @@
 
 ### 1.2 可观察验收
 
-- `rg "startEditCommand|callEditMethod|finishEditCommand"` 在 `luban-cad`、`luban-backend/modeling-server` 的产品代码中为 0（测试/历史文档除外）。
+- `rg "startEditCommand|callEditMethod|finishEditCommand"` 在 `luban-cad`、`<私有 backend 仓>/modeling-server` 的产品代码中为 0（测试/历史文档除外）。
 - `LubanRpcInterface.interfaceVersion === '1.1.0'`；接口方法从 18 → 15；shared/backend 编译通过。
 - 工具注册表不再出现 `CreateLineString/CreateArc/CreateCircle/CreateEllipse/CreateRectangle/CreateBCurve`；不出现 `CreateHole/DraftFaces`。
 - 工具注册表仍保留 `MirrorElements`，其测试断言走 `EditTools.startCommand({commandId:'basicManipulation'})` + `basicManipulationIpc.mirrorElement` + `saveChanges` + `EditTools.finishCommand`。
@@ -45,7 +45,7 @@
 | luban-cad/packages/editor | 第一方编辑基座 | `EditTool.ts`、`EditToolIpc.ts`、`DeleteElementsTool`、`SketchTools`、`luban/modeling/*` | 本地源码 | 扩展（initialize 选项）+ 删除死工具 |
 | luban-cad/packages/viewer | 工具注册表 | `register-edit-tools.ts` | 本地源码 | 修改（去重复注册） |
 | luban-cad/packages/shared | 跨仓契约 | `LubanRpcInterface` 1.0.0、`LubanFeatureRpcInterface` 1.21.0 | 本地源码 | 修改（删除 3 方法，bump 1.1.0） |
-| luban-backend/modeling-server | RPC 实现 + FeatureService | `LubanRpcImpl` 旧编辑通道；`EditCommandAdmin` 注册标准命令 | 私有仓 | 删除旧实现/测试 |
+| <私有 backend 仓>/modeling-server | RPC 实现 + FeatureService | `LubanRpcImpl` 旧编辑通道；`EditCommandAdmin` 注册标准命令 | 私有仓 | 删除旧实现/测试 |
 | imodel-native | 内核 | 不涉及 | — | 不适用 |
 | imodelhub-services | Hub | 不涉及 | — | 不适用 |
 | 官方 clients/BisSchemas | 契约基准 | `docs/api-specs/*.json` | — | 不适用（非 REST） |
@@ -113,7 +113,7 @@
   - `packages/viewer/src/tools/test/register-edit-tools.test.ts`（新注册序 + initialize 选项）。
   - `packages/shared/src/rpc/LubanRpcInterface.test.ts`（1.1.0）。
   - `apps/web/src/modules/part-studio/test/{capabilities,ribbon-registry,useCanvasBodySelection→selection-authority,PartStudioPage,PartStudioCanvas}.test.*`。
-  - backend `modeling-server/src/rpc/LubanRpcImpl.test.ts`（删除 3 个旧测试）。
+  - backend 私有 modeling-server 的 `LubanRpcImpl.test.ts`（删除 3 个旧测试）。
 - StandaloneDb 集成：`MirrorElementDirectEdit.test.ts` 保持（后端 `mirrorElement` 直接命令测试）。
 - 真栈 e2e：`tutorial2.spec.ts`（草图不重复 + 镜像）、`part-studio.spec.ts`（树/画布选择）、`b-model.spec.ts`（删除/undo）。
 - 视觉/性能：无新增；选择性能用既有 `m-a5.2` 预算口径。

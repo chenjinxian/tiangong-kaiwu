@@ -62,7 +62,7 @@ FeatureService/FeatureEngine + in-process HubMock）确认：
 
 **当前实现证据（2026-11-30，backend main `9c11c0e`，修复 commit `4d4877f`）**：新增 per-db 失效
 helper，覆盖同步/异步 reverse、reverseAll、reinstate 与 pull；冷 preview
-fail-closed。TDD 新回归 7/7；独立复跑 `src/feature`+`src/ipc` 全量 117 files / 1084 passed +
+fail-closed。TDD 新回归 7/7；独立复跑 MS 的 feature 模块+MS 的 ipc 模块 全量 117 files / 1084 passed +
 1 expected fail + 8 skipped、tsc 0；临时 harness 13/13，主矩阵 8 PASS/2 FAIL
 （C3/C7 仍是产品缺口）。隔离 full-stack UI run `d20-ui-20261130T075318Z`：T1/T2
 2/2 PASS（2.25→9、undo→4、冷 preview fail-closed、contained add→4；T2 redo→9、

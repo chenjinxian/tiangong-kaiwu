@@ -38,20 +38,20 @@
 
 | # | 待核验事实 | 结论 | 代码证据（相对路径） |
 |---|---|---|---|
-| 1 | Hub 有 iTwin/iModel ACL 与 JWT/refresh | **确认**。JWT 为 HS256，access 默认 15m、refresh 默认 30d；session 行持久化；`/auth/refresh` 原子轮换。 | `imodelhub-services/src/auth/auth.service.ts`、`auth/config/auth.config.ts`、`auth/strategies/jwt.strategy.ts`、`session/` |
-| 2 | Hub 有效权限 = iTwin owner/creator + 成员角色；secured iModel 额外看显式行 | **确认**。`isSecured=false` 走 iTwin RBAC；`isSecured=true` 时 iTwin manage 绕过，否则必须命中 `imodel_user_permissions` 且资源维度等级足够。所有 mutation 路由目前声明为 `imodels_manage`，显式 **Write 等级在路由层是惰性的**。 | `imodelhub-services/src/common/authorization/authorization.service.ts`、`permissions.enum.ts`、`imodels/domain/permission.ts`、`imodels/permissions.service.ts` |
-| 3 | Groups/shares/link tables 存在但不在有效权限解析中 | **部分确认，需纠正**。`access_control_groups`/`access_control_group_members` 与 iTwin 级 `access_control_shares` 存在，但 `AuthorizationService` 只读 owner/member/role 与 iModel 显式行；**未发现 tokenized link-share 表、兑换端点或 UI**。当前产品“分享”对话框用的是 iTwin 成员 + 显式 iModel 用户权限 + `isSecured`，不是 `access_control_shares`。 | `imodelhub-services/src/access-control/`、`common/authorization/authorization.service.ts`；`luban-cad/apps/web/src/modules/documents/components/ShareDocumentDialog.tsx`（测试注记“无链接页签”） |
-| 4 | MS 以服务账号 + 共享 API key 认证 Hub，可访问任意 iModel | **确认**。MS 用 admin 邮箱/密码登录 Hub 取得服务 JWT；IModelsClient 额外注入 `X-API-Key`；Hub 的 `SystemAgentOrResourceGuard` 命中 API key 即跳过 RBAC。 | `luban-backend/modeling-server/src/auth/ServiceAccountAuthClient.ts`、`hub/createIModelsClient.ts`、`main.ts`；`imodelhub-services/src/common/authorization/system-agent-or-resource.guard.ts` |
-| 5 | MS 入口（download/open/FeatureOp/直改/push/export/progress/retry）不执行 per-iModel ACL | **确认**。WS/IPC 只在升级时验 token；IPC handler 无 principal；download/open 用全局 briefcase 缓存；FeatureOp 只校验客户端 `sessionId` 的写租约；export/retry/progress 只验 token 或直接使用服务账号。 | `modeling-server/src/middleware/wsAuth.ts`、`ipc/LubanIpcHandler.ts`、`ipc/AppFunctionIpcHandler.ts`、`feature/FeatureRpcImpl.ts`、`rpc/LubanRpcImpl.ts`、`routes/retry.ts`、`main.ts` |
-| 6 | Changeset/briefcase actor 是服务账号 | **确认**。changeset 创建用 `req.user?.id`，而服务通道的 `req.user` 仍是服务账号；briefcase 服务通道允许 body `userId`，但 SDK 不传，最终落服务账号。 | `imodelhub-services/src/imodels/changesets.controller.ts`、`briefcases.controller.ts`；`modeling-server/src/feature/FeatureRpcImpl.ts`（push 的 accessToken 来自 `IModelHost`） |
-| 7 | OpLog.user 是客户端 sessionId | **确认**。写入点是 `writeLeases.holderUser()`；`acquire(key, sessionId, user=sessionId)` 缺省把 sessionId 当 user；前端每次挂载生成随机 `crypto.randomUUID()`，且调用 `acquireWriteLease(iModelKey, sessionId)` 不传 user。 | `modeling-server/src/feature/WriteLease.ts`、`feature/FeatureService.ts`（各 `insertOpLogEntry` 调用）、`luban-cad/apps/web/src/modules/part-studio/hooks/useEditorSession.ts` |
-| 8 | Storage 直接暴露面 | **确认存在**。changeset 下载 SAS 10 分钟、checkpoint 容器 SAS 15 分钟；WA 生成 baseline 容器 SAS 目前可达 30 天（Hub 读回时重新签名但不改变 WA 侧姿态）；部署 nginx 有 `/azurite/` 通用直通与 tiles 专用直通。 | `imodelhub-services/src/imodels/changeset-download-url.util.ts`、`common/storage/domain/storage.port.ts`；`luban-backend/webhook-agent/src/baseline-generator.ts`；`deploy/default.conf.template` |
-| 9 | WA 入口鉴权 | **确认但不完整**。`/webhook/events` 有 HMAC 验签；`/baseline/process` 无鉴权；debug GET 路由无鉴权。 | `luban-backend/webhook-agent/src/webhook-server.ts`、`validator.ts` |
-| 10 | 会话生命周期 | **Hub 侧已修（B1.2a）**：access token 绑定 `sessionId` + `sessionHash`，JWT 策略每请求校验 session/owner/hash + 账号状态；logout/refresh 轮换/改密（其他会话）/重置/停用后下一请求 401。**MS WS 侧已修（B1.2b）**：升级时保存 Hub sessionId，每 `WS_AUTH_REVALIDATE_INTERVAL_MS`（默认 30s）调内部 session-status 探针，撤销时关闭同一 Hub 会话的全部 socket（4401）；429/5xx/网络保持连接。**B1.2c**：BFF/MS 正 token 缓存默认 `AUTH_TOKEN_CACHE_TTL_MS=0`，新连接/HTTP/BFF `/api` 下一请求回源；既有 WS socket 的周期撤销延迟登记 X-20。**仍存缺口**：`/ws` 进度广播给所有已连接客户端；既有 socket 仍非下一请求（X-20）。 | `imodelhub-services/src/auth/strategies/jwt.strategy.ts`、`auth.service.ts`、`session/**`；`modeling-server/src/middleware/wsAuth.ts`、`session/{hubSessionStatus,wsSessionRevalidation}.ts`、`main.ts`；`services/bff/src/auth.ts` |
+| 1 | Hub 有 iTwin/iModel ACL 与 JWT/refresh | **确认**。JWT 为 HS256，access 默认 15m、refresh 默认 30d；session 行持久化；`/auth/refresh` 原子轮换。 | 私有 Hub 仓的 `auth.service.ts`、`auth.config.ts`、`jwt.strategy.ts`、session 模块 |
+| 2 | Hub 有效权限 = iTwin owner/creator + 成员角色；secured iModel 额外看显式行 | **确认**。`isSecured=false` 走 iTwin RBAC；`isSecured=true` 时 iTwin manage 绕过，否则必须命中 `imodel_user_permissions` 且资源维度等级足够。所有 mutation 路由目前声明为 `imodels_manage`，显式 **Write 等级在路由层是惰性的**。 | 私有 Hub 仓的 `authorization.service.ts`、`permissions.enum.ts`、`permission.ts`、`permissions.service.ts` |
+| 3 | Groups/shares/link tables 存在但不在有效权限解析中 | **部分确认，需纠正**。`access_control_groups`/`access_control_group_members` 与 iTwin 级 `access_control_shares` 存在，但 `AuthorizationService` 只读 owner/member/role 与 iModel 显式行；**未发现 tokenized link-share 表、兑换端点或 UI**。当前产品“分享”对话框用的是 iTwin 成员 + 显式 iModel 用户权限 + `isSecured`，不是 `access_control_shares`。 | 私有 Hub 仓的 access-control 模块与 `authorization.service.ts`；`luban-cad/apps/web/src/modules/documents/components/ShareDocumentDialog.tsx`（测试注记“无链接页签”） |
+| 4 | MS 以服务账号 + 共享 API key 认证 Hub，可访问任意 iModel | **确认**。MS 用 admin 邮箱/密码登录 Hub 取得服务 JWT；IModelsClient 额外注入 `X-API-Key`；Hub 的 `SystemAgentOrResourceGuard` 命中 API key 即跳过 RBAC。 | 私有 modeling-server 的 `ServiceAccountAuthClient.ts`、`createIModelsClient.ts`、`main.ts`；私有 Hub 仓的 `system-agent-or-resource.guard.ts` |
+| 5 | MS 入口（download/open/FeatureOp/直改/push/export/progress/retry）不执行 per-iModel ACL | **确认**。WS/IPC 只在升级时验 token；IPC handler 无 principal；download/open 用全局 briefcase 缓存；FeatureOp 只校验客户端 `sessionId` 的写租约；export/retry/progress 只验 token 或直接使用服务账号。 | 私有 modeling-server 的 `wsAuth.ts`、`LubanIpcHandler.ts`、`AppFunctionIpcHandler.ts`、`FeatureRpcImpl.ts`、`LubanRpcImpl.ts`、`retry.ts`、`main.ts` |
+| 6 | Changeset/briefcase actor 是服务账号 | **确认**。changeset 创建用 `req.user?.id`，而服务通道的 `req.user` 仍是服务账号；briefcase 服务通道允许 body `userId`，但 SDK 不传，最终落服务账号。 | 私有 Hub 仓的 `changesets.controller.ts`、`briefcases.controller.ts`；私有 modeling-server 的 `FeatureRpcImpl.ts`（push 的 accessToken 来自 `IModelHost`） |
+| 7 | OpLog.user 是客户端 sessionId | **确认**。写入点是 `writeLeases.holderUser()`；`acquire(key, sessionId, user=sessionId)` 缺省把 sessionId 当 user；前端每次挂载生成随机 `crypto.randomUUID()`，且调用 `acquireWriteLease(iModelKey, sessionId)` 不传 user。 | 私有 modeling-server 的 `WriteLease.ts`、`FeatureService.ts`（各 `insertOpLogEntry` 调用）、`luban-cad/apps/web/src/modules/part-studio/hooks/useEditorSession.ts` |
+| 8 | Storage 直接暴露面 | **确认存在**。changeset 下载 SAS 10 分钟、checkpoint 容器 SAS 15 分钟；WA 生成 baseline 容器 SAS 目前可达 30 天（Hub 读回时重新签名但不改变 WA 侧姿态）；部署 nginx 有 `/azurite/` 通用直通与 tiles 专用直通。 | 私有 Hub 仓的 `changeset-download-url.util.ts`、`storage.port.ts`；私有 webhook-agent 的 `baseline-generator.ts`；`deploy/default.conf.template` |
+| 9 | WA 入口鉴权 | **确认但不完整**。`/webhook/events` 有 HMAC 验签；`/baseline/process` 无鉴权；debug GET 路由无鉴权。 | 私有 webhook-agent 的 `webhook-server.ts`、`validator.ts` |
+| 10 | 会话生命周期 | **Hub 侧已修（B1.2a）**：access token 绑定 `sessionId` + `sessionHash`，JWT 策略每请求校验 session/owner/hash + 账号状态；logout/refresh 轮换/改密（其他会话）/重置/停用后下一请求 401。**MS WS 侧已修（B1.2b）**：升级时保存 Hub sessionId，每 `WS_AUTH_REVALIDATE_INTERVAL_MS`（默认 30s）调内部 session-status 探针，撤销时关闭同一 Hub 会话的全部 socket（4401）；429/5xx/网络保持连接。**B1.2c**：BFF/MS 正 token 缓存默认 `AUTH_TOKEN_CACHE_TTL_MS=0`，新连接/HTTP/BFF `/api` 下一请求回源；既有 WS socket 的周期撤销延迟登记 X-20。**仍存缺口**：`/ws` 进度广播给所有已连接客户端；既有 socket 仍非下一请求（X-20）。 | 私有 Hub 仓的 `jwt.strategy.ts`、`auth.service.ts`、session 模块；私有 modeling-server 的 `wsAuth.ts`、`hubSessionStatus 与 wsSessionRevalidation 模块`、`main.ts`；`services/bff/src/auth.ts` |
 | 11 | 前端 JWT 生命周期与 MS 传输 | **确认**。`AuthSession` 存 sessionStorage 单键，refresh 单飞并在过期前 5 分钟刷新；WS `/ipc` 升级用同源 `luban_cad_auth` cookie；HTTP RPC/tile 的 `IModelApp.authorizationClient` 在生产传入**裸 JWT**（`LubanAuthorizationClient` 仅测试引用），Header 是否带 `Bearer ` 依赖 BFF/MS 的兼容解析；B5a 起 MS 与 BFF **默认拒绝** `?token=`，仅 `SESSION_TOKEN_VIA_QUERY=allow` 回滚窗口接受（X-18）。 | `luban-cad/apps/web/src/clients/auth/AuthSession.ts`、`clients/auth/LubanAuthorizationClient.ts`、`packages/viewer/src/host/web-initializer.ts`、`services/bff/src/auth.ts` |
 | 12 | 前端权限门 | **确认存在安全不对称**。`usePermissions` 对**非 403** 查询错误回退 `editable`（availability-first）；`DocumentDetailsPage`/分享门等管理动作是 fail-closed。 | `luban-cad/apps/web/src/modules/part-studio/hooks/usePermissions.ts`、`modules/document-details/DocumentDetailsPage.tsx` |
 | 13 | FeatureOp 身份信封 | **确认缺失**。shared `FeatureOp` 没有 `opId`/`userId`/`baseChangeset` 字段，与 `luban-cad/CLAUDE.md` 的目标信封不一致；MS 只能从连接 principal 取身份，不能信任 op 内字段。 | `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`；`luban-cad/CLAUDE.md` |
-| 14 | 契约版本握手 | **确认缺口**。`@luban-cad/shared` package 版本为 `1.0.0`，而 `LubanFeatureRpcInterface.interfaceVersion=1.85.0`、`LubanRpcInterface.interfaceVersion=1.1.0`；`EXCEPTIONS.md` X-11 记录无运行时 handshake。 | `luban-cad/packages/shared/package.json`、`src/rpc/LubanFeatureRpcInterface.ts`、`docs/architecture/EXCEPTIONS.md` |
+| 14 | 契约版本握手 | **确认缺口**。`@luban-cad/shared` package 版本为 `1.0.0`，而 `LubanFeatureRpcInterface.interfaceVersion=1.85.0`、`LubanRpcInterface.interfaceVersion=1.1.0`；`EXCEPTIONS.md` X-11 记录无运行时 handshake。 | `luban-cad/packages/shared/package.json`、`LubanFeatureRpcInterface.ts`、`docs/architecture/EXCEPTIONS.md` |
 
 > **历史标记（2026-11-27 P1-P2-S1）**：本表第 8 行的 `/azurite` 通用直通、
 > WA baseline 30d SAS 与 public 容器描述是当时快照；dev/default nginx 现仅放行
@@ -859,44 +859,44 @@ Link guest（L）走与 V 相同的读入口，但只对链接绑定的 iModel�
 | `deploy/default.conf.template`、`luban-cad/apps/web/vite.config.ts` | `/azurite` 生产关闭或 auth_request；tile 路径鉴权；dev 代理注释 | 手工/脚本验证 |
 | `luban-cad/apps/web/src/clients/imodels/ImodelsClient.ts` | 分享/权限 UI 与有效权限对齐；不显示未实现 link | 客户端测试 |
 
-### 8.2 私有 Hub（`imodelhub-services/src/...`）
+### 8.2 私有 Hub（仅列模块名，不写文件路径）
 
 | 模块/文件 | 变更 |
 |---|---|
-| `auth/` | OBO/service token 签发、WS ticket、session 校验、撤销、JWKS/不透明存储、客户端注册 |
-| `auth/strategies/`、`common/guards/` | OBO guard、service guard；JWT 策略加 session 状态；全局账号生命周期 |
-| `common/authorization/` | 单一 resolver（iTwin + groups + shares + link + deny + version）；PDP 决策端点；缓存键/标签/失效；`SystemAgentOrResourceGuard` 改为 service-only |
-| `access-control/` | group roleIds、deny 表、share 执行或删除、link share 表/兑换；审计事件 |
-| `imodels/` | changesets/briefcases 归因、baseline/retry、checkpoint、locks、named versions 的 OBO/service 分流；`imodels.controller` 的列表可见性 |
-| `itwins/itwin-exports.controller.ts` | 增加权限守卫与导出审计 |
-| `imodels/operations/` | 操作状态入口的权限复核 |
-| `common/storage/` | 5m 单 blob SAS、容器 SAS ≤15m、签发审计、代理/签名 URL 模式 |
-| `database/migrations/` | `obo_tokens`、`service_clients`、`access_control_denies`、group roles、`share_links`、`audit_events`、actor 列、索引 |
-| `webhooks/` | 复核 `WebhookAccessGuard` 的 iTwin 权限来源 |
+| auth 模块 | OBO/service token 签发、WS ticket、session 校验、撤销、JWKS/不透明存储、客户端注册 |
+| auth strategies、common guards 模块 | OBO guard、service guard；JWT 策略加 session 状态；全局账号生命周期 |
+| common authorization 模块 | 单一 resolver（iTwin + groups + shares + link + deny + version）；PDP 决策端点；缓存键/标签/失效；`SystemAgentOrResourceGuard` 改为 service-only |
+| access-control 模块 | group roleIds、deny 表、share 执行或删除、link share 表/兑换；审计事件 |
+| imodels 模块 | changesets/briefcases 归因、baseline/retry、checkpoint、locks、named versions 的 OBO/service 分流；`imodels.controller` 的列表可见性 |
+| `itwin-exports.controller.ts` | 增加权限守卫与导出审计 |
+| imodels operations 模块 | 操作状态入口的权限复核 |
+| common storage 模块 | 5m 单 blob SAS、容器 SAS ≤15m、签发审计、代理/签名 URL 模式 |
+| database migrations 模块 | `obo_tokens`、`service_clients`、`access_control_denies`、group roles、`share_links`、`audit_events`、actor 列、索引 |
+| webhooks 模块 | 复核 `WebhookAccessGuard` 的 iTwin 权限来源 |
 
-### 8.3 私有 MS（`luban-backend/modeling-server/src/...`）
+### 8.3 私有 MS（仅列模块名，不写文件路径）
 
 | 文件 | 变更 |
 |---|---|
-| `auth/ServiceAccountAuthClient.ts` | 保留为迁移适配器；新增 `OboTokenClient`、`ServiceTokenClient`、`SessionAwareAuthorizationClient` |
-| `auth/PrincipalContext.ts`（新） | ALS、ConnectionRegistry、SessionRegistry、BriefcaseOwnershipRegistry、PDP client |
-| `middleware/wsAuth.ts` | ticket/token 验证返回 principal；连接绑定；周期 session 复查；按 iModel 订阅；logout 关闭 |
-| `middleware/rpcGuard.ts` | 绑定 principal；HTTP RPC 按调用 iModel 做 PDP |
-| `ipc/LubanIpcHandler.ts` | downloadBriefcase 的读写判定、per-principal cache、owner 登记、OBO token |
-| `ipc/AppFunctionIpcHandler.ts` | open/save/pull/push/close/undo/redo/toggle 的 owner + ACL；拒绝未登记路径 |
-| `feature/FeatureRpcImpl.ts` | 从 principal 注入 session/user；读写 action；push 上下文；PartStudio 写 |
-| `feature/FeatureService.ts` | `applyOp` 接受 principal/context；WriteLease 绑定；push 回调在 ALS 内；OpLog 上下文 |
-| `feature/WriteLease.ts` | principal-aware lease；`holderUser`/`holderContext`；忽略客户端 user |
-| `feature/OpLog.ts` | `payload.user` 真实用户；新增 `clientSessionId`/`actor` 可选键 |
-| `feature/DirectEditGuard.ts` | overridden 标记加用户/连接；提交 audit |
-| `rpc/LubanRpcImpl.ts` | export/import/saved views/conflicts 的 `doc.read` 与路径绑定 |
-| `routes/retry.ts`、`main.ts` | retry/progress 的 PDP；OBO 调 Hub；`/ws` 订阅路由；`/rpc/metadata` 保持公开 |
-| `hub/createIModelsClient.ts` | 用户路径移除 `X-API-Key`；按 ALS 选择 OBO；系统路径独立 client |
-| `storage/HostRewritingAzureStorage.ts`、`tile/PublicUrlTileStorage.ts` | 签名 URL/TTL/主机改写保持；不向客户端泄账号 key |
+| `ServiceAccountAuthClient.ts` | 保留为迁移适配器；新增 `OboTokenClient`、`ServiceTokenClient`、`SessionAwareAuthorizationClient` |
+| `PrincipalContext.ts`（新） | ALS、ConnectionRegistry、SessionRegistry、BriefcaseOwnershipRegistry、PDP client |
+| `wsAuth.ts` | ticket/token 验证返回 principal；连接绑定；周期 session 复查；按 iModel 订阅；logout 关闭 |
+| `rpcGuard.ts` | 绑定 principal；HTTP RPC 按调用 iModel 做 PDP |
+| `LubanIpcHandler.ts` | downloadBriefcase 的读写判定、per-principal cache、owner 登记、OBO token |
+| `AppFunctionIpcHandler.ts` | open/save/pull/push/close/undo/redo/toggle 的 owner + ACL；拒绝未登记路径 |
+| `FeatureRpcImpl.ts` | 从 principal 注入 session/user；读写 action；push 上下文；PartStudio 写 |
+| `FeatureService.ts` | `applyOp` 接受 principal/context；WriteLease 绑定；push 回调在 ALS 内；OpLog 上下文 |
+| `WriteLease.ts` | principal-aware lease；`holderUser`/`holderContext`；忽略客户端 user |
+| `OpLog.ts` | `payload.user` 真实用户；新增 `clientSessionId`/`actor` 可选键 |
+| `DirectEditGuard.ts` | overridden 标记加用户/连接；提交 audit |
+| `LubanRpcImpl.ts` | export/import/saved views/conflicts 的 `doc.read` 与路径绑定 |
+| `retry.ts`、`main.ts` | retry/progress 的 PDP；OBO 调 Hub；`/ws` 订阅路由；`/rpc/metadata` 保持公开 |
+| `createIModelsClient.ts` | 用户路径移除 `X-API-Key`；按 ALS 选择 OBO；系统路径独立 client |
+| `HostRewritingAzureStorage.ts`、`tile/PublicUrlTileStorage.ts` | 签名 URL/TTL/主机改写保持；不向客户端泄账号 key |
 | `config.ts` | 新开关/端点；secrets 无默认；启动校验 |
-| `middleware/security.ts`、`csrf.ts` | 复核 cookie/ticket 形态；不记录 token；限流按用户 |
+| `security.ts`、`csrf.ts` | 复核 cookie/ticket 形态；不记录 token；限流按用户 |
 
-### 8.4 私有 WA（`luban-backend/webhook-agent/src/...`）
+### 8.4 私有 WA（仅列模块名，不写文件路径）
 
 | 文件 | 变更 |
 |---|---|
@@ -1011,14 +1011,14 @@ Link guest（L）走与 V 相同的读入口，但只对链接绑定的 iModel�
 
 **私有 Hub（相对模块）**
 
-- `imodelhub-services/src/auth/`、`auth/strategies/`、`common/guards/`
-- `imodelhub-services/src/common/authorization/`
-- `imodelhub-services/src/access-control/`
-- `imodelhub-services/src/imodels/`、`itwins/`
-- `imodelhub-services/src/common/storage/`
-- `imodelhub-services/src/database/migrations/`
+- 私有 Hub 仓的 auth、auth/strategies、common/guards 模块
+- 私有 Hub 仓的 common/authorization 模块
+- 私有 Hub 仓的 access-control 模块
+- 私有 Hub 仓的 imodels、itwins 模块
+- 私有 Hub 仓的 common/storage 模块
+- 私有 Hub 仓的 database/migrations 模块
 
 **私有 MS / WA（相对模块）**
 
-- `luban-backend/modeling-server/src/auth/`、`middleware/`、`ipc/`、`feature/`、`rpc/`、`routes/`、`hub/`、`storage/`、`tile/`
-- `luban-backend/webhook-agent/src/`
+- 私有 modeling-server 的 auth、middleware、ipc、feature、rpc、routes、hub、storage、tile 模块
+- 私有 webhook-agent 的 webhook-server、validator 等模块

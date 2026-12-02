@@ -19,7 +19,7 @@
 - **P0-10 / 不伪造**：每个写操作走标准事务、可撤销；未实现能力必须 gated/blocked 且有真实原因，禁止假成功、静默 no-op、近似冒充 strict。
 - 公共 `/examples` 只收 strict；原始特征/坐标/DXF/截图/内核错误码只留私有仓。
 - 发布/发布流水线需用户明确授权；本计划不授权 commit/push/publish 之外的发布动作。
-- 路径别名：`<PARITY_DATA>` = `D:\Github\onshape-parity-data`；`<IMODEL_NATIVE>` = `D:\Github\imodel-native`；`<LUBAN_BACKEND>` = `D:\Github\luban-backend`。
+- 路径别名：`<PARITY_DATA>` = `仓外 parity 数据仓（onshape-parity-data）`；`<IMODEL_NATIVE>` = `仓外 imodel-native 检出`；`<LUBAN_BACKEND>` = `私有 backend 仓`。
 
 ## 用户裁决（2026-11-19）
 
@@ -102,7 +102,7 @@
 
 ### 2.2 ACIS 内核探针矩阵
 
-- 私有：`<IMODEL_NATIVE>/docs/audit/ACIS-EXPOSURE-MATRIX.md`、`BREPCORE-AUDIT-LEDGER.md`；sanitized 摘要进 `<LUBAN_BACKEND>/docs/architecture/kernel-probe-summary.json`。
+- 私有：私有 native 仓的 ACIS 暴露矩阵、`BREPCORE-AUDIT-LEDGER.md`；sanitized 摘要进私有 backend 仓的 kernel-probe 摘要。
 - 公共：`docs/parity/KERNEL-BOUNDARIES.md` 只写逻辑操作、许可状态、结论，不写 raw 错误码/私有路径。
 - 字段：`probeId, operation, SolidKernel API, PSBRep op, editor method, TS wire, license, reachability, ctest, synthetic result, failure mode, decision, capability, wave`。
 - 协议：native 直探 → editor 通道 → backend 通道 → 失败注入 → 许可分类 → sanitized 结论；每步记录回滚是否干净。
@@ -399,7 +399,7 @@ Task ID / capability ledger ID / wave
 ## 14. Critical Files
 
 - `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`（契约/实体/约束/版本）
-- `luban-backend/modeling-server/src/feature/FeatureTypeRegistry.ts`、`FeatureService.ts`、`AsyncFeatureEval.ts`、`FeatureEngine.ts`、`sketch/SlvsSolver.ts`/`sketch/SolverTypes.ts`
+- 私有 modeling-server 的 `FeatureTypeRegistry.ts`、`FeatureService.ts`、`AsyncFeatureEval.ts`、`FeatureEngine.ts`、`SlvsSolver.ts`/`SolverTypes.ts`
 - `imodel-native/iModelCore/BRepCore/PublicAPI/BRepCore/SolidKernel.h`、`PSBRepGeometry/PSBRepOperation.h`、`PSBRepEdit.cpp`、`AcisModify.cpp`
 - `luban-cad/packages/editor/backend/src/EditBuiltInCommand.ts`、`core/frontend` editor IPC
 - `luban-cad/apps/web/src/modules/part-studio/{tools/sketch,ribbon,dialogs,tree,internal/capabilities.ts}`

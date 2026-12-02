@@ -75,7 +75,7 @@ MCP/UI batch 或 X-15 关闭。
   T1/T2 2/2 PASS；boundary 恰好 1 次、文字正确；push 前 undo true / push 后 false，
   head 2→3、volume 8 保持；push 失败不显示 synced boundary；live hash 未变、栈清理。
 - C7：服务层 `applyOpGroup` 已合并 backend main；公共 RPC v1.86 已实现：
-  shared 119/119、backend `src/feature`+`src/ipc`+`src/authz`+`src/middleware`
+  shared 119/119、backend MS 的 feature 模块+MS 的 ipc 模块+MS 的 authz 模块+MS 的 middleware 模块
   132 files / 1289 passed + 1 expected fail + 8 skipped、tsc 0；web `useFeatureSystem`
   37/37（含 applyOps）、全量 web 177 files/2840 passed、build green；
   `FeatureOperationGroup` 4/4 覆盖一次 undo/失败回滚/空组/嵌套组；contract freeze

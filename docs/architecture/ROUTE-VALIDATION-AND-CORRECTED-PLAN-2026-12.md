@@ -338,8 +338,10 @@ iModelJsNodeAddon/ConstraintSolve/
 | N11 | backend plugin ABI | 独立编译 Slvs DLL；版本/内存/错误/cancel；与公开 C ABI 区分 | 插件可加载；未知 ABI 拒绝；无 C++ ABI 泄漏；ShengMo static 语义一致 |
 
 **Gate S0a**：S1–S4 + N1/N3/N5；**Gate S0b**：S5–S9、K1、N2/N4/N6/N7/N8/N9/
-N10/N11。**0b 的 N4 = 代表子集、N9 = temp envelope、N10 = benchtop 队列、
-N8 = prototype；全 5×19、产品读写、生产 worker、per-tenant 是 Stage 1 出口。**
+N10/N11。**0b 的 N4 = 枚举契约（59/417 matrix + 47/152 attribution）；N9 =
+temp envelope + 产品读写；N10 = benchtop + per-tenant/fairness；
+N8 = prototype + 生产 worker。严格指令 2026-12-01：这些均须在 0b 关闭，不得延后
+为 Stage 1 出口。**
 凡 Phase 1 必需能力（多输出/rollback/suppression/一次 undo）不得以 “fail-closed”
 代替通过；只有歧义/旧数据类可合法 fail-closed。所有 spike 需预先定义
 p95/内存阈值、命名 owner 和可复现证据；否则不得冻结 schema/port/ABI。
@@ -350,27 +352,31 @@ p95/内存阈值、命名 owner 和可复现证据；否则不得冻结 schema/p
 |---|---|---|
 | S1 | **PASS（caveat）** | 回调拓扑/一次/优先级确定；并行同对同边被 unique index 拒绝；`status=1` 不阻断，`0x80` 才阻断；fatal/nonfatal 的 reportError 都会 abort save；回调抛异常被吞；cycle 失败后 session 被 poison 直到重开；200/1000 线性基线 |
 | S2 | **PASS（decision）/p95 open** | feature-level EDE + JSON metadata 无法任意并行/逐边通知；**port elements（owned by feature）**可精确重建、逐边删除/通知；无 owner 生命周期会产生 orphan；推荐 port/edge elements + L2 权威，EDE 只做 coarse store/notify。成本：200 feature/1,000 逻辑边 ~125ms（feature metadata）vs ~1,149ms（owned ports，985 EDE）；更大规模只做了早期 benchtop 观察，未入 manifest；p95/规模预算未测，不能标性能 PASS |
-| S3 | **PASS（temp in-memory gate 5/5）/product open** | temp `L2WriteGate`：cursor 3 callback 中 allow=1/denyCursor=2，C/D 值与 op 不变；callback 异常 fault=callback-exception、无半写、后续写入被拒；cycle save 失败、事务内 allow 被 abandon，afterCycle=0；suppressed/hidden allow=0、下游 fail-closed；inactive config 写 active 被拒 2 次、cache key 隔离。仍是 **val/op 代理，不是真实几何**；suppression 下游 fail-closed 而非 L2 recompute；cycle 只在 save 检测、未预检；产品级未集成 |
-| S4 | **PASS（本地 + HubMock + real local Hub push/attribution；Hub REST lock PASS）/client lock UNKNOWN** | multi-txn 一组一次 undo/redo，含 EDE indirect writes；空组 no-op；fatal 组失败后第一成员仍一组；`startCreateChangeset` 立即清 undo；HubMock 下 push/changeset 可观察。真实本机 Hub：briefcase 6/8 push cs1/cs2/cs3、changeset `creatorId`/link 与 briefcase `ownerId`/link 可解析；**Hub REST lock**：A exclusive=200、B=409 conflict、release=200，shared 两 briefcase 可共存；但 `BriefcaseDb.locks` 在测试 iModel 为 NoLocking，**client lock/lease/跨 push UNKNOWN**；`userCreated` 缺失，human vs service 未建立。 |
-| S5 | **PASS（local rebase + HubMock + real local Hub core/EDE indirect pull/push）/client-lock UNKNOWN** | 保护序列 `pullMergeReverseLocalChanges(false)` → `applyChangeset(next,fastForward=false)` → `rebaser.resume()`：干净 pull 图/值精确一致、无 EDE 回调；重复 id 跳过；冲突 rebase 后 L2 必须重算 derived state。**真实本机 iModelHub**：briefcase 6/7/8/9；cs1 index1、cs2 index2、cs3 index3；B real pull 逐次得到 A=10→20→30，2 edges，cache 0→31/32；**EDE indirect write over Hub PASS**（A=30, B=31, C=32；2 callbacks/2 writes；B pull 后缓存 0→31/32）；重复 pull no-op。**Lock**：Hub REST exclusive A=200、B=409 conflict、release 200，shared 可共存；但测试 iModel `BriefcaseDb.locks` 为 NoLocking，client lock/lease 语义仍 UNKNOWN。**Attribution**：changeset `creatorId`/link、briefcase `ownerId`/link 可解析 HTTP 200；`userCreated`/actor 字段缺失，service account vs human 未建立。测试 iModel 未删除（HITL）。 |
+| S3 | **real-geometry PARTIAL-PASS / product BLOCKED** | temp `L2WriteGate` 5/5（cursor/suppression/config/fault）；**real-geometry addendum（2026-12-01）**：product FeatureService/StandaloneDb 真 sketch+3 extrudes、native BRep volume 5000、6 real FeatureDrives；temp gate 挂 actual product EDE statics：cursor F2/F3 deny → volume 6000 vs normal 7000，raw save 仍 ok 但 stale geometry；suppression 7000→8400→7000，gate-denied suppression ok 但 volume 不变；hidden F3 deny volume 7000 vs 7500；callback throw aborts save；config overlay/cache 在 real params 上工作但 EDE 无论 overlay 都触发 F2/F3。**产品无 pre-EDE L2 planner / fault channel / cursor-suppression policy；deny 不能表达 fail-closed vs explicit recompute；S3 product gate BLOCKED，需 Stage 1 产品代码** |
+| S4 | **PASS（本地 + HubMock + real local Hub push；Hub REST lock PASS）；client lock semantics PASS；new-source product default lock path PASS / lease+attribution open** | multi-txn 一组一次 undo/redo，含 EDE indirect writes；空组 no-op；fatal 组失败后第一成员仍一组；`startCreateChangeset` 立即清 undo；HubMock 下 push/changeset 可观察。真实本机 Hub：briefcase 6/8 push cs1/cs2/cs3、changeset `creatorId`/link 与 briefcase `ownerId`/link 可解析；**Hub REST lock**：A exclusive=200、B=409 conflict、release=200，shared 两 briefcase 可共存。**client lock harness（2026-12-01）**：删除新下载 briefcase 的 `NoLocking` 局部值（值 `false` 仍无效）→ `BriefcaseDb.locks.isServerBased=true`；LE.0–LE.8 PASS（exclusive 获取、第二 briefcase 409/`LockOwnedByAnotherBriefcase`、release、shared 共存/升级冲突、`checkExclusiveLock` 门、最终 Hub 空）。**new-source real-stack e2e（2026-12-01）**：默认 baseline 不再写 NoLocking；下载 briefcase 无该行、`ServerBasedLocks`；exclusive/第二 briefcase conflict/release、Hub `GET /locks` 全 PASS；old-path decoy 复现缺陷；`productDefaultPathPass=true`。**lease/TTL 不在 Hub API；`userCreated`/human-vs-service 未建立**。 |
+| S5 | **PASS（local rebase + HubMock + real local Hub core/EDE indirect pull/push）；client-lock semantics PASS；new-source product default lock path PASS / lease+attribution open** | 保护序列 `pullMergeReverseLocalChanges(false)` → `applyChangeset(next,fastForward=false)` → `rebaser.resume()`：干净 pull 图/值精确一致、无 EDE 回调；重复 id 跳过；冲突 rebase 后 L2 必须重算 derived state。**真实本机 iModelHub**：briefcase 6/7/8/9；cs1 index1、cs2 index2、cs3 index3；B real pull 逐次得到 A=10→20→30，2 edges，cache 0→31/32；**EDE indirect write over Hub PASS**（A=30, B=31, C=32；2 callbacks/2 writes；B pull 后缓存 0→31/32）；重复 pull no-op。**Lock**：Hub REST exclusive A=200、B=409 conflict、release 200，shared 可共存；新下载 briefcase 均带 `NoLocking=true`；删除该局部值后 `ServerBasedLocks`，LE.0–LE.8 PASS；**new-source e2e（2026-12-01）product default lock path PASS**；lease/TTL 不在 Hub API；`userCreated`/演员字段缺失。测试 iModel 未删除（HITL）。 |
 | S6 | **PASS（read-only + temp 7 入口 gate 6/6）/product gate absent；inventory complete** | read-only 门 + temp `checkWrite/gated` 覆盖 7 个 element/relationship/import 入口；params=999/1.0.2/legacy/downgrade 在 native 前拒绝且零变更；合法 1.0.1/2 允许。**产品 inventory（只读，34 顶层入口）已完成**：产品 schema/FeatureProps/FeatureOp 目前**无持久 `paramsVersion/schemaVersion`**；FeatureRpc `ensureInitialized`/preview 在版本判断前 import/init/push；direct edit 绕过 FeatureService；pull/push/importTo/cache/model API 均无产品版本门。详见 [`S6-PRODUCT-WRITE-ENTRY-INVENTORY-2026-12.md`](./S6-PRODUCT-WRITE-ENTRY-INVENTORY-2026-12.md)；**不能声称产品入口已封** |
-| S7 | **PASS（prototype + temp cursor gate）/product open** | 持久 historyPos/端口/实例/Part/Body/Config/fault 原型可读；insert-at-cursor/delete/reorder/rollback/Final 可应用层实现；app validator 拒绝 forward/self edge；temp cursor gate 已阻断 cursor 外 EDE 写；产品化/真实几何/cycle 预检仍 open |
-| S8 | **PASS（prototype + temp config gate）/product open** | 单树 + `LubanConfigOverlay/Value` 持久化：2 config/4 value 下树/端口/实例/边不变；config-aware cache key；temp gate 拒 inactive config 写 active、cache 不串；删除 ConfigB 级联 value；删除 feature 会留 overlay 引用，cleanup policy 未定；未产品化 |
-| S9 | **PASS（S10 持久化原型）/Owner approved plan A/ARB pending** | `LubanStage0` 1.0.0 临时 schema（S10 是标签，不是新增 Gate）：Feature/owned Port/PortDrivesPort EDE/Part/Body/FeatureInstance/ConfigOverlay/fault；4 feature/10 port/5 EDE 精确重建；重复 port edge 拒绝；PAT#0/skipped/mirror 与 seed 顺序；删除 pattern 级联实例/端口；Part/Body 级联；fault/repair/release-blocked 与 undo/redo；旧 fixture 只读。**Owner 2026-12-01 批准方案 A**：语义对象/所有权/级联，config cleanup A1（级联+audit），Part 字段按 U3 收窄；最终 BIS 基类/几何映射留 schema ADR/Stage 1A；temp schema 不冻结/不提升；**ARB 仍 pending** |
-| K1 | **CONDITIONAL PASS（design）/Owner approved plan A（fail-closed/out-of-full）/ARB pending** | W4 12/12；10 额外形状/26 regions → 25 unique + 1 主签名碰撞（wave-f 对称 spline）；extractor fragment+方向签名跨冷开/undo/redo 稳定；当前 DTO 无 regionId/signature、entity/constraint 无 stableId、`requireSketchRegions` 只查 index 边界；kernel FaceId 持久但 split 继承/boolean multi-hit/相邻 region 合并/同一 ID 可换面，无 loop-ID；wave-f lobe 0 挤出 op8 status 65542；cubic BSpline `closestPoint` attribution 漏匹配（sampling 为 0）。Owner 2026-11-30 批准方案 A：FC-A..G fail-closed，对称/多交叉 spline/cubic/wave-f out-of-full，M5 后置；**ARB 签字仍 pending**，full 范围不得宣称 |
+| S7 | **real-geometry PASS / product BLOCKED** | 持久 historyPos/端口/实例/Part/Body/Config/fault 原型可读；insert-at-cursor/delete/reorder/rollback/Final 可应用层实现；**real-geometry addendum**：真实 orderKey + FeatureDrives；EDE input callback order `[F2,X,F3]` vs history `[X,F2,F3]`（divergence=true）；native EDE 接受 forward-but-acyclic edge，self/true cycle 在 save 以 propagation failure 拒绝；app precheck 从真实图检测全部违规；temp planner prefix cursor1=`[S1,F1]` vs all。**产品无 op-boundary cycle/forward precheck、无 cursor/Final、EDE 不消费 orderKey；S7 product gate BLOCKED，需 Stage 1 产品代码** |
+| S8 | **real-geometry PARTIAL-PASS / product BLOCKED** | 单树 + `LubanConfigOverlay/Value` 持久化原型；**real-geometry addendum**：config A/B from real params（14/28）、cache key 分离/hit、inactive-config write denied、active write allowed；但 real EDE 对单参数编辑仍触发 F2/F3，**schema/params/FeatureDrives 无 config container/config id**；overlay 仅 temp sidecar。**S8 product gate BLOCKED，需 Stage 1 产品代码**；删除 feature 的 overlay cleanup policy 仍 open |
+| S9 | **PASS（S10 持久化原型）/Owner+ARB approved plan A 2026-12-01** | `LubanStage0` 1.0.0 临时 schema（S10 是标签，不是新增 Gate）：Feature/owned Port/PortDrivesPort EDE/Part/Body/FeatureInstance/ConfigOverlay/fault；4 feature/10 port/5 EDE 精确重建；重复 port edge 拒绝；PAT#0/skipped/mirror 与 seed 顺序；删除 pattern 级联实例/端口；Part/Body 级联；fault/repair/release-blocked 与 undo/redo；旧 fixture 只读。**Owner 2026-12-01 以 ARB 身份批准方案 A**：语义对象/所有权/级联，config cleanup A1（级联+audit），Part 字段按 U3 收窄；最终 BIS 基类/几何映射留 schema ADR/Stage 1A；temp schema 不冻结/不提升；**BIS 映射/schema freeze 仍 open** |
+| K1 | **CONDITIONAL PASS（design）/Owner+ARB approved plan A（fail-closed/out-of-full）** | W4 12/12；10 额外形状/26 regions → 25 unique + 1 主签名碰撞（wave-f 对称 spline）；extractor fragment+方向签名跨冷开/undo/redo 稳定；当前 DTO 无 regionId/signature、entity/constraint 无 stableId、`requireSketchRegions` 只查 index 边界；kernel FaceId 持久但 split 继承/boolean multi-hit/相邻 region 合并/同一 ID 可换面，无 loop-ID；wave-f lobe 0 挤出 op8 status 65542；cubic BSpline `closestPoint` attribution 漏匹配（sampling 为 0）。Owner 2026-11-30 批准方案 A，2026-12-01 以 ARB 身份批准：FC-A..G fail-closed，对称/多交叉 spline/cubic/wave-f out-of-full，M5 后置；**full 范围不得宣称** |
 
 **结论**：EDE/BIS 的 remediation 已把 S5（本地 rebase+幂等 + HubMock outer pull）、
 S6（read-only + temp 写/import 门）、S7/S8/S9（历史/config/fault 持久化原型）、
 S3（temp L2 门控）推进到可复现证据；S2 端口模型确认 port/edge elements + L2 权威。
 但这仍是 **temp-only prototype**：真实本机 Hub core pull/push+changeset 归因已测，
-但 lock/lease/生产 OAuth/网络仍 UNKNOWN；L2 gate 是
-in-memory val/op 代理、未接真实几何/产品，suppression 下游 fail-closed 而非显式
-recompute，cycle 未预检；S6 inventory 已完成但产品无持久 paramsVersion/产品 gate；
+client lock semantics 已在 lock-enabled copy 通过（LE.0–LE.8），但产品默认
+NoLocking/lease API/生产 OAuth/网络仍 UNKNOWN；L2 gate 已在真实 product
+FeatureService/native BRep 上验证部分语义（cursor/suppression/config/cycle），
+但产品无 pre-EDE planner seam，deny 可导致 ok+stale geometry；cycle 仅 app
+precheck，产品 op boundary 未接；S6 inventory 已完成但产品无持久 paramsVersion/
+产品 gate；
 冲突 rebase 后 L2 必须
-重算；S9 schema 未获 ARB/owner 复核；config 删除 cleanup policy 未定，**schema/
-port/ABI 均不得冻结**。加上 K1（对称/多交叉 spline 需 ARB 决定 fail-closed 或 M5）、
-N6/N7/GPL stop-ship、N4 全契约/N8 生产/N9 产品集成归属 Stage 1，Stage 0 仍非全绿，
-Stage 1 不得启动。
+重算；S9 语义方向已获 Owner+ARB 批准，但最终 BIS 映射/schema 未冻结；config
+删除 cleanup policy 未定，**schema/port/ABI 均不得冻结**。加上 K1（ARB 已批准
+fail-closed/out-of-full，M5 后置）、
+N7/GPL stop-ship（N6 已转未来 backend）、N8 生产/N9 产品集成均为 0b 未关项（严格指令不得延后），
+Stage 0 仍非全绿，Stage 1 不得启动；N4 枚举契约已关闭。
 
 **K1 细化结论（temp-only）**：
 - 常见类可工作：持久化 `regionId` + 主 fragment/方向签名，在冷开/undo/redo 及面积
@@ -389,27 +395,29 @@ Stage 1 不得启动。
   必须另立 M5 持久 loop/face/region 服务；否则 ARB 签字把该类排除出 “full”，K1
   才能 CONDITIONAL PASS。当前无 ARB 签字，Gate 状态不变。
 
-**证据清单（temp-only）**：`%TEMP%\p1-stage0-ede\run\STAGE0B-EVIDENCE-MANIFEST.txt`
+**证据清单（仓外受控证据库 `stage0-20261201`）**：`STAGE0B-EVIDENCE-MANIFEST.txt`
 SHA-256 `b8dde77fe83347e36f232ec4c726d7d2e4b4c23b7c02efc40b773ea91fc17013`
 （sidecar `.sha256` 一致）；Node v24.20.0、core-backend 5.14.0-dev.17、native
 5.14.16；`s5b.js`/`s6b.js`/`s10_persistence.js`/`s2_decision.js` 均 exit 0。
-该清单是临时工作区审计副本，不是产品 schema/发布证据；若要作为 Stage 0 退出证据，
-需由 owner 指定受控证据存储后复制并复核，不能仅依赖 `%TEMP%` 留存。
-S5 HubMock addendum：`%TEMP%\p1-stage0-ede\run\STAGE0B-EVIDENCE-MANIFEST-V2.txt`
+该清单原件生成于临时工作区，已复制到仓外受控证据库并复核 SHA-256；它不是产品
+schema/发布证据，Stage 0 退出证据仍须 owner/ARB 确认。
+S5 HubMock addendum：`STAGE0B-EVIDENCE-MANIFEST-V2.txt`（同受控库）
 SHA-256 `726444ebadc3e25026803083de745f859176a17278390278ca6415d1e3304adb`；
 旧 4 结果与旧 manifest SHA 未变。**HubMock 不是生产 iModelHub**：真实网络/OAuth/
 token/lock 服务、`userCreated` 归因、schema-over-hub 仍未测。
-S3/S6 addendum V3：`%TEMP%\p1-stage0-ede\run\STAGE0B-EVIDENCE-MANIFEST-V3.txt`
+S3/S6 addendum V3：`STAGE0B-EVIDENCE-MANIFEST-V3.txt`（同受控库）
 SHA-256 `87640f6b92105cbf3863284720b7e19af594ff60bfa6c4dc998934ee074db5c6`
 （sidecar 一致）；temp `s3g_l2gate.js` 5/5 + `s6w_writegate.js` 6/6 PASS；
 V1/V2 manifest、旧四份结果未改写。
 
-**K1 证据清单（temp-only）**：`%TEMP%\p1-w4-id\K1-EVIDENCE-MANIFEST.json`
+**K1 证据清单（仓外受控证据库 `stage0-20261201`）**：`K1-EVIDENCE-MANIFEST.json`
 SHA-256 `d81687d67f2243bbd1340e2c326d574847e3f5b37f280b5886bd8dc3cfd0ecd0`；
-20 个 artifact 哈希全部复核一致，0 mismatch；ARB 未签字，无产品/私有仓改动。
-清单仅记录 temp harness/JSON/log，不包含可发布 source 或私有仓路径。
+20 个 artifact 哈希全部复核一致，0 mismatch；K1/S9 决策已由 owner 以 ARB 身份
+批准（2026-12-01），但证据未冻结，无产品/私有仓改动。
+清单仅记录 harness/JSON/log，不包含可发布 source 或私有仓路径。
 
-**Native 证据清单（temp-only）**：`%TEMP%\p1-stage0-native\stage0b\STAGE0B-EVIDENCE-MANIFEST.json`
+**Native 证据清单（仓外受控证据库 `stage0-20261201`，native 批次）**：
+`STAGE0B-EVIDENCE-MANIFEST.json`
 v2 SHA-256 `7e2f26d2a6606b69cc79fc05a2a4c8ce1ed0f81c4b5c100325b55498657c1689`
 （sidecar `aacfb38ff58e849038816d756c96c5addc37bb2097b629b301c71a40ed7e52a2`；
 v1 `d1426ba9...` 保留审计对照）。记录 40 个 workspace 文件 + 11 个只读外部输入、
@@ -419,7 +427,7 @@ limit-4 = 4 accepted/8 rejected，limit-2 反压再拒 1，累计 9；max depth 
 （早期 3）；N8 hang 检测最终 176ms（早期 193ms）；N4 为 7 个 TS named kind +
 coincident 两种 encoding = 8 mappings。
 
-**N7 artifact/SBOM 证据（temp-only）**：`%TEMP%\p1-stage0-native\stage0b\n7\STAGE0B-N7-EVIDENCE-MANIFEST.json`
+**N7 artifact/SBOM 证据（仓外受控证据库 `stage0-20261201`）**：`STAGE0B-N7-EVIDENCE-MANIFEST.json`
 SHA-256 `e300d08f8dfbfabf9613d4dbcaeace5fa11964a41a02d7ed4b1cdcebc4d1b1f3`
 （sidecar `b1743237...709b2`）；35 个 temp 文件 + 11 个只读输入。当前归档
 `backend-20261129b` SHA-256 `80659839...` 含 `slvs.node`；无 slvs COPYING/
@@ -427,7 +435,7 @@ NOTICE/source offer/SBOM/signature/attestation；SBOM 为 6 组件 CycloneDX 原
 10/10 gate 期望满足，真实 artifact default/on-prem/SaaS 3/3 FAIL；synthetic
 isolated SaaS PASS 仅为策略用例。**不是合规/可发布证据**。
 
-**Real local Hub 证据（temp-only）**：`%TEMP%\p1-stage0-ede\realhub\REALHUB-S5-MANIFEST.txt`
+**Real local Hub 证据（仓外受控证据库 `stage0-20261201`）**：`REALHUB-S5-MANIFEST.txt`
 SHA-256 `7DD5A9EEDBDFF47FE3EEC87B7BE085117814967D9DBE290A36F3985570AF0953`；
 真实 Hub/BackendIModelsAccess + Azurite SAS host/key，无 HubMock；测试 iTwin
 `d7af59ae-...`/iModel `b1d45918-...`，briefcase 6/7，cs1 index1/cs2 index2；
@@ -435,14 +443,39 @@ download/open/push/pull/duplicate PASS；用户归因仅 briefcaseId，`userCrea
 缺失；lock/conflict、EDE indirect write over Hub、schema upgrade over Hub UNKNOWN。
 测试 iModel 未删除（HITL）。
 
-Real-Hub S5C addendum：`%TEMP%\p1-stage0-ede\realhub\REALHUB-S5C-MANIFEST.txt`
+Real-Hub S5C addendum：`REALHUB-S5C-MANIFEST.txt`（同受控库）
 SHA-256 `6FF447D254D4A3B23C90DC36DFBEBD4FF242BE3A9B201EE8B1AC0B34AFCB1B9C`；
 EDE indirect over Hub、Hub REST exclusive/shared lock、attribution ID/link 证据；
-client `BriefcaseDb.locks` NoLocking UNKNOWN。
+当时 client `BriefcaseDb.locks` 为 NoLocking。
 
-**受控证据存储（2026-12-01）**：EDE v1/v2/v3、native v2、K1、N7、real-Hub
-（S5 + S5C）共 8 份 manifest 已复制到 repo 外 local controlled store
-`stage0-20261201`，SHA-256 与 temp 原件一致；长期外部存储/owner 策略仍 open。
+Real-Hub lock-enable addendum（仓外受控证据库 `stage0-20261201`；具体 manifest
+与宿主路径不写入公开仓）：删除 disposable briefcase 的 `NoLocking` 局部值（`false` 仍无效）后
+`ServerBasedLocks`；LE.0–LE.8 PASS（exclusive/跨 briefcase conflict/shared/
+升级/release/`checkExclusiveLock`；Hub GET /locks 同步）；当时产品默认
+baseline/checkpoint 仍写 `NoLocking=true`（productDefaultPathPass=false）；该结论
+已被后续 **lockmode-e2e `4a66492f...`（productDefaultPathPass=true）**取代，
+checkpoint 路径未同等级 e2e。Hub 无 lease/TTL；attribution 因 429 未重查，
+prior `userCreated=false`。
+
+**受控证据存储（2026-12-01）**：EDE v1/v2/v3、native v2、K1、N7（initial +
+remediation）、real-Hub（S5 + S5C + lockgate + lockenable）、N4 full、N4
+attribution、S3/S7/S8 realgeom、lockmode-e2e 共 15 份 manifest 已复制到 repo 外
+local controlled store `stage0-20261201`，SHA-256 与 temp 原件一致；N4 full SHA-256
+`1f7841fedb30f9a712cbdc4debf3a344abafd46409df7100c3967707e733f48a`
+（matrix-only，fullPass=false）；N4 attribution SHA-256
+`e950e4546e026aae2729f684e9faa408d5c19dd48842a61fd97e78a49644b9bf`
+（fullSemanticEquivalence=true，scope: enumerated）；real-Hub lock-enable
+SHA-256 `01143a52e273007e48b9a21e7a6a11cb8b137e52e83cbe6b02e6e4b2759edd2b`
+（clientLockPass=true，scope: disposable copy；当时 productDefaultPathPass=false，现由 lockmode-e2e 取代）；
+S3/S7/S8 realgeom SHA-256
+`984a0607e2c0c014b25134f75058458d6f55f6583fff11bf4a02e7122ce2afbe`
+（real-geometry PARTIAL/PASS；strict product gates S3/S7/S8 BLOCKED）；
+lockmode-e2e SHA-256
+`4a66492f0413aa3de0a59a1f36e67539dba2e0f5476ca5a8aa7e61f08aeb1166`
+（productDefaultPathPass=true；new-source baseline→download→ServerBasedLocks→
+exclusive/conflict/release 全 PASS；old-path decoy 复现缺陷）；
+store 内 `INDEX.json` 记录 15 项 SHA-256 与 temp 源逐项一致；长期外部存储/
+owner 策略仍 open。
 
 ### 3.4 原生求解器 Stage 0 证据结果（2026-12，临时 native harness）
 
@@ -451,64 +484,231 @@ client `BriefcaseDb.locks` NoLocking UNKNOWN。
 | N1 | **PASS** | C ABI core DLL + 动态/静态链接 NAPI + 插件加载；Node 20/22/24 共 30/30；同进程两份 core 会各自起 owner thread，必须 canonical 单份；N-API cleanup 钩子 join 线程会崩，需进程级 atexit/显式 shutdown |
 | N2 | **FAIL（in-process）** | 33 个 fuzz/abort 探针 22 个 abort（0xC0000409），17/19 constraint-kind 错引用 abort，无 hang；`Platform::FatalError`→abort、global `SK`、无 cancel/deadline；合法输入 p95 17.6µs（1 点）/3.11ms（500 点）/5.78ms（1000 点）/9.60ms（2000 点）；**进程隔离 N8 为 Slvs 必需** |
 | N3 | **PASS（prototype）** | async owner thread/NAPI Promise 非阻塞；但当前 `ensureSketchSolved` 在 EditTxn 内、getSketch/EDE 同步；必须两阶段 solve-before-txn + EDE 只消费预计算 solved cache；回归 24/24 |
-| N4 | **PASS（代表子集）/BLOCKED（全契约）** | native libslvs runner vs 公开 TS oracle：12 fixtures/43 checks，status/DOF/failed/redundant/geometry 全一致，max abs 0（tol 1e-6），跨重复运行确定；覆盖 point/line/circle/arc + 7 个 TS 命名约束 kind（coincident 的 point-point/point-circle 计为 2 个 mapping，共 8 mappings）+ tangent/arc 合成；两者同用 libslvs，证明映射/DOF/失败归因，不是独立求解器多样性。未证：全 5 实体/19 约束、spline、point-line/arc coincident、arc/spline tangent、完整 normalization、packaged `SlvsBackend` C/plugin 边界 |
+| N4 | **PASS（枚举契约：solve matrix + failure attribution）** | **59 fixtures/417 checks（5/5 entity kinds、19/19 constraint kinds，max abs 3.33e-16）+ 47 conflict/redundant cases/152 checks（28 conflict/18 redundant/1 control，19/19 kinds covered；16/19 有非空自身 failed ID，fixed 无方程、offset/slotWidth 为内部方程且 TS/native 同为空，max abs 3.93e-16）**；status/DOF/failed IDs/redundant/defined geometry 全一致；N4 attribution manifest `fullSemanticEquivalence=true`（scope: enumerated suite）。**根因**：libslvs 以 `(handle << 16)` 打包 constraint handle，`hEquation::isFromConstraint()` 过滤 bit30/31，**handle ≥ 0x4000 不可见**；旧 native runner 用 100000/950000/800000，故 `failed[]` 为空。改为 TS 等价 user 1..n、aux 8192、internal n+1 后修复；duplicate failed handle 按 TS 保留。TS oracle 经 packaged `slvs.node`，native runner 直接 libslvs；修复后一致，证明映射/传输语义等价，不是独立 solver 多样性。未证：arbitrary geometry/numeric fuzz、tangent arc-line conflict、产品集成；无 live Onshape oracle |
 | N5 | **PASS** | 公开 C ABI MSVC/clang-cl 98/98（回归）；struct 尺寸固定；版本/未知 kind/内存/错误/取消 fail-closed；插件 C ABI 独立 |
-| N6 | **UNKNOWN** | ShengMo 无公开 API/线程/确定性/覆盖/许可/构建证据；不得宣称 on-prem/default |
-| N7 | **工程 prototype PASS / real artifact FAIL（stop-ship）/legal open** | temp inventory + CycloneDX SBOM 原型 + profile gate：10/10 期望满足；**当前真实 artifact default/on-prem/SaaS 3/3 FAIL**（含 `slvs.node`、无 slvs COPYING/NOTICE/source offer/SBOM/signature/attestation；backend license NOASSERTION；422 package.json 中 101 个缺 license；2 个 GPL 文本命中需 Legal）；synthetic isolated SaaS PASS 仅为策略用例。无签名/attestation/真实 CI/官方 schema 验证；X-09/X-12 未关；插件不能进 Delivery root |
+| N6 | **FUTURE / NOT STARTED（owner 2026-12-01）** | ShengMo 尚未开始研发；当前产品直接使用 SolveSpace 源码，未来自研替换。无 API/ABI/线程/确定性/5×19/许可/构建/conformance/on-prem 证据；当前姿态只能是 **SolveSpace SaaS-only**，on-prem/default 禁止。N6 不再是当前 Stage 1 入口的证据包，转为未来 backend milestone；N7/GPL/legal 仍为当前 release 门禁 |
+| N7 | **工程 prototype PASS / real artifact FAIL（stop-ship）/legal open** | N7 remediation pack：synthetic gate **17/17**（profiles/isolation/notices/source offer/SBOM/license scan/artifact scan/signature/attestation/provenance），**当前真实 artifact default/on-prem/SaaS 3/3 FAIL**（13 failed checks/profile）：`slvs.node` embedded with NAPI marker、no slvs COPYING/NOTICE/source offer/SBOM/signature/attestation；backend license null、101 missing package licenses、ACIS NOASSERTION、2 GPL text hits (ICU/OpenOffice); provenance lacks sourceCommit/buildId/profile binding。Legal/Release L1–L8 decisions still open. synthetic PASS is gate mechanics only |
 | N8 | **PASS（prototype）/生产 UNKNOWN** | Node-worker 隔离：spawn 43ms、IPC p95 1ms、abort/hang 可恢复；heartbeat watchdog hang 检测 **176ms**（早期 run 193ms）、115ms crash、restart backoff 50/100/200ms；生产 heartbeat 必须来自 native control thread（JS 循环会被同步 solve 饿死），并需 Job Object/typed IPC/重启限流/断路 |
 | N9 | **PASS（temp envelope）/BLOCKED（产品集成）** | envelope key：`paramsHash/paramsVersion/solverId/solverVersion/schemaVersion/tolerance/seed/revision`；41/41：命中不调用 solver、冷载命中、solver 切换 miss、legacy 强制重解、未知高版本 fail-close、冲突不暴露 current geometry、stale diag 拒绝；产品仍把 solved 坐标存于 sketch `params`，无版本/hash，`getSketch` 可能 fresh diag + persisted geometry → 必须迁移 |
 | N10 | **PASS（benchtop，有界）** | 22/22 JS + 98/98 C：limit 4 时 **4 accepted / 8 `queue-full` rejected**；后续 limit 2 反压再拒 1，累计 rejected 9；最终 run max depth **4**（早期 run 3）；queued 40ms deadline ~46ms 触发且无 partial，长请求继续；~10.8 req/s（80ms solve）不变；进程级全局限制、无 in-flight hard timeout；per-tenant/fairness/queue-age/product 未证 |
 | N11 | **PASS** | 公开 C ABI 与 backend plugin C ABI 已分离；插件 create/info/solve/cancel/free/destroy；未知 ABI 2 拒绝；internal C++ 不能作为独立 DLL ABI（已修正）；回归 22/22 |
 
-**结论**：原生方向进一步成立：N4 代表子集、N9 temp envelope、N10 有界队列均 PASS，
-N1/N3/N5/N11 回归通过；但 **Stage 0 仍未通过**。N2 要求进程隔离，N6/N7 仍未证，
+**结论**：原生方向进一步成立：**N4 的枚举契约 PASS（59-fixture/417-check solve
+matrix + 47-case/152-check conflict/redundant attribution，含 failed IDs）**，
+N9 temp envelope、N10 有界队列均 PASS，N1/N3/N5/N11 回归通过；但 **Stage 0 仍未
+通过**：N2 要求进程隔离，N7 仍未证（N6 已转未来 backend；当前 SolveSpace），
 N9 未集成产品读/写路径，N10 仍是进程级全局限制；Stage 1 不得启动。
 
-**Stage 0/Stage 1 口径**：按 §3.1 的 spike 定义，N4 代表子集、N9 temp envelope、
-N10 benchtop 队列、N8 隔离 prototype 足以关闭 Stage 0 对应验证项；**全 5 实体/19
-约束、packaged `SlvsBackend`、N9 产品读写迁移、N10 per-tenant/fairness、N8 生产
-worker 是 Stage 1 出口，不是 Stage 0 的通过条件**。但 Stage 0 也不得用“子集已过”
-宣称全契约 parity；N6/N7/GPL、K1 ARB、S6 产品 gate 实现（inventory 已完成）、
-L2 gate 产品/真实几何集成、S9 schema/ARB 未关，Stage 1 仍 NO-GO；real Hub
-lock/lease/生产 OAuth 是 G1 residual，不得宣称生产锁/多用户语义。
+**Stage 0/Stage 1 口径（严格指令 2026-12-01）**：N4 的枚举契约（59+47）已关闭，
+但 **arbitrary geometry/numeric fuzz、independent-solver parity、产品集成不在
+N4 契约内，不得宣称**；N9 产品读写迁移、N10 per-tenant/fairness、N8 生产
+worker 仍属 0b 未关项，不得延后为 Stage 1 出口。N7/GPL（N6 已转未来 backend）、
+K1/S9 已批准的 schema/BIS mapping/freeze、S6 产品 gate（已实现并经真栈 E2E
+scoped；提交/签字未关）、L2 gate 产品/真实几何集成未关，Stage 1 仍 NO-GO；真实 Hub 产品默认 lock 路径/lease 语义/生产
+OAuth 不得以 G1 residual 延后，也不得宣称生产锁/多用户语义（client lock
+semantics 已在 disposable copy 通过）。
 
 ### 3.5 Stage 0 未通过项与 remediation backlog
 
 | 项 | 当前状态 | 关闭条件/下一步 |
 |---|---|---|
-| S5 pull/apply | **PASS（local rebase+HubMock+real local Hub core pull/push）/lock-lease UNKNOWN** | 真实测试 iModel `b1d45918-...` initialized；briefcase 6/7 download+open（readonly=false）；cs1 index1 push、B pull（A=10/2 edges/cacheAfter=10）、重复 pull no-op；cs2 index2 push/pull（A=20/cachePrime=10）；Hub changeset 归因 briefcase6。RH.3 跨 briefcase lock conflict NO-CONFLICT（同用户/测试限制），lease 语义 UNKNOWN；测试 iModel 未删除。冲突 rebase 后必须 L2 全量重算 derived state；产品层必须 reverse local、`rebaser.resume()`、id/index/parent guard；raw `applyChangeset` 不得暴露为可重试产品路径 |
-| S6 版本门 | **PASS（temp 7 入口）/product gate absent；inventory complete** | read-only + temp 7 入口 gate 已过；产品 34 顶层入口 inventory 完成，但**产品 schema/FeatureOp 无持久 paramsVersion、FeatureRpc ensureInitialized/preview 先写、direct edit 绕过 FeatureService、pull/push/importTo/cache/model 无版本门**；schema freeze blocked；Stage 1 见 S6 inventory 文档 |
-| S9 instance/Part/fault | **PASS（temp BIS prototype）；owner/ARB open** | `LubanStage0` 1.0.0 原型覆盖 Feature/owned Port/PortDrivesPort/Part/Body/FeatureInstance/ConfigOverlay/fault；删除级联、实例 skip/mirror、fault/repair/release-blocked、undo/redo 均过；最终基类/几何映射/Part metadata 与 D1 冲突、config 删除 cleanup 仍需 owner/ARB/ADR |
-| K1 region identity | **CONDITIONAL PASS（design）/Owner approved plan A/ARB pending** | Owner 2026-11-30 批准 extractor `regionId` + fragment/方向签名 + 精确 resolver + FC-A..G；对称/多交叉 spline、cubic/wave-f out-of-full，M5 后置；25/26 唯一；kernel ID 仅 B-rep 且有 0/>1 guard；**ARB 签字仍未取得**，full spline 不得宣称 |
+| S5 pull/apply | **PASS（local rebase+HubMock+real local Hub core pull/push）；new-source product default lock path PASS；lease+attribution open** | 真实测试 iModel `b1d45918-...` initialized；briefcase 6/7 download+open（readonly=false）；cs1 index1 push、B pull（A=10/2 edges/cacheAfter=10）、重复 pull no-op；cs2 index2 push/pull（A=20/cachePrime=10）；Hub changeset 归因 briefcase6。**LE.0–LE.8**：删除 `NoLocking` 局部值后 `ServerBasedLocks`，exclusive/conflict/shared/升级/release/`checkExclusiveLock` PASS；**new-source e2e（2026-12-01）product default lock path PASS**；lease API 不存在、`userCreated`/human-vs-service 未建立；测试 iModel 未删除。冲突 rebase 后必须 L2 全量重算 derived state；产品层必须 reverse local、`rebaser.resume()`、id/index/parent guard；raw `applyChangeset` 不得暴露为可重试产品路径 |
+| S6 版本门 | **PASS（temp 7 入口 + 产品 gate + 真实栈 E2E v1/v2 scoped）** | read-only + temp 7 入口 gate 已过；产品 schema 1.0.2 + 34 入口 gate + TOCTOU core 钩子已接线；真实栈 v1 47/47 拒绝且零写 + 前端 2/2，v2 93/93（真实 changeset inbound/positive push/hostile 状态/ACL enforce）；local-sink + `finalizeSession` abandon-before-close；**OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（仅单测）、测试/harness 提交、ARB/schema freeze**；Stage 1 见 S6 inventory 文档 |
+| S9 instance/Part/fault | **PASS（temp BIS prototype）；Owner+ARB approved semantics；BIS mapping/freeze open** | `LubanStage0` 1.0.0 原型覆盖 Feature/owned Port/PortDrivesPort/Part/Body/FeatureInstance/ConfigOverlay/fault；删除级联、实例 skip/mirror、fault/repair/release-blocked、undo/redo 均过；语义对象/所有权/cleanup A1 已批准；最终 BIS 基类/几何映射/Part metadata 与 D1、config 删除 cleanup 仍需 schema ADR/ARB |
+| K1 region identity | **CONDITIONAL PASS（design）/Owner+ARB approved plan A** | Owner 2026-11-30 批准、2026-12-01 以 ARB 身份批准 extractor `regionId` + fragment/方向签名 + 精确 resolver + FC-A..G；对称/多交叉 spline、cubic/wave-f out-of-full，M5 后置；25/26 唯一；kernel ID 仅 B-rep 且有 0/>1 guard；**full spline 不得宣称；schema/port freeze 仍 open** |
 | S1 caveat | **PASS with fault caveat** | EDE callback exception swallowed/cycle poison：L2 必须把 propagation failure 视为 session-fatal；fault/repair 状态在 EDE 之上持久化 |
 | S2 port model | **PASS（决定）** | port/edge elements + feature ownership；feature-level metadata 不作 canonical；schema freeze 前做 S2 follow-up |
-| S3/S4 | **S3 temp gate PASS（5/5）/product open；S4 本地+HubMock+real local Hub push/attribution PASS（lease UNKNOWN）** | S3 的 cursor/suppression/config/fault 负向测试已过，但为 in-memory val/op 代理、未接真实几何/产品；suppression 下游 fail-closed 而非显式 recompute；cycle 未预检。S4 真实 Hub push/changeset/归因已观察；RH.3 lock conflict NO-CONFLICT（同用户/测试限制），lease/跨 push UNKNOWN；产品必须 forward-revert/new-version |
-| S7/S8 | **PASS prototype + temp gate；product open** | 持久 history/port/instance/config/fault schema、config-aware cache、cursor/config gate 已有 temp 证据；仍需 owner/ARB 复核最终类映射、config 删除 cleanup policy（feature 删除会留 overlay 引用）、产品化 migration/fixture/真实几何 |
+| S3/S4 | **S3 real-geometry PARTIAL-PASS/product BLOCKED；S4 本地+HubMock+real local Hub push PASS；new-source product default lock path PASS；lease+attribution open** | S3 temp gate 5/5 + **real geometry**（真 sketch/extrude、native BRep volume 5000、6 FeatureDrives）：cursor deny F2/F3 → volume 6000 vs normal 7000、save ok 但 stale；suppression 7000→8400→7000，gate-denied ok 但 volume 不变；hidden deny volume 7000 vs 7500；callback throw aborts save；config overlay 在 real params 上工作但 EDE 无 config 状态。**产品无 pre-EDE L2 planner/fault channel；deny 可致 ok+stale；S3 product gate BLOCKED**。S4 真实 Hub push/changeset/归因已观察；**LE.0–LE.8**：删除 `NoLocking` 局部值后 `ServerBasedLocks`，exclusive/conflict/shared/升级/release/`checkExclusiveLock` 全部 PASS；**new-source e2e（2026-12-01）product default lock path PASS**（baseline→download→ServerBasedLocks→exclusive/conflict/release；old-path decoy 复现缺陷）；**Hub 无 lease/TTL，`userCreated`/human-vs-service 未建立；checkpoint 路径未同等级 e2e**；产品必须 forward-revert/new-version |
+| S7/S8 | **real-geometry PARTIAL/PASS；product BLOCKED** | 持久 history/port/instance/config/fault schema、config-aware cache、cursor/config gate 已有 temp 证据；**real geometry**：真实 orderKey/FeatureDrives；EDE input order `[F2,X,F3]` vs history `[X,F2,F3]`；native 接受 forward-acyclic edge，self/cycle 在 save 失败；app precheck 从真实图检测；config overlay 在 real params 上工作但 EDE 无 config 状态；**FeatureGraphPrecheck 已接线 FeatureService（current/projected before warm/txn；deny 零写；22 files/314 tests）**，但 **cursor/Final/config container/EDE plan-aware/body writeback 未做**。仍需 owner/ARB 复核最终类映射、config 删除 cleanup policy、产品化 migration/fixture；S7/S8 product gates BLOCKED |
 | N2/N8 | **N2 FAIL / N8 PASS prototype，生产 UNKNOWN** | Slvs 必须进程隔离；生产 native worker/watchdog/Job Object/typed IPC/heartbeat native control thread/restart limits/circuit breaker；in-process hard timeout 不承诺 |
-| N4 parity | **子集 PASS / 全契约 BLOCKED** | 代表 12 fixtures/43 checks 已过（同 libslvs，不是独立验证）；需全 5 实体×19 约束、spline、point-line/arc coincident、arc/spline tangent、完整 normalization、packaged `SlvsBackend` C/plugin 边界；差异登记；不得用 stub 冒充 |
-| N6 ShengMo | **UNKNOWN** | 私有仓 API/线程/确定性/覆盖/许可/构建/conformance；未证前不宣称 on-prem/default |
+| N4 parity | **PASS（枚举契约：matrix + attribution）** | 59 fixtures/417 checks（5/5、19/19，max 3.33e-16）+ 47 conflict/redundant cases/152 checks（19/19 kinds covered；16/19 非空自身 failed ID；fixed/offset/slotWidth 非适用/内部方程，TS 同空；max 3.93e-16）；status/DOF/failed IDs/redundant/defined geometry 全一致；**handle ≥0x4000 被 libslvs equation 编码过滤是旧 runner 的根因，已按 TS handle 布局修复**；manifest `e950e454...` `fullSemanticEquivalence=true`（scope: enumerated）。未证 arbitrary geometry/numeric fuzz、tangent arc-line conflict、独立 solver、产品集成；差异登记；不得用 stub 冒充 |
+| N6 ShengMo | **FUTURE / NOT STARTED（owner 2026-12-01）** | ShengMo 尚未研发；当前 SolveSpace 源码；未来自研替换。无 API/ABI/线程/确定性/5×19/许可/构建/conformance/on-prem 证据；当前仅 SolveSpace SaaS-only，on-prem/default 禁止；N6 不再是当前 Stage 1 入口，转未来 backend milestone；N7/GPL/legal 仍为 release 门禁 |
 | N7 build/provenance | **prototype PASS / real artifact FAIL（stop-ship）/legal open** | canonical checkout、Windows native CI、SBOM/license scanner、artifact scan、PartFile 多模块、GPL plugin 不进 Delivery root；X-09/X-12；当前 archive 含 `slvs.node`、无 slvs notice/source offer/SBOM/signature/attestation，profile gate 3/3 FAIL；需 Legal/Release 处置 |
 | N9 solved cache | **temp envelope PASS / 产品 BLOCKED** | key=`paramsHash/paramsVersion/solverId/version/schema/tolerance/seed/revision`；旧文档 fail-closed/重解；diagnostics 与 consumed geometry 同代；产品仍把 solved 坐标存 params，读/写路径迁移未做 |
 | N10 queue | **benchtop PASS / 产品 UNKNOWN** | 有界 admission/backpressure/queued deadline 已有原型；仍进程级全局限制、无 in-flight hard timeout；需 per-tenant/fairness/queue-age/product 集成 |
 | N11 plugin ABI | **PASS** | C plugin ABI 已证；ShengMo static 只共享语义 conformance；GPL/legal/artifact 仍待 |
 
-**Stage 0a**：S1–S4/N1/N3/N5 有证据，但有 S1 fault caveat、S3 temp gate PASS
-但产品/真实几何/cycle 预检 open、S4 real local Hub push/attribution PASS
-（cross-briefcase lock/lease 为 G1 residual）；
+**Stage 0a**：S1–S4/N1/N3/N5 有证据，但有 S1 fault caveat、S3 real-geometry
+PARTIAL-PASS 而产品 pre-EDE planner/cycle op precheck BLOCKED、S4 real local Hub
+push PASS（**new-source product default lock path PASS；lease/TTL 不存在，
+attribution 未建立；必须关闭**）。
 **Stage 0b**：S5 local rebase + HubMock + real local Hub core/EDE indirect pull/push
-PASS（briefcase 6/7/8/9, cs1/cs2/cs3, duplicate；Hub REST lock PASS；client
-lock/lease/attribution 为 G1 residual）、
+PASS（briefcase 6/7/8/9, cs1/cs2/cs3, duplicate；Hub REST lock PASS；new-source
+product default lock path PASS；lease/attribution open）、
 S6 read-only + temp 7 入口写/import PASS（inventory 已完成，但产品无持久版本字段/
-产品 gate 未实现）、S3/S7/S8 temp gate PASS（产品/真实几何/显式 recompute open）、
-S8/S9 temp
-prototype PASS；native N4 代表子集/N9 temp envelope/N10 benchtop 队列/N8
-prototype 已过。Stage 0b 仍未关闭的是 **K1（Owner 已批准方案 A，ARB 签字仍
-pending）、N6/N7/GPL、S6 产品 gate（inventory 已完成）、L2 gate 产品集成、
-S9（Owner 已批准方案 A，ARB 签字仍 pending）**；real Hub lock/lease/生产 OAuth
-是 **G1 residual**，不阻塞 Stage 0b core 但不得宣称生产锁语义；
-N4 全 5×19、N8 生产 worker、N9/N10 产品集成属于 **Stage 1 出口**，不得误当成
-Stage 0 已过或 Stage 1 可跳过。结论仍是 **Stage 1 NO-GO**；不得据此冻结
-schema/port/ABI。
+产品 gate 未实现）、S3/S7/S8 real-geometry PARTIAL/PASS（**FeatureGraphPrecheck
+已接线，deny 零写**；cursor/config container/Final/EDE plan-aware/body writeback
+BLOCKED）、S8/S9 temp
+prototype PASS；native N4 枚举契约（59+47，failed-ID 根因已修）/N9 temp
+envelope/N10 benchtop 队列/N8 prototype 已过；N4 arbitrary geometry/independent
+solver/产品集成仍不宣称。
+
+**Owner strict directive 2026-12-01：不允许跳过/延后/开发-only/G1 residual 例外。**
+Stage 0b 必须关闭：K1/S9 已批准后的 schema/BIS 映射/schema freeze；N7/GPL
+全部（N6 已转未来 backend；当前 SolveSpace SaaS-only）；S6 产品 gate；L2 产品
+集成；真实 Hub lease 语义、`userCreated` 归因、生产 OAuth；S3/S7/S8 产品
+pre-EDE L2/config/cursor/cycle
+集成（real geometry 已测，product seams BLOCKED）；N8 生产、
+N9-N10 产品不得以
+“Stage 1 出口”为由跳过 0b Gate。
+**Stage 1 NO-GO；不得冻结 schema/port/ABI。**
+
+**Owner D26（2026-12-02）环境范围**：Stage 1 目标环境为**本地 + 局域网**；
+生产云/公网、registry/K8s 集群/多架构、生产 OAuth/OIDC、远程 CI、签名 SBOM/
+attestation、生产 cgroup/seccomp 证明 **不作为 Stage 1 入口证据**，转未来发布
+里程碑（不冻结、不宣称）。本地/LAN 仍须关闭：本地 Hub/MS/web 全栈、会话隔离、
+ACL、单写租约、人工/服务审计归因、checkpoint 回读、备份/恢复；N7/GPL 是否
+构成 distribution 由 Legal 判定。该范围不放宽 schema/BIS/config/cursor/N9/N10
+等架构门禁。**本地/LAN 隔离栈证据（2026-12-02）**：55 PASS/0 FAIL/3 UNKNOWN
+（LAN IP/容器视角、双用户 ACL/PEP、per-session 隔离、单写租约冲突与交接、
+checkpoint 回读、在线备份 + 隔离恢复 PASS；第二物理机、checkpoint REST
+download、deny audit 为 UNKNOWN）。
+
+**结构性冲突与 owner 裁决（2026-12-01）**：S3/S7/S8 产品 pre-EDE L2/
+config/cursor/cycle 集成（real geometry 已测，product seams 未接）、S6 product
+gate、N8 production、N9/N10 product、baseline/checkpoint NoLocking fix 均需
+产品代码；而同一条严格指令禁止 Stage 1 前写产品代码。**Owner 已裁决执行方案 A：
+授权 0b 内 gate-only 产品实现（AIRR/ADR/回滚/失败判据），不做功能广度、不发布、
+不云部署、不 on-prem/default；Stage 1 仍须其余门禁关闭。**
+
+**N6/ShengMo owner 澄清（2026-12-01）**：ShengMo 尚未开始研发；当前产品直接使用
+SolveSpace 源码，ShengMo 为未来自研替换。当前姿态只能是 **SolveSpace SaaS-only**，
+on-prem/default 继续禁止；N6 不再是当前 Stage 1 入口的证据包，转为未来 backend
+milestone（切换前须 API/ABI/线程/确定性/5×19/许可/构建/conformance 证据）。
+N7/GPL/legal 仍是当前 release 门禁，不能因 N6 后置而豁免。
+
+**Gate-only implementation 启动（2026-12-01）**：首片 **NoLocking 修复**已在
+私有 backend 落地（baseline 默认 `server`：删除 NoLocking 行；checkpoint 默认
+`preserve`，不再强制写 true；`none` 仅显式测试模式）。webhook-agent 129/129、
+checkpoint-worker 243/243 通过，typecheck 通过；**native temp check**：server
+mode 生成的 baseline 无 NoLocking 行，none mode 写 `NoLocking=true`
+（`stage0-20261201/lockmode-native-check.json`；script SHA `2E6ED102...`）；
+**real-stack e2e（2026-12-01）PASS**：new-source baseline→download→无
+NoLocking→`ServerBasedLocks`→exclusive/conflict/release→Hub locks 空；
+old-path decoy 复现缺陷；`productDefaultPathPass=true`（manifest `4a66492f...`）。
+checkpoint 路径尚未做同等级 e2e，lease/attribution 仍 open；**未提交**。
+S6 `DocumentVersionGate` 纯策略核（19/19）；**schema 1.0.2 + document version
+store + 显式迁移 + 写入口接线**已实现。当前新文档写 init 生成版本记录；
+1.0.0/1.0.1 旧库写 init fail-closed，只读打开不升级；迁移需显式
+`migrateDocumentVersion`。版本门接线 FeatureRpc apply/preview、FeatureService
+apply/group/preview/rename/reparameterize、PartStudioRegistry、
+DirectEditWriteGate、push。**pull pre-apply 只读探测已实现**：目标 changeset
+只读副本 → `probeDocumentVersion` → 纯 gate；HubMock legacy/missing/higher/
+unknown/invalid 拒绝，本地 B 索引/版本记录/挂起事务不变；no-op pull 不下发。
+**push merge-pull 入站预探测已实现**（IPC + auto-push sink，稳定码日志）。
+**TOCTOU 已关闭**：vendored itwinjs-core `pullAndApplyChangesets` 新增
+`beforeApplyChangesets` 异步门（下载完成、任何本地事务反转/native apply 之前），
+core 传入已固定的 target；产品钩子只把该 target 与预探测放行的 target 比对，
+不等即 fail-closed（无二次下载、不破坏 changeset 缓存）。变更登记
+`docs/ITWINJS_CORE_MODIFICATIONS.md` §0.1，`rush build --to @itwin/core-backend`
+重建；真 HubMock 用例证明预探测被绕过/过期时 core 钩子仍拒绝且 B 零 apply。
+S6 负例矩阵覆盖 7 产品入口 × 5 状态，并补齐 **#13 createAssembly、#7
+saveChanges 汇聚点、#25 SolidModeling 逐方法、#22 读路径零写、#5 rename
+负例**；createAssembly 已加强制单写租约 + **`doc.write` ACL/PEP**
+（`luban-ipc.createAssembly`，enforce 下 deny/unavailable/缺失身份 fail-closed
+且零写；默认 off 不变）；**后续闭合**：#4/#5/#17/#18/#19 all-state 真实 DB；#25 18/18
+方法；#10 undo/redo 七入口；#11 legacy rw open 不升级；#20 auto-push
+稳定码；#21 migration 目标/源门；#23 cache changeset guard+epoch；前端五类
+DOC_VERSION 拒绝可见/零变更，auto-push 终态不重试。**真实栈 E2E（2026-12-02，
+隔离 compose `s6-doc-version-canary`）PASS（scoped）**：legacy 1.0.1 后端
+**47/47**（FeatureOp apply/preview/group、PartStudio create/rename/delete、
+direct-edit transform/boolean、saveChanges、pushChanges、createAssembly、
+undo/redo 均稳定 `DOC_VERSION_LEGACY_WRITE_BLOCKED`；briefcase 文件 SHA、Hub
+head、txn、只读 DB 快照零变更）；current 1.0.2 控制组 apply/preview/save/tree
+正向；前端 Playwright **2/2**（稳定码可见、树/列表不变、autosave idle、Hub
+head 不变、无 console error）；live release 栈 before/after 容器快照一致。
+**v2（2026-12-02）93/93**：harness 用 product export/upload 路径在隔离 Hub
+生成真实 changeset；benign inbound 应用（index 1→2）、positive push
+（index 3→4、parentId 正确）、legacy inbound 拒绝、missing/higher/unknown/
+invalid 精确状态拒绝（`DOC_VERSION_MISSING`/`UNSUPPORTED`/`INVALID`），25 项
+零写断言通过；createAssembly ACL enforce 真栈：admin 允许、非成员 403
+`AuthorizationDenied` 零写、Editor 撤权后拒绝、default-off 不变。
+local-sink 策略已单源化到 `closeIModel`/重开前关闭/`finalizeSession`
+（abandon-before-close，6/6 真实 StandaloneDb 测试；Hub push 为结构性未测）。
+**OPEN：`DOC_VERSION_MISMATCH` inbound 经 pull/push 不可达（无 client-declared
+version，仅单测）；S6 测试转提交（需 owner 授权）**。证据：controlled store
+`refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`（v1 保留）。
+全 suite **264 files/3071 passed/1 expected fail/24 skipped**（含 10 个
+Windows 上跳过的 Linux-only containment tests 及其余环境条件 skip）、tsc 0 错。
+L2 **FeatureGraphPrecheck** 已接线；**plan-scoped 执行首切片已落地**：
+`FeaturePlan` 纯核 17/17、`executeFeaturePlan` + EDE plan guard 10/10、接入
+`updateParams`/`setFeatureSuppressed`/`updateSketchConstraint` 7/7；计划节点按
+history 排序、计划↔执行集合/顺序校验、体在 `txn.end` 前从计划终端写回、预期
+EDE 回调跳过、意外回调记录违规（不做 post-commit session-fatal）。
+**insert/delete/reorder 投影门已前移**到 `ensureWarm` 之前；冷缓存 deny 测试
+证明 `ensureWarm`/`rebuildAll` 零调用（修复前 insert 拒绝会触发重建写）。
+**cursor/Final 会话级首切片已落地**（内部 API：feature-id cursor/Final 哨兵、
+显示树前缀、cursor 期间全部写/preview/group/rename/reparam 拒绝且零写/零
+txn/零 warm/零缓存；视图仅影响树，物理几何保持 Final）。**OPEN：config
+container、其余 op 迁移、edit/preview-at-cursor、RPC/持久化、config-scoped
+cache、EDE 意外回调 session-fatal 策略**。
+N9 solved-cache 已接入产品：独立 `LubanSolvedCache` schema 1.0.0、sync store、
+read overlay + certification、`getSketchAsync`、sync 读路径不再求解、PIERCE
+事务内求解已移除；`ensureSketchSolved` 不再 txn 内求解。**Owner D25 改为全
+路径预认证、不接受 params 回退**（ADR-G2-10）；认证核心/闭包收集/seed 与
+全写/preview/rebuild/group 预检已实现；**strict readers 已翻转**：同步读
+overlay+envelope miss 抛 `SKETCH_SOLVE_NOT_CERTIFIED`（missing/in-txn），
+params/投影回退与 fallback trace 已删除，源码扫描门禁通过。**post-op
+body/projection 预测已实现**：事务前 shadow 求值 dirty 源链 → predicted body
+entries + effective sketch params → `bodyEntriesOverride` 认证 externalRefs/
+PIERCE 草图；updateParams/updateSketchConstraint/updateSketch/updateVariables
+的 PIERCE/边/面投影消费按新几何成功（无 in-txn solve）。**仍 fail-closed**：
+直接源 suppress、delete/reorder order-flip/undo-redo 改体、被编辑草图本身即
+引用草图、多源 body/多目标/booleanBodies、无预测 1-BRep、冷缓存上游缺失。
+**EDE guard 已覆盖所有写 op 的 save**（save 前全量预求值、体终端显式写回、
+预期回调跳过、意外回调记录且绝不求值）。**rebuild 两阶段已实现**：Phase A
+事务外认证+shadow 求值收集状态/体终端，Phase B 单事务写状态/体、guard 下零
+特征求值（PIERCE 冷重建 solver 调用均在无事务期，几何与一阶段一致）。**group 累积预检、pull/import neutral EDE guard、stale-certification
+TOCTOU 已实现**（group 累积 shadow 认证；pull/import apply 零求值并失效；
+preflight 前后 txn/changeset 校验失败即零写）。**预测/实算一致性 guard 已实现**（提交前对每个 predicted body 比对
+source/terminal/规范化 entries 哈希，偏差即 `SKETCH_SOLVE_PRECERT_PREDICTION_
+MISMATCH` 零写）。**group 成员提交逐个预测/实算比对、缓存原子发布、跨 scope ready real-cache
+终端、group 回滚误撤修复已实现**。**后续闭合**：group `updateVariables`/
+suppress-with-body 显式永久限制（`GROUP_UNSUPPORTED`，任何成员预计算前拒绝，
+零 solver/零写；无草图 `updateVariables` 不再死锁）；group 预检微窗口加强
+（epoch + 成员提交前 changeset/txn 连续性，外部 txn 注入即 `PRECERT_STALE`
+零写）；pull/push/import neutral guard 对 FeatureService、direct-edit、IPC
+`saveChanges` 与 editor lifecycle 写入口闭合（external window 内 FeatureService
+写/预览/rename/reparam/write-init 拒绝，warm 冷重建 defer；`DirectEditWriteGate`
+在命令体前以 `PRECERT_STALE` 拒绝 transform/boolean/subentity；
+`AppFunctionIpcHandler.saveChanges` 在版本门/保存前拒绝；`N9EditorAppHandler`
+拒绝活动命令 txn 的 `saveChanges`/`endEdits`）；undo/redo 七个 IPC 入口
+（含 UndoTool/RedoTool/UndoAll async 变体）稳定拒绝零写；`closeIModel` 保持
+可关闭但窗口内 abandon-before-close（绝不保存 pending 编辑）；cross-scope 源
+无 ready cache 改为显式 `FEATURE_CROSS_SCOPE_SOURCE_UNCERTIFIED` fail-closed
+（重建前零 solver/零写，不再静默跳过）；第二条写管道
+`LubanIpcHandler.createAssembly` 与 editor `startCommand` 的 `requestFinish`
+override 已纳入窗口守卫（未知 override fail-closed；基类 abandon-only 放行）；
+跨 briefcase memo 审计无泄漏。**OPEN：group 单成员 apply 内 txn 交错仅部分可检、
+其他 native/in-process finish 路径、读路径瞬态独占（owner/ARB 政策）、
+cross-scope 多源 body 仍 warn-and-skip、read-miss 持久化（owner 未决）**。
+N8 worker 栈 **18 文件/334 tests（src/sketch + src/solver）**：typed protocol、
+tenant queue、真实 `slvs.node` child adapter、worker slvs 模式、ready 超时、
+心跳 watchdog、pool、重启/backoff、租户配置、disconnect/SIGTERM 自停、ready
+identity 握手、pool failed 后 backoff 重建、白名单诊断；产品 SolverClient/
+Runtime/读路径 overlay 已接，生产默认 worker、无 in-process 回退。**N8 原生
+（Windows）**：`job_object.node` create/assign/close + `KILL_ON_JOB_CLOSE`，
+父进程 fork 后立即 assign，handle 关闭→子进程退出（真 child 12/12；win32 生产
+`required` fail-closed；非 Windows 稳定 unsupported）；`solveWithSlvsAsync`
+把 solve 放到 libuv 线程，JS 循环在求解期间存活，solve-phase 心跳携带
+jobId/dispatchToken/elapsed，host 有界 liveness watchdog（
+`SOLVER_WORKER_SOLVE_HEARTBEAT_TIMEOUT`，无首 tick 不误杀）；取消为抢占式
+（host 终止 worker/Job Object/进程组并 fail-closed；协作式仅保留 direct protocol
+兼容）；admitted-job dispatch token 防跨租户/旧 worker 响应误投。**N8 原生
+（Linux，Docker 实测）**：
+`job_object.node` 进程组 create/assign/close（`getpgid` leader 校验，close
+SIGKILL 组）、child `PR_SET_PDEATHSIG(SIGKILL)` + parent-PID 校验、required
+fail-closed；Linux-only 真实测试 10/10（含 parent-crash/grandchild/hard-timeout），
+缺 addon 的 CI 硬断言失败；Windows sketch+solver 360 pass/10 skip。**N8 安全/发布后续闭合**：cgroup v2 opt-in 配额 + cgroup.kill 子树 + required fail-closed（普通 Docker delegation UNKNOWN；production systemd/K8s 未配）；pidfd 固定 leader + start-time fallback；binding file-content SHA-256 attestation；securityCapabilities probe；Linux 完整 slvs/job_object 构建、Windows 产物 provenance、Linux 原生镜像、完整 TS 运行时镜像（health + 真实 solve/containment）、compose profile + isolated smoke、K8s manifests/Kustomize syntax、runtime-image CI、SOURCE_DATE_EPOCH 两 addon 可复现、SBOM/sign scaffolding（无 keys）。**后续闭合**：pidfd leader/start-time 必需 + pidfd-less fallback 不杀未验证/复用 PGID；**WSL2 Linux Docker 真路径 containment 实跑 PASS**（changed/unknown starttime close-skip、pidfd:false group kill、PDEATHSIG、hard timeout、cgroup required fail-closed、seccomp 拒绝 pidfd 时 fallback/required 行为；15/1、14/2、15/1 tests）；binding file-content SHA-256 attestation（worker hash + host expected hash，opt-in）。**OPEN：cgroup delegation/生产配置（systemd/K8s）、parent-crash 无 cgroup 时孙进程、生产 seccomp/LSM policy proof、memory/runtime attestation、remote CI/registry/signing keys/SBOM actual、cluster apply、multi-arch、container geometry parity、native 线程内挂起仅 hard timeout 兜底、WSL2 非生产 host、tenant fail-closed**。。
+createAssembly 已加单写租约 + `doc.write` ACL/PEP（enforce 下 fail-closed，
+默认 off）；真实 Hub ACL enforce e2e PASS（v2：admin 允许、非成员 403 零写、
+Editor 撤权后拒绝）。
+**Owner 决策 D25（2026-12-01）**：S3 cursor/Final 采用**会话级、内部 API 先行**
+（不落库、不冻结 RPC）；N9 同步求值采用**全路径预认证**（不接受未认证 miss 的
+params 回退，接受大重构）；N10 solver 租户键**要求 Hub tenantId，缺失
+fail-closed**（不 fallback）；N8 **现在投入原生实现**（Windows Job
+Object/kill-on-job-close、native 求解中实时心跳/取消，须如实报告可行性）。
+不宣称 S4/S5/S6/S3/S7/S8/N8/N9/N10 已关闭。
 
 ### 3.6 N6/N7 供应链/许可审计（stop-ship）
 
@@ -521,25 +721,33 @@ schema/port/ABI。
 - 无文件型 SBOM；release manifest 只 hash 文件，不解析 SPDX/CycloneDX，不做
   license allow/deny；`provenance.public.json` 只有 `slvs` 路径/hash，无 backend/
   ABI/profile/GPL 标记。
-- **N6 ShengMo：UNKNOWN**。无公开/可审 API、ABI、线程、确定性、覆盖、许可、
-  构建、conformance 证据；不得宣称 on-prem/default。需要 solver owner 提供
-  evidence pack（ABI/线程/确定性/19 约束覆盖/许可/构建/parity）后才能评估。
+- **N6 ShengMo：FUTURE / NOT STARTED（owner 2026-12-01）**。尚未研发；当前
+  直接使用 SolveSpace 源码，未来自研替换。无 API/ABI/线程/确定性/覆盖/许可/
+  构建/conformance 证据；当前仅 **SolveSpace SaaS-only**，on-prem/default
+  禁止；N6 不再是当前 Stage 1 入口，转未来 backend milestone（切换前须完整
+  evidence pack）。
 - **N7：工程 prototype PASS / real artifact FAIL（stop-ship）/legal open**。
-  temp artifact inventory + CycloneDX SBOM 原型 + profile gate 10/10 期望满足；
-  当前真实 artifact default/on-prem/SaaS **3/3 FAIL**：含 `slvs.node`、无 slvs
-  COPYING/NOTICE/source offer/SBOM/signature/attestation；backend license
-  NOASSERTION；422 package.json 中 101 个缺 license；2 个 GPL 文本命中（ICU/
-  OpenOffice）需 Legal。synthetic isolated SaaS PASS 只是策略用例，不是产物合规。
+  remediation pack：synthetic gate **17/17**（profiles/isolation/notices/source
+  offer/SBOM/license scan/artifact scan/signature/attestation/provenance）；
+  当前真实 artifact default/on-prem/SaaS **3/3 FAIL**（13 failed checks/profile）：
+  `slvs.node` embedded with NAPI marker、无 slvs COPYING/NOTICE/source offer/
+  SBOM/signature/attestation；backend license null、101 missing package licenses、
+  ACIS NOASSERTION、2 GPL text hits（ICU/OpenOffice）；provenance 缺 sourceCommit/
+  buildId/profile binding。**Legal/Release L1–L8 未签**：GPL source offer、SPDX
+  policy、101 licenses、ICU/OpenOffice、on-prem exclusion、signing/attestation、
+  existing-artifact disposition、final release approval。synthetic PASS 只证 gate
+  机制，不是产物合规。Pack manifest SHA `36b0ab93...2ac31a`；temp-only。
   仍缺 canonical manifest、Windows native CI（X-09）、多 checkout 清理（X-12）、
-  签名/attestation/官方 SBOM schema 验证、多模块 PartFile/package。
+  官方 SBOM schema 验证、多模块 PartFile/package。
 - **工程已做**：artifact inventory、逐文件 SHA、SBOM/gate 负例、canonical manifest
   草案、N7 CMake/CI 设计方向；**不能**自行关闭 U12/D23/X-08/X-09/X-12 或发布。
 - **当前应对**：公开/on-prem 产物必须移除或隔离 GPL；在 compliant backend/
   legal opinion 前，`slvs.node` 不能作为工业发布证据；已发布 artifact 需 Legal/
   Release 追溯处置。
 
-**结论**：Stage 0b 的 N6/N7/GPL 不是工程 spike，而是 owner/legal/release gate；
-在这些关闭前，Stage 0 不能通过，不能发布，不能宣称 on-prem/工业级。
+**结论**：Stage 0b 的 N7/GPL 是当前 owner/legal/release gate；N6 已按 owner
+澄清转为未来 backend milestone，当前仅 SolveSpace SaaS-only。N7/GPL/legal
+关闭前，Stage 0 不能通过，不能发布，不能宣称 on-prem/工业级。
 
 ### 3.7 独立红队复核与处置（2026-11-30）
 
@@ -555,28 +763,45 @@ schema/port/ABI。
 | High | TARGET schema 缺 Part/Instance/Config/fault | 7.1 增补 LubanPart/FeatureInstance/ConfigOverlay/Value/fault/feature-set；config cleanup policy |
 | High | “失败零变更”掩盖 fault | 区分命令校验零写 vs rebuild 持久 fault/diagnostic/release blocker；SKETCH 加术语注 |
 | High | ShengMo 被写成默认/on-prem | 改为 N6 证据后的 on-prem 候选；未证前不宣称 |
-| High | 证据治理不可审计 | EDE/native/K1 三份 manifest 有 path/SHA；S2 p95 标 open；temp-only 需转受控存储 |
-| High | S3/S7/S8 PASS 假设 L2 gate 已存在 | 已补 temp L2 gate 5/5；产品/真实几何/cycle 预检仍 open |
-| Medium | Stage 0b/N4/N9/N10 边界歧义 | 明确 Stage 0b 用 N4 子集/N9 temp/N10 benchtop；全契约/产品集成归 Stage 1 |
+| High | 证据治理不可审计 | EDE/native/K1 三份 manifest 有 path/SHA；证据已转受控存储 `stage0-20261201`；长期存储/owner 策略与 S2 p95 仍 open |
+| High | S3/S7/S8 PASS 假设 L2 gate 已存在 | 已补 temp L2 gate 5/5 + real-geometry harness（真 sketch/extrude/native BRep）；产品 pre-EDE L2 seam/cycle op precheck 仍 BLOCKED |
+| Medium | Stage 0b/N4/N9/N10 边界歧义 | 当时明确 Stage 0b 用 N4 子集/N9 temp/N10 benchtop；**2026-12-01 更新：N4 枚举契约（59/417 + 47/152）已过；N9/N10 产品集成与 N8 生产仍须 0b 关闭，不得延后** |
 | Medium | pull undo 边界只在证据中 | 写入 D20/ADR-G2-08/DoD：pull 后 after incoming；本地 pending reverse/reinstate |
 | Medium | S6 只证 read-only gate | 已补 temp 7 入口写/import gate 6/6；产品入口 inventory 仍 open |
 | 第二轮 Critical | FEATURE 仍残留“拓扑 DAG 调度/treeIndex 只显示” | 改为 historyPosition/history-ordered 执行；依赖边只做校验/cycle/dirty |
 | 第二轮 High | FEATURE RegionRef 仍写 fragment/loop/face 混合 | 改为 extractor regionId+方向签名；kernel loop/face 仅 M5 后选项 |
-| 第二轮 High | TARGET/FEATURE/SKETCH 旧 Stage 0–5 阶段图与 0a/0b 不一致 | 统一为 0a/0b/1/2/3/4；0b 明确 N4 子集/N9 temp/N10 benchtop/N8 proto；GPL/legal 入 0b 出口 |
+| 第二轮 High | TARGET/FEATURE/SKETCH 旧 Stage 0–5 阶段图与 0a/0b 不一致 | 统一为 0a/0b/1/2/3/4；0b 明确 N4 solve matrix/N9 temp/N10 benchtop/N8 proto；GPL/legal 入 0b 出口；N4 conflict attribution 后续已关闭 |
 | 第二轮 High | FEATURE/TARGET 仍写绳墨 per-context/N-worker | 标为 N6 待证 proposal；未证前按 serialized |
 
 **最终复核（2026-11-30）**：第二轮修正后无遗留 Critical/High；4 项 Medium 已
 处置（STAGE 通过证据措辞、FeatureNode 补 warning、SKETCH 持久 loop/face 标为
 M5、Stage 1 拆为 1A/1B 并重估 1B）。**S6 产品 inventory 追加**：34 顶层入口
-已完成（见 S6 文档）；产品 schema/FeatureOp 无持久版本字段、产品 gate 未实现，
-不能把 temp 7 入口 gate 当作产品已封。**N7 追加**：artifact inventory + CycloneDX
+已完成（见 S6 文档）；当时产品 schema/FeatureOp 无持久版本字段、产品 gate 未实现，
+不能把 temp 7 入口 gate 当作产品已封（**后续 2026-12-01/02 已实现 schema 1.0.2 +
+34 入口 gate + 真实栈 E2E scoped PASS；见 §3.5**）。**N7 追加**：artifact inventory + CycloneDX
 SBOM + profile gate 原型 10/10 期望满足，但真实 artifact default/on-prem/SaaS
 3/3 FAIL（GPL `slvs.node`、无 notice/source offer/SBOM/signature/attestation）；
-Legal/Release 仍未关。**未关闭**：真实 Hub lock/lease/生产环境（local core
-pull/push 已过）、S6 产品 gate 实现（inventory 已完成）、S3/S7/S8 真实几何/
-显式 recompute/cycle 预检、K1 ARB/M5、N6/N7/GPL、
-S9 schema/ARB、证据受控存储、owner/ARB/法务签字。任何一项都不能用“已修文档”
-代替证据或签字。
+Legal/Release 仍未关。**N4 追加（2026-12-01）**：59 fixtures/417 checks + 47
+cases/152 checks，5/5、19/19，failed IDs 全一致；根因是 libslvs handle ≥0x4000
+被 equation 编码过滤，已修复；manifest `e950e454...` `fullSemanticEquivalence=
+true`（scope: enumerated）。arbitrary geometry/independent solver/产品集成不宣称。
+**Real-Hub lock 追加（2026-12-01）**：删除 disposable briefcase 的 `NoLocking`
+行后 `ServerBasedLocks`，LE.0–LE.8 PASS（exclusive/conflict/shared/升级/release/
+`checkExclusiveLock`）；**new-source e2e（2026-12-01）product default path
+PASS**：baseline→download→无 NoLocking→ServerBasedLocks→exclusive/conflict/
+release；old-path decoy 复现缺陷。checkpoint 路径未同等级 e2e；Hub 无 lease/TTL，
+`userCreated`/human-vs-service 未建立；manifests `01143a52...` + `4a66492f...`。
+**S3/S7/S8 real-geometry 追加（2026-12-01）**：真实 sketch+3 extrudes、native
+BRep volume 5000、6 FeatureDrives；temp gate 挂 actual product EDE statics，
+cursor/suppression/hidden/config/cycle 均实测；EDE order ≠ history、native
+接受 forward-acyclic、cycle/self 只在 save 失败；产品无 pre-EDE L2/config
+container/cursor/Final/op-boundary cycle seam；S3/S7/S8 product gates BLOCKED；
+manifest `984a0607...`。**未关闭**：真实 Hub 产品默认 lock 路径/lease 语义/生产环境（client lock
+semantics 在 copy 已过；local core pull/push 已过）、S6 产品 gate 实现
+（inventory 已完成）、S3/S7/S8 产品 pre-EDE L2/config/cursor/cycle 集成
+（real geometry 已测，product seams BLOCKED）、N7/GPL（N6 已转未来 backend）、
+S9 最终 schema/BIS mapping、证据受控存储的长期策略、owner/ARB/法务签字。
+任何一项都不能用“已修文档”代替证据或签字。
 
 ## 4. 修正后的完整开发计划
 
@@ -611,19 +836,21 @@ S9 schema/ARB、证据受控存储、owner/ARB/法务签字。任何一项都不
 
 ### 4.2 Stage 1 — 身份/契约 + 图/端口垂直切片 + solver 双跑（仅 0b 后）
 
-> **入口（2026-12-01 已批准）**：Owner+ARB 批准 development-only Stage 1A；
-> K1/S9 方案 A；N6 延后到 on-prem/Stage 2；N7/GPL 仅隔离开发/no release/
-> on-prem；real Hub core PASS；S6/L2 为 1A 工作项；证据 store
-> `stage0-20261201`。**Release/on-prem 仍 NO-GO。**
+> **入口（2026-12-01 owner strict directive）**：**Stage 1A 未启动**。所有
+> 0b Gate 项——S1–S9/K1/N1–N11、N7/GPL（N6 已转未来 backend）、真实 Hub 产品默认 lock 路径/lease
+> 语义/生产 OAuth/用户归因、schema/port/ABI 冻结、owner/ARB/legal 签字——必须先
+> 严格通过；
+> **不允许开发-only、延后、跳过或 G1 residual 例外**。K1/S9 的 owner+ARB 方向
+> 有效，但不构成入口。
 >
-> **拆分**：4–8 周只承诺 **Stage 1A**（身份/契约、只读图/端口切片、solver 双跑
-> 代表子集、一次 undo、负例 harness）。**Stage 1B**（全 N4 5×19、N8 生产 worker、
-> N9/N10 产品集成、规模/故障矩阵）另计 4–8 周，需 owner/native owner 重估；
-> 不得把 1B 的工作量塞进 1A 的 4–8 周承诺。
+> **拆分（历史口径，已被 2026-12-01 严格指令覆盖）**：Stage 1B 中的 N8 生产
+> worker、N9/N10 产品集成、规模/故障矩阵须先在 0b 关闭，不得以“Stage 1B
+> 另计”延后；N4 枚举契约已关闭。
 
 - S1-01 stableId/RegionRef/TopologyRef/dependency index（真实 extractor；
   **Owner 2026-11-30 批准方案 A**：FC-A..G fail-closed，对称/多交叉 spline/
-  cubic/wave-f out-of-full，M5 后置；ARB 签字仍 pending；W4 0 silent retarget）。
+  cubic/wave-f out-of-full，M5 后置；ARB 2026-12-01 以 owner 身份批准方案 A；
+  W4 0 silent retarget）。
 - S1-02 manifest 21/21+sketch、paramsVersion、hash/握手、旧 fixture。
 - S1-02b S6 产品写入口 inventory + gate：RPC/service/import/push/model/aspect/
   bulk/direct-edit（`EditTools.startCommand` + `DirectEditWriteGate`）逐入口在
@@ -639,9 +866,9 @@ S9 schema/ARB、证据受控存储、owner/ARB/法务签字。任何一项都不
   boolean/composite 的字段与测试）。
 - **1A 出口**：身份/契约、只读图/端口切片、solver 双跑代表子集、一次 undo、
   负例/冷开证据；无 feature breadth。
-- **1B 出口**：全 N4 5×19、N8 生产 worker、N9/N10 产品集成、规模/故障矩阵；
-  需 owner 重估排期。
-- **Stage 2 启动**：1A+1B 证据 + owner/ARB 批准；不得以 1A 替代 1B。
+- **1B 历史口径（严格指令覆盖）**：N8 生产 worker、N9/N10 产品集成、规模/
+  故障矩阵须在 0b 关闭；不得以 1A/1B 排期替代；N4 枚举契约已关闭。
+- **Stage 2 启动**：0b 全部关闭 + owner/ARB 批准；不得以 1A 替代。
 
 ### 4.3 Stage 2 — Part Studio 1A/1B 全链（8–12 周）
 
@@ -680,8 +907,8 @@ S9 schema/ARB、证据受控存储、owner/ARB/法务签字。任何一项都不
 
 1. 路线：S1–S9/K1/N1–N11 证据；无“EDE=执行器/拓扑=历史”的错误假设。
 2. 身份：extractor 拥有 sketch region、kernel 拥有 B-rep；0 silent retarget 或
-   显式 FC-A..G；kernel TopologyRef 0/>1 guard；对称/多交叉 spline 由 ARB 决定
-   fail-closed 或 M5。
+   显式 FC-A..G；kernel TopologyRef 0/>1 guard；对称/多交叉 spline 已由 ARB
+   批准 fail-closed/out-of-full（M5 后置）。
 3. 历史：ordered DAG；insert/delete/reorder/rollback/suppress；feature pattern
    按列表顺序；fault/repair。
 4. 端口/实例/part：split 两 ports/下游/pattern skip/boolean/composite；Part
@@ -700,7 +927,7 @@ S9 schema/ARB、证据受控存储、owner/ARB/法务签字。任何一项都不
 | R1 | 历史顺序 vs 拓扑实现走偏 | ADR 明确 ordered DAG；S1/S3 |
 | R2 | EDE 自动传播写 cursor 外 | L2 planner 权威；EDE 旁路/门控 |
 | R3 | 端口模型 schema 单行道 | S2 已选 port/edge elements + ownership；ARB 签字后冻结 |
-| R4 | region 对称/多交叉 spline、cubic attribution、wave-f 挤出 | K1 分层 + FC-A..G；ARB 签字排除或 M5 持久 loop/face/region；修 extractor/kernel |
+| R4 | region 对称/多交叉 spline、cubic attribution、wave-f 挤出 | K1 分层 + FC-A..G；ARB 已批准 plan A 排除/out-of-full，M5 后置；修 extractor/kernel |
 | R5 | config/instance/part/fault 二次迁移 | Phase 1 数据模型 |
 | R6 | undo/push/Agent 语义 | 应用层 group；push 边界 |
 | R7 | libslvs abort/无取消 | **Slvs 强制进程隔离 + watchdog**；queued cancel/soft deadline；N2/N8 |
@@ -714,14 +941,16 @@ S9 schema/ARB、证据受控存储、owner/ARB/法务签字。任何一项都不
 Object/IPC/心跳生产实现（隔离已定）；真形/绳墨时间线；Phase 1 “工业”口径；
 实时协同方案。
 
-**Unknown/Not run**：真实本机 iModelHub lock/conflict/lease、`userCreated` 归因、
-EDE indirect over Hub、schema upgrade（core pull/push 已过；HubMock 已过）；
-S6 产品 gate 实现（inventory 已完成；aspect/bulk/model 行为 UNKNOWN）；
-S3/S7/S8 真实几何/显式 recompute/cycle 预检；
+**Unknown/Not run**：真实本机 iModelHub 产品默认 lock/lease、`userCreated`
+归因、EDE indirect over Hub、schema upgrade（core pull/push 已过；client lock
+semantics 在 copy 已过；HubMock 已过）；S6 产品 gate 实现（inventory 已完成；
+aspect/bulk/model 行为 UNKNOWN）；S3/S7/S8 产品 pre-EDE L2/config/cursor/cycle
+seams（real geometry 已测）；
 冲突 rebase 后 L2 重算；K1 kernel
-loop/face；N4 全 5 实体/19 约束与 packaged backend；N6 ShengMo；N7 real artifact/
+loop/face；N4 arbitrary geometry/independent solver/产品集成（枚举契约与
+failed-ID 已过，不宣称其余）；N6 ShengMo future（当前 SolveSpace）；N7 real artifact/
 license/CI/signature/attestation；N8 生产 worker/watchdog；N9 产品读写路径迁移；N10 per-tenant/
-fairness/产品集成；GPL artifact legal；S9 最终 schema/ARB；config 删除 cleanup policy。
+fairness/产品集成；GPL artifact legal；S9 最终 schema/BIS mapping/freeze；config 删除 cleanup policy。
 
 ## 7. 不宣称
 
@@ -730,8 +959,9 @@ fairness/产品集成；GPL artifact legal；S9 最终 schema/ARB；config 删�
 - 不宣称 native solver 已可发布/ShengMo 可用/GPL 已合规；
 - 不宣称 HubMock/本地 rebase 等于生产 iModelHub；不宣称 S6 temp 7 入口 gate
   等于所有产品写/import/RPC 入口已封；
-- 不宣称 S3/S7/S8 产品级 L2 写门控/真实几何已实现（仅 temp in-memory 门）；
-  不宣称 K1 已过 ARB 或全 spline 有身份；
+- 不宣称 S3/S7/S8 产品级 L2 写门控已实现（real-geometry harness 已测，但仅
+  temp instrumentation；product seams BLOCKED）；不宣称 K1 full 范围或全 spline
+  有身份（ARB 已批准 plan A）；
 - 不勾 G0/G1/G2/G3；当前 G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始；
 - 本文不是 ADR 冻结/实现授权；Stage 0 之后仍需 owner/ARB 评审。
 

@@ -653,7 +653,7 @@ imprintFace 映射为 faceExtrude。正确回放路径 = **草图面域 + imprin
     `decodedQueryBody` 再取 `topologyDisambiguation`；Alignment/WARNING LABEL
     的压缩查询符号不再丢失。Alignment Cut 2 more holes 恢复 −1/+1 交替圆查询。
 
-- **调用方**：公共 `e2e/examples/replay/run.ts` 与后端 `test/ScenarioReplay.ts`
+- **调用方**：公共 `e2e/examples/replay/run.ts` 与后端 `ScenarioReplay.ts`
   均先走 shared 精确选择；边界缺失/边型不支持时回退旧启发式并保持
   `approximate`/日志登记。多查询按并集合并；`dominantImprintRegion` 仍只用于
   NEW 收敛，不参与 add/remove。

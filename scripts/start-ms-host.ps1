@@ -15,7 +15,7 @@
 # 用法:
 #   powershell -File scripts/start-ms-host.ps1              # 产物模式，前台 node dist
 #   powershell -File scripts/start-ms-host.ps1 -Detach      # 产物模式，后台 + 日志文件
-#   powershell -File scripts/start-ms-host.ps1 -Mode prod -Source D:\Github\luban-backend\modeling-server
+#   powershell -File scripts/start-ms-host.ps1 -Mode prod -Source <私有 backend 检出>\modeling-server
 # 配置: 仓库根 .env（缺失时 scripts/generate-env.ps1 生成；MS 对缺失
 #       密钥自身 fail-fast，本脚本只做前置检查与提示）。
 # ============================================================

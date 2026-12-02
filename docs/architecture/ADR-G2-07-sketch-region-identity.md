@@ -1,6 +1,6 @@
 # ADR-G2-07：草图区域与 B-rep 拓扑身份分层
 
-> 状态：**Proposed；Owner 2026-11-30 approved plan A（fail-closed/out-of-full，M5 后置）；ARB 未签字、不是冻结、不是实现授权。**
+> 状态：**Proposed；Owner+ARB approved plan A 2026-12-01（owner acting as ARB；fail-closed/out-of-full，M5 后置）；不是冻结、不是实现授权。**
 > 日期：2026-11-30
 > 关联：`ROUTE-VALIDATION-AND-CORRECTED-PLAN-2026-12.md` §2.6/§3.3、
 > `STAGE-0-DECISION-REGISTER-2026-12.md` D17/U1/U2、K1/W4、
@@ -86,9 +86,10 @@
 
 - 若 owner/ARB 要求 Phase 1A 稳定选择对称/多交叉 spline，则 K1 判 **FAIL/NO-GO**，
   必须另立 M5 持久 loop/face/region 服务，并修 spline 挤出与 cubic attribution。
-- 若 ARB 签字把该类排除出 “full”，K1 才可 **CONDITIONAL PASS**；必须在
-  capability matrix/Onshape parity 中显式标注 out-of-full。
-- 当前无 ARB 签字，因此不得冻结 RegionRef/schema，也不得宣称全 spline 覆盖。
+- ARB 已于 2026-12-01 批准方案 A，把该类排除出 “full”，K1 为
+  **CONDITIONAL PASS**；必须在 capability matrix/Onshape parity 中显式标注
+  out-of-full。
+- RegionRef/schema 仍未冻结，不得宣称全 spline 覆盖。
 
 ## 3. 方案比较
 
@@ -115,15 +116,16 @@
   必须收窄。
 - 需要 additive stableId/RegionRef/依赖索引/preflight 的产品化与旧文档迁移。
 - kernel 无 loop-ID API；长期若需稳定 loop 身份，M5 是额外工程。
-- ARB 未签字；schema/port freeze 不能发生。
+- 决策已由 owner 以 ARB 身份批准（2026-12-01），但 schema/port freeze 仍不能发生。
 
 ## 5. 证据
 
 - K1：W4 12/12、26 regions/25 unique、wave-f collision、op8 65542、
   cubic attribution 4.24/4.27 vs sampling 0、kernel 15/15。
-- K1 manifest：`%TEMP%\p1-w4-id\K1-EVIDENCE-MANIFEST.json`，SHA-256
+- K1 manifest：`K1-EVIDENCE-MANIFEST.json` 存于仓外受控证据库
+  `stage0-20261201`，SHA-256
   `d81687d67f2243bbd1340e2c326d574847e3f5b37f280b5886bd8dc3cfd0ecd0`；
-  temp-only，ARB 未签字。
+  决策已由 owner 以 ARB 身份批准，但未冻结。
 - W4/C3/C7 12/12 与历史 identity 证据；本 ADR 不依赖私有源码。
 
 ## 6. 未决 owner/ARB 事项
@@ -137,5 +139,5 @@
 
 - 不宣称所有 sketch region（含对称/多交叉 spline）已有唯一持久身份；
 - 不宣称 kernel FaceId 可替代 sketch region ID；
-- 不宣称 K1 已通过 ARB 或可冻结 schema/RegionRef；
+- 不宣称 K1 full 范围已覆盖或可冻结 schema/RegionRef（ARB 已批准 plan A）；
 - 不勾 G0/G1/G2/G3；不替代 owner/ARB/法务签字。

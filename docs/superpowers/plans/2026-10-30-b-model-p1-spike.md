@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 私有仓 `D:/Github/luban-backend/modeling-server` 是独立 pnpm 项目；安装用 `CI=true corepack pnpm@10 install --no-frozen-lockfile`，禁止用 `pnpm add` 直接重解析 `link:` 依赖。
+- 私有仓 `<私有 backend 仓>/modeling-server` 是独立 pnpm 项目；安装用 `CI=true corepack pnpm@10 install --no-frozen-lockfile`，禁止用 `pnpm add` 直接重解析 `link:` 依赖。
 - 测试命令：`corepack pnpm@10 exec vitest run <file>`；全量 `corepack pnpm@10 exec vitest run`；构建 `corepack pnpm@10 build`。
 - 已知 lint 基线有 246 errors/22 warnings（`HISTORY.md`），**P1 不以 lint 全绿为门禁**；新增文件必须无新增 lint error。
 - 不修改 `itwinjs-core/`；不引入第二套建模 API；所有特征写仍走 `FeatureService.applyOp` → `EditTxn` → save。
@@ -26,7 +26,7 @@
 ## 文件结构（spike 会创建/修改）
 
 ```
-D:/Github/luban-backend/modeling-server/src/feature/
+私有 modeling-server（仅列文件名，不写目录路径）
 ├── LubanCadSchema.ts                 # 参数化 per-Studio 模型 + 查询 model 过滤
 ├── FeatureService.ts                 # per-Studio service key / ctx / 读面 / 写面
 ├── FeatureEngine.ts                  # 按 Studio 过滤 warm/rebuild
@@ -37,12 +37,12 @@ D:/Github/luban-backend/modeling-server/src/feature/
 ├── PartStudioUndo.test.ts            # 新增：撤销 go/no-go
 ├── PartStudioMigration.test.ts       # 新增：迁移探针
 ├── PartStudioPerf.test.ts            # 新增：性能
-└── test/TestHost.ts                  # 复用
+└── TestHost.ts                  # 复用
 
-D:/Github/tiangong-kaiwu/luban-cad/packages/shared/src/rpc/
+<公开仓根>/luban-cad/packages/shared/src/rpc/
 └── LubanFeatureRpcInterface.ts       # 可选 partStudioId + 接口版本
 
-D:/Github/imodelhub-services/         # 仅 Named Version/共享验证（已有端点）
+<私有 Hub 仓>/         # 仅 Named Version/共享验证（已有端点）
 ```
 
 ---
@@ -50,10 +50,10 @@ D:/Github/imodelhub-services/         # 仅 Named Version/共享验证（已有�
 ### Task 1: Part Studio 模型分区 + 服务分键
 
 **Files:**
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/PartStudioScope.ts`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/LubanCadSchema.ts:172-197,587-598`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/FeatureService.ts:339-369,371-381,404-475`
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/MultiPartStudioScope.test.ts`
+- Create: 私有 modeling-server 的 `PartStudioScope.ts`
+- Modify: 私有 modeling-server 的 `LubanCadSchema.ts:172-197,587-598`
+- Modify: 私有 modeling-server 的 `FeatureService.ts:339-369,371-381,404-475`
+- Create: 私有 modeling-server 的 `MultiPartStudioScope.test.ts`
 
 **Interfaces:**
 - Produces: `interface PartStudioScope { id: string }`（`id` 为稳定 Part Studio 标识；spike 用 `ps-1`/`ps-2`）
@@ -106,8 +106,8 @@ describe("Part Studio 模型分区", () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/MultiPartStudioScope.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run MultiPartStudioScope.test.ts
 ```
 
 Expected: FAIL，`featureModelLabels` 不存在 / `FeatureService.for` 不接受第三参。
@@ -186,9 +186,9 @@ export async function createFeatureModels(
 - [ ] **Step 6: 跑测试确认通过**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/MultiPartStudioScope.test.ts
-CI=true corepack pnpm@10 exec vitest run src/feature/FeatureService.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run MultiPartStudioScope.test.ts
+CI=true corepack pnpm@10 exec vitest run FeatureService.test.ts
 ```
 
 Expected: 新测试 PASS；既有单工作室测试不回归。
@@ -196,8 +196,8 @@ Expected: 新测试 PASS；既有单工作室测试不回归。
 - [ ] **Step 7: 提交**
 
 ```bash
-cd D:/Github/luban-backend
-git add modeling-server/src/feature/{PartStudioScope.ts,LubanCadSchema.ts,FeatureService.ts,MultiPartStudioScope.test.ts}
+cd <私有 backend 仓>
+git add <feature 模块变更文件>
 git commit -m "spike(feature): Part Studio 模型分区与服务分键"
 ```
 
@@ -206,9 +206,9 @@ git commit -m "spike(feature): Part Studio 模型分区与服务分键"
 ### Task 2: 读面按 Part Studio 过滤
 
 **Files:**
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/LubanCadSchema.ts:279-294,296-304,455-510`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/FeatureService.ts:477-525,849-927`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/MultiPartStudioScope.test.ts`
+- Modify: 私有 modeling-server 的 `LubanCadSchema.ts:279-294,296-304,455-510`
+- Modify: 私有 modeling-server 的 `FeatureService.ts:477-525,849-927`
+- Modify: 私有 modeling-server 的 `MultiPartStudioScope.test.ts`
 
 **Interfaces:**
 - Produces: `queryAllFeatures(db: IModelDb, defModelId?: Id64String): FeatureRow[]`
@@ -245,8 +245,8 @@ it("A/B 各自的特征、草图、body 互不可见", async () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/MultiPartStudioScope.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run MultiPartStudioScope.test.ts
 ```
 
 Expected: FAIL，B 看到 A 的特征（`getTree` 全库）。
@@ -293,10 +293,10 @@ export function queryBodySolid(db: IModelDb, physModelId?: Id64String): Id64Stri
 - [ ] **Step 5: 跑测试确认通过**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/MultiPartStudioScope.test.ts \
-  src/feature/FeatureService.test.ts \
-  src/feature/MultiBodyFoundation.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run MultiPartStudioScope.test.ts \
+  FeatureService.test.ts \
+  MultiBodyFoundation.test.ts
 ```
 
 Expected: PASS。
@@ -304,8 +304,8 @@ Expected: PASS。
 - [ ] **Step 6: 提交**
 
 ```bash
-cd D:/Github/luban-backend
-git add modeling-server/src/feature
+cd <私有 backend 仓>
+git add <feature 模块变更文件>
 git commit -m "spike(feature): 读面按 Part Studio 过滤"
 ```
 
@@ -314,9 +314,9 @@ git commit -m "spike(feature): 读面按 Part Studio 过滤"
 ### Task 3: 写面按 Part Studio 过滤
 
 **Files:**
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/FeatureService.ts:501-504,1364-1365,1419-1420,1875-1897,1952-1958`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/OpLog.ts:10-31,54-107`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/MultiPartStudioScope.test.ts`
+- Modify: 私有 modeling-server 的 `FeatureService.ts:501-504,1364-1365,1419-1420,1875-1897,1952-1958`
+- Modify: 私有 modeling-server 的 `OpLog.ts:10-31,54-107`
+- Modify: 私有 modeling-server 的 `MultiPartStudioScope.test.ts`
 
 **Interfaces:**
 - Produces: `OpPayload.partStudioId?: string`
@@ -357,10 +357,10 @@ Expected: FAIL，B 的 orderKey 为 2（`queryAllFeatures` 全库取最大）。
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/MultiPartStudioScope.test.ts \
-  src/feature/FeatureService.test.ts \
-  src/feature/FeatureUndo.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run MultiPartStudioScope.test.ts \
+  FeatureService.test.ts \
+  FeatureUndo.test.ts
 ```
 
 Expected: PASS。
@@ -368,8 +368,8 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/luban-backend
-git add modeling-server/src/feature
+cd <私有 backend 仓>
+git add <feature 模块变更文件>
 git commit -m "spike(feature): 写面/oplog 按 Part Studio 过滤"
 ```
 
@@ -378,11 +378,11 @@ git commit -m "spike(feature): 写面/oplog 按 Part Studio 过滤"
 ### Task 4: RPC 可选 scope 参数
 
 **Files:**
-- Modify: `D:/Github/tiangong-kaiwu/luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:320-439`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/FeatureRpcImpl.ts:20-100`
-- Modify: `D:/Github/luban-backend/modeling-server/src/feature/MultiPartStudioScope.test.ts`
-- Modify: `D:/Github/tiangong-kaiwu/luban-cad/apps/web/src/modules/part-studio/hooks/useFeatureSystem.ts:173,186,290`
-- Modify: `D:/Github/tiangong-kaiwu/luban-cad/apps/web/src/modules/part-studio/hooks/useSketchSystem.ts:102`
+- Modify: `<公开仓根>/luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:320-439`
+- Modify: 私有 modeling-server 的 `FeatureRpcImpl.ts:20-100`
+- Modify: 私有 modeling-server 的 `MultiPartStudioScope.test.ts`
+- Modify: `<公开仓根>/luban-cad/apps/web/src/modules/part-studio/hooks/useFeatureSystem.ts:173,186,290`
+- Modify: `<公开仓根>/luban-cad/apps/web/src/modules/part-studio/hooks/useSketchSystem.ts:102`
 
 **Interfaces:**
 - Produces: `getFeatureTree(connectionKey: string, partStudioId?: string)`
@@ -413,7 +413,7 @@ it("scope 参数可选：旧调用与新调用签名都合法", () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/packages/shared
+cd <公开仓根>/luban-cad/packages/shared
 npx vitest run src/rpc/LubanFeatureRpcInterface.test.ts
 ```
 
@@ -431,12 +431,12 @@ shared 接口每个读/写方法末尾加 `partStudioId?: string`；`interfaceVe
 - [ ] **Step 5: 跑 shared 与 MS 测试**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/packages/shared
+cd <公开仓根>/luban-cad/packages/shared
 npx tsc
 npx vitest run
-cd D:/Github/luban-backend/modeling-server
+cd <私有 backend 仓>/modeling-server
 CI=true corepack pnpm@10 build
-CI=true corepack pnpm@10 exec vitest run src/feature/MultiPartStudioScope.test.ts
+CI=true corepack pnpm@10 exec vitest run MultiPartStudioScope.test.ts
 ```
 
 Expected: PASS；旧调用不回归。
@@ -444,11 +444,11 @@ Expected: PASS；旧调用不回归。
 - [ ] **Step 6: 提交（跨仓成组）**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/packages/shared luban-cad/apps/web/src/modules/part-studio/hooks
 git commit -m "feat(shared): Feature RPC 可选 Part Studio scope"
-cd D:/Github/luban-backend
-git add modeling-server/src/feature/FeatureRpcImpl.ts
+cd <私有 backend 仓>
+git add 私有 modeling-server 的 FeatureRpcImpl.ts
 git commit -m "feat(feature): RPC 透传 Part Studio scope"
 ```
 
@@ -457,8 +457,8 @@ git commit -m "feat(feature): RPC 透传 Part Studio scope"
 ### Task 5: 撤销 go/no-go 实测
 
 **Files:**
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/PartStudioUndo.test.ts`
-- Create: `D:/Github/luban-backend/docs/feature-multi-partstudio-spike.md`（新建私有仓文档）
+- Create: 私有 modeling-server 的 `PartStudioUndo.test.ts`
+- Create: 私有 backend 仓的 P1 spike 文档（新建私有仓文档）
 
 **Interfaces:**
 - Produces: 实测结论：原生 Undo 跨 Part Studio 是全局还是按最近事务；后端 op-log undo 是否可扩展。
@@ -491,11 +491,11 @@ it("原生 Undo 跨 Part Studio：记录实际行为", async () => {
 - [ ] **Step 2: 跑测试并记录实际结果**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/PartStudioUndo.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run PartStudioUndo.test.ts
 ```
 
-把实际行为（全局/最近事务/是否可重做）写入 `docs/feature-multi-partstudio-spike.md`。
+把实际行为（全局/最近事务/是否可重做）写入私有 spike 文档。
 
 - [ ] **Step 3: 决策**
 
@@ -509,8 +509,8 @@ CI=true corepack pnpm@10 exec vitest run src/feature/PartStudioUndo.test.ts
 - [ ] **Step 4: 提交**
 
 ```bash
-cd D:/Github/luban-backend
-git add modeling-server/src/feature/PartStudioUndo.test.ts docs/feature-multi-partstudio-spike.md
+cd <私有 backend 仓>
+git add <变更文件>
 git commit -m "spike(feature): 撤销跨 Part Studio 行为实测与决策"
 ```
 
@@ -519,9 +519,9 @@ git commit -m "spike(feature): 撤销跨 Part Studio 行为实测与决策"
 ### Task 6: 迁移探针（参数重放 + `rebuildAll` 为主）
 
 **Files:**
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/PartStudioMigration.ts`
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/PartStudioMigration.test.ts`
-- Modify: `D:/Github/luban-backend/docs/feature-multi-partstudio-spike.md`
+- Create: 私有 modeling-server 的 `PartStudioMigration.ts`
+- Create: 私有 modeling-server 的 `PartStudioMigration.test.ts`
+- Modify: 私有 backend 仓的 P1 spike 文档
 
 **Interfaces:**
 - Produces: `replayPartStudio(opts: ReplayPartStudioOptions): Promise<ReplayResult>`
@@ -566,8 +566,8 @@ it("参数重放：源 extrude+fillet 链迁移到目标 Studio，重建后特�
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/PartStudioMigration.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run PartStudioMigration.test.ts
 ```
 
 Expected: FAIL，`replayPartStudio` 不存在。
@@ -733,7 +733,7 @@ export async function replayPartStudio(opts: ReplayPartStudioOptions): Promise<R
 - [ ] **Step 6: transformer 时间盒探针（可选，不阻塞）**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
+cd <私有 backend 仓>/modeling-server
 # 手工改 package.json 加 @itwin/imodel-transformer@0.4.3，保留 link: 计数
 CI=true corepack pnpm@10 install --no-frozen-lockfile
 TRANSFORMER_NO_STRICT_DEP_CHECK=1 corepack pnpm@10 exec tsc --noEmit
@@ -744,8 +744,8 @@ TRANSFORMER_NO_STRICT_DEP_CHECK=1 corepack pnpm@10 exec tsc --noEmit
 - [ ] **Step 7: 跑测试确认通过**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/PartStudioMigration.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run PartStudioMigration.test.ts
 ```
 
 Expected: PASS；体积/bbox 抽样通过。
@@ -753,10 +753,10 @@ Expected: PASS；体积/bbox 抽样通过。
 - [ ] **Step 8: 提交**
 
 ```bash
-cd D:/Github/luban-backend
-git add modeling-server/src/feature/PartStudioMigration.ts \
-  modeling-server/src/feature/PartStudioMigration.test.ts \
-  docs/feature-multi-partstudio-spike.md
+cd <私有 backend 仓>
+git add 私有 modeling-server 的 PartStudioMigration.ts \
+  私有 modeling-server 的 PartStudioMigration.test.ts \
+  <变更文件>
 git commit -m "spike(feature): Part Studio 迁移——参数重放 + rebuildAll"
 ```
 
@@ -765,8 +765,8 @@ git commit -m "spike(feature): Part Studio 迁移——参数重放 + rebuildAll
 ### Task 7: 性能基准（5–10 个 Part Studio）
 
 **Files:**
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/PartStudioPerf.test.ts`
-- Modify: `D:/Github/luban-backend/docs/feature-multi-partstudio-spike.md`
+- Create: 私有 modeling-server 的 `PartStudioPerf.test.ts`
+- Modify: 私有 backend 仓的 P1 spike 文档
 
 **Interfaces:**
 - Produces: 指标表：`ensureInitialized`/`getTree`/`insert`/`rebuildOne`/`switchStudio` 的 P50/P95；阈值见下。
@@ -815,17 +815,17 @@ it("10 个 Part Studio：初始化/树/插入/单工作室重建/切换耗时", 
 - [ ] **Step 3: 跑基准并记录**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
-CI=true corepack pnpm@10 exec vitest run src/feature/PartStudioPerf.test.ts
+cd <私有 backend 仓>/modeling-server
+CI=true corepack pnpm@10 exec vitest run PartStudioPerf.test.ts
 ```
 
-把实际值写入 `docs/feature-multi-partstudio-spike.md`。
+把实际值写入私有 spike 文档。
 
 - [ ] **Step 4: 提交**
 
 ```bash
-cd D:/Github/luban-backend
-git add modeling-server/src/feature/PartStudioPerf.test.ts docs/feature-multi-partstudio-spike.md
+cd <私有 backend 仓>
+git add <变更文件>
 git commit -m "spike(feature): 多 Part Studio 性能基准"
 ```
 
@@ -834,11 +834,11 @@ git commit -m "spike(feature): 多 Part Studio 性能基准"
 ### Task 8a: 最小 `isSecured` + iModel 级 ACL（文档级共享前置）
 
 **Files:**
-- Modify: `D:/Github/imodelhub-services/src/imodels/infrastructure/persistence/relational/entities/imodel.entity.ts`
-- Modify: `D:/Github/imodelhub-services/src/imodels/dto/imodel-response.dto.ts`
-- Create: `D:/Github/imodelhub-services/src/database/migrations/20261030000004-AddIModelIsSecured.ts`
-- Modify: `D:/Github/imodelhub-services/src/common/authorization/resource-access.guard.ts`（或 `authorization.service.ts`）
-- Create: `D:/Github/imodelhub-services/test/integration/imodel-secured.e2e-spec.ts`
+- Modify: 私有 Hub 仓的 `imodel.entity.ts`
+- Modify: 私有 Hub 仓的 `imodel-response.dto.ts`
+- Create: 私有 Hub 仓的 `20261030000004-AddIModelIsSecured.ts`
+- Modify: 私有 Hub 仓的 `resource-access.guard.ts`（或 `authorization.service.ts`）
+- Create: 私有 Hub 仓的测试 `imodel-secured.e2e-spec.ts`
 
 **背景**：hub 当前只有 iTwin 级 RBAC 强制；`isSecured` 全仓 0 命中；`imodel_user_permissions` 表存在但数据面未强制。没有 `isSecured`，P1 的“文档级共享”无法成立——只能退回 iTwin 级共享（一个项目的全部 iModel）。
 
@@ -874,7 +874,7 @@ it('isSecured=false：沿用 iTwin 权限，成员可读', async () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 npm run test:e2e -- --testPathPattern=imodel-secured
 ```
 
@@ -930,12 +930,12 @@ if (imodel?.isSecured) {
 // 否则继续走现有 iTwin RBAC
 ```
 
-`requiredLevel` 按动作映射：读 → `read`/`webview`；写 → `write`/`manage`。复用 `src/imodels/permissions.service.ts:192-224` 的 `checkUserPermission` 与 `imodel_user_permissions` 表。
+`requiredLevel` 按动作映射：读 → `read`/`webview`；写 → `write`/`manage`。复用 `permissions.service.ts:192-224` 的 `checkUserPermission` 与 `imodel_user_permissions` 表。
 
 - [ ] **Step 5: 跑测试确认通过**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 npm run test:unit
 npm run test:e2e -- --testPathPattern=imodel-secured
 npm run build
@@ -946,8 +946,8 @@ Expected: PASS。
 - [ ] **Step 6: 提交**
 
 ```bash
-cd D:/Github/imodelhub-services
-git add src/imodels src/common/authorization src/database/migrations test/integration/imodel-secured.e2e-spec.ts
+cd <私有 Hub 仓>
+git add <Hub 变更文件>
 git commit -m "feat(imodels): 最小 isSecured + iModel 级 ACL"
 ```
 
@@ -958,9 +958,9 @@ git commit -m "feat(imodels): 最小 isSecured + iModel 级 ACL"
 ### Task 8: Named Version + 文档级共享验证
 
 **Files:**
-- Create: `D:/Github/luban-backend/modeling-server/src/feature/PartStudioRelease.test.ts`（或复用 hub e2e）
-- Modify: `D:/Github/imodelhub-services/test/itwins.e2e-spec.ts`（如共享测试在此）
-- Modify: `D:/Github/luban-backend/docs/feature-multi-partstudio-spike.md`
+- Create: 私有 modeling-server 的 `PartStudioRelease.test.ts`（或复用 hub e2e）
+- Modify: 私有 Hub 仓的测试 `itwins.e2e-spec.ts`（如共享测试在此）
+- Modify: 私有 backend 仓的 P1 spike 文档
 
 **Interfaces:**
 - 验证：目标 iModel 上 `POST /imodels/{id}/namedversions` 成功；`GET` 列表可读；在 `isSecured=true` 下共享给第二用户后该用户可读。
@@ -1001,12 +1001,12 @@ it("Named Version + iModel 共享：创建后可读、可被共享用户读取",
 });
 ```
 
-（以 hub 现有权限端点/枚举为准；若端点不同，按 `src/imodels/users.controller.ts` 调整。）
+（以 hub 现有权限端点/枚举为准；若端点不同，按 `users.controller.ts` 调整。）
 
 - [ ] **Step 2: 跑测试**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 npm run test:e2e -- --testPathPattern=named
 ```
 
@@ -1019,7 +1019,7 @@ Expected: PASS。
 - [ ] **Step 4: 提交**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 git add test
 git commit -m "test(itwins): Named Version + 文档级共享验证"
 ```
@@ -1029,12 +1029,12 @@ git commit -m "test(itwins): Named Version + 文档级共享验证"
 ### Task 9: Go/No-Go 报告与 ADR 更新
 
 **Files:**
-- Modify: `D:/Github/luban-backend/docs/feature-multi-partstudio-spike.md`
-- Modify: `D:/Github/tiangong-kaiwu/docs/adr/0001-itwin-imodel-data-model.md`
+- Modify: 私有 backend 仓的 P1 spike 文档
+- Modify: `<公开仓根>/docs/adr/0001-itwin-imodel-data-model.md`
 
 - [ ] **Step 1: 汇总四项结论**
 
-在 `docs/feature-multi-partstudio-spike.md` 写：
+在私有 spike 文档写：
 
 ```md
 # 多 Part Studio spike 记录（2026-10-30）
@@ -1056,17 +1056,17 @@ git commit -m "test(itwins): Named Version + 文档级共享验证"
 在 `docs/adr/0001-itwin-imodel-data-model.md` 第 14 节追加：
 
 ```md
-| 2026-10-30 | P1 spike 完成：隔离/迁移/性能/Named Version 结论见 luban-backend docs/feature-multi-partstudio-spike.md；<Go/No-Go> | <状态> |
+| 2026-10-30 | P1 spike 完成：隔离/迁移/性能/Named Version 结论见私有 backend 仓的 P1 spike 文档；<Go/No-Go> | <状态> |
 ```
 
 - [ ] **Step 3: Git 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add docs/adr/0001-itwin-imodel-data-model.md
 git commit -m "docs(adr): P1 spike 结论入 ADR"
-cd D:/Github/luban-backend
-git add docs/feature-multi-partstudio-spike.md
+cd <私有 backend 仓>
+git add <变更文件>
 git commit -m "docs: 多 Part Studio spike 记录"
 ```
 
@@ -1080,7 +1080,7 @@ git commit -m "docs: 多 Part Studio spike 记录"
 - [ ] 10 个 Part Studio 性能达到阈值，或明确 No-Go 原因。
 - [ ] `isSecured` + iModel 级 ACL 可用（Task 8a）；否则文档级共享判 No-Go，退回 iTwin 级共享。
 - [ ] Named Version（元数据）+ 文档级共享在目标模型上可用；不宣称 checkpoint 已生成。
-- [ ] `docs/feature-multi-partstudio-spike.md` 与 ADR 决策记录已更新。
+- [ ] 私有 spike 文档与 ADR 决策记录已更新。
 - [ ] 现有单工作室测试不回归（`FeatureService.test.ts` / `FeatureUndo.test.ts` / `MultiBodyFoundation.test.ts` / `FeatureSync.test.ts`）。
 
 **Go 之后**才进入 P2：新文档按 B 创建、文档中心两层 IA、前端多页签 Model 切换、旧数据迁移工具化。**No-Go** 则维持 A，更新 ADR 并停止 B 迁移。

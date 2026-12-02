@@ -37,7 +37,7 @@
 
 - 来源：可编辑公开副本 `Intro to CAD cPlane UI Evidence`
   （`https://cad.onshape.com/documents/a1ebd69d80715dc1d9a9042a/w/858361a9c7234a7c4e1d1d56/e/af1a3a69705de3b33a3e7236`）。
-- 证据目录：`D:\Github\onshape-parity-data\ui-evidence\cplane-dialog-20261105\`
+- 证据目录：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\cplane-dialog-20261105\`
   （`02-cplane-dialog.png` / `.txt` / `-controls.json`、`03-sketch2-dialog.png` / `.txt`）。
 - 实测结构（原文）：
   - 标题 `Plane 1`，绿色 ✓ / 红色 ✗；

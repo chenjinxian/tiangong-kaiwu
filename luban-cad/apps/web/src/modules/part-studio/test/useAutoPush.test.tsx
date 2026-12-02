@@ -2,15 +2,16 @@
  * ADR-0017 Stage F：useAutoPush 自动保存/静默同步（防抖、single-flight、失败可见、重试）。
  */
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import { resolveAutoPushEnabled, useAutoPush } from '../hooks/useAutoPush.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 interface FakeConnection {
   txns: {
-    hasPendingTxns: ReturnType<typeof vi.fn>;
-    isUndoPossible?: ReturnType<typeof vi.fn>;
-    getUndoString?: ReturnType<typeof vi.fn>;
+    hasPendingTxns: Mock<() => Promise<boolean>>;
+    isUndoPossible?: Mock<() => Promise<boolean>>;
+    getUndoString?: Mock<() => Promise<string>>;
   };
   pushChanges: ReturnType<typeof vi.fn>;
 }
@@ -240,9 +241,13 @@ describe('useAutoPush', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(101);
     });
-    expect(onError).toHaveBeenCalledWith('hub 503');
+    expect(onError).toHaveBeenCalledWith(
+      'hub 503',
+      expect.objectContaining({ terminal: false }),
+    );
     expect(result.current.state).toBe('error');
     expect(result.current.error).toBe('hub 503');
+    expect(result.current.errorCode).toBeUndefined();
     shouldFail = false;
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_001);
@@ -250,6 +255,91 @@ describe('useAutoPush', () => {
     expect(fake.pushChanges).toHaveBeenCalledTimes(2);
     expect(result.current.state).toBe('idle');
     expect(result.current.error).toBeUndefined();
+    expect(result.current.errorCode).toBeUndefined();
+  });
+
+  // S6/ADR-G2-09：DOC_VERSION_* 是服务端稳定写拒绝码。版本门拒绝在文档迁移/
+  // 重开前不会自行恢复，自动重试只会重复报错；必须终止并透出稳定码。
+  describe('DOC_VERSION_* push denial（终止，不自动重试）', () => {
+    it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+      '%s：稳定码可见 + errorCode 透出 + 无自动重试；本地 pending 保留',
+      async (code) => {
+        const message = docVersionDenialMessage(code);
+        const fake = makeConnection({
+          pending: true,
+          push: async () => {
+            throw new Error(message);
+          },
+        });
+        const onError = vi.fn();
+        const onPushed = vi.fn();
+        const onUndoBoundary = vi.fn();
+        const { result } = renderHook(() =>
+          useAutoPush(asConnection(fake), true, {
+            debounceMs: 100,
+            retryMs: 1_000,
+            onError,
+            onPushed,
+            onUndoBoundary,
+          }),
+        );
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(101);
+        });
+        expect(fake.pushChanges).toHaveBeenCalledTimes(1);
+        expect(result.current.state).toBe('error');
+        expect(result.current.error).toContain(code);
+        expect(result.current.errorCode).toBe(code);
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls[0]?.[0]).toContain(code);
+        expect(onError.mock.calls[0]?.[1]).toEqual(
+          expect.objectContaining({ code, terminal: true }),
+        );
+        expect(onPushed).not.toHaveBeenCalled();
+        expect(onUndoBoundary).not.toHaveBeenCalled();
+        // 终止性：越过 retry + debounce 窗口也不再自动推送。
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(5_000);
+        });
+        expect(fake.pushChanges).toHaveBeenCalledTimes(1);
+        // 本地变更仍在（没有 tree/head 变更）。
+        await expect(fake.txns.hasPendingTxns()).resolves.toBe(true);
+        expect(result.current.state).toBe('error');
+      },
+    );
+
+    it('瞬时失败先排重试，重试收到 DOC_VERSION_* → 停止后续自动重试', async () => {
+      const code = 'DOC_VERSION_UNSUPPORTED';
+      let attempt = 0;
+      const fake = makeConnection({
+        pending: true,
+        push: async () => {
+          attempt += 1;
+          if (attempt === 1) throw new Error('hub 503');
+          throw new Error(docVersionDenialMessage(code));
+        },
+      });
+      const onError = vi.fn();
+      const { result } = renderHook(() =>
+        useAutoPush(asConnection(fake), true, { debounceMs: 100, retryMs: 1_000, onError }),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(101);
+      });
+      expect(fake.pushChanges).toHaveBeenCalledTimes(1);
+      expect(result.current.errorCode).toBeUndefined();
+      expect(onError.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ terminal: false }));
+      // 第一次 retry 命中版本门：终止，不再排下一次。
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_001);
+      });
+      expect(fake.pushChanges).toHaveBeenCalledTimes(2);
+      expect(result.current.errorCode).toBe(code);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+      });
+      expect(fake.pushChanges).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('flush() 立即推送（创建版本前落库）', async () => {

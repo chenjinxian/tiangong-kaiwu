@@ -16,7 +16,7 @@
 - `luban-cad` 是 pnpm workspace；`modeling-server`/`imodelhub-services` 是独立项目；`modeling-server`/`webhook-agent` 的 `link:` 依赖禁止用 `pnpm add` 重解析。
 - 公共仓测试命令：在 `luban-cad/apps/web` 内 `npx vitest run <file>`；全量 `npx vitest run`；类型检查 `npx tsc --noEmit`；lint `npx eslint "src/**/*.ts*"`。
 - `packages/shared` 改动后必须 `npx tsc` 重建 `dist/`（`modeling-server` 以 `link:` 消费其 `dist/`）。
-- 私有 hub 命令：`cd D:/Github/imodelhub-services && npm run test:unit`、`npm run migration:run`、`npm run test:e2e`、`npm run build`。
+- 私有 hub 命令：`cd <私有 Hub 仓> && npm run test:unit`、`npm run migration:run`、`npm run test:e2e`、`npm run build`。
 - 任何 i18n 新增键必须同步 `zh-CN` 与 `en`；`src/common/i18n/test/i18n.test.ts` 的 `REQUIRED_*_KEYS` 必须同步更新。
 - 状态诚实：`initializationFailed` 不得显示为「初始化中」；没有后端重试 API 时不得伪造「重试」按钮。
 - 真实栈验证前不得宣称完成；hub taxonomy 迁移只允许在本地/测试库执行，禁止对生产库执行。
@@ -55,7 +55,7 @@ luban-cad/apps/web/src/
 luban-cad/packages/shared/src/projects/types.ts   # 官方 taxonomy 枚举
 luban-cad/packages/shared/src/projects/types.test.ts
 
-D:/Github/imodelhub-services/src/
+私有 Hub 仓（仅列文件名，不写目录路径）
 ├── itwins/domain/itwin-class.enum.ts    # 官方 class + subClass
 ├── itwins/domain/itwin.ts
 ├── itwins/dto/create-itwin.dto.ts / update-itwin.dto.ts
@@ -128,7 +128,7 @@ describe('toImodelSummary state', () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/document-details/test/imodels.mapper.test.ts
 ```
 
@@ -195,7 +195,7 @@ export function toImodelSummary(imodel: IModel): ImodelSummary {
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/document-details/test/imodels.mapper.test.ts
 ```
 
@@ -204,9 +204,9 @@ Expected: PASS（2 个 describe 全绿）。
 - [ ] **Step 5: 类型检查 + 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx tsc --noEmit
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/modules/document-details/types.ts \
   luban-cad/apps/web/src/modules/document-details/internal/imodels.mapper.ts \
   luban-cad/apps/web/src/modules/document-details/test/imodels.mapper.test.ts
@@ -259,7 +259,7 @@ it('初始化中显示初始化中徽标，并显示同步中', async () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/document-details/test/DocumentDetailsPage.test.tsx
 ```
 
@@ -349,7 +349,7 @@ i18n `zh-CN/documents.json` 的 `documents.detail.card` 增加：
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/document-details/test/DocumentDetailsPage.test.tsx \
   src/modules/document-details/test/document-details-structure.test.tsx \
   src/common/i18n/test/i18n.test.ts
@@ -360,7 +360,7 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/modules/document-details \
   luban-cad/apps/web/src/common/i18n
 git commit -m "feat(web): iModel 四态徽标——失败不再伪装初始化中"
@@ -436,7 +436,7 @@ it('createNamedVersion：namedVersions.create({ iModelId, namedVersionProperties
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/clients/imodels/test/ImodelsClient.test.ts
 ```
 
@@ -508,7 +508,7 @@ public createNamedVersion(
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/clients/imodels/test/ImodelsClient.test.ts
 ```
 
@@ -517,7 +517,7 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/clients/imodels
 git commit -m "feat(web): Named Version 客户端通道"
 ```
@@ -591,7 +591,7 @@ describe('useNamedVersions', () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/part-studio/test/useNamedVersions.test.tsx
 ```
 
@@ -629,7 +629,7 @@ export function useNamedVersions(iModelId: string | null): UseNamedVersionsResul
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/part-studio/test/useNamedVersions.test.tsx
 ```
 
@@ -638,7 +638,7 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/modules/part-studio/hooks/useNamedVersions.ts \
   luban-cad/apps/web/src/modules/part-studio/test/useNamedVersions.test.tsx
 git commit -m "feat(web): Named Version 查询 hook"
@@ -671,7 +671,7 @@ git commit -m "feat(web): Named Version 查询 hook"
 - Produces: `CreateNamedVersionDialog`（受控组件，`onConfirm: (draft: NamedVersionDraft) => Promise<void>`）
 - Produces: `PartStudioTopBar` 新增可选 prop `canSaveVersion?: boolean`（缺省回退 `hasUnsavedChanges`，避免破坏既有调用）
 
-> **后端现状（2026-10-30 取证）**：hub 的 Named Version CRUD 已存在（`imodelhub-services/src/imodels/named-versions.controller.ts`），但创建**不会自动生成 checkpoint/缩略图**、`namedVersionCount` 不递增、`NamedVersionCreated` 事件未 emit、checkpoint 路由双注册。P0 只交付“元数据命名 + 列表 + 前端流程”；完整发布快照（checkpoint/缩略图/计数/事件）列入 P1/backlog，不在本计划内。前端不得把“已保存版本”宣称为“已生成可离线打开的 checkpoint”。
+> **后端现状（2026-10-30 取证）**：hub 的 Named Version CRUD 已存在（私有 Hub 仓的 `named-versions.controller.ts`），但创建**不会自动生成 checkpoint/缩略图**、`namedVersionCount` 不递增、`NamedVersionCreated` 事件未 emit、checkpoint 路由双注册。P0 只交付“元数据命名 + 列表 + 前端流程”；完整发布快照（checkpoint/缩略图/计数/事件）列入 P1/backlog，不在本计划内。前端不得把“已保存版本”宣称为“已生成可离线打开的 checkpoint”。
 
 - [ ] **Step 1: 写失败测试（hook）**
 
@@ -816,7 +816,7 @@ describe('CreateNamedVersionDialog', () => {
 - [ ] **Step 3: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/part-studio/test/useNamedVersionActions.test.tsx \
   src/modules/part-studio/test/CreateNamedVersionDialog.test.tsx
 ```
@@ -1134,7 +1134,7 @@ const { namedVersions } = useNamedVersions(iModelId);
 - [ ] **Step 7: 跑单元测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/part-studio/test/useNamedVersionActions.test.tsx \
   src/modules/part-studio/test/CreateNamedVersionDialog.test.tsx \
   src/common/i18n/test/i18n.test.ts
@@ -1168,7 +1168,7 @@ test('保存版本：干净态命名当前 changeset', async ({ page }) => {
 ```
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx playwright test e2e/part-studio.spec.ts --grep "保存版本"
 ```
 
@@ -1196,7 +1196,7 @@ await expect(page.getByTestId('part-studio-named-versions').getByText(pushDescri
 ```
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx playwright test e2e/part-studio.spec.ts e2e/tutorial2.spec.ts --grep "保存版本|三钮|T7 冒烟"
 ```
 
@@ -1205,7 +1205,7 @@ Expected: PASS；若栈不可用，记录未跑，不得宣称通过。
 - [ ] **Step 9: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/modules/part-studio \
   luban-cad/apps/web/src/common/i18n \
   luban-cad/apps/web/e2e/part-studio.spec.ts \
@@ -1248,7 +1248,7 @@ expect(official.subClass).toBe('Project');
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/packages/shared
+cd <公开仓根>/luban-cad/packages/shared
 npx vitest run src/projects/types.test.ts
 ```
 
@@ -1281,7 +1281,7 @@ export type ITwinSubClass =
 - [ ] **Step 4: 跑测试 + 构建**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/packages/shared
+cd <公开仓根>/luban-cad/packages/shared
 npx vitest run src/projects/types.test.ts
 npx tsc
 ```
@@ -1291,7 +1291,7 @@ Expected: PASS；`dist/` 重建。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/packages/shared/src/projects luban-cad/packages/shared/dist 2>/dev/null || true
 git commit -m "refactor(shared): iTwin taxonomy 对齐官方 class/subClass"
 ```
@@ -1334,7 +1334,7 @@ expect(createMock.mock.calls[0]![0]).not.toHaveProperty('class');
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/documents/test/DocumentsPage.test.tsx
 ```
 
@@ -1369,7 +1369,7 @@ const input: CreateItwinInput = {
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/modules/documents/test/DocumentsPage.test.tsx
 npx tsc --noEmit
 ```
@@ -1395,7 +1395,7 @@ data: { displayName: ..., subClass: 'Project' }
 验证：
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 grep -rn "class: 'Endeavor'" e2e
 ```
 
@@ -1416,7 +1416,7 @@ Endeavor）；pre-P0 hub 的白名单剥离未知 `subClass` 并缺省 `class:'P
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/clients/itwins/types.ts \
   luban-cad/apps/web/src/modules/documents/components/CreateDocumentDialog.tsx \
   luban-cad/apps/web/src/modules/documents/test \
@@ -1432,23 +1432,23 @@ git commit -m "feat(web): 新建文档传官方 iTwin class/subClass"
 
 ### Task 8: 私有 hub 官方 iTwin taxonomy（class/subClass + 迁移）
 
-**Files (private repo `D:/Github/imodelhub-services`):**
-- Modify: `src/itwins/domain/itwin-class.enum.ts`
-- Modify: `src/itwins/domain/itwin.ts`（新增 `ITwinSubClass`）
-- Modify: `src/itwins/dto/create-itwin.dto.ts`
-- Modify: `src/itwins/dto/update-itwin.dto.ts`
-- Modify: `src/itwins/itwins.service.ts`
-- Modify: `src/itwins/infrastructure/persistence/relational/entities/itwin.entity.ts`
-- Create: `src/database/migrations/20261030000001-AddOfficialITwinClassEnum.ts`
-- Create: `src/database/migrations/20261030000002-NormalizeITwinTaxonomy.ts`
-- Create: `src/database/migrations/20261030000003-AddITwinGeography.ts`
-- Modify: `src/itwins/infrastructure/persistence/relational/entities/itwin.entity.ts`（geo 字段）
-- Modify: `src/itwins/dto/itwin-response.dto.ts`（geo 字段）
-- Modify: `src/imodels/imodels.controller.ts`（POST /imodels 权限守卫）
-- Modify: `src/imodels/dto/update-imodel.dto.ts`（移除客户端可写 `state`）
-- Modify: `test/itwins.e2e-spec.ts`（或现有 itwins 测试）
-- Modify: `test/integration/authorization.e2e-spec.ts`（POST /imodels 越权 403）
-- Modify: `test/integration/smoke-crud.e2e-spec.ts`（PATCH state 被拒）
+**Files (private repo `<私有 Hub 仓>`):**
+- Modify: `itwin-class.enum.ts`
+- Modify: `itwin.ts`（新增 `ITwinSubClass`）
+- Modify: `create-itwin.dto.ts`
+- Modify: `update-itwin.dto.ts`
+- Modify: `itwins.service.ts`
+- Modify: `itwin.entity.ts`
+- Create: `20261030000001-AddOfficialITwinClassEnum.ts`
+- Create: `20261030000002-NormalizeITwinTaxonomy.ts`
+- Create: `20261030000003-AddITwinGeography.ts`
+- Modify: `itwin.entity.ts`（geo 字段）
+- Modify: `itwin-response.dto.ts`（geo 字段）
+- Modify: `imodels.controller.ts`（POST /imodels 权限守卫）
+- Modify: `update-imodel.dto.ts`（移除客户端可写 `state`）
+- Modify: `itwins.e2e-spec.ts`（或现有 itwins 测试）
+- Modify: `authorization.e2e-spec.ts`（POST /imodels 越权 403）
+- Modify: `smoke-crud.e2e-spec.ts`（PATCH state 被拒）
 
 **Interfaces:**
 - Produces: `enum iTwinClass { Account='Account', Thing='Thing', Endeavor='Endeavor' }`
@@ -1457,7 +1457,7 @@ git commit -m "feat(web): 新建文档传官方 iTwin class/subClass"
 
 - [ ] **Step 1: 改枚举与默认值**
 
-`src/itwins/domain/itwin-class.enum.ts`：
+`itwin-class.enum.ts`：
 
 ```ts
 export enum iTwinClass {
@@ -1476,7 +1476,7 @@ export enum iTwinSubClass {
 }
 ```
 
-`src/itwins/domain/itwin.ts`：
+`itwin.ts`：
 
 ```ts
 import { iTwinClass, iTwinSubClass } from './itwin-class.enum';
@@ -1660,7 +1660,7 @@ export class NormalizeITwinTaxonomy20261030000002 implements MigrationInterface 
 
 - [ ] **Step 4: 测试**
 
-在 `test/itwins.e2e-spec.ts` 增加：
+在 `itwins.e2e-spec.ts` 增加：
 
 ```ts
 it('创建 iTwin 接受官方 class/subClass 并在响应中回显', async () => {
@@ -1677,7 +1677,7 @@ it('创建 iTwin 接受官方 class/subClass 并在响应中回显', async () =>
 - [ ] **Step 5: 跑测试与迁移（本地库）**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 npm run test:unit
 npm run migration:run
 npm run test:e2e
@@ -1689,9 +1689,9 @@ Expected: 全绿。若本地库不可用，至少 `npm run test:unit` 与 `npm r
 - [ ] **Step 6: 真实栈验证（需重建镜像；先征得同意）**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 docker build -t ghcr.io/chenjinxian/imodelhub:latest .
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 docker compose up -d --force-recreate imodelhub
 curl -s http://localhost:5400/health
 ```
@@ -1701,7 +1701,7 @@ curl -s http://localhost:5400/health
 - [ ] **Step 7: 提交（私有仓）**
 
 ```bash
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 git add src/itwins src/database/migrations test
 git commit -m "feat(itwins): 官方 iTwin class/subClass taxonomy 与迁移"
 ```
@@ -1728,7 +1728,7 @@ git commit -m "feat(itwins): 官方 iTwin class/subClass taxonomy 与迁移"
 - [ ] **Step 2: 清零验证**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 grep -rn "class=Project\|class: 'Project'" e2e *.cjs
 ```
 
@@ -1737,7 +1737,7 @@ Expected: 0 命中。
 - [ ] **Step 3: 真实栈 e2e（Task 8 hub 迁移 + 镜像重建后）**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx playwright test e2e/documents.spec.ts e2e/part-studio.spec.ts --grep "登录|文档|保存版本"
 ```
 
@@ -1746,7 +1746,7 @@ Expected: PASS；若栈不可用，记录未跑，交 Task 11。
 - [ ] **Step 4: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/e2e/helpers.ts \
   luban-cad/apps/web/e2e/perf.spec.ts \
   luban-cad/apps/web/demo-full-flow.cjs \
@@ -1803,7 +1803,7 @@ describe('WorkspaceRef', () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/common/workspace/test/workspace-ref.test.ts
 ```
 
@@ -1843,7 +1843,7 @@ export function workspaceRefPath(ref: WorkspaceRef): string {
 - [ ] **Step 4: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/common/workspace/test/workspace-ref.test.ts
 ```
 
@@ -1852,7 +1852,7 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/common/workspace
 git commit -m "feat(web): WorkspaceRef 类型与解析"
 ```
@@ -1911,7 +1911,7 @@ describe('useWorkspaceRef', () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/common/workspace/test/use-workspace-ref.test.tsx
 ```
 
@@ -1955,7 +1955,7 @@ const iModelId = workspaceRef?.iModelId;
 - [ ] **Step 5: 跑测试确认通过**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx vitest run src/common/workspace/test/use-workspace-ref.test.tsx \
   src/modules/part-studio/test/PartStudioPage.test.tsx
 npx tsc --noEmit
@@ -1966,7 +1966,7 @@ Expected: PASS。
 - [ ] **Step 6: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add luban-cad/apps/web/src/common/workspace \
   luban-cad/apps/web/src/modules/part-studio/PartStudioPage.tsx
 git commit -m "refactor(web): Part Studio 经 WorkspaceRef 取参"
@@ -1983,10 +1983,10 @@ git commit -m "refactor(web): Part Studio 经 WorkspaceRef 取参"
 - [x] **Step 1: 公共仓全量验证**
 
 ```bash
-cd D:/Github/tiangong-kaiwu/luban-cad/packages/shared
+cd <公开仓根>/luban-cad/packages/shared
 npx tsc
 npx vitest run
-cd D:/Github/tiangong-kaiwu/luban-cad/apps/web
+cd <公开仓根>/luban-cad/apps/web
 npx tsc --noEmit
 npx vitest run
 npx eslint "src/**/*.ts*"
@@ -1999,12 +1999,12 @@ Expected: 全绿。若既有基线有已知失败，记录失败清单与原因�
 - [x] **Step 2: 私有仓验证**
 
 ```bash
-cd D:/Github/luban-backend/modeling-server
+cd <私有 backend 仓>/modeling-server
 npx tsc
 npx vitest run
 npx eslint "src/**/*.ts"
 
-cd D:/Github/imodelhub-services
+cd <私有 Hub 仓>
 npm run test:unit
 npm run build
 ```
@@ -2043,7 +2043,7 @@ Expected: 全绿；hub e2e 在本地 Postgres 可用时执行。
 - [x] **Step 5: 提交**
 
 ```bash
-cd D:/Github/tiangong-kaiwu
+cd <公开仓根>
 git add docs/adr/0001-itwin-imodel-data-model.md \
   docs/superpowers/plans/2026-10-30-b-model-p0-prerequisites.md \
   docs/superpowers/plans/assets/2026-10-30-p0 2>/dev/null || true

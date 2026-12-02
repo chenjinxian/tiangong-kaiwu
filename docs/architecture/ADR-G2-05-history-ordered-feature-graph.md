@@ -126,8 +126,8 @@ ports ~1,149ms（985 EDE）；更大规模仅有早期 benchtop 观察，未入 
 ## 6. 证据
 
 - EDE S1/S2/S3/S5/S6/S7/S8/S9（temp StandaloneDb；manifest
-  `%TEMP%\p1-stage0-ede\run\STAGE0B-EVIDENCE-MANIFEST.txt`，SHA-256
-  `b8dde77f...fc17013`）。
+  `STAGE0B-EVIDENCE-MANIFEST.txt` 存于仓外受控证据库 `stage0-20261201`，
+  SHA-256 `b8dde77f...fc17013`）。
 - W4/C3/C7 undo/cache 证据；S5 本地 rebase+幂等（+HubMock outer pull）；
   S6 read-only + temp 7 入口写/import；S3/S7/S8 temp L2 gate 5/5；产品/真实几何/
   cycle 预检仍 open。

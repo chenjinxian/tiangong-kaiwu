@@ -401,10 +401,10 @@ legacy 参数迁移越晚越不可逆。
 
 | 阶段 | 时间量级 | 内容 | 退出条件 |
 |---|---:|---|---|
-| **Stage 0a 决策/核心语义** | 1–2 周 | 冻结功能广度；D17/D19/D11/D20/D15/D18/D21/D23；S1–S4/N1/N3/N5；ADR/AIRR；登记 owner | 决策有失败判据/回滚；无新功能代码；S3 产品/真实几何/cycle 预检、S4 真实 hub push 未关 |
-| **Stage 0b 完整证据/冻结门禁** | 2–4 周 | S5–S9/K1/N2/N4/N6/N7/N8/N9/N10/N11；GPL artifact/legal/SBOM；真实 Hub；S6 产品 gate（inventory 已完成）；S3/S7/S8 产品/真实几何/cycle 预检（temp gate 已过） | N4 子集/N9 temp/N10 benchtop/N8 proto 可过；全 5×19/产品集成/生产 worker 属 Stage 1；K1 ARB、N6/N7/GPL、真实 Hub、写入口、产品 gate、schema/owner/ARB 未关则 **Stage 1 NO-GO** |
+| **Stage 0a 决策/核心语义** | 1–2 周 | 冻结功能广度；D17/D19/D11/D20/D15/D18/D21/D23；S1–S4/N1/N3/N5；ADR/AIRR；登记 owner | 决策有失败判据/回滚；无新功能代码；S3 产品 pre-EDE L2 集成（real geometry 已测）、S4 真实 hub push 未关 |
+| **Stage 0b 完整证据/冻结门禁** | 2–4 周 | S5–S9/K1/N2/N4/N6/N7/N8/N9/N10/N11；GPL artifact/legal/SBOM；真实 Hub；S6 产品 gate（inventory 已完成）；S3/S7/S8 real-geometry harness（product pre-EDE seams BLOCKED） | N4 枚举契约（59/417 + 47/152，failed IDs 全一致）已过；N9/N10 产品集成、N8 生产、S6 产品 gate、S3/S7/S8 产品 pre-EDE L2/config/cursor/cycle（real geometry 已测，seams BLOCKED）须 0b 关闭（严格指令不得延后）；K1 schema/BIS/freeze、N7/GPL（N6 转未来 backend）、真实 Hub、schema/owner/ARB 未关则 **Stage 1 NO-GO** |
 | **Stage 1A 身份/契约 + solver 子集双跑** | 4–8 周 | stableId、RegionRef（extractor fragment+方向+regionId；kernel loop/face 仅 M5 后选项）、依赖索引、平面/面源、paramsVersion、manifest、native solver 代表子集双跑、split 两 ports 垂直切片 | W4 11 类 R1 + 签名碰撞唯一或 fail-closed；0 silent retarget；manifest 21/21+sketch；代表子集双跑；无 GPL 进入 imodeljs.node |
-| **Stage 1B 全契约/生产集成** | 另 4–8 周，需 owner 重估 | 全 N4 5×19、N8 生产 worker、N9/N10 产品集成、规模/故障矩阵 | 全契约/生产集成证据；不得塞进 1A 承诺 |
+| **Stage 1B（历史口径，已被 2026-12-01 严格指令覆盖）** | 另 4–8 周，需 owner 重估 | N8 生产 worker、N9/N10 产品集成、规模/故障矩阵 | 须先在 0b 关闭；不得延后到 1B，也不得塞进 1A 承诺；N4 枚举契约已关闭 |
 | **Stage 2 端口/执行器/历史 + 草图/特征语义** | 8–12 周 | inputs/outputs/ports、legacy `main`、history-ordered DAG（非拓扑重排）、多输出、任意中间 insert/delete/reorder、rollback cursor、suppression 级联、共享 preview/commit、cache/undo 统一；21 实体 × 15 约束/尺寸/单位/诊断/1A/1B 矩阵 | 双端口 split/mirror 下游消费；中间编辑/回滚/抑制 e2e；一组=一次 undo；push/pull 边界；无 stale cache；每家族七维证据；冷开可复现 |
 | **Stage 3 1C 子系统** | 按独立 ADR | 曲面/曲线、钣金/框架/Flex、MBD/PMI/材料/表格；各自 kernel/license/data/acceptance | 不阻塞 1A/1B；不混入主执行器；独立证据 |
 | **Stage 4 数据/config/装配/PDM** | 并行后置 | typed tabs、version refs、config 求值/cache、occurrence/part identity、MCP manifest、Drawing/PDM/Release、HA/DR | 一个真实版本 pin、一个 config override；装配 schema 预留；按 G1/G2/G3 |

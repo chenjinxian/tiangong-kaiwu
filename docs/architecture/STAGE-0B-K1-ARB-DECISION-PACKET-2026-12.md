@@ -24,8 +24,10 @@ K1 已证明：常见类 sketch region 可用 extractor 持久 `regionId` + frag
 Owner 选择 **方案 A**，并于 2026-12-01 以 ARB 身份批准：Phase 1A 采用 extractor
 签名 + `RegionRef` + FC-A..G fail-closed；对称/多交叉 spline、cubic BSpline
 attribution 缺陷、wave-f 类明确 out-of-full；M5 持久 loop/face/region 后置。
-最终 BIS 基类/几何映射/schema ADR 的 additive 边界仍按 S9 packet；N6 延后、
-N7/GPL 仅开发、真实 Hub lock/lease 为 G1 residual。
+最终 BIS 基类/几何映射/schema ADR 的 additive 边界仍按 S9 packet。**Owner
+strict directive 2026-12-01：N7/GPL（N6 转未来 backend；当前 SolveSpace）、真实 Hub 产品默认 lock 路径/lease
+语义/用户归因、schema/legal 全部必须先关闭；不允许延后或开发-only 例外；
+Stage 1A 不启动。**
 
 ## 2. K1 事实（证据摘要）
 
@@ -37,9 +39,10 @@ N7/GPL 仅开发、真实 Hub lock/lease 为 G1 residual。
   closestPoint 4.242641/4.272002。
 - kernel FaceId/EdgeId 持久，但 split 继承、boolean multi-hit、相邻 planar
   region 合并、编辑后同一 ID 可换面；**无 loop-ID API**。
-- K1 evidence manifest：`%TEMP%\p1-w4-id\K1-EVIDENCE-MANIFEST.json`，SHA-256
+- K1 evidence manifest：`K1-EVIDENCE-MANIFEST.json` 存于仓外受控证据库
+  `stage0-20261201`，SHA-256
   `d81687d67f2243bbd1340e2c326d574847e3f5b37f280b5886bd8dc3cfd0ecd0`；
-  temp-only，ARB 未签字。
+  方案 A 已由 owner 以 ARB 身份批准（2026-12-01），但未冻结。
 
 ## 3. 方案 A（推荐）：fail-closed + out-of-full
 
@@ -101,8 +104,14 @@ owner、conformance 和 ARB 签字。
 可 fail-closed；不阻塞 Stage 1A；full spline 需要 kernel 级工作，不能在 Stage 0
 伪造通过。
 
+**裁决记录（2026-12-01）**：Owner 以 ARB 身份批准方案 A；接受 out-of-full 范围
+（对称/多交叉 spline、cubic attribution、wave-f），接受 extractor 签名 +
+`RegionRef` + FC-A..G 为 Phase 1A 契约，kernel FaceId 只作 B-rep 且 0/>1
+fail-closed。schema/port/ABI 冻结仍未批准。
+
 ## 6. 不宣称
 
-- 不宣称方案 A 已获 ARB/owner 签字；不宣称 full spline/所有 region 有唯一身份。
+- 不宣称方案 A 是 schema/port/ABI 冻结或实现授权；不宣称 full spline/所有
+  region 有唯一身份。
 - 不宣称 kernel FaceId 可替代 sketch region ID。
 - 不声称 M5 周期/可行性已证明；不改变 G0/G1/G2/G3。

@@ -34,8 +34,8 @@
 | luban-cad/packages/editor | 草图工具基类（已收编） | `Sketch.*` 唯一族（vendored editor SketchTools 未注册） | 2026-10-22 收编 | 复用（不新增族） |
 | luban-cad/packages/viewer | 草图曲线装饰、datum 装饰 | `SketchCurvesDecoration`（本次扩展着色/控制点） | viewer src | 扩展 |
 | luban-cad/packages/shared | 草图 DTO、约束、`updateSketch`/`updateSketchConstraint` | `SketchDto.solve.dof`、`SketchEntityDto`、17 约束 | 1.x | 复用（无契约变更；若需 per-entity DOF 再加字段→bump） |
-| luban-backend/modeling-server | 草图写面/求解 | `precomputeSketchWrite`、`updateSketch`、`updateSketchConstraint`、`getSketch.solve` | 私有仓 | 复用（无新 op；删除实体 = updateSketch 全量覆写） |
-| luban-backend/webhook-agent | — | — | — | 不适用 |
+| <私有 backend 仓>/modeling-server | 草图写面/求解 | `precomputeSketchWrite`、`updateSketch`、`updateSketchConstraint`、`getSketch.solve` | 私有仓 | 复用（无新 op；删除实体 = updateSketch 全量覆写） |
+| <私有 backend 仓>/webhook-agent | — | — | — | 不适用 |
 | imodel-native | BRepCore 拓扑/求值 | 本切片不触碰 | — | 不适用 |
 | imodelhub-services | — | — | — | 不适用 |
 | 官方 clients/BisSchemas | — | — | — | 不适用 |

@@ -37,7 +37,7 @@
 - **D3**：不做 changeset `(iModelId,id)` 身份迁移、历史复制、async Create operation、squash/Duplicate。保持现有 fail-closed（501/409）并登记例外。
 - **D5**：不实现 `openCheckpoint`/按版本只读打开 IPC。
 - **D7/D8**：不实现 restore/compare、Version/Tab/Refs。
-- **身份/ACL/SAS 策略**：不修改 `src/auth/**`、`src/common/guards/**`、`src/common/authorization/**`、`src/access-control/**`、`src/session/**`；不新增写 SAS 签发策略（claim 不返回 SAS）。
+- **身份/ACL/SAS 策略**：不修改 Hub auth、common guards、common authorization、access-control 模块、`session 模块`；不新增写 SAS 签发策略（claim 不返回 SAS）。
 - **前端/Part Studio/真形/绳墨/DanQing**：零改动。
 - **路由顺序**：不改变现有控制器注册顺序（`checkpoints-route-order.spec.ts` 守卫）；内部端点使用独立 `/internal/...` 前缀。
 
@@ -262,7 +262,7 @@ npx jest --config ./test/jest-unit.json --runInBand --coverage=false
 # full hub unit suite: 149 suites / 1370 tests passed
 ```
 
-隔离关系型 e2e（不触 live DB/栈）：`test/integration/checkpoint-agent-x23.e2e-spec.ts`，对独立 `postgres:17.6-alpine` 容器执行全量迁移后运行真实仓储 + 真实 HTTP 路由 + 真实 Azure/Azurite SAS 适配器，8/8 通过；覆盖 claim 字段、read/write token、错误 API key/service name、错误 lease、跨 iModel job/chain 负例；跑完删除测试行并销毁独立容器/卷。
+隔离关系型 e2e（不触 live DB/栈）：`checkpoint-agent-x23.e2e-spec.ts`，对独立 `postgres:17.6-alpine` 容器执行全量迁移后运行真实仓储 + 真实 HTTP 路由 + 真实 Azure/Azurite SAS 适配器，8/8 通过；覆盖 claim 字段、read/write token、错误 API key/service name、错误 lease、跨 iModel job/chain 负例；跑完删除测试行并销毁独立容器/卷。
 
 **仍未完成（不得据此关闭例外）**
 
@@ -313,7 +313,7 @@ npx jest --config ./test/jest-unit.json --runInBand --coverage=false
 # full hub unit suite: 149 suites / 1381 tests passed
 ```
 
-隔离关系型 e2e（不触 live DB/栈）：`test/integration/checkpoint-read-projection.e2e-spec.ts`。在一次性 `postgres:17.6-alpine` 容器（宿主随机端口）执行全量迁移后，写入真实 iTwin/iModel/changeset/checkpoint 行（successful baseline index 0 + scheduled index 1，`directoryAccessInfo=null`），以真实 `CheckpointsController`/`CheckpointsService`/关系仓储经 HTTP 验证：按 changeset id、数字 index、`index/:index` 三种路由均返回 baseline 且带短签访问信息；latest 忽略 scheduled；未知 changeset 返回 404 `CheckpointNotFound`。5/5 通过，跑完删除测试行并销毁容器/卷。`CHECKPOINT_GENERATION_ENABLED` 未打开，未生成任何真实 checkpoint 字节。
+隔离关系型 e2e（不触 live DB/栈）：`checkpoint-read-projection.e2e-spec.ts`。在一次性 `postgres:17.6-alpine` 容器（宿主随机端口）执行全量迁移后，写入真实 iTwin/iModel/changeset/checkpoint 行（successful baseline index 0 + scheduled index 1，`directoryAccessInfo=null`），以真实 `CheckpointsController`/`CheckpointsService`/关系仓储经 HTTP 验证：按 changeset id、数字 index、`index/:index` 三种路由均返回 baseline 且带短签访问信息；latest 忽略 scheduled；未知 changeset 返回 404 `CheckpointNotFound`。5/5 通过，跑完删除测试行并销毁容器/卷。`CHECKPOINT_GENERATION_ENABLED` 未打开，未生成任何真实 checkpoint 字节。
 
 **仍未完成（不得据此关闭例外）**
 

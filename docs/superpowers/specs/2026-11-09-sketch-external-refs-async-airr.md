@@ -7,7 +7,7 @@
 - 关联需求：ADR-0009 切片 1b（PROJECTED 实体边/面投影）；计划
   `docs/superpowers/plans/2026-11-09-ps-blocker-next.md` Task 7 /
   `docs/superpowers/plans/2026-11-09-ps-blocker-driven.md` P3。
-- 预计影响仓：`luban-cad/packages/shared`、`luban-backend/modeling-server`（私有）、
+- 预计影响仓：`luban-cad/packages/shared`、`<私有 backend 仓>/modeling-server`（私有）、
   `luban-cad/apps/web`（读面状态；UI 后续）。`viewer`/`editor`/`itwinjs-core`/`imodel-native`
   原则上无改动（只复用既有拓扑/几何 API）。
 - 是否需要 ADR：**是**。`SketchExternalRef` 新形态属于共享契约变更（P0-07），且引入
@@ -558,8 +558,8 @@ export interface SketchProjectedMarker {
 | luban-cad/packages/editor | 边/面拾取、持久引用 | `resolveEdgeRef` / `resolveFaceRef` / `EditTools` | 复用（UI 后续） |
 | luban-cad/packages/viewer | 选择权威 | `store.canvas.selection` / `OnshapeSelectTool` | 复用（UI 后续） |
 | luban-cad/packages/shared | 草图 DTO/外部引用/拓扑 id | `SketchExternalRef` / `SketchProjectedMarker` / `LubanTopologyId` | **扩展**（JSON additive；TS source 需窄化） |
-| luban-backend/modeling-server | 草图读/预求值/载体 | `SketchProjection` / `SketchRegions` / `AsyncFeatureEval` / `EvalCarrier` / `FeatureOutputCache` | **扩展**（快照 provider + 异步预求值 + 直接编辑/undo epoch 钩子） |
-| luban-backend/webhook-agent | 无直接关系 | — | 不适用 |
+| <私有 backend 仓>/modeling-server | 草图读/预求值/载体 | `SketchProjection` / `SketchRegions` / `AsyncFeatureEval` / `EvalCarrier` / `FeatureOutputCache` | **扩展**（快照 provider + 异步预求值 + 直接编辑/undo epoch 钩子） |
+| <私有 backend 仓>/webhook-agent | 无直接关系 | — | 不适用 |
 | imodel-native | BRep 拓扑/几何 | `SolidKernel.h` 现有接口 | 复用，不改 native |
 | imodelhub-services | 无直接关系 | — | 不适用 |
 | 官方 clients/BisSchemas | 参考契约 | 官方 editor/几何 API | 参考，不新增 API |

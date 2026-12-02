@@ -278,7 +278,7 @@ iTwin: Thing/Portfolio "园区"
 | **P4 收口（暂缓）** | 保留 A 只读兼容层；删除或长期保留待后续数据策略 | 当前不删除 A；全量 e2e 继续覆盖 A 只读 |
 
 > **P1 实际结果（2026-10-30）**：**Go（qualified，门禁修订，待 owner 签字）**。隔离（2+ Part Studio
-> 特征/树/体/orderKey/oplog；**final-fix2 HEAD** 全 `src/feature` 49 files / **447 passed** / 8 skipped）
+> 特征/树/体/orderKey/oplog；**final-fix2 HEAD** 全 MS 的 feature 模块 49 files / **447 passed** / 8 skipped）
 > + 性能（10 studio 五项阈值全过；`StandaloneDb`/native + 后端读面代理；阈值仅日志比对、测试不断言）
 > + Named Version（metadata-only）/ iModel 级共享（`isSecured` + ACL；写实际 Manage-only；
 > final-fix 收紧列表泄漏/删除与授权边界/内容资源维度，final-fix2 再收口 checkpoint 重复路由与
@@ -286,7 +286,7 @@ iTwin: Thing/Portfolio "园区"
 > **发布镜像 e2e 仍为强制门、NOT RUN**）；撤销决策 **A**（最新 studio init
 > 之上的文档级 undo，不承诺页签级；生产 Briefcase/IPC + init floor E2E **NOT RUN**）；迁移以**参数
 > 重放 + `rebuildAll`** qualified Go（transformer 探针 **NOT RUN**，不得宣称无损；bbox 相等对复制类体
-> 非独立证据）。证据与限定见私有仓 `luban-backend` 的 `docs/feature-multi-partstudio-spike.md`
+> 非独立证据）。证据与限定见私有 backend 仓的 P1 spike 文档
 > （仓外私仓路径；本公开仓不包含该文件，故无相对链接）与 `final-fix-report.md`（位于 SDD 工作目录
 > `.superpowers/sdd/2026-10-30-b-model-p1-spike/`；该目录按约定不入库，故本文只作名称引用）。
 
@@ -415,7 +415,7 @@ iTwin: Thing/Portfolio "园区"
 11. **RPC 1.18.0 原子同发（禁止版本 skew）**：`LubanFeatureRpcInterface.interfaceVersion =
     "1.18.0"`。发布必须：① 先构建 public `packages/shared`（`corepack pnpm@10 build`）并核对
     `dist/rpc/LubanFeatureRpcInterface.js` 的 `interfaceVersion`；② 用**该 shared** 构建
-    modeling-server 产物（`luban-backend/scripts/build-ms-dist.ps1`，产物树打印契约版本）；
+    modeling-server 产物（私有 backend 仓的构建脚本 `build-ms-dist.ps1`，产物树打印契约版本）；
     ③ 用**同一 public 提交**重建 web 镜像。兼容方向：旧 web 1.17 → 新 MS 1.18 兼容
     （MS 仍注册 1.17 操作路径）；**新 web 1.18 → 旧 MS 1.17 失败**（旧 MS 未注册 1.18）。
     因此滚动窗口内必须先 MS 后 web；e2e 的 RPC 版本仍从 shared interface 运行时派生。
@@ -455,7 +455,7 @@ subClass-only 载荷在旧 hub 上可工作（旧白名单剥掉未知 `subClass
 hub 的兼容只用于**发布窗口内的短暂交叉**。
 
 **subClass → class 派生规则**（hub 单一实现，
-`src/itwins/domain/itwin-taxonomy.ts`）：
+`itwin-taxonomy.ts`）：
 
 | subClass | 派生 class |
 |---|---|
@@ -542,7 +542,7 @@ legacy `subclass` 别名与 `subClass` 同口径按枚举校验，任意字符�
 > undo E2E 补齐。
 > 1) 隔离 **Go**：2+ Part Studio 特征/树/体/orderKey/oplog 隔离；scope 套件 **25 cases**（含
 > final-fix 的文档模式/并发初始化/引擎遍历/跨 studio 目标守卫）。**backend 代码 HEAD `14e5fe6` /
-> docs HEAD `140131b`；final-fix2 轮在其上复跑全 `src/feature`：49 files / 447 passed / 8 skipped**
+> docs HEAD `140131b`；final-fix2 轮在其上复跑全 MS 的 feature 模块：49 files / 447 passed / 8 skipped**
 > （`CI=true corepack pnpm@10 exec vitest run src/feature`，exit 0）；Task 9 时点为 436 passed /
 > 8 skipped，Task 4 收口基线为 421 passed / 8 skipped。8 个 skipped 均为 `debug-tail-root.test.ts`
 > 的 `debug-tail-root` 探针；四个单工作室回归文件 `FeatureService.test.ts` / `FeatureUndo.test.ts` /
@@ -656,13 +656,13 @@ legacy `subclass` 别名与 `subClass` 同口径按枚举校验，任意字符�
 | 2026-10-30 | 本 ADR 提出：B 为目标、C 为过渡、P1 spike 后 go/no-go | 待决策 |
 | 2026-10-30 | 用户认可 **B 方向**；按 C 过渡；P1 spike 作为迁移门禁 | **已接受** |
 | 2026-10-30 | P0 四项前置完成（Named Version / 状态诚实化 / taxonomy / WorkspaceRef）；验证证据见下 | **完成**（进入 P1 spike） |
-| 2026-10-30 | **P1 spike 完成：Go（qualified，门禁修订，待 owner 签字）**。四个验收轴：①隔离 Go（2+ Part Studio 特征/树/体/orderKey/oplog + 跨 studio by-id 写守卫 + legacy 回归；scope **25 cases**；**final-fix2 HEAD 49 files / 447 passed / 8 skipped**，Task 9 时点 436、Task 4 基线 421；8 skips 为 `debug-tail-root` 探针）；②迁移 qualified Go（**修订**：参数重放 + `rebuildAll` 替代 Transformation；11/11 tests，主链体积 15.9989259816 vs 15.9989259816、direct-edit 体积 16 vs 16、failed-tail 8 vs 8、boolean 12 再生 + 8 consumed + 8 suppressed；**bbox 相等对复制类体非独立证据**；**Transformation NOT RUN**，**不宣称无损**）；③性能 Go（受限：`StandaloneDb`/native + 后端读面代理；10 studio init 145.1 ms / tree 1.3 ms / insert P95 8.8 ms / rebuild P95 6.1 ms / switch P95 0.3 ms；阈值仅人工比对日志，**非 CI 回归预算**）；④Named Version **metadata-only** + iModel 级共享 Go（**修订**：共享写实际 Manage-only；`isSecured` + ACL；非成员 403 → 显式 Read 200；无 checkpoint/缩略图/计数/事件；final-fix 收紧列表元数据/管理权边界/内容资源维度）。撤销决策 **A**：最新 studio init 之上的文档级 undo，不承诺页签级；生产 Briefcase/IPC + init-floor E2E **NOT RUN**。若按原四项门禁字面执行，本记录应读作 defer/No-Go。证据与全部限定见私有仓 `luban-backend` 的 `docs/feature-multi-partstudio-spike.md`（仓外私仓路径，本公开仓无此文件）与 `final-fix-report.md` | **待 owner 签字（qualified Go；非字面四项全过）** |
+| 2026-10-30 | **P1 spike 完成：Go（qualified，门禁修订，待 owner 签字）**。四个验收轴：①隔离 Go（2+ Part Studio 特征/树/体/orderKey/oplog + 跨 studio by-id 写守卫 + legacy 回归；scope **25 cases**；**final-fix2 HEAD 49 files / 447 passed / 8 skipped**，Task 9 时点 436、Task 4 基线 421；8 skips 为 `debug-tail-root` 探针）；②迁移 qualified Go（**修订**：参数重放 + `rebuildAll` 替代 Transformation；11/11 tests，主链体积 15.9989259816 vs 15.9989259816、direct-edit 体积 16 vs 16、failed-tail 8 vs 8、boolean 12 再生 + 8 consumed + 8 suppressed；**bbox 相等对复制类体非独立证据**；**Transformation NOT RUN**，**不宣称无损**）；③性能 Go（受限：`StandaloneDb`/native + 后端读面代理；10 studio init 145.1 ms / tree 1.3 ms / insert P95 8.8 ms / rebuild P95 6.1 ms / switch P95 0.3 ms；阈值仅人工比对日志，**非 CI 回归预算**）；④Named Version **metadata-only** + iModel 级共享 Go（**修订**：共享写实际 Manage-only；`isSecured` + ACL；非成员 403 → 显式 Read 200；无 checkpoint/缩略图/计数/事件；final-fix 收紧列表元数据/管理权边界/内容资源维度）。撤销决策 **A**：最新 studio init 之上的文档级 undo，不承诺页签级；生产 Briefcase/IPC + init-floor E2E **NOT RUN**。若按原四项门禁字面执行，本记录应读作 defer/No-Go。证据与全部限定见私有 backend 仓的 P1 spike 文档（仓外私仓路径，本公开仓无此文件）与 `final-fix-report.md` | **待 owner 签字（qualified Go；非字面四项全过）** |
 | 2026-10-31 | **P2 实现完成（qualified；发布门部分 NOT RUN/受限）**：B 新文档（iModel=文档）+ 多 Part Studio 注册表/页签/视口 + RPC 1.18 原子同发；源码全量 Playwright **49/49**、verify-stack **17/17**、发布 web 镜像（flag-on，revision `4b01fff54bea`）有效子集 **19/19**、生产 undo 功能链通过（镜像 spec 的 console 终断言被 e2e 开发态 `/@id/` 导入打断）；默认 100/15min 配额已行使（100 允许后 429）。**未关闭**：发布镜像 hub e2e NOT RUN、发布镜像全量 e2e NOT VALID（18/18/13 实况；e2e 开发态导入 + crash-class）、reload b-model `waitEditorReady` 失败（目视 `Invalid iModelToken` 横幅但原始 artifact 未保留）、§15 的产品 waiver/backlog。**不得表述为发布门全过。** | **完成（源码/本地栈）；发布收口待 owner 签字与 §15 处置** |
 
 > **最终验证计数（2026-10-30 final-fix2）**：backend final-fix 基线为代码 HEAD `14e5fe6` / docs HEAD
-> `140131b`，其全 `src/feature` 为 48 files / 443 passed / 8 skipped（Task 9 时点 436、Task 4 基线
+> `140131b`，其全 MS 的 feature 模块 为 48 files / 443 passed / 8 skipped（Task 9 时点 436、Task 4 基线
 > 421；8 skips 为 `debug-tail-root` 探针）。final-fix2 在 backend HEAD `1daacd1` 新增迁移目标模式守卫
-> 4 cases，全 `src/feature` 复跑 **49 files / 447 passed / 8 skipped**（exit 0）；聚焦
+> 4 cases，全 MS 的 feature 模块 复跑 **49 files / 447 passed / 8 skipped**（exit 0）；聚焦
 > `PartStudioMigration.mode.test.ts` + `PartStudioMigration.test.ts` **15/15 PASS**、tsc 0、eslint 0。
 > 公共仓 shared **141/141**（`test` 已含 type-check）、web **1011/1011**
 > （final-fix 仅文档/脚本改动；final-fix2 未改前端）；hub `imodelhub-services` unit
@@ -722,7 +722,7 @@ legacy `subclass` 别名与 `subClass` 同口径按枚举校验，任意字符�
 | hub 单测 | `npx jest --config ./test/jest-unit.json --runInBand --coverage=false`（全量） | **128 suites / 1166 tests PASS**（final-fix 基线 127/1161；新增分页 4 + F5 路由回归 1） |
 | hub 本地镜像 | `docker build --build-arg GIT_COMMIT=271e5ec… -t ghcr.io/chenjinxian/imodelhub:latest .` | 构建成功；本地镜像 ID `sha256:f934d963…`，OCI revision **`271e5ec`**（含 F5 checkpoint 重复路由删除 + F3 原始页分页/查询参数保留） |
 | hub 实栈 e2e（本地重建镜像） | `E2E_BASE_URL=http://localhost:5400 npx jest --config ./test/jest-e2e.json --runInBand test/integration/imodel-secured.e2e-spec.ts test/integration/named-version-sharing.e2e-spec.ts test/itwins.e2e-spec.ts test/integration/authorization.e2e-spec.ts test/integration/smoke-crud.e2e-spec.ts` | **5 suites / 70 tests PASS，exit 0**（24.9 s；含 F5 briefcase checkpoint 403/放行 与 F3 隐藏项占首页后的分页可达性） |
-| 后端迁移模式守卫 | `vitest run src/feature/PartStudioMigration.mode.test.ts src/feature/PartStudioMigration.test.ts` | **15/15 PASS**（模式守卫 4 + 既有迁移 11）；全 `src/feature` **49 files / 447 passed / 8 skipped**，exit 0；tsc 0；eslint 0 |
+| 后端迁移模式守卫 | `vitest run PartStudioMigration.mode.test.ts PartStudioMigration.test.ts` | **15/15 PASS**（模式守卫 4 + 既有迁移 11）；全 feature 模块测试 **49 files / 447 passed / 8 skipped**，exit 0；tsc 0；eslint 0 |
 | 发布镜像 hub e2e | — | **NOT RUN**（强制发布门 8；本地镜像结果不作发布证据） |
 | 全量 web Playwright | — | P1 final-fix2 时 **NOT RUN**；**P2.0 已补跑 36/36 PASS（7.2m）**，见下节 |
 | 生产 BriefcaseDb/IPC + init-floor undo E2E | — | P1 final-fix2 时 **NOT RUN**；**P2.0 已补跑 1/1 PASS（37.3s）**，见下节 |
@@ -812,13 +812,13 @@ legacy `subclass` 别名与 `subClass` 同口径按枚举校验，任意字符�
 | 门 | 命令 / 环境 | 结果 |
 |---|---|---|
 | verify-stack | `powershell -File scripts/verify-stack.ps1`（MS 产物 + web 镜像 :5301 + 本地 hub 25b2b42） | **17/17 OK，exit 0**；Step B 建 iTwin/iModel → baseline `initialized` → 清理；Step C WS 101 + 无凭证 401；Step D dev-build 横幅；Step E web revision `4b01fff54bea`；Step F hub revision `25b2b42` 且无宿主 dist 挂载。**clean artifact 重装后复跑仍 17/17**（`verify-stack-p27-clean-artifact.log` / `-final-clean.log`）；**硬化产物（178,553,408 B / `DBB79D6B…`）重装后复跑 17/17**，Step D 显示 `native=5.15.5 head=d29cf7e49fc2 fallback=True`（`verify-stack-p27-hardened.log` / `-hardened-final.log`） |
-| 默认配额（聚焦） | 后端 `vitest run src/middleware/security.test.ts` **15/15**；MS 以生产默认重启；1 次 warmup + 110 次 `GET /health` | **99×200 + 11×429**；首个 429 在探针 **100**（含 warmup 共 **100** 次放行）；429 body `RATE_LIMIT_EXCEEDED`、`retryAfter=890`；MS 日志 0 条 429（**F2：不记录**） |
+| 默认配额（聚焦） | 后端 `vitest run security.test.ts` **15/15**；MS 以生产默认重启；1 次 warmup + 110 次 `GET /health` | **99×200 + 11×429**；首个 429 在探针 **100**（含 warmup 共 **100** 次放行）；429 body `RATE_LIMIT_EXCEEDED`、`retryAfter=890`；MS 日志 0 条 429（**F2：不记录**） |
 | 源码全量 Playwright | P2.6c2 `CI=true`，:5300 dev（**`LUBAN_RPC_RATE_LIMIT_MAX=1000` 测试覆盖**） | **49 passed（17.5m）**，0 failed / 0 skipped / 0 flaky |
 | 发布镜像有效子集 | `CI=true PLAYWRIGHT_BASE_URL=http://localhost:5301 playwright test auth login settings seed-safety document-details b-share documents visual --grep-invert "B 项目 UI 入口\|编辑器五区\|登录页"`（MS 覆盖 1000） | **19 passed（1.1m），EXIT=0**；含 **A6 两真实用户分享链**（本地 hub 25b2b42）、文档中心/详情 B/A、设置、种子安全、3 张非 origin 视觉钉版；clean artifact 重装后复跑仍 **19/19**；**硬化产物复跑 19/19**（`e2e-image-valid-subset-hardened.log`） |
 | 发布镜像全量 Playwright | `CI=true PLAYWRIGHT_BASE_URL=http://localhost:5301 playwright test` | **NOT VALID（归档日志 `e2e-image-full.log`：18 passed / 18 failed / 13 did not run，8.5m）**。18 失败拆分：**9 个 `/@id/` 载体**（6 直接 dynamic-import：b-viewport×3 / boolean-bodies / feature-contracts / newbody；2 helper `readOpenBriefcaseInfo` 返回 null：b-model A 只读 / documents B UI 入口；1 b-model-undo console 断言被同一 MIME 文本触发）；**1 个 b-model B 全链 `waitEditorReady` canvas 超时**（原始 banner/截图未保留，见 15.4.2）；**8 个 crash-class**（1 `browserContext.newPage: Target crashed` + 7 `worker process exited unexpectedly (code=3221225794)`，含 perf / seed-safety / settings / sketch-extrude / tutorial2；登录视觉在**本次全量轮**是 worker crash，未进入像素比较——独立 22-test 子集轮的登录视觉失败是 origin 文本差，见 15.4.3）。**不得把源码 49/49 外推为镜像全量通过；crash-class 与 `/@id/` 分开记录。** |
 | 发布镜像生产 undo E2E | `b-model-undo.spec.ts` 于 :5301 | **功能链全部通过**（A below floor / B,C above floor / 文档级 undo / init floor / redo / 新编辑清空 redo）；**最终 `consoleErrors` 断言 FAIL**，唯一错误是同一 `/@id/` MIME 问题 → **判 FAIL（测试载体），不判产品 undo 失败**。clean artifact 复跑同样（50.1s，功能链 OK、console 断言 FAIL；`e2e-image-undo-clean-artifact.log` + `undo-clean-artifact/`） |
 | 发布镜像 b-model 全链 | `b-model.spec.ts -g "B 全链"` 于 :5301 | **FAIL**：归档全量日志仅显示 reload 后 `waitEditorReady` canvas 超时（`e2e-image-full.log:146-166`），视口未挂载（MS health 200）；作者当时目视到页面横幅 *Part Studio 列表加载失败：Invalid iModelToken for RPC operation request*，但**原始截图/error-context/trace 未保留**；聚焦复跑未复现（改为 e2e helper 的 `/@id/` 导入失败）。**记录为“observed once, artifact not retained, not reproduced”；root cause unconfirmed**；P2.8 仍按 reload 失败 blocker 处理。 |
-| 源码静态/单测 | web `tsc`/`eslint`/`vitest`；viewer `tsc`/`vitest`；shared `test`；backend `src/feature` | web **79 files / 1151 passed**（tsc 0、lint 0）；viewer **8 files / 87 passed**（tsc 0）；shared **144 passed**；backend **50 files / 459 passed / 8 skipped** |
+| 源码静态/单测 | web `tsc`/`eslint`/`vitest`；viewer `tsc`/`vitest`；shared `test`；backend MS 的 feature 模块 | web **79 files / 1151 passed**（tsc 0、lint 0）；viewer **8 files / 87 passed**（tsc 0）；shared **144 passed**；backend **50 files / 459 passed / 8 skipped** |
 
 **测试专用限流覆盖披露**：源码全量与镜像 e2e 均使用 `LUBAN_RPC_RATE_LIMIT_MAX=1000`
 （window 未设 → 900000ms）；生产默认 100/15min 已另行聚焦行使（上表），且运行后 MS 已以

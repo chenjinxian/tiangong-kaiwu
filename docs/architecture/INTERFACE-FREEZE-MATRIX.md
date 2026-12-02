@@ -2,9 +2,8 @@
 
 - 日期：2026-11-04
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
-- 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有仓
-  `luban-backend/docs/architecture/backend-native-interface-evidence-2026-11-04.md`；
-  imodel-native 相关细节不得复制回公开仓。
+- 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
+  backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
 
 ---
 
@@ -35,7 +34,7 @@
 | 编辑器流程默认值 / autosave / 版本（ADR-0017，2026-11-12） | 平台/后端 | `shared/src/render/render-defaults.ts`（additive 常量，无 RPC 方法）；autosave 复用现有 `connection.pushChanges`；版本复用现有 Named Version/changesets；无 schema/REST DTO 变更 | P0 | ADR-0017 + AIRR `2026-11-12-editor-flow-parity-airr.md`；shared → backend → web 同批；旧 iModel 不迁移 | shared/viewer 单测、真栈 `editor-first-frame`/`new-part-studio`/`sketch-face-plane`/`autosave-version`、`verify-stack` |
 | `LubanCAD` schema / `params` | 后端 | 当前 schema 版本与 `params` JSON 形态 | P0 | ADR + 迁移 + 旧数据 fixture | schema/migration 测试、真栈旧库回归 |
 | Native addon 合同 | Native/平台 | `NativeLibrary.ts` + addon ABI | P0 | C++ 接口与 `NativeLibrary.ts` 同 PR；下游回归 | ctest + addon 测试 + 下游替换回归 |
-| 真形（TrueForm）公共 API | TrueForm/平台 | **0.1.0（M0，未接入）**；私有仓 `D:\Github\trueform` | P0（接入前冻结） | ADR + SemVer + `SolidKernel.h` 适配层 + 一致性套件 | trueform ctest + 下游真栈回归 |
+| 真形（TrueForm）公共 API | TrueForm/平台 | **0.1.0（M0，未接入）**；私有仓 `trueform`（仓外） | P0（接入前冻结） | ADR + SemVer + `SolidKernel.h` 适配层 + 一致性套件 | trueform ctest + 下游真栈回归 |
 | Solver-neutral 合同 | 后端/求解器 | `SolverTypes` 接口 | P0 | ADR + 双跑一致性语料 | 求解器 conformance + 矛盾/欠定/弧/样条 |
 | Hub REST | Hub/平台 | 官方 clients + `docs/api-specs/*.json` + hub Swagger | P0 | 官方契约优先；本地实现不得私改语义 | 官方 client 契约测试、hub e2e |
 | Hub internal checkpoint agent API | Hub/平台 | `/internal/imodels/:iModelId/checkpoints/{:checkpointId/claim,heartbeat,complete,failed}` 与 `GET /internal/imodels/:iModelId/changesets/:id/chain`；**G1 B6 P0 双模 `ServiceAuthGuard`**：优先签名 service token（scope `checkpoint.agent`，签名服务名=`CHECKPOINT_WORKER_SERVICE_NAME`；`Authorization: Bearer` 或 `X-Service-Token`），legacy `X-API-Key`+pinned `X-Service-Name` 仅在服务客户端 off（默认）或显式 `AUTH_SERVICE_LEGACY_API_KEY=allow` 时接受；`:checkpointId` = outbox job id；不接受容器/URL/SAS；`complete` 必须携带 worker readback | P1（内部作业面） | 只服务 checkpoint worker；变更需更新 AIRR `2026-11-23-D4-CHECKPOINT-CONTROL-PLANE`/`2026-11-23-B6-SERVICE-IDENTITY-P0` 与 hub 单测；不得复用为公共 API | 路由/守卫元数据单测；隔离 relational e2e（无凭据/错 profile/正确 worker/legacy）；真实 worker 联调为后续门 |
@@ -71,7 +70,7 @@
 > 上表是**工作流接线状态**，不等于已通过：2026-11-23 的 G1 分支 public CI 尚未实际运行；
 > 真栈 e2e/`verify-stack` 也未复跑（审计基线 15/17）。发布前必须附实际 CI/验收证据。
 
-冻结 hash 清单在私有仓：`imodel-native/docs/architecture/interface-freeze.json`、`luban-backend/docs/architecture/interface-freeze.json`。改动接口必须同 PR 更新清单并 bump 版本/ADR。
+冻结 hash 清单在私有 native/backend 仓（仓外；文件路径不写入公开仓）。改动接口必须同 PR 更新清单并 bump 版本/ADR。
 
 ### 4.1 Public 契约冻结清单（J1.2，2026-11-23）
 
@@ -113,7 +112,7 @@
 - 架构基线：`docs/Architecture.md`
 - 上游/iTwin fork 规则：`docs/UPSTREAM_SYNC.md`、`docs/ITWINJS_CORE_MODIFICATIONS.md`
 - 发布门：`docs/RELEASE-CHECKLIST.md`、`docs/PORTS.md`
-- 私有逐文件证据：`luban-backend/docs/architecture/backend-native-interface-evidence-2026-11-04.md`
+- 私有逐文件证据：私有 backend 仓（仓外；路径不写入公开仓）
 
 ---
 

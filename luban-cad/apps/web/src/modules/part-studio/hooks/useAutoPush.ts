@@ -11,6 +11,8 @@
  * - single-flight：推送中又有新提交 → 完成后重查 pending，若仍有变更再排一次；
  * - 失败可见（onError 回调由页面走 notifications），并按 retryMs 重试；下一次
  *   提交也会重新排程；
+ * - `DOC_VERSION_*` 文档版本门拒绝是**终止性**的：透出稳定码后不再自动重试
+ *   （迁移/重开前重试无意义），本地未推送变更保持原样；
  * - `flush()` 供「创建版本…」前强制落库（宿主可 await）；
  * - 只读/降级 scope 由页面传 enabled=false（hook 不猜权限）。
  *
@@ -21,8 +23,17 @@
 
 import React from 'react';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
+import { findDocVersionDenialCode } from '../internal/doc-version-denial.js';
 
 export type AutoPushState = 'idle' | 'pending' | 'pushing' | 'error';
+
+/** 自动保存失败分类（onError 第二参数；成功不受影响）。 */
+export interface AutoPushErrorInfo {
+  /** DOC_VERSION_* 稳定拒绝码；仅文档版本门拒绝时存在。 */
+  code?: string;
+  /** true = 终止性错误，不自动重试（需迁移/重开或用户显式动作）。 */
+  terminal: boolean;
+}
 
 export interface UseAutoPushOptions {
   enabled?: boolean;
@@ -35,7 +46,7 @@ export interface UseAutoPushOptions {
   /** 推送成功（宿主失效 changesets 查询/刷新历史）。 */
   onPushed?: () => void;
   /** 推送失败（宿主走 notifications；不静默）。 */
-  onError?: (message: string) => void;
+  onError?: (message: string, info: AutoPushErrorInfo) => void;
   /**
    * C3（ADR-G0-10 D-F / X-15）：push 成功且该 push 清掉了原有原生 undo 栈时回调。
    * 只报告真实边界；不提供跨 push undo，不伪造 undo 成功。
@@ -46,6 +57,8 @@ export interface UseAutoPushOptions {
 export interface UseAutoPushResult {
   state: AutoPushState;
   error?: string;
+  /** DOC_VERSION_* 稳定拒绝码；仅终止性版本门拒绝时存在。 */
+  errorCode?: string;
   /** 立即落库（有 pending 才推送）；无连接/关闭/推送中 → false。 */
   flush: () => Promise<boolean>;
   /** 同步推送态（ref 口径）：供「切换连接前」并发判定（state 有渲染滞后）。 */
@@ -113,6 +126,7 @@ export function useAutoPush(
 
   const [state, setState] = React.useState<AutoPushState>('idle');
   const [error, setError] = React.useState<string | undefined>(undefined);
+  const [errorCode, setErrorCode] = React.useState<string | undefined>(undefined);
 
   const connectionRef = React.useRef(connection);
   connectionRef.current = connection;
@@ -175,6 +189,7 @@ export function useAutoPush(
       if (mountedRef.current) {
         setState('idle');
         setError(undefined);
+        setErrorCode(undefined);
       }
       const undoAfterPush = await readUndoState(conn);
       if (undoBeforePush.possible === true && undoAfterPush.possible === false) {
@@ -191,14 +206,23 @@ export function useAutoPush(
       return true;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      const denialCode = findDocVersionDenialCode(err);
       if (mountedRef.current) {
         setState('error');
         setError(message);
+        setErrorCode(denialCode);
       }
-      onErrorRef.current?.(message);
-      // 下一次提交/下一个 retry 窗口重试（不静默丢弃）。
-      if (mountedRef.current && enabledRef.current) {
-        retryTimerRef.current = setTimeout(() => void flush(), retryMs);
+      if (denialCode !== undefined) {
+        // 文档版本门拒绝是终止性错误：迁移/重开前重试不会成功。清掉可能残留的
+        // retry 定时器，只透出稳定码，不排下一次自动推送。
+        clearRetry();
+        onErrorRef.current?.(message, { code: denialCode, terminal: true });
+      } else {
+        onErrorRef.current?.(message, { terminal: false });
+        // 下一次提交/下一个 retry 窗口重试（不静默丢弃）。
+        if (mountedRef.current && enabledRef.current) {
+          retryTimerRef.current = setTimeout(() => void flush(), retryMs);
+        }
       }
       return false;
     } finally {
@@ -229,5 +253,5 @@ export function useAutoPush(
   // 同步推送态：React state 有渲染滞后，连接切换前的并发判定必须读 ref。
   const isPushing = React.useCallback((): boolean => pushingRef.current, []);
 
-  return { state, error, flush, isPushing };
+  return { state, error, errorCode, flush, isPushing };
 }

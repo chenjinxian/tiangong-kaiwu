@@ -78,9 +78,9 @@
 ## 3. 数据面端点清单（来自真实服务客户端）
 
 调用面取证：
-- checkpoint-worker：`luban-backend/checkpoint-worker/src/hub/client.ts`、`native/runtime.ts`、`native/nativeCheckpointGenerator.ts`；官方 `BriefcaseManager.downloadBriefcase` → `BackendIModelsAccess`。
-- modeling-server：`luban-backend/modeling-server/src/hub/createIModelsClient.ts`、`version/hubVersionResolver.ts`、`routes/retry.ts`；官方 `IModelsClient` + `BackendIModelsAccess`。
-- webhook-agent：`luban-backend/webhook-agent/src/baseline-generator.ts`、`main.ts`、`hubAuthClient.ts`。
+- checkpoint-worker：私有 checkpoint-worker 的 `client.ts`、`runtime.ts`、`nativeCheckpointGenerator.ts`；官方 `BriefcaseManager.downloadBriefcase` → `BackendIModelsAccess`。
+- modeling-server：私有 modeling-server 的 `createIModelsClient.ts`、`hubVersionResolver.ts`、`retry.ts`；官方 `IModelsClient` + `BackendIModelsAccess`。
+- webhook-agent：私有 webhook-agent 的 `baseline-generator.ts`、`main.ts`、`hubAuthClient.ts`。
 - 官方路径：`imodels-clients` 的 `IModelsApiUrlFormatter`、`BackendIModelsAccess`、`CheckpointHelperFunctions`。
 
 图例：R=读，W=写，B=baseline/internal-only，P3=本切片接入，Legacy=仍仅用户 JWT/共享 key/服务账号。
@@ -194,8 +194,8 @@ data.baseline.read        data.baseline.write
 
 ### 5.1 守卫
 
-- 新增 `src/service-identity/guards/data-plane-auth.guard.ts`：class-level，继承 passport `AuthGuard('jwt')`；无 token 时走原策略，有 token 时走签名 service 校验。
-- `src/common/authorization/system-agent-or-resource.guard.ts`：新增服务主体分支（只按显式 scope），legacy key 受模式开关约束；用户 RBAC 逻辑不变。
+- 新增 `data-plane-auth.guard.ts`：class-level，继承 passport `AuthGuard('jwt')`；无 token 时走原策略，有 token 时走签名 service 校验。
+- `system-agent-or-resource.guard.ts`：新增服务主体分支（只按显式 scope），legacy key 受模式开关约束；用户 RBAC 逻辑不变。
 - `ResourceAccessGuard` 显式拒绝 `servicePrincipal`（纵深防御）；`JwtUserValidationGuard` 对服务主体跳过用户加载（class guard 已先做元数据门）。
 - `resolveExpectedServiceNames` / `isLegacyServiceApiKeyAllowed` 统一解析配置名与 legacy 模式，`ServiceAuthGuard` 与数据面守卫共用。
 
@@ -205,7 +205,7 @@ data.baseline.read        data.baseline.write
 
 ### 5.3 迁移
 
-`src/database/migrations/20261124000004-AddDataPlaneServiceScopes.ts`：additive 替换 `CHK_service_clients_scopes`，追加 10 个 data scope。Down 恢复 P2 allowlist；要求先把客户端 scope 收敛回 P2，否则回滚失败（runbook 见 §8）。
+`20261124000004-AddDataPlaneServiceScopes.ts`：additive 替换 `CHK_service_clients_scopes`，追加 10 个 data scope。Down 恢复 P2 allowlist；要求先把客户端 scope 收敛回 P2，否则回滚失败（runbook 见 §8）。
 
 ### 5.4 归因与审计
 
@@ -242,14 +242,14 @@ data.baseline.read        data.baseline.write
 
 ### 7.1 新增/更新的单元测试
 
-- `test/unit/service-identity/data-plane-auth.guard.spec.ts`（新）：无 token 委托 JWT、正确 token/服务通过、无元数据/非 data-plane/非 data scope/空 pin 列表拒绝、重复 header、坏 token 不回落、错误服务/错误端点 pin 拒绝、日志无 token/query。
-- `test/unit/service-identity/data-plane-route-wiring.spec.ts`（新）：六控制器 class guard 接线；逐 handler scope/pin 断言；owner 依赖 handler 元数据为 undefined。
-- `test/unit/service-identity/service-scope-matrix.spec.ts`（新）：矩阵精确值、拒绝 `data.*`/`admin`/`data.imodels.read`/锁写、内部 scope 非 data scope、normalize。
-- `test/unit/service-identity/data-plane-scope-migration.spec.ts`（新）：迁移 up/down、无 DML。
-- `test/unit/authorization/system-agent-or-resource.guard.spec.ts`（改）：service 主体 scope allow/deny、无元数据拒绝、服务主体优先于 legacy key、shadow+deny 不旁路、shadow+allow 保留回滚、日志脱敏。
-- `test/unit/imodels/service-account-channel.guard.spec.ts`（改）：构造函数/config 适配；既有 legacy 通道断言保持。
-- `test/unit/service-identity/service-identity-config.spec.ts`（改）：`WEBHOOK_AGENT_SERVICE_NAME` 默认/覆盖/非法值。
-- `test/user/service-data-plane.e2e-spec.ts`（新，隔离 relational）：按 §4 矩阵验证允许/拒绝、错误服务/audience/expired/disabled/rotated、用户 JWT 仍可用、service token 不能访问 `/auth/me`/briefcase create/acquire/锁写、legacy allow 路径仍可用。
+- `data-plane-auth.guard.spec.ts`（新）：无 token 委托 JWT、正确 token/服务通过、无元数据/非 data-plane/非 data scope/空 pin 列表拒绝、重复 header、坏 token 不回落、错误服务/错误端点 pin 拒绝、日志无 token/query。
+- `data-plane-route-wiring.spec.ts`（新）：六控制器 class guard 接线；逐 handler scope/pin 断言；owner 依赖 handler 元数据为 undefined。
+- `service-scope-matrix.spec.ts`（新）：矩阵精确值、拒绝 `data.*`/`admin`/`data.imodels.read`/锁写、内部 scope 非 data scope、normalize。
+- `data-plane-scope-migration.spec.ts`（新）：迁移 up/down、无 DML。
+- `system-agent-or-resource.guard.spec.ts`（改）：service 主体 scope allow/deny、无元数据拒绝、服务主体优先于 legacy key、shadow+deny 不旁路、shadow+allow 保留回滚、日志脱敏。
+- `service-account-channel.guard.spec.ts`（改）：构造函数/config 适配；既有 legacy 通道断言保持。
+- `service-identity-config.spec.ts`（改）：`WEBHOOK_AGENT_SERVICE_NAME` 默认/覆盖/非法值。
+- `service-data-plane.e2e-spec.ts`（新，隔离 relational）：按 §4 矩阵验证允许/拒绝、错误服务/audience/expired/disabled/rotated、用户 JWT 仍可用、service token 不能访问 `/auth/me`/briefcase create/acquire/锁写、legacy allow 路径仍可用。
 
 ### 7.2 本地执行结果（2026-11-24）
 

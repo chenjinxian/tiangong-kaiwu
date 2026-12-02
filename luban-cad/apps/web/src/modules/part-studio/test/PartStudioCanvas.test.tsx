@@ -33,6 +33,7 @@ import type {
 } from '@luban-cad/shared';
 import type { UseSketchSystem } from '../hooks/useSketchSystem.js';
 import { clearSketchClipboard, copySketchById } from '../internal/sketch-clipboard.js';
+import { docVersionDenialMessage } from './doc-version-denial.js';
 
 // M6-a T6：面域读面 RPC 替身（FeatureDialog 拉伸草图通道 getSketch 直调）。
 const featureRpc = vi.hoisted(() => ({
@@ -1168,6 +1169,35 @@ describe('B6 M-A5.2：面/边删除宿主动作', () => {
       expect.objectContaining({ briefMessage: expect.stringContaining('内核拒收') }),
     ));
     expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+  });
+
+  it('S6 DOC_VERSION_LEGACY_WRITE_BLOCKED：Error toast 显示稳定码，保持选择，不重试', async () => {
+    const code = 'DOC_VERSION_LEGACY_WRITE_BLOCKED';
+    subEntityDeleteMock.mockRejectedValueOnce(new Error(docVersionDenialMessage(code)));
+    const user = userEvent.setup();
+    renderCanvas(undefined, { connection: { key: 'k' } as unknown as BriefcaseConnection });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
+    const dialog = screen.getByRole('dialog', { name: '删除 边' });
+    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ briefMessage: expect.stringContaining(code) }),
+    ));
+    expect(subEntityDeleteMock).toHaveBeenCalledTimes(1);
+    expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().canvas.selection).toHaveLength(1);
+    expect(usePartStudioStore.getState().canvas.selection[0]?.id).toBe('edge:2:5');
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(subEntityDeleteMock).toHaveBeenCalledTimes(1);
   });
 });
 

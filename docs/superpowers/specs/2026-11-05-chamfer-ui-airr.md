@@ -31,7 +31,7 @@
 | luban-cad/packages/editor | 边拾取 | `FilletEdgePickTool` / `EditorBuiltInIpc` | 复用 |
 | luban-cad/packages/viewer | 边拾取/高亮 | `OnshapeSelectTool`、选择权威 | 复用 |
 | luban-cad/packages/shared | `ChamferParams` | `mode/values1/values2/edges/propagateSmooth` | 复用，不改 |
-| luban-backend/modeling-server | chamfer 求值 | `evaluateChamferAsync`（已发布） | 复用，不改 |
+| <私有 backend 仓>/modeling-server | chamfer 求值 | `evaluateChamferAsync`（已发布） | 复用，不改 |
 | 其它 | — | — | 不适用 |
 
 ## 3. 复用决策矩阵

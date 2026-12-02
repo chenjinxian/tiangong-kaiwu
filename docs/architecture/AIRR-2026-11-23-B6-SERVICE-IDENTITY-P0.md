@@ -4,7 +4,7 @@
 - 日期：2026-11-24
 - Owner：平台/安全（owner directive 2026-11-23）
 - 关联：`G1-EXECUTION-PLAN.md` B6；`10-ARCHITECTURE-HARDENING-PLAN.md` B6；`IDENTITY-ACL-DESIGN.md` §2/§6；`ADR-G0-16-identity-attribution.md` 附录 A；`EXCEPTIONS.md` X-21/X-26；`INTERFACE-FREEZE-MATRIX.md`
-- 影响仓：Hub P0 改私有 `imodelhub-services`（auth/config/service-identity/migrations/tests）；公共仓改本 AIRR、`ADR-G0-16` 附录、`EXCEPTIONS.md`、`INTERFACE-FREEZE-MATRIX.md`、`docs/README.md`。2026-11-24 worker 切片仅改私有 `luban-backend/checkpoint-worker` 与公开文档。2026-11-24 B6 P2 切片改私有 `imodelhub-services/src/session`、`src/service-identity`、新增 scope 迁移，以及私有 `luban-backend/modeling-server`（session/authz/hub/config/tests）与公开文档/`.env.example`；**未改 WA/web/BFF/checkpoint-worker 数据面**。`luban-cad/**`、Part Studio/草图/UI/native 未触碰。
+- 影响仓：Hub P0 改私有 `imodelhub-services`（auth/config/service-identity/migrations/tests）；公共仓改本 AIRR、`ADR-G0-16` 附录、`EXCEPTIONS.md`、`INTERFACE-FREEZE-MATRIX.md`、`docs/README.md`。2026-11-24 worker 切片仅改`<私有 backend 仓>/checkpoint-worker` 与公开文档。2026-11-24 B6 P2 切片改私有 Hub 仓的 session、service-identity 模块、新增 scope 迁移，以及私有 backend 仓的 modeling-server（session/authz/hub/config/tests）与公开文档/`.env.example`；**未改 WA/web/BFF/checkpoint-worker 数据面**。`luban-cad/**`、Part Studio/草图/UI/native 未触碰。
 - 是否需要 ADR：**是（Proposed 附录）**。服务身份凭据格式、传输头、作用域与回滚开关属于跨仓安全契约，记录于 `ADR-G0-16` 附录 A；本 AIRR 记录实现切片与证据。
 
 > 状态：**Hub P0 已实现并通过单元 + 隔离 relational e2e；worker 内部控制面与 MS 内部调用（session-status + OBO shadow）已完成代码迁移（fake Hub/单测，未跑真栈 canary）。不是 B6 完成，不勾选任何 G1 Gate 项。**
@@ -83,7 +83,7 @@
 
 ### 3.1 迁移
 
-`src/database/migrations/20261124000002-CreateServiceClients.ts`（additive）：
+`20261124000002-CreateServiceClients.ts`（additive）：
 
 | 列 | 类型 | 约束/含义 |
 |---|---|---|
@@ -294,7 +294,7 @@ JWT claims（冻结 P0 v1）：
 
 ### 7.1 单元（Hub）
 
-新增 `test/unit/service-identity/*` 共 **46** 个用例：
+新增 service-identity 测试 共 **46** 个用例：
 
 - `service-secret.spec.ts`（5）：编码/盐/错误 secret/篡改/参数越界。
 - `service-clients.service.spec.ts`（10）：provision/重复/非法 scope/secret/name、rotate、enable/disable、正确/错误/禁用/未知、usage 写失败不改变认证。
@@ -308,7 +308,7 @@ JWT claims（冻结 P0 v1）：
 
 ### 7.2 隔离 relational e2e
 
-`test/user/service-identity.e2e-spec.ts`，fresh Postgres + 真实 Hub（独立 compose project，结束后 `down -v`）：
+`service-identity.e2e-spec.ts`，fresh Postgres + 真实 Hub（独立 compose project，结束后 `down -v`）：
 
 - **8/8 passed**：JWT 签发/claims/no-refresh、错误/未知/禁用统一 401、audit 路由 Bearer 与 `X-Service-Token` 成功、冲突 `X-Service-Name` 不影响签名主体、用户 JWT/未知 token/无凭据 401、legacy key/错误 pin/错误 key、缺 scope 403、checkpoint profile/scope（无凭据 401、错 profile 401、正确 worker 到 404 领域错误）、disable/enable/rotate 后旧 token 与旧 secret 失效。
 - 测试栈使用 `AUTH_SERVICE_CLIENTS_ENABLED=shadow`、`AUTH_SERVICE_LEGACY_API_KEY=allow`、`AUTH_OBO_ENABLED=shadow`，仅用于隔离测试；生产默认仍 off/deny。
@@ -328,36 +328,36 @@ JWT claims（冻结 P0 v1）：
 
 - **161 suites / 1458 tests passed**，exit 0。
 - 全局覆盖率：statements **60.1%**、branches **48.37%**、functions **41.33%**、lines **59.75%**（阈值 50/33/30/50）。
-- `src/service-identity/cli` 单测覆盖为 0（薄运维封装）；其调用的 service/repository 由单测 + e2e 覆盖，CLI 自身通过 §7.2 的隔离 smoke（create/rotate/stdin/无 SQL/hash 日志）验证。
-- 局部 `test/unit/service-identity`：8 suites / 46 tests passed；`test/unit/auth/jwt-strategy.spec.ts`、`logger.module.spec.ts`、`checkpoint-worker-service.guard.spec.ts`、`obo-guards.spec.ts` 同批更新并通过。
+- service-identity CLI 单测覆盖为 0（薄运维封装）；其调用的 service/repository 由单测 + e2e 覆盖，CLI 自身通过 §7.2 的隔离 smoke（create/rotate/stdin/无 SQL/hash 日志）验证。
+- 局部 service-identity 测试：8 suites / 46 tests passed；`jwt-strategy.spec.ts`、`logger.module.spec.ts`、`checkpoint-worker-service.guard.spec.ts`、`obo-guards.spec.ts` 同批更新并通过。
 
 ### 7.5 checkpoint-worker 切片证据（2026-11-24）
 
-`luban-backend/checkpoint-worker`（未提交、未 push；无 live Hub/DB/Redis/native）：
+`<私有 backend 仓>/checkpoint-worker`（未提交、未 push；无 live Hub/DB/Redis/native）：
 
-- 新增 `src/hub/serviceToken.ts` + `src/hub/serviceToken.test.ts`：签发/缓存/`exp-skew` 刷新/并发合并、错误 secret/401/404、5xx 有界重试、expired/audience/subject/typ/scope 拒绝、invalidate、日志与错误无 secret/token。
-- `src/hub/http.ts`：service-token 模式内部调用仅发 `X-Service-Token`；legacy 模式仅发 `X-API-Key`+`X-Service-Name`；带 `Authorization` 的数据面请求保持共享 key + JWT 且永不带 service token；401/403 清除 token、单次请求不重试、不回落。
-- `src/config.ts`/`main.ts`：`CHECKPOINT_WORKER_HUB_AUTH_MODE` 启用时必填；service-token 需 client id/secret；legacy 需共享 key；native 数据面仍需 API key；token URL/audience/skew/timeout/retries 有界；启动日志不含 secret/token。
-- `src/fakeHub.test.ts`：真实本地 HTTP fake Hub 下 claim/chain/complete 与 heartbeat/storage-token/failed 全部携带 service token，断言无 `X-API-Key`/`X-Service-Name`。
+- 新增 `serviceToken.ts` + `serviceToken.test.ts`：签发/缓存/`exp-skew` 刷新/并发合并、错误 secret/401/404、5xx 有界重试、expired/audience/subject/typ/scope 拒绝、invalidate、日志与错误无 secret/token。
+- `http.ts`：service-token 模式内部调用仅发 `X-Service-Token`；legacy 模式仅发 `X-API-Key`+`X-Service-Name`；带 `Authorization` 的数据面请求保持共享 key + JWT 且永不带 service token；401/403 清除 token、单次请求不重试、不回落。
+- `config.ts`/`main.ts`：`CHECKPOINT_WORKER_HUB_AUTH_MODE` 启用时必填；service-token 需 client id/secret；legacy 需共享 key；native 数据面仍需 API key；token URL/audience/skew/timeout/retries 有界；启动日志不含 secret/token。
+- `fakeHub.test.ts`：真实本地 HTTP fake Hub 下 claim/chain/complete 与 heartbeat/storage-token/failed 全部携带 service token，断言无 `X-API-Key`/`X-Service-Name`。
 - 验证命令与结果（最终运行）：`corepack pnpm@10 test` **14 files / 156 tests passed**；`corepack pnpm@10 typecheck` 0 错误；`corepack pnpm@10 lint` 0 错误/0 warning；`corepack pnpm@10 build` exit 0。
 - 未做：真栈 canary（启用 service clients、provision worker、签发 token、claim/complete）、MS/WA 迁移、数据面 service token、共享 key 退役。不得据此关闭 X-21 或勾选 G1 Gate。
 
 ### 7.6 modeling-server 切片证据（2026-11-24，B6 P2）
 
-`luban-backend/modeling-server`（未提交、未 push；无 live Hub/DB/native）：
+`<私有 backend 仓>/modeling-server`（未提交、未 push；无 live Hub/DB/native）：
 
-- 新增 `src/hub/serviceToken.ts` + `serviceToken.test.ts`：签发/内存缓存至 `exp-skew`/并发合并/401 清缓存/404 不重试/网络/5xx 有界重试/畸形 token/exp/aud/subject/typ/ver/scope 拒绝/invalidate 只清指定 token/日志与错误无 secret/token。
-- 新增 `src/hub/internalAuth.ts` + `internalAuth.test.ts`：legacy 只发 `X-API-Key`+pinned `X-Service-Name`；service-token 只发 `X-Service-Token` 并返回 token 供失效；缺 provider/secret 构造即失败；`session.status`（+ shadow OBO scopes）配对与 `describe` 无 secret。
-- `src/config.ts`/`config.test.ts`：`IMODELHUB_AUTH_MODE` 缺省 legacy；service 配置存在但未显式选 mode → 启动失败；service-token 缺 secret/名称不匹配/非法名称 → 启动失败；token URL/audience/skew/timeout/retries 有界。
-- `src/session/hubSessionStatus.ts` + 测试：service-token 只带 `X-Service-Token`；401/403 清除 token 且无 legacy 回落；token 获取失败不发请求、返回 `unavailable`；legacy 头保持；transient 分类不变。
-- `src/authz/oboShadowClient.ts` + 测试：四个内部调用全部只带 service token；401 清除 token、下一次重新签发且无 legacy 头；签发失败 `auth`/`service_token_rejected|unavailable` 且零请求。
-- `src/hub/createIModelsClient.test.ts`：官方数据面请求实测仍为 `X-API-Key` + 服务 JWT，且无 `X-Service-Token`/`X-Service-Name`（防污染）。
-- 验证命令与结果（最终运行）：受影响 8 files / **89 tests passed**；全量 `npx vitest run` **155 files / 1532 passed + 1 expected fail + 8 skipped**（exit 0）；`npx tsc --noEmit -p tsconfig.json` 0 错误；受影响文件 ESLint 0 错误（`src/config.ts` 仅存既有 `z.string().url/email` deprecated 与 `console` 基线告警，未新增）。一次中间全量重跑出现 `CorpusReplay` 并行 import flake（`DefinitionPartition.classFullName`），该文件隔离重跑 6/6 并在最终全量中通过，与认证改动无关。
+- 新增 `serviceToken.ts` + `serviceToken.test.ts`：签发/内存缓存至 `exp-skew`/并发合并/401 清缓存/404 不重试/网络/5xx 有界重试/畸形 token/exp/aud/subject/typ/ver/scope 拒绝/invalidate 只清指定 token/日志与错误无 secret/token。
+- 新增 `internalAuth.ts` + `internalAuth.test.ts`：legacy 只发 `X-API-Key`+pinned `X-Service-Name`；service-token 只发 `X-Service-Token` 并返回 token 供失效；缺 provider/secret 构造即失败；`session.status`（+ shadow OBO scopes）配对与 `describe` 无 secret。
+- `config.ts`/`config.test.ts`：`IMODELHUB_AUTH_MODE` 缺省 legacy；service 配置存在但未显式选 mode → 启动失败；service-token 缺 secret/名称不匹配/非法名称 → 启动失败；token URL/audience/skew/timeout/retries 有界。
+- `hubSessionStatus.ts` + 测试：service-token 只带 `X-Service-Token`；401/403 清除 token 且无 legacy 回落；token 获取失败不发请求、返回 `unavailable`；legacy 头保持；transient 分类不变。
+- `oboShadowClient.ts` + 测试：四个内部调用全部只带 service token；401 清除 token、下一次重新签发且无 legacy 头；签发失败 `auth`/`service_token_rejected|unavailable` 且零请求。
+- `createIModelsClient.test.ts`：官方数据面请求实测仍为 `X-API-Key` + 服务 JWT，且无 `X-Service-Token`/`X-Service-Name`（防污染）。
+- 验证命令与结果（最终运行）：受影响 8 files / **89 tests passed**；全量 `npx vitest run` **155 files / 1532 passed + 1 expected fail + 8 skipped**（exit 0）；`npx tsc --noEmit -p tsconfig.json` 0 错误；受影响文件 ESLint 0 错误（`config.ts` 仅存既有 `z.string().url/email` deprecated 与 `console` 基线告警，未新增）。一次中间全量重跑出现 `CorpusReplay` 并行 import flake（`DefinitionPartition.classFullName`），该文件隔离重跑 6/6 并在最终全量中通过，与认证改动无关。
 - 未做：真栈 canary（§5.3）、MS 数据面/WA 迁移、共享 key 退役。不得据此关闭 X-21 或勾选 G1 Gate。
 
 ### 7.7 Hub 切片证据（2026-11-24，B6 P2）
 
-- 单测：`test/unit/service-identity` + `test/unit/auth/session-status.controller.spec.ts` 共 **11 suites / 64 tests passed**；全量 unit **163 suites / 1466 tests passed**（exit 0；Jest 提示 worker 未优雅退出，属既有 teardown 告警）。新增：
+- 单测：service-identity 测试 + `session-status.controller.spec.ts` 共 **11 suites / 64 tests passed**；全量 unit **163 suites / 1466 tests passed**（exit 0；Jest 提示 worker 未优雅退出，属既有 teardown 告警）。新增：
   - `service-session-status-route-auth.spec.ts`：modeling-server token+`session.status` 接受（header/Bearer）；缺 scope 403；错服务/用户 JWT/缺失/坏 token 401；legacy 仅 off 或显式 allow，错误 pin 拒绝。
   - `service-session-status-scope-migration.spec.ts`：additive 约束替换、down 恢复 P0 allowlist、无数据写入。
   - `service-identity-route-wiring.spec.ts`：session-status 守卫与 scope 元数据。

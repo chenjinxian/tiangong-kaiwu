@@ -2,7 +2,7 @@
 
 > **文档定位**：本文描述当前运行时组件、通信协议与数据流，是系统架构参考，不是能力状态账本，也不记录工作进度。工业级目标架构见 `research/lubancad-architecture-assessment/09-INDUSTRIAL-TARGET-ARCHITECTURE.md`，架构冻结/开发 Gate 见同目录 `10-ARCHITECTURE-HARDENING-PLAN.md`；若本文与代码或目标架构冲突，以代码与 09/10 为准。
 >
-> **代码归属**：本文所述后端服务 `modeling-server`（:5401）与 `webhook-agent`（:5402）的源码在私有仓 **luban-backend**，文中 `modeling-server/src/...` 等代码路径均指该私有仓。本仓公开侧只**消费产物**：imodelhub / webhook-agent 以 **GHCR 镜像**进栈（`docker-compose.yml` 零后端 build），MS 以 **GitHub Releases 产物**（`scripts/fetch-backend.ps1` → `dist-backend\`）+ `scripts/start-ms-host.ps1` 宿主运行。
+> **代码归属**：本文所述后端服务 `modeling-server`（:5401）与 `webhook-agent`（:5402）的源码在私有仓 **luban-backend**，文中以组件/符号名（如 `main.ts`）指代该私有仓模块，不写私有文件路径。本仓公开侧只**消费产物**：imodelhub / webhook-agent 以 **GHCR 镜像**进栈（`docker-compose.yml` 零后端 build），MS 以 **GitHub Releases 产物**（`scripts/fetch-backend.ps1` → `dist-backend\`）+ `scripts/start-ms-host.ps1` 宿主运行。
 >
 > **几何内核**：平台使用**真形（TrueForm）几何内核**（私有仓），只经 `SolidKernel.h` 契约接入；不使用第二套几何内核。
 
@@ -82,10 +82,10 @@
 - 使用 Azurite 替代 Azure Blob Storage
 
 ### 2. 单端口架构
-modeling-server 采用单端口架构，HTTP API 和 WebSocket 共享同一端口（`modeling-server/src/main.ts:126-146`）：
+modeling-server 采用单端口架构，HTTP API 和 WebSocket 共享同一端口（私有 modeling-server 的 `main.ts:126-146`）：
 - 简化配置和部署
 - 避免跨域问题
-- WebSocket Upgrade 统一 JWT 校验（`verifyClient`，`modeling-server/src/main.ts:131-143`）；RPC 路由鉴权缺失为已知安全债（历史分析原文已删除，索引见 `docs/HISTORY.md`）
+- WebSocket Upgrade 统一 JWT 校验（`verifyClient`，私有 modeling-server 的 `main.ts:131-143`）；RPC 路由鉴权缺失为已知安全债（历史分析原文已删除，索引见 `docs/HISTORY.md`）
 
 ### 3. Feature-Based 组织
 前端按功能模块组织代码：
@@ -114,7 +114,7 @@ modeling-server 采用单端口架构，HTTP API 和 WebSocket 共享同一端�
 
 **职责**: CAD 功能服务和 RPC 网关
 
-**架构特点**（对照 `modeling-server/src/main.ts:122-252` 实测核对）:
+**架构特点**（对照 私有 modeling-server 的 `main.ts:122-252` 实测核对）:
 ```
 http.createServer(app) + enableWs(app, server, ...)   // main.ts:126-146
 │   └── verifyClient: JWT 校验，覆盖 /ws 与 /ipc 的 Upgrade  // main.ts:131-143
@@ -218,7 +218,7 @@ const rpcClient = BentleyCloudRpcManager.getClient(LubanRpcInterface);
 const briefcase = await rpcClient.acquireBriefcase(iModelId);
 ```
 
-RPC 请求格式（路由 `/:title/:version/mode/*`，`modeling-server/src/main.ts:214-231`）:
+RPC 请求格式（路由 `/:title/:version/mode/*`，私有 modeling-server 的 `main.ts:214-231`）:
 ```
 POST /Open%20Cloud%20CAD/v1.0/mode/2/invocation
 Content-Type: application/json
@@ -264,7 +264,7 @@ ws.onmessage = (event) => {
 - 用于 iTwin.js BriefcaseConnection
 - 本地 IPC over WebSocket
 
-**升级鉴权**: `/ws` 与 `/ipc` 的 WebSocket Upgrade 均经 `verifyClient` JWT 校验（`modeling-server/src/main.ts:131-143`）；RPC 路由 `/:title/:version/mode/*` 无鉴权（`modeling-server/src/main.ts:214-231`，历史分析原文已删除，索引见 `docs/HISTORY.md`）。
+**升级鉴权**: `/ws` 与 `/ipc` 的 WebSocket Upgrade 均经 `verifyClient` JWT 校验（私有 modeling-server 的 `main.ts:131-143`）；RPC 路由 `/:title/:version/mode/*` 无鉴权（私有 modeling-server 的 `main.ts:214-231`，历史分析原文已删除，索引见 `docs/HISTORY.md`）。
 
 ## 数据流
 
@@ -349,7 +349,7 @@ pushChanges() [RPC]
 ```
 
 - **开关**：MS `TILE_CACHE_STORAGE=azurite`(默认)/`local`(回退 native `.Tiles` sqlite)。
-- **改写接缝**：MS `PublicUrlTileStorage`(私仓 `modeling-server/src/tile/`)startup 后包装 `IModelHost.tileStorage`,只改 `getDownloadConfig` 的 baseUrl。
+- **改写接缝**：MS `PublicUrlTileStorage`(私有 modeling-server 的 tile 模块)startup 后包装 `IModelHost.tileStorage`,只改 `getDownloadConfig` 的 baseUrl。
 - **容器**：Azurite 容器名 = iModelId,开库时 `LubanIpcHandler._doDownloadBriefcase` 顶端 `initialize`(幂等,失败不阻断开库)。
 - **本地 .Tiles 缓存**：配置云缓存后上游自动禁用(`setMaxTileCacheSize(0)`)。
 - **密钥**:MS 新增必填 `AZURITE_ACCOUNT_KEY`(generate-env.ps1 已生成 well-known key;存量环境重跑脚本)。

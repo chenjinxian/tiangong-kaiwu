@@ -2,7 +2,7 @@
 
 > 这是与 `2026-11-06-example-coverage-master-airr.md` 并行的**能力覆盖轨道**，
 > 不改变严格数据保真轨道的 `replicable-now` 口径，也不把两者混算。
-> 证据/副本/截图只放 `D:\Github\onshape-parity-data`，公共仓只放脱敏计划。
+> 证据/副本/截图只放 `仓外 parity 数据仓（onshape-parity-data）`，公共仓只放脱敏计划。
 
 ## 目标
 

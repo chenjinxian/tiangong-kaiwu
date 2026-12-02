@@ -5,7 +5,7 @@
 - 关联需求：`2026-11-05-sketch-feature-capability-backlog.md` Slice 2/4；
   `2026-11-04-onshape-example-replication-airr.md` 的 fillet/chamfer 阻塞
 - 影响仓：`onshape-parity-data`（converter v2 + scenario）；私有后端
-  `luban-backend/modeling-server`（test-only ScenarioReplay）；shared/web 无契约变更
+  `<私有 backend 仓>/modeling-server`（test-only ScenarioReplay）；shared/web 无契约变更
 - 是否需要 ADR：**否**（test-only scenario 扩展；ADR-0003 场景契约的
   `features[].type` 已含 `fillet`，不新增产品 RPC/schema）
 
@@ -34,8 +34,8 @@
 | 项目/仓 | 相关能力 | 现有 API/工具/实现 | 结论 |
 |---|---|---|---|
 | itwinjs-core/editor-backend | 拓扑枚举/几何/持久 id | `SolidModelingCommand.getBodySubEntities/getSubEntityGeometry/topologyIdFromSubEntity` | 复用 |
-| luban-backend/modeling-server | 中间求值载体 | `carrierFor/writeCarrierGeometry` | 复用 |
-| luban-backend/modeling-server | fillet 求值 | `FeatureService.applyOp insertFeature fillet` | 复用 |
+| <私有 backend 仓>/modeling-server | 中间求值载体 | `carrierFor/writeCarrierGeometry` | 复用 |
+| <私有 backend 仓>/modeling-server | fillet 求值 | `FeatureService.applyOp insertFeature fillet` | 复用 |
 | luban-cad/packages/shared | FilletParams | radius/propagateSmooth/edges | 复用，不改 |
 | onshape-parity-data | converter v2 | `decodeCompressedQuery`/`sketchMaps` | 扩展 |
 | 私有后端测试 | ScenarioReplay | sketch/extrude/revolve/hole | 扩展 |
@@ -108,7 +108,7 @@
 - 合成 StandaloneDb 场景（r=5 圆 → 10 mm 拉伸 → 顶盖圆边）：
   - fillet 1 mm：`status=0`，体积 **778.956 mm³**（Pappus 近似 778.656，Δ0.04%）；
   - chamfer 1 mm：`status=0`，体积 **770.735 mm³**（近似 769.690，Δ0.14%）；
-  - 测试 `src/feature/ScenarioFilletReplay.test.ts` 2/2 passed；既有
+  - 测试 私有 modeling-server 的 `ScenarioFilletReplay.test.ts` 2/2 passed；既有
     `ScenarioReplayCorpus` 3/3 不回归；backend `tsc --noEmit`/eslint 绿。
 - 真实语料限制：当前 140 个 scenario 中，含 CAP_EDGE fillet 的已转换 Part Studio
   均还有其它未支持特征（draft/rib/mirror/sheet metal/…），尚不能整链回放；

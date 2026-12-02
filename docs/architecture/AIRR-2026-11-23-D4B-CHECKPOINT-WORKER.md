@@ -4,7 +4,7 @@
 - 日期：2026-11-23
 - Owner：平台/账本（作业面）
 - 关联需求：`G1-EXECUTION-PLAN.md` D4；`CHECKPOINT-GENERATOR-DESIGN.md` §2.1/§2.5/§2.6/§3.2/§3.3/§3.4/§4.2；`AIRR-2026-11-23-D4-CHECKPOINT-CONTROL-PLANE.md`（Hub 切片，D4a）
-- 预计影响仓：`luban-backend`（新独立包 `checkpoint-worker/`）；公共仓仅文档（本 AIRR + `EXCEPTIONS.md` + 索引）；`imodelhub-services` **只读消费**其未提交的 D4a 控制面（另一 Agent 实现，本任务不修改）
+- 预计影响仓：`luban-backend`（新独立包 `checkpoint-worker`）；公共仓仅文档（本 AIRR + `EXCEPTIONS.md` + 索引）；`imodelhub-services` **只读消费**其未提交的 D4a 控制面（另一 Agent 实现，本任务不修改）
 - 是否需要 ADR：**需要但本切片不产生新 ADR**。D4/D3 的账本、checkpoint 绑定与 clone/fork 语义归 `ADR-G0-04`（Proposed，未签字）。本切片新增的凭据/接口边界缺口登记为 X-23/X-24，退出条件与 ADR 同步复核。
 - 状态：**Proposed under owner directive（2026-11-23）**。无 ARB 签字，不构成 G1 Gate 通过证据；`CHECKPOINT_GENERATION_ENABLED` 默认值不变（仍为 OFF）。2026-11-23 后续切片：worker 已切换到 Hub claim 元数据/chain evidence/storage-token 契约（X-23/X-24 code exit，见 §7.4）；native/真栈/真实 checkpoint 仍未验证。同日隔离 native canary 后续修复：容器探测改为受限 List Blobs + 真实 `manifest.bcv` HEAD（兼容 Azurite），补齐 BullMQ 必需 `ioredis` 依赖并增加队列接线/探针单测（见 §7.5）；shim-free canary 又暴露 BullMQ 锁在事件循环阻塞期间过期，已增加可配置的有界锁窗口（默认 30 min）并记录残留风险（见 §7.6）。X-23/X-24 仍 open，未勾选任何 G1 Gate。
 
@@ -19,7 +19,7 @@
 
 ### 目标
 
-1. 新增独立作业面进程 `luban-backend/checkpoint-worker`：从 Hub outbox 领取 checkpoint 作业，生成真实 CloudSqlite checkpoint 字节，完成**独立回读**后向 Hub `complete` 回报证据；失败按稳定错误码分类回报。
+1. 新增独立作业面进程 `<私有 backend 仓>/checkpoint-worker`：从 Hub outbox 领取 checkpoint 作业，生成真实 CloudSqlite checkpoint 字节，完成**独立回读**后向 Hub `complete` 回报证据；失败按稳定错误码分类回报。
 2. 严格遵守 Hub 唯一状态机：worker 只调用 `/internal/...` claim/heartbeat/complete/failed；不写 DB、不复制状态机、不绕过 lease、不自选容器/URL/SAS。
 3. 凭据最小化：不持有 DB 口令、`AUTH_JWT_SECRET`、用户 JWT、默认容器写权限（bridge 模式例外登记 X-23）；SAS 只存在于进程内存，短 TTL，不落盘/不入日志。
 4. 无回读不成功：`complete` 前必须本地回读（全新 cache/container、下载、大小/SHA-256/`queryDatabaseHash` 比对、原生只读打开、GUID/changeset/pending txn 校验）。任一不通过则不得 `complete`。
@@ -37,7 +37,7 @@
 - **不实现 Hub 控制面**（调度/outbox/claim/lease/reaper/GET 投影/Hub 侧链根校验已在 D4a；本任务不改 `imodelhub-services`）。
 - **不写 sidecar manifest**（由 Hub 写；worker 只提交证据字段，见 §5.4）。
 - **不实现 D3 clone/fork**、D5 `openCheckpoint`、D6 Named Version UI、GC/scrubber、retention。
-- **不改** `modeling-server/src/**`、`webhook-agent/src/**`、`@luban-cad/shared`、Feature RPC、前端/Part Studio/真形/绳墨/DanQing。
+- **不改** 私有 modeling-server、私有 webhook-agent 的源码、`@luban-cad/shared`、Feature RPC、前端/Part Studio/真形/绳墨/DanQing。
 - **不启用** `CHECKPOINT_GENERATION_ENABLED`；不迁移/操作真实 DB；不对 live stack 做 destructive 操作；不 commit/push/tag/publish。
 - **不宣称容器镜像可构建**：本任务无法在本地验证 Linux 容器内官方 native 产物；容器化标记 blocked（§8）。
 
@@ -51,8 +51,8 @@
 | imodelhub-services | 目标 changeset 封账查询、当前/前序 checkpoint、服务账号鉴权 | `SystemAgentOrResourceGuard` + class-level JWT；`GET /imodels/:iModelId/changesets/index/:index`、`GET /imodels/:iModelId/briefcases/checkpoint` | 同上 | **复用**（读） |
 | itwinjs-core | 只读 briefcase 下载、changeset apply、CloudSqlite 容器读写、checkpoint 下载 | `BriefcaseManager.downloadBriefcase`（`briefcaseId:0`、`asOf`）、`BriefcaseManager.pullAndApplyChangesets`、`CloudSqlite.createCloudContainer/withWriteLock/uploadDb/downloadDb/queryDatabaseHash`、`IModelDb.performCheckpoint` | `link:../../tiangong-kaiwu/itwinjs-core/core/backend` | **复用**，不 fork |
 | imodel-native | SQLite/WAL、GUID/current changeset、WAL checkpoint | 经 `@itwin/core-backend` 公开面（`openDgnDb`/`openForApplyChangesets`/`performCheckpoint`） | 宿主 native | **复用**，不新增 ABI |
-| luban-backend/webhook-agent | CloudSqlite 容器 metadata、上传、readback、SAS 构造、IModelHost 单例 | `baseline-generator.ts`、`lifecycle.ts`、`hubAuthClient.ts` | 只读参考 | **复用模式**（复制到新包，不改原文件） |
-| luban-backend/modeling-server | `IModelHost`+`BackendIModelsAccess`+`ServiceAccountAuthClient`+Azure 存储组装 | `src/main.ts`、`src/hub/createIModelsClient.ts`、`src/auth/ServiceAccountAuthClient.ts` | 只读参考 | **复用模式** |
+| <私有 backend 仓>/webhook-agent | CloudSqlite 容器 metadata、上传、readback、SAS 构造、IModelHost 单例 | `baseline-generator.ts`、`lifecycle.ts`、`hubAuthClient.ts` | 只读参考 | **复用模式**（复制到新包，不改原文件） |
+| <私有 backend 仓>/modeling-server | `IModelHost`+`BackendIModelsAccess`+`ServiceAccountAuthClient`+Azure 存储组装 | `main.ts`、`createIModelsClient.ts`、`ServiceAccountAuthClient.ts` | 只读参考 | **复用模式** |
 | Hub BullMQ | 生成队列 `checkpoint-generate`，`jobId=outbox job id`，data `{jobId,iModelId}` | `checkpoint-queue.constants.ts`、`checkpoint-job-dispatcher.job.ts` | 未提交 | **复用**（worker 消费同一队列） |
 | @azure/storage-blob | 容器存在探测、本地账户 SAS 签发（bridge）/回读 | `BlobServiceClient`、`ContainerSASPermissions('racwdl'/'rl')` | `^12.28.0`（与 WA 同源） | **复用** |
 | 官方 iModels clients | changeset/checkpoint 数据面读取 | `@itwin/imodels-access-backend`、`@itwin/imodels-client-authoring` | 与 MS 同版本族 | **复用** |
@@ -87,7 +87,7 @@
 | modeling-server | 无 | 无 | 无 | 无 | 无 |
 | webhook-agent | 无（新包复制其模式） | 无 | 无 | 无 | 无 |
 | imodelhub-services | **只读消费** D4a 内部契约 | 不迁移 | 不修改 | worker 侧 fake Hub 契约测试 | 不发布 |
-| luban-backend | 新增 `checkpoint-worker/` 包、脚本/配置说明 | 无 | 官方 npm native（容器路径，未验证） | 包内 vitest/tsc/eslint | 宿主运行路径；镜像 blocked |
+| luban-backend | 新增 `checkpoint-worker` 包、脚本/配置说明 | 无 | 官方 npm native（容器路径，未验证） | 包内 vitest/tsc/eslint | 宿主运行路径；镜像 blocked |
 | Hub/DanQing | 无 | 无 | 无 | 无 | 无 |
 
 - 版本兼容：内部 agent API 以 `/internal/...` 路径版本化；`claim` 的 `iTwinId`/`container` 与 `chain` 的 `algorithm` 为**必需契约字段**（缺失/畸形硬失败），其余响应容忍附加字段。
@@ -99,7 +99,7 @@
 
 ### 5.1 位置、进程与队列
 
-- 新独立包 `luban-backend/checkpoint-worker/`（TypeScript ESM，Node ≥20），**不放在 modeling-server/webhook-agent**：避免重 I/O 与用户编辑会话/ webhook 生命周期争用（设计 §2.1）。
+- 新独立包 `<私有 backend 仓>/checkpoint-worker`（TypeScript ESM，Node ≥20），**不放在 modeling-server、webhook-agent**：避免重 I/O 与用户编辑会话/ webhook 生命周期争用（设计 §2.1）。
 - 生产作业来源：Hub 已投递的 BullMQ 队列 `checkpoint-generate`（`jobId` = outbox job id；data `{jobId,iModelId}`）。worker 用 `drainDelay = CHECKPOINT_WORKER_POLL_INTERVAL_MS` 轮询空队列。
 - 另提供 CLI 单作业模式（`--job-id`/`--imodel-id`），用于隔离 smoke、人工恢复与无 Redis 环境验证；CLI **不绕过** claim/lease。
 - 默认 `CHECKPOINT_WORKER_ENABLED=false`：进程打印 no-op 并退出。worker 从不读取/修改 Hub 的 `CHECKPOINT_GENERATION_ENABLED`。
@@ -243,7 +243,7 @@ interface CheckpointGenerator {
 ### 7.2 命令与结果（2026-11-23 D4b Hub 契约切换后实测）
 
 ```bash
-cd luban-backend/checkpoint-worker
+cd <私有 backend 仓>/checkpoint-worker
 corepack pnpm@10 test              # 13 files / 126 tests passed（锁窗口修复后复测）
 corepack pnpm@10 exec tsc --noEmit # 0 errors（含测试）
 corepack pnpm@10 lint              # 0 errors / 0 warnings
@@ -256,7 +256,7 @@ corepack pnpm@10 build             # tsc 成功（dist 不含测试）
 - `CHECKPOINT_WORKER_ENABLED=true` 且 `CHECKPOINT_WORKER_STORAGE_ACCESS_MODE=local-account-key` 时以 `CONFIG_INVALID` 拒绝启动（bridge 已删除），不再存在“等待 Hub 路由”的确认开关。
 - `CHECKPOINT_WORKER_ENABLED=true` 缺 Hub URL 时以 `CONFIG_INVALID` 退出 1。
 
-测试文件：`config`、`redact/logger`、`hub/http`、`hub/client`、`hub/auth`、`storage/storageAccess`、`job/heartbeat`、`job/runner`、`job/jobSource`、`evidence`、`cleanup`、`fakeHub`（真实 `HubClient` + 本地 HTTP fake Hub + fake generator）。全部为 fake/isolated，不触达 live Hub/DB/Redis。
+测试文件：`config`、`redact/logger`、`hub http/client/auth`、`storage access`、`job/heartbeat`、`job/runner`、`job/jobSource`、`evidence`、`cleanup`、`fakeHub`（真实 `HubClient` + 本地 HTTP fake Hub + fake generator）。全部为 fake/isolated，不触达 live Hub/DB/Redis。
 
 实现边界说明：
 
@@ -294,7 +294,7 @@ corepack pnpm@10 build             # tsc 成功（dist 不含测试）
 
 - **缺陷 1：Azurite 下容器探测失败。** `SasContainerProbe` 原用 `ContainerClient.exists()`（容器级 HEAD）。Azurite 3.37/3.38 对容器 SAS 的该调用一律返回 `AuthorizationPermissionMismatch`（`r`/`l`/`rl`/`racwdl` 均如此），而 List Blobs 与 blob HEAD 正常；真实 Azure 行为未验证。
   - **修复**：容器守卫改为 `listBlobsFlat({prefix:'manifest.bcv'}).byPage({maxPageSize:1})`（Hub 读 SAS 的 `l` 允许；200 即证明容器存在，404 缺失），并保留独立的真实 `manifest.bcv` blob HEAD。绝不调用容器 HEAD、`initializeContainer` 或任何写操作；401/403 仍为 `AUTH_FAILED`、404 为 `CONTAINER_MISSING`（fail-closed，不把拒绝当“不存在”）。
-  - **测试**：新增 `src/storage/azure.test.ts`（9 例）覆盖 allowed / manifest missing / container missing / list denied / manifest denied / transient 5xx（list 与 manifest）/ 非 HTTP 错误 / `status` 字段；通过可注入 `ContainerProbeTarget` 适配器，无需 Azurite/Azure。
+  - **测试**：新增 `azure.test.ts`（9 例）覆盖 allowed / manifest missing / container missing / list denied / manifest denied / transient 5xx（list 与 manifest）/ 非 HTTP 错误 / `status` 字段；通过可注入 `ContainerProbeTarget` 适配器，无需 Azurite/Azure。
   - **残留风险**：真实 Azure 对 `rl` 容器 SAS 的 List Blobs + blob HEAD 未实测；若真实 Azure 对其中任一操作拒绝，worker 会 fail-closed 为 `AUTH_FAILED`（不会误判成功）。隔离 canary 通过外部 preload shim 已证明：在 Azurite 下用受限单条 List 替代容器 HEAD 后，真实 `manifest.bcv` 检查仍可执行；worker 现在原生实现同一路径，但**修复后的产物尚未重新跑 unmodified native canary**，因此不构成 Azurite 验收、真实 Azure 或真栈证据。
 - **缺陷 2：Queue 模式无法启动。** `bullmq@6` 把 `ioredis` 声明为 optional peer，worker 包未安装；CLI 单作业模式不受影响。
   - **修复**：`package.json` 增加运行时依赖 `ioredis:^5.11.1`（手改后 `corepack pnpm@10 install --no-frozen-lockfile`；lockfile 仅新增 `ioredis@5.11.1` 及其传递依赖，`link:` 计数保持 12）。

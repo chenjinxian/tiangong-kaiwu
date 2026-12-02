@@ -62,10 +62,11 @@ iModel/BIS/EDE（文档/关系/事务/变更传播）
 
 - **Stage 0a**：路线锁定/ADR/AIRR + S1–S4/N1/N3/N5（无功能代码）。
 - **Stage 0b**：S5–S9/K1/N2/N4/N6/N7/N8/N9/N10/N11 + GPL/legal/真实 Hub/
-  S6 产品 gate（inventory 已完成）/L2 产品/真实几何；0b 用 N4 子集/N9 temp/
-  N10 benchtop/N8 prototype，全契约/产品集成归 Stage 1；未关则 Stage 1 NO-GO。
-- **Stage 1A/1B**：1A 身份/契约 + solver 代表子集 + 图/端口垂直切片（4–8 周）；
-  1B 全 N4/N8 production/N9-N10 产品集成（另 4–8 周，需 owner 重估）。
+  S6 产品 gate（inventory 已完成）/L2 产品/真实几何；N4 枚举契约（59/417 +
+  47/152，failed IDs 全一致）已过，但 N9/N10 产品集成、N8 生产仍为 0b 未关项
+  （严格指令 2026-12-01 不得延后）；未关则 Stage 1 NO-GO。
+- **Stage 1A/1B**：1A 身份/契约 + 图/端口垂直切片（4–8 周）；1B 历史口径中的
+  N8 production/N9-N10 产品集成已被严格指令前移到 0b 关闭；N4 枚举契约已过。
 - **Stage 2**：Part Studio 1A/1B 全链编辑（草图/特征/树/undo/数据最小集）。
 - **Stage 3**：1C 子系统（曲面/钣金/MBD）按独立 ADR。
 - **Stage 4**：装配（Phase 2）、协同增强、Drawing/PDM/Release。
@@ -575,12 +576,15 @@ ambiguous/missing/blocked-license/blocked-kernel`；结构化 detail；无最近
 
 - Spike：S5–S9、K1、N2/N4/N6/N7/N8/N9/N10/N11；GPL artifact inventory/legal、
   SBOM/CI/canonical native；真实 Hub pull/push；S6 产品 gate（inventory 已完成）；
-  S3/S7/S8
-  产品/真实几何/cycle 预检（temp gate 已过）。
-- **0b 通过口径**：N4 代表子集、N9 temp envelope、N10 benchtop、N8 prototype；
-  全 5×19、产品读写集成、生产 worker、per-tenant 属于 **Stage 1 出口**。
-- **0b 出口**：K1 ARB 签字（fail-closed 或 M5）、N6/N7/GPL legal/release 结论、
-  真实 Hub 证据、S6 产品 gate 实现、L2 产品/真实几何/cycle 预检、schema/port/ABI 冻结、
+  S3/S7/S8 real-geometry harness（真 sketch/extrude/native BRep/EDE；product
+  pre-EDE L2/config/cursor/cycle seams BLOCKED）。
+- **0b 通过口径（严格指令 2026-12-01）**：N4 枚举契约（59/417 matrix + 47/152
+  conflict/redundant，failed IDs 全一致）已过；N9/N10 产品集成、N8 生产 worker、
+  per-tenant 仍为 0b 未关项，不得延后到 Stage 1；arbitrary geometry/独立 solver
+  不宣称。
+- **0b 出口**：K1 plan A ARB 已批准（schema/BIS mapping/freeze 仍 open）、
+  N6 未来 backend（当前 SolveSpace）、N7/GPL legal/release 结论、真实 Hub 证据、S6 产品 gate 实现、L2 产品
+  pre-EDE/cycle op seam（real geometry 已测）、schema/port/ABI 冻结、
   owner/ARB/法务签字。
   上述未关前 **Stage 1 NO-GO**。
 
@@ -590,8 +594,9 @@ ambiguous/missing/blocked-license/blocked-kernel`；结构化 detail；无最近
   M4 solver core/stub/Slvs plugin/代表子集双跑；M5 kernel 选择/版本。
 - 1A 出口：native solver 代表子集双跑；0 silent retarget；manifest
   21/21+sketch；双端口下游消费；artifact provenance。
-- 1B：全 N4 5×19、N8 生产 worker、N9/N10 产品集成、规模/故障矩阵；需
-  owner/native owner 重估，不得塞进 1A 的 4–8 周承诺。
+- 1B 历史口径（2026-12-01 严格指令覆盖）：N8 生产 worker、N9/N10 产品集成、
+  规模/故障矩阵不得留到 1B，须先在 0b 关闭；N4 枚举契约已关闭，arbitrary
+  geometry/独立 solver/产品集成不宣称；不得塞进 1A 的 4–8 周承诺。
 
 ### 8.4 Stage 2（Part Studio 1A/1B 全链；8–12 周）
 

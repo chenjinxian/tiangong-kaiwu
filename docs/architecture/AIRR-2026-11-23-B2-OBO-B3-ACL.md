@@ -4,7 +4,7 @@
 - 日期：2026-11-23
 - Owner：平台/安全（owner directive 2026-11-23）
 - 关联 Issue/需求：`G1-EXECUTION-PLAN.md` WS-B B2.1/B2.2/B3.1/B3.2；`IDENTITY-ACL-DESIGN.md`；`ADR-G0-16-identity-attribution.md`；`EXCEPTIONS.md` X-18；`INTERFACE-FREEZE-MATRIX.md`
-- 预计影响仓：私有 `imodelhub-services`（auth/session/token/authorization/audit/migrations）；私有 `luban-backend/modeling-server`（principal/connection/OBO client/decision client/download-open shadow/coverage registry）。公共仓仅本 AIRR；`luban-cad/**`、`services/bff`、`webhook-agent` 不在 P0。
+- 预计影响仓：私有 `imodelhub-services`（auth/session/token/authorization/audit/migrations）；`<私有 backend 仓>/modeling-server`（principal/connection/OBO client/decision client/download-open shadow/coverage registry）。公共仓仅本 AIRR；`luban-cad/**`、`services/bff`、`webhook-agent` 不在 P0。
 - 是否需要 ADR：**是**。ADR-G0-16 提供 OBO/真实归因方向，但状态为 Proposed、未 ARB 签字；P0 新增的 OBO token schema、delegation handle、authz decision 内部契约与 additive schema 属于 P0-04 的 ADR 范围，需在 ADR-G0-16 下补充 token/ACL 契约附录并取得签字。签字前只允许按 owner directive 实施 shadow。
 
 > 状态：**Proposed under owner directive 2026-11-23; not ARB-signed**。本 AIRR 只授权 P0 shadow 实施；不勾选任何 G1 Gate 项；不宣称 OBO、ACL、真实归因或会话隔离已完成。P1–P4 的强制阶段需另行 AIRR/签字。
@@ -77,15 +77,15 @@
 
 | 项目/仓 | 现有能力 | 现有实现/路径 | P0 决策 | 理由 |
 |---|---|---|---|---|
-| `imodelhub-services` | JWT 签发/校验、session 绑定、logout/refresh/改密/停用撤销 | `src/auth/**`、`src/session/**`；B1.2a 已落地 | **复用** | OBO/handle 校验复用同一 session 事实源，不建第二 session store |
+| `imodelhub-services` | JWT 签发/校验、session 绑定、logout/refresh/改密/停用撤销 | Hub auth 模块、`session 模块`；B1.2a 已落地 | **复用** | OBO/handle 校验复用同一 session 事实源，不建第二 session store |
 | `imodelhub-services` | 服务间预共享密钥 | `AgentApiKeyGuard`、`X-API-Key` | **复用（临时传输因子）** | P0 不新增 service client；API key 只做 exchange/decision 的服务鉴权，不做用户身份（B6 替换） |
-| `imodelhub-services` | 唯一权限 resolver | `src/common/authorization/authorization.service.ts`、`permissions.enum.ts`、`imodels/domain/permission.ts` | **复用** | decision 端点直接调用同一 resolver；不在 MS 复制策略，不做第二 PDP |
-| `imodelhub-services` | changeset/briefcase/named version controllers | `src/imodels/**` | **复用，P0 不改签名** | 后续 OBO guard 只需把 `req.user` 绑定到 `sub`；controller 既有 `req.user?.id` 语义 |
-| `imodelhub-services` | TypeORM 迁移、审计表基础 | `src/database/migrations/**` | **扩展（additive）** | 新增 token/handle/audit 表与 nullable 列；不引入第二 ORM |
-| `modeling-server` | WS/session 中间件、SessionRegistry | `src/middleware/wsAuth.ts`、`src/session/**`、B1.2b | **扩展** | 在现有 SessionRecord/连接上下文上加 principal、handle、OBO map |
+| `imodelhub-services` | 唯一权限 resolver | `authorization.service.ts`、`permissions.enum.ts`、`permission.ts` | **复用** | decision 端点直接调用同一 resolver；不在 MS 复制策略，不做第二 PDP |
+| `imodelhub-services` | changeset/briefcase/named version controllers | Hub imodels 模块 | **复用，P0 不改签名** | 后续 OBO guard 只需把 `req.user` 绑定到 `sub`；controller 既有 `req.user?.id` 语义 |
+| `imodelhub-services` | TypeORM 迁移、审计表基础 | Hub database migrations 模块 | **扩展（additive）** | 新增 token/handle/audit 表与 nullable 列；不引入第二 ORM |
+| `modeling-server` | WS/session 中间件、SessionRegistry | `wsAuth.ts`、`session 模块`、B1.2b | **扩展** | 在现有 SessionRecord/连接上下文上加 principal、handle、OBO map |
 | `modeling-server` | 连接上下文接缝 | `PrincipalContext`/session middleware 既有结构 | **扩展** | 不新建 auth 中间件栈；按 connectionId/sessionId 解析 |
 | `modeling-server` | 直接编辑授权接缝 | `DirectEditWriteGate`（钩子当前未设） | **保留未接，P0 登记为未覆盖** | P0 不接直改；P3 在同一 seam 注入 decision client |
-| `modeling-server` | 下载/打开 IPC | `ipc/LubanIpcHandler.ts`、`ipc/AppFunctionIpcHandler.ts`、标准 `ipc-app` | **扩展（shadow only）** | 在 handler 前置 shadow decision，legacy 下载/打开不变 |
+| `modeling-server` | 下载/打开 IPC | `LubanIpcHandler.ts`、`AppFunctionIpcHandler.ts`、标准 `ipc-app` | **扩展（shadow only）** | 在 handler 前置 shadow decision，legacy 下载/打开不变 |
 | `@luban-cad/shared` | 现有 IPC/RPC 契约 | `LubanIpcInterface`、`LubanFeatureRpcInterface` 1.85.0、`LubanRpcInterface` 1.1.0 | **P0 完全不动** | 不新增 shared 契约；后续 auth IPC 独立版本化 |
 | `itwinjs-core` | 标准 IPC/工具生命周期 | `LocalhostIpcHost`、`EditCommandAdmin` | **P0 不 fork、不改**；`EditCommandAdmin` 仅作为 P3 seam | 避免 ALS fork 进入首个切片 |
 | 官方 iModels clients/REST | 数据面语义 | 官方 clients + `docs/api-specs/*.json` | **只作参考** | Hub REST 以官方契约优先，不造平行 DTO |
@@ -770,7 +770,7 @@ P1 必须满足：OBO 数据面 push 可用；changeset/briefcase 新行写真�
   - 用 handle 换单 iModel OBO → 调 Hub decision → 在内存有界记录 + 结构化日志中记录 allow/deny；**legacy 下载/打开继续执行，绝不因 deny 或 Hub 错误改变结果/错误码**（观察为 fire-and-forget，不增加 legacy 路径等待）。
   - OBO 按连接+iModel 缓存至过期（剩余 <2m 时重新 exchange）；handle `maxUses`/expiry 用尽后记录 `handle_exhausted`/`handle_expired` 并继续 legacy；P0 不保留用户 token，故**不重新签发 handle**（长会话续期属 P2 WS ticket）。
   - 连接关闭：清空 handle/OBO/decision 内存并 best-effort revoke handle。
-- **覆盖清单**：`src/authz/pepCoverage.ts` 将 download/open 标记为 `covered-shadow`，把 FeatureOp 读/写、direct edit、push/pull/saveChanges、export、tile、progress/retry、Named Version/checkpoint、storage/SAS、Hub 数据面、BFF 等显式标记为 `p0-not-covered`；启动日志点名未覆盖项。**`DirectEditWriteGate` ACL 钩子未安装。**
+- **覆盖清单**：`pepCoverage.ts` 将 download/open 标记为 `covered-shadow`，把 FeatureOp 读/写、direct edit、push/pull/saveChanges、export、tile、progress/retry、Named Version/checkpoint、storage/SAS、Hub 数据面、BFF 等显式标记为 `p0-not-covered`；启动日志点名未覆盖项。**`DirectEditWriteGate` ACL 钩子未安装。**
 - **未触碰**：Hub/shared IPC/FeatureOp/web/viewer/BFF/checkpoint/ledger；未删除 API key；未启用 enforce；无行为变化。
 
 ### 11.2 MS 开关（默认全关）
@@ -788,9 +788,9 @@ P1 必须满足：OBO 数据面 push 可用；changeset/briefcase 新行写真�
 
 ### 11.3 文件
 
-- 新增：`src/authz/oboShadowClient.ts`（内部端点 HTTP 客户端与响应校验/错误脱敏）、`src/authz/oboShadowService.ts`（handle/OBO/decision 编排、缓存、记录、冷却、revoke）、`src/authz/oboShadow.ts`（runtime 单例）、`src/authz/oboShadowTypes.ts`（仅内存类型）、`src/authz/pepCoverage.ts`（覆盖清单）。
-- 修改：`src/config.ts`（flags + shadow 必填 service name 校验）、`src/main.ts`（启动告警 + 未覆盖项点名）、`src/session/SessionRegistry.ts`（`SessionRecord.oboShadow` 可选状态）、`src/session/sessionLifecycle.ts`（升级签发 + 关闭清理/revoke）、`src/ipc/LubanIpcHandler.ts`、`src/ipc/AppFunctionIpcHandler.ts`（入口观察）。
-- 测试：`src/authz/oboShadowClient.test.ts`、`src/authz/oboShadowService.test.ts`、`src/authz/pepCoverage.test.ts`、`src/ipc/LubanIpcHandler.oboShadow.test.ts`，以及在 `src/config.test.ts` 增加 flags 默认/必填/非法值用例（fake Hub HTTP server）。
+- 新增：`oboShadowClient.ts`（内部端点 HTTP 客户端与响应校验/错误脱敏）、`oboShadowService.ts`（handle/OBO/decision 编排、缓存、记录、冷却、revoke）、`oboShadow.ts`（runtime 单例）、`oboShadowTypes.ts`（仅内存类型）、`pepCoverage.ts`（覆盖清单）。
+- 修改：`config.ts`（flags + shadow 必填 service name 校验）、`main.ts`（启动告警 + 未覆盖项点名）、`SessionRegistry.ts`（`SessionRecord.oboShadow` 可选状态）、`sessionLifecycle.ts`（升级签发 + 关闭清理/revoke）、`LubanIpcHandler.ts`、`AppFunctionIpcHandler.ts`（入口观察）。
+- 测试：`oboShadowClient.test.ts`、`oboShadowService.test.ts`、`pepCoverage.test.ts`、`LubanIpcHandler.oboShadow.test.ts`，以及在 `config.test.ts` 增加 flags 默认/必填/非法值用例（fake Hub HTTP server）。
 
 ### 11.4 已执行证据（2026-11-23，本机；无真栈）
 
@@ -798,7 +798,7 @@ P1 必须满足：OBO 数据面 push 可用；changeset/briefcase 新行写真�
 - `npx vitest run src/authz src/ipc/LubanIpcHandler.oboShadow.test.ts`：**4 files / 29 tests passed**（handle 签发成功/失败/429/timeout、exchange、decision allow/deny、flag off 零调用、OBO/handle 过期与 maxUses、缓存、关闭 revoke、日志/记录无 token/handle/API key）。
 - `npx vitest run src/config.test.ts`：**1 file / 16 tests passed**（含新增 shadow flags 用例）。
 - `npx vitest run src/authz src/session src/middleware src/ipc src/config.test.ts`：**28 files / 268 tests passed**（B1.2/C6 等既有 suite 未回归）。
-- ESLint：新增 `src/authz/**`、集成测试、`main.ts`、`SessionRegistry.ts`、`sessionLifecycle.ts`、`config.test.ts` 通过；完整触及文件中仍有 11 个**既有基线**错误（`config.ts` 的 zod `z.string().url()/email()` 弃用与 `load()` console；`AppFunctionIpcHandler.ts`/`LubanIpcHandler.ts` 上游 `saveChanges/abandonChanges/PhysicalModel.insert` 弃用），均不在本次新增行。
+- ESLint：新增 Hub authz 模块、集成测试、`main.ts`、`SessionRegistry.ts`、`sessionLifecycle.ts`、`config.test.ts` 通过；完整触及文件中仍有 11 个**既有基线**错误（`config.ts` 的 zod `z.string().url()/email()` 弃用与 `load()` console；`AppFunctionIpcHandler.ts`/`LubanIpcHandler.ts` 上游 `saveChanges/abandonChanges/PhysicalModel.insert` 弃用），均不在本次新增行。
 - **未执行**：Hub/MS 真栈、真实账号/文档、Postgres 迁移、镜像重建/canary、任何 flag 开启。不得据此宣称 B2/B3 或 G1 Gate 完成。
 
 ### 11.5 真栈剩余步骤

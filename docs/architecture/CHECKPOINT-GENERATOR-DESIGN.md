@@ -12,16 +12,16 @@
 
 | # | 事实 | 证据位置（仓内相对路径） | 影响 |
 |---|---|---|---|
-| F1 | 生产中只有 **baseline（index 0）** checkpoint 被生成：WA 生成空 `.bim` 并以 CloudSqlite 上传 `baseline.bim`，hub 在 baselinefile complete 时写 index 0 行 | `luban-backend/webhook-agent/src/baseline-generator.ts`；`imodelhub-services/src/imodels/imodels.service.ts`（`completeBaselineUpload` → `upsertBaselineCheckpoint`） | 冷开 = 下载 baseline + 按序 apply 全部 changeset；历史越长打开越慢 |
-| F2 | `createOrUpdateForChangeset` **无生产调用方**，仅定义/单测；Named Version 的 `PUT checkpoint` 只写 `state=scheduled` 行，不创建任何作业 | `imodelhub-services/src/imodels/checkpoints.service.ts`；`imodelhub-services/src/imodels/named-versions.controller.ts`、`checkpoints.controller.ts` | Named Version 是 “Scheduled 幽灵行”；冷开永远拿不到 mid-history checkpoint |
-| F3 | clone/fork 选择 **latest successful checkpoint**，用 `copyContainer(source.iModelId, new.iModelId)` 复制容器，写目标 checkpoint 行时直接沿用源 `changesetId` / `changesetIndex`；**不复制 changesets** | `imodelhub-services/src/imodels/imodels.service.ts`（`cloneOrFork`） | 对已编辑但只有 baseline 的文档，clone/fork 得到**空 baseline**；对 mid-history checkpoint，目标行指向源 changeset，跨文档语义悬挂 |
-| F4 | changeset 的 `id` 是**全局主键**（40-hex / varchar(64)），`checkpoints.changesetId` FK → `changesets.id`（`ON DELETE SET NULL`）；`named_versions`、`changeset_groups`、`changeset_extended_data` 等也引用全局 `changesets.id` | `imodelhub-services/src/imodels/infrastructure/persistence/relational/entities/changeset.entity.ts`；`imodelhub-services/src/database/migrations/2026102922000-CheckpointForeignKeys.ts`；`20260305000003-CreateiModelTables.ts` | 当前插目标行**不会**因 FK 立即失败（源 changeset 行仍存在）；真正问题是跨 iModel 引用、源清理时 `SET NULL` 抹掉身份、以及**正确复制同 ID changeset 到目标会撞全局 PK** |
-| F5 | `changesets` 已有 append-only 触发器：禁止 UPDATE `id/iModelId/index/parentId/prevHash/filePath/briefcaseId/fileSize`；DELETE 在 `fileUploaded` 或有子节点时拒绝。其子节点 EXISTS 查询**未按 iModelId 限定** | `imodelhub-services/src/database/migrations/20261122000001-ChangesetAppendOnlyTrigger.ts` | fork 复制历史必须走 INSERT；触发器需随 `(iModelId,id)` 复合身份改造，否则复制后源/目标互相“有子节点” |
+| F1 | 生产中只有 **baseline（index 0）** checkpoint 被生成：WA 生成空 `.bim` 并以 CloudSqlite 上传 `baseline.bim`，hub 在 baselinefile complete 时写 index 0 行 | 私有 webhook-agent 的 `baseline-generator.ts`；私有 Hub 仓的 `imodels.service.ts`（`completeBaselineUpload` → `upsertBaselineCheckpoint`） | 冷开 = 下载 baseline + 按序 apply 全部 changeset；历史越长打开越慢 |
+| F2 | `createOrUpdateForChangeset` **无生产调用方**，仅定义/单测；Named Version 的 `PUT checkpoint` 只写 `state=scheduled` 行，不创建任何作业 | 私有 Hub 仓的 `checkpoints.service.ts`；私有 Hub 仓的 `named-versions.controller.ts`、`checkpoints.controller.ts` | Named Version 是 “Scheduled 幽灵行”；冷开永远拿不到 mid-history checkpoint |
+| F3 | clone/fork 选择 **latest successful checkpoint**，用 `copyContainer(source.iModelId, new.iModelId)` 复制容器，写目标 checkpoint 行时直接沿用源 `changesetId` / `changesetIndex`；**不复制 changesets** | 私有 Hub 仓的 `imodels.service.ts`（`cloneOrFork`） | 对已编辑但只有 baseline 的文档，clone/fork 得到**空 baseline**；对 mid-history checkpoint，目标行指向源 changeset，跨文档语义悬挂 |
+| F4 | changeset 的 `id` 是**全局主键**（40-hex / varchar(64)），`checkpoints.changesetId` FK → `changesets.id`（`ON DELETE SET NULL`）；`named_versions`、`changeset_groups`、`changeset_extended_data` 等也引用全局 `changesets.id` | 私有 Hub 仓的 `changeset.entity.ts`；私有 Hub 仓的 `2026102922000-CheckpointForeignKeys.ts`；`20260305000003-CreateiModelTables.ts` | 当前插目标行**不会**因 FK 立即失败（源 changeset 行仍存在）；真正问题是跨 iModel 引用、源清理时 `SET NULL` 抹掉身份、以及**正确复制同 ID changeset 到目标会撞全局 PK** |
+| F5 | `changesets` 已有 append-only 触发器：禁止 UPDATE `id/iModelId/index/parentId/prevHash/filePath/briefcaseId/fileSize`；DELETE 在 `fileUploaded` 或有子节点时拒绝。其子节点 EXISTS 查询**未按 iModelId 限定** | 私有 Hub 仓的 `20261122000001-ChangesetAppendOnlyTrigger.ts` | fork 复制历史必须走 INSERT；触发器需随 `(iModelId,id)` 复合身份改造，否则复制后源/目标互相“有子节点” |
 | F6 | 官方 clone/fork 语义不是“只带 baseline”：clone/fork 总是复制 baseline，并复制**截至请求 changeset 的 changesets**（默认全部）；`changesetId:""`/`changesetIndex:0` 才只复制 baseline。`fork preserveHistory=false` 表示把 changesets **squash 进 baseline**（内容副本、无历史） | `docs/api-specs/imodels-v2.json`（clone/fork 描述与 `CloneiModel`/`ForkiModel` schema）；官方客户端 `clients/imodels-client-management/src/operations/imodel/IModelOperationParams.ts` | 当前实现与官方契约不符；“Duplicate（内容副本）”对应的是 `fork preserveHistory=false`，不是 `clone` |
-| F7 | 官方 clone/fork 是异步操作：返回 201 + `Location`，客户端轮询 **Create Operation**（`GET /imodels/:id/operations/create`）直到 `successful`；目标 iModel 可先 `initialized` 再完成附加数据复制 | 官方客户端 `IModelOperations.clone/fork`、`waitForClonedIModelInitialization`；hub `imodelhub-services/src/imodels/operations/operations.controller.ts` | 当前 clone/fork 写的是 `OperationType.Clone/Fork`，`/operations/create` 查不到 → 官方 SDK 轮询 404；D3 必须改为生成 Create operation |
+| F7 | 官方 clone/fork 是异步操作：返回 201 + `Location`，客户端轮询 **Create Operation**（`GET /imodels/:id/operations/create`）直到 `successful`；目标 iModel 可先 `initialized` 再完成附加数据复制 | 官方客户端 `IModelOperations.clone/fork`、`waitForClonedIModelInitialization`；hub 私有 Hub 仓的 `operations.controller.ts` | 当前 clone/fork 写的是 `OperationType.Clone/Fork`，`/operations/create` 查不到 → 官方 SDK 轮询 404；D3 必须改为生成 Create operation |
 | F8 | 原生/CloudSqlite 生成素材已具备：`BriefcaseManager.downloadBriefcase` 支持 `asOf` + `briefcaseId:0`；`CloudSqlite.uploadDb/downloadDb/queryDatabase/queryDatabaseHash/deleteDatabase/cleanDeletedBlocks` 可用；`CheckpointManager.validateCheckpointGuids` 可自动改写 iModelId、对 iTwinId 不匹配硬失败 | `itwinjs-core/core/backend/src/BriefcaseManager.ts`、`CloudSqlite.ts`、`CheckpointManager.ts` | worker 可下载“目标 changeset 的只读 unassigned briefcase”作为 checkpoint 候选；跨 iTwin 必须显式处理 |
-| F9 | WA 已有 CloudSqlite 容器创建/上传/回读校验/单飞与恢复；MS 已有 `IModelHost + BackendIModelsAccess + AzureClientStorage + 服务账号` 组装；MS 的 `openCheckpoint()` 仍是未实现桩 | `luban-backend/webhook-agent/src/baseline-generator.ts`、`lifecycle.ts`；`luban-backend/modeling-server/src/main.ts`、`ipc/AppFunctionIpcHandler.ts` | 生成逻辑可复用现有模式；只读版本打开属 D5，不在本设计内 |
-| F10 | Hub 已有 Redis + BullMQ webhook 队列、cron job、事务级 advisory lock、软删 iModel 存储清理 job | `imodelhub-services/src/webhooks/queue/*`、`imodelhub-services/src/imodels/jobs/*`、`imodelhub-services/src/common/database/transaction.util.ts` | checkpoint 调度/outbox/claim 可复用同一基础设施，不引入第二套队列 |
+| F9 | WA 已有 CloudSqlite 容器创建/上传/回读校验/单飞与恢复；MS 已有 `IModelHost + BackendIModelsAccess + AzureClientStorage + 服务账号` 组装；MS 的 `openCheckpoint()` 仍是未实现桩 | 私有 webhook-agent 的 `baseline-generator.ts`、`lifecycle.ts`；私有 modeling-server 的 `main.ts`、`AppFunctionIpcHandler.ts` | 生成逻辑可复用现有模式；只读版本打开属 D5，不在本设计内 |
+| F10 | Hub 已有 Redis + BullMQ webhook 队列、cron job、事务级 advisory lock、软删 iModel 存储清理 job | 私有 Hub 仓的 webhook queue、imodels jobs 与事务工具模块（`transaction.util.ts`） | checkpoint 调度/outbox/claim 可复用同一基础设施，不引入第二套队列 |
 
 **结论（对任务前提的精确化）**：mid-history checkpoint 之后 clone/fork 的当前故障不是“INSERT 时 FK 立即报错”，而是：
 1. 目标 checkpoint 行引用**源 iModel 的 changeset**（跨文档引用，目标 changeset 列表为空）；
@@ -812,55 +812,55 @@ clone-materialize worker（异步）
 
 | 文件/入口 | 变更 |
 |---|---|
-| `src/imodels/checkpoints.service.ts` | 调度/claim/complete/fail/lease/校验；`createOrUpdateForChangeset` 接生产；`createOrUpdateForNamedVersion` 改为真实调度；GET 状态投影 |
-| `src/imodels/checkpoints.controller.ts` | 保持公开包络；未成功行不返回 access info/download；named version 解析回退 |
-| `src/imodels/checkpoints-agent.controller.ts`（新）或扩展 `imodels-baseline.controller.ts` | `/internal/...` claim/heartbeat/complete/failed/schedule/snapshot-lease（agent key） |
-| `src/imodels/named-versions.service.ts` / `named-versions.controller.ts` | 创建/GET/PUT 接入调度；禁止幽灵 scheduled |
-| `src/imodels/changesets.service.ts` | `completeFileUpload` 提交后触发 `onChangesetCompleted`（无内联生成逻辑） |
-| `src/imodels/imodels.service.ts` | 重写 `cloneOrFork`：官方语义矩阵、异步 Create operation、跨 iTwin 422、物化编排、补偿 |
-| `src/imodels/imodels.controller.ts` | clone/fork 前置校验/错误码/Location 语义 |
-| `src/imodels/jobs/checkpoint-scheduler.job.ts`（新） | 周期 sweeper + coalesce |
-| `src/imodels/jobs/checkpoint-job-dispatcher.job.ts`（新） | outbox → BullMQ |
-| `src/imodels/jobs/checkpoint-lease-reaper.job.ts`（新） | lease 过期重排/失败 |
-| `src/imodels/jobs/checkpoint-retention.job.ts`（新） | keep-set/retired/GC 投递 |
-| `src/imodels/jobs/deleted-imodel-storage-cleanup.job.ts` | 删除前取消 active checkpoint/clone job |
-| `src/imodels/infrastructure/persistence/relational/entities/checkpoint.entity.ts` | 增列 |
-| `src/imodels/infrastructure/persistence/relational/entities/checkpoint-job.entity.ts`（新） | outbox/claim |
-| `src/imodels/infrastructure/persistence/relational/repositories/checkpoint.repository.ts` + mapper | 状态/lease/唯一索引查询 |
-| `src/database/migrations/<new>-CheckpointGenerationMetadata.ts` | 增列/索引 |
-| `src/database/migrations/<new>-CheckpointJobOutbox.ts` | job 表 |
-| `src/database/migrations/<new>-CheckpointDedupeAndUnique.ts` | 旧行去重 + `(iModelId,changesetIndex)` 唯一 |
-| `src/database/migrations/<new>-ChangesetIdentityPerIModel.ts` | D3：合成 PK/unique/复合 FK/触发器 |
-| `src/common/storage/domain/storage.port.ts` | 新增 `containerExists`、`containerBlobExists`、`copyPrefix`（D3）、`generateContainerWriteSasToken`（写 `racwdl`，供 claim 下发；现有 `generateContainerSasToken` 仅读 `rl`） |
-| `src/common/storage/infrastructure/itwin-azure-storage.adapter.ts` | 实现上述能力；短 TTL 写 SAS/读 SAS 由 hub 签发；`copyContainer` 复制/重建目标容器 CloudSqlite 元数据（不能只 `createIfNotExists`）；不支持容器概念的后端显式拒绝 |
-| `src/config/app-config.type.ts` / `app.config.ts` | `CHECKPOINT_*` 开关/阈值/上限 |
-| `src/imodels/imodels.module.ts` | 注册新 job/队列/依赖 |
-| `test/unit/imodels/clone-fork.spec.ts` | 按新语义重写（当前断言的是旧行为） |
-| `test/unit/imodels/checkpoint-current-or-preceding.spec.ts` | 保持回退语义 + 新状态断言 |
-| `test/unit/imodels/named-version-checkpoint-delegation.spec.ts` | PUT 真实调度/复用断言 |
-| `test/unit/imodels/checkpoint-scheduler.spec.ts`、`checkpoint-job-outbox.spec.ts`、`checkpoint-retention.spec.ts`、`checkpoint-complete-verify.spec.ts`（新） | 见 §6.1 |
-| `test/integration/checkpoint-generation.e2e-spec.ts`、`checkpoint-clone-fork.e2e-spec.ts`（新） | 真实 PG/Redis/Azurite |
-| `test/integration/sdk-compat.e2e-spec.ts`、`smoke-crud.e2e-spec.ts` | 升级 Named Version/checkpoint 断言（不再接受永久 scheduled） |
+| `checkpoints.service.ts` | 调度/claim/complete/fail/lease/校验；`createOrUpdateForChangeset` 接生产；`createOrUpdateForNamedVersion` 改为真实调度；GET 状态投影 |
+| `checkpoints.controller.ts` | 保持公开包络；未成功行不返回 access info/download；named version 解析回退 |
+| `checkpoints-agent.controller.ts`（新）或扩展 `imodels-baseline.controller.ts` | `/internal/...` claim/heartbeat/complete/failed/schedule/snapshot-lease（agent key） |
+| `named-versions.service.ts` / `named-versions.controller.ts` | 创建/GET/PUT 接入调度；禁止幽灵 scheduled |
+| `changesets.service.ts` | `completeFileUpload` 提交后触发 `onChangesetCompleted`（无内联生成逻辑） |
+| `imodels.service.ts` | 重写 `cloneOrFork`：官方语义矩阵、异步 Create operation、跨 iTwin 422、物化编排、补偿 |
+| `imodels.controller.ts` | clone/fork 前置校验/错误码/Location 语义 |
+| `checkpoint-scheduler.job.ts`（新） | 周期 sweeper + coalesce |
+| `checkpoint-job-dispatcher.job.ts`（新） | outbox → BullMQ |
+| `checkpoint-lease-reaper.job.ts`（新） | lease 过期重排/失败 |
+| `checkpoint-retention.job.ts`（新） | keep-set/retired/GC 投递 |
+| `deleted-imodel-storage-cleanup.job.ts` | 删除前取消 active checkpoint/clone job |
+| `checkpoint.entity.ts` | 增列 |
+| `checkpoint-job.entity.ts`（新） | outbox/claim |
+| `checkpoint.repository.ts` + mapper | 状态/lease/唯一索引查询 |
+| `<new>-CheckpointGenerationMetadata.ts` | 增列/索引 |
+| `<new>-CheckpointJobOutbox.ts` | job 表 |
+| `<new>-CheckpointDedupeAndUnique.ts` | 旧行去重 + `(iModelId,changesetIndex)` 唯一 |
+| `<new>-ChangesetIdentityPerIModel.ts` | D3：合成 PK/unique/复合 FK/触发器 |
+| `storage.port.ts` | 新增 `containerExists`、`containerBlobExists`、`copyPrefix`（D3）、`generateContainerWriteSasToken`（写 `racwdl`，供 claim 下发；现有 `generateContainerSasToken` 仅读 `rl`） |
+| `itwin-azure-storage.adapter.ts` | 实现上述能力；短 TTL 写 SAS/读 SAS 由 hub 签发；`copyContainer` 复制/重建目标容器 CloudSqlite 元数据（不能只 `createIfNotExists`）；不支持容器概念的后端显式拒绝 |
+| `app-config.type.ts` / `app.config.ts` | `CHECKPOINT_*` 开关/阈值/上限 |
+| `imodels.module.ts` | 注册新 job/队列/依赖 |
+| `clone-fork.spec.ts` | 按新语义重写（当前断言的是旧行为） |
+| `checkpoint-current-or-preceding.spec.ts` | 保持回退语义 + 新状态断言 |
+| `named-version-checkpoint-delegation.spec.ts` | PUT 真实调度/复用断言 |
+| `checkpoint-scheduler.spec.ts`、`checkpoint-job-outbox.spec.ts`、`checkpoint-retention.spec.ts`、`checkpoint-complete-verify.spec.ts`（新） | 见 §6.1 |
+| `checkpoint-generation.e2e-spec.ts`、`checkpoint-clone-fork.e2e-spec.ts`（新） | 真实 PG/Redis/Azurite |
+| `sdk-compat.e2e-spec.ts`、`smoke-crud.e2e-spec.ts` | 升级 Named Version/checkpoint 断言（不再接受永久 scheduled） |
 
 ### 8.3 私有仓 `luban-backend`（作业面）
 
-> 推荐新包 `checkpoint-worker/`；若 Phase 0 暂放 WA，文件名为 `webhook-agent/src/checkpoint-generator.ts`，后续必须拆出。
+> 推荐新包 `checkpoint-worker`；若 Phase 0 暂放 WA，文件名为 私有 webhook-agent 的 `checkpoint-generator.ts`，后续必须拆出。
 
 | 文件/入口 | 变更 |
 |---|---|
-| `checkpoint-worker/package.json`、`tsconfig.json`、`Dockerfile`（新） | 独立镜像；官方 npm `@itwin/core-backend`/`@itwin/imodels-access-backend`/`@itwin/object-storage-azure`（与 WA 同类，不依赖 Windows 本地 native） |
-| `checkpoint-worker/src/index.ts`（新） | IModelHost 生命周期、队列 Worker 启动/退出、health |
-| `checkpoint-worker/src/config.ts`（新） | hub URL、agent key、service account、Azurite endpoint、cache dir、并发/上限；启动校验 |
-| `checkpoint-worker/src/hubClient.ts`（新） | `createIModelsClient` 模式（`X-API-Key` 注入）+ agent claim/complete/heartbeat 客户端 + 服务 JWT |
-| `checkpoint-worker/src/generate.ts`（新） | `downloadBriefcase(asOf,briefcaseId:0)` → quiesce → 校验 → 上传 → readback → complete |
-| `checkpoint-worker/src/cloudSqlite.ts`（新） | 容器存在探测（不 initialize）、写锁、`uploadDb`、readback、`deleteDatabase/cleanDeletedBlocks`（GC） |
-| `checkpoint-worker/src/manifest.ts`（新） | 哈希/链根/规范化 |
-| `checkpoint-worker/src/cleanup.ts`（新） | 临时文件/cache/启动清理 |
-| `checkpoint-worker/src/*.test.ts`（新） | §6.2 |
-| 参考复用（不改）：`modeling-server/src/main.ts` | IModelHost + BackendIModelsAccess + ServiceAccountAuthClient + HostRewritingAzureStorage 组装 |
-| 参考复用（不改）：`webhook-agent/src/baseline-generator.ts` | 容器 metadata、`initializeContainer`（仅 baseline）、`uploadDb`、readback、SAS |
-| 参考复用（不改）：`webhook-agent/src/lifecycle.ts`、`hubAuthClient.ts` | IModelHost 单例与 hub 认证模式 |
-| `modeling-server/src/ipc/AppFunctionIpcHandler.ts`（D5） | `openCheckpoint` 桩在 D5 实现；D4 只保证 checkpoint 数据可用 |
+| 私有 checkpoint-worker 包的 `package.json`、`tsconfig.json`、`Dockerfile`（新） | 独立镜像；官方 npm `@itwin/core-backend`/`@itwin/imodels-access-backend`/`@itwin/object-storage-azure`（与 WA 同类，不依赖 Windows 本地 native） |
+| 私有 checkpoint-worker 的 `index.ts`（新） | IModelHost 生命周期、队列 Worker 启动/退出、health |
+| 私有 checkpoint-worker 的 `config.ts`（新） | hub URL、agent key、service account、Azurite endpoint、cache dir、并发/上限；启动校验 |
+| 私有 checkpoint-worker 的 `hubClient.ts`（新） | `createIModelsClient` 模式（`X-API-Key` 注入）+ agent claim/complete/heartbeat 客户端 + 服务 JWT |
+| 私有 checkpoint-worker 的 `generate.ts`（新） | `downloadBriefcase(asOf,briefcaseId:0)` → quiesce → 校验 → 上传 → readback → complete |
+| 私有 checkpoint-worker 的 `cloudSqlite.ts`（新） | 容器存在探测（不 initialize）、写锁、`uploadDb`、readback、`deleteDatabase/cleanDeletedBlocks`（GC） |
+| 私有 checkpoint-worker 的 `manifest.ts`（新） | 哈希/链根/规范化 |
+| 私有 checkpoint-worker 的 `cleanup.ts`（新） | 临时文件/cache/启动清理 |
+| 私有 checkpoint-worker 的测试（`*.test.ts`）（新） | §6.2 |
+| 参考复用（不改）：私有 modeling-server 的 `main.ts` | IModelHost + BackendIModelsAccess + ServiceAccountAuthClient + HostRewritingAzureStorage 组装 |
+| 参考复用（不改）：私有 webhook-agent 的 `baseline-generator.ts` | 容器 metadata、`initializeContainer`（仅 baseline）、`uploadDb`、readback、SAS |
+| 参考复用（不改）：私有 webhook-agent 的 `lifecycle.ts`、`hubAuthClient.ts` | IModelHost 单例与 hub 认证模式 |
+| 私有 modeling-server 的 `AppFunctionIpcHandler.ts`（D5） | `openCheckpoint` 桩在 D5 实现；D4 只保证 checkpoint 数据可用 |
 | 私有仓 compose/release 脚本 | worker 镜像构建/发布/provenance；服务依赖 Redis/Azurite/hub |
 | `scripts/start-ms-host.ps1` | 不变（worker 不是宿主进程） |
 
@@ -881,7 +881,7 @@ clone-materialize worker（异步）
 - `docs/api-specs/imodels-v2.json`（Clone/Fork/Checkpoint 官方契约）
 - 官方客户端 `imodels-clients`（`CheckpointOperations`、`IModelOperationParams`、`BackendIModelsAccess`、`CheckpointHelperFunctions`）
 - `itwinjs-core/core/backend/src/CheckpointManager.ts`、`BriefcaseManager.ts`、`CloudSqlite.ts`、`BackendHubAccess.ts`
-- 现有实现：`luban-backend/webhook-agent/src/baseline-generator.ts`、`luban-backend/modeling-server/src/main.ts`、`imodelhub-services/src/imodels/checkpoints.service.ts`、`imodels.service.ts`
+- 现有实现：私有 webhook-agent 的 `baseline-generator.ts`、私有 modeling-server 的 `main.ts`、私有 Hub 仓的 `checkpoints.service.ts`、`imodels.service.ts`
 
 ---
 

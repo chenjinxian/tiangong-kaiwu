@@ -452,24 +452,26 @@ FeatureService/UI/MCP **不改**。
   backend/许可**。Draft：ADR-G2-05/06/07/08（Proposed，未 ARB）。
 - Spike：S1–S4、N1/N3/N5；端口模型 decision；功能广度冻结；owner/法务/内核
   owner 指定；建立 invariant harness。
-- 出口：决策有失败判据/回滚；无新功能代码；S3 产品/真实几何/cycle 预检与
-  S4 真实 hub push 未关。
+- 出口：决策有失败判据/回滚；无新功能代码；S3 产品 pre-EDE L2 集成（real
+  geometry 已测）与 S4 真实 hub push 未关。
 
 ### Stage 0b — 完整证据与冻结门禁（无产品代码）
 
 - Spike：S5–S9、K1、N2/N4/N6/N7/N8/N9/N10/N11；GPL artifact inventory/legal、
   SBOM/CI/canonical native；真实 Hub pull/push；S6 产品 gate（inventory 已完成）；
-  S3/S7/S8
-  产品/真实几何/cycle 预检（temp gate 已过）。
-- **0b 通过口径**：N4 代表子集、N9 temp envelope、N10 benchtop、N8 prototype；
-  全 5×19、产品读写集成、生产 worker、per-tenant 属于 **Stage 1 出口**。
-- **0b 出口**：K1 ARB 签字（fail-closed 或 M5）、N6/N7/GPL legal/release 结论、
-  真实 Hub 证据、S6 产品 gate 实现、L2 产品/真实几何/cycle 预检、schema/port/ABI 冻结、
-  owner/ARB/法务签字。
+  S3/S7/S8 real-geometry harness（真 sketch/extrude/native BRep/EDE；product
+  pre-EDE L2/config/cursor/cycle seams BLOCKED）。
+- **0b 通过口径（严格指令 2026-12-01）**：N4 枚举契约（59/417 matrix + 47/152
+  conflict/redundant，failed IDs 全一致）已过；N9/N10 产品集成、N8 生产 worker、
+  per-tenant 仍为 0b 未关项，不得延后到 Stage 1；arbitrary geometry/独立 solver
+  不宣称。
+- **0b 出口**：K1 plan A ARB 已批准（2026-12-01；schema/BIS mapping/freeze 仍 open）；N6 转未来 backend（当前 SolveSpace）；N7/GPL legal/release 结论、
+  真实 Hub 证据、S6 产品 gate 实现、L2 产品 pre-EDE/cycle op seam（real
+  geometry 已测）、schema/port/ABI 冻结、owner/ARB/法务签字。
   未关前 **Stage 1 NO-GO**。
 
 ### Stage 1A — 身份/契约 + solver 代表子集双跑（4–8 周，仅 0b 后）
-### Stage 1B — 全 N4/N8 production/N9-N10 产品集成（另 4–8 周，需 owner 重估）
+### Stage 1B（历史口径）— N8 production / N9-N10 产品集成（另 4–8 周，需 owner 重估）
 
 - stableId（sketch 实体/约束）、RegionRef（extractor fragment/方向签名 +
   regionId；kernel 持久 loop/face 仅作 M5 后选项，需 ARB）、依赖索引、平面/面源、
@@ -480,8 +482,9 @@ FeatureService/UI/MCP **不改**。
 - 图/端口垂直切片：split 两 ports/两下游/一次 undo；legacy `main`。
 - **1A 出口**：0 silent retarget；manifest 21/21+sketch；ABI/版本握手；代表子集
   双跑一致；无事件循环阻塞；无 GPL 进入 `imodeljs.node`；artifact provenance。
-- **1B 出口**：全 N4 5×19、N8 生产 worker、N9/N10 产品集成、规模/故障矩阵；
-  需 owner 重估，不得塞进 1A 承诺。
+- **1B 历史口径（2026-12-01 严格指令覆盖）**：N8 生产 worker、N9/N10 产品
+  集成、规模/故障矩阵不得留到 1B；须先在 0b 关闭。N4 枚举契约已关闭；
+  arbitrary geometry/独立 solver/产品集成不宣称。
 
 ### Stage 2 — Part Studio 1A/1B 全链 / 切换求解器（8–12 周）
 

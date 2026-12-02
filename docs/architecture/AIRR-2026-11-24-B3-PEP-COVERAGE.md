@@ -6,8 +6,8 @@
 - 关联：`B3-ENTRY-PEP-AUDIT-2026-11-24.md`（入口矩阵与 B3.1a–g 顺序）；
   `AIRR-2026-11-23-B2-OBO-B3-ACL.md` §4.1/§4.2（状态语义与启动断言）；
   `IDENTITY-ACL-DESIGN.md`；`EXCEPTIONS.md` X-27；`G1-EXECUTION-PLAN.md` WS-B
-- 影响仓：私有 `luban-backend/modeling-server`（`pepCoverage.ts`、启动日志、catalog 测试）；
-  私有 `imodelhub-services`（仅 `test/unit/**` 路由元数据门禁与例外目录，不改 guard/controller）；
+- 影响仓：`<私有 backend 仓>/modeling-server`（`pepCoverage.ts`、启动日志、catalog 测试）；
+  私有 `imodelhub-services`（仅 Hub 单元测试 路由元数据门禁与例外目录，不改 guard/controller）；
   公共仓本 AIRR、BFF manifest/测试、`docs/README.md`、`G1-WAVE2-STATUS-2026-11-23.md`、
   `EXCEPTIONS.md` X-27
 - 是否需要 ADR：**否**。本切片不新增接口、RPC、schema、迁移、native、渲染管线或求解器契约；
@@ -28,7 +28,7 @@
 3. **真实名称校验**：MS catalog 测试从源码派生 `LubanIpcHandler` / `AppFunctionIpcHandler` /
    `LubanFeatureRpcImpl` / `LubanRpcImpl` 的 public 方法，要求每个 document 方法被 manifest
    binding 覆盖或列入显式 non-document 名单；新增 public 方法未分类即失败。HTTP binding 与
-   `main.ts` / `routes/retry.ts` / `middleware/webhookEvents.ts` 的注册源码逐字比对。
+   `main.ts` / `retry.ts` / `webhookEvents.ts` 的注册源码逐字比对。
 4. **Hub 元数据门禁**：新增 unit test 反射 27 个选中内容 controller（>100 条路由），每条 handler
    必须有 `@RequirePermission` 或 `@RequireServiceAuth`，否则必须命中 `PEP_ROUTE_EXCEPTIONS`
    的 46 条显式例外（route/method/reason/owner/exception/expiry）。新增内容路由未登记即失败；
@@ -36,8 +36,8 @@
 5. **BFF/storage/tile/WA 记录现实**：BFF `/api/*` 仅终止 JWT 后原样代理，progress/retry 缺口
    以 `registered-exception` 记录；HUB 九前缀为 `p0-not-covered`；storage/SAS、tile、
    WA baseline 在 MS manifest 与本文矩阵中保持 `p0-not-covered`。
-6. **唯一例外源**：MS 用 `pepCoverage.ts`、Hub 用 `test/unit/authorization/pep-route-exceptions.ts`、
-   BFF 用 `src/pepCoverage.ts`；三处 `registered-exception` 统一引用 `EXCEPTIONS.md` X-27
+6. **唯一例外源**：MS 用 `pepCoverage.ts`、Hub 用 `pep-route-exceptions.ts`、
+   BFF 用 `pepCoverage.ts`；三处 `registered-exception` 统一引用 `EXCEPTIONS.md` X-27
    （owner 平台/安全，2027-03-31 到期）。没有第二套策略引擎，也没有放宽任何 guard。
 7. **证据**：MS 全量 **158 files / 1629 passed + 1 expected fail + 8 skipped**，`tsc --noEmit` 通过；
    Hub 新增 spec **6/6 passed**，`tsc --noEmit` 通过；BFF **2 files / 33 passed**，`tsc --noEmit`
@@ -84,8 +84,8 @@
 
 | 面 | 文件 | 说明 |
 |---|---|---|
-| MS | `luban-backend/modeling-server/src/authz/pepCoverage.ts` | manifest、校验、启动断言、状态查询 |
-| Hub | `imodelhub-services/test/unit/authorization/pep-route-exceptions.ts` | 路由例外唯一目录（测试契约，不是运行时 guard） |
+| MS | 私有 modeling-server 的 `pepCoverage.ts` | manifest、校验、启动断言、状态查询 |
+| Hub | 私有 Hub 仓的测试 `pep-route-exceptions.ts` | 路由例外唯一目录（测试契约，不是运行时 guard） |
 | BFF | `tiangong-kaiwu/services/bff/src/pepCoverage.ts` | BFF face 分类 manifest |
 | 例外登记 | `docs/architecture/EXCEPTIONS.md` X-27 | owner/失效日/退出条件 |
 
@@ -193,10 +193,10 @@ BFF 测试钉住 `/api` 仍是“JWT 终止 + 通用代理”两个 middleware�
 
 | 命令 | 结果 |
 |---|---|
-| `cd luban-backend/modeling-server && npx vitest run src/authz/pepCoverage.test.ts` | **1 file / 10 tests passed** |
-| `cd luban-backend/modeling-server && npx vitest run` | **158 files / 1629 passed + 1 expected fail + 8 skipped (1638)** |
-| `cd luban-backend/modeling-server && npx tsc --noEmit` | 通过（无输出） |
-| `cd luban-backend/modeling-server && npx tsc` | 构建通过（exit 0；`dist/` 被 git 忽略） |
+| `cd <私有 backend 仓>/modeling-server && npx vitest run src/authz/pepCoverage.test.ts` | **1 file / 10 tests passed** |
+| `cd <私有 backend 仓>/modeling-server && npx vitest run` | **158 files / 1629 passed + 1 expected fail + 8 skipped (1638)** |
+| `cd <私有 backend 仓>/modeling-server && npx tsc --noEmit` | 通过（无输出） |
+| `cd <私有 backend 仓>/modeling-server && npx tsc` | 构建通过（exit 0；`dist/` 被 git 忽略） |
 | `cd imodelhub-services && npx jest --config ./test/jest-unit.json test/unit/authorization/pep-route-metadata.spec.ts --coverage=false --runInBand` | **1 suite / 6 tests passed**（加入 agent controllers 后复跑仍绿） |
 | `cd imodelhub-services && npx jest --config ./test/jest-unit.json --runInBand` | **168 suites / 1510 tests passed**（含 coverage，667s，exit 0） |
 | `cd imodelhub-services && npx tsc --noEmit` | 通过（无输出；tsconfig 仅覆盖 src，测试类型由 ts-jest 校验） |
@@ -248,11 +248,11 @@ BFF 测试钉住 `/api` 仍是“JWT 终止 + 通用代理”两个 middleware�
 
 ## 10. 变更文件
 
-- `luban-backend/modeling-server/src/authz/pepCoverage.ts`（v2 manifest + 校验/查询 helper）
-- `luban-backend/modeling-server/src/authz/pepCoverage.test.ts`（catalog/静态名称测试）
-- `luban-backend/modeling-server/src/main.ts`（启动断言/摘要日志；无请求路径变化）
-- `imodelhub-services/test/unit/authorization/pep-route-exceptions.ts`（46 条显式路由例外）
-- `imodelhub-services/test/unit/authorization/pep-route-metadata.spec.ts`（27 controller 反射门禁）
+- 私有 modeling-server 的 `pepCoverage.ts`（v2 manifest + 校验/查询 helper）
+- 私有 modeling-server 的 `pepCoverage.test.ts`（catalog/静态名称测试）
+- 私有 modeling-server 的 `main.ts`（启动断言/摘要日志；无请求路径变化）
+- 私有 Hub 仓的测试 `pep-route-exceptions.ts`（46 条显式路由例外）
+- 私有 Hub 仓的测试 `pep-route-metadata.spec.ts`（27 controller 反射门禁）
 - `tiangong-kaiwu/services/bff/src/pepCoverage.ts`（BFF face manifest）
 - `tiangong-kaiwu/services/bff/test/pepCoverage.test.ts`（BFF manifest/接线测试）
 - `docs/architecture/AIRR-2026-11-24-B3-PEP-COVERAGE.md`、`docs/README.md`、

@@ -42,11 +42,11 @@
 
 | 项目/仓 | 相关能力 | 现有实现 | 结论 |
 |---|---|---|---|
-| imodelhub-services | Prometheus 注册/服务/模块 | `src/common/metrics/{metrics.ts,metrics.service.ts,metrics.module.ts}`；`@willsoto/nestjs-prometheus` + `prom-client`；`METRICS_PORT` 独立监听 | **复用/扩展** |
+| imodelhub-services | Prometheus 注册/服务/模块 | Hub metrics 模块（metrics.ts、metrics.service.ts、metrics.module.ts）；`@willsoto/nestjs-prometheus` + `prom-client`；`METRICS_PORT` 独立监听 | **复用/扩展** |
 | imodelhub-services | checkpoint complete/fail/绑定事务点 | `checkpoint-control-plane.service.ts` complete/fail；`checkpoint-job.repository.ts` successful+done 同事务；binding `RETURNING namedVersionId` | **扩展内部记录点** |
 | imodelhub-services | 客户端 ready 契约 | `GET /imodels/:id/namedversions/:nvId/checkpoint` → successful 200 / 未 ready 409 + `Retry-After: 30` | **复用，不改** |
 | imodelhub-services | webhook/事件 | 官方 iTwin eventType 列表；emit at-most-once；`checkpoint_jobs` 是作业 outbox，不是事件 outbox | **不复用；本切片不做事件** |
-| luban-backend/checkpoint-worker | 生成/readback | 现有 worker 日志/结果；无 Prometheus | **不参与** |
+| <私有 backend 仓>/checkpoint-worker | 生成/readback | 现有 worker 日志/结果；无 Prometheus | **不参与** |
 | MS/WA/shared/native | — | — | **不适用** |
 
 ## 3. 复用决策矩阵
@@ -130,7 +130,7 @@
 
 ## 11. 实现与本地证据（2026-11-30，Hub 审查分支）
 
-- 代码：`src/common/metrics/{metrics.ts,metrics.service.ts}` 新增四个
+- 代码：Hub metrics 模块（metrics.ts、metrics.service.ts） 新增四个
   provider/记录方法；`checkpoint-control-plane.service.ts` 在 complete/fail/
   binding 后记录，baseline（index 0）不计数；失败码 allowlist 与
   `checkpoint-worker` 的 `WorkerErrorCode` 32 码 union 对齐，未知归一

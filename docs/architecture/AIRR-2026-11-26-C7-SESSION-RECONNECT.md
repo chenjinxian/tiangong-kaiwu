@@ -4,7 +4,7 @@
 - 日期：2026-11-26
 - Owner：平台/会话隔离（G1 C7）
 - 关联：`SESSION-ISOLATION-DESIGN.md` §3.1/§3.3/§4.5/§4.6/§6.6/§7.1/§8.4；`G1-EXECUTION-PLAN.md` C5/C7；`G1-WAVE2-STATUS-2026-11-23.md` §2 第 6 条（C7 未实现）；`EXCEPTIONS.md`（无新增例外）
-- 预计影响仓：私有 `luban-backend/modeling-server` + 公共文档。`shared`/`web`/`editor`/`itwinjs-core`/`imodelhub-services`/`webhook-agent` **不改**。**C7 首切片不改 viewer；T3b 后续在公共 viewer 调用点 `web-initializer.ts` 做 HTTPS `ws`→`wss` 修复（itwinjs-core 未改），见 §7.2d/§9**
+- 预计影响仓：`<私有 backend 仓>/modeling-server` + 公共文档。`shared`/`web`/`editor`/`itwinjs-core`/`imodelhub-services`/`webhook-agent` **不改**。**C7 首切片不改 viewer；T3b 后续在公共 viewer 调用点 `web-initializer.ts` 做 HTTPS `ws`→`wss` 修复（itwinjs-core 未改），见 §7.2d/§9**
 - 是否需要 ADR：**否**。不新增公共 RPC/shared 契约/schema/数据迁移/native/渲染/求解器接口；只新增 MS 内部配置、内存 token 表与一个 WS 握手 `Set-Cookie`
 
 > **状态：Owner approved 2026-11-26（owner directive「批准C7」）。P0-04 owner gate closed。**
@@ -100,13 +100,13 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
 
 | 需求能力 | 候选复用（现状） | 覆盖度 | 决策 | 不新建的理由 |
 |---|---|---|---|---|
-| 连接身份/主体 | `modeling-server/src/middleware/wsAuth.ts`：`verifyWsUpgrade`、`resolvePrincipalFromRequest`、`authPrincipalSymbol` | 完整 | **复用**。重连 token 只在该校验成功后读取 | 禁止第二套认证；token 不是凭据 |
-| 会话/所有权/单写 reservation | `session/SessionRegistry.ts`：`SessionRecord`、`briefcases`、`reservedDocIds`、`retainedFiles`、`writableOwner` | 完整 | **扩展**：`state` 加 `draining`；`connection` 可重新绑定；新增 `peek/drainSession/reattachSession` | 不复制注册表；仍一个状态权威 |
-| 每消息上下文 | `session/SessionContext.ts`（ALS）+ `session/ipcBridge.ts` | 完整 | **复用**；新 socket 走同一 `connectIpcWithSession` | 不新建 per-connection 状态机 |
-| 会话建立/关闭 | `session/sessionLifecycle.ts`：`establishSession`/`releaseSession` | 完整 | **扩展**：先尝试 reattach；close 先进入 draining，grace 到期再走原清理 | 清理/租约/资源释放只保留一份 |
-| 文件所有权/保留策略 | `session/BriefcaseFiles.ts`、`PathGuard.ts`、`sessionCleanup` | 完整 | **复用**：draining 期间不动文件/目录；到期仍按 dirty/clean 策略 | 不改 per-session 路径边界 |
-| 写租约 | `feature/WriteLease.ts`：稳定 docId、TTL、`assertHeld` | 完整 | **复用** + 新增只读 `holderSessionId(docId)` 供 reattach 冲突检查 | 不新建锁；不实现 C5 |
-| 断线撤销 | `session/wsSessionRevalidation.ts`（`authRevoked` 4401） | 完整 | **复用**：`authRevoked` 禁止 drain/reattach 并失效 token | 撤销优先级不被重连绕过 |
+| 连接身份/主体 | 私有 modeling-server 的 `wsAuth.ts`：`verifyWsUpgrade`、`resolvePrincipalFromRequest`、`authPrincipalSymbol` | 完整 | **复用**。重连 token 只在该校验成功后读取 | 禁止第二套认证；token 不是凭据 |
+| 会话/所有权/单写 reservation | `SessionRegistry.ts`：`SessionRecord`、`briefcases`、`reservedDocIds`、`retainedFiles`、`writableOwner` | 完整 | **扩展**：`state` 加 `draining`；`connection` 可重新绑定；新增 `peek/drainSession/reattachSession` | 不复制注册表；仍一个状态权威 |
+| 每消息上下文 | `SessionContext.ts`（ALS）+ `ipcBridge.ts` | 完整 | **复用**；新 socket 走同一 `connectIpcWithSession` | 不新建 per-connection 状态机 |
+| 会话建立/关闭 | `sessionLifecycle.ts`：`establishSession`/`releaseSession` | 完整 | **扩展**：先尝试 reattach；close 先进入 draining，grace 到期再走原清理 | 清理/租约/资源释放只保留一份 |
+| 文件所有权/保留策略 | `BriefcaseFiles.ts`、`PathGuard.ts`、`sessionCleanup` | 完整 | **复用**：draining 期间不动文件/目录；到期仍按 dirty/clean 策略 | 不改 per-session 路径边界 |
+| 写租约 | `WriteLease.ts`：稳定 docId、TTL、`assertHeld` | 完整 | **复用** + 新增只读 `holderSessionId(docId)` 供 reattach 冲突检查 | 不新建锁；不实现 C5 |
+| 断线撤销 | `wsSessionRevalidation.ts`（`authRevoked` 4401） | 完整 | **复用**：`authRevoked` 禁止 drain/reattach 并失效 token | 撤销优先级不被重连绕过 |
 | WS 握手响应头 | `ws` 7.5 `WebSocketServer` 的 `'headers'` 事件；express-ws 的 `getWss()` | 完整 | **复用**（唯一可在 101 上写 `Set-Cookie` 的标准接缝） | 不自造握手/代理层 |
 | Cookie 解析 | 既有 `wsAuth.extractTokenFromCookie` 风格（`luban_cad_auth`） | 形态可复用 | **新建独立 cookie 名/解析**（`luban_cad_reconnect`），不解析认证 cookie | 认证 cookie 是 URL-encoded JSON；重连 token 是 opaque 随机值，语义不同 |
 | 配置/开关 | `config.ts` zod schema + `superRefine` | 完整 | **扩展**：`SESSION_RECONNECT_MODE`、`SESSION_RECONNECT_GRACE_MS`、`EXTERNAL_LEASE_MODE`、`MS_INSTANCE_COUNT` | 沿用 fail-fast/非法组合拒绝 |
@@ -124,24 +124,24 @@ C2b 策略保留 dirty 文件，但新 session 无法复用该文件（per-sessi
 
 | 文件（MS 相对路径） | 内容 | 关键约束 |
 |---|---|---|
-| `src/session/sessionReconnect.ts` | `ReconnectTokenStore`（32B 随机 token、仅存 SHA-256、session 绑定、单次/轮换、principal+tenant 绑定、24h 绝对上限、pending 60s 清扫、`canDrain`）；cookie 构建/解析；`installReconnectCookieIssuer(wss)`（`headers` 事件）；`reconnectMode()` | token 不落日志/不返回客户端；未绑定/过期 token 不可用；`Set-Cookie: HttpOnly; SameSite=Strict; Path=/ipc`（只有 `/ipc` 读取），HTTPS 才加 `Secure` |
-| `src/session/deploymentGuard.ts` | C5 最小守卫纯函数 | `EXTERNAL_LEASE_MODE!=off` 或 `MS_INSTANCE_COUNT>1` → 拒绝可写启动；无 `writable:false` 旁路 |
-| `src/session/sessionReconnect.test.ts` | token/cookie 单测 | 哈希存储、grace/过期、`canDrain`、主体/tenant 不对称规则、轮换、sweep、header 属性、`Path=/ipc` |
-| `src/session/sessionReattach.test.ts` | CR-02/03/04/06 单测（含负例） | 同 session/文件、旧连接解绑、旧 request 状态不存在、跨主体/跨 session principal、token 丢失、stale close、OPEN socket 延迟 drain、grace/24h 过期、无 token 不锁、writer conflict（registry/lease）、authRevoked、多标签 cookie 覆盖、pending txn 保留与延迟 close |
-| `src/session/sessionReconnectShadow.test.ts` | shadow 单测 | close 记录 would-retain 后立即 finalize；另一 session 可立刻 reserve；不 drain/不保留 |
-| `src/session/sessionReconnectOff.test.ts` | off 回滚单测 | 立即 finalize、dirty 保留、无 draining；OPEN error 路径仍立即释放 |
-| `src/session/deploymentGuard.test.ts` | C5 守卫单测 | 4 种 shape + 运行时多余 `writable:false` 不生效 |
+| `sessionReconnect.ts` | `ReconnectTokenStore`（32B 随机 token、仅存 SHA-256、session 绑定、单次/轮换、principal+tenant 绑定、24h 绝对上限、pending 60s 清扫、`canDrain`）；cookie 构建/解析；`installReconnectCookieIssuer(wss)`（`headers` 事件）；`reconnectMode()` | token 不落日志/不返回客户端；未绑定/过期 token 不可用；`Set-Cookie: HttpOnly; SameSite=Strict; Path=/ipc`（只有 `/ipc` 读取），HTTPS 才加 `Secure` |
+| `deploymentGuard.ts` | C5 最小守卫纯函数 | `EXTERNAL_LEASE_MODE!=off` 或 `MS_INSTANCE_COUNT>1` → 拒绝可写启动；无 `writable:false` 旁路 |
+| `sessionReconnect.test.ts` | token/cookie 单测 | 哈希存储、grace/过期、`canDrain`、主体/tenant 不对称规则、轮换、sweep、header 属性、`Path=/ipc` |
+| `sessionReattach.test.ts` | CR-02/03/04/06 单测（含负例） | 同 session/文件、旧连接解绑、旧 request 状态不存在、跨主体/跨 session principal、token 丢失、stale close、OPEN socket 延迟 drain、grace/24h 过期、无 token 不锁、writer conflict（registry/lease）、authRevoked、多标签 cookie 覆盖、pending txn 保留与延迟 close |
+| `sessionReconnectShadow.test.ts` | shadow 单测 | close 记录 would-retain 后立即 finalize；另一 session 可立刻 reserve；不 drain/不保留 |
+| `sessionReconnectOff.test.ts` | off 回滚单测 | 立即 finalize、dirty 保留、无 draining；OPEN error 路径仍立即释放 |
+| `deploymentGuard.test.ts` | C5 守卫单测 | 4 种 shape + 运行时多余 `writable:false` 不生效 |
 
 ### 3.2 修改
 
 | 文件 | 变更 | 兼容性 |
 |---|---|---|
-| `src/config.ts` | 新增 `SESSION_RECONNECT_MODE`（默认 off）、`SESSION_RECONNECT_GRACE_MS`（默认 60000，1s–1h）、`EXTERNAL_LEASE_MODE`（默认 off）、`MS_INSTANCE_COUNT`（默认 1）；reconnect != off 要求 isolation != off | 只增可选配置，默认行为不变；shadow 描述为 close 观察后立即 finalize |
-| `src/session/SessionRegistry.ts` | `SessionState` 加 `draining`；`connection` 可重新绑定；`reconnectGraceUntil`；`peek()`、`drainSession()`、`reattachSession()`；close 清理 connection 绑定 | 所有 guard 仍只认 `active` |
-| `src/session/sessionLifecycle.ts` | reattach 判定、draining（仅 enforce，且 token 未过期）、grace timer、`finalizeSession` 拆分、session principal 二次断言、authRevoked 立即 finalize、shadow close 只记录后立即 finalize、socket 身份/stale close/OPEN 延迟 drain（仅非 off）；lease 在 drain 时释放、文件/DB 保留 | `off` 保持 release-on-close（含 error 路径）；shadow 不 drain |
-| `src/feature/WriteLease.ts` | `holderSessionId(docId)` | 只读方法 |
-| `src/main.ts` | 捕获 `enableWs` 返回值；mode != off 时安装 header hook + sweeper + 显式启动告警；`releaseSession(session, ws)`；启动前调用 C5 守卫 | `off` 不安装 hook |
-| `src/feature/WriteLease.test.ts`、`src/config.test.ts` | 新方法/新开关覆盖 | — |
+| `config.ts` | 新增 `SESSION_RECONNECT_MODE`（默认 off）、`SESSION_RECONNECT_GRACE_MS`（默认 60000，1s–1h）、`EXTERNAL_LEASE_MODE`（默认 off）、`MS_INSTANCE_COUNT`（默认 1）；reconnect != off 要求 isolation != off | 只增可选配置，默认行为不变；shadow 描述为 close 观察后立即 finalize |
+| `SessionRegistry.ts` | `SessionState` 加 `draining`；`connection` 可重新绑定；`reconnectGraceUntil`；`peek()`、`drainSession()`、`reattachSession()`；close 清理 connection 绑定 | 所有 guard 仍只认 `active` |
+| `sessionLifecycle.ts` | reattach 判定、draining（仅 enforce，且 token 未过期）、grace timer、`finalizeSession` 拆分、session principal 二次断言、authRevoked 立即 finalize、shadow close 只记录后立即 finalize、socket 身份/stale close/OPEN 延迟 drain（仅非 off）；lease 在 drain 时释放、文件/DB 保留 | `off` 保持 release-on-close（含 error 路径）；shadow 不 drain |
+| `WriteLease.ts` | `holderSessionId(docId)` | 只读方法 |
+| `main.ts` | 捕获 `enableWs` 返回值；mode != off 时安装 header hook + sweeper + 显式启动告警；`releaseSession(session, ws)`；启动前调用 C5 守卫 | `off` 不安装 hook |
+| `WriteLease.test.ts`、`config.test.ts` | 新方法/新开关覆盖 | — |
 
 ### 3.3 状态机
 

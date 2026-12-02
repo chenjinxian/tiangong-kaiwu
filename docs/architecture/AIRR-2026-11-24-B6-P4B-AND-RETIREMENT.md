@@ -4,7 +4,7 @@
 - 日期：2026-11-24
 - Owner：平台/安全
 - 关联：`G1-EXECUTION-PLAN.md` B6；`10-ARCHITECTURE-HARDENING-PLAN.md` B6；`IDENTITY-ACL-DESIGN.md` §2/§4.7/§6；`ADR-G0-16-identity-attribution.md` 附录 A；`AIRR-2026-11-23-B6-SERVICE-IDENTITY-P0.md`；`AIRR-2026-11-23-B6-DATA-PLANE-P3.md`；`AIRR-2026-11-24-B6-P4-DATA-PLANE-CLIENTS.md`；`EXCEPTIONS.md` X-21/X-26
-- 预计影响仓：私有 `imodelhub-services`（service-identity、imodels controllers、guards、migrations、tests）；私有 `luban-backend/modeling-server`、`webhook-agent`、`checkpoint-worker`（数据面/owner 路由/OBO/服务令牌/配置）；公共仓仅本 AIRR。**不改** `luban-cad/**`、web/viewer/editor、shared IPC、公共 REST DTO、native/求解器/渲染。
+- 预计影响仓：私有 `imodelhub-services`（service-identity、imodels controllers、guards、migrations、tests）；`<私有 backend 仓>/modeling-server`、`webhook-agent`、`checkpoint-worker`（数据面/owner 路由/OBO/服务令牌/配置）；公共仓仅本 AIRR。**不改** `luban-cad/**`、web/viewer/editor、shared IPC、公共 REST DTO、native/求解器/渲染。
 - 是否需要 ADR：**是（Proposed）**。共享 key/人类 admin 的删除顺序、数据面 service token 的传输形态、RS256/JWKS/KMS 与撤销语义属于跨仓安全契约，需在 `ADR-G0-16` 下新增附录（编号由 ARB 分配，Proposed）并 ARB 签字。本 AIRR 只给设计与实施顺序，不代表已接受。
 
 > **状态：Partially implemented（Hub P4b owner-route primitives 2026-11-25；隔离真栈 canary 2026-11-25）；退役/KMS 未实现。**
@@ -135,7 +135,7 @@ changesets 读/写、briefcases 读/删除、checkpoints 读/写、locks 读、n
 | Hub `SystemAgentOrResourceGuard` | 分支 2：匹配共享 key 时绕过 RBAC；`AUTH_SERVICE_CLIENTS_ENABLED=off` 或 `shadow+allow` 才生效；`shadow+deny` 不授予旁路 |
 | MS | `ServiceAccountAuthClient` 用 `IMODELHUB_ADMIN_EMAIL/PASSWORD` 调 `/auth/email/login`；IModelsClient 注入 `X-API-Key` |
 | WA | `hubAuthClient` 用同一 admin email/password；baselinefile 请求带 JWT + `X-API-Key`；admin uninitialized 只带 key |
-| checkpoint-worker | `main.ts`/`native/runtime.ts` 用 admin email/password 构造 authorization client；内部 agent 已用 service token，数据面 P4a 只对 P3 注入 |
+| checkpoint-worker | `main.ts`/`runtime.ts` 用 admin email/password 构造 authorization client；内部 agent 已用 service token，数据面 P4a 只对 P3 注入 |
 | 环境 | `AGENT_API_KEY`、`INTERNAL_API_KEY`、`IMODELHUB_API_KEY`、`IMODELHUB_ADMIN_EMAIL/PASSWORD`、`AUTH_JWT_SECRET` 均由 `.env`/compose 注入 |
 
 ---

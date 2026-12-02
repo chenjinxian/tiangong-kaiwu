@@ -12,7 +12,7 @@
 - 关联需求：Bumper Block 的 Extrude 2——CAP_FACE 起始面 + startOffset + 10° 拔模；
   计划 `docs/superpowers/plans/2026-11-09-ps-blocker-next.md`；决策见
   `docs/adr/0016-extrude-start-face-draft.md`（已接受，已按实测修订）。
-- 影响仓：`luban-cad/packages/shared`、私有 `luban-backend/modeling-server`（求值器）、
+- 影响仓：`luban-cad/packages/shared`、`<私有 backend 仓>/modeling-server`（求值器）、
   私有 parity converter（test-only）、`luban-cad/apps/web`（test-only replay；产品 UI 不新增）。
   `viewer`/`editor`/`itwinjs-core` 无产品改动（只复用既有面/拓扑/几何 API）；
   `imodel-native` **无变更**（A2 用现有 TS `Sew`/`Loft`/`CurveOps`，无 P0-08）。
@@ -687,8 +687,8 @@ const faceExtrudeSchema = z.object({
 | luban-cad/packages/editor | 面拾取/持久引用 | `resolveFaceRef` / `EditTools` | workspace `luban-cad/packages/editor` | 复用（test-only/未来 UI） |
 | luban-cad/packages/viewer | 选择权威 | `store.canvas.selection` / `OnshapeSelectTool` | workspace `luban-cad/packages/viewer` | 不改；UI 后续 |
 | luban-cad/packages/shared | 特征契约 | `FaceExtrudeParams` / `LubanTopologyId` / `ExtrudeDirection` / `BodyRef` | `LubanFeatureRpcInterface` 1.63.0 → 下一 minor（草案 1.64.0） | **扩展**（可选字段 + 版本 bump） |
-| luban-backend/modeling-server | faceExtrude 求值、拔模、事务/缓存 | 面求值器 / draft helper / 注册表 schema | 私有 modeling-server（当前发布列车；需新 RC/源码模式） | **扩展**（新字段 + 归一化 + 失败封闭） |
-| luban-backend/webhook-agent | 无直接关系 | — | 私有（不适用） | 不适用 |
+| <私有 backend 仓>/modeling-server | faceExtrude 求值、拔模、事务/缓存 | 面求值器 / draft helper / 注册表 schema | 私有 modeling-server（当前发布列车；需新 RC/源码模式） | **扩展**（新字段 + 归一化 + 失败封闭） |
+| <私有 backend 仓>/webhook-agent | 无直接关系 | — | 私有（不适用） | 不适用 |
 | imodel-native | BRep 拓扑/taper | `SolidKernel.h` 现有接口；taper 路径未暴露（ADR-0006 切片 C） | 私有 canonical `SolidKernel.h` | A1 不改；A2 spike/另批 P0-08 |
 | imodelhub-services | 无直接关系 | — | 仓外服务（不适用） | 不适用 |
 | 官方 clients/BisSchemas | 参考契约 | 官方 editor/几何 API | `docs/api-specs/*.json` / 官方包 | 参考，不新增 API |

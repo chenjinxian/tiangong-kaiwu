@@ -4,7 +4,7 @@
 - 日期：2026-11-23
 - Owner：平台/账本（modeling-server / shared 契约）
 - 关联需求：`G1-EXECUTION-PLAN.md` D5（`openCheckpoint/version 参数；按 changesetId/versionId 只读打开`）；`CHECKPOINT-GENERATOR-DESIGN.md` §1.2/§4.1/§4.4/§6.4/§7.3-8；`ADR-G0-04`（Proposed）
-- 影响仓：公共仓 `tiangong-kaiwu`（`@luban-cad/shared` additive IPC 契约 + 文档）；私有仓 `luban-backend/modeling-server`（IPC handler + Hub 版本解析）；`imodelhub-services` **只读消费既有 checkpoint/Named Version 读取端点，不修改**
+- 影响仓：公共仓 `tiangong-kaiwu`（`@luban-cad/shared` additive IPC 契约 + 文档）；私有仓 `<私有 backend 仓>/modeling-server`（IPC handler + Hub 版本解析）；`imodelhub-services` **只读消费既有 checkpoint/Named Version 读取端点，不修改**
 - 是否需要 ADR：**需要**。新增跨仓 IPC 方法属 P0-07 契约变更；见 `docs/adr/0026-version-open-readonly-contract.md`（Proposed）。本 AIRR 不替代 ADR 签字。
 - 状态：**Proposed under owner directive（2026-11-23）**。未获 ARB 签字；不勾选任何 G1 Gate。隔离 D5 canary 已完成 NV/index/id 只读打开、几何/树、head 不变、写拒绝（PASS）；canary 发现 baseline `changesetId=""` 解析失败与绝对路径日志泄漏两个缺陷，已修复+单测，**待 canary 重跑**（X-25 仍 open）。
 
@@ -48,10 +48,10 @@
 | itwinjs-core | `OpenCheckpointArgs` 目标表达 | `{ iTwinId, iModelId, changeset?: ChangesetIndexOrId }`（无 namedVersionId） | `core/common/src/BriefcaseTypes.ts` | 复用标准 AppFunction 的 id/index；Named Version 走 additive IPC |
 | imodelhub-services | 目标 changeset / checkpoint / Named Version 读取 | `GET /imodels/:id/changesets/:idOrIndex`；`GET /imodels/:id/changesets/:idOrIndex/checkpoint`（current-or-preceding successful）；`GET /imodels/:id/namedversions/:versionId`；`GET /imodels/:id/namedversions/:versionId/checkpoint`（409 `CheckpointNotReady`） | 当前源码（D4/D6a 已落地） | **只读复用**；零 Hub 改动 |
 | imodelhub-services | 服务调用鉴权 | class-level JWT + `SystemAgentOrResourceGuard` `X-API-Key` | 同上；D4 worker 同模式 | 复用 |
-| luban-backend/modeling-server | 会话/路径/所有权 | `SessionContext.require`、`sessionBriefcasePath`/`sessionDbPath`、`assertInsideSessionRoot`、`SessionRegistry` | `src/session/*` | **扩展**：新增 `sessionVersionDbPath`、`findOwnVersion`；latest-head 查找跳过版本记录 |
-| luban-backend/modeling-server | IPC 下载/打开 | `LubanIpcHandler.downloadBriefcase`、`AppFunctionIpcHandler.openBriefcase`/`openCheckpoint` 桩 | `src/ipc/*` | **扩展**：additive 方法；实现 `openCheckpoint` 桩；只读守卫 |
-| luban-backend/modeling-server | Hub REST 客户端 | `ServiceAccountAuthClient` + `IModelHost.getAccessToken()` + `IModelHost`/`BackendIModelsAccess`；`createIModelsClient` X-API-Key 模式 | `src/auth/*`、`src/hub/createIModelsClient.ts`、`src/main.ts` | **复用**：新 resolver 用同一服务 JWT + `X-API-Key`，不引入第二套认证 |
-| luban-backend/checkpoint-worker | 只读版本下载路径先例 | `NativeCheckpointGenerator` 的 `downloadBriefcase({briefcaseId:0,asOf})` + D4 shim-free native canary | `checkpoint-worker/src/native/nativeCheckpointGenerator.ts`；`G1-WAVE2-STATUS` §6 | **复用模式**；不修改 worker |
+| <私有 backend 仓>/modeling-server | 会话/路径/所有权 | `SessionContext.require`、`sessionBriefcasePath`/`sessionDbPath`、`assertInsideSessionRoot`、`SessionRegistry` | session 模块 | **扩展**：新增 `sessionVersionDbPath`、`findOwnVersion`；latest-head 查找跳过版本记录 |
+| <私有 backend 仓>/modeling-server | IPC 下载/打开 | `LubanIpcHandler.downloadBriefcase`、`AppFunctionIpcHandler.openBriefcase`/`openCheckpoint` 桩 | IPC 模块 | **扩展**：additive 方法；实现 `openCheckpoint` 桩；只读守卫 |
+| <私有 backend 仓>/modeling-server | Hub REST 客户端 | `ServiceAccountAuthClient` + `IModelHost.getAccessToken()` + `IModelHost`/`BackendIModelsAccess`；`createIModelsClient` X-API-Key 模式 | `auth 模块`、`createIModelsClient.ts`、`main.ts` | **复用**：新 resolver 用同一服务 JWT + `X-API-Key`，不引入第二套认证 |
+| <私有 backend 仓>/checkpoint-worker | 只读版本下载路径先例 | `NativeCheckpointGenerator` 的 `downloadBriefcase({briefcaseId:0,asOf})` + D4 shim-free native canary | 私有 checkpoint-worker 的 `nativeCheckpointGenerator.ts`；`G1-WAVE2-STATUS` §6 | **复用模式**；不修改 worker |
 | @luban-cad/shared | 跨仓 IPC 契约 | `LubanIpcInterface`（1.0.0 行为：downloadBriefcase/assembly） | `packages/shared/src/LubanIpcInterface.ts` | **扩展**：additive 方法 + 显式 `LUBAN_IPC_INTERFACE_VERSION=1.1.0` |
 
 ---
@@ -76,7 +76,7 @@
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
 | shared | `LubanIpcInterface` **1.1.0**：`downloadVersionBriefcase` + `VersionOpenTarget/Request/ResolvedTarget/Result`；`downloadBriefcase` 不变 | 无 | 无 | `LubanIpcInterface.test.ts`；shared build/`test:types` | shared → backend → web 同批；web 无调用方 |
-| modeling-server | 新 `src/version/*`；IPC handler 新方法/实现 openCheckpoint；只读守卫 | 无 | 只消费 itwinjs-core 公开 API | 新增 4 个 suite（resolver/service/logSafeKey/openCheckpoint）；现有 IPC/session suite 回归 | 新 MS 产物；canary 部署后才可真栈证明 |
+| modeling-server | 新 version 模块；IPC handler 新方法/实现 openCheckpoint；只读守卫 | 无 | 只消费 itwinjs-core 公开 API | 新增 4 个 suite（resolver/service/logSafeKey/openCheckpoint）；现有 IPC/session suite 回归 | 新 MS 产物；canary 部署后才可真栈证明 |
 | web/viewer | 无改动（无 UI 波次） | 无 | 无 | 不新增 | 不阻塞；保持旧客户端可用 |
 | imodelhub-services | **无改动**；只读消费既有路由 | 无 | 无 | 不新增（用 D4/D6a 既有证据） | 无 |
 | checkpoint-worker | 无改动 | 无 | 无 | 无 | 无 |

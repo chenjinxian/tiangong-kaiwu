@@ -1,0 +1,10 @@
+# Placeholder namespace for the experimental Linux modeling-server manifest.
+# This manifest set is NOT authorized for deployment (see README.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: luban-system
+  labels:
+    app.kubernetes.io/part-of: tiangong-kaiwu
+    luban.dev/n7-gpl-stop-ship: "true"
+    luban.dev/deployment-authorized: "false"

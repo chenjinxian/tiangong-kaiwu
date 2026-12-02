@@ -4,7 +4,7 @@
 - 日期：2026-11-24
 - Owner：平台/后端架构
 - 关联需求：`INDUSTRIAL-READINESS-PROGRAM-2026-11-24.md` W3「读路径零 save/push/head 变化」「undo 隔离负例」；`G1-EXECUTION-PLAN.md` C3.2 / 出口「读路径不隐式 rebuild/写库；undo 按 user/briefcase 隔离」；`ADR-G0-10-undo-granularity.md` D-C/INV-3；`SESSION-ISOLATION-DESIGN.md` §5.3
-- 预计影响仓：私有 `luban-backend/modeling-server` 与公共文档。**不改** Hub、shared、web/viewer/editor、webhook-agent、BFF、`main.ts`、retry/export/assembly 面。
+- 预计影响仓：`<私有 backend 仓>/modeling-server` 与公共文档。**不改** Hub、shared、web/viewer/editor、webhook-agent、BFF、`main.ts`、retry/export/assembly 面。
 - 是否需要 ADR：**是（文字修订级）**。本切片实现 W3 与 ADR-G0-10 D-C 的目标，但把 undo 归属从「仅 sessionId」收紧为「verified principal + briefcase」；与 `SESSION-ISOLATION-DESIGN.md` §5.3 现有 per-session 文字存在差异，需 ARB 在 ADR-G0-10 D-C 中确认。本切片不新增 ADR 文件、不修改既有 ADR/索引。
 - 状态：**实现完成（私有仓工作树，未提交、未部署）**。证据为类型检查、定向/全量单元与 StandaloneDb 集成、进程内 HubMock BriefcaseDb 只读用例；**未运行真实 Hub/Azurite/Postgres 真栈**，不勾任何 G1 Gate 项，不改能力账本/索引。
 
@@ -36,7 +36,7 @@
 - 不解决统一 undo 栈/操作组（ADR-G0-10 D-A/D-B）、草图整体覆写 op 可逆性（X-05）、跨 push undo 深度（X-15）。
 - 不新增/修改 shared RPC 契约、EC schema、native、渲染或迁移脚本。
 - 不做多进程/多实例 lease fencing、checkpoint/version、B3.1f ACL、Hub 归因；这些由其他切片持有。
-- 不修改 `main.ts`、`routes/retry.ts`、BFF、`pepCoverage.ts` 或 export/retry/assembly 面。
+- 不修改 `main.ts`、`retry.ts`、BFF、`pepCoverage.ts` 或 export/retry/assembly 面。
 
 ---
 
@@ -52,7 +52,7 @@
 | OpLog 作者 | `OpPayload.author { userId, sessionId, briefcaseId }`（G1 C3，JSON 追加） | 复用字段，改变匹配谓词；无 schema 迁移 | 已有字段足以表达 principal+briefcase |
 | undo 栈算法 | `findUndoTarget/findRedoTarget/findToDiscard` + `queryOpLog` | 复用算法，仅替换 `isAuthoredBy` 谓词 | 顺序/不可逆/丢弃语义不变 |
 | 原生 undo | `BriefcaseTxns` + `AppFunctionIpcHandler` key owner 校验 | 不改；补 A/B 负例测试 | 一 session 一 briefcase 文件天然隔离 |
-| 测试 | StandaloneDb + `test/TestHost` + 进程内 `HubMock` | 复用 | 不依赖 live stack |
+| 测试 | StandaloneDb + `TestHost` + 进程内 `HubMock` | 复用 | 不依赖 live stack |
 
 ---
 
@@ -178,21 +178,21 @@ ensureInitializedForRead
 
 | 文件 | 变更 |
 |---|---|
-| `modeling-server/src/feature/FeatureService.ts` | 新增 `ensureInitializedForRead` + 共用 `initializeReadState`（无写探测）；作者/过滤共用 `currentBriefcaseRecord`；注释明确读/写初始化分离 |
-| `modeling-server/src/feature/FeatureRpcImpl.ts` | 六个文档读 RPC 改走 `ensureInitializedForRead`；写入口保持 `ensureInitialized` |
-| `modeling-server/src/feature/OpLog.ts` | `OpLogAuthorFilter` 增 `userId/briefcaseId`；`isAuthoredBy` 改为 principal+briefcase 谓词；legacy 排除语义落注释 |
-| `modeling-server/src/config.ts` | 新增 `FEATURE_READ_INIT_MODE=read-only|legacy-write`；更新 `OPLOG_AUTHOR_FILTER` 说明（默认 `enforce`） |
+| 私有 modeling-server 的 `FeatureService.ts` | 新增 `ensureInitializedForRead` + 共用 `initializeReadState`（无写探测）；作者/过滤共用 `currentBriefcaseRecord`；注释明确读/写初始化分离 |
+| 私有 modeling-server 的 `FeatureRpcImpl.ts` | 六个文档读 RPC 改走 `ensureInitializedForRead`；写入口保持 `ensureInitialized` |
+| 私有 modeling-server 的 `OpLog.ts` | `OpLogAuthorFilter` 增 `userId/briefcaseId`；`isAuthoredBy` 改为 principal+briefcase 谓词；legacy 排除语义落注释 |
+| 私有 modeling-server 的 `config.ts` | 新增 `FEATURE_READ_INIT_MODE=read-only|legacy-write`；更新 `OPLOG_AUTHOR_FILTER` 说明（默认 `enforce`） |
 
 ### 7.2 新增/更新用例
 
 | 文件 | 覆盖 |
 |---|---|
-| `feature/FeatureReadInit.test.ts` | fresh（无 schema）读初始化零 save/push/head/txn 且读面空、显式写初始化仍建图；legacy 读回真实树/草图/body/质量属性且零写；migration-needed 读不迁移、写初始化才迁移并 push；StandaloneDb 只读打开零写 |
-| `feature/FeatureReadInitBriefcase.test.ts` | 进程内 HubMock：写端初始化并 push，只读 `BriefcaseDb` 读回真实 body 行；head/native txn/push 全部不变 |
-| `feature/OpLogAuthor.test.ts` | principal+briefcase 谓词：同 sessionId 异 principal、同 principal 异 briefcase、同 user+briefcase 重连、缺 briefcase、sessionId 回退、legacy 无 author 排除 |
-| `feature/FeatureService.undoOwnership.test.ts` | 真实 StandaloneDb + 双 session/双 briefcase handoff：A/B 各自 undo 不越界；author 携带 `briefcaseId` |
-| `feature/FeatureRpcImpl.test.ts` / `readEnforce.test.ts` | 读 RPC 只调用 `ensureInitializedForRead`，不再调用 `ensureInitialized`；读授权 deny 早于两者 |
-| `ipc/AppFunctionIpcHandler.session.test.ts` | 原生 undo/redo 全入口跨 session 在触达 db 前拒收 |
+| `FeatureReadInit.test.ts` | fresh（无 schema）读初始化零 save/push/head/txn 且读面空、显式写初始化仍建图；legacy 读回真实树/草图/body/质量属性且零写；migration-needed 读不迁移、写初始化才迁移并 push；StandaloneDb 只读打开零写 |
+| `FeatureReadInitBriefcase.test.ts` | 进程内 HubMock：写端初始化并 push，只读 `BriefcaseDb` 读回真实 body 行；head/native txn/push 全部不变 |
+| `OpLogAuthor.test.ts` | principal+briefcase 谓词：同 sessionId 异 principal、同 principal 异 briefcase、同 user+briefcase 重连、缺 briefcase、sessionId 回退、legacy 无 author 排除 |
+| `FeatureService.undoOwnership.test.ts` | 真实 StandaloneDb + 双 session/双 briefcase handoff：A/B 各自 undo 不越界；author 携带 `briefcaseId` |
+| `FeatureRpcImpl.test.ts` / `readEnforce.test.ts` | 读 RPC 只调用 `ensureInitializedForRead`，不再调用 `ensureInitialized`；读授权 deny 早于两者 |
+| `AppFunctionIpcHandler.session.test.ts` | 原生 undo/redo 全入口跨 session 在触达 db 前拒收 |
 
 ### 7.3 执行结果（工作树，2026-11-24）
 

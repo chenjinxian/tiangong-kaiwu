@@ -4,7 +4,7 @@
 - 日期：2026-11-24
 - Owner：平台/安全（owner directive 2026-11-23）
 - 关联 Issue/需求：`G1-EXECUTION-PLAN.md` B7；`10-ARCHITECTURE-HARDENING-PLAN.md` B7；`IDENTITY-ACL-DESIGN.md` §5.4；`AIRR-2026-11-23-B2-OBO-B3-ACL.md`；`EXCEPTIONS.md` X-26；`INTERFACE-FREEZE-MATRIX.md`
-- 预计影响仓：私有 `imodelhub-services`（authz/migrations/测试）；公共仓仅本 AIRR、`EXCEPTIONS.md` 与 `docs/README.md`。**不触碰** `luban-cad/**`、Part Studio、草图、UI、native、`luban-backend/**`。
+- 预计影响仓：私有 `imodelhub-services`（authz/migrations/测试）；公共仓仅本 AIRR、`EXCEPTIONS.md` 与 `docs/README.md`。**不触碰** `luban-cad/**`、Part Studio、草图、UI、native、私有 backend 仓源码。
 - 是否需要 ADR：**否（本切片）**。不新增跨仓契约、不新增公共 REST DTO、不改 shared IPC；只对私有 Hub 的既有 `audit_events` 做 additive schema 与内部端点。B7 的“高风险操作阻断/保留与异地 WORM/保留期”需要后续 AIRR/ADR。
 
 > 状态：**B7 v1 已实现并在隔离真库验证；不是 B7 全量完成，不宣称 WORM/合规审计完成，不勾选任何 G1 Gate 项。**
@@ -77,7 +77,7 @@
 
 ### 3.1 迁移与 schema
 
-迁移：`src/database/migrations/20261124000001-CreateAuditEventChain.ts`。
+迁移：`20261124000001-CreateAuditEventChain.ts`。
 
 | 列 | 类型 | 约束/含义 |
 |---|---|---|
@@ -97,7 +97,7 @@
 
 ### 3.2 冻结的 v1 规范哈希
 
-实现：`src/authz/domain/audit-chain.ts`。**一旦迁移在任何环境应用，此规范不可修改**；变更需 `audit-chain-v2.ts` + 新版本串 + 迁移，不得原地改 v1。
+实现：`audit-chain.ts`。**一旦迁移在任何环境应用，此规范不可修改**；变更需 `audit-chain-v2.ts` + 新版本串 + 迁移，不得原地改 v1。
 
 ```
 SHA-256(JSON.stringify([
@@ -109,7 +109,7 @@ SHA-256(JSON.stringify([
 
 - null 原样编码；`seq` 为十进制字符串；`createdAt` 为毫秒精度 ISO。
 - 不含 token、SAS、email、IP、user-agent。
-- 金标哈希固定在 `test/unit/authz/audit-chain.spec.ts`（`a6ce07be…`），helper 漂移会立即红灯。
+- 金标哈希固定在 `audit-chain.spec.ts`（`a6ce07be…`），helper 漂移会立即红灯。
 - 旧行由 `now()` 产生微秒；哈希只覆盖毫秒，亚毫秒级改 `createdAt` 不可检测（X-26）。
 
 ### 3.3 事务化追加
@@ -157,7 +157,7 @@ SHA-256(JSON.stringify([
 |---|---|---|---|---|---|
 | `imodelhub-services` | 新增仅内部 `internal/v1/authz/audit` 只读路由；公共 REST 不变 | 1 个 additive migration | 无 | 单测 + 隔离 relational e2e | 需随 Hub 正常发布；无 shared 变更 |
 | `luban-cad/**` | 无 | 无 | 无 | 无 | 无 |
-| `luban-backend/**` | 无（未改 MS/worker） | 无 | 无 | 无 | 无 |
+| 私有 backend 仓源码 | 无（未改 MS/worker） | 无 | 无 | 无 | 无 |
 | 公共仓 | 仅本 AIRR + X-26 + 索引 | 无 | 无 | 无 | 无 |
 
 - 版本兼容：内部路由未进官方 client 契约；`INTERFACE-FREEZE-MATRIX` 无新公共条目。若后续 MS 消费查询/校验面，需登记内部接口与版本。
@@ -202,10 +202,10 @@ SHA-256(JSON.stringify([
 
 - **153 suites / 1418 tests 全绿**。
 - 新增 B7 单测 4 个 suite / 37 用例：
-  - `test/unit/authz/audit-chain.spec.ts`：金标哈希、确定性、首行 `prevHash=null`、篡改/缺行/乱序/重复、尾删边界、issue 上限、额外属性不入哈希。
-  - `test/unit/authz/audit-event.repository.spec.ts`：advisory lock 先于尾读、seq/prevHash 链接、事务化并发串行、过滤/游标 SQL、token/SAS 不入实体、尾行排序不得使用文本别名。
-  - `test/unit/authz/audit-events.service.spec.ts`：limit 上限/默认/绕过收敛、keyset 分页、时间倒置、分批 verify、篡改报告、空链有效。
-  - `test/unit/authz/audit-chain-migration.spec.ts`：additive 列、回填确定性、触发器 SQL、down fail-closed、无 DELETE/DROP TABLE。
+  - `audit-chain.spec.ts`：金标哈希、确定性、首行 `prevHash=null`、篡改/缺行/乱序/重复、尾删边界、issue 上限、额外属性不入哈希。
+  - `audit-event.repository.spec.ts`：advisory lock 先于尾读、seq/prevHash 链接、事务化并发串行、过滤/游标 SQL、token/SAS 不入实体、尾行排序不得使用文本别名。
+  - `audit-events.service.spec.ts`：limit 上限/默认/绕过收敛、keyset 分页、时间倒置、分批 verify、篡改报告、空链有效。
+  - `audit-chain-migration.spec.ts`：additive 列、回填确定性、触发器 SQL、down fail-closed、无 DELETE/DROP TABLE。
 
 ### 7.2 隔离 relational e2e（真实 Hub + 全新 Postgres；`-p tests`）
 
@@ -218,7 +218,7 @@ SHA-256(JSON.stringify([
   4. 真实 `UPDATE`/`DELETE`/`TRUNCATE` 均被触发器拒绝，行数不变；
   5. 禁用触发器→篡改→`/verify` 报 `entryHashMismatch`→恢复→转绿（仅隔离测试库，finally 强制恢复触发器）；
   6. scratch 数据库上 B2 迁移→旧行回填→链校验→触发器负例→down fail-closed→导出/清空后 down 成功、列/函数移除。
-- **既有 B2/B3 shadow e2e 16/16 通过**（`test/user/authz-obo-shadow.e2e-spec.ts`），证明链迁移未破坏原 decision/audit 行为。
+- **既有 B2/B3 shadow e2e 16/16 通过**（`authz-obo-shadow.e2e-spec.ts`），证明链迁移未破坏原 decision/audit 行为。
 - 测试栈已 `down -v` 清理；未执行真实生产栈/DB。
 
 ### 7.3 e2e 发现并修复的真实缺陷

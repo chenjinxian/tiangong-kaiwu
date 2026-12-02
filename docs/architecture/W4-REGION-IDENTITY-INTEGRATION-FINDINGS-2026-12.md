@@ -127,12 +127,13 @@ W4 原型使用的实体集签名 `outer[sorted IDs]|holes[sorted IDs]` 在真�
   索引 + 应用编辑后 preflight；前端存签名/legacy-unresolved reselect；迁移只在显式
   upgrade window、under lock、编辑前完成；最后再评估持久 loop/face ID 作为全
   spline/对称覆盖的独立决策。
-- 证据在 `<TEMP>/p1-w4-id/V2-IDENTITY-REPORT.md` 与 `v2-signature-result.json`；
-  这是设计证据，不是 AIRR A4 验收或 D17-3 冻结。
+- 证据在仓外临时工作区（`V2-IDENTITY-REPORT.md` 与 `v2-signature-result.json`；
+  K1 manifest 已转存受控证据库 `stage0-20261201`）；这是设计证据，不是 AIRR A4
+  验收或 D17-3 冻结。
 
 ## 7. 证据与不宣称
 
-- 临时 fixture/日志/JSON 在 `<TEMP>/p1-w4-id/`；产品仓库未改。
+- 临时 fixture/日志/JSON 在仓外临时工作区（路径不写入公开仓）；产品仓库未改。
 - 私有 backend 文件路径不进入本文；只保留行为/契约级描述。
 - 未验证浏览器、Briefcase、Hub、worker、多会话、native undo、变量驱动翻转。
 - 无修复、无 Spike PASS、无 AIRR 验收、无 Gate/G2 变化。

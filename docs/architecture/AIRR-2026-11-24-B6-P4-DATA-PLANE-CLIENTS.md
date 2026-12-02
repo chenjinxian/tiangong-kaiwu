@@ -4,7 +4,7 @@
 - 日期：2026-11-24
 - Owner：平台/安全（owner directive 2026-11-23）
 - 关联：`G1-EXECUTION-PLAN.md` B6；`10-ARCHITECTURE-HARDENING-PLAN.md` B6；`ADR-G0-16-identity-attribution.md` 附录 A；`AIRR-2026-11-23-B6-SERVICE-IDENTITY-P0.md`（P0/P1/P2）；`AIRR-2026-11-23-B6-DATA-PLANE-P3.md`（Hub P3 权威端点/scope 矩阵）；`EXCEPTIONS.md` X-21；`INTERFACE-FREEZE-MATRIX.md`
-- 影响仓：私有 `luban-backend/modeling-server`、`checkpoint-worker`、`webhook-agent`；公共仓本 AIRR、`AIRR-2026-11-23-B6-DATA-PLANE-P3.md` §4.2（评审后最小权限更正）、`EXCEPTIONS.md` X-21、`docs/README.md`、`G1-WAVE2-STATUS-2026-11-23.md`、`.env.example`；另有一份独立的 B3 入口审计，不属本切片。**未改** Hub（P3 已提交 `3f2dc5a`）、`luban-cad/**`、web/BFF、native/求解器/渲染。
+- 影响仓：`<私有 backend 仓>/modeling-server`、`checkpoint-worker`、`webhook-agent`；公共仓本 AIRR、`AIRR-2026-11-23-B6-DATA-PLANE-P3.md` §4.2（评审后最小权限更正）、`EXCEPTIONS.md` X-21、`docs/README.md`、`G1-WAVE2-STATUS-2026-11-23.md`、`.env.example`；另有一份独立的 B3 入口审计，不属本切片。**未改** Hub（P3 已提交 `3f2dc5a`）、`luban-cad/**`、web/BFF、native/求解器/渲染。
 - 是否需要 ADR：**是（附录延续）**。数据面服务身份的客户端传输模式、按路由注入与回滚开关属于跨仓安全契约，延续 `ADR-G0-16` 附录 A；本 AIRR 记录 P4a 实现切片与证据。
 
 > 状态：**P4a 代码完成（三进程均未提交/未 push）；单元 + fake-Hub/测试传输层证据绿，另有隔离 Hub 跨仓 canary（真实 Hub 应用 + MS provider 签发票/路由 allow/deny）通过；未跑部署形态三进程 canary，未做真栈 native 下载。B6/X-21 仍 open，不勾选任何 G1 Gate 项。**
@@ -64,7 +64,7 @@
 | 能力 | 现有实现 | P4a 决策 | 理由 |
 |---|---|---|---|
 | Hub 签发/校验 service JWT | B6 P0 `/auth/token/service` + `DataPlaneAuthGuard` | **原样复用** | 不新增 IdP/签名 |
-| MS/worker token provider | B6 P2 `modeling-server/src/hub/serviceToken.ts`、P1 `checkpoint-worker/src/hub/serviceToken.ts` | **原样复用** | 同一缓存/刷新/重试/脱敏语义 |
+| MS/worker token provider | B6 P2 私有 modeling-server 的 `serviceToken.ts`、P1 私有 checkpoint-worker 的 `serviceToken.ts` | **原样复用** | 同一缓存/刷新/重试/脱敏语义 |
 | WA token provider | 无 | **新增同协议最小实现** | WA 无既有 provider；不引入第二身份系统 |
 | 官方客户端 header 接缝 | `IModelsClientOptions.headers: HeaderFactories` | **只用于 `X-API-Key`** | 同步工厂、全操作生效，无法 await 刷新或按路由区分 |
 | 官方客户端传输接缝 | `IModelsClientOptions.restClient: RestClient` | **装饰官方 `AxiosRestClient`** | 官方公开扩展点；每请求可 await token + 按 URL 分类 |
@@ -96,8 +96,8 @@
 | 同上 | `GET /imodels/:id/namedversions`、`/:id`、`/name/:name` | **P3** `data.namedversions.read` | |
 | 同上 | `POST/PATCH/DELETE /imodels/:id/namedversions...` | Owner/User | **P4b** |
 | 同上 | iModels list/detail、users、permissions、thumbnails | Legacy | 需要用户可见性/ACL |
-| `version/hubVersionResolver.ts`（现有 fetch） | `GET /changesets`、`/changesets/:idOrIndex`、`/changesets/:idOrIndex/checkpoint`、`/namedversions/:id`、`/namedversions/:id/checkpoint` | **P3** read | 每个调用带显式 scope；401 清缓存 |
-| `routes/retry.ts` | `POST /imodels/:id/baselinefile/requeue` | Legacy | AgentApiKeyGuard；**未迁移** |
+| `hubVersionResolver.ts`（现有 fetch） | `GET /changesets`、`/changesets/:idOrIndex`、`/changesets/:idOrIndex/checkpoint`、`/namedversions/:id`、`/namedversions/:id/checkpoint` | **P3** read | 每个调用带显式 scope；401 清缓存 |
+| `retry.ts` | `POST /imodels/:id/baselinefile/requeue` | Legacy | AgentApiKeyGuard；**未迁移** |
 | `createVersionOpenService` | 组合根 | — | 传入同一进程数据面 auth |
 
 MS 的 required/injection 集合（`MODELING_SERVER_DATA_PLANE_SCOPES`，8 个）：changesets read/write、briefcases read/write、checkpoints read/write、locks read、namedversions read。`data.baseline.*` 仅 webhook-agent pinned，MS **不申请也不注入**（最小权限；provider 要求 8 个，缺任一即失败关闭）。
@@ -106,9 +106,9 @@ MS 的 required/injection 集合（`MODELING_SERVER_DATA_PLANE_SCOPES`，8 个�
 
 | 调用点 | 路由 | 状态 | 说明 |
 |---|---|---|---|
-| `native/runtime.ts` 官方 IModelsClient + `BriefcaseManager.downloadBriefcase({briefcaseId:0})` | changeset GET、checkpoint GET（`queryV2Checkpoint` current-or-preceding） | **P3** read | 只读；不 acquire briefcase |
-| `hub/client.ts#getChangesetByIndex` | `GET /imodels/:id/changesets/index/:index` | **P3** `data.changesets.read` | 现有 fetch 增加 `dataPlaneScope` |
-| `hub/http.ts` 内部 agent | claim/heartbeat/complete/failed/storage-token/chain | 既有 P0/P1 | 已是 `X-Service-Token`/legacy 双模；本切片不改 |
+| `runtime.ts` 官方 IModelsClient + `BriefcaseManager.downloadBriefcase({briefcaseId:0})` | changeset GET、checkpoint GET（`queryV2Checkpoint` current-or-preceding） | **P3** read | 只读；不 acquire briefcase |
+| `client.ts#getChangesetByIndex` | `GET /imodels/:id/changesets/index/:index` | **P3** `data.changesets.read` | 现有 fetch 增加 `dataPlaneScope` |
+| `http.ts` 内部 agent | claim/heartbeat/complete/failed/storage-token/chain | 既有 P0/P1 | 已是 `X-Service-Token`/legacy 双模；本切片不改 |
 | 官方 client 的其他操作（release/写） | — | — | worker 不调用；supported scopes 只有 3 个 read |
 
 注入集合：`data.changesets.read`、`data.briefcases.read`、`data.checkpoints.read`（read-only，匹配 Hub pin）。
@@ -130,7 +130,7 @@ WA 继续发送既有 `authorization` + `X-API-Key`；Hub 在 `X-Service-Token` 
 
 ## 4. 官方客户端接缝取证
 
-- 取证对象：`luban-backend/modeling-server/node_modules/.pnpm/@itwin+imodels-client-management@6.2.2/.../lib/cjs/`（与 `@itwin/imodels-client-authoring@6.2.2` 同源）。
+- 取证对象：私有 modeling-server 的 `依赖包 @itwin/imodels-client-management@6.2.2`（与 `@itwin/imodels-client-authoring@6.2.2` 同源）。
 - `IModelsClientOptions.headers?: HeaderFactories`；`HeaderFactories = { [name]: (() => string | undefined) | string }`。工厂同步、无请求上下文、对每个操作生效。
 - `IModelsClientOptions.restClient?: RestClient`；`RestClient` 是官方公开接口（`sendGet/Post/Put/Patch/DeleteRequest`）。默认 `AxiosRestClient` 用官方重试策略。
 - **决策**：
@@ -195,24 +195,24 @@ WA 继续发送既有 `authorization` + `X-API-Key`；Hub 在 `X-Service-Token` 
 ### 7.1 新增/更新测试
 
 **modeling-server**
-- `src/hub/dataPlaneRoutes.test.ts`：P3 正例矩阵（changesets/briefcases/checkpoints/locks/namedversions/baseline）；legacy 排除（briefcase create/acquire/release、user list、锁写、extended-data、named-version 写、baseline failed/requeue、iModels list/detail/admin）；MS 恰好 8 个非 baseline required/injection scope，不申请 `data.baseline.*`。
-- `src/hub/dataPlaneAuth.test.ts`：legacy 不取 token；service-token 只为 supported P3 scope 注入；undefined/unsupported 不注入；签发失败上抛；invalidate 委托；缺 provider/非法服务名拒绝；`createDataPlaneAuth` 缺 secret 失败；summary/startup log 不含 secret。
-- `src/hub/dataPlaneRestClient.test.ts`：P3 GET/DELETE 注入；legacy POST/PATCH 不取不注入；worker-like profile 不注入写路由；签发失败不调用 transport；401/403 清除并单次传播（无 legacy 重试）；500 不清除；`httpStatusOfError` 形状；相对 Hub URL 注入；**跨 origin 的 P3 形状 URL 不注入**。
-- `src/hub/createIModelsClient.test.ts`：官方 SDK 驱动 P3 changeset GET 注入 token 且保留 JWT/API key；briefcase acquire + lock update（legacy）不取不注入；legacy 默认全部无 token。
-- `src/version/hubVersionResolver.test.ts`：P3 read 注入；签发失败零请求；401 清缓存 + 单次失败；既有 legacy 头断言保持。
-- `src/config.test.ts`：默认 legacy；DP service-token 缺 secret 失败；物料未选 mode 失败；DP-only 组合成功；非法模式/名称失败。
+- `dataPlaneRoutes.test.ts`：P3 正例矩阵（changesets/briefcases/checkpoints/locks/namedversions/baseline）；legacy 排除（briefcase create/acquire/release、user list、锁写、extended-data、named-version 写、baseline failed/requeue、iModels list/detail/admin）；MS 恰好 8 个非 baseline required/injection scope，不申请 `data.baseline.*`。
+- `dataPlaneAuth.test.ts`：legacy 不取 token；service-token 只为 supported P3 scope 注入；undefined/unsupported 不注入；签发失败上抛；invalidate 委托；缺 provider/非法服务名拒绝；`createDataPlaneAuth` 缺 secret 失败；summary/startup log 不含 secret。
+- `dataPlaneRestClient.test.ts`：P3 GET/DELETE 注入；legacy POST/PATCH 不取不注入；worker-like profile 不注入写路由；签发失败不调用 transport；401/403 清除并单次传播（无 legacy 重试）；500 不清除；`httpStatusOfError` 形状；相对 Hub URL 注入；**跨 origin 的 P3 形状 URL 不注入**。
+- `createIModelsClient.test.ts`：官方 SDK 驱动 P3 changeset GET 注入 token 且保留 JWT/API key；briefcase acquire + lock update（legacy）不取不注入；legacy 默认全部无 token。
+- `hubVersionResolver.test.ts`：P3 read 注入；签发失败零请求；401 清缓存 + 单次失败；既有 legacy 头断言保持。
+- `config.test.ts`：默认 legacy；DP service-token 缺 secret 失败；物料未选 mode 失败；DP-only 组合成功；非法模式/名称失败。
 
 **checkpoint-worker**
-- `src/hub/dataPlaneRoutes.test.ts`、`dataPlaneAuth.test.ts`、`dataPlaneRestClient.test.ts`：worker 只读 profile；写/legacy 不注入；缓存/失败语义。
-- `src/hub/http.test.ts`：`dataPlaneScope` + legacy auth 不发 token；service-token 只发对应 P3 GET；401/403 清 data-plane 缓存且不回落；签发失败零请求；内部 agent 路径与既有测试不变。
-- `src/hub/client.test.ts`：`getChangesetByIndex` 携带 `data.changesets.read` 分类。
-- `src/config.test.ts`：默认 legacy；DP-only 组合；缺 secret；非法模式；describe 不含 secret。
+- `dataPlaneRoutes.test.ts`、`dataPlaneAuth.test.ts`、`dataPlaneRestClient.test.ts`：worker 只读 profile；写/legacy 不注入；缓存/失败语义。
+- `http.test.ts`：`dataPlaneScope` + legacy auth 不发 token；service-token 只发对应 P3 GET；401/403 清 data-plane 缓存且不回落；签发失败零请求；内部 agent 路径与既有测试不变。
+- `client.test.ts`：`getChangesetByIndex` 携带 `data.changesets.read` 分类。
+- `config.test.ts`：默认 legacy；DP-only 组合；缺 secret；非法模式；describe 不含 secret。
 
 **webhook-agent**
-- `src/hubServiceToken.test.ts`：签发/缓存至 skew/并发合并/401/403/404 不重试/5xx 有界重试/畸形 token（sub/scope/aud/exp）/日志与网络错误不含 secret/token。
-- `src/dataPlaneAuth.test.ts`：legacy 不发；service-token 发；失败上抛；缺 provider/非法名拒绝；缺 secret 启动失败；summary 不含 secret。
-- `src/baseline-generator.dataPlane.test.ts`：baselinefile POST/GET 注入并保留旧头；legacy 不发；401 清 token 且单次失败；签发失败零请求；`failed` 永不调用 provider。
-- `src/config.test.ts`：默认 legacy；缺 secret/物料未选 mode/非法名/非法模式失败。
+- `hubServiceToken.test.ts`：签发/缓存至 skew/并发合并/401/403/404 不重试/5xx 有界重试/畸形 token（sub/scope/aud/exp）/日志与网络错误不含 secret/token。
+- `dataPlaneAuth.test.ts`：legacy 不发；service-token 发；失败上抛；缺 provider/非法名拒绝；缺 secret 启动失败；summary 不含 secret。
+- `baseline-generator.dataPlane.test.ts`：baselinefile POST/GET 注入并保留旧头；legacy 不发；401 清 token 且单次失败；签发失败零请求；`failed` 永不调用 provider。
+- `config.test.ts`：默认 legacy；缺 secret/物料未选 mode/非法名/非法模式失败。
 
 ### 7.2 执行结果（2026-11-24，本机工作树；无 live DB/stack）
 
@@ -234,7 +234,7 @@ npx vitest run                         → 15 files / 98 passed
 
 Lint 说明（如实）：
 - worker 全量 lint 0 错误。
-- MS/WA 全量 lint 存在**存量基线**错误（例如既有 `logger.ts`/`config.ts` 的 naming-convention、deprecated zod、`no-console`；与本切片无关）。本切片新增文件与 MS 改动文件单独执行 ESLint 均 0 错误；MS `config.ts` 仅余既有 7 条 deprecated/console 错误（未新增行）；MS `src/main.ts` 单独 lint 0 错误；WA `src/main.ts` 仅余既有 `express`/`WebhookEvent` 未使用与 `no-floating-promises` 基线（非本切片行），WA 其余改动/新增文件 0 错误。
+- MS/WA 全量 lint 存在**存量基线**错误（例如既有 `logger.ts`/`config.ts` 的 naming-convention、deprecated zod、`no-console`；与本切片无关）。本切片新增文件与 MS 改动文件单独执行 ESLint 均 0 错误；MS `config.ts` 仅余既有 7 条 deprecated/console 错误（未新增行）；MS `main.ts` 单独 lint 0 错误；WA `main.ts` 仅余既有 `express`/`WebhookEvent` 未使用与 `no-floating-promises` 基线（非本切片行），WA 其余改动/新增文件 0 错误。
 - 未运行部署形态三进程 canary、native checkpoint 下载或任何 live DB 迁移。
 
 **隔离 Hub 跨仓 canary（2026-11-24，`tests-p4`）**：

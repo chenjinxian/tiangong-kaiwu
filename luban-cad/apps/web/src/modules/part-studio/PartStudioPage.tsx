@@ -1242,6 +1242,7 @@ function PartStudioSession({
         className="part-studio-visually-hidden"
         data-testid="part-studio-autosave-state"
         data-state={autoPush.state}
+        data-error-code={autoPush.errorCode}
         aria-live="polite"
       >
         {autoPush.state}

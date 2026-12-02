@@ -133,8 +133,11 @@ test('repository release profile and compose are consistent', () => {
 test('release compose covers the development service topology', () => {
   // Keep the release profile in sync with the dev stack by making any new
   // service an explicit release decision. maildev is deliberately dev-only
-  // (release uses an explicit SMTP relay).
-  const devOnlyServices = new Set(['maildev']);
+  // (release uses an explicit SMTP relay). modeling-server (profile
+  // "container") is an experimental N8 image whose slvs.node links GPLv3
+  // libslvs; N7 stop-ship forbids distributing it, so it must not enter the
+  // release compose/manifest until that decision changes.
+  const devOnlyServices = new Set(['maildev', 'modeling-server']);
   const dev = parseReleaseCompose(
     readFileSync(join(REPO_ROOT, 'docker-compose.yml'), 'utf8'),
   );

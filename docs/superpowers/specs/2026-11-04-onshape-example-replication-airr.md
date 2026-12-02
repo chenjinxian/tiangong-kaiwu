@@ -63,8 +63,8 @@
 | luban-cad/packages/editor | 建模工具基类、编辑命令、草图工具 | `EditTool.ts`、`SolidModelingToolBase.ts`、`Sketch.*` | workspace | 复用；不恢复旧编辑 RPC |
 | luban-cad/packages/viewer | 渲染、选择装饰、草图/尺寸装饰 | `render-profile.ts`、`OnshapeSelectTool`、decorations | workspace | 复用 |
 | luban-cad/packages/shared | FeatureOp/DTO/契约 | `LubanFeatureRpcInterface` 1.28.0 | workspace | 优先不改；需要新增 op 时 ADR + 版本化 |
-| luban-backend/modeling-server | FeatureService、FeatureEngine、massproperties、schema | 私有仓产物；`dist-backend` 消费 | 当前发布列车 | 只为缺失能力扩展，不另开写面 |
-| luban-backend/webhook-agent | baseline/webhook | 与复刻无直接关系 | 当前发布列车 | 不适用 |
+| <私有 backend 仓>/modeling-server | FeatureService、FeatureEngine、massproperties、schema | 私有仓产物；`dist-backend` 消费 | 当前发布列车 | 只为缺失能力扩展，不另开写面 |
+| <私有 backend 仓>/webhook-agent | baseline/webhook | 与复刻无直接关系 | 当前发布列车 | 不适用 |
 | imodel-native | SolidKernel/BRep | 私有源码 + Delivery | canonical checkout | 先复用；无必要不改 native |
 | imodelhub-services | 文档/iModel 管理 | 私有栈 | 当前镜像 | 复用，不新增旁路 |
 | 官方 clients/BisSchemas | REST/BIS 规格 | `docs/api-specs`、官方 clients | 本地检出 | 只用于证据和契约对照 |

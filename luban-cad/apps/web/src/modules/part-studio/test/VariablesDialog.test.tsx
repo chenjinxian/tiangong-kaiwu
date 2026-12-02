@@ -15,6 +15,7 @@ import {
   VARIABLES_DIALOG_WIDTH,
   VariablesDialog,
 } from '../components/VariablesDialog.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 const VARIABLES: VariableDto[] = [
   { id: 'v1', name: 'width', expression: '10', type: 'length' },
@@ -148,6 +149,36 @@ describe('VariablesDialog：变量命令/树编辑变体', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('variables-dialog')).toBeDefined();
   });
+
+  // S6 Stage 0b：变量整表写经 FeatureOp.updateVariables 的 DOC_VERSION_* 拒绝。
+  // 稳定码必须就地可见；对话框保留草稿、不关闭、不自动重试。
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：updateVariables 返回 %s → 就地错误显示稳定码、草稿保留、不关闭、不重试',
+    async (code) => {
+      const onCommit = vi.fn(async () => ({ ok: false, error: docVersionDenialMessage(code) }));
+      const onClose = vi.fn();
+      render(
+        <VariablesDialog
+          variant="variables"
+          variables={VARIABLES}
+          initialName="depth"
+          initialValueText="5"
+          onCommit={onCommit}
+          onClose={onClose}
+        />,
+      );
+      const nameInput = screen.getByTestId('variables-name-input') as HTMLInputElement;
+      fireEvent.click(screen.getByTestId('variables-confirm'));
+
+      await waitFor(() => expect(screen.getByTestId('variables-error').textContent).toContain(code));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId('variables-dialog')).toBeDefined();
+      expect(nameInput.value).toBe('depth');
+      expect(onCommit).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(onCommit).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('canEdit=false：✓ 禁用、字段只读；取消仍可关闭', () => {
     const { onClose, onCommit } = renderDialog({ canEdit: false });

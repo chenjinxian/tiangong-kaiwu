@@ -177,7 +177,7 @@ PostgreSQL HA + WAL 归档/PITR + 自动备份；对象存储版本化/跨区复
 - 备份完成立刻复制到异机/离线介质；本地唯一副本不算灾备。
 - 备份包含完整模型数据（客户 IP/PII 风险）：**不得提交到公开仓**，需访问控制与静态加密。
   本脚本默认写到仓库根 `backups/`，会在该目录创建 `.gitignore`（内容 `*`）避免误提交；
-  也可以 `-BackupRoot D:\stack-backups` 放到仓外。
+  也可以 `-BackupRoot <BACKUP_ROOT>` 放到仓外。
 
 ### 4.2 保留
 
@@ -241,7 +241,7 @@ manifest 同时记录 `sequentialWindowSeconds`（从 DB dump 开始到 Azurite 
 ```powershell
 docker compose stop webhook-agent imodelhub azurite
 powershell -File scripts/stop-ms-host.ps1
-powershell -File scripts/backup-stack.ps1 -BackupRoot D:\stack-backups -KeepDays 14
+powershell -File scripts/backup-stack.ps1 -BackupRoot <BACKUP_ROOT> -KeepDays 14
 docker compose up -d
 powershell -File scripts/start-ms-host.ps1 -Detach
 ```
@@ -279,7 +279,7 @@ powershell -File scripts/backup-stack.ps1 -WhatIf
 powershell -File scripts/backup-stack.ps1
 
 # 推荐：仓外目录 + 14 天保留
-powershell -File scripts/backup-stack.ps1 -BackupRoot D:\stack-backups -KeepDays 14
+powershell -File scripts/backup-stack.ps1 -BackupRoot <BACKUP_ROOT> -KeepDays 14
 
 # 离线/内网镜像
 powershell -File scripts/backup-stack.ps1 -TarImage registry.internal/alpine:3.20
@@ -302,7 +302,7 @@ powershell -File scripts/backup-stack.ps1 -TarImage registry.internal/alpine:3.2
 ### 6.3 备份后必做
 
 ```powershell
-$dir = 'D:\stack-backups\backup-20261122-101500'
+$dir = '<BACKUP_ROOT>\backup-20261122-101500'
 Get-Content (Join-Path $dir 'manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json |
   Select-Object backupId, createdAtUtc, source, consistency, artifacts
 
@@ -354,12 +354,12 @@ docker inspect -f '{{.State.Running}}' (docker compose ps -q -a webhook-agent)
 ```powershell
 # 目标为空/安全状态（无用户表、卷为空、写者已停）
 powershell -File scripts/restore-stack.ps1 `
-  -BackupDir D:\stack-backups\backup-20261122-101500 `
+  -BackupDir <BACKUP_ROOT>\backup-20261122-101500 `
   -Confirm
 
 # 目标已有数据或仍有写者：显式确认覆盖（先备份！）
 powershell -File scripts/restore-stack.ps1 `
-  -BackupDir D:\stack-backups\backup-20261122-101500 `
+  -BackupDir <BACKUP_ROOT>\backup-20261122-101500 `
   -Confirm -Force
 ```
 

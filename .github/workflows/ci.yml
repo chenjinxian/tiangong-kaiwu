@@ -169,3 +169,85 @@ jobs:
         env:
           CI: 'true'
         run: corepack pnpm@10 test
+
+  deploy-scaffolds:
+    name: Compose profile / K8s manifests (syntax)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Dummy, schema-valid values only. They exist so `docker compose config`
+      # can interpolate the `${VAR:?}` guards; nothing is started or pulled.
+      - name: Validate compose default and container profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f .env' EXIT
+          cat > .env <<'EOF'
+          IMODELHUB_ADMIN_EMAIL=ci-smoke@example.invalid
+          IMODELHUB_ADMIN_PASSWORD=ci-smoke-admin-password-0001
+          BACKEND_API_KEY=ci-smoke-backend-api-key-000000000001
+          IMODELHUB_API_KEY=ci-smoke-imodelhub-api-key-000000000001
+          CSRF_SECRET=ci-smoke-csrf-secret-0000000000000001
+          WEBHOOK_SECRET=ci-smoke-webhook-secret-00000000000001
+          AUTH_JWT_SECRET=ci-smoke-jwt-secret-00000000000000001
+          AUTH_REFRESH_SECRET=ci-smoke-refresh-secret-0000000000001
+          AUTH_FORGOT_SECRET=ci-smoke-forgot-secret-0000000000000001
+          AUTH_CONFIRM_EMAIL_SECRET=ci-smoke-confirm-secret-000000000001
+          EOF
+
+          # Default dev flow must not silently gain the Linux MS service.
+          docker compose config --quiet
+          if docker compose config --services | grep -qx 'modeling-server'; then
+            echo 'default compose must not include modeling-server' >&2
+            exit 1
+          fi
+
+          # Opt-in profile must render and include the service.
+          docker compose --profile container config --quiet
+          docker compose --profile container config --services | grep -qx 'modeling-server'
+
+          # Security posture is load-bearing; assert it in the rendered model.
+          rendered="$(docker compose --profile container config)"
+          for needle in 'read_only: true' 'no-new-privileges:true' 'cap_drop:' 'pids_limit:' 'mem_limit:'; do
+            grep -qF "$needle" <<<"$rendered" || {
+              echo "rendered modeling-server missing: $needle" >&2
+              exit 1
+            }
+          done
+          grep -qF 'LUBAN_SOLVER_CONTAINMENT: required' <<<"$rendered"
+          grep -qF "solver.state==='available'" <<<"$rendered"
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.0
+
+      - name: Render kustomize and assert security posture
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="$(kubectl kustomize deploy/k8s)"
+          test -n "$manifest"
+          for needle in \
+            'kind: Deployment' \
+            'readOnlyRootFilesystem: true' \
+            'allowPrivilegeEscalation: false' \
+            'type: RuntimeDefault' \
+            'runAsNonRoot: true' \
+            'REPLACE_WITH_64_HEX_IMAGE_DIGEST' \
+            'LUBAN_SOLVER_MODE' \
+            'LUBAN_SOLVER_CONTAINMENT' \
+            "solver.state==='available'" \
+            'claimName: modeling-server-briefcase'; do
+            grep -qF "$needle" <<<"$manifest" || {
+              echo "rendered k8s manifest missing: $needle" >&2
+              exit 1
+            }
+          done
+          # Never auto-apply. This job is offline syntax validation only.
+          if grep -qE '^[[:space:]]*kubectl apply' .github/workflows/ci.yml; then
+            echo 'CI must not apply manifests' >&2
+            exit 1
+          fi

@@ -174,11 +174,11 @@ changeset head/chain root、缺失 changeset/blob、大小与 SHA-256 不符、�
 
 ```powershell
 node scripts/integrity/Invoke-IntegrityScan.mjs `
-  --db-snapshot D:\evidence\hub-snapshot.json `
-  --blob-inventory D:\evidence\blob-inventory.json `
+  --db-snapshot <EVIDENCE_ROOT>\hub-snapshot.json `
+  --blob-inventory <EVIDENCE_ROOT>\blob-inventory.json `
   --orphan-prefix imodels/ `
-  --json-out D:\evidence\integrity-20261124T120000Z.json `
-  --md-out D:\evidence\integrity-20261124T120000Z.md
+  --json-out <EVIDENCE_ROOT>\integrity-20261124T120000Z.json `
+  --md-out <EVIDENCE_ROOT>\integrity-20261124T120000Z.md
 ```
 
 离线模式适合：评审扫描逻辑、对备份导出做取证、复现问题、CI 夹具。**snapshot 由谁生成、
@@ -198,7 +198,7 @@ node scripts/integrity/Invoke-IntegrityScan.mjs `
   --db-schema public `
   --imodel-id "<optional-iModel-uuid>" `
   --statement-timeout-ms 30000 `
-  --blob-inventory D:\evidence\blob-inventory.json `
+  --blob-inventory <EVIDENCE_ROOT>\blob-inventory.json `
   --orphan-prefix imodels/ `
   --format json
 ```
@@ -223,8 +223,8 @@ node scripts/integrity/Invoke-IntegrityScan.mjs `
   --blob-container imodelhub `
   --blob-prefix imodels/ `
   --orphan-prefix imodels/ `
-  --json-out D:\evidence\integrity-live.json `
-  --md-out D:\evidence\integrity-live.md
+  --json-out <EVIDENCE_ROOT>\integrity-live.json `
+  --md-out <EVIDENCE_ROOT>\integrity-live.md
 ```
 
 ### 4.4 对象存储来源
@@ -243,8 +243,8 @@ node scripts/integrity/Invoke-IntegrityScan.mjs `
   --blob-prefix imodels/ `
   --blob-hash referenced `
   --orphan-prefix imodels/ `
-  --json-out D:\evidence\integrity.json `
-  --md-out D:\evidence\integrity.md
+  --json-out <EVIDENCE_ROOT>\integrity.json `
+  --md-out <EVIDENCE_ROOT>\integrity.md
 ```
 
 - 账户名可显式 `--blob-account`；否则从 `AZURITE_ACCOUNT_NAME` 或 endpoint path/host 推断。
@@ -258,8 +258,8 @@ node scripts/integrity/Invoke-IntegrityScan.mjs `
 
 ```powershell
 node scripts/integrity/Invoke-IntegrityScan.mjs `
-  --db-snapshot D:\evidence\hub-snapshot.json `
-  --blob-mode dir --blob-dir D:\evidence\object-store-export `
+  --db-snapshot <EVIDENCE_ROOT>\hub-snapshot.json `
+  --blob-mode dir --blob-dir <EVIDENCE_ROOT>\object-store-export `
   --blob-hash referenced `
   --orphan-prefix imodels/ `
   --format md
@@ -345,8 +345,8 @@ findings、unverified、退出码与 limitations。表格中的 `|`/换行会被
 - 所有 `unverified` 原因；若 exit 3，明确“本次未证明什么”。
 
 ```powershell
-Get-FileHash D:\evidence\integrity-20261124T120000Z.json -Algorithm SHA256
-Get-FileHash D:\evidence\integrity-20261124T120000Z.md -Algorithm SHA256
+Get-FileHash <EVIDENCE_ROOT>\integrity-20261124T120000Z.json -Algorithm SHA256
+Get-FileHash <EVIDENCE_ROOT>\integrity-20261124T120000Z.md -Algorithm SHA256
 ```
 
 报告建议放私有证据库；公开仓只放脱敏结论。**不要提交 DB snapshot、blob inventory、报告或

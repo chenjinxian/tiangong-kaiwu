@@ -22,10 +22,14 @@
 3. **许可边界是硬约束。** libslvs 为 GPL-3.0-only；仅纯 SaaS 姿态可用。当前公开
    取用的 MS 产物仍含 `slvs.node`，且无 GPL notices/source offer/SBOM；这是
    **stop-ship**，不是“以后补 SBOM”。on-prem/客户端不得打包 libslvs。
-4. **原生方向已由 spike 证明可行。** N1/N3/N5/N11 通过；N4 代表子集 12 fixtures/
-   43 checks 通过；N9 temp envelope 41/41；N10 benchtop 有界队列 22/22+98/98；
-   N8 隔离/watchdog prototype 通过。全 5 实体/19 约束、packaged backend、
-   生产 worker、产品读写迁移仍未证。
+4. **原生方向已由 spike 证明可行。** N1/N3/N5/N11 通过；N4 枚举契约通过：
+   59 fixtures/417 checks（5/5 实体、19/19 约束）+ 47 conflict/redundant
+   cases/152 checks，failed IDs 全一致；根因是 handle ≥0x4000 被 libslvs
+   equation 编码过滤，已按 TS handle 布局修复。TS oracle 经 packaged
+   `slvs.node`，native runner 直接 libslvs，修复后一致。N9 temp envelope 41/41；N10
+   benchtop 有界队列 22/22+98/98；N8 隔离/watchdog prototype 通过。
+   arbitrary geometry/independent solver/产品集成、生产 worker、产品读写迁移仍
+   未证/不宣称。
 
 ## 2. 决策
 
@@ -69,6 +73,12 @@ iModelJsNodeAddon/ConstraintSolve/              thin NAPI adapter
 - Slvs 必须在专用 worker 进程中运行（单 owner thread/global libslvs 状态），
   不是 modeling-server 进程内；使用 Job Object、typed IPC、native control-thread
   heartbeat、重启退避/断路、结构化 crash/timeout receipt。
+- **Slvs handle 约束**：libslvs 把 constraint handle 打包进 equation id
+  `(handle << 16) | i`，bit30/31 会被 `hEquation::isFromConstraint()` 过滤；
+  C ABI/plugin 必须把用户 constraint handle 限制在 `<0x4000`（或内部 remap），
+  在入口 fail-closed 校验，aux/internal handle 也必须可归因。N4 已证边界：
+  handle 16383 可见、16384 不可见；旧 runner 用 100000/950000/800000 导致
+  `failed[]` 为空。
 - 长期 on-prem/静态路径的候选是 ShengMo；在 N6 API/线程/确定性/19 约束/许可/
   构建/conformance 证据通过前，不得宣称 ShengMo 可用或默认。
 
@@ -113,32 +123,37 @@ iModelJsNodeAddon/ConstraintSolve/              thin NAPI adapter
 
 - 原生子系统与 C/plugin ABI 是长期维护面；需要 canonical build/CI/SBOM/ctest。
 - 进程隔离带来启动/IPC/内存/部署成本；需要 warm pool/配额/公平性。
-- 全 5 实体/19 约束 parity 是大工程；N4 子集不能宣称全契约。
+- 枚举契约（59+47，含 failed-ID 归因）已过；但 arbitrary geometry/numeric
+  fuzz、independent-solver parity、产品集成未证，不能宣称完整语义 parity/全契约。
 - ShengMo API/许可/构建/一致性未知；GPL artifact 仍是 stop-ship。
 - 两阶段 solve-before-txn 需要应用层重构，不能靠 EDE 同步回调绕过。
 
 ## 5. 证据
 
 - N1（30/30，Node 20/22/24）、N3（24/24）、N5（98/98 MSVC/clang-cl）、
-  N11（22/22）、N4 代表子集（12 fixtures/43 checks，max abs 0）、N9 temp
-  envelope（41/41）、N10 benchtop（22/22 JS + 98/98 C）、N8 prototype
-  （59/59 + 10/10）、N2 in-process FAIL（22/33 abort）。
-- Native manifest：`%TEMP%\p1-stage0-native\stage0b\STAGE0B-EVIDENCE-MANIFEST.json`
-  v2 SHA-256 `7e2f26d2a6606b69cc79fc05a2a4c8ce1ed0f81c4b5c100325b55498657c1689`；
-  N7 artifact/SBOM/gate prototype 10/10 期望满足，但真实 artifact default/on-prem/
-  SaaS 3/3 FAIL（GPL `slvs.node`、无 notice/source offer/SBOM）；temp-only，
-  非发布/合规证据。
+  N11（22/22）、N4 枚举契约（59/417 matrix + 47/152 conflict/redundant，
+  failed IDs 全一致，max abs 3.33e-16/3.93e-16）、N9 temp envelope（41/41）、
+  N10 benchtop（22/22 JS + 98/98 C）、N8 prototype（59/59 + 10/10）、N2
+  in-process FAIL（22/33 abort）。
+- Native manifest v2 与 N4 attribution manifest（枚举 scope；旧 matrix-only
+  基线保留对照）存于仓外受控证据库 `stage0-20261201`；公开仓只保留计数与
+  结论，不展开 native 附件、宿主路径或构建哈希。N7 artifact/SBOM/gate
+  prototype 10/10 期望满足，但真实 artifact default/on-prem/SaaS 3/3 FAIL（GPL
+  `slvs.node`、无 notice/source offer/SBOM）；非发布/合规证据。
 
 ## 6. 未决 owner/ARB/法务事项
 
-- U8 solver 过约束/欠定/anchor/subelement/composite；U9 ABI/backend/GPL/
-  ShengMo/async/process isolation；U12 当前 GPL artifact 处置/SBOM/legal。
-- 全 N4/N6/N7、N8 生产 worker、N9/N10 产品集成属于 Stage 1 出口，不是
-  Stage 0 通过条件；但 N6/N7/GPL 是 Stage 0b 的 owner/legal/release 门禁。
+- U8 solver 过约束/欠定/anchor/subelement/composite（N4 枚举契约已过）；
+  U9 ABI/backend/GPL/ShengMo/async/process isolation；U12 当前 GPL artifact
+  处置/SBOM/legal。
+- 按 Owner 2026-12-01，N6 ShengMo 转未来 backend（未研发；当前 SolveSpace，
+  未来自研），N7/GPL、N8 生产 worker、N9/N10 产品集成仍为 0b 未关项，不得
+  延后到 Stage 1；N7/GPL 同时是 owner/legal/release 门禁；N4 枚举契约已关闭
+  （arbitrary geometry/独立 solver 不宣称）。
 
 ## 7. 不宣称
 
 - 不宣称 native solver 已可发布/ShengMo 可用/GPL 合规；
-- 不宣称全 5 实体/19 约束 parity 已证；
+- 不宣称 arbitrary geometry/independent-solver/产品集成 parity 已证（枚举契约已过）；
 - 不宣称 in-process hard timeout 或产品 solved-cache 已迁移；
 - 不勾 G0/G1/G2/G3，不替代 owner/ARB/法务签字。

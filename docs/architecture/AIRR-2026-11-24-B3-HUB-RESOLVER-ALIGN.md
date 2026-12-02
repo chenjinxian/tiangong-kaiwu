@@ -58,10 +58,10 @@ creator/显式行判定。
 
 | 项目/仓 | 相关能力 | 现有实现 | 结论 |
 |---|---|---|---|
-| imodelhub-services | `AuthorizationService`（iTwin RBAC + secured iModel 显式维度） | `src/common/authorization/authorization.service.ts` | 扩展（唯一 resolver） |
-| imodelhub-services | `Permission` / `imodel_user_permissions` / `IModelPermission` | `permissions.enum.ts`、`imodels/domain/permission.ts`、`imodel-permission.enum.ts` | 复用 |
-| imodelhub-services | groups/shares schema 与 CRUD | `src/access-control/**` | 扩展（additive `roleIds`；share 执行） |
-| imodelhub-services | 决策端点/动作目录 | `src/authz/**` | 扩展（四动作 + 多资源） |
+| imodelhub-services | `AuthorizationService`（iTwin RBAC + secured iModel 显式维度） | `authorization.service.ts` | 扩展（唯一 resolver） |
+| imodelhub-services | `Permission` / `imodel_user_permissions` / `IModelPermission` | `permissions.enum.ts`、`permission.ts`、`imodel-permission.enum.ts` | 复用 |
+| imodelhub-services | groups/shares schema 与 CRUD | Hub access-control 模块 | 扩展（additive `roleIds`；share 执行） |
+| imodelhub-services | 决策端点/动作目录 | Hub authz 模块 | 扩展（四动作 + 多资源） |
 | imodelhub-services | 缓存失效 | `CacheService.invalidateTags` + `authz:iTwin/*`/`authz:user/*` | 复用 |
 | imodelhub-services | OBO scope CHECK | 迁移 `20261123000002` | additive 放宽（新迁移） |
 | iTwin/iModel | 模型事实源/事务 | iModel/BIS | 不适用（本切片不碰模型数据） |
@@ -87,7 +87,7 @@ creator/显式行判定。
 |---|---|---|---|---|
 | Hub | 无跨仓契约变更（内部 resolver/路由 DTO 注释） | `20261124000005`（group roleIds）、`20261124000006`（OBO scope） | 单测 + 隔离 relational e2e | 未发布 |
 | shared/editor/viewer/web | 无 | 无 | 未触碰 | — |
-| modeling-server/webhook-agent/worker | 无（本切片不改客户端） | 无 | 未触碰 | — |
+| modeling-server、webhook-agent、worker | 无（本切片不改客户端） | 无 | 未触碰 | — |
 
 - 版本兼容：OBO 旧 token（`doc.read`/`briefcase.write`）继续合法；新动作需新迁移。
 - 发布顺序（未来）：Hub 迁移/代码 → 需要新动作的 MS 客户端；本切片不发布。
@@ -226,7 +226,7 @@ B3.1c–g 评估。
   roleIds/失效）。
 - **隔离 relational e2e**（独立 `tests` compose 项目、fresh Postgres、
   全部迁移真实执行、未触碰 live DB）：
-  `test/integration/b3-resolver-align.e2e-spec.ts` **6/6 通过**：
+  `b3-resolver-align.e2e-spec.ts` **6/6 通过**：
   1. 组角色继承 + 删除组后缓存失效；
   2. 非空 `imsGroups` 组不授予 Editor roleIds；
   3. share View/Edit 只授予文档 Read，不授予 Manage/iTwin 路由；
