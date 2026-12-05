@@ -610,16 +610,17 @@ export interface SweepPathPoint {
  * sweep 世界系路径（v1.87，ADR-2026-12-04-sweep-path-frenet §2.2）——与旧 `pathSketchId`
  * 恰一（类型级 XOR 见 `SweepParams`；后端 zod superRefine 为运行时权威）。
  * 三 kind 判别：
- * - `polyline`：显式折线（近似路径，须走独立 fidelity gate）——≥2 点；`closed` 缺省 false。
- * - `spline3d`：3D 样条——≥4 点；`pointMode` 缺省 `"interpolate"`（CadQuery
+ * - `polyline`：显式折线（近似路径，须走独立 fidelity gate）——2..4096 点；`closed` 缺省 false。
+ * - `spline3d`：3D 样条——4..4096 点；`pointMode` 缺省 `"interpolate"`（CadQuery
  *   `Workplane.spline` 拟合点语义），`"control"` 表示点即控制点；无法构造时失败闭合，
  *   绝不静默降级为 polyline。
  * - `helix`：螺旋——`origin` 为第一站点（轴向起点）；`axis` 为非零轴向（服务端归一化）；
- *   `radius`/`pitch`/`turns` > 0（pitch=每整圈轴向推进，turns 可小数，总高=pitch×turns）；
- *   `handedness` 右/左旋；`startDirection` 可选（非零且垂直于轴向，覆盖起始相位）。
- *   螺旋恒为开放路径（不接受 `closed`）。
- * 坐标为世界系毫米；路径解析/连续性/退化校验属 Phase 2 Task 2.4-2.6 的解析器，
- * 本契约只承载载荷形态。
+ *   `radius`/`pitch` > 0，`turns` (0, 4096]（pitch=每整圈轴向推进，turns 可小数，
+ *   总高=pitch×turns）；`handedness` 右/左旋；`startDirection` 可选（非零且垂直于轴向，
+ *   覆盖起始相位）。螺旋恒为开放路径（不接受 `closed`）。
+ * 坐标为世界系毫米；点数/圈数上界（4096）是后端 zod 运行时强制的安全/性能边界
+ * （ADR §7.1；shared 类型无法表达数值范围），真实语料线圈约 100 点、螺旋数十圈。
+ * 路径解析/连续性/退化校验属 Phase 2 Task 2.4-2.6 的解析器，本契约只承载载荷形态。
  */
 export type SweepPathSpec =
   | { kind: "polyline"; points: SweepPathPoint[]; closed?: boolean }
