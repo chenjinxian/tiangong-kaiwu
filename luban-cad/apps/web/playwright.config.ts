@@ -27,6 +27,11 @@ const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 export default defineConfig({
   testDir: './e2e',
 
+  /* e2e 下 vitest 单测统一命名 *.unit.test.ts（如 azuriteEndpoint.unit.test.ts）；
+   * Playwright 缺省 testMatch 也收 *.test.ts，不排除会把单测当 spec 执行。
+   * 其余历史 *.test.ts（e2e/examples/live/*.test.ts）仍是 Playwright 用例。 */
+  testIgnore: /.*\.unit\.test\.ts/,
+
   /* 编辑器用例含 briefcase 下载 + WebGL 初始化（旧应用预算教训），默认预算放大 */
   timeout: 120_000,
 

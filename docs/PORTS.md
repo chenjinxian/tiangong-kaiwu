@@ -50,6 +50,12 @@ HUB_ALLOWED_ORIGINS=http://localhost:5300,http://localhost:5301
 BFF_ALLOWED_ORIGINS=http://localhost:5300,http://localhost:5301
 ```
 
+> **隔离 e2e 的 Azurite 口径**：`luban-cad/apps/web` 的 e2e 种子在任一 base
+> URL（`E2E_HUB_URL`/`E2E_MS_URL`/`E2E_WA_URL`/`PLAYWRIGHT_BASE_URL`）指向非默认
+> 本地栈端点时必须显式设置 `E2E_AZURITE_ENDPOINT`（隔离栈自己的 blob 宿主发布口，
+> 如 DR drill 20500 / bench 11500）；未设置会在任何上传前 fail closed，不会静默
+> 回落到 live `127.0.0.1:10500`。详见 `luban-cad/apps/web/README.md`。
+
 > **HUB_UPSTREAM 口径（2026-10-27，W1-I6）**：hub 只发布在宿主 **127.0.0.1:5400**
 > （仅回环），容器内一律经 compose 网络 `imodelhub:4000` 访问。走
 > `host.docker.internal:5400` 的宿主机路径在 Docker Desktop 下会经过 NAT/SNAT：
