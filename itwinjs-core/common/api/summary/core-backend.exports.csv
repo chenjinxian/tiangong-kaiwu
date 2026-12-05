@@ -9,6 +9,7 @@ beta;function;appendFrameToBuilder
 beta;function;appendLeadersToBuilder
 beta;function;appendTextAnnotationGeometry
 beta;interface;AppendTextAnnotationGeometryArgs
+internal;function;assertIModelCommitAllowed
 public;class;AuxCoordSystem
 preview;class;AuxCoordSystem
 public;class;AuxCoordSystem2d
@@ -330,6 +331,8 @@ preview;class;GeometryPart
 beta;function;getAvailableCoordinateReferenceSystems
 beta;interface;GetAvailableCoordinateReferenceSystemsArgs
 beta;function;getAvailableCRSUnits
+internal;function;getIModelCommitGuard
+internal;function;getIModelReadBarrier
 beta;interface;GetResolvedSettingDefOptions
 beta;interface;GetWorkspaceContainerArgs
 beta;interface;GetWorkspaceResourceArgs
@@ -361,6 +364,9 @@ public;function;imageBufferFromImageSource
 public;interface;ImageBufferFromImageSourceArgs
 public;function;imageSourceFromImageBuffer
 public;interface;ImageSourceFromImageBufferArgs
+internal;interface;IModelCommitContext
+internal;interface;IModelCommitGuard
+internal;type;IModelCommitOperation
 public;class;IModelDb
 public;namespace;IModelDb
 internal;enum;TileContentState
@@ -375,7 +381,12 @@ public;class;IModelJsFs
 public;class;IModelJsFsStats
 public;interface;IModelNameArg
 internal;class;IModelNative
+internal;interface;IModelReadBarrier
+internal;interface;IModelReadContext
+internal;type;IModelReadOperation
 beta;type;ImplicitWriteEnforcement
+public;type;IncomingChangesetGate
+internal;interface;IncomingChangesetGateInfo
 public;class;InformationContentElement
 preview;class;InformationContentElement
 public;class;InformationModel
@@ -534,6 +545,8 @@ public;class;RoleModel
 preview;class;RoleModel
 beta;interface;RowFormatOptions
 public;class;RpcTrace
+internal;function;runIModelRead
+internal;function;runIModelRead
 beta;class;RunLayout
 public;class;Schema
 beta;interface;SchemaImportCallbacks
@@ -553,6 +566,8 @@ public;class;SectionDrawingLocation
 preview;class;SectionDrawingLocation
 public;class;SectionDrawingModel
 preview;class;SectionDrawingModel
+internal;function;setIModelCommitGuard
+internal;function;setIModelReadBarrier
 internal;function;setMaxEntitiesPerEvent
 beta;type;Setting
 beta;namespace;Setting
@@ -719,6 +734,7 @@ beta;function;withEditTxn
 beta;function;withEditTxn
 beta;function;withEditTxn
 beta;function;withEditTxn
+internal;function;withInternalIModelCommit
 beta;interface;Workspace
 beta;namespace;Workspace
 beta;interface;WorkspaceContainer

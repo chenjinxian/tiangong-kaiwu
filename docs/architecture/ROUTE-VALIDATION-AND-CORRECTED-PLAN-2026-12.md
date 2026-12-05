@@ -631,9 +631,9 @@ unit/unit/HubMock + 真实栈 88/88 PASS）；ARB/schema freeze 未签**。D27 �
 第二批 config/N10/N9-01/02 已提交（public `339d7824` / private `f9a097e`），
 第三批已提交（public `aab9b2bba1` / private `154a777`），第四批已提交（public `1affe65267` / private `448092c`）。
 证据：controlled store `refresh-20261202/stage0b-realstack-e2e-v2-20261202.json`
-与 `config-realhub-20261202.json`（v1 保留；INDEX 70/70，SHA-256
-`467B4AEC…477B`）。
-全 suite **286 files/3312 passed/1 expected fail/24 skipped**（含 10 个
+与 `config-realhub-20261202.json`（v1 保留；INDEX 72/72，SHA-256
+`7A383414…CF09`）。
+全 suite **288 files/3337 passed/1 expected fail/24 skipped**（含 10 个
 Windows 上跳过的 Linux-only containment tests 及其余环境条件 skip）、tsc 0 错。
 L2 **FeatureGraphPrecheck** 已接线；**plan-scoped 执行首切片已落地**：
 `FeaturePlan` 纯核 17/17、`executeFeaturePlan` + EDE plan guard 10/10、接入

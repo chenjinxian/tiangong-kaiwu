@@ -47,7 +47,7 @@
   unit/HubMock + 真实栈 88/88 PASS）；ARB/schema freeze 未签字**；S6
   测试/harness 已随 gate-only 第一批提交
   （public `a72bb2e…`、private `2d740b5…`），D27 第二批已提交（public `339d7824` / private `f9a097e`）。
-  全 suite 286 files/3312 pass/1 expected/24 skip、tsc 0 错。
+  全 suite 288 files/3337 pass/1 expected/24 skip、tsc 0 错。
   D27 第二批已实现/验证：config 容器方案 A 首片（独立 LubanConfig、单一 active、
   inactive 写拒绝、config-scoped cache、A1 级联+audit，12/12）；N10
   `LUBAN_SOLVER_PROFILE` 以 `single-user`/`local-lan` 编码 D27 阈值并接入
@@ -231,8 +231,8 @@ N6 转未来 backend（ShengMo 未研发；当前 SolveSpace SaaS-only），不�
   PASS；第二物理机、checkpoint REST download、deny audit 为 UNKNOWN；Owner D27
   已接受 3 UNKNOWN 作为冻结证据（第二物理机环境限制、checkpoint storage+open
   回读、deny audit 例外）。
-- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 70/70，
-  SHA-256 `467B4AEC…477B`，含 final9 全量与 D27 config/N10/N9 实现验证）；
+- 证据受控存储：repo 外 local controlled store `stage0-20261201`（INDEX 72/72，
+  SHA-256 `7A383414…CF09`，含 final10 全量与 D27 config/N10/N9 实现验证）；
   长期外部存储策略仍待 owner 确认。
 
 ## 5. Stage 1 入口（严格，D26 本地/LAN 口径）

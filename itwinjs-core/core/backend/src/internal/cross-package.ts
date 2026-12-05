@@ -8,3 +8,4 @@ export { IModelNative } from "./NativePlatform";
 export {
   _nativeDb,
 } from "./Symbols";
+export * from "./IModelGuardHooks";

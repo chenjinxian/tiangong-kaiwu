@@ -33,6 +33,7 @@ import { RpcTrace } from "../rpc/tracing";
 import { ViewStateHydrator } from "../ViewStateHydrator";
 import { RpcBriefcaseUtility } from "./RpcBriefcaseUtility";
 import { _nativeDb } from "../internal/Symbols";
+import { runIModelRead } from "../internal/IModelGuardHooks";
 
 interface ViewStateRequestProps {
   accessToken: AccessToken;
@@ -136,7 +137,8 @@ export class IModelReadRpcImpl extends RpcInterface implements IModelReadRpcInte
       Logger.logWarning(BackendLoggerCategory.IModelDb, "usePrimaryConn is only supported on imodel that is opened in read/write mode. The option will be ignored.", request);
       request.usePrimaryConn = false;
     }
-    return ConcurrentQuery.executeQueryRequest(iModelDb[_nativeDb], request);
+    return runIModelRead(iModelDb, "rpc.queryRows",
+      () => ConcurrentQuery.executeQueryRequest(iModelDb[_nativeDb], request));
   }
 
   public async queryBlob(tokenProps: IModelRpcProps, request: DbBlobRequest): Promise<DbBlobResponse> {
@@ -145,7 +147,8 @@ export class IModelReadRpcImpl extends RpcInterface implements IModelReadRpcInte
       Logger.logWarning(BackendLoggerCategory.IModelDb, "usePrimaryConn is only supported on imodel that is opened in read/write mode. The option will be ignored.", request);
       request.usePrimaryConn = false;
     }
-    return ConcurrentQuery.executeBlobRequest(iModelDb[_nativeDb], request);
+    return runIModelRead(iModelDb, "rpc.queryBlob",
+      () => ConcurrentQuery.executeBlobRequest(iModelDb[_nativeDb], request));
   }
 
   public async queryModelRanges(tokenProps: IModelRpcProps, modelIds: Id64String[]): Promise<Range3dProps[]> {

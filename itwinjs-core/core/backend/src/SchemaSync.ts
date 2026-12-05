@@ -17,6 +17,7 @@ import { IModelJsNative } from "@bentley/imodeljs-native";
 import type { BlobContainer } from "./BlobContainerService";
 import { IModelNative } from "./internal/NativePlatform";
 import { _implicitTxn, _nativeDb } from "./internal/Symbols";
+import { withInternalIModelCommit } from "./internal/IModelGuardHooks";
 
 /** @internal */
 export namespace SchemaSync {
@@ -357,11 +358,13 @@ export namespace SchemaSync {
    * those rows but no DDL, so the physical columns are missing until this runs. Needs no cloud access.
    */
   export function updateDbSchema(iModel: IModelDb): void {
-    if (isEnabled(iModel) && !iModel.isReadonly) {
-      iModel.clearCaches();
-      iModel[_nativeDb].schemaSyncUpdateDbSchema();
-      iModel[_implicitTxn].saveChanges("materialized db schema from ec_ tables");
-    }
+    withInternalIModelCommit(() => {
+      if (isEnabled(iModel) && !iModel.isReadonly) {
+        iModel.clearCaches();
+        iModel[_nativeDb].schemaSyncUpdateDbSchema();
+        iModel[_implicitTxn].saveChanges("materialized db schema from ec_ tables");
+      }
+    });
   }
 
   /** Whether a failed [[IModelDb.importSchemas]] can be retried through the upgrade path.
@@ -457,7 +460,7 @@ export namespace SchemaSync {
       try {
         await withLockedAccess(iModel, { operationName: "initialize schemaSync", openMode: OpenMode.Readonly }, async (syncAccess) => {
           iModel[_nativeDb].schemaSyncInit(syncAccess.getUri(), props.containerId, arg.overrideContainer ?? false);
-          iModel[_implicitTxn].saveChanges(description);
+          withInternalIModelCommit(() => iModel[_implicitTxn].saveChanges(description));
         });
       } catch (error) {
         iModel[_implicitTxn].abandonChanges();

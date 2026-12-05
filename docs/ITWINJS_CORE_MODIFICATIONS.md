@@ -5,7 +5,7 @@
 > `luban-cad/apps/web` + `luban-cad/packages/{shared,viewer,editor}`，见
 > `docs/MIGRATION-2026-10-29.md`。
 
-**最后更新**: 2026-12-01
+**最后更新**: 2026-12-05
 **基准**: upstream master 8bdef3e3cd（5.15.0-dev.2；2026-10-03 同步后基线）
 **汇总**: 20 个文件，+10,963 行 / -58 行（2026-09-22 基线快照；5.15 同步后未重算，以逐文件明细为准；不含 `luban-cad/` 与 lockfile）
 
@@ -48,6 +48,37 @@
 **验证**：`rush build --to @itwin/core-backend` 通过；modeling-server 真 HubMock 用例证明：即使预探测被注入为放行，core 钩子仍对固定 legacy target 拒绝，B 的 changeset/版本记录不变（`DocumentVersionPullProbe.hubmock.test.ts` 8/8）。
 
 **回滚**：回退 `BriefcaseManager.ts` 即可；无 schema/持久化变化。
+
+---
+
+## 0.2 2026-12-05：N9 R4/R15 core commit/read hooks（Stage 0b）
+
+**动机**：editor/direct-edit 守卫只覆盖产品管道；进程内任意代码仍可绕过它们直接调用 raw `EditTxn.saveChanges`、可写库 close（core save-on-close）、`performCheckpoint`，或经中心 ECSql/SQL/元素读取观察外部 changeset apply 的半程状态。本切片在 core 提交/读漏斗上增加**默认 inert**的进程内注册点，由宿主安装策略；未注册时行为逐字不变。
+
+**改动（6 源码文件 + 2 测试 + API report）**：
+
+| 文件 | 改动 |
+|---|---|
+| `core/backend/src/internal/IModelGuardHooks.ts`（新增） | `IModelCommitOperation`（editTxn.saveChanges/onClose、imodelDb.closeIModel、standalone/snapshot.beforeClose、imodelDb.performCheckpoint、internal.schemaSync）、`IModelCommitGuard.beforeCommit`（同步）、`IModelReadOperation`/`IModelReadBarrier.runRead`、set/get、`assertIModelCommitAllowed`、`withInternalIModelCommit`（同步作用域，thenable 泄漏即抛错）、保留返回类型的 `runIModelRead` 重载。未安装时 inert；不捕获/包装宿主错误 |
+| `core/backend/src/internal/cross-package.ts` | `export * from "./IModelGuardHooks"`（内部 API 面） |
+| `core/backend/src/EditTxn.ts` | `saveChanges` 在 writeable/readonly/indirect 检查之后、native save 之前调用提交守卫；`onClose` 用 WeakSet 标志包住多态 `saveChanges`（editor override 再到 core 时仍报 `editTxn.onClose`） |
+| `core/backend/src/IModelDb.ts` | `closeIModel` 兼容 shim、`performCheckpoint`、`StandaloneDb.beforeClose`、`SnapshotDb.beforeClose` 在任何 native save/class-view 写/cache clear 之前调用守卫；`withPreparedStatement`/`withStatement`/`withQueryReader`/`withPreparedSqliteStatement`/`withSqliteStatement` 与 `createQueryReader` 执行批次、`Elements.tryGetElementProps`/`queryElementIdByCode`、`Models.tryGetModelProps` 包读屏障（后三者屏障在既有 try/catch 之外，拒绝不会被吞成 undefined） |
+| `core/backend/src/SchemaSync.ts` | `updateDbSchema` 与 `initializeAfterPreflight` 的维护保存用 `withInternalIModelCommit` 标为 `internal.schemaSync` |
+| `core/backend/src/rpc-impl/IModelReadRpcImpl.ts` | `queryRows`/`queryBlob` 执行前经 `runIModelRead` |
+| `core/backend/src/test/{internal,standalone}/IModelGuardHooks.test.ts`（新增） | 单元：commit/read 语境、internal 作用域、thenable 泄漏、错误不被吞/包装、RPC 两入口；真 StandaloneDb：explicit/implicit/onClose/close/checkpoint/snapshot/internal 标记、全部读面、拒绝与返回值直通 |
+| `common/api/core-backend.api.md` | `npm run extract-api` 生成（新增符号均 `@internal`；未手改） |
+
+**边界（显式残差，不作为 R15 完成声明）**：
+
+- 未包装 `prepareStatement` 与单次 `step()`：调用方若只持有 prepared statement 绕开 callback API，仍不在本切片屏障内；后续需 new-API/显式 statement 租约。
+- `createQueryReader` 按执行批次入屏障：产品读入口的异步租约会把整个读取（含后续批次）包成可重入，因此产品路径仍受保护；裸 core reader 跨窗口继续迭代时，窗口后的新批次会被拒（不是快照一致性保证）。
+- 未覆盖 geometry/tile/font/native 读、未被上述 callback API 触发的直接 native 读写、跨进程/多机写者；这些仍属后续 API 边界。
+- `IModelDb.saveChanges` 不另设 hook：它委托 implicit `EditTxn.saveChanges`，避免双计。
+- 宿主可在 `internal.schemaSync` 与"无 unsaved changes 的 close 维护"上放行；核心自身不提供外部 apply 的环境级旁路，显式 owner scope 由宿主策略维护。
+
+**验证**：`rush build --to @itwin/core-backend` 通过；`IModelGuardHooks` 定向 24/24（单元 13 + 真库 11）；受影响 core 套件（EditTxn/SnapshotDb/StandaloneDb/IModelElements/IModelModels/QueryReaders/IModelECSql）118/118；core 全套 3078 passing / 129 pending / 15 failing（15 项均为既有 native ACIS/geometry/tile/geolocation 环境失败，与 inert hook 无关）。`extract-api` 仍报告一条**既有** release-tag 错误（`BriefcaseManager.IncomingChangesetGate` 缺 tag，源自 2026-12-01 S6 门）；本次 hook 符号均为 `@internal`，API report 同时补齐该 S6 变更的 `beforeApplyChangesets` 签名。
+
+**回滚**：宿主移除 `setIModelCommitGuard(undefined)`/`setIModelReadBarrier(undefined)`（不安装即 inert）或回退上列文件；无 schema/持久化/ABI 变化。
 
 ---
 

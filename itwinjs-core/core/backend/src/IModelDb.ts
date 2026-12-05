@@ -81,6 +81,7 @@ import { ECSqlRowExecutor, releaseECSqlStatement } from "./ECSqlRowExecutor";
 import { IntegrityCheckKey, IntegrityCheckResult, integrityCheckTypeMap, performQuickIntegrityCheck, performSpecificIntegrityCheck } from "./internal/IntegrityCheck";
 import { ECSqlSyncReader, SynchronousQueryOptions } from "./ECSqlSyncReader";
 import { SynchronousChannel } from "./SynchronousChannel";
+import { assertIModelCommitAllowed, runIModelRead } from "./internal/IModelGuardHooks";
 
 // spell:ignore fontid fontmap
 
@@ -685,6 +686,7 @@ export abstract class IModelDb extends IModel {
     // Ideally, nobody outside of core-backend would be calling it, but somebody important is.
     // Make closeIModel available so their code doesn't break.
     (this[_nativeDb] as any).closeIModel = () => {
+      assertIModelCommitAllowed(this, "imodelDb.closeIModel", "close maintenance");
       if (!this.isReadonly)
         this[_nativeDb].saveChanges(); // preserve old behavior of closeIModel that was removed when renamed to closeFile
 
@@ -985,21 +987,23 @@ export abstract class IModelDb extends IModel {
    */
   // eslint-disable-next-line @typescript-eslint/no-deprecated
   public withPreparedStatement<T>(ecsql: string, callback: (stmt: ECSqlStatement) => T, logErrors = true): T {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const stmt = this._statementCache.findAndRemove(ecsql) ?? this.prepareStatement(ecsql, logErrors);
-    const release = () => this._statementCache.addOrDispose(stmt);
-    try {
-      const val = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "ecsql.withPreparedStatement", () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const stmt = this._statementCache.findAndRemove(ecsql) ?? this.prepareStatement(ecsql, logErrors);
+      const release = () => this._statementCache.addOrDispose(stmt);
+      try {
+        const val = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /**
@@ -1016,21 +1020,23 @@ export abstract class IModelDb extends IModel {
    */
   // eslint-disable-next-line @typescript-eslint/no-deprecated
   public withStatement<T>(ecsql: string, callback: (stmt: ECSqlStatement) => T, logErrors = true): T {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const stmt = this.prepareStatement(ecsql, logErrors);
-    const release = () => stmt[Symbol.dispose]();
-    try {
-      const val = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "ecsql.withStatement", () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const stmt = this.prepareStatement(ecsql, logErrors);
+      const release = () => stmt[Symbol.dispose]();
+      try {
+        const val = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
   /** Creates a reader for asynchronous ECSQL query execution.
    * Execution starts when the reader is consumed using asynchronous iteration or awaited calls to `step()` or `toArray()`.
@@ -1052,7 +1058,8 @@ export abstract class IModelDb extends IModel {
 
     const executor = {
       execute: async (request: DbQueryRequest) => {
-        return ConcurrentQuery.executeQueryRequest(this[_nativeDb], request);
+        return runIModelRead(this, "ecsql.createQueryReader",
+          () => ConcurrentQuery.executeQueryRequest(this[_nativeDb], request));
       },
     };
     return new ECSqlReader(executor, ecsql, params, config);
@@ -1076,29 +1083,31 @@ export abstract class IModelDb extends IModel {
    * @beta
    * */
   public withQueryReader<T>(ecsql: string, callback: (reader: ECSqlSyncReader) => T, params?: QueryBinder, config?: SynchronousQueryOptions): T {
-    if (!this[_nativeDb].isOpen())
-      throw new IModelError(DbResult.BE_SQLITE_ERROR_NOTOPEN, "db not open");
+    return runIModelRead(this, "ecsql.withQueryReader", () => {
+      if (!this[_nativeDb].isOpen())
+        throw new IModelError(DbResult.BE_SQLITE_ERROR_NOTOPEN, "db not open");
 
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const stmt = this._statementCache.findAndRemove(ecsql) ?? new ECSqlStatement();
-    const executor = new ECSqlRowExecutor(this, stmt, loggerCategory);
-    const release = () => {
-      executor[Symbol.dispose]();
-      releaseECSqlStatement(stmt, this._statementCache, loggerCategory, executor.canCacheStatement);
-    };
-    try {
-      const reader = new ECSqlSyncReader(executor, ecsql, params, config);
-      const val = callback(reader);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const stmt = this._statementCache.findAndRemove(ecsql) ?? new ECSqlStatement();
+      const executor = new ECSqlRowExecutor(this, stmt, loggerCategory);
+      const release = () => {
+        executor[Symbol.dispose]();
+        releaseECSqlStatement(stmt, this._statementCache, loggerCategory, executor.canCacheStatement);
+      };
+      try {
+        const reader = new ECSqlSyncReader(executor, ecsql, params, config);
+        const val = callback(reader);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /**
@@ -1115,20 +1124,22 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public withPreparedSqliteStatement<T>(sql: string, callback: (stmt: SqliteStatement) => T, logErrors = true): T {
-    const stmt = this._sqliteStatementCache.findAndRemove(sql) ?? this.prepareSqliteStatement(sql, logErrors);
-    const release = () => this._sqliteStatementCache.addOrDispose(stmt);
-    try {
-      const val: T = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "sql.withPreparedSqliteStatement", () => {
+      const stmt = this._sqliteStatementCache.findAndRemove(sql) ?? this.prepareSqliteStatement(sql, logErrors);
+      const release = () => this._sqliteStatementCache.addOrDispose(stmt);
+      try {
+        const val: T = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /**
@@ -1142,20 +1153,22 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public withSqliteStatement<T>(sql: string, callback: (stmt: SqliteStatement) => T, logErrors = true): T {
-    const stmt = this.prepareSqliteStatement(sql, logErrors);
-    const release = () => stmt[Symbol.dispose]();
-    try {
-      const val: T = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "sql.withSqliteStatement", () => {
+      const stmt = this.prepareSqliteStatement(sql, logErrors);
+      const release = () => stmt[Symbol.dispose]();
+      try {
+        const val: T = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /** Prepare an SQL statement.
@@ -1369,6 +1382,7 @@ export abstract class IModelDb extends IModel {
    */
   public performCheckpoint() {
     if (!this.isReadonly) {
+      assertIModelCommitAllowed(this, "imodelDb.performCheckpoint", "checkpoint");
       this[_nativeDb].saveChanges();
       this.clearCaches();
       this[_nativeDb].concurrentQueryShutdown();
@@ -2688,6 +2702,12 @@ export namespace IModelDb {
      * @see getModelProps
      */
     public tryGetModelProps<T extends ModelProps>(id: Id64String): T | undefined {
+      // The barrier is outside the private helper's try/catch so a barrier
+      // denial is never converted into "model not found".
+      return runIModelRead(this._iModel, "models.tryGetModelProps", () => this._tryGetModelProps<T>(id));
+    }
+
+    private _tryGetModelProps<T extends ModelProps>(id: Id64String): T | undefined {
       try {
         if (IModelHost.configuration?.disableThinnedNativeInstanceWorkflow) {
           return this._iModel[_nativeDb].getModel({ id }) as T;
@@ -2968,6 +2988,12 @@ export namespace IModelDb {
      * @see getElementProps
      */
     public tryGetElementProps<T extends ElementProps>(props: Id64String | GuidString | Code | ElementLoadProps): T | undefined {
+      // The barrier is outside the private helper's try/catch so a barrier
+      // denial is never converted into "element not found".
+      return runIModelRead(this._iModel, "elements.tryGetElementProps", () => this._tryGetElementProps<T>(props));
+    }
+
+    private _tryGetElementProps<T extends ElementProps>(props: Id64String | GuidString | Code | ElementLoadProps): T | undefined {
       if (typeof props === "string") {
         props = Id64.isId64(props) ? { id: props } : { federationGuid: props };
       } else if (props instanceof Code) {
@@ -3051,6 +3077,12 @@ export namespace IModelDb {
      * @throws IModelError if the code is invalid
      */
     public queryElementIdByCode(code: Required<CodeProps>): Id64String | undefined {
+      // The barrier is outside the private helper's try/catch so a barrier
+      // denial is never converted into "code not found".
+      return runIModelRead(this._iModel, "elements.queryElementIdByCode", () => this._queryElementIdByCode(code));
+    }
+
+    private _queryElementIdByCode(code: Required<CodeProps>): Id64String | undefined {
       if (Id64.isInvalid(code.spec))
         throw new IModelError(IModelStatus.InvalidCodeSpec, "Invalid CodeSpec");
 
@@ -4835,6 +4867,11 @@ export class SnapshotDb extends IModelDb {
 
   /** @internal */
   public override beforeClose(): void {
+    assertIModelCommitAllowed(
+      this,
+      "snapshot.beforeClose",
+      this._createClassViewsOnClose ? "create class views" : "close maintenance",
+    );
     super.beforeClose();
 
     if (this._restartDefaultTxnTimer)
@@ -4880,8 +4917,14 @@ export class StandaloneDb extends BriefcaseDb {
    * Called during close of the StandaloneDb. It will delete any pending txns.
   */
   protected override beforeClose(): void {
+    const hasLocalChanges = !this.isReadonly && this.txns.hasLocalChanges;
+    assertIModelCommitAllowed(
+      this,
+      "standalone.beforeClose",
+      hasLocalChanges ? "save local txns" : "close maintenance",
+    );
     super.beforeClose();
-    if (this.isReadonly || !this.txns.hasLocalChanges)
+    if (!hasLocalChanges)
       return;
 
     const nativeDb = this[_nativeDb];

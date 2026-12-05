@@ -15,6 +15,10 @@ import type { ImplicitWriteEnforcement } from "./IModelHost";
 import type { ChangeElementModelProps, ChangeElementParentProps, IModelDb, InsertElementOptions, UpdateModelOptions } from "./IModelDb";
 import type { SettingsContainer } from "./workspace/Settings";
 import { _activeTxn, _cache, _instanceKeyCache, _nativeDb, _verifyChannel } from "./internal/Symbols";
+import { assertIModelCommitAllowed } from "./internal/IModelGuardHooks";
+
+/** Transactions whose polymorphic `saveChanges` was entered by `onClose`. */
+const closingTxns = new WeakSet<EditTxn>();
 
 /** Options for bulk deleting elements from an iModelDb.
  * @beta
@@ -164,8 +168,17 @@ export class EditTxn {
    * @throws IModelError if saving on close fails.
    */
   public onClose(): void {
-    if (!this.iModel.isReadonly && this.iModel[_nativeDb].hasUnsavedChanges())
-      this.saveChanges();
+    if (!this.iModel.isReadonly && this.iModel[_nativeDb].hasUnsavedChanges()) {
+      // The flag is set around the polymorphic call: an override still gets to
+      // run, and the core `saveChanges` it eventually reaches reports
+      // `editTxn.onClose` to the commit guard.
+      closingTxns.add(this);
+      try {
+        this.saveChanges();
+      } finally {
+        closingTxns.delete(this);
+      }
+    }
   }
 
   /** Abandon database changes while keeping this EditTxn active.
@@ -193,6 +206,11 @@ export class EditTxn {
 
     args ??= this.description;
     const saveArgs = typeof args === "string" ? { description: args } : args;
+    assertIModelCommitAllowed(
+      iModel,
+      closingTxns.has(this) ? "editTxn.onClose" : "editTxn.saveChanges",
+      saveArgs.description,
+    );
     const stat = iModel[_nativeDb].saveChanges(JSON.stringify(saveArgs));
     if (DbResult.BE_SQLITE_ERROR_PropagateChangesFailed === stat)
       throw new IModelError(stat, "Could not save changes due to propagation failure.");
