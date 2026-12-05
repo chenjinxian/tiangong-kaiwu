@@ -17,7 +17,7 @@
 - 原生 addon 的 `NativeLibrary.ts` 与 C++ 接口不同步；
 - solver-neutral 接口只被单一实现验证；
 - Hub REST 契约被本地简化实现带偏；
-- IPC channel 名称/RPC interfaceVersion 没有双端发布门。
+- IPC channel 名称冻结；RPC interfaceVersion 由 iTwin RPC 层做前后端版本兼容校验（`RpcInvocation` 兼容检查，见 §3 第 2 条 / 勘误 E8），双端发布门由 shared → backend → web 同批发布流程承担。
 
 规则：**P0 接口未冻结/未版本化，不得新增依赖它的功能。**
 
@@ -47,7 +47,7 @@
 ## 3. 已知公开契约风险
 
 1. ~~`opDsl.ts` 的 `FEATURE_TYPES` 缺 `booleanBodies`~~ **已关闭（2026-11-07）**：`FEATURE_TYPES` 已与 `LubanFeatureType` 全量对齐，`opDsl.test.ts` 的编译期穷举对象 + DSL 往返测试防再次漏同步。
-2. `shared` `strict:false`；`interfaceVersion` 无运行时协商。
+2. `shared` `strict:false` 待修；~~`interfaceVersion` 无运行时协商~~ **已更正（E8，2026-12-05）**：iTwin RPC 层在前后端调用时比较 `interfaceVersion` 的兼容性（`RpcInvocation` compatibility check），版本不匹配即拒绝调用；不存在也不新增第二套运行时协商机制，发布仍要求 shared → backend → web 同批。
 3. ~~`LubanRpcInterface` 仍带旧编辑三方法~~ **已关闭（2026-11-04，1.1.0）**：方法删除，MirrorElements 迁移到标准编辑管道；MS 产物需重建后生效。
 4. `shared` 内存在与官方 REST clients 平行的 DTO；官方 clients 才是 Hub REST 语义基准。
 5. 文档与代码漂移：架构文档仍称 RPC 路由无鉴权，但代码已有 `rpcGuard`；测试/发布基线数字存在多套。
