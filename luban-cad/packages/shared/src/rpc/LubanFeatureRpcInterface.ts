@@ -239,6 +239,13 @@
  * S1 仅 bodyEdge 走 externalRefs 通道；bodyFace/PIERCE/INTERSECTED/SILHOUETTED 在 op 边界
  * `projection-unsupported`（S2+/S4 条件性，未实现前不提供假入口）。
  * 消费方：modeling-server FeatureRpcImpl（服务端）、web part-studio（树/对话框）。
+ * v1.86（ADR-2026-12-04-loft-sweep-new-body，Phase 1 loft）：`LoftParams.operation?`——
+ * `"new" | "add" | "remove"`，缺省 `"add"`（旧载荷逐字兼容）。`"new"`=放样体写入新建的独立
+ * body（不读/不并入上游，可由 booleanBodies 消费）；`"add"`=有上游时 Unite（既有行为）；
+ * `"remove"`=从上游 Subtract（须有上游；op 边界拒收无上游，冷重建/求值 status=1）。
+ * loft **不接受** `mergeScope`/`newBody`/旧别名——后端 zod 严格原始键守卫拒收一切未知键
+ * （不依赖 zod strip），shared 为类型级契约、无运行时 zod。`operation` 是结构键，
+ * `updateParams` 不得翻转。本版仅 loft；`SweepParams.operation` 属 Phase 2（1.87.0）。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
@@ -577,6 +584,16 @@ export interface LoftParams {
   sketchIds: string[];
   sections?: number;
   bodyType: "SOLID";
+  /** v1.86（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
+   * - `"new"`：放样体写入**新建的独立 body**——不读/不并入上游，按 bodyKey/body count 可寻址，
+   *   可作 booleanBodies 的目标/工具；无上游时直接建体（首体场景）。
+   * - `"add"`：有上游时与上游 Unite（既有行为）；无上游时放样体直出。
+   * - `"remove"`：从上游 Subtract（须有非空上游；无上游由 op 边界在 txn 前拒收，冷重建/
+   *   绕过 op 边界的求值以 status=1 诚实失败，不静默回退 add/new）。
+   * 结构键：`updateParams` 不得翻转本键（改操作需删除特征后重建）。
+   * loft 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
+   * shared 仅类型级契约（无运行时 zod）；后端 zod 为运行时权威。 */
+  operation?: "new" | "add" | "remove";
 }
 
 /**
@@ -1452,7 +1469,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.85.0";
+  public static interfaceVersion = "1.86.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {
