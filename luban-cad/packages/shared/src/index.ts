@@ -232,6 +232,11 @@ export type {
   LoftParams,
   // B3 v1.12（sweep 轮廓沿路径）
   SweepParams,
+  // v1.87（Task 2.3：sweep 世界系路径 path；pathSketchId XOR path）
+  SweepPathPoint,
+  SweepPathSpec,
+  SweepParamsBySketch,
+  SweepParamsByPath,
   // B4 v1.13（mirror 平面镜像）
   MirrorParams,
   MirrorPlaneLine,

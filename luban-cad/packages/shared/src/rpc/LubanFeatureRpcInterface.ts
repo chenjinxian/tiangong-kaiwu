@@ -597,37 +597,88 @@ export interface LoftParams {
 }
 
 /**
- * sweep 扫掠参数（B3 v1.12）：单闭合轮廓沿单条直线路径扫掠成单一实体。
- * - `profileSketchId`：轮廓草图——首版取该草图最大面域（regions[0]）外环；含孔截面
- *   诚实拒收（同 loft 首版口径，不做静默丢孔降级）。
- * - `pathSketchId`：路径草图——首版**曲线实体恰为一条直线**（含圆/弧/多段/闭合均拒收）
- *   且长度非零、**方向须沿轮廓平面法向有非零投影**（路径落于轮廓平面内=退化扫掠，内核
- *   会退化出零体积 sheet）——服务端 op 边界 txn 之前拒收，文案见
- *   SketchRegions.resolveSweepPathForProfile；一般倾斜/斜交直线路径合法。
- * - `bodyType`：首版只产实体（`'SOLID'`；曲面/薄壁扫掠不在此契约内）。
- * 求值语义（服务端）：轮廓外环经草图 plane 变换到世界系、路径直线经其草图 plane
- * 变换到世界系，两条目作 entryArray 送 BRepGeometryOperation.Sweep=8；随后按
- * `operation`（v1.87 起，缺省 add）并入/去除上游：new=独立新体（不并上游），
- * add=有上游时 Unite（既有行为），remove=从上游 Subtract（须有上游）。
- * 首版范围裁决（B3 控制器）：无 twist/scale/lock/guides；profile 与 path 不得是同一
- * 草图（同 id 由 zod 拒收——同一草图不能同时充当轮廓与路径；不同草图但同/平行平面的
- * 面内路径另由方向守卫拒收，两处文案不混用）。
+ * sweep 世界系路径点（v1.87，ADR-2026-12-04-sweep-path-frenet §2.2）：毫米。
+ * 三坐标均为有限数（NaN/Infinity 由后端 zod 运行时拒收）。
  */
-export interface SweepParams {
+export interface SweepPathPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * sweep 世界系路径（v1.87，ADR-2026-12-04-sweep-path-frenet §2.2）——与旧 `pathSketchId`
+ * 恰一（类型级 XOR 见 `SweepParams`；后端 zod superRefine 为运行时权威）。
+ * 三 kind 判别：
+ * - `polyline`：显式折线（近似路径，须走独立 fidelity gate）——≥2 点；`closed` 缺省 false。
+ * - `spline3d`：3D 样条——≥4 点；`pointMode` 缺省 `"interpolate"`（CadQuery
+ *   `Workplane.spline` 拟合点语义），`"control"` 表示点即控制点；无法构造时失败闭合，
+ *   绝不静默降级为 polyline。
+ * - `helix`：螺旋——`origin` 为第一站点（轴向起点）；`axis` 为非零轴向（服务端归一化）；
+ *   `radius`/`pitch`/`turns` > 0（pitch=每整圈轴向推进，turns 可小数，总高=pitch×turns）；
+ *   `handedness` 右/左旋；`startDirection` 可选（非零且垂直于轴向，覆盖起始相位）。
+ *   螺旋恒为开放路径（不接受 `closed`）。
+ * 坐标为世界系毫米；路径解析/连续性/退化校验属 Phase 2 Task 2.4-2.6 的解析器，
+ * 本契约只承载载荷形态。
+ */
+export type SweepPathSpec =
+  | { kind: "polyline"; points: SweepPathPoint[]; closed?: boolean }
+  | { kind: "spline3d"; points: SweepPathPoint[]; pointMode?: "interpolate" | "control"; closed?: boolean }
+  | {
+    kind: "helix"; origin: SweepPathPoint; axis: SweepPathPoint;
+    radius: number; pitch: number; turns: number;
+    handedness: "right" | "left"; startDirection?: SweepPathPoint;
+  };
+
+/** sweep 旧路径形态：`pathSketchId`（路径草图）——与 `path` 恰一（v1.87 类型级 XOR）。 */
+export interface SweepParamsBySketch {
   profileSketchId: string;
   pathSketchId: string;
+  /** 本形态不得携带 `path`（编译期禁止；后端 zod superRefine 运行时拒收 both-present）。 */
+  path?: never;
   bodyType: "SOLID";
   /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
-   * - `"new"`：扫掠体写入**新建的独立 body**——不读/不并入上游，按 bodyKey/body count 可寻址，
-   *   可作 booleanBodies 的目标/工具；无上游时直接建体（首体场景）。
-   * - `"add"`：有上游时与上游 Unite（既有行为）；无上游时扫掠体直出。
-   * - `"remove"`：从上游 Subtract（须有非空上游；无上游由 op 边界在 txn 前拒收，冷重建/
-   *   绕过 op 边界的求值以 status=1 诚实失败，不静默回退 add/new）。
-   * 结构键：`updateParams` 不得翻转本键（改操作需删除特征后重建）。
-   * sweep 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
-   * shared 仅类型级契约（无运行时 zod）；后端 zod 为运行时权威。 */
+   * 语义见 `SweepParams` 共同注（new/add/remove；结构键不可经 updateParams 翻转）。 */
   operation?: "new" | "add" | "remove";
 }
+
+/** sweep 新路径形态：世界系 `path`——与 `pathSketchId` 恰一（v1.87 类型级 XOR）。 */
+export interface SweepParamsByPath {
+  profileSketchId: string;
+  /** 本形态不得携带 `pathSketchId`（编译期禁止；后端 zod superRefine 运行时拒收 both-present）。 */
+  pathSketchId?: never;
+  path: SweepPathSpec;
+  bodyType: "SOLID";
+  /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
+   * 语义见 `SweepParams` 共同注（new/add/remove；结构键不可经 updateParams 翻转）。 */
+  operation?: "new" | "add" | "remove";
+}
+
+/**
+ * sweep 扫掠参数（B3 v1.12；v1.87 path 契约）：单闭合轮廓沿单条路径扫掠成单一实体。
+ * - `profileSketchId`：轮廓草图——首版取该草图最大面域（regions[0]）外环；含孔截面
+ *   诚实拒收（同 loft 首版口径，不做静默丢孔降级）。
+ * - 路径二形态**恰一**（v1.87，ADR-2026-12-04-sweep-path-frenet）：
+ *   - 旧 `pathSketchId`：路径草图——首版**曲线实体恰为一条直线**（含圆/弧/多段/闭合均拒收）
+ *     且长度非零、**方向须沿轮廓平面法向有非零投影**（路径落于轮廓平面内=退化扫掠，内核
+ *     会退化出零体积 sheet）——服务端 op 边界 txn 之前拒收，文案见
+ *     SketchRegions.resolveSweepPathForProfile；一般倾斜/斜交直线路径合法。旧载荷逐字兼容。
+ *   - 新 `path`：世界系 `SweepPathSpec`（polyline/spline3d/helix）——3D 路径（164 spline3d /
+ *     45 helix）与显式 polyline 回退形态；解析器属 Phase 2 Task 2.4-2.6。
+ *   `pathSketchId` 与 `path` 同时携带/同时缺席均由**后端 zod superRefine**在 txn 之前拒收；
+ *   shared 只提供类型级 XOR（`SweepParamsBySketch | SweepParamsByPath`），不声称运行时校验。
+ * - `bodyType`：首版只产实体（`'SOLID'`；曲面/薄壁扫掠不在此契约内）。
+ * 求值语义（服务端）：轮廓外环经草图 plane 变换到世界系、路径经其草图 plane（旧形态）或
+ * 世界系 `path`（新形态）解析，作条目送 BRepGeometryOperation.Sweep=8；随后按 `operation`
+ * （v1.87 起，缺省 add）并入/去除上游：new=独立新体（不并上游），add=有上游时 Unite
+ * （既有行为），remove=从上游 Subtract（须有上游）。
+ * 结构引用：`profileSketchId`/`pathSketchId`/`path` 均不可经 `updateParams` 更换（含跨形态
+ * 切换；变更唯一入口=删除特征后重建）。首版范围裁决（B3 控制器）：无 twist/scale/lock/guides；
+ * 旧形态 profile 与 path 不得是同一草图（同 id 由 zod 拒收；不同草图但同/平行平面的面内路径
+ * 另由方向守卫拒收，两处文案不混用）。
+ * sweep 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
+ */
+export type SweepParams = SweepParamsBySketch | SweepParamsByPath;
 
 /**
  * mirror 平面镜像参数（B4 v1.13）：整条上游体按**世界平面**反射后与上游 Unite（保留原体）。

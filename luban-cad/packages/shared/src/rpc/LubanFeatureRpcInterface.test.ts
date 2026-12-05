@@ -52,6 +52,11 @@ import type {
   LoftParams,
   // B3 v1.12
   SweepParams,
+  // v1.87（Task 2.3：sweep 世界系路径 path；pathSketchId XOR path）
+  SweepPathPoint,
+  SweepPathSpec,
+  SweepParamsBySketch,
+  SweepParamsByPath,
   // B4 v1.13
   MirrorParams,
   MoveFaceParams,
@@ -481,12 +486,12 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
     expect(params.profileSketchId).toBe("sk-profile");
     expect(params.pathSketchId).toBe("sk-path");
     expect(params.bodyType).toBe("SOLID");
-    expectTypeOf<SweepParams>().toEqualTypeOf<{
-      profileSketchId: string;
-      pathSketchId: string;
-      bodyType: "SOLID";
-      operation?: "new" | "add" | "remove";
-    }>();
+    // v1.87 Task 2.3：类型级 XOR——旧 `pathSketchId` 形态或新世界系 `path` 形态恰一。
+    expectTypeOf<SweepParams>().toEqualTypeOf<SweepParamsBySketch | SweepParamsByPath>();
+    expectTypeOf<SweepParams>().toEqualTypeOf<
+      | { profileSketchId: string; pathSketchId: string; path?: never; bodyType: "SOLID"; operation?: "new" | "add" | "remove" }
+      | { profileSketchId: string; pathSketchId?: never; path: SweepPathSpec; bodyType: "SOLID"; operation?: "new" | "add" | "remove" }
+    >();
     // JSON 序列化往返保持（RPC 载荷形态）
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
   });
@@ -518,6 +523,58 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
       params: { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID", operation: "new" },
     };
     expect((newBody.params as SweepParams).operation).toBe("new");
+  });
+
+  // v1.87 Task 2.3（ADR-2026-12-04-sweep-path-frenet §2.2）：世界系 path 三 kind。
+  // shared 仅类型级契约（无运行时 zod）；后端 zod superRefine 为运行时恰一权威。
+  it("v1.87 Task 2.3：path polyline/spline3d/helix 三 kind 类型可构造（世界系点/控制点/螺旋参数）", () => {
+    const point: SweepPathPoint = { x: 0, y: 0, z: 0 };
+    const polyline: SweepParams = {
+      profileSketchId: "sk-profile", bodyType: "SOLID",
+      path: { kind: "polyline", points: [{ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 5 }], closed: false },
+    };
+    const spline: SweepParams = {
+      profileSketchId: "sk-profile", bodyType: "SOLID", operation: "new",
+      path: {
+        kind: "spline3d", pointMode: "interpolate", closed: false,
+        points: [point, { x: 5, y: 0, z: 5 }, { x: 10, y: 5, z: 5 }, { x: 15, y: 10, z: 0 }],
+      },
+    };
+    const helix: SweepParams = {
+      profileSketchId: "sk-profile", bodyType: "SOLID",
+      path: {
+        kind: "helix", origin: { x: 5, y: 0, z: 0 }, axis: { x: 0, y: 0, z: 1 },
+        radius: 5, pitch: 10, turns: 2.5, handedness: "right",
+        startDirection: { x: 0, y: 1, z: 0 },
+      },
+    };
+    expect(polyline.path?.kind).toBe("polyline");
+    expect(spline.path?.kind).toBe("spline3d");
+    expect(helix.path?.kind).toBe("helix");
+    // 旧 pathSketchId-only 载荷仍合法（additive；shared 类型级不破坏旧载荷）。
+    const legacy: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID" };
+    expect(JSON.parse(JSON.stringify([polyline, spline, helix, legacy]))).toEqual([polyline, spline, helix, legacy]);
+    expectTypeOf<SweepPathSpec>().toEqualTypeOf<
+      | { kind: "polyline"; points: SweepPathPoint[]; closed?: boolean }
+      | { kind: "spline3d"; points: SweepPathPoint[]; pointMode?: "interpolate" | "control"; closed?: boolean }
+      | {
+        kind: "helix"; origin: SweepPathPoint; axis: SweepPathPoint;
+        radius: number; pitch: number; turns: number;
+        handedness: "right" | "left"; startDirection?: SweepPathPoint;
+      }
+    >();
+  });
+
+  it("v1.87 Task 2.3：pathSketchId 与 path 类型级恰一（both/neither 编译期拒收）", () => {
+    // @ts-expect-error -- pathSketchId 与 path 不得同时出现（后端 zod superRefine 运行时同拒）
+    const both: SweepParams = {
+      profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID",
+      path: { kind: "polyline", points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }] },
+    };
+    // @ts-expect-error -- pathSketchId 与 path 必须恰一（两者都缺不合法）
+    const neither: SweepParams = { profileSketchId: "sk-profile", bodyType: "SOLID" };
+    expect(both).toBeDefined();
+    expect(neither).toBeDefined();
   });
 });
 
