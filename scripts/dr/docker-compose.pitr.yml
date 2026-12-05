@@ -18,12 +18,23 @@
 #                   以 postgres 用户运行，root 拥有的命名卷会导致 archiving 失败）
 #   postgres-source 单节点 PostgreSQL 17：wal_level=replica、archive_mode=on、
 #                   archive_timeout=60s、archive_command 复制 WAL 到命名卷
-#   s3mock          Adobe S3Mock（S3 兼容、支持 bucket versioning + 版本读取 +
-#                   delete marker + object-lock retention 元数据 API）
+#   s3mock          默认快速路径：Adobe S3Mock（S3 兼容、bucket versioning、
+#                   版本读取、delete marker、object-lock retention 元数据 API，
+#                   但不强制 retention）
+#   minio           真实 S3 服务路径（profile=minio）：单节点 MinIO，bucket
+#                   versioning + object-lock 强制删除保护 + lifecycle 规则；
+#                   镜像默认 quay.io 固定 release，registry 不可用时用
+#                   scripts/dr/build-minio-image.mjs 从 GitHub 官方 release
+#                   二进制校验 SHA-256 后本地构建，并通过 --minio-image 传入。
+#
+# 对象存储二选一（S3Mock 与 MinIO 不同时运行；宿主端口 29090/29091 相邻但
+# 不重叠，且都只绑定 127.0.0.1）。凭据只来自运行器生成的 0600 工作区 .env，
+# 不写入 compose 文件或报告。
 #
 # 明确边界：
-#   - S3Mock 是开发用 S3 模拟器，不是生产对象存储；版本化语义可演练，但对象锁
-#     retention 的**强制删除保护**在 S3Mock 中不生效（运行器实测并记录）。
+#   - S3Mock 是开发用模拟器，不是真实对象存储；retention 不强制。
+#   - 单节点 MinIO 仍是本地演练：无 HA/多节点纠删码/CRR/KMS/离站备份；
+#     lifecycle 按天异步执行，演练只配置并回读规则，不等待实际过期。
 #   - 单 PostgreSQL、单宿主、无 HA/流复制/跨区；RPO 只由 WAL 归档间隔与本次
 #     演练测量决定，不构成生产 DR 声明。
 # ============================================================
@@ -42,6 +53,10 @@ services:
     volumes:
       - wal-archive:/wal-archive
       - basebackup:/basebackup
+    # postgres 镜像声明了 /var/lib/postgresql/data VOLUME；一次性 helper 不
+    # 挂载它时 Docker 会留下匿名卷。tmpfs 让 helper 不产生残留卷。
+    tmpfs:
+      - /var/lib/postgresql/data
     restart: "no"
     networks: [pitr]
 
@@ -86,6 +101,7 @@ services:
 
   s3mock:
     # 固定的 S3Mock 镜像 digest；运行器会逐字记录并在报告中标记为模拟器。
+    profiles: ["s3mock"]
     image: ${PITR_S3MOCK_IMAGE:-adobe/s3mock@sha256:ab01a6946750f451ca215a47e91030695b260e4003b8a5a6201d25029b8fca92}
     environment:
       COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
@@ -98,6 +114,36 @@ services:
     restart: "no"
     networks: [pitr]
 
+  minio:
+    # 真实 S3 服务路径。镜像必须显式固定；默认 quay.io 固定 release。
+    # registry 拉取失败时用 scripts/dr/build-minio-image.mjs 本地构建同一
+    # release（GitHub 官方二进制 + SHA-256 校验），并设置 PITR_MINIO_IMAGE。
+    profiles: ["minio"]
+    image: ${PITR_MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z}
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      # compose 会先插值所有服务（与 profile 无关），因此这里不能用 `:?`；
+      # 运行器在 MinIO 路径启动前已 fail-closed 校验凭据，S3Mock 路径不会
+      # 启动本服务。
+      MINIO_ROOT_USER: ${PITR_MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${PITR_MINIO_ROOT_PASSWORD:-}
+      MINIO_BROWSER: "off"
+      MINIO_UPDATE: "off"
+      MINIO_REGION: ${PITR_MINIO_REGION:-us-east-1}
+    ports:
+      # 只绑定回环高位端口；禁止 0.0.0.0 暴露。
+      - "127.0.0.1:${PITR_MINIO_PORT:-29091}:9000"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/minio/health/ready >/dev/null || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+    restart: "no"
+    networks: [pitr]
+
 volumes:
   pgdata-source:
     name: ${PITR_PROJECT_NAME}-pgdata-source
@@ -107,6 +153,8 @@ volumes:
     name: ${PITR_PROJECT_NAME}-basebackup
   s3mock-data:
     name: ${PITR_PROJECT_NAME}-s3mock-data
+  minio-data:
+    name: ${PITR_PROJECT_NAME}-minio-data
 
 networks:
   pitr:

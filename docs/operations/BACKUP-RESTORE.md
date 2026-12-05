@@ -11,6 +11,11 @@
 > `docs/operations/PRODUCTION-DR-DRILL.md`，但**未执行**。本文件仍是开发/内网基线：
 > `pg_dump` + Azurite 卷 `tar` + WA 队列卷 `tar` **不是** HA/PITR，也**不是**对象版本化；**RPO≤5m / RTO≤1h 未达成**，
 > G1 E1/E2/E8 与 DR Gate **未勾选**。两者是不同能力层，不能互相替代。
+>
+> **2026-12-05 增量注记**：独立的本地 PITR + 对象版本化演练（S3Mock 默认 / 单节点 MinIO）
+> 已在一次性 drill 项目执行，见 `docs/operations/PITR-OBJECT-STORE-DRILL.md`；它验证了
+> WAL 归档/base backup/`recovery_target_time`、bucket versioning、MinIO object-lock retention
+> 与 lifecycle 回读，但仍是**单节点本地演练**，不是生产 DR，不改写本文件的开发基线定位或 Gate 状态。
 
 ## 0. 一句话结论
 
