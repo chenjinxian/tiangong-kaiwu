@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-11-19",
   "sources": {
-    "sharedInterfaceVersion": "1.86.0",
+    "sharedInterfaceVersion": "1.87.0",
     "sharedFile": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts",
     "uiFile": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
     "overridesFile": "docs/parity/capability-overrides.json",

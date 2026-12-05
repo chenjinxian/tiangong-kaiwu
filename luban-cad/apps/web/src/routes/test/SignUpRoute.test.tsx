@@ -46,6 +46,22 @@ describe('SignUpRoute', () => {
     expect(screen.getByTestId('password-strength')).toBeDefined();
   });
 
+  it('403 显示注册关闭提示且不进入待确认态（G1 #3）', async () => {
+    registerMock.mockRejectedValue(Object.assign(new Error('Public self-registration is closed'), { status: 403 }));
+    render(<MemoryRouter><SignUpRoute /></MemoryRouter>);
+    await userEvent.type(screen.getByLabelText(/名|First name/i), 'T');
+    await userEvent.type(screen.getByLabelText(/姓|Last name/i), 'U');
+    await userEvent.type(screen.getByLabelText(/邮箱|Email/i), 't@e.com');
+    const passwords = screen.getAllByLabelText(/密码|Password/i);
+    await userEvent.type(passwords[0]!, 'Abcd1234!');
+    await userEvent.type(passwords[1]!, 'Abcd1234!');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: /注册|Create account/i }));
+
+    expect(await screen.findByText(/公开自助注册已关闭|Public self-registration is closed/i)).toBeDefined();
+    expect(screen.queryByTestId('signup-confirmation')).toBeNull();
+  });
+
   it('提交成功走 AuthSession.register 并切待确认态（不自动登录）', async () => {
     registerMock.mockResolvedValue(undefined);
     render(<MemoryRouter><SignUpRoute /></MemoryRouter>);

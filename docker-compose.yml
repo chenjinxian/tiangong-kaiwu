@@ -217,6 +217,11 @@ services:
       # 旧默认 3650d；HUB 应用侧生产启动闸（>90d 拒启，audit P1#2/#5 防御纵深）
       # 也要求该值就位。存量 refresh 令牌随值变化失效，重新登录即可。
       AUTH_REFRESH_TOKEN_EXPIRES_IN: ${AUTH_REFRESH_TOKEN_EXPIRES_IN:-30d}
+      # G1 #3: public self-registration policy. Default closed for local/LAN
+      # Stage 1; admins provision via POST /users. `allowlist` uses the
+      # comma-separated domains below. Invalid values fail Hub startup.
+      AUTH_REGISTRATION_MODE: ${HUB_AUTH_REGISTRATION_MODE:-closed}
+      AUTH_REGISTRATION_ALLOWED_EMAIL_DOMAINS: ${HUB_AUTH_REGISTRATION_ALLOWED_EMAIL_DOMAINS:-}
       WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SECRET:?WEBHOOK_SECRET missing in root .env}
       # Webhook seed 自 P1#31 起为显式开关；栈内用容器名回调（容器内 4002，非宿主 5402）。
       # WEB_AGENT_URL 同时供 baseline/process 调用。
@@ -335,6 +340,10 @@ services:
       # 该档只选择容量阈值，不授予租户身份：tenantId 仍须由 Hub 签发/校验的 active
       # session 或单独配置的服务端 allowlisted 映射提供（本仓不提供默认租户映射）。
       LUBAN_SOLVER_PROFILE: "${LUBAN_SOLVER_PROFILE-local-lan}"
+      # G1 X-20（Stage 1 本地/LAN）：既有 WS 空闲 socket 的 Hub 会话复验
+      # 间隔缺省收紧到 5s（MS 上游缺省 30s；探针延迟另计）。显式 .env/shell
+      # 值优先；该键同时被宿主 start-ms-host.ps1 读取。
+      WS_AUTH_REVALIDATE_INTERVAL_MS: ${WS_AUTH_REVALIDATE_INTERVAL_MS:-5000}
       # 根 .env 的 localhost/10500 只对宿主进程有效；容器形态走服务名。
       IMODELHUB_URL: ${MS_IMODELHUB_URL:-http://imodelhub:4000}
       AZURITE_HOST: ${MS_AZURITE_HOST:-azurite:10000}

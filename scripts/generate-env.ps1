@@ -36,6 +36,11 @@ $envMap = [ordered]@{
   'PORT'                     = '5401'                       # modeling-server 宿主进程
   # N10/D27 本地/LAN 容量档（显式选择；操作者已有值在合并阶段保留）
   'LUBAN_SOLVER_PROFILE'     = 'local-lan'
+  # G1 X-20：Stage 1 本地/LAN 把既有 WS 空闲 socket 的会话复验间隔收紧到 5s
+  # （MS 上游缺省 30s）。探针延迟另计；release/云默认不变。操作者已有值保留。
+  'WS_AUTH_REVALIDATE_INTERVAL_MS' = '5000'
+  # G1 #3：公开自助注册默认关闭；账号由管理员 POST /users 创建。
+  'HUB_AUTH_REGISTRATION_MODE' = 'closed'
   'IMODELHUB_URL'            = 'http://localhost:5400'
   'FRONTEND_URL'             = 'http://localhost:5300'
   'MODELING_SERVER_URL'      = 'http://localhost:5401'      # WA 宿主直连调试用

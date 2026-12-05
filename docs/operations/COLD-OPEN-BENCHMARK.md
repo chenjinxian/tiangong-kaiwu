@@ -95,6 +95,12 @@ failure, not a warning: the benchmark must never write to the benchmark iModel.
   preflight and passes it to each sample process through the environment, so a
   multi-sample run does not multiply Hub login attempts (the default login
   bucket is 5 per 15 minutes).
+- Hub REST timeout: `BENCH_HUB_TIMEOUT_MS` (integer 5000–600000, default
+  30000). The 1000-changeset scale needs a larger bound: the Hub caps a
+  changeset listing page at 100 rows, and this local stack has been observed
+  at 20–30+ s per page, which the 30 s default aborts. Set it explicitly for
+  1000-case runs (for example 180000). The isolated stack also extends
+  `AUTH_JWT_TOKEN_EXPIRES_IN` to 2h so one preflight token covers the run.
 - Native artifacts: either
   - `dist-backend/modeling-server` produced by `scripts/fetch-backend.ps1`, or
   - a private `modeling-server` checkout with `node_modules` (pass
@@ -248,6 +254,8 @@ Only run after the 200 case is green and with an explicit budget. Preparation
 pushes 1000 real changesets and can take a long time.
 
 ```powershell
+$env:BENCH_HUB_TIMEOUT_MS = "180000"
+
 node scripts/bench/prepare.mjs create `
   --count 1000 `
   --out .\bench-out\1000 `
@@ -392,7 +400,13 @@ decision separately when the architecture owner freezes it.
   throttler limits and must not be used as a production deployment profile.
 - `BENCH_HUB_TOKEN` / the propagated preflight token is used until it expires;
   the harness does not refresh it. A run longer than the token lifetime fails
-  closed with a Hub 401 rather than silently starting a new login storm.
+  closed with a Hub 401 rather than silently starting a new login storm. The
+  isolated override sets `AUTH_JWT_TOKEN_EXPIRES_IN=2h` for this reason.
+- At 1000 changesets the Hub's listing endpoint returns 100 rows per page
+  (10 pages) and each page has been observed at 20–30+ s in the local stack;
+  `hub.resolve.ms` therefore dominates the 1000-case run. The per-request
+  timeout is configurable through `BENCH_HUB_TIMEOUT_MS`; the harness default
+  (30 s) is too tight for this scale.
 
 ## 11. Isolated run evidence (2026-11-24)
 

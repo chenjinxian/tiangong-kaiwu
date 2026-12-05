@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgv } from './lib/args.mjs';
 import { BenchError, toBlocker } from './lib/errors.mjs';
-import { loadRepoEnv, resolveAzureOverrides, resolveHubCredentials } from './lib/env.mjs';
+import { loadRepoEnv, resolveAzureOverrides, resolveHubCredentials, resolveHubTimeoutMs } from './lib/env.mjs';
 import { writeJsonFile } from './lib/fsx.mjs';
 import { HubClient } from './lib/hub.mjs';
 import { resolveNativeRuntime, runColdOpen, shutdownNativeHost, startNativeHost } from './lib/native.mjs';
@@ -46,7 +46,12 @@ async function main() {
 
   let hub;
   try {
-    hub = new HubClient({ baseUrl: request.hubUrl, apiKey: credentials.apiKey, token: credentials.token });
+    hub = new HubClient({
+      baseUrl: request.hubUrl,
+      apiKey: credentials.apiKey,
+      token: credentials.token,
+      timeoutMs: resolveHubTimeoutMs(),
+    });
     if (!credentials.token) await hub.login(credentials.email, credentials.password);
 
     const resolved = await resolveHubState(hub, request);

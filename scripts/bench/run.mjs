@@ -23,6 +23,7 @@ import {
   loadRepoEnv,
   resolveAzureOverrides,
   resolveHubCredentials,
+  resolveHubTimeoutMs,
   resolveRepoRoot,
 } from './lib/env.mjs';
 import { ensureDir, makeTempDir, readJsonFile, removeDirSafe, writeJsonFile } from './lib/fsx.mjs';
@@ -136,7 +137,12 @@ async function main() {
 
   const credentials = resolveHubCredentials();
   const azure = resolveAzureOverrides();
-  const hub = new HubClient({ baseUrl: hubUrl, apiKey: credentials.apiKey, token: credentials.token });
+  const hub = new HubClient({
+    baseUrl: hubUrl,
+    apiKey: credentials.apiKey,
+    token: credentials.token,
+    timeoutMs: resolveHubTimeoutMs(),
+  });
   let preflight;
   try {
     if (!credentials.token) await hub.login(credentials.email, credentials.password);

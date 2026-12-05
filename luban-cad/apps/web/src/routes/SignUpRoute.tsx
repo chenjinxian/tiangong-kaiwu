@@ -105,7 +105,12 @@ export function SignUpRoute(): React.JSX.Element {
       setConfirmationSent(true);
     } catch (error) {
       const { status, retryAfterSeconds } = (error ?? {}) as { status?: number; retryAfterSeconds?: number };
-      if (status === 429 && typeof retryAfterSeconds === 'number') {
+      if (status === 403) {
+        // G1 #3: the Hub rejects public self-registration by default
+        // (closed/controlled policy). Surface a product message instead of a
+        // raw server string; the server response remains authoritative.
+        setFormError(t('auth.signUp.registrationClosed'));
+      } else if (status === 429 && typeof retryAfterSeconds === 'number') {
         setFormError(t('auth.signUp.tooManyRequests', { seconds: retryAfterSeconds }));
       } else {
         setFormError(error instanceof Error ? error.message : String(error));

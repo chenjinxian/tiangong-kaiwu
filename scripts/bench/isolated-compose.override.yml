@@ -31,6 +31,10 @@ services:
       THROTTLER_STRICT_AUTH_LIMIT: "100000"
       # /auth/email/login has a route-level cap (default 5 per 15 min).
       AUTH_LOGIN_RATE_LIMIT: "100000"
+      # The harness obtains one preflight token and propagates it to every
+      # sample (it never refreshes). A 1000-changeset run takes well over the
+      # image's 15m default; the isolated stack must outlive the measurement.
+      AUTH_JWT_TOKEN_EXPIRES_IN: "2h"
 
   maildev:
     ports: !override

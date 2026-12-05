@@ -5,6 +5,9 @@ lib/
 # scripts/parity/lib 是源文件（能力账本生成器），不是构建产物
 !scripts/parity/lib/
 !scripts/parity/lib/**
+# scripts/bench/lib 是冷开基准 harness 源文件，不是构建产物
+!scripts/bench/lib/
+!scripts/bench/lib/**
 coverage/
 *.tsbuildinfo
 *.log
@@ -48,3 +51,6 @@ docker-compose.override.yml
 
 # Generated demo walkthrough pages/screenshots (regenerate via e2e/examples; not source)
 luban-cad/apps/web/demo-artifacts/
+
+# cold-open benchmark local outputs
+bench-out/

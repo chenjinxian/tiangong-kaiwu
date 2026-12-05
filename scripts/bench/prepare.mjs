@@ -31,6 +31,7 @@ import {
   loadRepoEnv,
   resolveAzureOverrides,
   resolveHubCredentials,
+  resolveHubTimeoutMs,
   resolveRepoRoot,
 } from './lib/env.mjs';
 import { ensureDir, readJsonFile, writeJsonFile } from './lib/fsx.mjs';
@@ -214,7 +215,12 @@ async function runCreate(argv) {
 
   const credentials = resolveHubCredentials();
   const azure = resolveAzureOverrides();
-  const hub = new HubClient({ baseUrl: hubUrl, apiKey: credentials.apiKey, token: credentials.token });
+  const hub = new HubClient({
+    baseUrl: hubUrl,
+    apiKey: credentials.apiKey,
+    token: credentials.token,
+    timeoutMs: resolveHubTimeoutMs(),
+  });
   const timings = {};
   let hostStarted = false;
   try {
@@ -439,7 +445,12 @@ async function runCleanup(argv) {
     return;
   }
   const credentials = resolveHubCredentials();
-  const hub = new HubClient({ baseUrl: hubUrl, apiKey: credentials.apiKey, token: credentials.token });
+  const hub = new HubClient({
+    baseUrl: hubUrl,
+    apiKey: credentials.apiKey,
+    token: credentials.token,
+    timeoutMs: resolveHubTimeoutMs(),
+  });
   const report = {
     schemaVersion: 'bench.cold-open.cleanup.v1',
     startedAt: new Date().toISOString(),
