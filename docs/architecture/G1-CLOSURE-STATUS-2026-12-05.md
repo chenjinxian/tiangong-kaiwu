@@ -51,7 +51,10 @@
 - 无 release/tag/publish；除下述一次性 e2e 事故外，live release stack 未触碰：
   隔离 full-e2e 因 `e2e/seed.ts` 旧硬编码向 live Azurite 写入 1 个未被 live DB
   引用的 orphan blob（container `imodelhub`，`imodels/29a16e31-88bd-442c-bd09-fcb54aaf8838/baseline/baseline.bim`，
-  1,409,024 bytes）；未删除，待 Owner 批准清理；e2e 已改为 fail closed。
+  1,409,024 bytes）。Owner 已批准；2026-12-05 已通过 Blob API（`deleteSnapshots:'include'`）
+  删除，复核 blob 404、该 iModel 前缀 0 对象，live Azurite 仍 healthy。Azurite 卷内
+  raw extent `9e837253-6abf-4aae-a57b-e8c20e1c7bc2`（1,409,024 bytes）仍为未引用
+  残留，未改写/重启 live Azurite；若要物理回收需另行批准停机维护。e2e 已改为 fail closed。
 
 ## 4. 下一步（Gate 关闭前）
 
