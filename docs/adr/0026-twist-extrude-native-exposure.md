@@ -120,6 +120,11 @@ native ctest 证明：
 7. **Not in this slice**：`alignParallel`/`lockDirection`/`scale`/`scalePoint`
    不在 twist 产品路径中使用；产品不得发送它们；native 仍可保留其他调用者
    的既有语义，但不得让 twist 结果依赖未接线的参数。
+8. **C1 exact-sweep relationship**：2026-12-05 的 exact-sweep spike 只覆盖
+   zero-twist arc/BSpline path，**没有 probe twist**。Phase 3 twist 继续使用
+   station/skin 实现；在专门的 twist probe/ctest（rotation center/aux-spine/
+   inner-wire）通过前，不得把 twist 路由到 exact path overload。C1 的精确
+   路径结果不改变 twist 的旋转中心/aux-spine 语义。
 
 ### 2.3 `twistExtrude` 产品契约
 
