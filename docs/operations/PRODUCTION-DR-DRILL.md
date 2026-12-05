@@ -1,6 +1,8 @@
 # 生产级灾备演练 Runbook（PostgreSQL PITR / 对象存储版本化恢复）
 
-> 状态：**Definition v1 — 未执行（2026-11-25）**。
+> 状态：**Definition v1 — 未执行（2026-11-25）；2026-12-05 增补本地 MinIO 演练层**。
+> 本地 PITR + 对象版本化演练（`PITR-OBJECT-STORE-DRILL.md`）可提供单节点真实 S3 服务的
+> versioning/object-lock/lifecycle 证据，但**不是**本文定义的生产演练，不改变任何生产结论。
 > 本文件只定义生产级 PostgreSQL PITR（base backup + WAL replay）与生产对象存储版本化/恢复演练的
 > **输入、预检、步骤、证据字段、RPO/RTO 测量、HITL、清理与回滚**。它**不表示**任何 provider 已接入、
 > 任何环境已准备、任何演练已执行、任何结果已产生。
@@ -17,6 +19,7 @@
 |---|---|---|---|
 | **开发/内网基线** | `docs/operations/BACKUP-RESTORE.md`、`scripts/backup-stack.ps1` / `restore-stack.ps1` | PostgreSQL `pg_dump` + Azurite 命名卷 `tar`；手动全量；无 WAL 归档/PITR、无对象版本化 | **否**；只能作为开发/验证起点 |
 | **隔离演练 Phase A** | `docs/operations/DR-DRILL.md`、`scripts/dr/drill-runner.mjs` | 在一次性 `tiangong-kaiwu-drill*` 项目内做非破坏性 roundtrip；Azurite + 最小 seed | **否**；不证明生产 HA/PITR/对象版本化 |
+| **本地 PITR + 对象版本化演练** | `docs/operations/PITR-OBJECT-STORE-DRILL.md`、`scripts/dr/pitr-drill.mjs` | 隔离 PostgreSQL WAL 归档/base backup/`recovery_target_time`；S3Mock 或单节点 MinIO 的 versioning、版本读取、delete marker、object-lock retention、lifecycle 回读、跨存储 SHA/version 对账；合成 Hub/MS 风格 schema | **否**；真实 S3 服务但单节点，无 HA/CRR/KMS/离站备份/备份策略；不替代本文件 |
 | **生产 DR（本文件）** | 仅 provider-neutral 定义/runbook/校验逻辑 | PITR + 对象版本化 + 跨存储对账的演练规范 | **未执行、未达成**；必须有真实生产级隔离环境证据 |
 
 **隔离 harness 只能打印场景元数据/计划，不能执行本文件的演练**：

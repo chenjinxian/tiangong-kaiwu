@@ -235,6 +235,7 @@
 | [operations/BACKUP-RESTORE.md](./operations/BACKUP-RESTORE.md) | **E1/E2 备份恢复基线**：Postgres `pg_dump` + Azurite 卷快照、SHA-256 manifest、恢复顺序/HITL 闸、RPO/RTO 目标与演练清单；明确非 HA/PITR、Azurite 仅开发 |
 | [operations/INTEGRITY-SCAN.md](./operations/INTEGRITY-SCAN.md) | **E8 只读完整性扫描（Skeleton v1）**：DB 只读事务 + 对象存储 LIST/GET，报告 changeset head/chain root、缺失 blob/行、大小/SHA-256 不符、缺失 baseline/checkpoint、孤儿 blob、悬挂行；JSON+Markdown；exit 0/1/2/3；不修复、不迁移 |
 | [operations/DR-DRILL.md](./operations/DR-DRILL.md) | **隔离 DR 演练（Phase A harness，开发基线）**：隔离 project/checkout、S0–S6 场景（S5/S6 为生产定义，不由 harness 执行）、HITL、RPO/RTO 记录、清理与证据模板；2026-11-24 非破坏性 roundtrip 已跑，未执行破坏性/生产演练 |
+| [operations/PITR-OBJECT-STORE-DRILL.md](./operations/PITR-OBJECT-STORE-DRILL.md) | **本地 PITR + 对象版本化演练（v2，2026-12-05）**：隔离 PostgreSQL WAL/base backup/PITR；S3Mock 快速路径与单节点 MinIO 真实 S3 路径（versioning、object-lock retention、lifecycle 回读、delete marker/版本删除、跨存储 SHA/version 对账）；合成 Hub/MS 风格 schema；**仍是本地单节点演练，不是生产 DR，不改变 G1 #12 PARTIAL / Gate** |
 | [operations/PRODUCTION-DR-DRILL.md](./operations/PRODUCTION-DR-DRILL.md) | **生产级 DR 演练定义（v1，2026-11-25，未执行）**：provider-neutral PostgreSQL PITR（base backup + WAL replay）与对象存储版本化恢复的输入/预检/证据字段/RPO/RTO/HITL/清理/回滚；仅占位符，无 provider/端点/凭据/结果；RPO≤5m/RTO≤1h 未达成 |
 | [operations/COLD-OPEN-BENCHMARK.md](./operations/COLD-OPEN-BENCHMARK.md) | **200/1000 cold-open benchmark harness**：隔离 Hub/native driver、200/1000 fixture、fresh-process 采样、p50/p95、正确性/head 不变；200 baseline 已跑 3 冷样本，checkpoint arm 因 flag OFF blocked，1000 未跑；目标值待 Gate 0 决定 |
 | [UPSTREAM_SYNC.md](./UPSTREAM_SYNC.md) | 上游同步指南 |
@@ -711,12 +712,17 @@
   引用的历史证据保留。删除清单与恢复方式见 [`HISTORY.md`](./HISTORY.md)。
 - **DR 与 G1 E1/E2/E8 未完成、未勾 Gate**。隔离 Phase A harness（`.drill` + Azurite + `pg_dump`/卷 `tar`）
   只在开发基线内做过一次非破坏性 roundtrip；它不是生产 HA/PITR，也不是对象存储版本化。
+- **本地 PITR + 对象版本化演练**（[operations/PITR-OBJECT-STORE-DRILL.md](./operations/PITR-OBJECT-STORE-DRILL.md)）
+  已在一次性 drill 项目验证 PostgreSQL WAL/base backup/PITR、S3Mock/MinIO bucket versioning、
+  版本读取、delete marker、MinIO object-lock retention 与 lifecycle 回读、跨存储 SHA/version 对账；
+  它是**单节点本地演练**（S3Mock 是模拟器；MinIO 无 HA/CRR/KMS/离站备份），不是生产 DR。
 - **生产 PITR / 对象存储版本化演练只有定义与 runbook**（[operations/PRODUCTION-DR-DRILL.md](./operations/PRODUCTION-DR-DRILL.md)），
-  **未执行**；未选择/接入任何生产 provider，未产生任何真实环境演练证据。
+  **未执行**；未选择/接入任何生产 provider，未产生任何真实生产环境演练证据。
 - **RPO≤5m / RTO≤1h 未达成**：在真实生产级隔离环境完成 PostgreSQL PITR + 对象版本化 +
   跨存储对账演练并签字前，不得对外宣称；单次演练也不等于持续合规。
 - Azurite、单 PostgreSQL、单命名卷、`pg_dump` 全量快照均为开发/内网验证基线，不是生产方案；
-  生产对象存储版本化、WAL 归档/PITR、HA、CRR/对象锁仍属未实现/未验证（ADR-G0-14/17）。
+  **生产级**对象存储版本化/对象锁、WAL 归档/PITR、HA、CRR 仍属未实现/未验证（ADR-G0-14/17）；
+  本地单节点 MinIO 演练只证明版本化/object-lock/lifecycle 在该本地形态下可用。
 
 ---
 

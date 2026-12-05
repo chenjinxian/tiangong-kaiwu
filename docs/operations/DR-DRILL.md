@@ -11,6 +11,13 @@
 > **2026-11-25 增量**：生产级 PostgreSQL PITR / 对象存储版本化恢复的 provider-neutral 定义与 runbook
 > 已登记在 `docs/operations/PRODUCTION-DR-DRILL.md`，但**未执行**；本文件的 Phase A harness 仍只覆盖
 > 开发基线（Azurite + `pg_dump` 卷 tar），`scenarios`/`plan` 只打印定义，不能替代生产演练证据。
+>
+> **2026-12-05 增量**：独立的 PITR + 对象版本化演练器
+> `scripts/dr/pitr-drill.mjs` 增加 **S3Mock（默认快速）** 与 **单节点 MinIO（真实 S3 服务）**
+> 两条路径：PostgreSQL WAL 归档/base backup/PITR、合成 Hub/MS 风格 schema、bucket
+> versioning、object-lock retention、lifecycle 规则回读与跨存储 SHA/version 对账。
+> 详见 `docs/operations/PITR-OBJECT-STORE-DRILL.md`。它仍是本地一次性演练，不是生产 DR，
+> 不改变 G1 #12 PARTIAL / Gate 结论。
 
 ## 0. 一句话原则
 
@@ -29,6 +36,8 @@ Docker 调用之前被拒绝。破坏性故障注入默认关闭，且需要三�
 | `scripts/dr/drill-core.mjs` | 纯逻辑：参数校验、项目/端口/路径隔离、manifest 校验、主栈快照比较、报告 schema、Azurite SharedKey 签名、隔离场景目录 |
 | `scripts/dr/drill-runner.mjs` | 执行器：create/preflight/up/seed/backup/verify-backup/restore/verify/report/down；`scenarios`/`plan` 只读打印定义；破坏性命令仅以闸门形式存在 |
 | `scripts/dr/drill-core.test.mjs` | `node:test`：拒绝主项目、隔离检查、manifest/哈希、报告 schema、签名、场景目录等 |
+| `scripts/dr/pitr-drill.mjs` | 独立 PITR + 对象版本化演练器（S3Mock 默认 / 单节点 MinIO 真实 S3）；见 `PITR-OBJECT-STORE-DRILL.md` |
+| `scripts/dr/build-minio-image.mjs` | registry 无法提供 MinIO 镜像时，从官方固定 release 二进制 + SHA-256 校验构建本地 drill-only 镜像 |
 | `scripts/dr/production-drills.mjs` | 生产 DR provider-neutral 定义、预检、恢复评估、RPO/RTO 计算与证据校验（纯逻辑，不执行） |
 | `scripts/dr/production-drills.test.mjs` | 生产定义/失败用例单测：缺失 PITR 目标、未版本化对象存储、校验和不符、恢复不完整、声明膨胀（无 Docker/云） |
 | `scripts/dr/fixtures/*.json` | 合成 manifest / drill report / 生产 not-run 证据夹具（无真实数据） |

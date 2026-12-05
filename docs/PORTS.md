@@ -27,6 +27,20 @@
 | Maildev HTTP（邮件 UI/API） | **1080**（仅 127.0.0.1 回环） | 1080 | 根 `docker-compose.yml` `maildev.ports`（`MAIL_CLIENT_PORT`）；e2e 注册后读取确认邮件完成账号激活（B1.1 注册默认 inactive），禁止 0.0.0.0 发布 |
 | Vite preview | **4173** | 4173 | Vite 默认值；`luban-cad/apps/web/vite.config.ts` 未配置 `preview.port` |
 
+### 演练专用端口（非主栈）
+
+以下端口只属于一次性 `.drill` compose 项目，必须绑定 `127.0.0.1`，不得被主栈或开发工具占用：
+
+| 用途 | 宿主端口（offset 0） | 偏移 | 配置位置 |
+|---|---|---|---|
+| PITR 演练 PostgreSQL source | **25432** | `--port-offset 0..9` 每档 +100 | `scripts/dr/docker-compose.pitr.yml` |
+| PITR 演练 PostgreSQL restore（一次性容器） | **25433** | 同上 | `scripts/dr/pitr-drill.mjs` |
+| PITR 演练 S3Mock（默认模拟器） | **29090** | 同上 | `scripts/dr/docker-compose.pitr.yml` |
+| PITR 演练 MinIO（真实 S3 服务） | **29091** | 同上 | `scripts/dr/docker-compose.pitr.yml` |
+
+演练端口段与主栈 5300/5301/5400–5403/10500–10502 不相交；preflight 还会检查宿主已发布端口冲突。
+S3Mock 与 MinIO 不同时运行，但端口保持分离，避免模拟器/真实服务切换时误连。
+
 > **旧源码模式编排退役（2026-10-29）**：`luban-cad/docker-compose.dev.yml` 已删除。
 > 后端源码（modeling-server / webhook-agent）已迁至私有仓 `luban-backend`，该文件
 > 引用的旧 `modeling-server`、`webhook-agent`、`imodelhub-services` 源码构建
