@@ -37,31 +37,27 @@ cq.Workplane("XY")
 （product + native）、nested boolean operand（adapter）。三者缺一不可，不能
 用 composite sketch 单独宣称 156。
 
-### 1.2 Native/TS 现状（本 ADR 的行为级结论）
+### 1.2 Native/TS 现状（行为/接口级）
 
-以下为 Phase 0 对私有 native/公共 TS 源码的核对结论；逐行源码证据只允许
-留在私有 `imodel-native` 仓（见 `docs/architecture/` 的 native note），不复制
-到公开仓：
+逐行源码、文件路径与参数解析细节只保留在私有 `imodel-native` 仓的 native
+note（P0-07）；公开 ADR 只记录接口/行为结论：
 
 - 公共 `luban-cad/packages/editor/common/src/EditorBuiltInIpc.ts` 的
   `SweepPathProps` 已有 `twistAngle?: AngleProps`，并由
   `luban-cad/packages/editor/backend/src/EditBuiltInCommand.ts` 的
-  `sweepAlongPath` 映射到 op29 `OperationType.SweepPath`。
-  这是标准编辑管道的既有公开面。
-- 私有 native `PSBRepOperation.h` 定义 op29 `SweepPath`；`PSBRepEdit.cpp` 的
-  `sweepAlongPath` 解析 `twistAngle` 并传给 `AcisCreate::BodyFromSweep`。
-- 私有 native `AcisCreate::BodyFromSweep` 的签名已有 `twistAngle` 参数，但当前
-  实现只用 station copy + minimal-twist station frame + `api_skin_wires`，
-  **没有消费 `twistAngle`**；没有 aux-spine 旋转；inner wire 语义也未实现
-  （单 wire profile 前提）。这是本 ADR 要消除的“参数存在但几何未接线”。
-- `PSBRepCreate.cpp` 的 create op `Sweep=8` 调用 `BodyFromSweep` 时传
-  `nullptr` twist；它 **不是** op29。计划文本中 “op29 … wired through
-  PSBRepCreate” 与代码事实不符：op29 的 dispatch 在 `PSBRepEdit.cpp`
-  （`sweepAlongPath`），`PSBRepCreate.cpp` 是 create op 8。本 ADR 以代码事实
-  为准，不伪造“PSBRepCreate 已接线”。
-- 公共 TS `BRepGeometryOperation`（`itwinjs-core/core/common/src/geometry/ElementGeometry.ts`）
-  只有 create op `Sweep=8`/`Loft=9`，无 twist 参数；`BRepGeometryCreate.parameters`
-  也没有 sweep props。twist 不应通过 create op 8 的“or equivalent”扩展实现。
+  `sweepAlongPath` 映射到 op29 `OperationType.SweepPath`。这是标准编辑管道的
+  既有公开面。
+- 私有 native 已存在 op29 `SweepPath`，是**编辑路径**操作；native 的 sweep
+  body builder 已有 `twistAngle` 参数但当前**没有消费**它，aux-spine 与
+  inner-wire 语义也未实现。create 路径不携带 twist。
+- 公共 TS `BRepGeometryOperation`
+  （`itwinjs-core/core/common/src/geometry/ElementGeometry.ts`）只有 create
+  op `Sweep=8`/`Loft=9`，无 twist 参数；`BRepGeometryCreate.parameters` 也没有
+  sweep props。create op 8 **不是**本 ADR 的 twist 通道，也不新增 create
+  通道契约。
+- 用户已接受 **op29 `SweepPath`** 作为 twist transport；计划中早先的
+  create 通道字面表述由 plan/spec errata 更正为 op29（`PSBRepEdit` 编辑
+  路径）。本 ADR 不再保留“create 通道接线”的悬置项。
 
 ### 1.3 版本现状
 
@@ -87,39 +83,40 @@ cq.Workplane("XY")
   - `path` 是事务内临时物化的直线/aux path 曲线元素；`keepPath: false`，
     不持久化为模型几何。
   - 全过程在标准 FeatureOp 事务内，可撤销；不建立第二套建模 API。
-- create op `BRepGeometryOperation.Sweep=8` **不接线 twist**。它的
-  `PSBRepCreate.cpp` case Sweep 仍传 `nullptr`；若未来要把 twist 加进
-  create 通道，那是另一项需要单独 ADR 的公共 TS/native 契约变更，不属于
-  本 ADR。
-- 不改 `SolidKernel.h` 的 `BodyFromSweep` 签名（`twistAngle` 已存在），也不改
-  op29 的编号/结构；因此 `SolidKernel.h`（111 导出）与 `PSBRepOperation.h`
-  （op 0–36，共 37 项）冻结面预期不变。若实现必须改 header/签名/op 号，停止并
-  另立 ADR + 更新 interface-freeze hash，不得静默改。
-- 计划文本的 “through PSBRepCreate” 按 §1.2 更正为 “through op29
-  SweepPath (`PSBRepEdit.cpp` dispatch)”；这是本 ADR 记录的 Phase 0 勘误，
-  不是新决策。
+- create op `BRepGeometryOperation.Sweep=8` **不接线 twist**，也不新增
+  create 通道的 sweep 参数契约。若未来要把 twist 加进 create 通道，那是另一项
+  需要单独 ADR 的公共 TS/native 契约变更，不属于本 ADR。
+- 不改 native `BodyFromSweep` 签名（`twistAngle` 已存在），也不改 op29 的
+  编号/结构；`SolidKernel.h`（111 导出）与 `PSBRepOperation.h`（op 0–36，
+  共 37 项）冻结面预期不变。若实现必须改 header/签名/op 号，停止并另立 ADR +
+  更新 interface-freeze hash，不得静默改。
+- **用户已接受 op29 `SweepPath`（编辑路径）作为 twist transport**；计划中
+  早先的 create 通道表述由 plan/spec errata 更正为 op29。本 ADR 不再要求
+  plan owner 对通道做二次确认，也不保留 create 通道契约。
 
-### 2.2 `AcisCreate::BodyFromSweep` 必须实现真实几何
+### 2.2 Native sweep body builder 必须实现真实几何
 
-只把 `twistAngle` 指针传进 `BodyFromSweep` 不算接线；以下语义必须实现并由
+只把 `twistAngle` 指针传进 native builder 不算接线；以下语义必须实现并由
 native ctest 证明：
 
-1. **Station rotation**：每个 station 的 profile copy 绕该 station 的 path
-   tangent 旋转 `twistAngle * s_i / L`（`s_i` 为弧长，`L` 为总长；右手正向；
-   符号保留；`|twistAngle| > 360°` 合法，允许多圈）。
+1. **Station rotation**：每个 station 的 profile copy 绕 **sketch-plane/
+   workplane origin 沿 extrusion normal 的轴**旋转
+   `twistAngle * s_i / L`（`s_i` 为弧长，`L` 为总长；右手正向；符号保留；
+   `|twistAngle| > 360°` 合法，允许多圈）。旋转中心是 workplane-origin 轴，
+   **不是** aux-spine 点、profile 质心或 path 中心线。
 2. **Auxiliary spine**：CadQuery `extrudeLinearWithRotation` 的站架以 straight
-   spine + auxiliary helical spine 为锚；profile 的旋转中心是 aux-spine 点，
-   不是世界原点或 path 中心线。实现必须体现 aux-spine，不得只做
-   rotate-each-station-and-fuse。
+   spine + auxiliary helical spine 为锚；**半径 1 的 auxiliary spine 只是
+   orientation guide**，用于确定站架朝向，不是旋转中心。实现不得把
+   aux-spine 点当旋转中心，也不得只做 rotate-each-station-and-fuse。
 3. **Inner-wire subtract**：profile 含 inner wire/hole 时，分别 sweep outer 与
    inner wires，并从 outer swept body 减去 inner swept body；不得拒收孔洞，
    也不得静默丢孔。hollow/inner-wire ctest 必须给出空心体积证据。
 4. **End caps**：首末站 caps 保持平面；末站 cap 是旋转后的 profile 平面；
    实体方向/法向正确；twist 符号改变必须改变体积/质心/bbox 的预期方向。
 5. **Zero twist**：`twistAngle == 0` 必须与无 twist 的直线扫掠基线几何一致。
-6. **Parsing**：op29 `sweepAlongPath` 的现有参数解析必须修正（`createSheet`
-   读错值、`scale` 的 `IsBoolean` 检查、`twistAngle` 缺省/0/NaN 判定），
-   并只对明确存在的 `twistAngle` 传入指针；0 度可按“无 twist”省略。
+6. **Parsing**：native op29 的参数解析必须修正（缺省/0/NaN、选项读取），并只
+   对明确存在的 `twistAngle` 传入指针；0 度可按“无 twist”省略。具体解析缺陷
+   与源码位置在私有 native note，不在本公开 ADR 展开。
 7. **Not in this slice**：`alignParallel`/`lockDirection`/`scale`/`scalePoint`
    不在 twist 产品路径中使用；产品不得发送它们；native 仍可保留其他调用者
    的既有语义，但不得让 twist 结果依赖未接线的参数。
@@ -199,6 +196,12 @@ export interface TwistExtrudeParams {
   ADR 的列表而不校验。
 - **计数纪律**：这 44 个 ID 是 403 个 loft first-blocker 的子集，不与
   403/1,504 相加；它们只作为 `owner_phase=4` 的 residual 行存在。
+- **0.18.0 triage erratum (review I3)**：frozen artifact 实际为
+  `16,235 mapped + 1,653 gap + 0 invalid + 12 duplicate`；
+  `1,653 = 1,504 product first-blockers + 86 unsupported_sketch_sequence
+  residual + 63 invalid (41 + 22)`。86 不属于产品 1,504，由 Task 0.4
+  排除并加 coverage test；本条不改变 44 个 ellipse ID，也不改变已批准的
+  1,504 产品计数。
 - **182 `makeTorus` call 是独立的 downstream 子缺口**：不在本 ADR 的 44 个
   ellipse case 内，也不与 272 个 `.ellipse()` 调用相加；其 affected case IDs
   由 Phase 1 manifest 的 `residual:downstream_torus` 单独记录。
@@ -223,7 +226,7 @@ export interface TwistExtrudeParams {
 
 | 方案 | 拒绝理由 |
 |---|---|
-| 用 create op `Sweep=8` 加 twist 参数 | 需要改公共 `BRepGeometryCreate.parameters`/TS enum/PSBRepCreate 签名，是另一项公共契约变更；计划已 pin op29，禁止 “or equivalent”。 |
+| 用 create op `Sweep=8` 加 twist 参数 | 需要改公共 `BRepGeometryCreate.parameters`/TS enum 与 create-path native 签名，是另一项公共契约变更；计划已 pin op29，禁止 “or equivalent”。 |
 | 只把 `twistAngle` 指针传进 `BodyFromSweep` | 参数存在不等于几何；会重复当前“忽略 twist”的假接线。必须实现 station rotation/aux-spine/inner-wire。 |
 | 用 rotate-each-region-and-fuse 近似 | 与 CadQuery `extrudeLinearWithRotation` 语义不符（aux-spine/inner-wire），是静默近似，禁止。 |
 | 用一系列薄拉伸/loft 近似 twist | 源保真损失、feature 数爆炸、无法验收；拒绝。 |
@@ -238,10 +241,10 @@ export interface TwistExtrudeParams {
 - 成本：native `BodyFromSweep` 语义实现 + ctest + 下游替换回归；产品新
   feature type/registry/evaluator；adapter composite/nested/twist 三能力；
   editor 的 `SweepPathProps.twistAngle` 已有面只需消费，不新增第二套 IPC。
-- 风险：op29 parsing 既有缺陷、aux-spine 语义理解偏差、inner-wire 失效、
-  native header/op 号意外变更。缓解：§2.2 的 ctest 清单、interface-freeze
-  比对、下游 `copy-native.ps1` + `using dev build from` 回归、禁止静默
-  approximation。
+- 风险：op29 parsing 既有缺陷、rotation-center/aux-spine 语义理解偏差、
+  inner-wire 失效、native header/op 号意外变更。缓解：§2.2 的 ctest 清单、
+  interface-freeze 比对、下游 `copy-native.ps1` + `using dev build from`
+  回归、禁止静默 approximation。
 - 156 的 gain 只有在三能力都完成后才可报告；否则按 unique mapped/residual
   IDs 报告，不把 156 当承诺。
 
@@ -253,9 +256,14 @@ export interface TwistExtrudeParams {
 - `|twistAngle| > 360°`：多圈 twist，几何有效。
 - hollow/inner-wire：外/内 wire sweep + subtract，空心体积与 bbox。
 - zero twist：与无 twist 直线扫掠基线一致。
-- aux-spine/旋转中心：profile origin 偏离 path 轴时的几何断言。
+- **rotation center（review C2）**：off-center profile（质心不在 workplane
+  origin）在 twist 下必须绕 **sketch-plane/workplane origin 沿 extrusion
+  normal 的轴**旋转；断言质心轨迹/端面位置绕该轴，**不是**绕 aux-spine 点或
+  profile 自身质心。aux-spine（半径 1）只作 orientation guide，不得成为旋转
+  中心。至少一个正 twist、一个负 twist、一个 >360° 的 off-center 用例。
 - 失败/回滚：无效 profile/path、自交、kernel 失败时无半成品。
-- op29 parsing：`twistAngle` 缺省/0/NaN、`createSheet`/`scale` 检查修正。
+- op29 parsing：`twistAngle` 缺省/0/NaN、选项读取修正；逐项解析缺陷在私有
+  native note。
 - 确定性：同输入重复运行一致；ctest 命令与 preset 记录在 provenance。
 
 ### 5.2 产品/契约
@@ -310,6 +318,33 @@ carrier 通道、`BodyFromSweep` 的 path CurveVector 接受面、ACIS skin/swee
 不新建 sweep 原语或第二套 composite/nested 通道。参考实现（CadQuery
 `extrudeLinearWithRotation`）只作为行为规格。
 
+### 7.1 AIRR acceptance / security / performance / owner（review M5）
+
+- **Acceptance criteria:** shared `twistExtrude` type/params/enum tests;
+  registry/evaluator first-body/combine/angle/holes tests; four new-body
+  predicates; editor carrier `sweepAlongPath` wiring test; native ctest
+  (rotation center/aux-spine/inner-wire/both signs/>360/zero twist); real-ACIS
+  volume/area/centroid/bbox samples; adapter composite/nested/old-mapped gate.
+  No delivery claim until all three 156 capabilities are complete.
+- **Security:** no new RPC/auth/CORS/network surface; `twistAngleDeg`,
+  `distance`, region count, and path/turn inputs must be finite and bounded to
+  prevent unbounded kernel work; fail-closed errors; no secret/private-source
+  leakage in logs or public docs; public ADR contains no native source/parsing
+  evidence (P0-07).
+- **Performance:** one op29 carrier call plus optional Unite/Subtract; no extra
+  full-model rebuild; bound station count by twist/tolerance and profile size;
+  measure the twist sample against the straight-extrude baseline and record it.
+- **Owner/reviewer:** owner = product + native kernel team; native ctest/
+  provenance owner = native; manifest target/residual moves require the
+  external reviewer/signoff from the plan. No separate AIRR is filed; this
+  section plus the ADR/P0 table is the AIRR completion record.
+
+### 7.2 Matrix erratum（review M4）
+
+公开接口冻结矩阵的已知风险项 “`interfaceVersion` 无运行时协商” 已过期：
+iTwin RPC 层会比较前端/后端 interfaceVersion，发布列车要求 shared -> backend
+-> web 同批。实现 PR 必须修正该矩阵项；本 ADR 不新增第二套版本协商机制。
+
 ## 8. No-delivery / parity / 10w / TrueForm 声明
 
 本 ADR 不做 delivery、parity、10w 或 TrueForm 宣称。156 是 first-blocker
@@ -327,14 +362,12 @@ ACIS 仅用授权 Modeler + Polyhedra；TrueForm 是长期内核方向，本 ADR
    call）。Task 0.4 仍须把这 44 个 ID 写入 Phase 4 `known_residual_ids`
    并做 SHA/ledger 冻结；未冻结前不得在 Phase 1-3 报告中宣称 ellipse
    residual 已完成。
-2. **计划勘误 / 需 plan owner 确认**：op29 的 dispatch 在 `PSBRepEdit.cpp`，
-   不是 `PSBRepCreate.cpp`；create op 8 传 `nullptr`。本 ADR pin op29，产品走
-   editor carrier 通道。若 plan owner 坚持 Global Constraint 的“PSBRepCreate
-   必须接线”字面要求，则必须新增 create 通道的 sweep 参数（公共
-   `BRepGeometryCreate.parameters`/`SweepProps.twistAngle` + `PSBRepCreate.cpp`
-   接线），这是一项新的公共 TS/native 契约变更，需另立 ADR；它不能与 op29
-   pin 同时算作“既有 API”。在 plan owner 确认前，Phase 3 不得开始 native
-   实现。
+2. **op29 通道已接受**：用户已接受 op29 `SweepPath`（`PSBRepEdit` 编辑路径）
+   作为 twist transport；产品走标准 editor carrier 通道。create op 8 不接线
+   twist，也不新增 create 通道的 sweep 参数契约。计划中早先的 create 通道
+   字面表述由 plan/spec errata 更正为 op29；本 ADR 不再要求 plan owner
+   二次确认，Phase 3 可按 op29 进入 native 实现（仍需 §2.2 的 ctest 与下游
+   回归）。
 3. **Carrier/path 元素的具体生命周期**：临时 path 元素在 FeatureOp 事务内
    创建/删除，不持久化；实现时必须以 P0-05/P0-06 复核，若需要持久 helper
    元素则另立 ADR。
