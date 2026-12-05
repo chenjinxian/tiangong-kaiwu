@@ -226,15 +226,18 @@ test('parse: refuses workspace outside <repo>/.drill', () => {
 });
 
 test('parse: backup dir must stay under .drill unless explicitly allowed', () => {
+  // Platform-neutral external absolute path: absolute on both Windows and
+  // POSIX, but outside the .drill workspace root.
+  const externalBackup = join(REPO_ROOT, 'outside-backups', 'x');
   assert.throws(
     () => parseDrillArgs(
-      ['verify-backup', '--drill-id', 'drill-test-001', '--backup-dir', 'D:\\stack-backups\\x'],
+      ['verify-backup', '--drill-id', 'drill-test-001', '--backup-dir', externalBackup],
       { repoRoot: REPO_ROOT },
     ),
     DrillRefusedError,
   );
   const parsed = parseDrillArgs(
-    ['verify-backup', '--drill-id', 'drill-test-001', '--backup-dir', 'D:\\stack-backups\\x',
+    ['verify-backup', '--drill-id', 'drill-test-001', '--backup-dir', externalBackup,
       '--allow-external-backup'],
     { repoRoot: REPO_ROOT },
   );

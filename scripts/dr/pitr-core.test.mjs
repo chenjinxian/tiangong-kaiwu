@@ -9,6 +9,10 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 import {
   ARCHIVE_TIMEOUT_SECONDS,
@@ -315,16 +319,16 @@ test('assertPitrProjectName refuses the main project and non-drill names', () =>
 });
 
 test('verifyPitrIsolation accepts a complete isolated workspace and rejects drift', () => {
-  const repoRoot = 'D:\\repo';
+  const repoRoot = REPO_ROOT;
   const projectName = 'tiangong-kaiwu-drill-pitr';
-  const workspace = `${repoRoot}\\.drill\\pitr-test`;
+  const workspace = join(repoRoot, '.drill', 'pitr-test');
   const ports = computePitrPorts(2);
   const meta = {
     projectName,
     drillId: 'pitr-test',
     workspace,
-    composeFile: `${workspace}\\docker-compose.yml`,
-    envFile: `${workspace}\\.env`,
+    composeFile: join(workspace, 'docker-compose.yml'),
+    envFile: join(workspace, '.env'),
     portOffset: 2,
     objectStoreKind: 's3mock',
     objectStoreImage: S3MOCK_IMAGE,
@@ -343,11 +347,12 @@ test('verifyPitrIsolation accepts a complete isolated workspace and rejects drif
   const mainProject = verifyPitrIsolation({ ...meta, projectName: 'tiangong-kaiwu' }, { repoRoot });
   assert.equal(mainProject.ok, false);
 
+  const outsideWorkspace = join(repoRoot, 'outside-pitr');
   const outside = verifyPitrIsolation({
     ...meta,
-    workspace: 'D:\\other',
-    composeFile: 'D:\\other\\docker-compose.yml',
-    envFile: 'D:\\other\\.env',
+    workspace: outsideWorkspace,
+    composeFile: join(outsideWorkspace, 'docker-compose.yml'),
+    envFile: join(outsideWorkspace, '.env'),
   }, { repoRoot });
   assert.equal(outside.ok, false);
   assert.match(outside.errors.join(' '), /workspace-location/);
@@ -358,16 +363,16 @@ test('verifyPitrIsolation accepts a complete isolated workspace and rejects drif
 });
 
 test('verifyPitrIsolation requires MinIO HITL and the pinned image', () => {
-  const repoRoot = 'D:\\repo';
+  const repoRoot = REPO_ROOT;
   const projectName = 'tiangong-kaiwu-drill-pitr';
-  const workspace = `${repoRoot}\\.drill\\pitr-minio-test`;
+  const workspace = join(repoRoot, '.drill', 'pitr-minio-test');
   const ports = computePitrPorts(1);
   const base = {
     projectName,
     drillId: 'pitr-minio-test',
     workspace,
-    composeFile: `${workspace}\\docker-compose.yml`,
-    envFile: `${workspace}\\.env`,
+    composeFile: join(workspace, 'docker-compose.yml'),
+    envFile: join(workspace, '.env'),
     portOffset: 1,
     objectStoreKind: 'minio',
     objectStoreImage: MINIO_LOCAL_IMAGE,
