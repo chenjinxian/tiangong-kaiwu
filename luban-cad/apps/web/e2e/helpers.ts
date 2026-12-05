@@ -33,6 +33,7 @@ import {
   SEED_PROJECT_NAME,
   TEST_USER,
 } from './fixtures';
+import { DEFAULT_E2E_HUB_URL } from './azuriteEndpoint';
 
 /** auth.setup 产物（setup 与消费方的唯一交接面）。 */
 export const SESSION_FILE = 'playwright/.auth/session.json';
@@ -156,8 +157,9 @@ export async function getApiToken(): Promise<string> {
 // ============================================================================
 
 /** hub 直连（vite 代理同目标；Node 侧取 token 不走浏览器）。
- *  E2E_HUB_URL 供隔离栈（canary）使用；缺省保持既有 :5400 口径。 */
-const HUB_BASE = process.env.E2E_HUB_URL ?? 'http://localhost:5400';
+ *  E2E_HUB_URL 供隔离栈（canary）使用；缺省保持既有 :5400 口径。
+ *  默认值与 azuriteEndpoint.ts 的 fail-closed 判定同源，避免漂移。 */
+const HUB_BASE = process.env.E2E_HUB_URL ?? DEFAULT_E2E_HUB_URL;
 /** 提前刷新余量：token 将过期前 2 分钟即换新（套件尾段用例不吃过期边界）。 */
 const REFRESH_MARGIN_MS = 2 * 60 * 1000;
 

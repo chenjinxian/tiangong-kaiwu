@@ -148,10 +148,16 @@ export default defineConfig({
         ],
       },
     },
-    // e2e/*.spec.ts 是 Playwright 套件（独立 config playwright.config.ts）——
-    // vitest 缺省 include 收 *.spec.* 会把它们当单测收集、集间即红（M5-T5 起
-    // 在场，M5-T7 perf 探针入 e2e 时一并钉死排除面）。缺省排除面保留
-    //（M-2：configDefaults 展开而非整体替换）。
-    exclude: [...configDefaults.exclude, 'e2e/**', 'playwright/**', 'test-results/**'],
+    // e2e 下测试分两类：Playwright 套件（*.spec.ts 与 e2e/examples/**——
+    // 后者含历史 *.test.ts 命名的 Playwright 用例）不进 vitest；vitest 单测
+    // 统一命名 *.unit.test.ts（如 azuriteEndpoint.unit.test.ts）。缺省排除面
+    // 保留（M-2：configDefaults 展开而非整体替换）。
+    exclude: [
+      ...configDefaults.exclude,
+      'e2e/**/*.spec.ts',
+      'e2e/examples/**',
+      'playwright/**',
+      'test-results/**',
+    ],
   },
 });

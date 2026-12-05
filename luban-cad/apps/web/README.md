@@ -34,3 +34,39 @@ worker；该文件缺席时 SPA 回退返回 index.html 当 JS——worker 静�
 - `pnpm lint`：覆盖 `src/**` + `e2e/**` + `playwright.config.ts`（e2e 至少过
   TS parser；细则规则仍主要面向 src）。
 
+### e2e 环境变量（隔离栈必须显式指定 Azurite）
+
+默认 e2e 打本地栈：Hub `http://localhost:5400`、MS `http://localhost:5401`、
+WA `http://localhost:5402`、Azurite blob 宿主 `http://127.0.0.1:10500`。
+指向隔离栈时用下列进程环境变量（注意 `E2E_*` 与根 `.env` 是两套变量）：
+
+| 变量 | 缺省 | 用途 |
+|---|---|---|
+| `E2E_HUB_URL` | `http://localhost:5400` | Node 侧 Hub 直连（API / auth refresh） |
+| `E2E_MS_URL` | `http://localhost:5401` | Node 侧 MS HTTP RPC |
+| `E2E_WA_URL` | `http://localhost:5402` | webhook-agent `/baseline/process` |
+| `E2E_MAILDEV_URL` | `http://127.0.0.1:1080` | 分享/邀请确认邮件 |
+| `PLAYWRIGHT_BASE_URL` | `http://localhost:5300` | 外部已部署 web（如 nginx `:5301`） |
+| `E2E_AZURITE_ENDPOINT` | `http://127.0.0.1:10500`（仅默认本地栈） | baseline presigned PUT 的目标 origin |
+| `E2E_SKIP_SEED_RESET` | 未设置 | `1` 跳过 auth.setup 的 A/B 种子重置（隔离夹具栈） |
+
+**fail-closed 规则**：任一 base URL（`E2E_HUB_URL`/`E2E_MS_URL`/`E2E_WA_URL`/
+`PLAYWRIGHT_BASE_URL`）不是对应默认本地端点且 `E2E_AZURITE_ENDPOINT` 未显式设置时，
+`resetFixtureImodel` 会在任何 Hub 写操作/上传之前抛错——否则隔离运行会把 baseline
+写进默认（live）Azurite `127.0.0.1:10500`。`E2E_AZURITE_ENDPOINT` 只接受 origin
+（`http(s)://host[:port]`），不得带路径/查询/凭据；Hub 签发 URL 的
+path/query（含 SAS）原样保留，只替换 scheme/host/port。
+
+隔离运行必须使用隔离栈自己的 Azurite 发布端口，例如：
+
+```powershell
+$env:E2E_HUB_URL          = 'http://127.0.0.1:15400'
+$env:E2E_MS_URL           = 'http://127.0.0.1:15401'
+$env:E2E_WA_URL           = 'http://127.0.0.1:15402'
+$env:E2E_AZURITE_ENDPOINT = 'http://127.0.0.1:20500'   # 与 live 10500 不同
+```
+
+端口示例取自现有隔离编排（DR drill Hub/MS/WA 15400/15401/15402、Azurite
+20500；bench 隔离栈 Azurite 11500），按实际栈替换，禁止回落到 live 端口。
+纯函数回归：`pnpm exec vitest run e2e/azuriteEndpoint.unit.test.ts`。
+

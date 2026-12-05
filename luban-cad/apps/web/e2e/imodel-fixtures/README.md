@@ -4,6 +4,11 @@
 `seed.ts#resetFixtureImodel` 走 hub `fromBaseline` 上传 + webhook-agent 转 CloudSqlite，
 再以真实编辑器打开。
 
+> 上传的 Azurite origin 由 `E2E_AZURITE_ENDPOINT` 显式解析（默认本地栈
+> `http://127.0.0.1:10500`）。任一 e2e base URL（Hub/MS/WA/Playwright）指向
+> 非默认本地端点时必须显式设置该变量，否则 `resetFixtureImodel` 会在任何上传前
+> fail closed（见 `../azuriteEndpoint.ts`），避免把 baseline 写进 live Azurite。
+
 | 文件 | 内容 | 使用用例 |
 |---|---|---|
 | `a-geometry.bim` | 无 B 标记的 BIS 文档：2 个 `PhysicalModel`，各含一个 `Generic:PhysicalObject` Box primitive，带默认 `SpatialViewDefinition` | `a-geometry.spec.ts`（A 只读编辑器加载全部模型/几何） |
