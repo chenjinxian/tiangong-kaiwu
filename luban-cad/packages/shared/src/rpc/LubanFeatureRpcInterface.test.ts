@@ -489,8 +489,8 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
     // v1.87 Task 2.3：类型级 XOR——旧 `pathSketchId` 形态或新世界系 `path` 形态恰一。
     expectTypeOf<SweepParams>().toEqualTypeOf<SweepParamsBySketch | SweepParamsByPath>();
     expectTypeOf<SweepParams>().toEqualTypeOf<
-      | { profileSketchId: string; pathSketchId: string; path?: never; bodyType: "SOLID"; operation?: "new" | "add" | "remove" }
-      | { profileSketchId: string; pathSketchId?: never; path: SweepPathSpec; bodyType: "SOLID"; operation?: "new" | "add" | "remove" }
+      | { profileSketchId: string; pathSketchId: string; path?: never; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
+      | { profileSketchId: string; pathSketchId?: never; path: SweepPathSpec; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
     >();
     // JSON 序列化往返保持（RPC 载荷形态）
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
@@ -575,6 +575,26 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
     const neither: SweepParams = { profileSketchId: "sk-profile", bodyType: "SOLID" };
     expect(both).toBeDefined();
     expect(neither).toBeDefined();
+  });
+
+  it("v1.87 Task 2.6：isFrenet 两模式在两形态上可构造；缺省键省略（运行时默认 true）", () => {
+    for (const isFrenet of [true, false]) {
+      const sketchForm: SweepParams = {
+        profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID", isFrenet,
+      };
+      const pathForm: SweepParams = {
+        profileSketchId: "sk-profile", bodyType: "SOLID", isFrenet,
+        path: { kind: "helix", origin: { x: 0, y: 0, z: 0 }, axis: { x: 0, y: 0, z: 1 },
+          radius: 5, pitch: 10, turns: 2, handedness: "right" },
+      };
+      expect(sketchForm.isFrenet).toBe(isFrenet);
+      expect(pathForm.isFrenet).toBe(isFrenet);
+      expect(JSON.parse(JSON.stringify(sketchForm))).toEqual(sketchForm);
+      expect(JSON.parse(JSON.stringify(pathForm))).toEqual(pathForm);
+    }
+    const omitted: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID" };
+    expect("isFrenet" in omitted).toBe(false);
+    expectTypeOf<SweepParams["isFrenet"]>().toEqualTypeOf<boolean | undefined>();
   });
 });
 

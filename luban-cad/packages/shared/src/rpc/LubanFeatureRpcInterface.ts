@@ -641,6 +641,13 @@ export interface SweepParamsBySketch {
   /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
    * 语义见 `SweepParams` 共同注（new/add/remove；结构键不可经 updateParams 翻转）。 */
   operation?: "new" | "add" | "remove";
+  /** v1.87 Task 2.6（ADR-2026-12-04-sweep-path-frenet §2.5）：Frenet 帧请求；
+   * 缺省 `true`（旧载荷按 true 解释）。`false`=CadQuery/OCCT 的修正 Frenet（固定参考）
+   * 帧。两种模式均由产品侧帧保真门（`tolFrameAngleRad=1e-3`、
+   * `tolLateralMm=max(1e-3,epsilon)`）校验，超限诚实失败闭合
+   * （`residual:frenet_approximation_rejected`），绝不静默忽略；值参数，可经
+   * `updateParams` 切换。 */
+  isFrenet?: boolean;
 }
 
 /** sweep 新路径形态：世界系 `path`——与 `pathSketchId` 恰一（v1.87 类型级 XOR）。 */
@@ -653,6 +660,13 @@ export interface SweepParamsByPath {
   /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
    * 语义见 `SweepParams` 共同注（new/add/remove；结构键不可经 updateParams 翻转）。 */
   operation?: "new" | "add" | "remove";
+  /** v1.87 Task 2.6（ADR-2026-12-04-sweep-path-frenet §2.5）：Frenet 帧请求；
+   * 缺省 `true`（旧载荷按 true 解释）。`false`=CadQuery/OCCT 的修正 Frenet（固定参考）
+   * 帧。两种模式均由产品侧帧保真门（`tolFrameAngleRad=1e-3`、
+   * `tolLateralMm=max(1e-3,epsilon)`）校验，超限诚实失败闭合
+   * （`residual:frenet_approximation_rejected`），绝不静默忽略；值参数，可经
+   * `updateParams` 切换。 */
+  isFrenet?: boolean;
 }
 
 /**
@@ -669,6 +683,7 @@ export interface SweepParamsByPath {
  *   `pathSketchId` 与 `path` 同时携带/同时缺席均由**后端 zod superRefine**在 txn 之前拒收；
  *   shared 只提供类型级 XOR（`SweepParamsBySketch | SweepParamsByPath`），不声称运行时校验。
  * - `bodyType`：首版只产实体（`'SOLID'`；曲面/薄壁扫掠不在此契约内）。
+ * - `isFrenet`：v1.87 Task 2.6 帧模式（缺省 true；两形态通用）；见两形态接口注。
  * 求值语义（服务端）：轮廓外环经草图 plane 变换到世界系、路径经其草图 plane（旧形态）或
  * 世界系 `path`（新形态）解析，作条目送 BRepGeometryOperation.Sweep=8；随后按 `operation`
  * （v1.87 起，缺省 add）并入/去除上游：new=独立新体（不并上游），add=有上游时 Unite
