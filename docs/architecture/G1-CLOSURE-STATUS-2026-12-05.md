@@ -39,7 +39,7 @@
 
 ## 3. 冻结点与证据
 
-- Hub main `92ca227`；public `b3bcbab9`；private Stage 0b `a6fb670`（含 native
+- Hub main `92ca227`；public `52786438`；private Stage 0b `a6fb670`（含 native
   spike、Duplicate/restore worker）。
 - 新增 Hub 迁移 63/63；Hub unit 2468/2468、DB integration 20/20、duplicate
   relational e2e 5/5、restore relational e2e 4/4；backend 291 files/3358 pass
