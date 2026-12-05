@@ -46,6 +46,8 @@ const ALL_FEATURE_TYPES: Record<LubanFeatureType, true> = {
   transform: true,
   splitPart: true,
   moveFace: true,
+  // v1.88（ADR-0026 Phase 3）
+  twistExtrude: true,
 };
 
 describe("op DSL 白名单 × LubanFeatureType 全集", () => {

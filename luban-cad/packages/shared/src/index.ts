@@ -237,6 +237,8 @@ export type {
   SweepPathSpec,
   SweepParamsBySketch,
   SweepParamsByPath,
+  // v1.88（ADR-0026 Phase 3：twistExtrude 扭转拉伸）
+  TwistExtrudeParams,
   // B4 v1.13（mirror 平面镜像）
   MirrorParams,
   MirrorPlaneLine,

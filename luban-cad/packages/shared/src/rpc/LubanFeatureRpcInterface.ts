@@ -246,6 +246,13 @@
  * loft **不接受** `mergeScope`/`newBody`/旧别名——后端 zod 严格原始键守卫拒收一切未知键
  * （不依赖 zod strip），shared 为类型级契约、无运行时 zod。`operation` 是结构键，
  * `updateParams` 不得翻转。本版仅 loft；`SweepParams.operation` 属 Phase 2（1.87.0）。
+ * v1.87（同一 ADR，Phase 2）：`SweepParams.operation?`（缺省 `add`；new/add/remove 同
+ * loft 口径）+ `SweepParams.path`（世界系 polyline/spline3d/helix；与旧 `pathSketchId`
+ * 类型级 XOR）+ `SweepParams.isFrenet?`（缺省 true）。
+ * v1.88（ADR-0026 Phase 3）：`LubanFeatureType + "twistExtrude"` 与 `TwistExtrudeParams`——
+ * 草图面域沿草图平面法向的直线路径拉伸并绕 **草图平面原点轴** 扭转（op29 `SweepPath`
+ * 承载度制 `twistAngleDeg`）；`combine` 缺省 **`"new"`**（首体独立，add/remove 须有上游）。
+ * 仅 additive：旧类型/旧载荷逐字不变。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
@@ -254,7 +261,7 @@ import {
 /** 特征类型（M1：拉伸 + 布尔；M3-a 增 fillet；RW2-T6 增 chamfer；RW2-T7 增 shell；M6-b T2 增 revolve；
  * B2 v1.11 增 loft；B3 v1.12 增 sweep；B4 v1.13 增 mirror；B5 v1.14 增 pattern；
  * B6 M-A4.1 v1.16 增 booleanBodies（body boolean）） */
-export type LubanFeatureType = "extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft";
+export type LubanFeatureType = "extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude";
 
 /** 拉伸/布尔共用参数：XY 平面闭合多边形轮廓 + Z 向距离。
  * `sketchId`（M2 T4.5）：轮廓改由草图元素几何流供给（已解算轮廓）；存在时 `profile` 须为空数组
@@ -695,6 +702,37 @@ export interface SweepParamsByPath {
  * sweep 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
  */
 export type SweepParams = SweepParamsBySketch | SweepParamsByPath;
+
+/**
+ * twistExtrude 扭转拉伸参数（v1.88，ADR-0026 §2.2-2.3；Phase 3 Task 3.2）。
+ * 单个草图面域（可含孔）沿 **草图平面原点沿法向的直线路径** 拉伸 `distance`，并在拉伸
+ * 过程中绕该轴按 `twistAngleDeg` 扭转（CadQuery `twistExtrude` 语义；右手正向、符号保留、
+ * `|angle|` 可超 360°，产品上限 2160°=720 个 3° 站位，超限 fail closed）。
+ * - `sketchId`：轮廓草图元素 id（面域经 `regions`/`regionIndex` 选择，缺省 `[0]` 最大面域）。
+ * - `regions`：多面域下标数组；`regionIndex`：单面域简写（deprecated，与 `regions` 互斥，
+ *   后端 zod superRefine 运行时拒收同给）。
+ * - `distance`：沿草图平面法向的拉伸长度（mm，>0；不支持反向/双向/sheet）。
+ * - `twistAngleDeg`：扭转角（**度**；有限数，符号保留，0=无扭转）。后端换算为弧度经
+ *   op29 `SweepPath.twistAngle` 传入；不静默 clamp 到 ±360。
+ * - `combine`：`"new" | "add" | "remove"`，**缺省 `"new"`**（156 首体语义）：
+ *   `new`=独立新 body（不读/不并入上游）；`add`=与上游 Unite（须有上游）；`remove`=从
+ *   上游 Subtract（须有上游）。结构键：`updateParams` 不得翻转（删除特征后重建）。
+ * 本类型仅产 SOLID；不做 sheet/thin/双向/scale/lockDirection/alignParallel，不接受
+ * `mergeScope`/`newBody`/旧别名（后端 zod 严格原始键守卫拒收一切未知键）。
+ */
+export interface TwistExtrudeParams {
+  sketchId: string;
+  /** 多面域选择（SketchDto.regions 下标，面积降序）；与 `regionIndex` 互斥，缺省 `[0]`。 */
+  regions?: number[];
+  /** @deprecated 单面域简写（与 `regions` 互斥；缺省 `[0]`=最大面域）。 */
+  regionIndex?: number;
+  /** 沿草图平面法向的拉伸长度（mm，>0）。 */
+  distance: number;
+  /** 扭转角（**度**制，有限数，符号保留；0=无扭转；产品上限 |angle| ≤ 2160）。 */
+  twistAngleDeg: number;
+  /** 特征内布尔操作，缺省 `"new"`（独立新体）；add/remove 须有上游。 */
+  combine?: "new" | "add" | "remove";
+}
 
 /**
  * mirror 平面镜像参数（B4 v1.13）：整条上游体按**世界平面**反射后与上游 Unite（保留原体）。
@@ -1220,7 +1258,7 @@ export interface CPlaneParams {
   ];
 }
 
-export type FeatureParams = ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | TransformParams | SplitPartParams | MoveFaceParams | FeatureMirrorParams | DraftParams;
+export type FeatureParams = ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | TransformParams | SplitPartParams | MoveFaceParams | FeatureMirrorParams | DraftParams | TwistExtrudeParams;
 
 /** v1.72（ADR-0020 S3）：变量类型（Onshape 变量对话框四类型）。
  * 缺省（旧变量/旧载荷无 `type`）= `length`；后端按消费尺寸量纲校验兼容性：
@@ -1547,7 +1585,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.87.0";
+  public static interfaceVersion = "1.88.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {
