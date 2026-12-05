@@ -13,6 +13,13 @@
  *     Content-Encoding / Transfer-Encoding are dropped because we cannot
  *     guarantee byte-identical framing after forwarding.
  *   - Request paths are forwarded verbatim (req.originalUrl) — no rewrite.
+ *   - G1 #2: internal service credentials are never accepted from the browser
+ *     and are not forwarded upstream. The BFF is a user-facing edge; the Hub's
+ *     signed service channel + per-iModel OBO belongs to MS/WA/worker, not to
+ *     a client request. A browser-supplied X-API-Key / X-Service-Token /
+ *     X-OBO-Token / X-Service-Name is stripped on every face (both /api and
+ *     the HUB passthrough prefixes). User Authorization/Cookie forwarding is
+ *     unchanged.
  */
 
 import { Readable } from 'node:stream';
@@ -27,6 +34,18 @@ const HOP_BY_HOP = new Set([
   'trailer',
   'transfer-encoding',
   'upgrade',
+]);
+
+/**
+ * Internal service credentials. These are never a browser credential and must
+ * not pass through the user-facing edge in either direction. Node lower-cases
+ * incoming header names; the check is case-insensitive regardless.
+ */
+const SERVICE_CREDENTIAL_HEADERS = new Set([
+  'x-api-key',
+  'x-service-token',
+  'x-obo-token',
+  'x-service-name',
 ]);
 
 /** Headers we never forward to the upstream. */
@@ -44,9 +63,11 @@ export function createProxyHandler(upstreamOrigin: string) {
 
       const headers: Record<string, string> = {};
       for (const [key, value] of Object.entries(req.headers)) {
-        if (REQUEST_STRIP.has(key)) continue;
+        const name = key.toLowerCase();
+        if (REQUEST_STRIP.has(name)) continue;
+        if (SERVICE_CREDENTIAL_HEADERS.has(name)) continue;
         if (value === undefined) continue;
-        headers[key] = Array.isArray(value) ? value.join(', ') : value;
+        headers[name] = Array.isArray(value) ? value.join(', ') : value;
       }
 
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';

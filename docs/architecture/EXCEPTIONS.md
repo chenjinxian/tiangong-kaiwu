@@ -38,6 +38,21 @@
 | X-28 | P0-07（公开仓私有路径卫生） | **2026-12-02 路径清理后的有界残余**：历史 ADR/AIRR/计划/设计文档中的宿主绝对路径与私有源码文件路径已替换为组件/符号名或仓外受控证据库引用（`stage0-20261201`/`refresh-20261202`）。剩余仅限：(a) GitHub Actions runner 工作区 `D:\a\tiangong-kaiwu`（`docs/RELEASE-CHECKLIST.md`）；(b) 公开产物路径 `dist-backend/modeling-server/...`（构建产物，非私有源码）；(c) 运行期容器卷路径 `/build/luban-backend/webhook-agent/data`（备份/恢复与 compose）；(d) 运行期 `$env:TEMP` 日志/下载路径（部署/上手指南、根 `README.md`、`luban-cad/CLAUDE.md`）；(e) 私有 parity 证据仓 `onshape-parity-data` 的受控证据文件名（无宿主路径）；(f) 必须匹配运行期路径的功能脚本/编排（`scripts/stop-ms-host.ps1`、`scripts/replace-imodeljs-native.ps1`、`scripts/backup-stack.ps1`、`scripts/restore-stack.ps1`、`scripts/parity/run-batch.mjs`、`luban-cad/docker-closure.cjs`、`docker-compose*.yml`、`.dockerignore`、e2e fixtures 与已跟踪 `.superpowers/sdd` 探针）；(g) GPL/libslvs 与 `slvs.node` 许可讨论（无宿主/私有源码路径）。 | 上述字符串不暴露私有源码内容或密钥；替换会破坏运行期路径匹配、产物定位或证据可追溯性。 | 文档/平台 | 2027-03-31（季度复核） | 逐项复核：产物路径随发布布局更新；容器/脚本路径由对应 owner 在运行布局变更时同步；parity 证据文件名只在私有证据仓索引内保留；新增例外须在本表登记，功能脚本不得静默重写。 |
 
 > 2026-12-02：新增 X-28；本次 P0-07 路径清理只替换宿主/私有文件路径，未改证据哈希、计数与技术结论。
+>
+> 2026-12-05（G1 #2 产品入口切片，X-27 保持 open）：MS 官方 IModels 客户端在
+> `IMODELHUB_DATA_PLANE_AUTH_MODE=service-token` + `IMODELHUB_ATTRIBUTION_MODE=enforce`
+> 下对 changesets/briefcases/checkpoints/locks/namedversions 读与 changeset/briefcase/lock
+> 写发送 `X-Service-Token` + 当前会话 `X-OBO-Token`，并移除服务账号 JWT/共享
+> `X-API-Key`；version resolver 读同源绑定；WA P3 baseline GET/POST 在 service-token
+> 模式不再发送 JWT/X-API-Key；BFF 对 `/api` 与 HUB 前缀剥离浏览器提供的
+> `X-API-Key`/`X-Service-Token`/`X-OBO-Token`/`X-Service-Name`。**仍 open**：Hub
+> 默认仍为 `AUTH_SERVICE_CLIENTS_ENABLED=off`/key 未退役，Stage 1 部署需
+> `shadow` + OBO/attribution enforce + `AUTHZ_ENFORCE=write`（产品路由降级共享 key；
+> 模板见 `.env.example`）；全局 `AUTH_SERVICE_LEGACY_API_KEY=deny` 仍受未迁移 system
+> 路由阻塞：`baselinefile/failed|requeue`、`/imodels/admin/*`、MS retry requeue、
+> WA 内部触发/调试仍为共享 key system 路由；checkpoint-worker 数据面仍随请求发送
+> 共享 key；BFF 仍无逐路由 PEP；未跑真实栈 canary。不得据此宣称 X-27/X-21 关闭
+> 或共享 key 已退役。
 
 ---
 

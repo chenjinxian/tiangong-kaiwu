@@ -19,6 +19,7 @@ interface RecordedRequest {
   authorization: string | undefined;
   cookie: string | undefined;
   contentType: string | undefined;
+  headers: IncomingMessage['headers'];
   body: string;
 }
 
@@ -33,6 +34,7 @@ async function startMock(
       authorization: req.headers.authorization,
       cookie: req.headers.cookie,
       contentType: req.headers['content-type'] as string | undefined,
+      headers: req.headers,
       body: '',
     };
     req.on('data', (chunk: Buffer) => (rec.body += chunk.toString()));
@@ -145,6 +147,48 @@ describe('HUB prefix passthrough (no termination)', () => {
     expect(upstream?.url).toBe('/itwins/abc123');
     // /auth/me must NOT be consulted for passthrough prefixes
     expect(authMeCalls).toBe(authBefore);
+  });
+});
+
+describe('G1 #2 internal service credentials at the user-facing edge', () => {
+  const internalHeaders = {
+    'X-API-Key': 'k'.repeat(32),
+    'X-Service-Token': 'service.jwt.value',
+    'X-OBO-Token': 'opaque-obo',
+    'X-Service-Name': 'modeling-server',
+  } as const;
+
+  function expectStripped(headers: IncomingMessage['headers']): void {
+    for (const name of ['x-api-key', 'x-service-token', 'x-obo-token', 'x-service-name']) {
+      expect(headers[name]).toBeUndefined();
+    }
+  }
+
+  it('/api: strips browser-supplied service credentials, keeps user Authorization', async () => {
+    const res = await request(app)
+      .get('/api/users/me')
+      .set('Authorization', 'Bearer valid-edge-header')
+      .set(internalHeaders);
+
+    expect(res.status).toBe(200);
+    const upstream = msMock.recorded.at(-1);
+    expect(upstream?.authorization).toBe('Bearer valid-edge-header');
+    expect(upstream?.headers.authorization).toBe('Bearer valid-edge-header');
+    expectStripped(upstream?.headers ?? {});
+  });
+
+  it('HUB passthrough: strips service credentials, keeps user Authorization/Cookie', async () => {
+    const res = await request(app)
+      .get('/imodels/im-1')
+      .set('Authorization', 'Bearer valid-hub-user')
+      .set('Cookie', 'session=user-cookie')
+      .set(internalHeaders);
+
+    expect(res.status).toBe(201);
+    const upstream = hubMock.recorded.at(-1);
+    expect(upstream?.authorization).toBe('Bearer valid-hub-user');
+    expect(upstream?.cookie).toBe('session=user-cookie');
+    expectStripped(upstream?.headers ?? {});
   });
 });
 
