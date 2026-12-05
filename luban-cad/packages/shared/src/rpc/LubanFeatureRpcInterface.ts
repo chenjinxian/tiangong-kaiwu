@@ -606,8 +606,9 @@ export interface LoftParams {
  *   SketchRegions.resolveSweepPathForProfile；一般倾斜/斜交直线路径合法。
  * - `bodyType`：首版只产实体（`'SOLID'`；曲面/薄壁扫掠不在此契约内）。
  * 求值语义（服务端）：轮廓外环经草图 plane 变换到世界系、路径直线经其草图 plane
- * 变换到世界系，两条目作 entryArray 送 BRepGeometryOperation.Sweep=8；有上游时与
- * 上游 Unite（ADD 语义，同 revolve/loft），单 body 写回。
+ * 变换到世界系，两条目作 entryArray 送 BRepGeometryOperation.Sweep=8；随后按
+ * `operation`（v1.87 起，缺省 add）并入/去除上游：new=独立新体（不并上游），
+ * add=有上游时 Unite（既有行为），remove=从上游 Subtract（须有上游）。
  * 首版范围裁决（B3 控制器）：无 twist/scale/lock/guides；profile 与 path 不得是同一
  * 草图（同 id 由 zod 拒收——同一草图不能同时充当轮廓与路径；不同草图但同/平行平面的
  * 面内路径另由方向守卫拒收，两处文案不混用）。
@@ -616,6 +617,16 @@ export interface SweepParams {
   profileSketchId: string;
   pathSketchId: string;
   bodyType: "SOLID";
+  /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
+   * - `"new"`：扫掠体写入**新建的独立 body**——不读/不并入上游，按 bodyKey/body count 可寻址，
+   *   可作 booleanBodies 的目标/工具；无上游时直接建体（首体场景）。
+   * - `"add"`：有上游时与上游 Unite（既有行为）；无上游时扫掠体直出。
+   * - `"remove"`：从上游 Subtract（须有非空上游；无上游由 op 边界在 txn 前拒收，冷重建/
+   *   绕过 op 边界的求值以 status=1 诚实失败，不静默回退 add/new）。
+   * 结构键：`updateParams` 不得翻转本键（改操作需删除特征后重建）。
+   * sweep 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
+   * shared 仅类型级契约（无运行时 zod）；后端 zod 为运行时权威。 */
+  operation?: "new" | "add" | "remove";
 }
 
 /**
@@ -1469,7 +1480,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.86.0";
+  public static interfaceVersion = "1.87.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {
