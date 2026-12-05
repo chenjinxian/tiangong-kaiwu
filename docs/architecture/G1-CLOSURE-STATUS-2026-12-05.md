@@ -19,13 +19,13 @@
 | 5 | Groups/shares/link shares | **PARTIAL（Hub authz 语义大幅关闭）** | share deny 先于 cache，阻断 iTwin 管理；Edit share 422 `WriteSemanticsDisabled`；write 不能半激活；无 fake link API；group detach 不删组/成员，detached 不授权；group-member role PATCH 仅 roleIds 且校验 path iTwin；group-add viewer 行按 origin 清理；deny break-glass `off` 默认 fail-closed / `owner` opt-in+audit；Hub unit 2417/2417、DB integration 20/20、migration 61/61 | iTwin share 仅 API、无 UI；detach/cleanup 无 webhook/audit；无 re-attach API；pre-migration 行按 direct 处理；默认 manage_compat/legacy；Gate 签字 |
 | 6 | Changeset 不可变 | **关闭（请求的 DB 边界范围）** | PG 17 真实 DB 15/15：第二 root/parentId 改写/checksum+chainHash 协调重写/hole-punch/TRUNCATE/未完成行不可见；409/422 稳定码；migration 60/60 与回滚 | DB 无法证明 blob size/SHA；自洽伪造 sealed tip 仅能靠 DML 角色/外部审计 |
 | 7 | Hanging changeset + NV ghost | **关闭（请求范围）** | 同 id 重试 reactivate/reuse；reaper-retired 恢复；outbox job 先于 ready、无提前 binding；真实 PG 15/15 | 当前代码 fault-injection 真实 worker 重演与 ready event/counter 仍需冻结点证据（G-H3 部分） |
-| 8 | NV checkpoint/版本只读/restore | **PARTIAL（native mechanics 已证）** | NV→checkpoint binding/read-only/compare exact checkpoint/ACL；restore plan append-only newHead；真实 e2e 11/11；host-native spike：revertTimelineChanges+startCreateChangeset 数据/跨 schema 均 PASS，父链/ID/语义回读一致 | restore **执行**未接 Hub/worker；tracking-off 会使后续 startCreateChangeset 进程 fail-fast（0xC0000409），必须前置断言；元素/特征级 content diff 未接 |
+| 8 | NV checkpoint/版本只读/restore | **PARTIAL（实现完成，flag 默认 OFF）** | NV→checkpoint binding/read-only/compare exact checkpoint/ACL；restore plan append-only newHead；真实 e2e 11/11；host-native spike PASS；`HISTORY_RESTORE_ENABLED` ON：sealed T+1..H range、job-scoped staging upload、H+1 append、head-moved 409、旧行不变；worker tracking guard/revert/schema-crossing/语义回读；Hub unit 2468、restore e2e 4/4、worker 274 + native restore 5/5、migration 63；restore changeset 记录 requester actor | 默认 OFF；无 live release-stack canary；Hub 不能独立重算 native LZMA id（worker-attested+shape/parent/index/chain）；head_moved 完成冲突留 job 至 lease/reaper；canonical copy→DB append 窄竞态；元素/特征级 content diff 未接 |
 | 9 | Fork/Duplicate/History | **PARTIAL（实现完成，flag 默认 OFF）** | history copy 默认 ON（kill switch）+ checkpoint FK safe 真实 e2e；K=0 duplicate；native spike PASS；`FORK_DUPLICATE_ENABLED` ON 路径：空目标容器、notInitialized+Create op+durable job+`materializationJobId`、recovery exclusion、native strip/fingerprint、CloudSqlite init/upload/readback（真实 Azurite bridge PASS）、index-0 checkpoint+Initialized、failure compensation；Hub unit 2435、duplicate e2e 5/5、worker 260 + 1 opt-in bridge、migration 62 | 默认 OFF；无 live release-stack canary；ARB 需接受 snapshot 语义（目标无源 history）；terminal failure 无自动清理；worker/native 仍需真实 Hub 下载/SAS/lock 全链 |
 | 10 | 200/1000 cold-open | **证据完整** | same-fixture 1000b baseline+checkpoint 各 PASS 3/3；baseline pull p50 93,259ms→checkpoint 0；open 39.6→14.8ms；checkpoint 4,194,304B SHA readback；RPO/RTO 报告 | Gate 0 target 数值未定；checkpoint 依赖已提交 worker grant-rewrite fix（`12a9db9`）；200 baseline 未本机重跑 |
 | 11 | 读纯性/cache/undo 归属 | **实现级关闭** | 默认 enforce；read-only zero-write/pull invalidation/undo ownership 真实 DB；ChangeSet0 first-push bug 修复；OpLog author pull 隔离 | 非默认 rollback flags 仅显式回滚；Gate 签字 |
 | 12 | 备份/PITR/对象版本/DR | **PARTIAL（本地真实 S3 服务已补证）** | 多次隔离 PITR+对象版本联合恢复（PG WAL/basebackup + S3Mock/MinIO versioning）；2026-12-05 单节点 MinIO：object-lock GOVERNANCE 阻止受保护版本删除、lifecycle 规则回读、永久版本删除有效、合成 Hub/MS 风格 schema 14 项形状检查；RPO ~2.0s/RTO ~4.96–5.5s；联合 6 行/6 版本 SHA 校验；101/101 unit | 单节点 MinIO（无 HA/CRR/KMS/离站备份）；lifecycle 未等待实际过期；retention 治理/备份策略未证；synthetic schema 非真实 Hub/MS；HITL 签字；不宣称生产 DR |
 | 13 | 真实 userId 归因 | **实现级关闭（enforce）** | OpLog author 服务端派生、client 不可覆盖；Hub changset/briefcase/write_audit `actorUserId` 真实用户；真实栈 attribution 12/12；first attribution OBO hint 修复 | 默认仍 off；enforce 需 Hub OBO/服务 token 配置；ConfigAudit stable userId 需 schema/ARB；NV 写入仍 legacy |
-| 14 | Interface-freeze/CI/contract/full e2e | **PARTIAL** | public hosted CI 47493420404 全绿（含 DR unit）；private hosted CI、interface-freeze、contract freeze 1.87/1.1 绿；backend 291 files/3358；Hub unit 2435；e2e Azurite endpoint fail-closed（14 unit）+ 隔离端口文档 | native ctest 29/54 runnable（24 missing executables、7 parity fail）；full e2e 未跑（live 禁止，无隔离全栈）；local release hygiene 仍用 1.86 dist-backend |
+| 14 | Interface-freeze/CI/contract/full e2e | **PARTIAL** | public hosted CI 47493420404 全绿（含 DR unit）；private hosted CI、interface-freeze、contract freeze 1.87/1.1 绿；backend 291 files/3358；Hub unit 2468；e2e Azurite endpoint fail-closed（14 unit）+ 隔离端口文档 | native ctest 29/54 runnable（24 missing executables、7 parity fail）；full e2e 未跑（live 禁止，无隔离全栈）；local release hygiene 仍用 1.86 dist-backend |
 | 15 | 无未决架构依赖的新功能 | **NOT MET / 决策包已备，待 ARB 裁决** | 审计未发现 G1 窗口后新增产品功能广度；`G1-15-SCOPE-DECISION-PACKET-2026-12-05.md` 给出 A/B/A+ 解释、基线 `b92a2d8fa4` 变更分类、Q1–Q8 模板；applyFeatureOps/stableId/tree DTO/1.0.3 属平台/gate，但依赖 D0-10/D0-11/D0-15、ADR-G2-04/05/08/12 等 Proposed | Owner/ARB 选择解释与基线；补 CCB 1.86/1.87 记录、G0-GAP-06、schema/config/undo 签字 |
 
 ## 2. 结论
@@ -39,12 +39,12 @@
 
 ## 3. 冻结点与证据
 
-- Hub main `1fe4f15`；public `b3bcbab9`；private Stage 0b `837d59e`（含 native
-  restore/Duplicate/compare spike 与 Duplicate worker）。
-- 新增 Hub 迁移 62/62；Hub unit 2435/2435、DB integration 20/20、duplicate
-  relational e2e 5/5；backend 291 files/3358 pass（1 expected/24 skipped，tsc 0）；
-  BFF 39/39、WA 129/129、worker 260 + 1 opt-in Azurite bridge；public G1 hosted
-  CI 47493420404 全绿。
+- Hub main `92ca227`；public `b3bcbab9`；private Stage 0b `a6fb670`（含 native
+  spike、Duplicate/restore worker）。
+- 新增 Hub 迁移 63/63；Hub unit 2468/2468、DB integration 20/20、duplicate
+  relational e2e 5/5、restore relational e2e 4/4；backend 291 files/3358 pass
+  （1 expected/24 skipped，tsc 0）；BFF 39/39、WA 129/129、worker 274 + 1 opt-in
+  Azurite bridge + native restore 5/5；public G1 hosted CI 47493420404 全绿。
 - 证据目录：`docs/canary/g1-session-20261205/`（#1/#4/#13）、
   `g1authz`/`g1-groups`/Hub 分支测试、`scripts/dr/`（#12）、
   `bench-out/run-1000*`（#10）。
@@ -57,9 +57,9 @@
 
 1. #2/#4/#5：完成 checkpoint worker/剩余 system 路由 shared key 退役、真实栈
    OBO canary、group detach audit/re-attach 与默认策略的 Owner/ARB 决策。
-2. #8/#9：native viability spike 已 PASS；Duplicate K>0 实现+隔离 e2e 已完成
-   （flag 默认 OFF）。仍需真实 Hub 下载/SAS/lock 全链 canary、restore 执行、
-   自动清理与 ARB snapshot 语义接受。
+2. #8/#9：spike 与两条执行路径均已实现（flag 默认 OFF）。仍需真实 Hub
+   下载/SAS/lock 全链 canary、native LZMA id 独立校验、restore head-moved
+   job 自动终结、自动清理与 ARB snapshot 语义接受。
 3. #12：真实对象存储 retention + Hub/MS 业务 schema + 备份计划/HITL。
 4. #14：native ctest 缺失可执行文件/7 parity 修复；隔离全栈 e2e（必须显式
    `E2E_AZURITE_ENDPOINT`）；重建本地 dist-backend 至 1.87。
