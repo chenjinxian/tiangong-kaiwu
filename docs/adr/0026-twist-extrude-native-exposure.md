@@ -137,7 +137,7 @@ export interface TwistExtrudeParams {
   regions?: number[];        // region indices; default [0]
   regionIndex?: number;      // deprecated single-region shorthand; mutually exclusive with regions
   distance: number;          // > 0, along the sketch plane normal
-  twistAngleDeg: number;     // degrees; sign preserved; any finite value, |value| may exceed 360
+  twistAngleDeg: number;     // degrees; sign preserved; |value| may exceed 360; product cap |value| <= 2160 (720 x 3° stations)
   combine?: "new" | "add" | "remove"; // default "new"
 }
 ```
@@ -153,8 +153,11 @@ export interface TwistExtrudeParams {
 - `regions`/`regionIndex` 与 extrude/revolve 同语义：`regions` 多选优先，
   `regionIndex` 为弃用单面域简写，二者同给拒收；缺省 `[0]`。
 - `distance <= 0` 拒收；`twistAngleDeg` 必须有限；0 度 = 无 twist；
+  **产品上限 `|twistAngleDeg| ≤ 2160`（720 个 3° 站位；对齐 native 3° 站位、
+  720 intervals）**——超限由后端 registry schema `superRefine` 与 evaluator
+  双层诚实拒收（fail closed），不静默 clamp 到 ±360 或 ±2160；
   度→native 弧度换算为 `deg * Math.PI / 180`，以 `AngleProps.radians` 传给
-  `sweepAlongPath`；不静默 clamp 到 ±360。
+  `sweepAlongPath`。
 - 首版只产 SOLID；不做 sheet/thin/双向/scale/lockDirection/alignParallel。
 - 旧载荷：新 feature type 是 additive，旧库无 `twistExtrude` 行；旧后端遇到
   未知 feature type 明确拒收（`UnknownFeatureTypeError`），不做静默降级。
@@ -258,7 +261,10 @@ export interface TwistExtrudeParams {
 ### 5.1 Native ctest（必须）
 
 - `twistAngle` 正/负号：体积/bbox/质心变化方向符合预期。
-- `|twistAngle| > 360°`：多圈 twist，几何有效。
+- `|twistAngle| > 360°`：多圈 twist，几何有效；native 用例至少覆盖产品
+  上限 `|twistAngle| = 2160°`（720 个 3° 站位）。产品契约在上限处 fail
+  closed（后端 registry/evaluator 双层拒收超限），native ctest 不替代该
+  产品层门禁。
 - hollow/inner-wire：外/内 wire sweep + subtract，空心体积与 bbox。
 - zero twist：与无 twist 直线扫掠基线一致。
 - **rotation center（review C2）**：off-center profile（质心不在 workplane

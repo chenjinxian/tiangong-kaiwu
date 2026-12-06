@@ -728,7 +728,7 @@ export interface TwistExtrudeParams {
   regionIndex?: number;
   /** 沿草图平面法向的拉伸长度（mm，>0）。 */
   distance: number;
-  /** 扭转角（**度**制，有限数，符号保留；0=无扭转；产品上限 |angle| ≤ 2160）。 */
+  /** 扭转角（**度**制，有限数，符号保留；0=无扭转；产品上限 |angle| ≤ 2160=720 个 3° 站位，超限由后端 fail closed，不静默 clamp 到 ±360）。 */
   twistAngleDeg: number;
   /** 特征内布尔操作，缺省 `"new"`（独立新体）；add/remove 须有上游。 */
   combine?: "new" | "add" | "remove";
