@@ -39,6 +39,9 @@ export const BODY_PRODUCING_FEATURE_TYPES: readonly LubanFeatureType[] = [
   'transform',
   'splitPart',
   'draft',
+  // v1.88（ADR-0026 Phase 3）：公共 API/adapter 可落 twistExtrude 行；无直接 UI 映射，
+  // 但打开含该特征的模型时仍需参与 legacy hasBodies/取景判据。
+  'twistExtrude',
 ];
 
 /**
