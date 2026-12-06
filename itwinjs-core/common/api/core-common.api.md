@@ -795,7 +795,7 @@ export interface BRepGeometryCreate {
     entryArray: ElementGeometryDataEntry[];
     onResult: BRepGeometryFunction;
     operation: BRepGeometryOperation;
-    parameters?: BRepCutProps | BRepThickenProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps;
+    parameters?: BRepCutProps | BRepThickenProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps | BRepSweepProps;
     separateDisjoint?: boolean;
 }
 
@@ -824,6 +824,17 @@ export enum BRepGeometryOperation {
 }
 
 // @alpha
+export interface BRepGeometrySweepHelixParameters {
+    axis: XYZProps;
+    handedness: "right" | "left";
+    origin: XYZProps;
+    pitch: number;
+    radius: number;
+    startDirection?: XYZProps;
+    turns: number;
+}
+
+// @alpha
 export interface BRepHollowProps {
     distance: number;
 }
@@ -844,6 +855,11 @@ export interface BRepPrimitive {
 // @alpha
 export interface BRepRoundProps {
     radius: number;
+}
+
+// @alpha
+export interface BRepSweepProps {
+    sweepHelix?: BRepGeometrySweepHelixParameters;
 }
 
 // @alpha

@@ -7,7 +7,7 @@
  */
 import { flatbuffers } from "flatbuffers";
 import { BentleyStatus, expectDefined, expectNotNull, Id64, Id64String } from "@itwin/core-bentley";
-import { Angle, AngleSweep, Arc3d, BentleyGeometryFlatBuffer, CurveCollection, FrameBuilder, GeometryQuery, LineSegment3d, LineString3d, Loop, Matrix3d, Plane3dByOriginAndUnitNormal, Point2d, Point3d, Point3dArray, PointString3d, Polyface, PolyfaceQuery, Range2d, Range3d, SolidPrimitive, Transform, Vector3d, YawPitchRollAngles } from "@itwin/core-geometry";
+import { Angle, AngleSweep, Arc3d, BentleyGeometryFlatBuffer, CurveCollection, FrameBuilder, GeometryQuery, LineSegment3d, LineString3d, Loop, Matrix3d, Plane3dByOriginAndUnitNormal, Point2d, Point3d, Point3dArray, PointString3d, Polyface, PolyfaceQuery, Range2d, Range3d, SolidPrimitive, Transform, Vector3d, XYZProps, YawPitchRollAngles } from "@itwin/core-geometry";
 import { EGFBAccessors } from "./ElementGeometryFB";
 import { Base64EncodedString } from "../Base64EncodedString";
 import { TextString, TextStringGlyphData, TextStringProps } from "./TextString";
@@ -268,6 +268,34 @@ export interface BRepOffsetProps {
   distance: number;
 }
 
+/** Parameters describing an exact helix sweep, in product metres.
+ * @alpha
+ */
+export interface BRepGeometrySweepHelixParameters {
+  /** Origin of the helix axis, in product metres. */
+  origin: XYZProps;
+  /** Unit direction of the helix axis. */
+  axis: XYZProps;
+  /** Radius of the helix, in product metres. */
+  radius: number;
+  /** Axial distance advanced per full turn, in product metres. */
+  pitch: number;
+  /** Number of turns to sweep; may be fractional. */
+  turns: number;
+  /** Handedness of the helix. */
+  handedness: "right" | "left";
+  /** Optional unit direction from the helix axis to the start of the swept profile. */
+  startDirection?: XYZProps;
+}
+
+/** Parameters for [[BRepGeometryOperation.Sweep]] that sweeps along an exact helix.
+ * @alpha
+ */
+export interface BRepSweepProps {
+  /** Exact helix to sweep the profile along, in product metres. */
+  sweepHelix?: BRepGeometrySweepHelixParameters;
+}
+
 /** Parameters for [IModelDb.createBRepGeometry]($core-backend)
  * @alpha
  */
@@ -281,7 +309,7 @@ export interface BRepGeometryCreate {
   /** Whether disjoint results should be returned as multiple entries or a single disjoint body */
   separateDisjoint?: boolean;
   /** Options and parameters for this operation */
-  parameters?: BRepCutProps | BRepThickenProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps;
+  parameters?: BRepCutProps | BRepThickenProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps | BRepSweepProps;
 }
 
 /** Information provided to [[BRepGeometryFunction]].
