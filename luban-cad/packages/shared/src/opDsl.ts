@@ -55,6 +55,8 @@ const FEATURE_TYPES: readonly LubanFeatureType[] = [
   "extrude", "booleanAdd", "booleanSubtract", "fillet", "chamfer", "shell",
   "revolve", "loft", "sweep", "mirror", "pattern", "booleanBodies",
   "hole", "cPlane", "faceExtrude", "featurePattern", "featureMirror", "transform", "splitPart", "moveFace",
+  // v1.82（ADR-0021 / AX-01）：draft 独立拔模。
+  "draft",
   // v1.88（ADR-0026 Phase 3）：twistExtrude 扭转拉伸。
   "twistExtrude",
 ];
