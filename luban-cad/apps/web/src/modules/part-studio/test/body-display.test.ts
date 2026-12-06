@@ -10,6 +10,9 @@ const EMPTY_TREE: FeatureTreeEntry[] = [];
 const EXTRUDE_TREE: FeatureTreeEntry[] = [
   { id: 'f1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0, params: {} },
 ];
+const TWIST_EXTRUDE_TREE: FeatureTreeEntry[] = [
+  { id: 'f1', featureType: 'twistExtrude', orderKey: 1, suppressed: false, status: 0, params: {} },
+];
 
 function body(overrides: Partial<BodyInfo> = {}): BodyInfo {
   return { bodyKey: '0x100', name: 'Body 1', active: true, authored: true, ...overrides };
@@ -51,5 +54,12 @@ describe('bodiesForDisplay', () => {
     expect(treeHasBodyFeature(EMPTY_TREE)).toBe(false);
     expect(treeHasBodyFeature(EXTRUDE_TREE)).toBe(true);
     expect(treeHasBodyFeature([{ ...EXTRUDE_TREE[0]!, suppressed: true }])).toBe(false);
+  });
+
+  it('v1.88 twistExtrude 视为产体特征（未知体积体乐观保留；suppressed 忽略）', () => {
+    const candidate = body();
+    expect(treeHasBodyFeature(TWIST_EXTRUDE_TREE)).toBe(true);
+    expect(bodiesForDisplay([candidate], TWIST_EXTRUDE_TREE)).toEqual([candidate]);
+    expect(treeHasBodyFeature([{ ...TWIST_EXTRUDE_TREE[0]!, suppressed: true }])).toBe(false);
   });
 });
