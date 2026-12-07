@@ -11,6 +11,8 @@
 > 批准的 B0 硬不变量可作为首切片门禁执行；所有绝对阈值仍为候选，不构成门禁；
 > AIRR D-I 的“性能预算后补”仅部分闭合（B0 不变量层）；OQ-11 的数值部分仍开放。
 > 本文未运行任何测量、未创建任何 fixture、未修改代码/harness/契约、未 commit。
+> （2026-12-07 DOCS-CLEAN：本文件已包含在 clean commit `728ae63aab` 中；该 commit
+> 未 push/未 release；D-I 性能测量仍 not-run。）
 > **2026-12-07 DOCS-FINAL 状态更新**：N9C 隔离栈 e2e 已运行 E-01..E-07：
 > E-01/E-02/E-03/E-05 PASS、E-04/E-06/E-07 PARTIAL；N3B narrow PASS；本文
 > **D-I 性能测量本身仍 not-run**，不得据此宣称性能达标/SLO。文内“E-01..E-07
@@ -48,6 +50,9 @@
 > AIRR D-I 的其它未决项；OQ-11 的数值部分仍开放；不改变 Gate/release；本地 commit
 > 未授权；contract bundle 仍 dirty。B0 不变量的可执行测量工具/基线仍未建立，
 > 批准本身不产生测量证据。
+> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
+> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）；
+> 上方 2026-12-06 时点 dirty 表述为历史；D-I 批准边界与 Gate 不变。
 
 ---
 

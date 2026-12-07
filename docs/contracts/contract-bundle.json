@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-07T00:24:07.304Z",
+  "generatedAt": "2026-12-07T00:52:04.880Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "d7066073620edd6bf2d7eec0d96ff71325115d2a",
-    "commitTime": "2026-12-05T16:50:49+08:00",
-    "dirty": true,
-    "dirtyEntryCount": 214
+    "commit": "728ae63aab99949b75da5d105785ab3084b755c3",
+    "commitTime": "2026-12-07T08:51:56+08:00",
+    "dirty": false,
+    "dirtyEntryCount": 0
   },
   "shared": {
     "package": "@luban-cad/shared",

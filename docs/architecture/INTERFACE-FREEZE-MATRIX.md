@@ -142,6 +142,9 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   契约（docker 缺失、metadata 无版本、bundle 无版本）或版本不兼容均 FAIL；
   仅本地开发可**显式**传 `-ContractGateMode Dev` 降级为 WARN。不兼容在任何模式
   都是 FAIL。`release-gate.ps1` 显式传 Release。
+- **当前状态（2026-12-07 DOCS-CLEAN）**：clean commit `728ae63aab`（未 push/未
+  release）上 bundle 为 `a59829b6…`，`source.dirty=false`、`dirtyEntryCount=0`；
+  `--mode ci`/`--mode release` 均 PASS；Gate 不变。旧 `773fa42f…`/dirty 记录为历史。
 
 **未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
 `interfaceVersion` 为 **1.87.0**。本矩阵表中的“1.87.0”指 interfaceVersion，不是

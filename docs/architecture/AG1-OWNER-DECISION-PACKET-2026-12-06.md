@@ -9,7 +9,8 @@
 > A1 列出的开放问题与风险保留，但**转为实施待解项（implementation pending）**，
 > 不再是批准前置条件；它们不因批准而关闭。
 > 本文件记录签字；其他 ADR/AIRR 的文首批准注记与索引状态已由同批文档更新回写。
-> **本地 commit 未授权；工作树保持未提交。**
+> **2026-12-07 DOCS-CLEAN：clean commit `728ae63aab` 已创建但未 push/未 release；
+> 工作树仅保留本批 docs 更新与 clean-commit bundle；Gate 不变。**
 > Owner：chenjinxian
 > 日期基准：2026-12-06
 > 现行 Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；
@@ -52,6 +53,9 @@
 > contract bundle 仍 dirty（`--mode release` 仍被拒）。B1 实施门（schema/migration/
 > private review、X-05/X-11、S-4/AT-12、NR-008/009/010、conic、shared 缺口、
 > paired release）不因批准关闭。
+> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
+> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）。
+> 上方 2026-12-06 时点 dirty 表述保留为历史；批准边界与 Gate 不变。
 
 ### 0.0.2 DOCS-FINAL 状态更新（2026-12-07；不改批准本身）
 
@@ -59,8 +63,9 @@
 >
 > - shared 当前基线（G6-FIX 后）：**46 test files / 1578 tests**；modeling **34 files /
 >   1233 tests**；modeling freeze **33 modules `c62d1a58…`**（manifest
->   `db9f3537…`）；contract bundle `773fa42f…`（dirty，ci PASS，release 被拒）；
->   RPC 1.87.0/1.1.0、IPC 1.1.0。文内 31/43/1363、32/44/1431、33/45/1505、
+>   `db9f3537…`）；contract bundle `a59829b6…`（source `728ae63aab` clean，
+>   ci/release PASS；clean commit 未 push/未 release；旧工作树 `773fa42f…`/dirty
+>   为历史）；RPC 1.87.0/1.1.0、IPC 1.1.0。文内 31/43/1363、32/44/1431、33/45/1505、
 >   45/1514、46/1561/1571/1574 等均为历史时点。
 > - N9C 隔离栈 e2e：E-01/E-02/E-03/E-05 **PASS**；E-04/E-06/E-07 **PARTIAL**；
 >   N3B narrow **PASS**；D-I 性能测量仍 not-run。
@@ -118,7 +123,7 @@
 | 参考 harness | 23 suites / 311 cases；`run-all` 25/25 PASS（记录时点；INT 未复跑） | `AG1-PHASE-B-STATUS` §1 |
 | registry/page-map | 126 rows（122 非 X + 4 X）；page-map 154 rows（153 页面 + 1 non-page）；`reconciliation=unreconciled`（150/153 未闭合） | `CANONICAL-CONFLICT-DECISIONS` §5 |
 | typed workspace 首切片 | 定向 unit/jsdom 10 files / 62 tests PASS；全量 web 195 files / 3087 tests PASS；E-01..E-07 真栈 e2e **决策时点 not-run**（N9C 后续 E-01/02/03/05 PASS、E-04/06/07 PARTIAL；见 §0.0.2） | `AIRR-2026-12-06-TYPED-WORKSPACE-SELECTION-RUNTIME.md` 文首/§14 |
-| contract bundle | `--mode ci` PASS，但 `source.dirty=true`；`--mode release` 因 dirty 被拒 | `AG1-PHASE-B-STATUS` §1 |
+| contract bundle | clean commit `728ae63aab` 上 `a59829b6…`（`source.dirty=false`、`dirtyEntryCount=0`）；`--mode ci`/`--mode release` 均 PASS；未 push/未 release（2026-12-06 决策时点曾 `source.dirty=true`，为历史） | `AG1-PHASE-B-STATUS` §1 |
 | 当前已批准格式决策 | F-01..F-05 Owner 2026-12-06 按推荐批准；**未格式冻结/未全部实现** | `CONTRACT-FORMAT-DECISIONS` §0.4/§6.2 |
 | 当前 P0 例外 | X-05（失效 2026-12-31）、X-11（失效 2026-12-31）、X-08（blocked）、X-15（2027-03-31）等保持 open | `EXCEPTIONS.md` |
 | Gate | G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动 | 根 `CLAUDE.md`、各状态文档 |
@@ -157,7 +162,9 @@ A1 原文：Owner 可在 §8 或本包任意一项的“建议批准文本”处
    或真栈 e2e。T1-V/T1-AD 的 P2 债务（`RefScope` 格式校验、query 反向 adapter、
    `parseGsJsonValue`、`persistentRefToSelectionRef` 静默丢 owner lineage、
    `makeSelectionDomain` 归一、`toDisplayText` 重复、`SketchExternalRef` 导出遮蔽、
-   dirty bundle）仍按 `AG1-PHASE-B-STATUS` §1 登记，不因 OD-01..OD-05 批准而关闭。
+   ~~dirty bundle~~）仍按 `AG1-PHASE-B-STATUS` §1 登记，不因 OD-01..OD-05 批准而关闭；
+   其中 dirty bundle 已于 2026-12-07 在 clean commit `728ae63aab` 上重生成
+   `a59829b6…`（ci/release PASS；未 push/未 release）而关闭。
 4. **不等于 release。**
    没有 release；发布需 shared → backend → web 配对、clean commit 重生成 bundle、
    产物 commit/digest/provenance、`verify-stack` 全绿；当前已发布 artifact 1.85.0
@@ -833,6 +840,8 @@ D-12 的选择是 **“按登记立场：仅登记为前置门禁；不构成 AI
   本地 commit 未授权，工作树保持未提交。**2026-12-06 后续：B0-NAMING/QUERY/SKETCH
   设计与 B0-PARAMS 的 P-1/ADR-0020 已获 Owner 批准；D-I 仅 B0 硬不变量部分批准
   （§0.0.1）；本地 commit 仍未授权，工作树仍未提交。**
+  **2026-12-07 DOCS-CLEAN：clean commit `728ae63aab` 已创建（未 push/未 release）；
+  其余批准/实施门边界不变。**
 
 ---
 
@@ -975,10 +984,12 @@ D-12 的选择是 **“按登记立场：仅登记为前置门禁；不构成 AI
 
 ### 11.1 与决策时点基线一致的引用（2026-12-06）
 
-> **2026-12-07 DOCS-FINAL 注（G6-FIX 后）**：本节“当前口径”均为决策时点。当前最终基线为
+> **2026-12-07 DOCS-CLEAN 注（G6-FIX 后）**：本节“当前口径”均为决策时点。当前最终基线为
 > shared 46 files/1578 tests、modeling 34 files/1233 tests、freeze 33 modules
-> `c62d1a58…`（manifest `db9f3537…`）、bundle `773fa42f…`（dirty）；
-> 31/43/1363、32/44/1431 与 FIX3 的 46/1574 等为历史时点。N9C e2e 结果见 §0.0.2。
+> `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`（source `728ae63aab`
+> clean，ci/release PASS；clean commit 未 push/未 release；旧 `773fa42f…`/dirty
+> 为历史）；31/43/1363、32/44/1431 与 FIX3 的 46/1574 等为历史时点。N9C e2e
+> 结果见 §0.0.2。
 
 - `AG1-PHASE-B-STATUS-2026-12-06.md`：31 modules、43 files、1363 tests、modeling
   31 files/1018 tests；与决策时点口径一致（当前最终见 §0.0.2）。

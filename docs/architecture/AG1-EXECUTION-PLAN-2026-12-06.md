@@ -12,10 +12,11 @@
 - registry：122 非 X + 4 X = 126 行，validator PASS；`reconciliation=unreconciled`（150/153 对账未闭合）。
 - 其余 P0 suite 仍为 skeleton：params 22、sketch 77、interop 15、mate 12 有 fixture 无 runner；
   16 个 suite 无 fixture。产品代码未开始，G0 NO-GO/G1 0/15/Stage 1 未启动不变。
-- **2026-12-07 DOCS-FINAL 时点更新（G6-FIX 后）**：Phase B shared 切片已实现（B1 NAMING/
+- **2026-12-07 DOCS-CLEAN 时点更新（G6-FIX 后）**：Phase B shared 切片已实现（B1 NAMING/
   PARAMS-P-1/QUERY/SKETCH），当前 shared 46 test files/1578 tests、modeling
   34 files/1233 tests、freeze 33 modules `c62d1a58…`（manifest `db9f3537…`）、
-  bundle `773fa42f…`（dirty）；本文件 §1 其余内容保留为
+  bundle `a59829b6…`（source `728ae63aab` clean，ci/release PASS；clean commit
+  未 push/未 release；旧工作树 `773fa42f…`/dirty 为历史）；本文件 §1 其余内容保留为
   Phase A 计划时点基线，不表示产品/真栈/Gate 已推进。
 - **2026-12-07 B1-PARAMS-BACKEND**：私有 backend 的 P-1=A 数值门 +
   additive 1.0.4 ParamsEnvelope/VariableTable/VariableRow 最小持久化切片已实现

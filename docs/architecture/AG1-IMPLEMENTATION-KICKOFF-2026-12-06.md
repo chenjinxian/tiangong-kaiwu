@@ -12,13 +12,15 @@
 > D-I 性能测量本身仍 not-run；N3B narrow 真栈 PASS；X-07 例外仍 open，
 > X-29 已由 N8 关闭。本文件其余“E-01..E-07 not-run”均为 2026-12-06 计划时点。
 > 当前 shared 基线为 46 test files/1578 tests、modeling 34 files/1233 tests、
-> freeze 33 modules `c62d1a58…`（manifest `db9f3537…`）、bundle `773fa42f…`（dirty）。
+> freeze 33 modules `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`
+> （source `728ae63aab` clean，ci/release PASS；clean commit 未 push/未 release；
+> 旧工作树 `773fa42f…`/dirty 为历史）。
 > **2026-12-06 后续 B0 决策层批准**：B0-NAMING schema/迁移设计 + D-B0-01..08、
 > B0-QUERY Q-1/Q-2、B0-SKETCH B0 schema/迁移设计已获 Owner 批准；B0-PARAMS 仅
 > P-1=A 与 ADR-0020 边界修订批准，**P-2..P-8 仍为 B1 实施门**。
 > 现行 Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；
 > 无 release。** 许可项（ACIS/TrueForm/STEP/healing/OCCT/GPL/libslvs）保持 blocked。
-> **本地 commit 未授权；工作树保持未提交。**
+> **本地 clean commit `728ae63aab` 已创建但未 push/未 release；Gate 不变。**
 >
 > 本计划只回答“批准后如何开始”，不替代实现级 schema/migration ADR、私有仓评审、
 > 真栈 e2e、回滚演练与配对发布门。**Phase B 必须逐域执行，不得因批准一次性全开。**

@@ -51,6 +51,9 @@
 > 私有仓 schema/migration review、shared 缺口 G-01..G-16 处置、X-11 关闭/续期、
 > paired `shared → backend → web` 发布与 clean commit 约束。本地 commit 未授权；
 > contract bundle 仍 dirty（`--mode release` 仍会被拒）。
+> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
+> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）。
+> 上方 2026-12-06 时点的 dirty 表述保留为历史；Gate 不变。
 
 ---
 
@@ -906,6 +909,9 @@ classifyLegacyRef(ref, doc):
   `source.dirty=true` 仍为既有工作树状态（非本批准引入）。
 - `contract-bundle` 的 `source.dirty=true` 来自工作树既有未提交改动（非本文单独引入）；
   B1 前必须 clean commit 后重新生成 bundle，release 模式才可用。
+- **2026-12-07 DOCS-CLEAN**：clean commit `728ae63aab` 已创建（未 push/未 release）；
+  bundle 重生成 `a59829b6…`（`source.dirty=false`、`dirtyEntryCount=0`），
+  `--mode ci`/`--mode release` 均 PASS；上表与上文 dirty 记录为历史。
 - **B1 shared 第一切片后（2026-12-06）**：freeze 为 **32 modules**、sourceHash
   `2b8894bb...`（见 §7.4）；本节表格保留 B0 时点记录，不表示当前哈希。
 

@@ -255,9 +255,12 @@ enforce 前另立 AIRR），本 AIRR 不授权。
 **版本兼容矩阵：** 本切片不 bump `@luban-cad/shared`、`LubanFeatureRpcInterface`
 （仍 1.87.0）、`LubanRpcInterface`（仍 1.1.0）、`LUBAN_IPC_INTERFACE_VERSION`
 （仍 1.1.0）；不修改 `docs/architecture/contract-freeze.json`/
-`docs/contracts/contract-bundle.json`。集成工作树中的 shared AG1 变更会使
-modeling freeze/bundle 更新（当前 sourceHash `5d96a8ce…`、bundle `11b3cb59…`、
-`source.dirty=true`），但不属于本切片新增导出，也不构成本切片发布。若实施中发现
+`docs/contracts/contract-bundle.json`。AIRR 记录时点集成工作树中的 shared AG1
+变更曾使 modeling freeze/bundle 更新（sourceHash `5d96a8ce…`、bundle
+`11b3cb59…`、`source.dirty=true`，均为历史）；2026-12-07 clean commit
+`728ae63aab` 上 freeze 为 `c62d1a58…`、bundle 为 `a59829b6…`（clean，
+ci/release PASS；未 push/未 release）。均不属于本切片新增导出，也不构成
+本切片发布。若实施中发现
 必须新增 shared 导出/命令契约/RPC，立即停止并另立 ADR，按 shared → backend →
 web 同批发布。
 

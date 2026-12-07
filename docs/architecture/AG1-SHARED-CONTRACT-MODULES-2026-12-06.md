@@ -130,7 +130,7 @@ legacy 读取（required 只留在 v2 parser）、non-own-data 命中即 early-r
 （getter 0 次）、嵌套 point/Quantity 字段白名单。**仍未接
 RPC/backend/BIS/native/迁移/solver/真栈/发布，未改变 Gate。**
 
-**2026-12-07 B1-SKETCH-FIX4（G6-FIX）后实测（当前工作树最终值）**：shared **46 files / 1578
+**2026-12-07 B1-SKETCH-FIX4（G6-FIX）后实测（当前 clean commit 后最终值）**：shared **46 files / 1578
 tests PASS**；`src/modeling` **34 files / 1233 tests**（`sketch-v2.test.ts` **64**、
 `sketch-ir.test.ts` 45；FIX4 +4）。`tsc` build PASS；eslint 0 errors / 0 warnings；
 modeling freeze **33 modules**
@@ -138,8 +138,10 @@ modeling freeze **33 modules**
 （manifest 文件 SHA-256
 `db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa`）；
 contract bundle 文件 SHA-256
-`773fa42facc223d96f5f96933a46cbe5fe25fcb3edaf66195b23e9384fe297e5`
-（`source.dirty=true`，`--mode ci` PASS；release 仍被拒）；RPC **1.87.0** / legacy
+`a59829b6b646e3bee6661319814d16b8dcab661ba143bc6ba3a8ee2d246033314e`
+（source `728ae63aab99949b75da5d105785ab3084b755c3` clean，
+`--mode ci`/`--mode release` PASS；clean commit 未 push/未 release；
+工作树时点 `773fa42f…`/dirty 为历史）；RPC **1.87.0** / legacy
 **1.1.0** / IPC 1.1.0 未变；root/modeling/sketch-ir runtime exports
 **721/699/67** 未变（记录时点，非冻结基线）。G6-FIX（即 B1-SKETCH-FIX4）关闭
 legacy snapshot own `__proto__` 原型污染与 `sourceParamsHash`/snapshot 不一致 P1：
@@ -160,7 +162,8 @@ corepack pnpm@10 --filter @luban-cad/shared test             # 46 files/1578 tes
 corepack pnpm@10 --filter @luban-cad/shared lint             # eslint 0 errors / 0 warnings
 node scripts/check-modeling-freeze.mjs                       # 33 modules / c62d1a58…（B1-SKETCH-FIX4/G6-FIX 后）
 node scripts/check-contract-freeze.mjs                       # unchanged 1.87.0/1.1.0
-node scripts/check-contract-bundle.mjs --mode ci             # PASS；WARN source.dirty=true
+node scripts/check-contract-bundle.mjs --mode ci             # PASS（clean source）
+node scripts/check-contract-bundle.mjs --mode release        # PASS（clean commit `728ae63aab`；未 push/未 release）
 node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')..." # 721 exports（记录时点；B1-SKETCH-FIX3 后）
 ```
 
@@ -188,8 +191,9 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
 
 - 未接 RPC/`LubanFeatureRpcInterface`、未改 backend/web/viewer/editor 现有行为；
 - 未实现 BIS/iModel 持久化、BriefcaseTxns、GS/MS 进程、真实 solver/kernel；
-- 未 bump RPC 契约版本、未发布；contract bundle 为 dirty dev 产物（ci/dev PASS，
-  release 需干净提交后重生成）；
+- 未 bump RPC 契约版本、未发布；contract bundle 已在 clean commit `728ae63aab` 上
+  重生成 `a59829b6…`（clean，ci/release PASS；clean commit 未 push/未 release），
+  仍不是 release 证据；Gate 不变；
 - CC-1 写者门只在 shared 层；ADR-MAP-15 已于 2026-12-06 Owner approved，但
   B1-SKETCH-SHARED 仅完成 shared contract/parser（solver/backend/native/拖动/
   迁移/真栈未做；X-05/X-11 等仍为 B1 门）；N-2 GS 接线未做；

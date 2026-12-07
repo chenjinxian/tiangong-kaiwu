@@ -140,6 +140,10 @@
 > 被拒（exit 1）。回归前后 `git status`/`git diff` 哈希一致（未改工作树）；
 > 不是 Gate/发布证据。
 >
+> 注（2026-12-07 DOCS-CLEAN）：上述 §3 表格与 G9 注为历史记录；clean commit
+> `728ae63aab` 上 bundle 为 `a59829b6…`（source clean、`dirtyEntryCount=0`），
+> `--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未 release；Gate 不变）。
+>
 > 注：web vitest 的 **195** 个 test files 含 `e2e/azuriteEndpoint.unit.test.ts`
 > （vitest 只排除 `e2e/**/*.spec.ts` 与 `e2e/examples/**`）；
 > `check-ci-test-coverage.mjs` 统计 `src` 下 **194** 个 test files。两者口径不同，
@@ -167,7 +171,7 @@
 | `npx mocha --no-config ... standalone/NonOpBRepEntryHandshake.test.js standalone/NonOpBRepResidualHandshake.test.js`（N7-FIX3，真实 addon + SnapshotDb） | **6 passing**，exit 0（snap/containment/export/part/simplifyElementGeometry/generateElementMeshes/ElementGraphics helper/tile generation 真实 native 合法路径；pre-handshake platform 全入口 fail-closed） |
 | `npm run -s build`（core/common + core/backend） | PASS，exit 0 |
 | `corepack pnpm@10 --filter @itwin/editor-backend run test` | **4 files / 65 tests PASS**，exit 0（新增 onStart/首 dispatch 握手失败零 op、匹配合法 op、每实例一次） |
-| `node scripts/check-contract-freeze.mjs` + `node scripts/check-contract-bundle.mjs --mode ci`（N7-FIX3） | PASS，exit 0；bundle 仅 WARN `source.dirty=true`（未 commit 的预期结果） |
+| `node scripts/check-contract-freeze.mjs` + `node scripts/check-contract-bundle.mjs --mode ci`（N7-FIX3） | PASS，exit 0；bundle 当时仅 WARN `source.dirty=true`（历史；2026-12-07 clean commit 后为 `a59829b6…`，ci/release PASS，未 push/未 release） |
 | `corepack pnpm@10 --filter @itwin/editor-backend run build` / `run lint` | PASS，exit 0 |
 | `node -e`：core `validatePSBRepRuntimeHandshake(realAddon,2,38)` + editor `assertPSBRepRuntimeHandshakeMatchesBaseline(realAddon)` | matched `{ok:true,2,38}`；旧 addon `{}`/版本 3/opCount 37 均 → `blocked-unknown-capability` |
 | `scripts/replace-imodeljs-native.ps1` | typings 编译+overlay PASS（`NativeLibrary.d.ts` 出现 3 声明）；**19:28 已完成平台二进制替换**：workspace 与 `dist-backend` 的 `imodeljs.node` SHA-256 `5E8E58…D80B16`（2/38，lockfile 未变）；`dist-backend` 为 dev-build overlay，不是发布产物 |

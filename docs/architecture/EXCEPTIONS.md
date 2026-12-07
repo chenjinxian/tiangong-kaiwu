@@ -135,7 +135,9 @@ Owner:
 > （`simplifyElementGeometry` 即使 `convertBReps:false` 也 fail-closed）；
 > `tiles.getTileContent`/`requestTileTreeProps` 为纯读取/元数据，不设门。实测：
 > core guards 194 passing；真实 addon standalone 6 passing；core-common/core-backend
-> build、editor 4 files/65 tests、freeze/bundle ci PASS。**X-07 仍 open**：进程内
+> build、editor 4 files/65 tests、freeze/bundle ci PASS（2026-12-07 clean commit
+> `728ae63aab` 后 bundle `a59829b6…`，ci/release PASS；未 push/未 release；Gate/Stage 不变）。
+> **X-07 仍 open**：进程内
 > `_nativeDb`/`IModelNative.platform` 旁路、N3C 未知数值 op、N3D 请求快照负例、
 > 三个非 op 入口真栈、发布产物、托管 native CI 未完成；G3 已完成 N3C 握手
 > 正向/缺失与 N3E editor IPC 门真栈 PASS；未 commit/push/发布，Gate/Stage 不变。

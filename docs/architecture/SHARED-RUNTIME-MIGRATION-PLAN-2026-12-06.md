@@ -6,7 +6,8 @@
 > 见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` §2 C-6 / §4.1）。
 > **本文件不是 ADR、不是实现授权、不是 Gate/发布证据。**
 > 本任务只写文档与机器可读分类清单；**未移动代码、未改 `package.json`/CI/ADR、
-> 未 commit、未创建包、未运行真实栈 conformance。**
+> 未 commit、未创建包、未运行真实栈 conformance。**（2026-12-07 DOCS-CLEAN：
+> 本文件已包含在 clean commit `728ae63aab` 中；该 commit 未 push/未 release。）
 > 配套清单：`docs/architecture/shared-runtime-module-classification-2026-12-06.json`。
 > 依据（只读）：`SHARED-RUNTIME-BOUNDARY-2026-12-06.md`、
 > `PUBLIC-REPO-TARGET-LAYOUT-2026-12-06.md`、`CROSS-REPO-TARGET-ARCHITECTURE-2026-12-06.md`、
@@ -134,9 +135,10 @@ node scripts/map-harness/run-all.mjs --skip-registry
   FIX3 33 模块 `4f3139ef…`/`a75dce1e…`。
 - `docs/contracts/contract-bundle.json` 当前记录 `shared=1.0.0`、RPC
   `LubanFeatureRpcInterface 1.87.0`、legacy 1.1.0、IPC 1.1.0、modeling
-  `contractVersion/entry/modules/sourceHash`；bundle 文件 SHA-256 `773fa42f…`；
-  `source.dirty=true`（INT 实测 `--mode release` 被拒，exit 1；FIX3 时点
-  `a55983d7…`、INT 时点 `11b3cb59…`，均为历史）。
+  `contractVersion/entry/modules/sourceHash`；bundle 文件 SHA-256 `a59829b6…`；
+  `source.dirty=false`（clean commit `728ae63aab`；`--mode ci`/`--mode release`
+  均 PASS；未 push/未 release）。旧工作树 `773fa42f…`（dirty）、FIX3 时点
+  `a55983d7…`、INT 时点 `11b3cb59…` 均为历史。
 - `docs/architecture/INTERFACE-FREEZE-MATRIX.md` §4.2 明确 bundle 包含 modeling freeze
   hash；**目前没有单独的 shared-contract 与 reference 冻结面**。
 
@@ -648,7 +650,8 @@ contract-bundle/1`，`modeling` 节点混合 contract/runtime。Phase 3 建议�
 - `generate-contract-bundle.mjs` 仍只读源码，不访问网络/npm/docker/native；生成前
   两个 freeze 都必须匹配源码。
 - `source.dirty=true` 的 dev bundle 不能被 release 模式接受；Phase 3 验收必须在
-  clean commit 上重生成。
+  clean commit 上重生成。**2026-12-07：clean commit `728ae63aab` 上已重生成
+  `a59829b6…`（ci/release PASS；未 push/未 release）。**
 
 ### 8.3 release manifest / 发布列车
 

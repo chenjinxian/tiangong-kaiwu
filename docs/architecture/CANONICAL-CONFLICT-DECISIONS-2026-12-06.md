@@ -17,10 +17,12 @@
 > **现行状态不变：G0 NO-GO、G1 formal 0/15、Stage 1 未启动；无 release。**
 > **计数注明：本文中的 25 模块 / 37 test files / 1129 tests 等为 2026-12-06 记录时点；
 > 决策时点基线为 31 modules / 43 test files / 1363 tests（modeling 31 files / 1018
-> tests；freeze sourceHash `sha256:5d96a8ce…`）。**2026-12-07 DOCS-FINAL（G6-FIX 后）
+> tests；freeze sourceHash `sha256:5d96a8ce…`）。**2026-12-07 DOCS-CLEAN（G6-FIX 后）
 > 当前最终基线为 shared 46 test files / 1578 tests、modeling 34 files / 1233 tests、
-> freeze 33 modules `sha256:c62d1a58…`（manifest `db9f3537…`）、bundle `773fa42f…`
-> （dirty）；31/43/1363 仅为决策时点，FIX3 的 46/1574 亦为历史，不是当前值。**
+> freeze 33 modules `sha256:c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`
+> （source `728ae63aab` clean，ci/release PASS；clean commit 未 push/未 release；
+> 旧 `773fa42f…`/dirty 为历史）；31/43/1363 仅为决策时点，FIX3 的 46/1574 亦为
+> 历史，不是当前值。**
 > 本登记不回溯改写决策正文（见 `AG1-PHASE-B-STATUS-2026-12-06.md`）。**
 
 **阅读规则**

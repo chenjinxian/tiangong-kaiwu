@@ -5,7 +5,8 @@
 > 不是 ADR/AIRR、不是 Gate 证据。**
 > Owner：chenjinxian；ARB：owner-acting（非独立意见）；Legal 未参与且无相反结论。
 > 本文件只新增文档；**未修改** T1-B 代码、shared 契约、`modeling-contract-freeze.json`、
-> 既有 ADR/CLAUDE.md；**未 commit/push**。
+> 既有 ADR/CLAUDE.md；**未 commit/push**。（2026-12-07 DOCS-CLEAN：本文件已包含在
+> clean commit `728ae63aab` 中；该 commit 未 push/未 release；Gate 不变。）
 > F-01..F-05 已按推荐批准；未列项仍待签。F-01/F-02 落地需 paired version bump/release；
 > F-03 的 BIS mapping 由 backend 实现；F-04 已实现（`reference-target.ts` 的 D-08 B
 > 方向）；F-05 待实现。签字只产生决策记录，不产生产品实现、不冻结 schema/接口、
@@ -69,9 +70,10 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
 4. 任何实现仍需 AIRR/ADR、版本 bump、双端同发布、旧 fixture 与真栈证据。
 5. 本文原始审计为**只读**结论，未运行测试；2026-12-06 补充的 shared 全量测试结果
    （**决策时点** **43 files / 1363 tests**；更早记录时点 41/1303）见
-   `AG1-PHASE-B-STATUS-2026-12-06.md`。**2026-12-07 DOCS-FINAL（G6-FIX 后）实测当前为
+   `AG1-PHASE-B-STATUS-2026-12-06.md`。**2026-12-07 DOCS-CLEAN（G6-FIX 后）实测当前为
    46 test files / 1578 tests（modeling 34 files / 1233 tests；freeze
-   `c62d1a58…`、bundle `773fa42f…` dirty）；43/1363 为决策时点历史，FIX3 的
+   `c62d1a58…`、bundle `a59829b6…`，source `728ae63aab` clean，ci/release PASS；
+   clean commit 未 push/未 release）；43/1363 为决策时点历史，FIX3 的
    46/1574 亦为历史，不作为当前值。** 不改变本文“批准不等于实现完成/证据”的性质。
 
 ### 0.4 结论摘要（F-01..F-05 已按推荐批准，2026-12-06）
@@ -100,8 +102,9 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
   `mateConnector.ownerFeatureInstanceId`；`makeSelectionDomain` 缺省 `configContext`
   未归一且 `domainKey` 与 `configsEqual` 语义不一致；`toDisplayText` 在 7 个模块重复
   且畸形值错误文本变化；root shared `export *` 下 modeling `SketchExternalRef` 被
-  RPC 同名导出遮蔽（既有）；contract bundle 仍 dirty。这些同样不改变 F-01..F-05
-  的批准状态与各项落地状态。
+  RPC 同名导出遮蔽（既有）；~~contract bundle 仍 dirty~~（2026-12-07 关闭：clean
+  commit `728ae63aab` 上 bundle `a59829b6…`，source clean，ci/release PASS；未
+  push/未 release）。这些同样不改变 F-01..F-05 的批准状态与各项落地状态。
 - **F-04（D-08 B 方向）已在 `reference-target.ts` 实现**：显式
   `ReferenceTarget = PersistentRefTarget | OutputRefTarget`，严格 PersistentRef/scope
   解析，以及 mate/metadata/GS/Interop/query 只读 adapter。F-04 实施格式包已由

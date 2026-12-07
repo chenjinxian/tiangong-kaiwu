@@ -483,6 +483,9 @@ command 平面必须显式建模，否则 MS/Hub 写顺序与失败补偿没有�
 
 1. 统一契约版本列车；重建 backend 产物；release manifest 记录 contract bundle；
    `verify-stack` 的版本检查解析失败改为 fail-closed。
+   **2026-12-07 状态：clean commit `728ae63aab` 已创建（未 push/未 release），
+   bundle `a59829b6…`（clean，ci/release PASS）；backend 产物重建到 1.87 与
+   release manifest 仍未做；Gate 不变。**
 2. 清理规范冲突 C-1..C-8；Owner 明确 EDE/TrueForm/shared 归属/direct-edit group。
 3. native ThickenSheet fail-closed 或 Legal 例外；NODS release 硬拒绝；canonical native
    去重。**2026-12-06：public core/editor/web 门已实现；native 运行时握手已实现（X-07 退出项），X-07 例外仍 open，

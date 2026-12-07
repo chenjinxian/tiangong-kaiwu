@@ -45,6 +45,9 @@
 > **批准边界**：owner-acting；不替代独立 ARB/Security/Legal、不是格式冻结/实现完成/
 > release/Gate；许可项（含 libslvs/X-08）仍 blocked；本地 commit 未授权；contract
 > bundle 仍 dirty（`--mode release` 仍被拒）。本批准不启动 B1 产品写路径。
+> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
+> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）；
+> 上方 2026-12-06 时点 dirty 表述为历史；Gate 不变。
 
 ---
 
@@ -1244,8 +1247,10 @@ never rerun this replay on subsequent rebuilds
 - modeling freeze：**33 modules**，
   `sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6`
   （manifest 文件 SHA-256 `db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa`）；
-  contract bundle 文件 SHA-256 `773fa42facc223d96f5f96933a46cbe5fe25fcb3edaf66195b23e9384fe297e5`
-  （`source.dirty=true`；`--mode ci` PASS；release 仍被拒）。
+  contract bundle 文件 SHA-256 `a59829b6b646e3bee6661319814d16b8dcab661ba143bc6ba3a8ee2d246033314e`
+  （source `728ae63aab99949b75da5d105785ab3084b755c3` clean；
+  `--mode ci`/`--mode release` PASS；clean commit 未 push/未 release；工作树时点
+  `773fa42f…`/dirty 为历史）。
 - RPC freeze 未变：`LubanFeatureRpcInterface 1.87.0` / `LubanRpcInterface 1.1.0` /
   IPC 1.1.0；root/modeling/sketch-ir runtime exports **721/699/67** 未变（记录时点，
   不是冻结基线）。

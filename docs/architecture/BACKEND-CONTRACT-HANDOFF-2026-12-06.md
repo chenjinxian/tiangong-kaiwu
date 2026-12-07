@@ -6,10 +6,11 @@
 > 门禁、已批准但未格式冻结的格式项、P2 债务与验收要求。
 > **不得据此宣称 backend 已接、RPC 已实现、生产可用或 Gate 通过。**
 > **G0 NO-GO、G1 formal 0/15、Stage 1 未启动；Legal/许可仍 blocked。**
-> **2026-12-07 DOCS-FINAL 更新（G6-FIX 后）**：当前 shared 基线为 46 test files/1578 tests、
+> **2026-12-07 DOCS-CLEAN 更新（G6-FIX 后）**：当前 shared 基线为 46 test files/1578 tests、
 > modeling 34 files/1233 tests、modeling freeze 33 modules `c62d1a58…`
-> （manifest `db9f3537…`）、contract bundle `773fa42f…`（dirty，ci PASS，
-> release 被拒）；identity-v2/query-v2/sketch v2 parser、B1 复核修复与
+> （manifest `db9f3537…`）、contract bundle `a59829b6…`（source `728ae63aab`
+> clean，ci/release PASS；clean commit 已创建但未 push/未 release）；旧工作树
+> bundle `773fa42f…`（dirty）为历史。identity-v2/query-v2/sketch v2 parser、B1 复核修复与
 > G6-FIX（B1-SKETCH-FIX4）legacy snapshot own `__proto__`/hash 不一致修复已进入
 > shared。文内 §1 的 31 modules/43 files/1363 tests 等为 2026-12-06 T1-AB/T1-AD
 > 时点，保留为历史；QUERY 终检 P2 Interop scope 仍未关闭（§4.3）。**
@@ -25,14 +26,14 @@
 | 项 | 值 |
 |---|---|
 | shared 包 | `@luban-cad/shared` semver **1.0.0** |
-| 源码提交 | contract bundle 记录 `source.commit=d7066073620edd6bf2d7eec0d96ff71325115d2a`；`dirty=true`（当前 bundle `dirtyEntryCount=214`，该计数不稳定）；shared modeling 尚未提交，需在干净提交后重生成 bundle |
+| 源码提交 | contract bundle 记录 `source.commit=728ae63aab99949b75da5d105785ab3084b755c3`；`dirty=false`、`dirtyEntryCount=0`；shared modeling 已包含在 clean commit 中。clean commit 已创建但**未 push/未 release**；旧记录 `d706607362…`/`dirty=true`/`dirtyEntryCount=214` 为历史 |
 | modeling 规模 | **33 modules + entry / 34 files**（`luban-cad/packages/shared/src/modeling/`，含 T1-Y `workspace.ts`、`identity-v2.ts`、`query-v2.ts`） |
 | shared 测试 | **46 test files / 1578 tests PASS**；其中 modeling **34 files / 1233 tests**（2026-12-07 G6-FIX 后实测，shared 契约自检） |
 | shared build/lint | `tsc` build PASS；`eslint` 0 errors / 0 warnings（最终复核） |
 | modeling freeze | `modeling-contract/1`；**33 modules**；sourceHash `sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6`；manifest 文件 SHA-256 `db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa` |
 | RPC | `LubanFeatureRpcInterface` **1.87.0**（sourceHash `sha256:b655608d…`）；`LubanRpcInterface` **1.1.0**（sourceHash `sha256:f0992a0c…`） |
 | IPC | `LubanIpcInterface` **1.1.0**，channel `luban-ipc` |
-| contract bundle | `docs/contracts/contract-bundle.json`：`--mode ci` PASS；bundle 文件 SHA-256 `773fa42facc223d96f5f96933a46cbe5fe25fcb3edaf66195b23e9384fe297e5`；`source.dirty=true`；**release 模式拒绝 dirty（实测 exit 1），必须在干净提交后重生成** |
+| contract bundle | `docs/contracts/contract-bundle.json`：bundle 文件 SHA-256 `a59829b6b646e3bee6661319814d16b8dcab661ba143bc6ba3a8ee2d246033314e`；`source.commit=728ae63aab…`、`source.dirty=false`、`dirtyEntryCount=0`；`--mode ci` 与 `--mode release` 均 PASS。clean commit 未 push/未 release，仍不能作为发布证据 |
 | 后端静态扫描 | 既有 sanitized 只读扫描输入：私有后端源码/dist/artifact **0 处 modeling runtime symbol 导入**；本 INT 未复跑（私有仓不在本仓），需 clean commit 复跑（P2-P1） |
 | 当前边界 | 未接 RPC/backend、未改产品行为、未做 StandaloneDb/真实栈、未发布 |
 
@@ -41,7 +42,8 @@
 > bundle `11b3cb59…`；B1-PARAMS 44/1431、freeze `3d68f651…`/bundle `a5997718…`；
 > B1-QUERY-FIX2 45/1505、`85e94ae6…`/`6ab6e7be…`；B1-QUERY-FIX3 45/1514、
 > `df621e41…`/`b4a343ec…`；B1-SKETCH-FIX 46/1561、FIX2 46/1571、FIX3 46/1574
-> （`4f3139ef…`/`a75dce1e…`/`a55983d7…`）。
+> （`4f3139ef…`/`a75dce1e…`/`a55983d7…`）；B1-SKETCH-FIX4 工作树
+> 46/1578、`c62d1a58…`/`773fa42f…`（dirty）。
 
 > **重要**：shared 中的 `naming-service`、`query-engine`、`feature-executor`、
 > `param-eval`、`command`、`collaboration`、`pdm` 等是 reference-only 参考运行时
@@ -187,7 +189,7 @@
 | P2-5 | `makeSelectionDomain` 缺省 `configContext` 未归一；`domainKey` 与 `configsEqual` 语义不一致 | 同一 selection domain 可能得到不同 key/比较结果 | backend/session 边界显式归一 `configContext`（缺省 `{mode:"default"}`）；不得依赖 shared 默认 |
 | P2-6 | `toDisplayText` 在 7 个模块（config/expression-v2/gs-protocol/mate/metadata/param-eval/sketch-ir）重复，畸形值错误文本随实现变化 | 错误文本不稳定 | backend 只消费稳定错误码/诊断；不得解析或持久化错误文本 |
 | P2-7 | root shared `export *` 下 modeling `SketchExternalRef` 被 RPC 同名导出遮蔽（既有） | 从 root 导入可能取不到 modeling 类型 | backend/web 导入 `SketchExternalRef` 时使用 modeling 子入口或显式路径，不依赖 root 同名导出 |
-| P2-8 | `contract-bundle.json` 仍 `source.dirty=true`（当前生成记录 214 dirty entries，计数不稳定） | 不能作为 release 证据 | 干净提交后重生成 bundle 并以 `--mode release` 校验（INT 实测当前 release 被拒，exit 1） |
+| P2-8 | ~~`contract-bundle.json` 仍 `source.dirty=true`~~ **2026-12-07 关闭**：clean commit `728ae63aab` 上重生成 `a59829b6…`，`source.dirty=false`/`dirtyEntryCount=0`，ci/release 均 PASS；clean commit 未 push/未 release | 旧 dirty bundle（`773fa42f…`，214 dirty entries）不能作为 release 证据 | 已满足“干净提交后重生成 + `--mode release` 校验”；剩余 push 与配对发布 |
 
 ### 4.2 格式决策（已批准，未格式冻结）
 
@@ -235,8 +237,9 @@
 ### 5.3 contract bundle equality
 
 1. dev/CI 运行 `node scripts/check-contract-bundle.mjs --mode ci`。
-2. release 前必须在**干净提交**上重新生成 bundle，并运行 `--mode release`；dirty
-   bundle 一律拒绝。
+2. clean commit `728ae63aab` 上已重新生成 bundle `a59829b6…`，`--mode ci`/
+   `--mode release` 均 PASS；dirty bundle 一律拒绝。clean commit 未 push/未
+   release，发布前仍需 push 并在产物 provenance 记录同一 bundle。
 3. backend 产物记录相同 bundle（shared semver、RPC/IPC 版本、modeling freeze hash、
    manifest hashes）；任何 drift 即失败，不得“尽力兼容”。
 

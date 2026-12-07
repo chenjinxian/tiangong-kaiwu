@@ -59,6 +59,9 @@
 > release/Gate；许可项仍 blocked；本地 commit 未授权；contract bundle 仍 dirty
 > （`--mode release` 仍被拒）。批准不修改 ADR-MAP-06 原文；正式勘误文字与索引登记
 > 由 B1 文档修订落地。
+> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
+> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）；
+> 上方 2026-12-06 时点 dirty 表述为历史；Gate 不变。
 
 ---
 
@@ -907,6 +910,10 @@ stale fallback。
 | query harness | `node scripts/map-harness/run-query.mjs` | 32/32 PASS（合成参考模型，非产品证据） |
 | docs 哈希 | 写前快照 vs 写后复算（395 个基线文件逐项比较） | **393/395 逐字节不变；2 个并发外部变更，见 §7.1** |
 
+> **2026-12-07 DOCS-CLEAN**：上表为 2026-12-06 历史记录；clean commit
+> `728ae63aab` 上 bundle 为 `a59829b6…`（source clean、`dirtyEntryCount=0`），
+> `--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未 release）。
+
 ### 7.1 docs 哈希核对结果（2026-12-06）
 
 - 本文是 `docs/architecture/` 下**新增文件**；本任务只写本文，
@@ -1013,7 +1020,7 @@ stale fallback。
 | 信任面（显式；B1-QUERY-FIX3 记录） | shared 不做 resolver 推导：① 复合/结构锚点（`ownerBody`/`union`/`intersect`/`subtract` 等）的 `refs` 属于 resolver-owned 结果，shared 只校验 scope/kind/重复、literal 相等与两种可推导 output identity projection，不能证明其由子节点推导；② `CompiledQueryV2.refs`/`outputRefs` 只做 shape/scope/queryHash/digest 格式一致性，不重新解析候选，候选真实性 resolver-owned；③ preview 在 B1 不存在（无 preview/compile API，`preview:` nodeId 被拒），无 preview 产物可信任；④ MateConnector ref 的 `bodyId` 与 OutputRef revision/body 一致性无共享可推导槽位，继续 resolver-owned。以上均不改变行为 |
 | 写者门 | `planQuerySpecWriteV2`/`checkCanReadQuerySpecV2` 复用 `version-gate` 的 `contractVersion`/`minWriterContractVersion`/`minReaderContractVersion`、passthrough 与 unknown 高版本规则；旧 writer/reader 拒绝，minWriter 只增不减 |
 | 域边界 | `classifyQueryDomainV2`/`queryDomainSupportV2`：documentAnchor supported；op-local/mixed 返回 `unsupported(op-local-domain)`；无 QueryEngine 实现 |
-| 验证 | **B1-QUERY-FIX3 历史时点**：shared **45 files / 1514 tests PASS**（modeling 33 files / 1169；query-v2 **54**、query **35**、reference-target **29**、history-contract 50）；`tsc` build PASS；`eslint` 0 errors / 0 warnings；modeling freeze **33 modules** `sha256:df621e41ec4e…`（manifest `2d4f7e4c…`）；contract bundle `b4a343ec…`（dirty，`--mode ci` PASS；release 仍被拒）；RPC **1.87.0/1.1.0**、IPC **1.1.0** 未变；root/modeling/query-v2 runtime exports **710/688/36** 未变。**当前最终值见 `AG1-PHASE-B-STATUS`：46/1578（G6-FIX 后）、modeling 34/1233、freeze `c62d1a58…`（manifest `db9f3537…`）、bundle `773fa42f…`；exports 721/699/67。** |
+| 验证 | **B1-QUERY-FIX3 历史时点**：shared **45 files / 1514 tests PASS**（modeling 33 files / 1169；query-v2 **54**、query **35**、reference-target **29**、history-contract 50）；`tsc` build PASS；`eslint` 0 errors / 0 warnings；modeling freeze **33 modules** `sha256:df621e41ec4e…`（manifest `2d4f7e4c…`）；contract bundle `b4a343ec…`（dirty，`--mode ci` PASS；release 仍被拒）；RPC **1.87.0/1.1.0**、IPC **1.1.0** 未变；root/modeling/query-v2 runtime exports **710/688/36** 未变。**当前最终值见 `AG1-PHASE-B-STATUS`：46/1578（G6-FIX 后）、modeling 34/1233、freeze `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`（source `728ae63aab` clean，ci/release PASS；clean commit 未 push/未 release）；exports 721/699/67。** |
 | 未做 | Q-7 新 `resolveQuerySpec` RPC/ADR、N-4 实现级 BIS/schema/迁移、Q-6 前端候选收敛、QueryEngine/GS/op-local runtime、双栈/真栈 e2e、格式冻结、发布；**backend resolver/preflight/写回重查第一切片已于 2026-12-07 单独实现（B1-QUERY-BACKEND-ANCHOR，StandaloneDb-only，见 §9.4）**；**preview 未实现**（无 preview/compile API 与 preview 零写路径，`preview:` nodeId 被 parser 拒绝）；复合/结构锚点推导与 compiled-cache 候选真实性仍是 resolver-owned 信任面（共享不做推导）；**Interop scope（QUERY 终检 P2）未关闭**：`reference-target.ts` 仅提供 `InteropRefScope` ↔ canonical `OutputRef` 转换，`QuerySpecV2`/Selection 对 imported 产物的 scope 归属/负例缺专门适配；Gate 不变 |
 
 > 该切片只证明 shared 契约/负例自检；不是产品/真栈/Gate 证据，也不宣称
@@ -1069,7 +1076,8 @@ stale fallback。
   （manifest `2d4f7e4c…`）；contract bundle `b4a343ec…`（dirty，`--mode ci` PASS）；
   `check-contract-freeze` PASS（RPC 1.87.0 / legacy 1.1.0 / IPC 1.1.0 未变）；
   runtime exports 710/688/36 未变。当前最终（G6-FIX 后）：46/1578、modeling 34/1233、
-  freeze `c62d1a58…`、bundle `773fa42f…`、exports 721/699/67。
+  freeze `c62d1a58…`、bundle `a59829b6…`（source `728ae63aab` clean，ci/release
+  PASS；clean commit 未 push/未 release）、exports 721/699/67。
 - **剩余**：参考 ADR-MAP-06 §3.4.1/parent 设计项的 resolver/AG3 实现；本切片无
   RPC/backend/BIS/迁移/真栈/发布/Gate 证据。
 - **QUERY 终检 P2 Interop scope（未关闭，补登记）**：`reference-target.ts` 仅提供

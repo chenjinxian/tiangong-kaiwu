@@ -41,7 +41,11 @@
 >
 > **批准边界**：owner-acting；不替代独立 ARB/Security/Legal、不是格式冻结/实现完成/
 > release/Gate；许可项仍 blocked；本地 commit 未授权；contract bundle 仍 dirty
-> （`--mode release` 仍被拒）。P-1 的实现（ADR-MAP-04 修订登记、v1/v2 类型门、
+> （`--mode release` 仍被拒）。**2026-12-07 DOCS-CLEAN 更新**：clean commit
+> `728ae63aab` 已创建（未 push/未 release）；bundle 已在该 commit 上重生成
+> `a59829b6…`（clean，ci/release PASS）；上方 2026-12-06 时点 dirty 表述为历史；
+> Gate 不变。
+> P-1 的实现（ADR-MAP-04 修订登记、v1/v2 类型门、
 > 错误码、fixture）仍是 B1 工作，不是本批准已交付。
 
 ---
@@ -1222,11 +1226,12 @@ exit 0、contract bundle ci exit 0；`source.dirty=true` 警告仍为既有工�
 
 ### 14.3 验证与冻结产物（2026-12-06 时点；历史，非当前最终值）
 
-> 本节为 B1-PARAMS-SHARED 时点记录。2026-12-07 DOCS-FINAL（G6-FIX 后）最终值为 shared
+> 本节为 B1-PARAMS-SHARED 时点记录。2026-12-07 DOCS-CLEAN（G6-FIX 后）最终值为 shared
 > 46 test files/1578 tests（modeling 34 files/1233）、freeze 33 modules
-> `c62d1a58…`（manifest `db9f3537…`）、bundle `773fa42f…`（dirty）；FIX3 的
-> 46/1574 为历史时点；PARAMS 历史计数 1432/1431 混用已在
-> `AG1-PHASE-B-STATUS` 统一为 1431（时点值）。
+> `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`（source `728ae63aab`
+> clean，ci/release PASS；clean commit 未 push/未 release；旧工作树
+> `773fa42f…`/dirty 为历史）；FIX3 的 46/1574 为历史时点；PARAMS 历史计数
+> 1432/1431 混用已在 `AG1-PHASE-B-STATUS` 统一为 1431（时点值）。
 
 ```text
 shared: pnpm test  -> 44 test files / 1431 tests PASS (modeling 32 files / 1086)

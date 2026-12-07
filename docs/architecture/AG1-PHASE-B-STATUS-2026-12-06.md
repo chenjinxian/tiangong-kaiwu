@@ -94,10 +94,12 @@ workspace。
 > **33 modules**
 > `sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6`
 > （manifest 文件 SHA-256 `db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa`）；
-> contract bundle 文件 SHA-256 `773fa42facc223d96f5f96933a46cbe5fe25fcb3edaf66195b23e9384fe297e5`
-> （dirty，`--mode ci` PASS；release 仍被拒）；`check-contract-freeze` PASS
+> contract bundle 文件 SHA-256 `a59829b6b646e3bee6661319814d16b8dcab661ba143bc6ba3a8ee2d246033314e`
+> （source `728ae63aab99949b75da5d105785ab3084b755c3` clean，`--mode ci`/`--mode release` PASS；
+> clean commit 已创建但未 push/未 release）；`check-contract-freeze` PASS
 > （RPC 1.87.0/1.1.0、IPC 1.1.0 未变）；root/modeling/sketch-ir runtime exports
-> **721/699/67** 未变。仍为 shared 契约自检，不是生产/真实栈/Gate 证据。
+> **721/699/67** 未变。FIX4 工作树时点的 bundle `773fa42f…`（dirty）为历史。
+> 仍为 shared 契约自检，不是生产/真实栈/Gate 证据。
 
 ### B1 NAMING shared 第一切片（additive；2026-12-06）
 
@@ -263,7 +265,7 @@ workspace。
 - **验证（B1-QUERY-FIX3 历史时点）**：shared 45/1514 PASS；modeling freeze
   `df621e41…`（manifest `2d4f7e4c…`）；bundle `b4a343ec…`（dirty，ci PASS）；
   RPC 1.87.0/1.1.0、IPC 1.1.0 未变；exports 710/688/36 未变。当前最终值见 §1
-  final 块（46/1578、`c62d1a58…`、`db9f3537…`、`773fa42f…`）。
+  final 块（46/1578、`c62d1a58…`、`db9f3537…`、`a59829b6…`）。
 - **未做**：QueryEngine/resolver/AG3、RPC/backend/BIS/迁移/真栈/发布；**QUERY
   终检 P2 Interop scope 仍未登记为已实现/已关闭**：`reference-target.ts` 仅提供
   Interop `InteropRefScope` ↔ canonical `OutputRef` 的显式转换；`QuerySpecV2`/
@@ -332,8 +334,9 @@ workspace。
   `tsc` build PASS；eslint 0/0；modeling freeze **33 modules**
   `sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6`
   （manifest `db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa`）；
-  bundle `773fa42facc223d96f5f96933a46cbe5fe25fcb3edaf66195b23e9384fe297e5`
-  （dirty，`--mode ci` PASS；release 仍被拒）；RPC 1.87.0/1.1.0、IPC 1.1.0 未变；
+  bundle `a59829b6b646e3bee6661319814d16b8dcab661ba143bc6ba3a8ee2d246033314e`
+  （source `728ae63aab99949b75da5d105785ab3084b755c3` clean，`--mode ci`/`--mode release` PASS；
+  clean commit 未 push/未 release）；RPC 1.87.0/1.1.0、IPC 1.1.0 未变；
   root/modeling/sketch-ir runtime exports **721/699/67**（记录时点，非冻结基线）。
 - **未做**：未改 RPC/interfaceVersion/backend/BIS/native/editor/viewer/web；未实现
   solver worker/求解、拖动会话、推断 commit、HITL/可逆 op、迁移执行、
@@ -408,8 +411,9 @@ workspace。
   深冻结、`sourceParamsHash` 与 snapshot canonical 一致、`Object.prototype` 未污染。
 - **验证（FIX4 后当前值）**：shared **46/1578 PASS**；`sketch-v2.test.ts` **64**；
   `src/modeling` **34/1233**；eslint 0/0；build PASS；modeling freeze
-  `c62d1a58…`（manifest `db9f3537…`）；bundle `773fa42f…`（dirty，ci PASS，
-  release 被拒）；RPC 1.87.0/1.1.0、IPC 1.1.0 与 exports 721/699/67 未变。
+  `c62d1a58…`（manifest `db9f3537…`）；bundle `a59829b6…`（source `728ae63aab` clean，
+  ci/release PASS；clean commit 未 push/未 release）；RPC 1.87.0/1.1.0、IPC 1.1.0 与
+  exports 721/699/67 未变。
 - **边界**：未改 RPC/backend/native/editor/web；未实现 solver/迁移/真栈/发布；
   不宣称 Gate/性能/格式冻结。
 
@@ -521,6 +525,10 @@ workspace。
   `check-contract-freeze` / `verify-capability-ledger`）均 exit 0；另复跑
   `@luban-cad/shared` 全量 **46 files / 1578 tests PASS**；docs 不在冻结算子
   输入内，freeze/bundle 哈希不变。
+- **DOCS-CLEAN（2026-12-07）**：clean commit `728ae63aab` 已创建（未 push/未
+  release）；bundle 在该 clean commit 上重生成 `a59829b6…`
+  （`source.dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release` 均
+  PASS）。上文 G9 的 dirty/WARN 与 release 被拒记录保留为历史；Gate 不变。
 
 覆盖：ID/引用解析、单位/表达式、Query/Selection、Feature/Port、history/DAG、
 GS 协议、sketch/solve 结果、mate/occurrence、config、interop、metadata/drawing/BOM、
@@ -570,6 +578,9 @@ typed workspace/tab/selection 契约。
   **2026-12-06 B0 批准回写后复跑**：`check-modeling-freeze`/`check-contract-freeze`/
   `check-contract-bundle --mode ci` 仍全部 PASS（exit 0）；三个冻结文件 SHA-256 未变
   （docs 回写不在冻结算子输入内）；`source.dirty=true` 警告仍在。
+  **2026-12-07 clean commit 后**：`source.dirty=false`、`dirtyEntryCount=0`，bundle
+  `a59829b6…`；`--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未
+  release）。上述 B1-NAMING-FIX 时点 bundle 记录保留为历史。
 
 ### 独立复核链与 P2 债务
 
@@ -598,8 +609,9 @@ T1-AD 保留的 P2 债务（同样不阻塞契约自检，但必须登记而非�
   错误文本当作稳定契约；
 - root shared `export *` 下 modeling `SketchExternalRef` 被 RPC 同名导出遮蔽
   （既有问题，非本轮引入）；
-- `docs/contracts/contract-bundle.json` 仍 `source.dirty=true`（release 需干净提交
-  后重生成）。
+- ~~`docs/contracts/contract-bundle.json` 仍 `source.dirty=true`~~ **2026-12-07 关闭**：
+  已在 clean commit `728ae63aab` 上重生成 `a59829b6…`（clean，ci/release PASS；
+  clean commit 未 push/未 release）。
 
 格式项 F-01..F-05：**Owner 已批准（2026-12-06，owner-acting ARB，非独立 ARB/Legal），
 但未格式冻结/未落地**（不因 T1-V/T1-AD 复核通过而自动实现）。仍待实现/裁决的非格式项：
@@ -647,7 +659,8 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   运行：E-01/E-02/E-03/E-05 PASS、E-04/E-06/E-07 PARTIAL（见 AIRR §14.5）；
   D-I 性能测量本身仍 not-run，不得据此宣称性能达标。**
 - **以上批准均为 docs/决策层**：不是独立 ARB/Security/Legal、不是格式冻结/实现完成/
-  release/Gate；许可项仍 blocked；本地 commit 未授权；contract bundle 仍 dirty。
+  release/Gate；许可项仍 blocked；本地 clean commit `728ae63aab` 已创建但未 push/未
+  release；contract bundle 已在该 clean commit 上重生成 `a59829b6…`（ci/release PASS）。
   本文件所列 shared 契约层实现状态不因这些批准而改变。
 
 ## 2. 未做（硬边界）
@@ -678,7 +691,8 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
 - 未接 RPC/`LubanFeatureRpcInterface`、未改 backend/web/viewer 现有产品行为；
 - 未实现 NamingService/QueryEngine/Solver/GS/BIS 的产品持久化与真实栈；
 - 未 bump RPC 契约版本、未发布、未做 StandaloneDb/真实栈 e2e；
-- contract bundle 仍是 dirty dev 产物，未在干净提交上重生成，不能作为 release 证据；
+- contract bundle 已在 clean commit `728ae63aab` 上重生成（`a59829b6…`，clean，
+  ci/release PASS），但 clean commit 未 push/未 release，仍不能作为 release 证据；
 - 既有 sanitized 私有后端只读静态扫描（源码/dist/artifact）为 **0 处 modeling
   runtime symbol 导入**；本 INT 未复跑（私有仓不在本仓），需在 clean commit 上
   复跑，未复跑前不当作最终证据；
@@ -717,8 +731,9 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
    但不得在 schema/migration/ADR 未评审前写产品代码；**params v2 的 P-1=A +
    additive 1.0.4 最小持久化切片已实现（B1-PARAMS-BACKEND），RPC/产品路径/
    迁移/配对发布仍未做**；
-3. 干净提交 shared 变更 → 重生成 contract bundle → 配对 shared → backend → web
-   发布；真实栈 e2e/StandaloneDb；dirty bundle 不是 release 证据；
+3. clean commit `728ae63aab` 已创建（未 push）且 contract bundle 已重生成
+   `a59829b6…`（ci/release PASS）；下一步 push → 配对 shared → backend → web
+   发布；真实栈 e2e/StandaloneDb；clean commit 未 release 前仍不是 release 证据；
 4. 许可与 Stage 1 另行推进，不以本轮 shared 代码或 Owner 批准替代；OD-06 D-I
    原 Pending，**2026-12-06 后续仅部分批准 B0 硬不变量，绝对数值仍 Pending**；
    不得宣称性能达标。B0-NAMING/QUERY/SKETCH 与 PARAMS P-1/ADR-0020 已获 Owner
