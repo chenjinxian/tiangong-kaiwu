@@ -62,7 +62,7 @@ describe("BRepGeometryCreate sweepHelix", () => {
 });
 
 describe("BRepGeometryCreate sweepFrame", () => {
-  it("accepts and JSON round-trips the AIRR §8.2 frame payload", () => {
+  it("accepts and JSON round-trips the frame payload", () => {
     const sweepFrame: BRepGeometrySweepFrameParameters = {
       mode: "frenet",
       helix: {
