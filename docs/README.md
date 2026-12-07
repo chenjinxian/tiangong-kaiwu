@@ -398,6 +398,8 @@
 | [UI-ONSHAPE-PARITY-2026-11-02.md](./UI-ONSHAPE-PARITY-2026-11-02.md) | Onshape UI 全量对齐（40px 顶栏/36px 工具栏/40px 面板轨/200px 树/30px 页签、Onshape SVG 图标、ViewCube/显示设置、无可见状态栏；草图**单对话框**（创建+编辑，无实体/约束清单面板）+ 视口平面拾取 + 单尺寸钮与标注位置弹框 + 拉伸/旋转视口面域 chip + 特征树双击二次编辑（updateParams）；2026-11-05：编辑偏移/自定义平面草图显示「自定义平面」且 ✓ 可完成；extrude 终止条件 给定深度/完全贯穿；含 Tutorial2 四短竖棱圆角、特征实时预览与「Tutorial 2 - Build a Part」新建项目展示；2026-11-03 渲染回退 iTwin 默认材质/灯光、无模式统一选择；2026-11-05 官方 iTwin ViewCube 设为默认 + 相机/渲染菜单复用，`?viewcube=onshape` 回退自研；2026-11-06 全 UI live 复核：文档中心/新建/登录/文档详情、220px 扁平皮肤特征对话框、Hole/Plane/Sketch/Pattern/Mirror/Boolean 字段顺序，新增公开产品介绍页 `/showcase` 与 4K/1080p 素材） |
 | [BREP-RENDERING-2026-11-03.md](./BREP-RENDERING-2026-11-03.md) | 完整 BRep 元素渲染与拾取（不修改 iTwin 渲染器/shader）：iTwin 默认灯光/材质 + 白底 + 全部拓扑边叠加层（WorldDecoration + 深度偏移）、BRep 顶点显示、统一 Onshape 无模式点/边/面拾取（面 `getClosestPoint` 兜底、背棱深度剔除、undo/redo 恢复选择）；含原生面定位卡死与 3-scope 相机竞态已知边界 |
 
+| [architecture/NATIVE-LINUX-CI-RELEASE-AUDIT-2026-12-07.md](./architecture/NATIVE-LINUX-CI-RELEASE-AUDIT-2026-12-07.md) | **Native Linux/CI/发布就绪审计（只读、公开安全；2026-12-07）**：现行团队原生构建仅 Windows x64（CMake/MSVC/Windows 依赖/Windows ACIS 库布局）；Linux 移植与 ACIS Linux 授权为阻断项；源码级接口冻结/静态 ABI 门/发布策略在当前私有工作树通过，但静态门未进 CI、发布策略配置门与工具未 canonical；无 SBOM/签名/attestation/Release Owner（G-R9）；X-07 残余按 native 边界/公共守卫/真栈分类；不改变 Gate/Stage/X-07，无 release，无私有路径/二进制/native 证据 |
+
 ### 技术参考
 | 文档 | 说明 |
 |------|------|

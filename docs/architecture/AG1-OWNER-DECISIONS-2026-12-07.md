@@ -118,7 +118,18 @@ Owner 对 `ADR-MAP-17-21-REDTEAM-2026-12-07.md` 的 Critical/High 阻断项裁�
 以上裁决不改变 Gate/Stage/release，不替代 ADR 修订与 ARB 评审；在 ADR 文本更新与对应测试
 落地前，相关编码仍不得产品化。
 
-## 7. 签字
+## 7. D-2026-12-08-01 — CommandJournal 临时高水位与 sync 草图读门
+
+Owner 追加批准（2026-12-08）：
+
+| ID | 决定 |
+|---|---|
+| Journal high-water | **批准临时 durable non-undoable high-water ledger**（服务端；登记为临时例外 X-34，类似 X-33）：保证 `journalSeq` 跨重启、native undo、失败多事务组回滚均不复用；后续迁移到正式 BIS/ledger schema。落地前 Q-7 仍禁用。 |
+| Sync getSketch | **v2 草图无有效 v2 `SketchOutput` 时，同步 `getSketch` 读面也 fail-closed**，返回稳定码 `sketch/output-unavailable`，不返回 legacy solved geometry；UI 显示草图未求值，直到 v2 output 存在。 |
+
+上述决定不改变 S-01 的下游消费阻断，也不构成 Q-7/RPC/release/Gate 授权。
+
+## 8. 签字
 
 | 项 | 值 |
 |---|---|
