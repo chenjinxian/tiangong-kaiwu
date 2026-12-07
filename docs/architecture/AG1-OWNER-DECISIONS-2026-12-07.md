@@ -129,7 +129,17 @@ Owner 追加批准（2026-12-08）：
 
 上述决定不改变 S-01 的下游消费阻断，也不构成 Q-7/RPC/release/Gate 授权。
 
-## 8. 签字
+## 8. D-2026-12-08-02 — ADR 签核、求解器核心与优先级
+
+Owner（acting as ARB）批准（2026-12-08）：
+
+| ID | 决定 |
+|---|---|
+| ARB sign-off | **批准更新后的 ADR-MAP-17..21 与实施计划**（owner-acting，非独立 ARB）；授权**默认 off** 的 Q-7/N-4/GS/Manifest 实现（shared DTO、内部服务、cache/receipt、manifest shadow、J-01/J-02 前置）。公共 Q-7 RPC 暴露、freeze/bundle bump、配对发布仍由 release owner 单独把关；不得宣称独立 ARB 或 release。 |
+| Solver core | **批准实现求解器核心端口**：solver-neutral worker、确定性/容差、failed/over 零写、under 保存 `outputEligible=false`，默认 off。**Drag、accept-as-driven、inference、数值预算/配额仍后置**。 |
+| Priority | 优先完成 **求解器核心 + SketchOutput/Region 生成与下游消费门**，再回到 Q-7/N-4/GS/Manifest。 |
+
+## 9. 签字
 
 | 项 | 值 |
 |---|---|

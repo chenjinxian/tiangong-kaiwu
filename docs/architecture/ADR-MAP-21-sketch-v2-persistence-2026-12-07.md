@@ -1,6 +1,7 @@
 # ADR-MAP-21 — Sketch v2 持久化核心（设计事实、revision/journal、事务写）
 
-> **状态：Proposed for ARB; Owner approved direction 2026-12-07; not frozen/not implemented.**
+> **状态：Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; not frozen/not released.**
+> （Owner 兼任 ARB 签核（非独立 ARB）；产品写/Web/RPC 启用仍为独立门。）
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向（D-2026-12-07-01 §1，S-01..S-08）；
 > 未冻结、未实现。公共 RPC/DTO、Web、真栈、solver worker、output/receipt 与发布均未实现。）
 > **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**

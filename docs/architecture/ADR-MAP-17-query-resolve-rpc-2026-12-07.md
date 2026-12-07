@@ -1,6 +1,7 @@
 # ADR-MAP-17：Q-7 `resolveQuerySpec` 只读 RPC（实现级 ADR）
 
-> 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
+> 状态：**Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; not frozen/not released.**
+> （Owner 兼任 ARB 签核（非独立 ARB）；默认 off 实现获授权；公共 RPC 暴露/freeze/bundle/paired release 仍由 release owner 把关。）
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
 > **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
 > （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-02/RT-07/RT-09；

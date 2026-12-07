@@ -1,6 +1,7 @@
 # ADR-MAP-19：GeometryService 实现（D-03..D-05）
 
-> 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
+> 状态：**Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; not frozen/not released.**
+> （Owner 兼任 ARB 签核（非独立 ARB）；Security 评审与配对发布仍为独立门。）
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
 > **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
 > （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-08/RT-10/RT-11；
