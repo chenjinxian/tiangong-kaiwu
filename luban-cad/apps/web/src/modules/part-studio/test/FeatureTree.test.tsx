@@ -20,7 +20,7 @@
 import type { JSX } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BodyInfo, FeatureTreeEntry, SketchEntityDto, VariableDto } from '@luban-cad/shared';
 import { clearSketchClipboard, copySketchById } from '../internal/sketch-clipboard.js';
 
@@ -146,6 +146,10 @@ function resetStore(): void {
     },
   });
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -945,7 +949,7 @@ describe('M6-a T7：草图节点本地化 + 编辑入口（Onshape 语义=双击
     const paste = within(menu).getByTestId('tree-menu-paste-sketch') as HTMLButtonElement;
     expect(paste.disabled).toBe(true);
     expect(paste.getAttribute('title'))
-      .toBe('该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交');
+      .toBe('该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交');
     fireEvent.click(paste);
     expect(onPasteSketch).not.toHaveBeenCalled();
   });
@@ -993,7 +997,7 @@ describe('M6-a T7：草图节点本地化 + 编辑入口（Onshape 语义=双击
     const paste = within(menu).getByTestId('tree-menu-paste-sketch') as HTMLButtonElement;
     expect(paste.disabled).toBe(true);
     expect(paste.getAttribute('title'))
-      .toBe('该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交');
+      .toBe('该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交');
     fireEvent.click(paste);
     expect(onPasteSketch).not.toHaveBeenCalled();
   });
@@ -1820,5 +1824,99 @@ describe('R2-WEB review2：v2 草图行编辑入口 fail-closed（右键两路�
     // 目标行身份判定（v2sk 仍被禁）。
     const editProfile = within(menu).getByTestId('tree-menu-edit-profile-sketch') as HTMLButtonElement;
     expect(editProfile.disabled).toBe(true);
+  });
+});
+
+// ── R2-WEB-WRITE：FeatureTree 特征编辑入口的三态 v2 写门 ────────────────────
+// off=旧禁写；shadow/enforce=完整 v2 身份可打开 FeatureDialog（载荷安全由
+// 对话框再校验）；草图行（legacy updateSketch）永远维持严格禁写。
+describe('R2-WEB-WRITE：特征编辑入口三态门（VITE_RPC_V2_WRITE_MODE）', () => {
+  const featureInstanceId = `lbid_${'a'.repeat(32)}`;
+  const paramsDigest = `sha256:${'b'.repeat(64)}`;
+  const edgeRefV2 = {
+    kind: 'edge',
+    refVersion: 2,
+    scope: {
+      documentRef: { documentToken: 'doc-token' },
+      workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+      versionRef: { kind: 'pinned', changesetIndex: 4 },
+      configContext: { mode: 'default' },
+    },
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    edgeId: `lbid_${'3'.repeat(32)}`,
+  };
+  const V2_FEATURE_ROWS: FeatureTreeEntry[] = [{
+    id: 'fv2',
+    featureType: 'fillet',
+    orderKey: 1,
+    suppressed: false,
+    status: 0,
+    params: {
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    },
+    featureInstanceId: featureInstanceId as FeatureTreeEntry['featureInstanceId'],
+    refVersion: 2,
+    paramsVersion: 2,
+    paramsDigest,
+  }];
+
+  it('off：合法 v2 特征行「编辑…」仍禁用（零 onEdit）', () => {
+    const onEdit = vi.fn();
+    render(<FeatureTree entries={V2_FEATURE_ROWS} onEdit={onEdit} />);
+    fireEventContextMenu(screen.getByTestId('tree-row-fv2'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(true);
+    expect(edit.getAttribute('title')).toContain('v2');
+    fireEvent.click(edit);
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it('enforce：合法 v2 特征行「编辑…」可用并回调 onEdit', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(<FeatureTree entries={V2_FEATURE_ROWS} onEdit={onEdit} />);
+    fireEventContextMenu(screen.getByTestId('tree-row-fv2'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(false);
+    await user.click(edit);
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'fv2' }));
+  });
+
+  it('shadow：合法 v2 特征行「编辑…」可用（校验/预览路径）', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(<FeatureTree entries={V2_FEATURE_ROWS} onEdit={onEdit} />);
+    fireEventContextMenu(screen.getByTestId('tree-row-fv2'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(false);
+    await user.click(edit);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it('enforce 下 v2 草图行仍禁入 legacy 草图编辑（更新管道不写 v2 草图）', () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    render(<FeatureTree entries={[{
+      id: 'sv2',
+      featureType: 'sketch',
+      orderKey: 1,
+      suppressed: false,
+      status: 0,
+      params: { entities: [], constraints: [] },
+      featureInstanceId: featureInstanceId as FeatureTreeEntry['featureInstanceId'],
+      refVersion: 2,
+      paramsVersion: 2,
+      paramsDigest,
+    }]} />);
+    fireEventContextMenu(screen.getByTestId('tree-row-sv2'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(true);
   });
 });

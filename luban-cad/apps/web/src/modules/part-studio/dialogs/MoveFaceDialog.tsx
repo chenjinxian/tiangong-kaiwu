@@ -49,7 +49,16 @@ import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
 import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
 import { readTrustedBodies } from '../internal/body-display.js';
-import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2CreateWrite,
+  planRpcV2Preview,
+  planRpcV2Write,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 export interface MoveFaceDialogProps {
   featureName: string;
@@ -59,6 +68,9 @@ export interface MoveFaceDialogProps {
   paramsVersion?: 1 | 2;
   paramsDigest?: string;
   paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -120,6 +132,8 @@ export function MoveFaceDialog({
   paramsVersion,
   paramsDigest,
   paramsIdentityError,
+  featureInstanceId,
+  refVersion,
   applyOp,
   previewOp,
   connection,
@@ -139,9 +153,6 @@ export function MoveFaceDialog({
     () => readFeatureParamsV2('moveFace', initialParams, 'params'),
     [initialParams],
   );
-  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
-    || paramsDigest !== undefined || paramsIdentityError !== undefined);
-  const v2EditIssue = paramsV2.diagnostics[0];
 
   const liveFaces = React.useMemo<SelectedFace[]>(
     () => selection.flatMap((entry) => {
@@ -196,6 +207,35 @@ export function MoveFaceDialog({
       return next;
     });
   }, []);
+  // R2-WEB-WRITE：faceRefsV2 与 legacy faces 按下标对齐；编辑态移除任一面即
+  // 错位——保持禁写并给稳定诊断（本切片不裁剪 v2 数组）。
+  const moveFaceV2PayloadSafe = paramsV2.hasV2 ? editMode && removedFaceKeys.size === 0 : true;
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: moveFaceV2PayloadSafe,
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2, moveFaceV2PayloadSafe],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
+  // R2-WEB-WRITE-CREATE：moveFace 创建载荷含面引用（后端 v2 拓扑引用暂拒）
+  // 且未列入安全 allowlist → shadow/enforce 下 fail-closed；off 不变。
+  const createGate = React.useMemo(
+    () => (editMode
+      ? undefined
+      : evaluateRpcV2CreateGate({ mode: currentRpcV2WriteMode(), featureType: 'moveFace' })),
+    [editMode],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
 
   const [distance, setDistance] = React.useState(
     () => numberText(Math.abs(stored.distanceMm ?? 5)) || '5',
@@ -234,7 +274,7 @@ export function MoveFaceDialog({
   const perFaceReadOnly = editMode && stored.distancesMm !== undefined && stored.distancesMm.length > 0;
   const submitDisabled = !canEdit || busy || applyOp === undefined || faces.length === 0
     || !distanceValid || crossBody || missingOwner || untrustedOwnerKey !== undefined
-    || perFaceReadOnly || v2EditBlocked;
+    || perFaceReadOnly || v2EditBlocked || createBlocked;
 
   const signedDistance = direction === 'inward' ? -parsedDistance : parsedDistance;
   const buildParams = React.useCallback((): FeatureParams => {
@@ -264,17 +304,25 @@ export function MoveFaceDialog({
     }
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
+      const previewParams = buildParams();
+      const previewPlan = editMode
+        ? planRpcV2Preview(v2Gate, previewParams, { paramsVersion, paramsDigest }, 'moveFace')
+        : undefined;
+      if (previewPlan?.kind === 'no-write') {
+        setDynamicPreview(undefined);
+        return;
+      }
       const op: FeatureOp = editMode
         ? {
           kind: 'updateParams',
           featureId: featureId!,
-          params: buildParams(),
-          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          params: previewParams,
+          ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2' ? previewPlan.declaration : {}),
         }
         : {
           kind: 'insertFeature',
           featureType: 'moveFace',
-          params: buildParams(),
+          params: previewParams,
           ...(ownerBodyKey !== undefined ? { targetBodyId: ownerBodyKey } : {}),
         };
       void previewOp(op).then(
@@ -291,25 +339,47 @@ export function MoveFaceDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, faces.length, distanceValid, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest]);
+  }, [previewOp, submitDisabled, faces.length, distanceValid, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, v2Gate]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
+    // R2-WEB-WRITE-CREATE：blocked 创建 → 稳定诊断、零 applyOp（命令出口兜底）。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
     if (submitDisabled || applyOp === undefined) return;
+    if (v2Gate.kind === 'v2-shadow') {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
+      const params = buildParams();
+      const writePlan = editMode
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, 'moveFace')
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, 'moveFace')
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const op: FeatureOp = editMode
         ? {
           kind: 'updateParams',
           featureId: featureId!,
-          params: buildParams(),
-          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          params,
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         }
         : {
           kind: 'insertFeature',
           featureType: 'moveFace',
-          params: buildParams(),
+          params,
           ...(ownerBodyKey !== undefined ? { targetBodyId: ownerBodyKey } : {}),
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         };
       const result = await applyOp(op);
       if (!result.ok) {
@@ -328,7 +398,7 @@ export function MoveFaceDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, v2Gate, createGate, createBlocked, createIssue, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -364,9 +434,11 @@ export function MoveFaceDialog({
           >
             {paramsIdentityError ?? (v2EditIssue === undefined
               ? t('partStudio.rpcV2.editBlocked')
-              : t('partStudio.rpcV2.invalid', { code: v2EditIssue.code, path: v2EditIssue.path }))}
+              : formatRpcV2WriteIssue(v2EditIssue))}
           </p>
         )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-move-face-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-move-face-v2-create-hint" />
         <section className="part-studio-feature-dialog__entities" data-testid="part-studio-move-face-faces">
           <div
             className={`part-studio-feature-dialog__profile-field part-studio-move-face-dialog__faces-field${faces.length === 0 ? ' is-empty' : ' is-selected'}`}

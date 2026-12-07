@@ -1745,11 +1745,26 @@
     "mixed": "混合身份：v2 {{v2}} 行 / legacy {{legacy}} 行（只读提示）",
     "invalid": "v2 身份字段无效（{{code}} @ {{path}}），已拒绝该 v2 读面",
     "writeBlocked": "该特征含非法 v2 身份字段；已按 fail-closed 禁止按 legacy id 写入",
-    "editBlocked": "该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交",
+    "editBlocked": "该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交",
+    "writeEnforced": "v2 写入已启用：paramsVersion=2 + canonical paramsDigest",
+    "writeShadow": "v2 shadow：仅校验/预览，不提交 v2 写入",
+    "shadowNoWrite": "shadow 模式不写库：已跳过 v2 提交（零写入）",
+    "createBlocked": "该特征类型的 v2 创建尚未支持（需要 canonical v2 拓扑/体引用或后端支持），已禁用提交",
     "edgeRefsMixed": "边身份：v2 {{v2}} / legacy {{legacy}}",
     "faceRefsMixed": "面身份：v2 {{v2}} / legacy {{legacy}}",
     "sketchIdentity": "草图 revision {{revision}} · designHash {{hash}}",
-    "regionIdentity": "面域 {{index}}：{{regionId}}"
+    "regionIdentity": "面域 {{index}}：{{regionId}}",
+    "issue": {
+      "web-v2/create-unsupported": "该特征类型在 Web 端暂无 v2 创建路径，已禁用提交",
+      "web-v2/topology-refs-unsupported": "该特征需要 canonical v2 拓扑引用，而当前选择读面无法产出，已禁用提交",
+      "web-v2/ref-missing": "所选目标缺少 canonical v2 引用，已禁用提交",
+      "web-v2/ref-invalid": "所选目标携带非法 canonical v2 引用，已禁用提交",
+      "web-v2/ref-kind-unsupported": "所选目标的引用 kind 不受支持，已禁用提交",
+      "web-v2/ref-scope-mismatch": "所选目标不在同一 document/workspace scope，已禁用提交",
+      "web-v2/ref-ambiguous": "无法唯一确定目标体，已禁用提交",
+      "web-v2/ref-set-mixed": "所选目标混合 legacy 与 v2 引用，已禁用提交",
+      "web-v2/body-key-missing": "v2 体引用缺少过渡期 bodyKey，已禁用提交"
+    }
   },
   "featureSystem": {
     "notConnected": "未连接 iModel",

@@ -64,10 +64,16 @@ import type { BodyInfo, FeatureTreeEntry, SketchEntityDto, SketchPlaneDto, Varia
 import {
   formatRpcV2Issue,
   readBodyIdentity,
+  readFeatureParamsV2,
   summarizeBodyIdentities,
   type RpcV2Issue,
   type V2IdentityCounts,
 } from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+} from '../internal/rpc-v2-write-gate.js';
 import {
   bodiesForDisplay,
   readTrustedBodies,
@@ -363,6 +369,52 @@ function featureEditBlockedTitle(node: FeatureNode, t: (key: string) => string):
   if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
   if (featureEditBlocked(node)) return t('partStudio.rpcV2.editBlocked');
   return undefined;
+}
+
+/**
+ * R2-WEB-WRITE：特征对话框入口的**三态**门（off/shadow/enforce）。草图行仍走
+ * 上方严格的 `featureEditBlocked`（legacy updateSketch 永远不写 v2 草图）；
+ * 特征行在 shadow/enforce 下具备完整 v2 身份即可打开对话框（载荷安全由对话框
+ * 再校验并给稳定诊断）。
+ */
+function featureDialogGate(node: FeatureNode) {
+  const identity = node.identity;
+  return evaluateRpcV2EditGate({
+    mode: currentRpcV2WriteMode(),
+    editMode: true,
+    ...(identity?.kind === 'v2' && identity.paramsVersion !== undefined
+      ? { paramsVersion: identity.paramsVersion }
+      : {}),
+    ...(identity?.kind === 'v2' && identity.paramsDigest !== undefined
+      ? { paramsDigest: identity.paramsDigest }
+      : {}),
+    ...(identity?.kind === 'v2' && identity.featureInstanceId !== undefined
+      ? { featureInstanceId: identity.featureInstanceId }
+      : {}),
+    ...(identity?.kind === 'v2' && identity.refVersion !== undefined
+      ? { refVersion: identity.refVersion }
+      : {}),
+    paramsV2: readFeatureParamsV2(node.type, node.params, `feature:${node.id}.params`),
+    payloadSafe: true,
+  });
+}
+
+function featureDialogEditBlocked(node: FeatureNode): boolean {
+  if (featureIdentityInvalid(node)) return true;
+  if (node.type === 'sketch') return featureEditBlocked(node);
+  return featureDialogGate(node).kind === 'blocked';
+}
+
+function featureDialogEditBlockedTitle(
+  node: FeatureNode,
+  t: (key: string) => string,
+): string | undefined {
+  if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
+  if (node.type === 'sketch') return featureEditBlockedTitle(node, t);
+  const gate = featureDialogGate(node);
+  if (gate.kind !== 'blocked') return undefined;
+  if (gate.issue !== undefined) return formatRpcV2WriteIssue(gate.issue);
+  return t('partStudio.rpcV2.editBlocked');
 }
 
 /**
@@ -820,14 +872,14 @@ export function FeatureTree({
   // 特征 → 打开 FeatureDialog edit（updateParams 二次编辑）。
   const handleRowDoubleClick = React.useCallback(
     (node: TreeNode) => {
-      // R2-WEB：v2 身份非法/paramsVersion:2 → 不允许按 legacy id 路由特征编辑
-      //（fail-closed；合法 v2 行选择仍可用）。
-      if (isFeatureNode(node) && featureEditBlocked(node))
-        return;
+      // R2-WEB：草图编辑=legacy updateSketch（严格禁 v2）；特征编辑=FeatureDialog
+      // （off 禁 v2；shadow/enforce 下合法 v2 身份可进入，载荷安全由对话框复核）。
       if (isSketchNode(node)) {
+        if (isFeatureNode(node) && featureEditBlocked(node)) return;
         handleEditSketch(node);
         return;
       }
+      if (isFeatureNode(node) && featureDialogEditBlocked(node)) return;
       if (isFeatureNode(node) && onEdit) onEdit(node);
     },
     [handleEditSketch, onEdit],
@@ -1341,10 +1393,10 @@ export function FeatureTree({
               type="button"
               role="menuitem"
               className="part-studio-tree-menu__item"
-              disabled={featureEditBlocked(menuNode)}
-              title={featureEditBlockedTitle(menuNode, t)}
+              disabled={featureDialogEditBlocked(menuNode)}
+              title={featureDialogEditBlockedTitle(menuNode, t)}
               onClick={() => {
-                if (featureEditBlocked(menuNode)) return;
+                if (featureDialogEditBlocked(menuNode)) return;
                 setMenu(null);
                 if (onEdit) {
                   onEdit(menuNode);

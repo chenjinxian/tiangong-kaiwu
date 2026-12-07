@@ -54,8 +54,15 @@ import { DialogHeaderButtons } from './DialogHeaderButtons.js';
 import type { FeatureOp, FeatureOpResult, PreviewResult, VariableDto } from '@luban-cad/shared';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
-import { formatRpcV2Issue, readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
-import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2Preview,
+  planRpcV2Write,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 // ADR-0020 S6：间距表达式复用 S4c 通用表达式数值字段（单一状态机/补全/错误本地化）。
 import { numericTextOr, readStoredExpression } from '../internal/feature-expression-field.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
@@ -94,6 +101,9 @@ export interface FeaturePatternDialogProps {
   paramsVersion?: 1 | 2;
   paramsDigest?: string;
   paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /** 改参预览（后端影子求值几何 → TileRpc 动态图形；失败静默无预览）。 */
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
@@ -193,6 +203,8 @@ export function FeaturePatternDialog({
   paramsVersion,
   paramsDigest,
   paramsIdentityError,
+  featureInstanceId,
+  refVersion,
   applyOp,
   previewOp,
   connection,
@@ -210,9 +222,24 @@ export function FeaturePatternDialog({
     () => readFeatureParamsV2('featurePattern', initialParams, 'params'),
     [initialParams],
   );
-  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
-    || paramsDigest !== undefined || paramsIdentityError !== undefined);
-  const v2EditIssue = paramsV2.diagnostics[0];
+  // R2-WEB-WRITE：featurePattern params 无 v2 面/边字段；行级 v2 身份 + 合法
+  // stored 参数即可安全生成 v2 载荷。
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: true,
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
   const [kind, setKind] = React.useState<'linear' | 'circular'>(stored.kind ?? 'linear');
   const [centered, setCentered] = React.useState(stored.centered === true);
   // 居中时输入语义 = 每侧实例数（含原件）；回显 N=(count+1)/2（脏偶数按四舍五入，
@@ -457,11 +484,23 @@ export function FeaturePatternDialog({
     const timer = window.setTimeout(() => {
       const params = buildParams();
       if (params === undefined) return;
+      const previewPlan = planRpcV2Preview(
+        v2Gate,
+        params,
+        { paramsVersion, paramsDigest },
+        'featurePattern',
+      );
+      if (previewPlan.kind === 'no-write') {
+        setDynamicPreview(undefined);
+        return;
+      }
       void previewOp({
         kind: 'updateParams',
         featureId,
         params,
-        ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+        ...(previewPlan.kind === 'legacy' || previewPlan.kind === 'v2'
+          ? previewPlan.declaration
+          : {}),
       }).then(
         (result) => {
           if (previewSeqRef.current !== seq) return;
@@ -476,20 +515,36 @@ export function FeaturePatternDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, editMode, featureId, buildParams, paramsVersion, paramsDigest]);
+  }, [previewOp, submitDisabled, editMode, featureId, buildParams, paramsVersion, paramsDigest, v2Gate]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
     if (submitDisabled || applyOp === undefined || featureId === undefined) return;
     const params = buildParams();
     if (params === undefined) return;
+    if (v2Gate.kind === 'v2-shadow') {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
+      const writePlan = planRpcV2Write(
+        v2Gate,
+        params,
+        { paramsVersion, paramsDigest },
+        'featurePattern',
+      );
+      if (writePlan.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const result = await applyOp({
         kind: 'updateParams',
         featureId,
         params,
-        ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+        ...(writePlan.kind === 'legacy' || writePlan.kind === 'v2'
+          ? writePlan.declaration
+          : {}),
       });
       if (!result.ok) {
         setError(result.error);
@@ -507,7 +562,7 @@ export function FeaturePatternDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, featureId, buildParams, paramsVersion, paramsDigest, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, featureId, buildParams, paramsVersion, paramsDigest, v2Gate, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -549,9 +604,10 @@ export function FeaturePatternDialog({
           >
             {paramsIdentityError ?? (v2EditIssue === undefined
               ? t('partStudio.rpcV2.editBlocked')
-              : formatRpcV2Issue(v2EditIssue))}
+              : formatRpcV2WriteIssue(v2EditIssue))}
           </p>
         )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-feature-pattern-v2-write-hint" />
         {/* W10c（2026-11-16 live 行序）：作用域行 = 只读禁用下拉。featurePattern 由
             回放/转换器创建，作用域固定为「特征阵列」（零件/面阵列属其他特征类型）；
             只读回显 + 真实原因，不与源结构引用联动。 */}

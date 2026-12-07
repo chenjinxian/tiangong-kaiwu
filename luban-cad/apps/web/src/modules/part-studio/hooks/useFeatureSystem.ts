@@ -87,6 +87,12 @@ import {
   type EditorSession,
 } from './useEditorSession.js';
 import { FEATURE_OP_TIMEOUT_MS, withOpTimeout } from './feature-rpc.js';
+import {
+  currentRpcV2WriteMode,
+  formatRpcV2WriteIssue,
+  guardRpcV2PreviewOp,
+  guardRpcV2WriteOp,
+} from '../internal/rpc-v2-write-gate.js';
 
 // 超时常量/包装为 P2.4 抽出的共享件；此处转出保持既有测试与消费方的导入面。
 export { FEATURE_OP_TIMEOUT_MS };
@@ -278,6 +284,11 @@ export function useFeatureSystem(
     if (connection?.isReadonly) {
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection') };
     }
+    // R2-WEB-WRITE 中央写门（双保险）：off/shadow 下任何 v2 声明/params 标记在
+    // RPC 之前拒收；shadow 绝不派发 v2 写。enforce 放行（后端 flag 仍须 enforce）。
+    const v2WriteIssue = guardRpcV2WriteOp(op, currentRpcV2WriteMode());
+    if (v2WriteIssue !== undefined)
+      return { ok: false, error: formatRpcV2WriteIssue(v2WriteIssue) };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     // 租约自愈（旧源同款纪律，见文件头注）：有限重试直至陈旧租约自然过期。
@@ -305,6 +316,13 @@ export function useFeatureSystem(
     if (!connectionKey) return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), results: [] };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), results: [] };
+    // R2-WEB-WRITE：组提交同门（任一成员 v2 在 off/shadow 下整组拒收）。
+    const mode = currentRpcV2WriteMode();
+    for (const op of ops) {
+      const issue = guardRpcV2WriteOp(op, mode);
+      if (issue !== undefined)
+        return { ok: false, error: formatRpcV2WriteIssue(issue), results: [] };
+    }
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     const lease = await session.acquire({
@@ -330,6 +348,11 @@ export function useFeatureSystem(
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), affected: [] };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), affected: [] };
+    // R2-WEB-WRITE：off 下 v2 预览同样拒收（既有全禁语义）；shadow/enforce 允许
+    // 影子求值（不落库/不进 OpLog）。
+    const v2PreviewIssue = guardRpcV2PreviewOp(op, currentRpcV2WriteMode());
+    if (v2PreviewIssue !== undefined)
+      return { ok: false, error: formatRpcV2WriteIssue(v2PreviewIssue), affected: [] };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     // 预览是交互态：短预算，拿不到租约就静默不出预览（提交仍有完整 35s 自愈预算）。

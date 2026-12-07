@@ -128,7 +128,12 @@ import {
   variableWriteBlockReason,
 } from '../internal/variables.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
-import { readFeatureTreeEntryIdentity } from '../internal/rpc-v2-readsurface.js';
+import { readFeatureParamsV2, readFeatureTreeEntryIdentity } from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+} from '../internal/rpc-v2-write-gate.js';
 import { mapFeatureEntries } from '../hooks/useFeatureTree.js';
 import { SKETCH_RIBBON_TOOLS } from '../ribbon/sketch-tools.js';
 
@@ -199,6 +204,9 @@ export interface PartStudioCanvasProps {
   featureParamsDigest?: string;
   /** 非法 v2 特征身份（code @ path）：编辑门禁写并显示稳定错误。 */
   featureParamsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  featureRefVersion?: 2;
   /** briefcase 打开中（M5-T2：Session 下传 isLoading——画布骨架覆盖层）。 */
   connectionLoading?: boolean;
   /** 连接失败消息（M5-T2：Session 合流下传——briefcase error 优先，viewport 创建失败兜底（T2 评审）；原文透传，null=无失败）。 */
@@ -253,6 +261,8 @@ export function PartStudioCanvas({
   featureParamsVersion,
   featureParamsDigest,
   featureParamsIdentityError,
+  featureInstanceId,
+  featureRefVersion,
   connectionLoading = false,
   connectionError = null,
   sketchSystem,
@@ -273,8 +283,29 @@ export function PartStudioCanvas({
     if (entry === undefined) return undefined;
     const identity = readFeatureTreeEntryIdentity(entry, `featureTree:${featureId}`);
     if (identity.kind === 'invalid') return t('partStudio.rpcV2.writeBlocked');
-    if (identity.kind === 'v2' && identity.paramsVersion === 2) return t('partStudio.rpcV2.editBlocked');
-    return undefined;
+    // R2-WEB-WRITE：与树/双击共用同一 v2 写门（off=旧禁写；shadow/enforce 下
+    // 合法 v2 身份可路由；载荷安全由对话框再校验）。
+    const gate = evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode: true,
+      ...(identity.kind === 'v2' && identity.paramsVersion !== undefined
+        ? { paramsVersion: identity.paramsVersion }
+        : {}),
+      ...(identity.kind === 'v2' && identity.paramsDigest !== undefined
+        ? { paramsDigest: identity.paramsDigest }
+        : {}),
+      ...(identity.kind === 'v2' && identity.featureInstanceId !== undefined
+        ? { featureInstanceId: identity.featureInstanceId }
+        : {}),
+      ...(identity.kind === 'v2' && identity.refVersion !== undefined
+        ? { refVersion: identity.refVersion }
+        : {}),
+      paramsV2: readFeatureParamsV2(entry.featureType, entry.params, `featureTree:${featureId}.params`),
+      payloadSafe: true,
+    });
+    if (gate.kind !== 'blocked') return undefined;
+    if (gate.issue !== undefined) return formatRpcV2WriteIssue(gate.issue);
+    return t('partStudio.rpcV2.editBlocked');
   }, [featureEntries, t]);
   // 2026-11-05：ViewCube 模式由 URL/sessionStorage 决定（挂载时读取一次；改
   // query 会整页 reload）。默认官方 iTwin（用户裁决手感更好）；?viewcube=onshape
@@ -1690,6 +1721,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1718,6 +1751,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           canEdit={canEdit}
           onConfirm={closeDialog}
@@ -1734,6 +1769,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1761,6 +1798,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1780,6 +1819,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1805,6 +1846,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1829,6 +1872,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1851,6 +1896,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1912,6 +1959,8 @@ export function PartStudioCanvas({
           paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
           paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
           paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
+          featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
+          refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           // ADR-0020 S4b：深度表达式复用页面持有的变量表与 S3b 内联创建宿主
           //（不新建读取实例/RPC；回调本身含写门/刷新/竞态守卫）。
           variables={partStudioVariables}

@@ -24,8 +24,16 @@ import type { CPlaneParams, FeatureOp, FeatureOpResult } from '@luban-cad/shared
 import { CPLANE_REFERENCES, isCPlaneReference } from '../internal/cplane.js';
 import type { CPlaneReference } from '../internal/cplane.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
-import { formatRpcV2Issue, readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
-import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2CreateWrite,
+  planRpcV2Write,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 export interface CPlaneDialogProps {
   featureName: string;
@@ -37,6 +45,9 @@ export interface CPlaneDialogProps {
   paramsVersion?: 1 | 2;
   paramsDigest?: string;
   paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   canEdit?: boolean;
   onConfirm?: () => void;
@@ -88,6 +99,7 @@ function numberText(value: number): string {
 
 export function CPlaneDialog({
   featureName, featureId, initialParams, paramsVersion, paramsDigest, paramsIdentityError,
+  featureInstanceId, refVersion,
   applyOp, canEdit = true, onConfirm, onCancel,
 }: CPlaneDialogProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -100,9 +112,33 @@ export function CPlaneDialog({
     () => readFeatureParamsV2('cPlane', initialParams, 'params'),
     [initialParams],
   );
-  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
-    || paramsDigest !== undefined || paramsIdentityError !== undefined);
-  const v2EditIssue = paramsV2.diagnostics[0];
+  // R2-WEB-WRITE：三态开关（off=旧禁写；shadow=校验/预览不写；enforce=v2 写）。
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: true,
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
+  // R2-WEB-WRITE-CREATE：cPlane 未列入后端 v2 insertFeature allowlist →
+  // shadow/enforce 下创建 fail-closed（off 的 v1 创建逐字不变）。
+  const createGate = React.useMemo(
+    () => (editMode
+      ? undefined
+      : evaluateRpcV2CreateGate({ mode: currentRpcV2WriteMode(), featureType: 'cPlane' })),
+    [editMode],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
   // 高级定义（线角度/线点/三点）：本对话框只支持基准面偏移与世界原点编辑，
   // 打开即只读并给出「删除后重建」的诚实提示，✓ 禁用且 confirm 提前返回。
   const advancedDefinition = React.useMemo(
@@ -131,12 +167,24 @@ export function CPlaneDialog({
   const originNumbers = [Number(originX), Number(originY), Number(originZ)];
   const originValid = planeMode !== 'point'
     || ([originX, originY, originZ].every((text) => text.trim() !== '') && originNumbers.every(Number.isFinite));
-  const submitDisabled = advancedReadOnly || v2EditBlocked || !canEdit || busy || !applyOp
+  const submitDisabled = advancedReadOnly || v2EditBlocked || createBlocked || !canEdit || busy || !applyOp
     || reference === undefined || !offsetValid || !originValid;
 
   const confirm = async (): Promise<void> => {
+    // R2-WEB-WRITE-CREATE：创建门 blocked → 稳定诊断、零 applyOp（命令出口兜底）。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
     // 高级定义不可在此编辑：显式提前返回，杜绝降级参数集覆盖落库定义。
     if (advancedReadOnly || submitDisabled || reference === undefined || !applyOp) return;
+    // shadow：允许校验/预览，但提交必须是显式 no-op（零 applyOp / 零写入）。
+    if (v2Gate.kind === 'v2-shadow') {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
@@ -151,14 +199,30 @@ export function CPlaneDialog({
             ...(offsetEnabled ? { offsetMm } : {}),
             ...(flipNormal ? { flipNormal: true } : {}),
           };
+      // 写声明唯一构造口径：enforce 对新载荷重算 canonical digest；legacy v1
+      // 逐字不变；shadow 已在上方 no-op。
+      const writePlan = featureId !== undefined
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, 'cPlane')
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, 'cPlane')
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const result = await applyOp(featureId !== undefined
         ? {
             kind: 'updateParams',
             featureId,
             params,
-            ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+            ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
           }
-        : { kind: 'insertFeature', featureType: 'cPlane', params });
+        : {
+            kind: 'insertFeature',
+            featureType: 'cPlane',
+            params,
+            ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
+          });
       if (!result.ok) {
         setError(result.error ?? t('partStudio.cPlaneDialog.submitFailed'));
         return;
@@ -210,9 +274,11 @@ export function CPlaneDialog({
           >
             {paramsIdentityError ?? (v2EditIssue === undefined
               ? t('partStudio.rpcV2.editBlocked')
-              : formatRpcV2Issue(v2EditIssue))}
+              : formatRpcV2WriteIssue(v2EditIssue))}
           </p>
         )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-cplane-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-cplane-v2-create-hint" />
         {!canEdit && (
           <p className="part-studio-feature-dialog__hint" data-testid="part-studio-cplane-readonly-hint">
             {t('partStudio.cPlaneDialog.readonlyHint')}

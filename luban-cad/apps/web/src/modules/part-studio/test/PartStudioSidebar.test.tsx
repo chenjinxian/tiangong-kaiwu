@@ -748,7 +748,7 @@ describe('W44 S13：树草图行粘贴到草图中（新鲜读面 + 一次 updat
     const paste = within(menu).getByTestId('tree-menu-paste-sketch') as HTMLButtonElement;
     expect(paste.disabled).toBe(true);
     expect(paste.getAttribute('title'))
-      .toBe('该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交');
+      .toBe('该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交');
     fireEvent.click(paste);
     expect(readSketch).not.toHaveBeenCalled();
     expect(applyOp).not.toHaveBeenCalled();

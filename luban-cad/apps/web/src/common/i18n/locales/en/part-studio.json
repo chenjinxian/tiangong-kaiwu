@@ -1745,11 +1745,26 @@
     "mixed": "Mixed identity: {{v2}} v2 rows / {{legacy}} legacy rows (read-only hint)",
     "invalid": "Invalid v2 identity field ({{code}} @ {{path}}); this v2 read surface was rejected",
     "writeBlocked": "This feature has an invalid v2 identity field; legacy-id writes are blocked (fail-closed)",
-    "editBlocked": "This feature carries v2 identity fields; v2 editing is not wired on web yet, submission is disabled",
+    "editBlocked": "This feature carries v2 identity fields but v2 writes are disabled in the current mode; submission is disabled",
+    "writeEnforced": "v2 write enabled: paramsVersion=2 + canonical paramsDigest",
+    "writeShadow": "v2 shadow: validation/preview only; no v2 write is dispatched",
+    "shadowNoWrite": "Shadow mode does not persist: v2 submit skipped (zero write)",
+    "createBlocked": "v2 creation is not supported for this feature type yet (it needs canonical v2 topology/body refs or backend support); submission is disabled",
     "edgeRefsMixed": "Edge identity: v2 {{v2}} / legacy {{legacy}}",
     "faceRefsMixed": "Face identity: v2 {{v2}} / legacy {{legacy}}",
     "sketchIdentity": "Sketch revision {{revision}} · designHash {{hash}}",
-    "regionIdentity": "Region {{index}}: {{regionId}}"
+    "regionIdentity": "Region {{index}}: {{regionId}}",
+    "issue": {
+      "web-v2/create-unsupported": "This feature type has no v2 creation path on web yet; submission is disabled",
+      "web-v2/topology-refs-unsupported": "This feature needs canonical v2 topology refs that the current selection surface cannot produce; submission is disabled",
+      "web-v2/ref-missing": "A selected target has no canonical v2 reference; submission is disabled",
+      "web-v2/ref-invalid": "A selected target carries an invalid canonical v2 reference; submission is disabled",
+      "web-v2/ref-kind-unsupported": "A selected target has an unsupported reference kind; submission is disabled",
+      "web-v2/ref-scope-mismatch": "Selected targets do not share one document/workspace scope; submission is disabled",
+      "web-v2/ref-ambiguous": "The target body could not be determined unambiguously; submission is disabled",
+      "web-v2/ref-set-mixed": "Selected targets mix legacy and v2 references; submission is disabled",
+      "web-v2/body-key-missing": "A v2 body reference is missing its transitional bodyKey; submission is disabled"
+    }
   },
   "featureSystem": {
     "notConnected": "iModel not connected",

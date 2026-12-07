@@ -41,8 +41,17 @@ import type {
 } from '@luban-cad/shared';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
-import { formatRpcV2Issue, readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
-import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2CreateWrite,
+  planRpcV2Preview,
+  planRpcV2Write,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 export interface SplitPartDialogProps {
   featureName: string;
@@ -52,6 +61,9 @@ export interface SplitPartDialogProps {
   paramsVersion?: 1 | 2;
   paramsDigest?: string;
   paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -92,6 +104,8 @@ export function SplitPartDialog({
   paramsVersion,
   paramsDigest,
   paramsIdentityError,
+  featureInstanceId,
+  refVersion,
   applyOp,
   previewOp,
   connection,
@@ -110,9 +124,34 @@ export function SplitPartDialog({
     () => readFeatureParamsV2('splitPart', initialParams, 'params'),
     [initialParams],
   );
-  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
-    || paramsDigest !== undefined || paramsIdentityError !== undefined);
-  const v2EditIssue = paramsV2.diagnostics[0];
+  // R2-WEB-WRITE：splitPart params 无 v2 面/边字段；行级 v2 身份 + 合法 stored
+  // 参数即可安全生成 v2 载荷。
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: true,
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
+  // R2-WEB-WRITE-CREATE：splitPart 未列入后端 v2 insertFeature allowlist →
+  // shadow/enforce 下创建 fail-closed；off 的 v1 创建逐字不变。
+  const createGate = React.useMemo(
+    () => (editMode
+      ? undefined
+      : evaluateRpcV2CreateGate({ mode: currentRpcV2WriteMode(), featureType: 'splitPart' })),
+    [editMode],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
   const activeBodies = React.useMemo(
     () => bodies.filter((body) => body.active !== false && body.authored !== false),
     [bodies],
@@ -138,7 +177,7 @@ export function SplitPartDialog({
   const targetBody = activeBodies.find((body) => body.bodyKey === targetBodyKey);
   const noBodies = !editMode && activeBodies.length === 0;
   const targetMissing = !editMode && activeBodies.length > 0 && targetBody === undefined;
-  const submitDisabled = busy || !canEdit || applyOp === undefined || v2EditBlocked
+  const submitDisabled = busy || !canEdit || applyOp === undefined || v2EditBlocked || createBlocked
     || noBodies || targetMissing || !offsetValid;
 
   const buildParams = React.useCallback((): SplitPartParams => ({
@@ -156,12 +195,19 @@ export function SplitPartDialog({
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
       const params = buildParams();
+      const previewPlan = editMode && featureId !== undefined
+        ? planRpcV2Preview(v2Gate, params, { paramsVersion, paramsDigest }, 'splitPart')
+        : undefined;
+      if (previewPlan?.kind === 'no-write') {
+        setDynamicPreview(undefined);
+        return;
+      }
       const op: FeatureOp = editMode && featureId !== undefined
         ? {
           kind: 'updateParams',
           featureId,
           params: params as FeatureParams,
-          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2' ? previewPlan.declaration : {}),
         }
         : {
           kind: 'insertFeature',
@@ -183,26 +229,47 @@ export function SplitPartDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, editMode, featureId, buildParams, targetBodyKey, paramsVersion, paramsDigest]);
+  }, [previewOp, submitDisabled, editMode, featureId, buildParams, targetBodyKey, paramsVersion, paramsDigest, v2Gate]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
+    // R2-WEB-WRITE-CREATE：blocked 创建 → 稳定诊断、零 applyOp（命令出口兜底）。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
     if (submitDisabled || applyOp === undefined) return;
+    if (v2Gate.kind === 'v2-shadow') {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
       const params = buildParams();
+      const writePlan = editMode && featureId !== undefined
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, 'splitPart')
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, 'splitPart')
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const op: FeatureOp = editMode && featureId !== undefined
         ? {
           kind: 'updateParams',
           featureId,
           params: params as FeatureParams,
-          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         }
         : {
           kind: 'insertFeature',
           featureType: 'splitPart',
           params: params as FeatureParams,
           ...(targetBodyKey !== undefined ? { targetBodyId: targetBodyKey } : {}),
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         };
       const result = await applyOp(op);
       if (!result.ok) {
@@ -221,7 +288,7 @@ export function SplitPartDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, buildParams, editMode, featureId, targetBodyKey, paramsVersion, paramsDigest, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, buildParams, editMode, featureId, targetBodyKey, paramsVersion, paramsDigest, v2Gate, createGate, createBlocked, createIssue, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -260,9 +327,11 @@ export function SplitPartDialog({
           >
             {paramsIdentityError ?? (v2EditIssue === undefined
               ? t('partStudio.rpcV2.editBlocked')
-              : formatRpcV2Issue(v2EditIssue))}
+              : formatRpcV2WriteIssue(v2EditIssue))}
           </p>
         )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-split-part-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-split-part-v2-create-hint" />
         {/* live：零件/面真实页签；面分割无后端通道 → disabled + title，
             诚实提示保留在可访问树内（测试锚不变）。 */}
         <div

@@ -15,7 +15,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computeParamsDigest } from '@luban-cad/shared';
 import type { FeatureOp, FeatureOpResult } from '@luban-cad/shared';
 
 const mocks = vi.hoisted(() => ({
@@ -87,6 +88,10 @@ function renderDialog(overrides: Partial<React.ComponentProps<typeof HoleDialog>
 function openLocations(): void {
   fireEvent.click(screen.getByTestId('hole-locations-toggle'));
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('HoleDialog（ADR-0006 切片 A/A2）', () => {
   beforeEach(() => {
@@ -291,6 +296,52 @@ describe('HoleDialog（ADR-0006 切片 A/A2）', () => {
     expect(op.kind).toBe('updateParams');
     expect(op.paramsVersion).toBe(1);
     expect('paramsDigest' in op).toBe(false);
+  });
+
+  // ── R2-WEB-WRITE：三态开关（enforce 写 / shadow 零写）────────────────────
+  const v2Identity = {
+    paramsVersion: 2 as const,
+    paramsDigest: `sha256:${'a'.repeat(64)}`,
+    featureInstanceId: `lbid_${'a'.repeat(32)}`,
+    refVersion: 2 as const,
+  };
+
+  it('R2-WEB-WRITE enforce：updateParams 携带 paramsVersion:2 + 新载荷 digest', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1', pointIds: [2], diameterMm: 6.5, endBound: 'blind', depthMm: 4,
+      },
+      ...v2Identity,
+    });
+    openLocations();
+    await waitFor(() => expect((screen.getByLabelText('点 2') as HTMLInputElement).checked).toBe(true));
+    expect(screen.getByTestId('part-studio-hole-v2-write-hint')
+      .getAttribute('data-v2-write-mode')).toBe('enforce');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'updateParams' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+  });
+
+  it('R2-WEB-WRITE shadow：确认显式 no-op（零 applyOp）+ shadow 状态', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1', pointIds: [2], diameterMm: 6.5, endBound: 'blind', depthMm: 4,
+      },
+      ...v2Identity,
+    });
+    openLocations();
+    await waitFor(() => expect((screen.getByLabelText('点 2') as HTMLInputElement).checked).toBe(true));
+    expect(screen.getByTestId('part-studio-hole-v2-write-hint')
+      .getAttribute('data-v2-write-mode')).toBe('shadow');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-hole-dialog-error').textContent).toContain('shadow');
   });
 
   it('改参触发 previewOp（updateParams，hole 载荷）', async () => {
@@ -1080,6 +1131,77 @@ describe('HoleDialog 沉头/锥口表达式（ADR-0020 S8）', () => {
       expect(params.counterboreDepthMm).toBe(5);
       expect(params.counterboreDiameterExpression).toBe('#w');
       expect(params.counterboreDepthExpression).toBe('#h');
+    }, { timeout: 3000 });
+  });
+});
+
+// ── R2-WEB-WRITE-CREATE：hole 创建路径三态（off=v1 / shadow=零写 / enforce=v2）──
+describe('HoleDialog × R2-WEB-WRITE-CREATE', () => {
+  beforeEach(() => {
+    mocks.getSketch.mockReset();
+    mocks.outputMessage.mockReset();
+    mocks.getSketch.mockResolvedValue(pointEntities());
+  });
+
+  async function selectPoint1(): Promise<void> {
+    openLocations();
+    fireEvent.click(await screen.findByLabelText('点 1'));
+  }
+
+  it('off：创建载荷逐字 legacy（无 paramsVersion/paramsDigest/身份）', async () => {
+    const { applyOp } = renderDialog();
+    await selectPoint1();
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Record<string, unknown>;
+    expect(op.kind).toBe('insertFeature');
+    expect(op.featureType).toBe('hole');
+    expect('paramsVersion' in op).toBe(false);
+    expect('paramsDigest' in op).toBe(false);
+    expect('featureInstanceId' in op).toBe(false);
+    expect(screen.queryByTestId('part-studio-hole-v2-create-hint')).toBeNull();
+  });
+
+  it('enforce：insertFeature 携带 paramsVersion:2 + 载荷 digest，无 featureInstanceId', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { applyOp } = renderDialog();
+    await selectPoint1();
+    const hint = screen.getByTestId('part-studio-hole-v2-create-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('enforce');
+    expect(hint.getAttribute('data-v2-params-version')).toBe('2');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    expect('featureInstanceId' in (op as unknown as Record<string, unknown>)).toBe(false);
+  });
+
+  it('shadow：提交显式 no-op（零 applyOp）+ 可见 shadow 状态', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const { applyOp } = renderDialog();
+    await selectPoint1();
+    const hint = screen.getByTestId('part-studio-hole-v2-create-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('shadow');
+    expect(hint.textContent).toContain('shadow');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-hole-dialog-error').textContent).toContain('shadow');
+  });
+
+  it('shadow：预览携带 v2 声明 + canonical digest（影子求值、不落库）', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const previewOp = vi.fn(async (_op: FeatureOp) => ({ ok: true, affected: [] }));
+    renderDialog({ previewOp });
+    await selectPoint1();
+    await waitFor(() => {
+      const preview = previewOp.mock.calls.at(-1)?.[0] as
+        Extract<FeatureOp, { kind: 'insertFeature' }> | undefined;
+      expect(preview?.kind).toBe('insertFeature');
+      expect(preview?.featureType).toBe('hole');
+      expect(preview?.paramsVersion).toBe(2);
+      expect(preview?.paramsDigest).toBe(computeParamsDigest(preview!.params));
+      expect('featureInstanceId' in (preview as unknown as Record<string, unknown>)).toBe(false);
     }, { timeout: 3000 });
   });
 });

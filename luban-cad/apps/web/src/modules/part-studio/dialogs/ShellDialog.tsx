@@ -53,12 +53,20 @@ import {
   useExpressionField,
 } from '../components/ExpressionNumberField.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
-import {
-  formatRpcV2Issue,
-  readFeatureParamsV2,
-} from '../internal/rpc-v2-readsurface.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
 import { readTrustedBodies } from '../internal/body-display.js';
-import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
+import {
+  canonicalFaceTargetRefs,
+  currentRpcV2WriteMode,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2CreateWrite,
+  planRpcV2Preview,
+  planRpcV2Write,
+  topologyTargetsUnavailableIssue,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 export interface ShellDialogProps {
   featureName: string;
@@ -70,6 +78,9 @@ export interface ShellDialogProps {
   paramsVersion?: 1 | 2;
   paramsDigest?: string;
   paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -103,6 +114,8 @@ interface StoredShellParams {
   defaultDistance?: number;
   defaultDistanceExpression?: string;
   faces?: LubanTopologyId[];
+  /** v1.88：落库 canonical 面身份（与 faces 等长同序；只读校验/保真）。 */
+  faceRefsV2?: unknown[];
   distances?: number | number[];
 }
 
@@ -121,6 +134,7 @@ function readStored(value: unknown): StoredShellParams {
           : [];
       })
       : undefined,
+    ...(Array.isArray(p.faceRefsV2) ? { faceRefsV2: p.faceRefsV2 } : {}),
     distances: typeof p.distances === 'number' || Array.isArray(p.distances)
       ? p.distances as number | number[]
       : undefined,
@@ -142,6 +156,8 @@ export function ShellDialog({
   paramsVersion,
   paramsDigest,
   paramsIdentityError,
+  featureInstanceId,
+  refVersion,
   applyOp,
   previewOp,
   connection,
@@ -168,9 +184,6 @@ export function ShellDialog({
     () => readFeatureParamsV2('shell', initialParams, 'params'),
     [initialParams],
   );
-  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
-    || paramsDigest !== undefined || paramsIdentityError !== undefined);
-  const v2EditIssue = paramsV2.diagnostics[0];
 
   const liveFaces = React.useMemo<SelectedFace[]>(
     () => selection.flatMap((entry) => {
@@ -227,6 +240,54 @@ export function ShellDialog({
       return next;
     });
   }, []);
+  // R2-WEB-WRITE-TOPOLOGY：stored faceRefsV2 与 legacy `faces` 按下标对齐——
+  // 编辑态移除任一面会使 v2 数组错位；本切片不裁剪 v2 数组，直接以稳定诊断
+  // 禁写（保真优先）。未变更时经唯一 helper 复核并原样 canonical 化。
+  const storedFacePlan = React.useMemo(
+    () => (paramsV2.hasV2
+      ? canonicalFaceTargetRefs(stored.faces, stored.faceRefsV2, 'params')
+      : undefined),
+    [paramsV2.hasV2, stored.faces, stored.faceRefsV2],
+  );
+  const storedFaceIssue = storedFacePlan?.ok === false ? storedFacePlan.issue : undefined;
+  const shellV2PayloadSafe = paramsV2.hasV2
+    ? editMode && removedFaceKeys.size === 0 && storedFacePlan?.ok === true
+    : true;
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: shellV2PayloadSafe,
+      ...(storedFaceIssue === undefined ? {} : { payloadIssue: storedFaceIssue }),
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2, shellV2PayloadSafe, storedFaceIssue],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
+  // R2-WEB-WRITE-CREATE/TOPOLOGY：shell 创建需要 canonical FaceRefV2，而当前
+  // web 面选择读面（resolveFaceRef）只产出 legacy topology id → 无法无歧义
+  // 构造；shadow/enforce 下保持 fail-closed（稳定码），off 的 v1 创建逐字不变。
+  const createGate = React.useMemo(
+    () => (editMode
+      ? undefined
+      : evaluateRpcV2CreateGate({
+        mode: currentRpcV2WriteMode(),
+        featureType: 'shell',
+        topology: {
+          kind: 'blocked',
+          issue: topologyTargetsUnavailableIssue('shell'),
+        },
+      })),
+    [editMode],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
 
   const initialThickness = Math.abs(stored.defaultDistance ?? 2) || 2;
   const [thickness, setThickness] = React.useState(() => numberText(initialThickness) || '2');
@@ -291,7 +352,7 @@ export function ShellDialog({
   const missingOwner = !editMode && faces.length > 0 && ownerKeys.length === 0;
   const submitDisabled = !canEdit || busy || applyOp === undefined || faces.length === 0
     || !thicknessValid || thicknessExpression.invalid || crossBody || missingOwner
-    || untrustedOwnerKey !== undefined || v2EditBlocked;
+    || untrustedOwnerKey !== undefined || v2EditBlocked || createBlocked;
 
   const signedDistance = thicknessExpressionActive
     ? (expressionSignedDistance ?? Number.NaN)
@@ -309,6 +370,11 @@ export function ShellDialog({
         defaultDistance: signedDistance,
         distances: 0,
         faces: faces.map((face) => face.topologyId),
+        // 唯一 helper canonical 化后的面身份（未变更时与 stored 等值同序）；
+        // helper 失败时门禁已禁写，绝不裁剪/重排 v2 数组。
+        ...(storedFacePlan?.ok === true
+          ? { faceRefsV2: storedFacePlan.value.faceRefsV2 }
+          : {}),
       } as unknown as Record<string, unknown>;
       // 表达式设计意图：未触碰保留；纯数值/清除即删除旧键（不得静默残留）。
       if (expressionSource !== undefined) params.defaultDistanceExpression = expressionSource;
@@ -321,7 +387,7 @@ export function ShellDialog({
       faces: faces.map((face) => face.topologyId),
       distances: 0,
     } as unknown as FeatureParams;
-  }, [editMode, initialParams, signedDistance, faces, expressionSource]);
+  }, [editMode, initialParams, signedDistance, faces, expressionSource, storedFacePlan]);
 
   /** 清除表达式 → 回数值态（方向恢复可交互；数值取 |求值|、方向取求值符号）。 */
   const clearThicknessExpression = React.useCallback((): void => {
@@ -348,17 +414,26 @@ export function ShellDialog({
     }
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
+      const previewParams = buildParams();
+      // R2-WEB-WRITE：shadow 允许 v2 影子预览（声明带新载荷 canonical digest）。
+      const previewPlan = editMode
+        ? planRpcV2Preview(v2Gate, previewParams, { paramsVersion, paramsDigest }, 'shell')
+        : undefined;
+      if (previewPlan?.kind === 'no-write') {
+        setDynamicPreview(undefined);
+        return;
+      }
       const op: FeatureOp = editMode
         ? {
           kind: 'updateParams',
           featureId: featureId!,
-          params: buildParams(),
-          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          params: previewParams,
+          ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2' ? previewPlan.declaration : {}),
         }
         : {
           kind: 'insertFeature',
           featureType: 'shell',
-          params: buildParams(),
+          params: previewParams,
           ...(ownerBodyKey !== undefined ? { targetBodyId: ownerBodyKey } : {}),
         };
       void previewOp(op).then(
@@ -375,24 +450,47 @@ export function ShellDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, faces.length, thicknessValid, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest]);
+  }, [previewOp, submitDisabled, faces.length, thicknessValid, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, v2Gate]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
+    // R2-WEB-WRITE-CREATE：blocked 创建 → 稳定诊断、零 applyOp（命令出口兜底）。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
     if (submitDisabled || applyOp === undefined) return;
+    // shadow：校验/预览可用，提交显式 no-op（零 applyOp）。
+    if (v2Gate.kind === 'v2-shadow') {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
+      const params = buildParams();
+      const writePlan = editMode
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, 'shell')
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, 'shell')
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const op: FeatureOp = editMode
         ? {
           kind: 'updateParams',
           featureId: featureId!,
-          params: buildParams(),
-          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          params,
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         }
         : {
           kind: 'insertFeature',
           featureType: 'shell',
-          params: buildParams(),
+          params,
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
           ...(ownerBodyKey !== undefined ? { targetBodyId: ownerBodyKey } : {}),
         };
       const result = await applyOp(op);
@@ -412,7 +510,7 @@ export function ShellDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, v2Gate, createGate, createBlocked, createIssue, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -448,9 +546,11 @@ export function ShellDialog({
           >
             {paramsIdentityError ?? (v2EditIssue === undefined
               ? t('partStudio.rpcV2.editBlocked')
-              : formatRpcV2Issue(v2EditIssue))}
+              : formatRpcV2WriteIssue(v2EditIssue))}
           </p>
         )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-shell-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-shell-v2-create-hint" />
         {/* live 首行：挖空（未勾选）。零移除面通道 shared 契约未支持（faces min 1）
             → 诚实禁用 + title，不伪造可点。 */}
         <label className="part-studio-feature-dialog__checkbox part-studio-shell-dialog__hollow">

@@ -854,6 +854,8 @@ function PartStudioSession({
       return {
         ...(identity.paramsVersion === undefined ? {} : { paramsVersion: identity.paramsVersion }),
         ...(identity.paramsDigest === undefined ? {} : { paramsDigest: identity.paramsDigest }),
+        ...(identity.featureInstanceId === undefined ? {} : { featureInstanceId: identity.featureInstanceId }),
+        ...(identity.refVersion === undefined ? {} : { refVersion: identity.refVersion }),
       };
     if (identity.kind === 'legacy' && identity.paramsVersion !== undefined)
       return { paramsVersion: identity.paramsVersion };
@@ -1608,6 +1610,16 @@ function PartStudioSession({
                 featureParamsIdentityError={
                   editFeatureParamsDeclaration !== undefined && 'identityError' in editFeatureParamsDeclaration
                     ? editFeatureParamsDeclaration.identityError
+                    : undefined
+                }
+                featureInstanceId={
+                  editFeatureParamsDeclaration !== undefined && 'featureInstanceId' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.featureInstanceId
+                    : undefined
+                }
+                featureRefVersion={
+                  editFeatureParamsDeclaration !== undefined && 'refVersion' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.refVersion
                     : undefined
                 }
                 connectionLoading={connectionLoading}

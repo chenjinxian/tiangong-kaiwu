@@ -1641,7 +1641,7 @@ describe('PartStudioCanvas R2-WEB：画布特征编辑身份→禁用原因直�
     }]);
     expect(item.disabled).toBe(true);
     expect(item.getAttribute('title'))
-      .toBe('该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交');
+      .toBe('该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交');
     fireEvent.click(item);
     expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
   });
