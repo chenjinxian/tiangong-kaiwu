@@ -21,8 +21,9 @@
 > conic 裁决等独立实施门约束。**（2026-12-06 更新：本文 B0 schema/迁移设计已获
 > Owner 批准（B0-OD-01）；上述独立实施门仍未关闭，B1 实现未开始。2026-12-07：
 > B1 shared 契约第一切片已实现（shared-only；见 §7.1）；同日 B1 backend 服务层
-> 第一切片已实现（私有 MS、StandaloneDb-only、无 v2 持久化；见 §7.4）；产品写
-> 路径/solver/native/迁移/真栈仍未开始。）**
+> 第一切片已实现（私有 MS、StandaloneDb-only、无 v2 持久化；见 §7.4）；M3 草图
+> BIS 数据迁移切片已实现（私有 MS、StandaloneDb-only、显式 sketchV2；见 §7.6）；
+> 产品写路径/solver/native/RPC/真栈仍未开始。）**
 > Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；
 > 无 release。** 许可项（ACIS/TrueForm/STEP/healing/OCCT/GPL/libslvs）保持 blocked。
 >
@@ -116,8 +117,15 @@
   的 v2 design 解析与写计划（`paramsVersion=2`/scope/identity/`RegionRefV2`/
   legacy snapshot/FeatureOp envelope 占位）、只读 `SolverNeutralSketchIR`
   （无 solver、solver/modeling 容差分离）、X-05/X-11/S-4/AT-12/NR/conic 显式
-  gates；未新增 BIS schema 类、未持久化 v2、未接 RPC/native/迁移。详见 §7.4；
+  gates；该切片未新增 BIS schema 类、未持久化 v2、未接 RPC/native/迁移。详见 §7.4；
   **不是**产品写路径、迁移、真栈或 Gate 证据。
+- **2026-12-07 B1 M3 sketch BIS 数据迁移切片（私有 MS；StandaloneDb-only）**：
+  1.0.4 additive 增加 `SketchDesign`/`SketchSolveReceipt`/`SketchOutputRecord`
+  与 `Sketch` 行级标记；显式 `sketchV2`/CLI `--sketch-v2` 把可验证 legacy
+  plane/entities/constraints 迁移为 `SketchDefinitionV2` 设计事实 + NamingService
+  身份；旧 params 保持只读 `legacySolvedSnapshot`；不写 solved/output/region；
+  不接 solver/native/RPC/UI/真栈。详见 §7.6；**不是** solver/native/迁移完成/
+  发布/Gate 证据。
 - **只读检查**：`scripts/check-contract-freeze.mjs` 与
   `scripts/check-contract-bundle.mjs --mode ci` 在本次 docs 修订前后均为 PASS
   （仅证明契约 manifest 未漂移；不是实现/真栈/Gate 证据）；本次未改
@@ -1219,12 +1227,12 @@ never rerun this replay on subsequent rebuilds
 - backend `tsc`/`npm run build` PASS；changed-files eslint 0/0；package.json /
   pnpm-lock 未改；未跑全量/真栈；未接 RPC。
 
-**仍未做（保持 B1 门）**
+**仍未做（保持 B1 门；§7.6 后更新）**
 
-- `SketchDesign`/`SketchSolveReceipt`/`SketchOutputRecord` schema 类与私有
-  schema/迁移评审；v2 持久化/已存 v2 文档 dual-read；solver worker/求解/拖动/
-  推断/accept-as-driven；迁移执行/回滚演练；RPC/UI 接线与 paired release；真栈
-  e2e/AT 证据。
+- `SketchDesign`/`SketchSolveReceipt`/`SketchOutputRecord` schema 类与迁移执行
+  已由 §7.6 的 M3 切片实现（StandaloneDb-only）；**私有 schema/迁移正式评审、
+  已存 v2 文档的产品 dual-read、solver worker/求解/拖动/推断/accept-as-driven、
+  RPC/UI 接线与 paired release、真栈 e2e/AT 证据仍未做**。
 - X-05（A8/A10 不得 PASS）、X-11、S-4/AT-12（Not Runnable/No Pass）、
   NR-008/009/010/conic、FeatureOp envelope（B-15-06）仍未关闭。
 - **不宣称** solver/native/拖动/迁移/RPC/发布/Gate 变化。
@@ -1259,6 +1267,69 @@ never rerun this replay on subsequent rebuilds
 - 边界：未改 RPC/backend/native/editor/viewer/web；未实现 solver/拖动/迁移执行/
   StandaloneDb fixture/真栈/发布；不宣称任一 Gate 或格式冻结。
 
+### 7.6 B1-SKETCH-BIS-MIGRATION（M3，2026-12-07；私有 backend，StandaloneDb-only TDD）
+
+> 状态：**私有 modeling-server 的 M3 草图 BIS 数据迁移切片已实现并通过定向
+> StandaloneDb 测试/类型检查/build。不是产品写路径、solver/native、RPC/UI、真栈、
+> release 或 Gate 证据。** 公开仓只记录类别级事实；不写私有路径、密钥或 native 证据。
+
+**1.0.4 additive schema（公开可复核形状）**
+
+| 项 | 内容 |
+|---|---|
+| `Sketch` 行级 nullable 标记 | `sketchId`、`paramsVersion`、`sketchRevision`、`designHash`、`lastReceiptId`；1/缺省=legacy，2=SketchDesign 单权威，>2 fail-closed |
+| `SketchDesign`（UniqueAspect） | `paramsVersion`、`sketchRevision`、`designHash`、`definitionJson`（`SketchDefinitionV2` canonical JSON）、`planeJson`、`unitSystemJson`、`updatedAt`、`updatedBy`；禁止 solved/派生几何 |
+| `SketchSolveReceipt`（UniqueAspect，cache） | receipt/sketch/revision/designHash/status/dof/solverId/Version/solver tolerances/seed/solvedHash/envelopeValid/createdAt；M3 不写 |
+| `SketchOutputRecord`（UniqueAspect，cache） | output/sketch/revision/designHash/outputEligible/outputHash/extractorVersion/artifactLocator/createdAt；M3 不写 |
+| 关系 | `SketchOwnsSketchDesign`、`SketchOwnsSolveReceipt`、`SketchOwnsOutputRecord`（ElementOwnsUniqueAspect） |
+| 版本门 | 1.0.3 XML 逐字不变；1.0.4 required classes 增加三个 sketch 类；schema>1.0.4、1.0.4 缺类/行标记、行级 `paramsVersion>2` 均 fail-closed/零写；三者均为 aspect，无新 CodeSpec |
+
+**迁移规则（M3）**
+
+- 旧 `Sketch.params` 保持**原字节只读** `legacySolvedSnapshot`；`SketchDesign`
+  只含设计事实，`migration.sourceParamsHash` 指向旧快照；不解释 solved、不重命名/
+  strip、不写派生坐标。
+- 只迁移可验证的 plane/entities/constraints：v1 point/line/circle/arc/spline→v2
+  `point/line/circle/arc/bezier`；显式结构引用（`{entity,part}`/`{origin:true}`/
+  point 实体/`handle` 控制点）映射为持久 vertex/entity/origin binding；16 类手工
+  约束子集与 `distance/radius/diameter/angle` 尺寸子族；其余（length/offset/
+  mirror/slotWidth/expression/slotMode/裸实体最近点）保持 unresolved。
+- 身份：NamingService 在写事务内分配 canonical `lbid_`；Sketch/plane/
+  featureInstance/entity/vertex/constraint 为文档作用域 `NamedRecord`（含 parent）；
+  旧 local int 只作 `LegacyNameMapping.sketchLocalInt`/报告，不进入 v2 身份；
+  **不分配 region 身份**（region 是派生输出）。
+- 不可验证（externalRefs、projected、表达式、未知/不支持 kind、缺几何、重复
+  local id、plane 退化、`planeZ≠0` 且无 plane）→ `unsupported`/`ambiguous`/
+  `missing` + legacy 只读；**不按 area/index/nearest/bbox 猜**。
+- 迁移标注：实体/顶点 `nominalSource:"legacySolvedSnapshot"`（ADR-MAP-15 §4.5）；
+  不声称 authored；image 不在 legacy 可迁移 kind 内（v2 image 默认
+  `profileEligible=false` 由 shared contract 保持）。
+- apply：显式 `sketchV2:true`/CLI `--sketch-v2`；1.0.3/产品默认不迁移。单事务
+  （NamingService 分配 + SketchDesign aspect + 行级 marker + LegacyNameMapping +
+  operation receipt）失败 abandon 零写；幂等；dry-run/verify 只读；CLI 复用
+  G7 的备份/manifest/staging 原子替换/rollback。旧 legacy writer 对 v2 行
+  fail-closed（不覆写快照）。
+- verify：schema/类/行标记；SketchDesign canonical `designHash`、严格
+  `parseSketchDefinitionV2`、`sourceParamsHash` 与旧 params 快照一致；NamedRecord
+  active/parent；v2 cache 的 designHash/revision 一致；显式 `sketchV2` 时无可迁移
+  legacy 行（未解析行允许 legacy 只读）。
+
+**验证（私有 backend 定向；不是 shared 基线/真栈/Gate 证据）**
+
+- 新增 M3 定向 **35 tests PASS**（feature 29：schema/1.0.3→1.0.4 inspection/
+  design facts/identity/region-absent/损坏/高版本/X-05 gates/dry-run 零写/
+  apply/verify/幂等/失败零写/1.0.4 service integration；CLI 6：`--sketch-v2`
+  dry-run/apply/verify/rollback/retry/blocked 零写）。
+- 定向回归 **7 files / 100 tests PASS**（含既有 104 迁移、schema、NAMING、
+  SketchDesignService、G7 CLI）；backend `tsc`/`npm run build` PASS；changed-files
+  eslint 0；package.json/pnpm-lock 未改；未跑全量/真栈。
+- **仍未做（保持 B1 门）**：solver/solver worker、拖动/推断/accept-as-driven、
+  native、RPC/UI、已存 v2 产品 dual-read、region/SketchOutput 生成、真栈 e2e、
+  paired release、私有 schema/迁移正式评审、FeatureOp envelope；X-05/X-11/
+  S-4/AT-12/NR-008/009/010/conic 仍未关闭（A8/A10 不 PASS；AT-12 Not Runnable）。
+- **不宣称** solver/native/拖动/迁移完成/RPC/发布/Gate 变化；M3 的 StandaloneDb
+  证据不等于产品/真栈/私有 schema 评审结论。
+
 ---
 
 ## 8. 参考（公开）
@@ -1287,4 +1358,5 @@ never rerun this replay on subsequent rebuilds
 Owner 已批准 B0-OD-01（B0 schema/迁移设计），AIRR-SKETCH §0.4 修订生效。批准不等于
 独立 ARB/Security/Legal、格式冻结、实现完成、release 或 Gate；X-05/X-11/S-4/AT-12/
 NR-008/009/010/conic 与许可项仍为 B1 实施门/blocked。2026-12-07 B1 shared 契约
-第一切片已实现（shared-only；§7.1），但 B1 产品写路径仍未启动。*
+第一切片（§7.1）、backend 服务层切片（§7.4）与 M3 草图 BIS 迁移切片（§7.6，
+StandaloneDb-only）已实现；B1 产品写路径/solver/native/RPC/真栈仍未启动。*

@@ -4,7 +4,8 @@
 > P0/P1（T1-V/T1-AD 的 P2 债务与已批准未冻结的格式决策已登记）；2026-12-07
 > 私有 backend 的 document-anchor resolver/preflight/写回重查 StandaloneDb 第一
 > 切片（见 §1 B1-QUERY-BACKEND-ANCHOR）、sketch 设计服务 StandaloneDb 第一切片
-> （见 §1 B1-SKETCH-BACKEND-SERVICE）与 G7 文档版本维护 + M1 NAMING + M2
+> （见 §1 B1-SKETCH-BACKEND-SERVICE）、M3 sketch BIS 数据迁移切片（见 §1
+> B1-SKETCH-BIS-MIGRATION）与 G7 文档版本维护 + M1 NAMING + M2
 > Feature.params 数据迁移 CLI（StandaloneDb-only；见 §1 G7）已实现；G8 本地 web
 > 生产镜像与 G9 回归已记录（§1 G8/G9）。not product
 > integration, not RPC wiring, not release/Gate evidence.**
@@ -625,6 +626,47 @@ workspace。
   release；真栈 e2e/AT 证据；X-05/X-11/S-4/AT-12/NR/conic/FeatureOp envelope。
   **不宣称 solver/native/拖动/迁移/RPC/发布/Gate 变化。**
 
+### B1 SKETCH BIS 数据迁移切片（B1-SKETCH-BIS-MIGRATION / M3；2026-12-07；私有 backend，StandaloneDb-only）
+
+> 状态：**私有 modeling-server 的 M3 草图 BIS 数据迁移切片已实现并通过定向
+> StandaloneDb 测试/类型检查/build；不是产品写路径、solver/native、RPC/UI、
+> 真栈、release 或 Gate 证据。** 公开仓只记录类别级事实；不写私有路径/native 证据。
+
+- **1.0.4 additive schema**：`SketchDesign`（UniqueAspect；paramsVersion/
+  sketchRevision/designHash/definitionJson/planeJson/unitSystemJson/updatedAt/
+  updatedBy）、`SketchSolveReceipt`/`SketchOutputRecord`（UniqueAspect 派生 cache；
+  M3 不写）、`SketchOwnsSketchDesign`/`SketchOwnsSolveReceipt`/
+  `SketchOwnsOutputRecord` 关系、`Sketch` 行级 nullable `sketchId/paramsVersion/
+  sketchRevision/designHash/lastReceiptId`。1.0.3 XML 逐字不变；1.0.4 required
+  classes 增加三个 sketch 类；schema>1.0.4/缺类/行级 `paramsVersion>2` fail-closed。
+- **迁移规则**：旧 `Sketch.params` 原字节只读 `legacySolvedSnapshot`；
+  `SketchDesign` 只含设计事实，`migration.sourceParamsHash` 指向旧快照；只迁移
+  可验证的 plane/entities/constraints（point/line/circle/arc/spline→bezier、
+  显式结构 binding、16 类手工约束子集与 distance/radius/diameter/angle 尺寸）；
+  实体/顶点标注 `nominalSource:"legacySolvedSnapshot"`；不写 solved/派生几何/
+  SketchOutput/Region/Receipt。NamingService 在写事务内分配 canonical `lbid_`
+  并建 Sketch/plane/featureInstance/entity/vertex/constraint `NamedRecord`
+  （文档作用域 + parent）；旧 local int 只作 `LegacyNameMapping.sketchLocalInt`/
+  报告，不进入 v2 身份；不分配 region 身份。不可验证（externalRefs/projected/
+  表达式/未支持 kind/缺几何/重复 local id/裸实体最近点/plane 退化）保持 legacy
+  只读，不按 area/index/nearest 猜。
+- **事务/CLI**：显式 `sketchV2:true`/CLI `--sketch-v2`（1.0.3/产品默认不迁移）；
+  apply 单事务（分配 + aspect + 行级 marker + LegacyNameMapping + operation
+  receipt）失败 abandon 零写；幂等；dry-run/verify 只读；CLI 复用 G7 的
+  backup/manifest/staging 原子替换/rollback；verify 校验 schema/类/行标记、
+  SketchDesign canonical hash/严格 parse/旧快照 sourceParamsHash、NamedRecord
+  active/parent、v2 cache designHash/revision；`--verify --sketch-v2` 要求无可迁移
+  legacy 行（未解析行允许只读）。
+- **验证（backend 定向；不是 shared 基线/真栈/Gate 证据）**：新增 M3
+  **35 tests PASS**（feature 29 + CLI 6）；定向回归 **7 files / 100 tests PASS**；
+  backend `tsc`/`npm run build` PASS；changed-files eslint 0；package.json/
+  pnpm-lock 未改；未跑全量/真栈。
+- **仍未做（B1 门）**：solver/solver worker、拖动/推断/accept-as-driven、native、
+  RPC/UI、已存 v2 产品 dual-read、region/SketchOutput 生成、真栈 e2e、paired
+  release、私有 schema/迁移正式评审、FeatureOp envelope；X-05/X-11/S-4/AT-12/
+  NR-008/009/010/conic 未关闭（A8/A10 不 PASS；AT-12 Not Runnable）。
+  **不宣称 solver/native/拖动/迁移完成/RPC/发布/Gate 变化。**
+
 ### G7 文档版本维护 + M1 NAMING + M2 Feature.params 数据迁移 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
 
 > 状态：**维护 CLI `migrate-lubancad` 已实现文档版本迁移 + M1 NAMING + M2
@@ -636,8 +678,10 @@ workspace。
 > `Feature.params` 经 shared envelope/digest 迁移为 v2，同事务写 marker 并清空
 > legacy params；Any/损坏/未知高版本保持 legacy 只读（unmapped，不 strip）。
 > **不做** P-3 变量整表→`VariableTable`/`VariableRow`、P-4 文档级双层
-> paramsVersion、Sketch 实体/约束/region 身份（M3）、Part/composite PartId；
-> 不接 HTTP/RPC/UI/真栈，不发布，不改变 Gate；1.0.4 仍非默认产品版本。
+> paramsVersion、Part/composite PartId；Sketch M3 由独立
+> `B1-SKETCH-BIS-MIGRATION` 切片实现（CLI `--sketch-v2`；region/SketchOutput
+> 派生输出不做）；不接 HTTP/RPC/UI/真栈，不发布，不改变 Gate；1.0.4 仍非默认
+> 产品版本。
 
 - `--dry-run`：只读清点 schema/记录、Feature stableId/params、sketch、variables、
   bodies、naming 计数与 blockers/unmapped，输出确定性 `inventoryDigest` 与
@@ -679,10 +723,11 @@ workspace。
   迁移前备份，文件级恢复并只读复验；不做 schema downgrade（M2 params 一并恢复为
   legacy 原文）。
 - **仍未做**：P-3 变量整表→`VariableTable`/`VariableRow` 迁移、P-4 文档级双层
-  paramsVersion、P-2/P-5/P-8 持久表达式/Tolerance/传播、Sketch 实体/约束/region
-  身份（M3）、Part/composite PartId、BriefcaseDb checkpoint/远端备份、产品迁移
-  命令/操作 UX 与用户提示、RPC/paired release、真栈 e2e。上述 v1 数据在报告中
-  列为 unmapped/open/legacy 只读。
+  paramsVersion、P-2/P-5/P-8 持久表达式/Tolerance/传播、Part/composite PartId、
+  BriefcaseDb checkpoint/远端备份、产品迁移命令/操作 UX 与用户提示、RPC/paired
+  release、真栈 e2e。Sketch M3 已由 `B1-SKETCH-BIS-MIGRATION` 单独实现
+  （StandaloneDb-only，显式 `--sketch-v2`；region/SketchOutput 派生输出与产品
+  dual-read 仍未做）。上述 v1 数据在报告中列为 unmapped/open/legacy 只读。
 - **验证（backend 定向；不是真栈/Gate 证据）**：StandaloneDb 1.0.3/1.0.2
   fixture；dry-run 零写、无备份拒绝、apply/幂等/1.0.4 no-op、部分迁移重试、
   verify、rollback/恢复、未知高版本拒绝；NAMING 覆盖 feature/body/topology 证据、
@@ -896,8 +941,10 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   **M1 NAMING 数据迁移子集**（有证据的 feature/body `NamedRecord`/
   `LegacyNameMapping`、有 id-map 证据的 face/edge/vertex `TopologyBinding`；
   其余保持 legacy-unresolved）；
-  `ParamsEnvelope`/`VariableTable`/`VariableRow` 参数迁移、Sketch 实体/约束/
-  region 身份持久化（M2/M3）、Part/composite PartId、BriefcaseDb checkpoint/
+  M2 `Feature.params`→`ParamsEnvelope`（显式 `paramsV2`）与 M3 sketch
+  `SketchDesign`（显式 `sketchV2`）已由独立 StandaloneDb 切片实现；
+  P-3 变量整表→`VariableTable`/`VariableRow`、P-4 文档级双层 paramsVersion、
+  region/SketchOutput 派生输出、Part/composite PartId、BriefcaseDb checkpoint/
   远端备份、产品迁移命令/操作 UX 与用户提示、RPC/paired release、真栈 e2e
   均未做；报告中的 unmapped 仍是 legacy 只读；
 - B1-PARAMS-SHARED 只完成 shared 的 **P-1=A** 契约/校验/投影与负例；
