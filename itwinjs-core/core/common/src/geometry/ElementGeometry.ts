@@ -288,12 +288,26 @@ export interface BRepGeometrySweepHelixParameters {
   startDirection?: XYZProps;
 }
 
+/** Parameters for [[BRepGeometryOperation.Sweep]] that select the source-faithful frame contract.
+ * @alpha
+ */
+export interface BRepGeometrySweepFrameParameters {
+  /** The frame contract. Only the analytic true-Frenet contract is offered in this batch. */
+  mode: "frenet";
+  /** Analytic helix geometry used to construct the frame and the gate reference, in product metres. */
+  helix: BRepGeometrySweepHelixParameters;
+  /** Product-resolved path chord bound, in product metres; the lateral gate is max(1e-6 m, chordBound). */
+  chordBound: number;
+}
+
 /** Parameters for [[BRepGeometryOperation.Sweep]] that sweeps along an exact helix.
  * @alpha
  */
 export interface BRepSweepProps {
   /** Exact helix to sweep the profile along, in product metres. */
   sweepHelix?: BRepGeometrySweepHelixParameters;
+  /** Source-faithful frame contract for an eligible helix sweep. */
+  sweepFrame?: BRepGeometrySweepFrameParameters;
 }
 
 /** Parameters for [IModelDb.createBRepGeometry]($core-backend)

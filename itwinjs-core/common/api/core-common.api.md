@@ -824,6 +824,13 @@ export enum BRepGeometryOperation {
 }
 
 // @alpha
+export interface BRepGeometrySweepFrameParameters {
+    chordBound: number;
+    helix: BRepGeometrySweepHelixParameters;
+    mode: "frenet";
+}
+
+// @alpha
 export interface BRepGeometrySweepHelixParameters {
     axis: XYZProps;
     handedness: "right" | "left";
@@ -859,6 +866,7 @@ export interface BRepRoundProps {
 
 // @alpha
 export interface BRepSweepProps {
+    sweepFrame?: BRepGeometrySweepFrameParameters;
     sweepHelix?: BRepGeometrySweepHelixParameters;
 }
 

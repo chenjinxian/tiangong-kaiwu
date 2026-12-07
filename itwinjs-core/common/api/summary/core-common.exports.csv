@@ -71,6 +71,7 @@ alpha;interface;BRepGeometryCreate
 alpha;type;BRepGeometryFunction
 alpha;interface;BRepGeometryInfo
 alpha;enum;BRepGeometryOperation
+alpha;interface;BRepGeometrySweepFrameParameters
 alpha;interface;BRepGeometrySweepHelixParameters
 alpha;interface;BRepHollowProps
 alpha;interface;BRepOffsetProps
