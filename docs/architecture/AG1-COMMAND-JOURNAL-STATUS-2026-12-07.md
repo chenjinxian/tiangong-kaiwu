@@ -37,6 +37,21 @@
 - X-34 + sync gate：新增 3 套件 **27/27 PASS**；全量在干净运行 **3867 passed / 1 expected
   fail / 24 skipped**；另一次运行仅有无关 native-blob deep-equal flake（隔离重跑 14/14 三次）。
 
+## 2.1 J-02a 内部 token 获取（2026-12-08）
+
+- `QuerySourceTokenService`：MS 在 CommandJournal head 铸造 `sourceToken`
+  （changesetId/journalSeq/verified sessionId/branchId）；`historyPosition` 从该 seq 的
+  persisted event 推导，无 fallback/retarget。
+- scope 绑定 document/workspace/tenant，校验持久化 `DocumentIdentity`/`NamingLedger`；
+  cross-document/workspace/tenant、forged-ahead seq、同 revision position 不一致均
+  fail-closed；actor/tenant 不接受客户端输入。
+- 仅 current-revision 获取；`namedVersionId`/`changesetIndex` 返回
+  `query/unsupported-version-pin`；旧 token 在其自身 position 仍只读有效。
+- 内部服务，无公共 RPC/DTO；Q-7 未实现。证据：23/23 定向；全量 3891 passed /
+  1 expected fail / 24 skipped。
+- 待 Owner/ARB：tenant null 策略（当前 fail-closed）、envelope 未签名/携带方式、
+  epoch refresh/push/rebase、X-22、X-34 正式迁移。
+
 ## 3. 开放项（J-00 sign-off 前必须解决）
 
 1. **跨重启/失败组 no-reuse（X-34，已实现）**：per-document durable non-undoable
