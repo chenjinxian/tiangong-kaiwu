@@ -22,29 +22,7 @@
   inline-size: min(480px, 46vw);
 }
 
-/* Free 订阅横幅（live：灰底条 + 右侧描边按钮）。 */
-.documents-plan-banner {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-block-size: 50px;
-  padding: 0 18px 0 22px;
-  border-block-end: 1px solid #e5e5e5;
-  background: #f7f7f7;
-  color: #333333;
-  font-size: 14px;
-}
-
-.documents-plan-banner__cta {
-  flex-shrink: 0;
-  border: 1px solid #1651b0;
-  background: #ffffff;
-  color: #1651b0;
-}
-
-/* 左栏：224px；创建蓝钮 + 30px 导航行 + 底部订阅块。 */
+/* 左栏：224px；创建蓝钮 + 30px 导航行 + 底部开发阶段说明。 */
 .documents-sidebar {
   inline-size: 224px;
   min-inline-size: 224px;
@@ -153,32 +131,11 @@
   padding: 12px 15px 0;
 }
 
-.documents-sidebar__plan {
+/* 开发阶段说明（品牌改造）：中性文案，不承接订阅/升级/定价入口。 */
+.documents-sidebar__development {
   color: #666666;
-  font-size: 13px;
-}
-
-.documents-sidebar__pro {
-  min-block-size: 34px;
-  border: none;
-  border-radius: 4px;
-  background: #1651b0;
-  color: #ffffff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.documents-sidebar__pricing {
-  min-block-size: 34px;
-  border: 1px solid #b8b8b8;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #333333;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* 主区：与 live 相同的 22px 内边距 + 紧凑区块。 */
@@ -226,16 +183,6 @@
   color: #333333;
   font-size: 26px;
   font-weight: 700;
-}
-
-.documents-welcome__upgrade {
-  align-self: flex-start;
-  border: 1px solid #b8b8b8;
-  background: #ffffff;
-}
-
-.documents-welcome__upgrade-icon {
-  transform: rotate(180deg);
 }
 
 .documents-welcome__explore {

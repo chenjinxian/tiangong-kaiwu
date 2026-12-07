@@ -1,28 +1,28 @@
-<h1 align="center">天工开物 · 鲁班CAD</h1>
+<h1 align="center">天工开物 · 玄镜CAD</h1>
 
-<p align="center"><strong>说出要什么，鲁班给你真形。</strong><br/>
+<p align="center"><img src="luban-cad/apps/web/public/brand/company/yunji-logo.png" alt="云基智慧" height="44"/></p>
+
+<p align="center"><strong>说出要什么，玄镜给你真形。</strong><br/>
 面向工业制造的 AI + CAD 云端参数化设计平台 · 真实 BRep · 可撤销事务 · 真实示例复刻</p>
 
 <p align="center">
-  <a href="luban-cad/apps/web/public/showcase/tutorial2-demo-1080p.webm">
-    <img src="luban-cad/apps/web/public/showcase/demo-preview.gif" alt="鲁班CAD 动图预览：文档中心、草图、拉伸、圆角与孔" width="100%"/>
+  <a href="luban-cad/apps/web/public/showcase">
+    <img src="luban-cad/apps/web/public/showcase/hero-tutorial2.webp" alt="玄镜CAD 参数化建模实机截图" width="100%"/>
   </a>
 </p>
 
 <p align="center">
-  <strong>▶ <a href="luban-cad/apps/web/public/showcase/tutorial2-demo-1080p.webm">观看完整宣传片</a></strong>
-  （1080p · 01:21 · 真实鼠标轨迹；上方动图自动循环）&nbsp;·&nbsp;
-  <a href="luban-cad/apps/web/public/showcase">4K 实机截图</a>
+  <strong>云原生 AI + CAD · 真实 BRep · 可撤销事务 · 真实示例复刻</strong>&nbsp;·&nbsp;
+  <a href="luban-cad/apps/web/public/showcase">实机截图</a>
 </p>
 
-> **产品介绍页**：本地栈入口 `http://localhost:5301/`，前端 dev 为 `http://localhost:5300/`；主页即完整宣传片与能力展示（`/showcase` 同内容），无需登录。
-> 宣传片完整版在产品主页 `/` 内嵌播放。GitHub README 不支持内嵌仓库内的视频文件，因此 README 使用自动循环的动图预览，点击可打开完整 1080p 视频。
+> **产品介绍页**：本地栈入口 `http://localhost:5301/`，前端 dev 为 `http://localhost:5300/`；主页为实机截图与能力展示（`/showcase` 同内容），无需登录。
 
 ---
 
-## 鲁班CAD 是什么
+## 玄镜CAD 是什么
 
-鲁班CAD 是**生成式 CAD**：面向工业制造，把设计意图变成由 **真形（TrueForm）几何内核**产出的、
+玄镜CAD 是**生成式 CAD**：面向工业制造，把设计意图变成由 **真形（TrueForm）几何内核**产出的、
 可用于制造的 **真实 BRep 实体**，而不是通用文生 3D 的 Mesh。
 
 产品底座是 vendored **iTwin.js / iModel / BIS**：模型、特征树、草图、参数、选择、事务与变更历史

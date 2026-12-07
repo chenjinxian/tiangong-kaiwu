@@ -1,5 +1,8 @@
 {
-  "app": { "name": "LubanCAD" },
+  "app": {
+    "name": "Xuanjing CAD",
+    "copyright": "Copyright © 云基智慧工程股份有限公司"
+  },
   "errors": {
     "loginFailed": "Sign in failed. Please check your email or password.",
     "accountInactive": "This account is not active yet. Confirm your email or contact an administrator.",

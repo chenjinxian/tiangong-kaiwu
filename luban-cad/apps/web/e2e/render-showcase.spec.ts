@@ -31,7 +31,7 @@ async function caption(page: Page, title: string, detail: string, holdMs = 1200)
     if (!root) {
       root = document.createElement('div');
       root.id = 'brep-demo-caption';
-      root.innerHTML = '<div class="brep-demo-caption__tag">鲁班CAD · 完整 BRep 渲染演示</div>'
+      root.innerHTML = '<div class="brep-demo-caption__tag">玄镜CAD · 完整 BRep 渲染演示</div>'
         + '<div class="brep-demo-caption__title"></div><div class="brep-demo-caption__detail"></div>';
       const style = document.createElement('style');
       style.textContent = `

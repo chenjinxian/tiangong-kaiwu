@@ -42,7 +42,6 @@ import {
 import {
   SvgAdd,
   SvgCheckmark,
-  SvgChevronDown,
   SvgCloseSmall,
   SvgDelete,
   SvgFolder,
@@ -60,6 +59,8 @@ import {
 } from '@itwin/itwinui-icons-react';
 import { AuthSession } from '@clients/auth/AuthSession.js';
 import { ItwinsClient } from '@clients/itwins/ItwinsClient.js';
+import { BrandCopyright } from '@common/components/BrandCopyright.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { useTheme } from '@app/providers/ThemeContext.js';
 import { OnshapeIcon } from '../part-studio/icons/onshape-icons.js';
 import { useDocuments } from './hooks/useDocuments.js';
@@ -501,7 +502,7 @@ export function DocumentsPage(): React.JSX.Element {
         className="documents-header"
         appLogo={
           <HeaderLogo
-            logo={<div className="documents-logo-mark">LC</div>}
+            logo={<BrandMark size={24} />}
             onClick={() => navigate('/documents')}
           >
             {t('common.app.name')}
@@ -556,14 +557,6 @@ export function DocumentsPage(): React.JSX.Element {
         />
       </Header>
 
-      {/* Onshape Free 订阅横幅（live：顶栏下、整幅浅灰条）。 */}
-      <div className="documents-plan-banner" role="note">
-        <span>{t('documents.planBanner.message')}</span>
-        <Button styleType="default" className="documents-plan-banner__cta" onClick={() => setGatedAction('upgrade')}>
-          {t('documents.planBanner.cta')}
-        </Button>
-      </div>
-
       {/* 主体：左栏（创建 ▾ + 五筛选）+ 主区（工具条 + 内容 + 详情侧栏） */}
       <Flex className="documents-content" flexDirection="row">
         <DocumentSidebar
@@ -586,14 +579,6 @@ export function DocumentsPage(): React.JSX.Element {
               <section className="documents-welcome" data-testid="documents-welcome">
                 <div className="documents-welcome__main">
                   <h2 className="documents-welcome__title">{t('documents.onboarding.title')}</h2>
-                  <Button
-                    styleType="default"
-                    className="documents-welcome__upgrade"
-                    startIcon={<SvgChevronDown className="documents-welcome__upgrade-icon" />}
-                    onClick={() => setGatedAction('upgrade')}
-                  >
-                    {t('documents.onboarding.upgrade')}
-                  </Button>
                 </div>
                 <button type="button" className="documents-welcome__explore" onClick={() => navigate('/examples')}>
                   <div className="documents-welcome__explore-art" aria-hidden="true">
@@ -746,7 +731,7 @@ export function DocumentsPage(): React.JSX.Element {
       </Flex>
 
       <footer className="documents-footer">
-        <span>{t('documents.footer.copyright')}</span>
+        <BrandCopyright logoTheme="light" />
         <button type="button" onClick={() => setGatedAction('help')}>{t('documents.footer.terms')}</button>
       </footer>
 

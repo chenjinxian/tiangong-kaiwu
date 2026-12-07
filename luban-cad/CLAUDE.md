@@ -1,14 +1,14 @@
-# 鲁班CAD（LubanCAD）开发准则
+# 玄镜CAD（Xuanjing CAD）开发准则
 
 **天工开物平台 AI 生成式 CAD 产品。** 平台架构、开发规范与参考标准以主仓 `docs/` 为准。
-**开发规则以主仓 `docs/DEVELOPMENT-RULES.md` 为唯一权威**；本文件只做鲁班CAD领域补充，冲突以总册为准。功能开工前必须完成 AIRR 并遵守接口冻结矩阵。
+**开发规则以主仓 `docs/DEVELOPMENT-RULES.md` 为唯一权威**；本文件只做玄镜CAD领域补充，冲突以总册为准。功能开工前必须完成 AIRR 并遵守接口冻结矩阵。
 
 本文件不记录工作进度、发布日志、测试计数或逐功能状态流水账；能力状态与证据登记在 `../docs/README.md` 索引下的能力账本、ADR/AIRR 与专题文档。
 
 ## 本仓必须严格遵守的规则
 
 > 平台总册 + `../docs/architecture/{AIRR-TEMPLATE,INTERFACE-FREEZE-MATRIX,CANONICAL-SOURCES,EXCEPTIONS}.md`。
-> 本节是鲁班CAD每个 PR/Agent 操作的硬门禁。
+> 本节是玄镜CAD每个 PR/Agent 操作的硬门禁。
 
 1. **先论证后编码（P0-04）**：新工具/新对话框/FeatureOp 参数/RPC/schema/渲染/选择改动，先写 AIRR（复用矩阵 + 跨仓影响 + 测试/回滚）；新包/新 RPC/schema 迁移/渲染管线必须 ADR。禁止“先写代码再补文档”。
 2. **单一编辑管道（P0-05）**：参数化建模只走 `LubanFeatureRpcInterface` FeatureOp；直接编辑只走 `EditTools.startCommand` + `basicManipulationIpc`/`solidModelingIpc`；工具必须继承 iTwin 标准基类并遵循生命周期。旧 `LubanRpcInterface.startEditCommand/callEditMethod/finishEditCommand` 已删除，禁止以任何形式复活；禁止自定义事件替代 `onCommitted`/`onModelGeometryChanged`。
@@ -16,7 +16,7 @@
 4. **能力唯一（P1-01）**：一个能力只能有一个工具族/选择权威/预览管道。草图创建唯一族=`Sketch.*`（editor vendored `SketchTools` 不再注册）；选择唯一权威=`store.canvas.selection`，`connection.selectionSet` 仅经 `internal/selection-authority.ts` 单向投影。
 5. **可撤销或 HITL（P0-10）**：一切用户/Agent 写操作走 `BriefcaseTxns`/`saveChanges`；不可逆操作必须登记例外并做预览→确认→提交+审计；禁止假成功/静默 no-op。
 6. **参考优先（P0-03）**：先查 itwinjs-core/editor/imodel-native 官方实现；Onshape 交互以 live 证据/DOM/截图为准；禁止凭空设计或复制第二套实现。
-7. **渲染/UX 纪律（P1-05）**：默认使用 iTwin 渲染器/灯光/材质/视图标志；自定义装饰件只做显示增强，不参与拾取/数据事实；DanQing 是独立渲染项目，未接入 LubanCAD，接入必须 ADR。
+7. **渲染/UX 纪律（P1-05）**：默认使用 iTwin 渲染器/灯光/材质/视图标志；自定义装饰件只做显示增强，不参与拾取/数据事实；DanQing 是独立渲染项目，未接入玄镜CAD，接入必须 ADR。
 8. **测试证据（P1-06）**：触碰 iModel/RPC/schema/工具事务的改动必须有真栈 e2e；jsdom-only 不得宣称完成；bug 修复先写失败测试；性能/视觉改动必须有基线。
 9. **构建与契约（P0-02/P0-07/P0-08）**：`link:` 源码消费，按 shared → editor → viewer → web 顺序重建；删除/改名 editor 导出后必须重建 viewer `dist`。shared 契约变更 bump `interfaceVersion` 并双端同发布；公共仓不得出现私有源码/密钥/native 证据。
 10. **文档真实（P1-09）**：能力状态、测试基线、UI 对齐记录、`docs/README.md` 索引同 PR 更新；已知红必须登记，不得隐藏或改断言放水。
@@ -34,7 +34,7 @@
 1. **复用优先**：工具类功能继承 iTwin.js 标准基类（`ElementSetTool`/`PrimitiveTool`/`CopyElementsTool`…）；编辑走 `EditTools.startCommand` + `basicManipulationIpc`；事务走 `BriefcaseTxns`/`saveChanges`（可撤销硬约束）。禁止旧 `LubanRpcInterface` 编辑通道复活。
 2. **状态诚实**：能力声明以主仓 `docs/`、能力账本与代码/测试实测为准；未实现/降级/近似必须显式，禁止假 full/假分享/假成功。
 3. **AI 工具注册规约**：Agent 复用现有 `toolId`，禁止第二套建模 API；破坏性操作走 HITL（预览→确认→提交）。
-4. **品牌与内核**：产品名 鲁班CAD（LubanCAD）；当前生成物由 **ACIS Modeler+Polyhedra 受控基线** 产出（BRep）；**真形（TrueForm）是长期自研第二后端，契约优先，M1/TF4 前不得写入或切换**（D-01 A，2026-12-06，见 `../docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）；约束求解归绳墨。
+4. **品牌与内核**：产品名 玄镜CAD（Xuanjing CAD）；当前生成物由 **ACIS Modeler+Polyhedra 受控基线** 产出（BRep）；**真形（TrueForm）是长期自研第二后端，契约优先，M1/TF4 前不得写入或切换**（D-01 A，2026-12-06，见 `../docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）；约束求解归绳墨。
 
 ## 包边界与架构
 

@@ -12,11 +12,13 @@ describe('App', () => {
     expect(screen.getByTestId('app-root')).toBeDefined();
   });
 
-  it('根路由是产品介绍页（完整宣传片）', () => {
+  it('根路由是产品介绍页（实机截图；旧品牌视频已下线）', () => {
     render(<App />);
     expect(screen.getByTestId('showcase-route')).toBeDefined();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('BRep');
-    expect(document.querySelector('video')).not.toBeNull();
+    expect(document.querySelector('video')).toBeNull();
+    expect(document.querySelector('.showcase-hero__media img')?.getAttribute('src'))
+      .toBe('/showcase/hero-tutorial2.webp');
   });
 
 });

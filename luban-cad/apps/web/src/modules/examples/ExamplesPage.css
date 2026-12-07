@@ -38,17 +38,7 @@
   white-space: nowrap;
 }
 
-.examples-brand__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #1651b0, #0b2f6b);
-  color: #ffffff;
-  font-size: 16px;
-}
+/* 品牌标由 BrandMark 组件渲染（.lx-brand-mark 共享规则）。 */
 
 .examples-nav {
   display: flex;
@@ -531,6 +521,13 @@
   border-block-start: 1px solid var(--ex-line);
   color: var(--ex-muted);
   font-size: 12px;
+}
+
+.examples-footer__company {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .examples-footer a {

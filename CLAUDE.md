@@ -6,7 +6,7 @@
 
 基于云服务的 AI+CAD 应用平台。**本仓是公开总仓**；后端服务源码在私有仓 `luban-backend`，本仓只消费其发布产物。
 
-命名家族：平台 **天工开物** / 产品 **鲁班CAD（LubanCAD）** / **真形（TrueForm）几何内核**（私有仓，自主研发） / 约束求解器 **绳墨（ShengMo，私有仓，自主研发）**。代码包名为 `@luban-cad/*`。
+命名家族：平台 **天工开物** / 产品 **玄镜CAD（Xuanjing CAD）** / **真形（TrueForm）几何内核**（私有仓，自主研发） / 约束求解器 **绳墨（ShengMo，私有仓，自主研发）**。代码包名为 `@luban-cad/*`（内部包名不变）。
 
 > **开发规则总册：`docs/DEVELOPMENT-RULES.md`（唯一权威，P0/P1/P2）。**
 > 任何功能开工前必须完成 AIRR（`docs/architecture/AIRR-TEMPLATE.md`）；接口冻结见
@@ -101,7 +101,7 @@
 | 目录 | 角色 | 工具链 |
 |---|---|---|
 | `itwinjs-core/` | vendored iTwin.js fork（git-subtree squash 谱系，上游 `iTwin/itwinjs-core`）；正式产品只在 `luban-cad/apps/web` | **Rush** + pnpm |
-| `luban-cad/` | 鲁班CAD 应用（pnpm workspace：`apps/web`（前端宿主，`@luban-cad/web`）+ `packages/{shared,viewer,editor}`） | **pnpm** + Vite + Vitest + Playwright |
+| `luban-cad/` | 玄镜CAD 应用（pnpm workspace：`apps/web`（前端宿主，`@luban-cad/web`）+ `packages/{shared,viewer,editor}`） | **pnpm** + Vite + Vitest + Playwright |
 | `luban-backend`（**私有仓，仓外**） | modeling-server（:5401）与 webhook-agent（:5402）源码、镜像与产物发布脚本；产物经 GHCR + GitHub Releases 分发，`scripts/fetch-backend.ps1` 拉取到 `dist-backend/` | pnpm + tsx |
 | `docs/` | 平台文档、ADR、AIRR、架构评估、能力账本与索引 | — |
 | `scripts/` | 同步、构建、起栈、验收、发布辅助脚本 | PowerShell + bash |

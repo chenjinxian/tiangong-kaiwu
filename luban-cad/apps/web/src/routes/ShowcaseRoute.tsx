@@ -1,14 +1,17 @@
 /**
- * ShowcaseRoute（2026-11-06）——产品介绍/宣传页。
+ * ShowcaseRoute（2026-11-06）——产品介绍页。
  *
- * 目的：把已实测的能力与真实截图/视频集中展示在项目介绍页（用户要求 3：
- * 高清宣传图/视频 + 产品效果/能力）。素材全部来自真实栈（Tutorial 2 /
- * Sample Assignment / 示例复刻库），4K 截图在
- * `public/showcase/*.webp`（3840×2160）；演示视频为真实鼠标级 Tutorial 2
- * 建模录屏 `tutorial2-demo-1080p.webm`。页面本身不请求后端，公开可访问。
+ * 目的：把已实测的能力与真实截图集中展示在项目介绍页（用户要求 3：
+ * 高清宣传图 + 产品效果/能力）。素材全部来自真实栈（Tutorial 2 /
+ * Sample Assignment / 示例复刻库），截图在 `public/showcase/*.webp`，
+ * 已裁掉旧品牌顶栏。页面不再托管演示视频：旧录屏含旧品牌，待品牌重录后发布。
+ * 页面本身不请求后端，公开可访问。
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BrandCopyright } from '@common/components/BrandCopyright.js';
+import { BrandMark } from '@common/components/BrandMark.js';
+import { CompanyLogo } from '@common/components/CompanyLogo.js';
 import './ShowcaseRoute.css';
 
 const FEATURES = [
@@ -70,7 +73,7 @@ const STACK = [
   ['iTwin.js / iModel / BIS', '模型、事务、视图、选择、撤销的唯一底座；BriefcaseConnection + saveChanges 可撤销硬约束。'],
   ['真形（TrueForm）', '自研 BRep 几何内核；只经 SolidKernel.h 接入，ACIS 仅 Modeler/Polyhedra。'],
   ['绳墨（ShengMo）', 'solver-neutral 约束求解接口；当前过渡期使用 libslvs（纯云 SaaS 姿态）。'],
-  ['LubanFeatureRpcInterface', '唯一跨仓契约；shared → backend → web 同批次发布，FeatureOp 单一编辑管道。'],
+  ['统一特征契约', '唯一跨仓契约；shared → backend → web 同批次发布，FeatureOp 单一编辑管道。'],
 ];
 
 export function ShowcaseRoute(): React.JSX.Element {
@@ -78,11 +81,11 @@ export function ShowcaseRoute(): React.JSX.Element {
     <div className="showcase-page" data-testid="showcase-route">
       <header className="showcase-header">
         <Link className="showcase-brand" to="/documents">
-          <span className="showcase-brand__mark">鲁</span>
-          <span>鲁班CAD</span>
+          <BrandMark size={32} />
+          <span>玄镜CAD</span>
         </Link>
         <nav className="showcase-nav" aria-label="产品介绍导航">
-          <a href="#video">演示视频</a>
+          <a href="#video">实机演示</a>
           <a href="#features">核心能力</a>
           <a href="#examples">示例复刻</a>
           <Link to="/examples">全部示例</Link>
@@ -97,13 +100,13 @@ export function ShowcaseRoute(): React.JSX.Element {
             <div className="showcase-kicker">AI + CAD · 云原生 · 参数化建模</div>
             <h1>把设计意图，变成真实可制造的 BRep。</h1>
             <p>
-              鲁班CAD 是天工开物平台的云端 CAD 产品：草图、约束、参数化特征、
+              玄镜CAD 是云基智慧工程股份有限公司的云端 CAD 产品：草图、约束、参数化特征、
               多体布尔、真实示例复刻与可撤销事务，全部落在 iTwin.js / BIS 之上。
-              右侧是完整宣传片，下方是实机截图——全部来自真实栈运行，不是概念图。
+              右侧是 Tutorial 2 实机截图，下方还有更多实机画面——全部来自真实栈运行，不是概念图。
             </p>
             <div className="showcase-hero__actions">
-              <Link className="showcase-button showcase-button--primary" to="/login">进入鲁班CAD</Link>
-              <a className="showcase-button" href="#video">观看演示</a>
+              <Link className="showcase-button showcase-button--primary" to="/login">进入玄镜CAD</Link>
+              <a className="showcase-button" href="#video">查看实机截图</a>
             </div>
             <ul className="showcase-hero__facts">
               <li><strong>4K</strong> 实机截图</li>
@@ -111,19 +114,12 @@ export function ShowcaseRoute(): React.JSX.Element {
               <li><strong>0.00%</strong> 示例体积对拍</li>
             </ul>
           </div>
-          <div className="showcase-hero__media showcase-hero__media--video">
-            <video
-              src="/showcase/tutorial2-demo-1080p.webm"
-              poster="/showcase/video-poster.webp"
-              controls
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
+          <div className="showcase-hero__media showcase-hero__media--image">
+            <img
+              src="/showcase/hero-tutorial2.webp"
+              alt="Tutorial 2 - Build a Part 实机建模界面"
             />
-            <span className="showcase-hero__badge">完整宣传片 · 1080p · 01:21</span>
-            <span className="showcase-hero__video-caption">从文档中心到草图、拉伸、圆角、倒角与孔 · 真实鼠标轨迹</span>
+            <span className="showcase-hero__media-caption">Tutorial 2 实机截图 · 演示视频将在品牌重录后发布</span>
           </div>
         </section>
 
@@ -170,13 +166,11 @@ export function ShowcaseRoute(): React.JSX.Element {
           <div className="showcase-section__head">
             <span className="showcase-kicker">UI PARITY</span>
             <h2>与 Onshape 对齐的工作界面</h2>
-            <p>文档中心、Part Studio 壳层、特征对话框与 ViewCube 按 live 证据逐区对齐；渲染观感差异由引擎决定。</p>
+            <p>Part Studio 壳层、草图与特征对话框按 live 证据逐区对齐；渲染观感差异由引擎决定。</p>
           </div>
           <div className="showcase-ui__grid">
-            <img src="/showcase/documents.webp" alt="鲁班CAD 文档中心" loading="lazy" />
-            <img src="/showcase/create-document.webp" alt="新建文档对话框" loading="lazy" />
-            <img src="/showcase/chamfer.webp" alt="倒角参数对话框" loading="lazy" />
-            <img src="/showcase/sketch.webp" alt="草图编辑对话框" loading="lazy" />
+            <img src="/showcase/chamfer.webp" alt="玄镜CAD 倒角参数对话框" loading="lazy" />
+            <img src="/showcase/sketch.webp" alt="玄镜CAD 草图编辑对话框" loading="lazy" />
           </div>
         </section>
 
@@ -197,7 +191,7 @@ export function ShowcaseRoute(): React.JSX.Element {
 
         <section className="showcase-cta">
           <div>
-            <h2>把下一个零件，交给鲁班CAD。</h2>
+            <h2>把下一个零件，交给玄镜CAD。</h2>
             <p>打开应用，或在全部示例目录查看 19 个示例的封面、目标体积与打开入口。</p>
           </div>
           <div className="showcase-cta__actions">
@@ -208,7 +202,10 @@ export function ShowcaseRoute(): React.JSX.Element {
       </main>
 
       <footer className="showcase-footer">
-        <span>© 2013–2026 鲁班CAD · 天工开物平台</span>
+        <span className="showcase-footer__company">
+          <CompanyLogo variant="full" height={36} theme="light" />
+          <BrandCopyright showMark={false} logoTheme="light" />
+        </span>
         <span>真形几何内核 · 绳墨约束求解 · iTwin.js / BIS</span>
       </footer>
     </div>

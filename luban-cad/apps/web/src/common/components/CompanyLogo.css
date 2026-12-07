@@ -1,0 +1,36 @@
+/* CompanyLogo — 公司背书标（不替代玄镜CAD 产品标）。 */
+.lx-company-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.lx-company-logo__img {
+  display: block;
+  block-size: 100%;
+  inline-size: auto;
+  max-inline-size: none;
+}
+
+.lx-company-logo__img--on-dark {
+  display: none;
+}
+
+/* 显式深色底 */
+.lx-company-logo--theme-dark .lx-company-logo__img--on-light {
+  display: none;
+}
+
+.lx-company-logo--theme-dark .lx-company-logo__img--on-dark {
+  display: block;
+}
+
+/* 跟随应用主题（仅对 settings/details 等使用 var(--lx-surface) 的页脚） */
+[data-theme='dark'] .lx-company-logo--theme-auto .lx-company-logo__img--on-light {
+  display: none;
+}
+
+[data-theme='dark'] .lx-company-logo--theme-auto .lx-company-logo__img--on-dark {
+  display: block;
+}

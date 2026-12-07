@@ -15,6 +15,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AuthPageShell } from '@modules/authentication';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import './ConfirmEmailRoute.css';
 
 type ConfirmState = 'loading' | 'success' | 'error';
@@ -67,7 +68,10 @@ export function ConfirmEmailRoute({ newEmail = false }: ConfirmEmailRouteProps):
   return (
     <AuthPageShell hero={<ConfirmHero />}>
       <div className="confirm" data-testid={newEmail ? 'confirm-new-email-route' : 'confirm-email-route'}>
-        <div className="confirm__logo" aria-hidden="true">{t('common.app.name')}</div>
+        <div className="confirm__logo">
+          <BrandMark size={28} />
+          <span>{t('common.app.name')}</span>
+        </div>
         <h1 className="confirm__title">{t('auth.confirm.title')}</h1>
         <p className="confirm__subtitle">{t('auth.confirm.subtitle')}</p>
         {state === 'loading' && (

@@ -12,7 +12,6 @@
   "nav": {
     "sections": {
       "account": "帐户",
-      "subscription": "订阅",
       "team": "团队"
     },
     "items": {
@@ -25,9 +24,6 @@
       "applications": "应用程序",
       "integrations": "集成",
       "developer": "开发者",
-      "subscription": "订阅",
-      "paymentOptions": "支付选项",
-      "paymentHistory": "支付记录",
       "team": "团队"
     }
   },

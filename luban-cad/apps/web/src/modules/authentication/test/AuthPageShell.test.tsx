@@ -11,4 +11,9 @@ describe('AuthPageShell', () => {
     expect(screen.getByTestId('hero-x')).toBeDefined();
     expect(screen.getByTestId('form-x')).toBeDefined();
   });
+
+  it('登录/注册/找回/确认共用壳展示公司版权行', () => {
+    render(<AuthPageShell hero={<div />}><form /></AuthPageShell>);
+    expect(screen.getByText('版权所有 © 云基智慧工程股份有限公司')).toBeDefined();
+  });
 });

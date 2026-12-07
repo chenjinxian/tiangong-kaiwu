@@ -9,7 +9,7 @@
     },
     "copyLink": "Copy document link",
     "notifications": "Notifications",
-    "explore": "Explore Onshape",
+    "explore": "Explore Xuanjing CAD",
     "appStore": "App store",
     "learningCenter": "Learning center",
     "edit": {
@@ -1675,7 +1675,7 @@
     "menuCopyHere": "Copy to here…",
     "menuCreateDrawing": "Create drawing of {{name}}…",
     "menuExport": "Export…",
-    "menuPublish": "Publish… upgrade",
+    "menuPublish": "Publish…",
     "menuIsolate": "Isolate…",
     "isolateBanner": "Isolated {{name}} (only this part is shown)",
     "exitIsolate": "Exit isolate",
@@ -1774,111 +1774,111 @@
   "capabilities": {
     "draft": {
       "title": "Draft (on the roadmap)",
-      "message": "Draft features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Draft features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "shell": {
       "title": "Shell (on the roadmap)",
-      "message": "Shell features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Shell features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "thread": {
       "title": "External thread (on the roadmap)",
-      "message": "External thread features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "External thread features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "sheetMetal": {
       "title": "Sheet metal (on the roadmap)",
-      "message": "Sheet metal modeling (flange, bend, flat pattern, etc.) is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Sheet metal modeling (flange, bend, flat pattern, etc.) is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "frames": {
       "title": "Frames (on the roadmap)",
-      "message": "Frame modeling is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Frame modeling is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "surfaces": {
       "title": "Surfaces (on the roadmap)",
-      "message": "Surface modeling is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Surface modeling is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "curves": {
       "title": "Curves (on the roadmap)",
-      "message": "3D curve tools are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "3D curve tools are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "render": {
       "title": "Rendering (on the roadmap)",
-      "message": "Rendering is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Rendering is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "drawing": {
       "title": "Drawings (on the roadmap)",
-      "message": "Drawings are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Drawings are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "material": {
       "title": "Materials (on the roadmap)",
-      "message": "Material libraries are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Material libraries are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "appearance": {
       "title": "Appearances (on the roadmap)",
-      "message": "Appearance libraries are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Appearance libraries are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "notifications": {
       "title": "Notifications (on the roadmap)",
-      "message": "The notification center is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "The notification center is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "print": {
       "title": "Printing (on the roadmap)",
-      "message": "Printing is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Printing is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "assemblyEdit": {
       "title": "Assembly editing (on the roadmap)",
-      "message": "Assembly editing is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Assembly editing is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "dependencies": {
       "title": "Dependency viewer (on the roadmap)",
-      "message": "A feature dependency viewer is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "A feature dependency viewer is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "moveDocument": {
       "title": "Move (on the roadmap)",
-      "message": "Moving a document to another project is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Moving a document to another project is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "restoreWorkspace": {
       "title": "Restore deleted workspace (on the roadmap)",
-      "message": "Restoring deleted workspaces is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Restoring deleted workspaces is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "copyWorkspace": {
       "title": "Copy workspace (on the roadmap)",
-      "message": "Workspace copy is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Workspace copy is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "updateWorkspace": {
       "title": "Update workspace (on the roadmap)",
-      "message": "Workspace update (syncing upstream changes) is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Workspace update (syncing upstream changes) is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "workspaceProperties": {
       "title": "Workspace properties (on the roadmap)",
-      "message": "Custom workspace properties are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Custom workspace properties are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "insertElement": {
       "title": "Insert elements (on the roadmap)",
-      "message": "Inserting elements across Part Studios is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Inserting elements across Part Studios is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "pauseRebuild": {
       "title": "Pause rebuild (on the roadmap)",
-      "message": "Pausing model rebuild is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Pausing model rebuild is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "featureHistory": {
       "title": "Feature history (on the roadmap)",
-      "message": "A feature regeneration history viewer is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "A feature regeneration history viewer is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "curvePattern": {
       "title": "Curve pattern (on the roadmap)",
-      "message": "Curve pattern is on the LubanCAD roadmap. This version supports only PART/body-level linear and circular patterns; curve patterns will follow in a later milestone."
+      "message": "Curve pattern is on the Xuanjing CAD roadmap. This version supports only PART/body-level linear and circular patterns; curve patterns will follow in a later milestone."
     },
     "faceBlend": {
       "title": "Face blend (on the roadmap)",
-      "message": "Face blend requires a surface-to-surface blend kernel path. This version provides only constant-radius solid-edge fillets; face blend is registered on the LubanCAD roadmap."
+      "message": "Face blend requires a surface-to-surface blend kernel path. This version provides only constant-radius solid-edge fillets; face blend is registered on the Xuanjing CAD roadmap."
     },
     "rib": {
       "title": "Rib (on the roadmap)",
-      "message": "Rib features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Rib features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "thicken": {
       "title": "Thicken (on the roadmap)",
-      "message": "Thicken requires a surface-body pipeline; it is registered on the LubanCAD roadmap and will be enabled in a later milestone."
+      "message": "Thicken requires a surface-body pipeline; it is registered on the Xuanjing CAD roadmap and will be enabled in a later milestone."
     },
     "splitPart": {
       "title": "Split (backend ready, UI in progress)",
@@ -1906,7 +1906,7 @@
     },
     "wrap": {
       "title": "Wrap (planned)",
-      "message": "Wrap requires curve-to-surface mapping and a solid wrap pipeline; it is registered on the LubanCAD roadmap and is not enabled in this version."
+      "message": "Wrap requires curve-to-surface mapping and a solid wrap pipeline; it is registered on the Xuanjing CAD roadmap and is not enabled in this version."
     },
     "decal": {
       "title": "Decal (planned)",

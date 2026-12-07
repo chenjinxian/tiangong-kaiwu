@@ -4,7 +4,7 @@
 //  1) 侧栏（document-sidebar 锚点）：五筛选（最近打开过的/收藏/我的文档/
 //     已与我共享/公开，os-01/os-06）+ 创建大钮（os-40）；
 //  2) 创建菜单五项：新建文档 ✅ + 新建文件夹/导入文件/导入来源/标签 🟠（os-40）；
-//  3) 顶栏：品牌（鲁班CAD）+ 居中搜索框（os-01 顶栏 / os-03）；
+//  3) 顶栏：品牌（玄镜CAD）+ 居中搜索框（os-01 顶栏 / os-03）；
 //  4) 工具条：分区标题+计数 / 排序菜单 / 网格·列表切换 / 刷新；
 //  5) 表格视图（列表切换后）：名称/所有者/角色/创建时间/更新时间 五列 + 行；
 //  6) 网格视图（默认态）：文档卡片渲染（Onshape 卡片密度）；
@@ -110,9 +110,12 @@ describe('DocumentsPage 结构断言（M2 Task 8，关键区域存在性）', ()
     }
   });
 
-  it('顶栏：品牌 + 居中搜索框（os-01 顶栏 / os-03）', () => {
+  it('顶栏：品牌（玄镜CAD + 品牌标） + 居中搜索框（os-01 顶栏 / os-03）', () => {
     renderPage();
-    expect(screen.getByText('鲁班CAD')).toBeDefined();
+    expect(screen.getByText('玄镜CAD')).toBeDefined();
+    const brandMark = document.querySelector('img[src="/brand/xuanjing-mark.svg"]');
+    expect(brandMark).not.toBeNull();
+    expect(brandMark?.getAttribute('alt')).toBe('');
     expect(screen.getByRole('searchbox')).toBeDefined();
   });
 

@@ -1,6 +1,6 @@
 # @luban-cad/web
 
-鲁班CAD 下一代 Web 应用（web M0 基座）。
+玄镜CAD 下一代 Web 应用（web M0 基座）。
 
 ## 先 build 后 dev
 

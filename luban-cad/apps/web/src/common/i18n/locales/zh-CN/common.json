@@ -1,5 +1,8 @@
 {
-  "app": { "name": "鲁班CAD" },
+  "app": {
+    "name": "玄镜CAD",
+    "copyright": "版权所有 © 云基智慧工程股份有限公司"
+  },
   "errors": {
     "loginFailed": "登录失败，请检查邮箱或密码",
     "accountInactive": "账号尚未激活，请先确认邮箱或联系管理员",

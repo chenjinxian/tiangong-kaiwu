@@ -69,8 +69,9 @@ test('纯键盘：Tab 到创建 → 建文档（焦点路径断言）', async ({
   await expect(dialog.getByPlaceholder('输入文档名称')).toHaveValue(KEYBOARD_DOC_NAME);
 
   // Tab 走焦到提交钮（名称→编号→取消→创建公开文档）→ Enter 提交。
-  // Free 订阅仅允许公开数据，CreateDocumentDialog 的提交文案为「创建公开文档」
-  //（i18n documents.createDocument.submit；旧「创建」已不存在——当前 UI 契约）。
+  // 「创建公开文档」是数据可见性标签（不是套餐/计费标签）：CreateDocumentDialog
+  // 的提交文案为「创建公开文档」（i18n documents.createDocument.submit；
+  // 旧「创建」已不存在——当前 UI 契约）。
   await focusViaTab(page, dialog.getByRole('button', { name: '创建公开文档', exact: true }));
   await page.keyboard.press('Enter');
 

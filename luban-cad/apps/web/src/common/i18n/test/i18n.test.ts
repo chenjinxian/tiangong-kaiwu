@@ -87,6 +87,8 @@ const REQUIRED_DOCUMENT_KEYS = [
   'sort.label', 'sort.name', 'sort.modifiedAt', 'sort.createdAt', 'sort.ascending', 'sort.descending',
   'shareDialog.title', 'shareDialog.close',
   'shareDialog.tabs.members', 'shareDialog.tabs.invite',
+  // 品牌改造：开发阶段侧栏说明（全部功能免费；不再有订阅/升级入口）。
+  'sidebar.developmentNote',
 ] as const;
 
 /** DocumentDetailsPage（Task 6）实际取用的 documents.detail.* 键集——与
@@ -123,11 +125,11 @@ const REQUIRED_DOCUMENT_DETAIL_KEYS = [
 const REQUIRED_SETTINGS_KEYS = [
   'breadcrumb.back', 'breadcrumb.current',
   'userMenu.open', 'userMenu.account', 'userMenu.darkMode', 'userMenu.logout',
-  'nav.sections.account', 'nav.sections.subscription', 'nav.sections.team',
+  // 品牌改造：订阅分区/支付项移除（开发阶段全部功能免费），保留帐户+团队。
+  'nav.sections.account', 'nav.sections.team',
   'nav.items.profile', 'nav.items.email', 'nav.items.preferences', 'nav.items.notifications',
   'nav.items.security', 'nav.items.devices', 'nav.items.applications', 'nav.items.integrations',
-  'nav.items.developer', 'nav.items.subscription', 'nav.items.paymentOptions',
-  'nav.items.paymentHistory', 'nav.items.team',
+  'nav.items.developer', 'nav.items.team',
   'profile.title', 'profile.avatarHint', 'profile.changeAvatar', 'profile.removeAvatar',
   'profile.firstName', 'profile.lastName', 'profile.username', 'profile.nickname', 'profile.bio',
   'preferences.title', 'preferences.darkMode', 'preferences.language',
@@ -380,13 +382,22 @@ describe('i18n 骨架', () => {
   it('默认 zh-CN，键命中', async () => {
     const i18n = await initI18n();
     expect(i18n.language).toBe('zh-CN');
-    expect(i18n.t('common.app.name')).toBe('鲁班CAD');
+    expect(i18n.t('common.app.name')).toBe('玄镜CAD');
   });
   it('切换 en 并持久化', async () => {
     const i18n = await initI18n();
     await changeAppLanguage('en');
-    expect(i18n.t('common.app.name')).toBe('LubanCAD');
+    expect(i18n.t('common.app.name')).toBe('Xuanjing CAD');
     expect(localStorage.getItem('luban-next-lang')).toBe('en');
+  });
+  it('common.app 品牌名与公司版权（zh/en）', async () => {
+    const zh = (await import('../locales/zh-CN/common.json')).default;
+    const en = (await import('../locales/en/common.json')).default;
+    expect(zh.app.name).toBe('玄镜CAD');
+    expect(en.app.name).toBe('Xuanjing CAD');
+    expect(zh.app.copyright).toBe('版权所有 © 云基智慧工程股份有限公司');
+    // 英文 locale 不自造英文法人名，沿用中文法定名称。
+    expect(en.app.copyright).toBe('Copyright © 云基智慧工程股份有限公司');
   });
   it('en 词库与 zh-CN 键集一致（展平深比较）', async () => {
     const zh = (await import('../locales/zh-CN/common.json')).default;
@@ -482,17 +493,25 @@ describe('i18n 骨架', () => {
     }
   });
   // ADR-0020 S5（表达式错误本地化）：en 词库不得含 CJK 字符（中文直出回归门禁）。
-  it('en 词库无 CJK 字符（全命名空间）', async () => {
+  it('en 词库无 CJK 字符（全命名空间，版权法定名除外）', async () => {
     const CJK = /[　-〿㐀-鿿豈-﫿＀-￯𠀀-𯨟]/u;
+    // 品牌改造例外：common.app.copyright 按 owner 要求沿用中文法定公司名，
+    // 不自造英文法人名；其余 common 文案仍受 CJK 直出门禁约束。
+    const enCommon = (await import('../locales/en/common.json')).default;
+    const { copyright: _copyright, ...enCommonAppRest } = enCommon.app;
+    const enDocuments = (await import('../locales/en/documents.json')).default;
+    const { copyright: _docCopyright, ...enDocumentsFooterRest } = enDocuments.footer;
     const locales = {
-      common: (await import('../locales/en/common.json')).default,
+      'common.app(misc)': enCommonAppRest,
+      'common.errors': enCommon.errors,
       auth: (await import('../locales/en/auth.json')).default,
-      documents: (await import('../locales/en/documents.json')).default,
+      'documents(misc)': { ...enDocuments, footer: enDocumentsFooterRest },
       settings: (await import('../locales/en/settings.json')).default,
       'part-studio': (await import('../locales/en/part-studio.json')).default,
     };
     for (const [name, locale] of Object.entries(locales))
       expect(JSON.stringify(locale), `en ${name} 不得包含 CJK`).not.toMatch(CJK);
+    expect(enCommon.app.copyright).toBe('Copyright © 云基智慧工程股份有限公司');
   });
   // M2 Task 7：settings 词库（设置页）键集一致性 + 页面取用键存在性。
   it('settings 词库：zh/en 键奇偶且设置页取用键存在', async () => {

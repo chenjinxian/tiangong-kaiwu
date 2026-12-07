@@ -111,19 +111,8 @@
   cursor: pointer;
 }
 
-.part-studio-logo-mark {
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: 6px;
-  background: var(--lx-brand-gradient);
-  color: var(--iui-color-white);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 10px;
-  line-height: 1;
-}
+/* 品牌标（BrandMark 组件）自带尺寸与 .lx-brand-mark 共享规则；
+ * 旧文字方块（鲁）样式已随品牌改造移除（2026-12）。 */
 
 .part-studio-brand__name {
   font-size: 16px;

@@ -199,13 +199,31 @@ describe('DocumentsPage 结构（/documents 中心页）', () => {
   it('顶栏：品牌 + 居中搜索框 + 用户菜单（我的帐户/深色模式/退出登录，os-03）', async () => {
     const user = userEvent.setup();
     renderPage();
-    expect(screen.getByText('鲁班CAD')).toBeDefined();
+    expect(screen.getByText('玄镜CAD')).toBeDefined();
     expect(screen.getByRole('searchbox')).toBeDefined();
     await user.click(screen.getByRole('button', { name: '用户菜单' }));
     const menu = await screen.findByRole('menu');
     for (const label of ['我的帐户', '深色模式', '退出登录']) {
       expect(within(menu).getByRole('menuitem', { name: label })).toBeDefined();
     }
+  });
+
+  it('开发阶段：侧栏显示「全部功能免费」，不渲染订阅/升级/定价 UI', () => {
+    renderPage();
+    expect(screen.getByText('开发阶段 · 全部功能免费')).toBeDefined();
+    for (const paidCopy of [
+      '试用 Professional',
+      '立即升级',
+      'Plans and pricing',
+      '订阅: Free',
+    ]) {
+      expect(screen.queryByText(paidCopy)).toBeNull();
+    }
+    expect(screen.queryByText(/Free 订阅/)).toBeNull();
+    expect(screen.queryByText(/Professional/)).toBeNull();
+    // 升级入口按钮/横幅不得在场（能力引导对话框只服务真实未实现能力）。
+    expect(document.querySelector('.documents-plan-banner')).toBeNull();
+    expect(document.querySelector('.documents-welcome__upgrade')).toBeNull();
   });
 
   it('用户菜单「退出登录」→ AuthSession.logout() + 整页导航 /login（不保留旧 WS 身份）', async () => {

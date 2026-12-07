@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Checkbox } from '@itwin/itwinui-react';
 import { AuthFormField, AuthPageShell, useAuthForm } from '@modules/authentication';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import './SignInRoute.css';
 
 /** 邮箱格式（brief 钉死）。 */
@@ -34,11 +35,11 @@ type SignInValues = {
 /** 右列产品实景（Onshape live 同构：右侧大幅产品图，点击进入产品介绍）。 */
 function SignInHero(): React.JSX.Element {
   return (
-    <Link className="signin-hero" to="/showcase" aria-label="查看鲁班CAD产品介绍">
+    <Link className="signin-hero" to="/showcase" aria-label="查看玄镜CAD产品介绍">
       <img
         className="signin-hero__image"
         src="/showcase/hero-tutorial2.webp"
-        alt="鲁班CAD 参数化建模实机画面"
+        alt="玄镜CAD 参数化建模实机画面"
       />
       <span className="signin-hero__caption">
         真实内核 · 真实拓扑 · 真实示例
@@ -97,7 +98,10 @@ export function SignInRoute(): React.JSX.Element {
   return (
     <AuthPageShell hero={<SignInHero />}>
       <div className="signin" data-testid="signin-route">
-        <div className="signin__logo" aria-hidden="true">{t('common.app.name')}</div>
+        <div className="signin__logo">
+          <BrandMark size={28} />
+          <span>{t('common.app.name')}</span>
+        </div>
         <h1 className="signin__title">{t('auth.signIn.title')}</h1>
         <p className="signin__subtitle">{t('auth.signIn.subtitle')}</p>
         <form className="signin__form" onSubmit={handleSubmit} noValidate>

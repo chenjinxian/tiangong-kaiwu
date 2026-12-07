@@ -33,20 +33,8 @@
   width: min(420px, 40vw);
 }
 
-/* iTwinUI header-brand-icon 槽为 24×24：logo 必须同尺寸，否则方块
- * 会盖住紧随其后的品牌字标首字母（旧应用 UI 走查实测）。 */
-.documents-logo-mark {
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: var(--iui-border-radius-1);
-  background: linear-gradient(135deg, var(--iui-color-text-accent), #0055aa);
-  color: var(--iui-color-white);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 10px;
-}
+/* 品牌标（BrandMark 组件）自带 24×24 尺寸与 .lx-brand-mark 共享规则；
+ * 旧文字方块（LC）样式已随品牌改造移除（2026-12）。 */
 
 /* ── 左栏（创建 ▾ + 五筛选）──────────────────────────────────────── */
 .documents-sidebar {

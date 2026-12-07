@@ -7,6 +7,9 @@
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BrandCopyright } from '@common/components/BrandCopyright.js';
+import { BrandMark } from '@common/components/BrandMark.js';
+import { CompanyLogo } from '@common/components/CompanyLogo.js';
 import {
   EXAMPLE_CATALOG,
   EXAMPLE_CATALOG_LEGACY,
@@ -59,8 +62,8 @@ export function ExamplesPage(): React.JSX.Element {
     <div className="examples-page" data-testid="examples-page">
       <header className="examples-header">
         <Link className="examples-brand" to="/">
-          <span className="examples-brand__mark">鲁</span>
-          <span>鲁班CAD</span>
+          <BrandMark size={32} />
+          <span>玄镜CAD</span>
         </Link>
         <nav className="examples-nav" aria-label="示例目录导航">
           <Link className="examples-nav__active" to="/examples">全部示例</Link>
@@ -268,7 +271,10 @@ export function ExamplesPage(): React.JSX.Element {
       </main>
 
       <footer className="examples-footer">
-        <span>© 2013–2026 鲁班CAD · 天工开物平台</span>
+        <span className="examples-footer__company">
+          <CompanyLogo variant="full" height={32} theme="light" />
+          <BrandCopyright showMark={false} logoTheme="light" />
+        </span>
         <Link to="/showcase">产品介绍</Link>
       </footer>
     </div>

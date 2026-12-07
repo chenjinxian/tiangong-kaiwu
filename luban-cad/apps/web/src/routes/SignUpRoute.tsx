@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Checkbox } from '@itwin/itwinui-react';
 import { AuthFormField, AuthPageShell, useAuthForm } from '@modules/authentication';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { env } from '@config/env.js';
 import './SignUpRoute.css';
 
@@ -140,7 +141,10 @@ export function SignUpRoute(): React.JSX.Element {
   return (
     <AuthPageShell hero={<SignUpHero />}>
       <div className="signup" data-testid="signup-route">
-        <div className="signup__logo" aria-hidden="true">{t('common.app.name')}</div>
+        <div className="signup__logo">
+          <BrandMark size={28} />
+          <span>{t('common.app.name')}</span>
+        </div>
         <h1 className="signup__title">{t('auth.signUp.title')}</h1>
         <p className="signup__subtitle">{t('auth.signUp.subtitle')}</p>
         {confirmationSent ? (

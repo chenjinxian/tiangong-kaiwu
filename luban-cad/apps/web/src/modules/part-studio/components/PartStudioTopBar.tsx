@@ -38,6 +38,7 @@ import {
 } from '@itwin/itwinui-react';
 import { SvgCheckmark } from '@itwin/itwinui-icons-react';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { ItwinsClient } from '@clients/itwins/ItwinsClient.js';
 import { ImodelsClient } from '@clients/imodels/ImodelsClient.js';
 import { ShareDocumentDialog, type DocumentMode, type DocumentSummary } from '@modules/documents';
@@ -160,7 +161,7 @@ export function PartStudioTopBar({
             aria-label={t('common.app.name')}
             onClick={() => navigate('/documents')}
           >
-            <span className="part-studio-logo-mark" aria-hidden="true">鲁</span>
+            <BrandMark size={24} />
             <span className="part-studio-brand__name">{t('common.app.name')}</span>
           </button>
           <DocumentMenuBar

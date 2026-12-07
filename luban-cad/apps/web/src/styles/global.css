@@ -1,4 +1,19 @@
 * { box-sizing: border-box; }
+/* 品牌改造（2026-12）：产品品牌标记（BrandMark 组件）——紧邻产品名，
+ * 不参与布局压缩；圆角与图像比例由资源自身承载。 */
+.lx-brand-mark {
+  display: block;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.lx-brand-copyright {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--iui-color-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 html, body, #root { height: 100%; margin: 0; }
 body {
   font-size: var(--lx-font-size-body);

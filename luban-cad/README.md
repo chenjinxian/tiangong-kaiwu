@@ -1,4 +1,4 @@
-# 鲁班CAD(LubanCAD)
+# 玄镜CAD（Xuanjing CAD）
 
 **天工开物平台的 AI 生成式 CAD 产品** —— *说出要什么,鲁班给你真形。*
 

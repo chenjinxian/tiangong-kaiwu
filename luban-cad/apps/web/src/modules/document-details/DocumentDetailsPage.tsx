@@ -66,6 +66,8 @@ import {
 } from '@itwin/itwinui-icons-react';
 import { AuthSession } from '@clients/auth/AuthSession.js';
 import { AccessControlClient } from '@clients/access-control/AccessControlClient.js';
+import { BrandCopyright } from '@common/components/BrandCopyright.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { ItwinsClient } from '@clients/itwins/ItwinsClient.js';
 import { ImodelsClient } from '@clients/imodels/ImodelsClient.js';
 import {
@@ -407,7 +409,7 @@ export function DocumentDetailsPage(): React.JSX.Element {
         className="document-details-header"
         appLogo={
           <HeaderLogo
-            logo={<div className="document-details-logo-mark">LC</div>}
+            logo={<BrandMark size={24} />}
             onClick={handleBack}
           >
             {t('common.app.name')}
@@ -581,6 +583,10 @@ export function DocumentDetailsPage(): React.JSX.Element {
           />
         )}
       </div>
+
+      <footer className="document-details-footer">
+        <BrandCopyright />
+      </footer>
 
       {/* 新建 iModel（B 文档：仅 initialized 后进入编辑器） */}
       <CreateImodelDialog

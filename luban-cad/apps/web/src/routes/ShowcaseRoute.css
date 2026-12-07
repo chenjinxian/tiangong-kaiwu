@@ -37,17 +37,7 @@
   text-decoration: none;
 }
 
-.showcase-brand__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #1651b0, #0b2f6b);
-  color: #ffffff;
-  font-size: 16px;
-}
+/* 品牌标由 BrandMark 组件渲染（.lx-brand-mark 共享规则）。 */
 
 .showcase-nav {
   display: flex;
@@ -180,17 +170,6 @@
 .showcase-hero__media img {
   display: block;
   inline-size: 100%;
-}
-
-.showcase-hero__badge {
-  position: absolute;
-  inset-block-end: 16px;
-  inset-inline-start: 16px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  background: rgba(16, 32, 56, 0.78);
-  color: #ffffff;
-  font-size: 12px;
 }
 
 .showcase-section {
@@ -401,6 +380,13 @@
   font-size: 12px;
 }
 
+.showcase-footer__company {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 @media (max-width: 1080px) {
   .showcase-header {
     padding: 0 24px;
@@ -437,33 +423,24 @@
   }
 }
 
-/* 2026-11-06：主页 Hero 直接展示完整宣传片（1080p，controls/autoplay muted）。 */
-.showcase-hero__media--video {
+/* 2026-12-07：Hero 改为裁掉旧品牌顶栏的 Tutorial 2 实机截图；
+ * 演示视频待品牌重录后发布，页面只保留图片 + 诚实说明。 */
+.showcase-hero__media--image {
   display: flex;
   flex-direction: column;
-  background: #0d1420;
+  background: #ffffff;
   box-shadow: 0 34px 90px rgba(16, 43, 84, 0.28);
 }
 
-.showcase-hero__media--video video {
-  display: block;
-  inline-size: 100%;
-  aspect-ratio: 16 / 9;
-  background: #0d1420;
-  object-fit: cover;
+.showcase-hero__media--image img {
+  background: #ffffff;
 }
 
-.showcase-hero__media--video .showcase-hero__badge {
-  inset-block-start: 14px;
-  inset-block-end: auto;
-  inset-inline-start: 14px;
-  background: rgba(10, 24, 44, 0.8);
-}
-
-.showcase-hero__video-caption {
+.showcase-hero__media-caption {
   display: block;
   padding: 10px 14px;
-  color: #c9d7e8;
+  border-block-start: 1px solid var(--sc-line);
+  color: var(--sc-muted);
   font-size: 13px;
   line-height: 1.4;
 }

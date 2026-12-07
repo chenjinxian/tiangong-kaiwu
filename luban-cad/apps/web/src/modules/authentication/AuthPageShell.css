@@ -12,6 +12,17 @@
   background: var(--lx-surface);
   border-right: 1px solid var(--lx-border);
 }
+/* 品牌改造：表单列 + 公司版权行纵向排布（子内容保持既有宽度/居中）。 */
+.auth-shell__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 32px;
+}
+.auth-shell__copyright {
+  text-align: center;
+}
 .auth-shell__hero {
   flex: 1;
   display: flex;

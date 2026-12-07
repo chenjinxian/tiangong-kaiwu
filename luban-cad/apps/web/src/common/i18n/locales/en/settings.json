@@ -12,7 +12,6 @@
   "nav": {
     "sections": {
       "account": "Account",
-      "subscription": "Subscription",
       "team": "Team"
     },
     "items": {
@@ -25,9 +24,6 @@
       "applications": "Applications",
       "integrations": "Integrations",
       "developer": "Developer",
-      "subscription": "Subscription",
-      "paymentOptions": "Payment options",
-      "paymentHistory": "Payment history",
       "team": "Team"
     }
   },

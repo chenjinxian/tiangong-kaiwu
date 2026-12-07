@@ -28,7 +28,6 @@
     "importFrom": "Importing from external sources is coming soon. Third-party document imports will be supported in a later release.",
     "labelTag": "Labels are coming soon. You will be able to tag documents for categorization and filtering.",
     "confirm": "Got it",
-    "upgrade": "Subscription upgrades are coming soon. This version uses the Free subscription; upgrading will allow creating and editing private data and inviting teammates.",
     "learning": "The learning center is coming soon. It will host sample models, video tutorials, and step-by-step guides.",
     "forum": "The forum is coming soon. It will host community modeling discussions.",
     "help": "Help documentation is coming soon. For now, see the repository README and docs/. "
@@ -311,22 +310,15 @@
   },
   "sidebar": {
     "label": "Document navigation",
-    "explore": "Explore LubanCAD",
+    "explore": "Explore Xuanjing CAD",
     "labels": "Labels",
     "trash": "Trash",
     "notImplemented": "This capability is not implemented yet",
-    "freePlan": "Subscription: Free",
-    "tryPro": "Try Professional",
-    "plansPricing": "Plans and pricing"
-  },
-  "planBanner": {
-    "message": "Your Free subscription only allows editing public data. Try LubanCAD Professional to create and edit private data and share it with your team.",
-    "cta": "Try Professional"
+    "developmentNote": "Development build · all features free"
   },
   "onboarding": {
-    "title": "Welcome to LubanCAD",
-    "upgrade": "Upgrade now",
-    "exploreTitle": "Explore LubanCAD",
+    "title": "Welcome to Xuanjing CAD",
+    "exploreTitle": "Explore Xuanjing CAD",
     "exploreDesc": "Learn more and interact with sample models, videos, and step-by-step guides.",
     "learning": "Learning center",
     "forum": "Forum",
@@ -343,7 +335,7 @@
     "title": "Owned by me"
   },
   "footer": {
-    "copyright": "© 2013–2026 LubanCAD",
+    "copyright": "Copyright © 云基智慧工程股份有限公司",
     "terms": "Terms and privacy"
   },
   "header": {
