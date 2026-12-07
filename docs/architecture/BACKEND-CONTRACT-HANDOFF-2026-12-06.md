@@ -57,9 +57,10 @@
 > `RpcV2Fields.sketchElement`；M2 空 rows 现按 authority-corrupt；1.0.4 preflight
 > 在 migrate 前阻断空 markerless params（零写）。仍非 RPC/UI/真栈/配对发布证据。
 > R1 `projectFeatureOp RAW_OP_KEYS` 缺口已由 shared 代码/测试关闭（见 §4.3）。
-> **已知残余（不声称已修复）**：`v2-fields.ts` 校验语义不在 RPC interface freeze
-> 覆盖内（X-31）；pre-M3 1.0.4 文档兼容为 OPEN Owner/ADR 决策（X-30，见 §4.4）；
-> `applyLubanCad104Migration` 非跨阶段 all-or-nothing（§4.5）。
+> **DOCS-X31 收口（2026-12-07）**：`v2-fields.ts` 校验语义已由独立
+> `check-rpc-validator-freeze` gate 覆盖（X-31 关闭）；pre-M3 1.0.4 文档定为
+> recreate-only（X-30，见 §4.4）；`applyLubanCad104Migration` 直接服务调用
+> 非跨阶段 all-or-nothing 登记为 X-32 accepted residual，仅支持 CLI/staged（§4.5）。
 > 历史：DOCS-CLEAN（G6-FIX 后）曾记录 46/1578、bundle `a59829b6…`（source
 > `728ae63aab` clean）、更早 `773fa42f…`（dirty）；identity-v2/query-v2/sketch v2
 > parser、B1 复核修复与 G6-FIX 已进入 shared。文内 §1 的 31 modules/43 files/1363
@@ -300,20 +301,24 @@
   对 `origin:"imported"` 产物的 Interop scope 归属、跨文档/版本 pin 与 query
   owner scope 一致性缺专门适配与负例。backend/resolver 必须在产品写路径前补齐
   或显式拒绝，不得把 shared 的 shape/scope 校验当作 Interop 身份完成。
-- **已知残余（X-31；不是已修复）**：`contract-freeze.json` 只冻结
+- **X-31 已关闭（2026-12-07 DOCS-X31）**：`contract-freeze.json` 仍只冻结
   `LubanFeatureRpcInterface.ts`/`LubanRpcInterface.ts` 的导出面；
-  `src/rpc/v2-fields.ts` 的校验语义不在 RPC interface freeze 覆盖内，只能由测试/
-  评审保障，不得宣称已由冻结门覆盖。
+  `src/rpc/v2-fields.ts` 的校验语义改由独立
+  `scripts/check-rpc-validator-freeze.mjs`（完整模块 token 流）覆盖。该 gate
+  不改变本 handoff 的 RPC/bundle/发布结论，也不是产品/真栈证据。
 
 ### 4.4 发布/兼容决定（2026-12-07 DOCS-FINAL3；OPEN OWNER/ADR，不得声称关闭）
 
-- **pre-M3 1.0.4 文档不受支持**：在 M3 sketch 类折入 1.0.4 之前创建的 1.0.4
-  文档现以稳定码 `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝；**无 in-place repair
-  路径**。OPEN Owner/ADR 决定：仅 recreate-only，还是未来提供 repair migration。
-  未决前不得宣称兼容、已修复或已关闭；登记于 `EXCEPTIONS.md` X-30。
-- **直接服务原子性残余**：`applyLubanCad104Migration` 顺序执行 schema/version/
-  naming/params/sketch；不是跨阶段 all-or-nothing。CLI 的 staging/backup 是当前
-  缓解；不得宣称跨阶段全有或全无。产品写路径/真栈仍另需证据。
+- **pre-M3 1.0.4 文档不受支持（DECIDED：recreate-only，2026-12-07）**：在 M3
+  sketch 类折入 1.0.4 之前创建的 1.0.4 文档继续以稳定码
+  `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝；**不构建 in-place repair**。Owner
+  2026-12-07 指令：架构/技术路线定稿前 demo 数据无需保留；旧文档重新创建。不得
+  宣称兼容/已修复；登记于 `EXCEPTIONS.md` X-30。
+- **直接服务原子性残余（X-32 ACCEPTED RESIDUAL，2026-12-07）**：
+  `applyLubanCad104Migration` 顺序执行 schema/version/naming/params/sketch；
+  不是跨阶段 all-or-nothing。**支持路径仅维护 CLI/staged**（staging/backup +
+  原子替换；失败目标零写）；直接服务 API 调用者不在支持范围。不得宣称跨阶段
+  全有或全无。产品写路径/真栈仍另需证据。
 
 ### 4.5 R2-BACKEND 复核修复（2026-12-07 DOCS-FINAL3；仍非产品/真栈证据）
 

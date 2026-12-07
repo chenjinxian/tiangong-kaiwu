@@ -53,11 +53,14 @@
 > relationships、no workspace fallback、constraint local-int、PartStudioMigration
 > reject、pattern/mirror v2 source、delete planning verify、`RpcV2Fields`
 > sketchElement、M2 empty rows authority-corrupt、104 preflight empty markerless）
-> 已记录。R1 `RAW_OP_KEYS` 缺口关闭（§1）。**OPEN 残余**：`v2-fields.ts` 语义不在
-> RPC interface freeze（X-31）；pre-M3 1.0.4 文档
-> `SCHEMA_PRE_M3_104_UNSUPPORTED` 无 in-place repair（X-30；recreate vs repair
-> OPEN）；`applyLubanCad104Migration` 非跨阶段 all-or-nothing。X-07 仍 open。
-> 无 release/artifact 1.88/真栈/Gate/Stage 变化。
+> 已记录。R1 `RAW_OP_KEYS` 缺口关闭（§1）。**2026-12-07 DOCS-X31 收口**：
+> X-31 **已关闭**（独立 `check-rpc-validator-freeze` gate 冻结
+> `v2-fields.ts` 完整模块 token 流；不改 RPC freeze/bundle）；X-30
+> **DECIDED（recreate-only，owner directive 2026-12-07）**：pre-M3 1.0.4
+> `SCHEMA_PRE_M3_104_UNSUPPORTED` 保持 fail-closed、不构建 in-place repair；
+> X-32 **ACCEPTED RESIDUAL**：`applyLubanCad104Migration` 直接服务调用非跨阶段
+> all-or-nothing，仅支持 CLI/staged 路径。X-07 仍 open。无
+> release/artifact 1.88/真栈/Gate/Stage 变化。
 > **2026-12-07 R2-BACKEND**：私有 backend handler 已消费 1.88 v2 字段——
 > `RPC_V2_FIELDS_MODE` 默认 `off` + 客户端能力门（1.88+ 声明）；v2 写在
 > off/shadow 与旧客户端 fail-closed，enforce+1.88 通过校验后对未接持久化显式
@@ -714,11 +717,37 @@ workspace。
   resolution；delete planning verify；`RpcV2Fields.sketchElement`；M2 空 rows
   按 authority-corrupt；1.0.4 preflight 在 migrate 前阻断空 markerless params
   （零写）。
-- **OPEN 残余**：pre-M3 1.0.4 文档 `SCHEMA_PRE_M3_104_UNSUPPORTED`（X-30；
-  recreate-only vs future repair migration 未决，无 in-place repair）；
-  `applyLubanCad104Migration` 非跨阶段 all-or-nothing（CLI staging/backup 缓解）；
-  `v2-fields.ts` 语义不在 RPC interface freeze（X-31）。未决前不得宣称兼容/
-  已修复/已关闭。
+- **DOCS-FINAL3 时点残余（2026-12-07 后续已收口，见下节）**：pre-M3 1.0.4 文档
+  `SCHEMA_PRE_M3_104_UNSUPPORTED`（X-30）；`applyLubanCad104Migration` 非跨阶段
+  all-or-nothing（CLI staging/backup 缓解）；`v2-fields.ts` 语义不在 RPC
+  interface freeze（X-31）。**2026-12-07 DOCS-X31：X-30 定为 recreate-only、
+  X-31 已关闭、X-32 登记**；旧文档仍需重建，不得写成“兼容已修复/已关闭”。
+
+### 2026-12-07 DOCS-X31 决策收口：X-30 recreate-only / X-31 gate / X-32 原子性
+
+> 本节只记录决定、残余边界与本地验证；不改代码行为、Gate/Stage 或发布状态。
+
+- **X-30（DECIDED，recreate-only，owner directive 2026-12-07）**：Owner 指令
+  “架构/技术路线定稿前 demo 数据无需保留”。pre-M3 1.0.4 文档继续以
+  `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝；**不构建 in-place repair
+  migration**；旧文档重新创建。不是兼容/修复/Gate/release 关闭；本次无代码
+  改动。
+- **X-31（已关闭，2026-12-07）**：新增 `scripts/check-rpc-validator-freeze.mjs`
+  + `docs/architecture/rpc-validator-freeze.json` +
+  `scripts/check-rpc-validator-freeze.test.mjs`；冻结
+  `luban-cad/packages/shared/src/rpc/v2-fields.ts` 的完整模块 token 流（导出声明
+  + 内部函数体；注释/空白忽略），CI `unit` job 运行专用步骤。未改
+  `contract-freeze.json`/contract bundle/schema 语义，RPC 1.88.0 不变。残余：
+  委托依赖模块（`identity-v2`/`params-envelope` 等）语义由 modeling 导出面冻结
+  与单测覆盖；本 gate 不是 release/Gate 证据。本地实跑：新 gate/test PASS；
+  既有 `check-contract-freeze`、`check-modeling-freeze`、
+  `check-contract-bundle --mode ci|release` 均 PASS。
+- **X-32（ACCEPTED RESIDUAL，2026-12-07）**：`applyLubanCad104Migration` 直接
+  服务调用顺序执行 schema/version/naming/params/sketch，**非跨阶段
+  all-or-nothing**；支持路径仅维护 CLI/staged（backup + manifest + staging 原子
+  替换；失败目标零写）。不做代码改动；直接服务 API 调用者不在支持范围；不得
+  宣称跨阶段全有或全无。
+- 未 commit/push/release；X-07/X-29/X-30 代码行为未改；Gate/Stage 不变。
 
 ### G7 文档版本维护 + M1 NAMING + M2 Feature.params 数据迁移 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
 
@@ -980,10 +1009,12 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   待首个生产构建基线后确认；OD-06 仅部分批准。**E-01..E-07 已由 N9C 在隔离栈
   运行：E-01/E-02/E-03/E-05 PASS、E-04/E-06/E-07 PARTIAL（见 AIRR §14.5）；
   D-I 性能测量本身仍 not-run，不得据此宣称性能达标。**
-- **2026-12-07 DOCS-FINAL3 OPEN（X-30）**：pre-M3 1.0.4 文档以
-  `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝、无 in-place repair；仅
-  recreate-only 还是未来 repair migration 未决。**已知残余（X-31）**：
-  `v2-fields.ts` 校验语义不在 RPC interface freeze 覆盖内。
+- **2026-12-07 DOCS-X31 收口（取代 DOCS-FINAL3 OPEN 表述）**：pre-M3 1.0.4
+  文档 `SCHEMA_PRE_M3_104_UNSUPPORTED` 定为 recreate-only（X-30；不构建
+  in-place repair，旧文档重建）；`v2-fields.ts` 校验语义由独立
+  `check-rpc-validator-freeze` gate 覆盖（X-31 关闭）；
+  `applyLubanCad104Migration` 非跨阶段 all-or-nothing 登记为 X-32 accepted
+  residual（仅支持 CLI/staged）。
 - **以上批准均为 docs/决策层**：不是独立 ARB/Security/Legal、不是格式冻结/实现完成/
   release/Gate；许可项仍 blocked；本地 clean commit `728ae63aab` 已创建但未 push/未
   release；contract bundle 已在该 clean commit 上重生成 `a59829b6…`（ci/release PASS）。

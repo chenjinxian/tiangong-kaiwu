@@ -1,0 +1,34 @@
+AG1 RPC v2 topology/body-ref true-stack e2e — isolated teardown (2026-12-07)
+
+Isolated project
+  Project: tkv2-topo-20261207b (not the live release project)
+  Command:
+    docker compose -p tkv2-topo-20261207b -f docker-compose.yml \
+      -f scripts/bench/isolated-compose.override.yml down -v --remove-orphans
+  Result:
+    - removed containers: imodelhub, webhook-agent, postgres, redis, maildev, azurite
+    - removed volumes: pgdata, azurite-data, redis-data, hub-files, wa-data
+    - removed network: tkv2-topo-20261207b_stack
+    - remaining containers with name prefix tkv2-topo-20261207b : 0
+    - remaining volumes  with name prefix tkv2-topo-20261207b : 0
+    - remaining networks with name prefix tkv2-topo-20261207b : 0
+
+Host processes
+  - isolated modeling-server host processes were stopped before teardown
+    (enforce pid, shadow pid); port 15401 free.
+  - no host process was started on the live modeling-server port 5401.
+    This run only ever bound :15401 for MS. :5401 has no listener after the run
+    (observed; not started/stopped by this run).
+
+Isolated ports after teardown (all free)
+  15310, 15400, 15401, 15402, 11080, 11500, 11501, 11502
+
+Live stack non-interference
+  - live project containers remained: 9
+    (postgres, redis, maildev, azurite, imodelhub, webhook-agent, bff, web, nginx)
+    all "Up 2 days (healthy)"; no live container was recreated or restarted.
+  - live probes: imodelhub :5400/health/live = 200; nginx :5301/ = 200.
+  - no compose command in this run targeted the live project or live ports
+    (5400/5401/5402/5301/10500-10502/1080).
+
+No tokens, passwords, private repo paths or native build evidence are included.

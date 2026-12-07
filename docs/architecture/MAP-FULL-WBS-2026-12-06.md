@@ -248,11 +248,12 @@
   NamingService/Solver/QueryEngine/GS/BIS/RPC 接线。
 - **2026-12-07 DOCS-FINAL3**：R1 `RAW_OP_KEYS` 缺口关闭；私有 backend 复核修复
   （NAMING evidence zero-write/preflight/parser、M3 修正、PartStudioMigration/
-  pattern/mirror/delete planning/`RpcV2Fields`/M2/104 preflight）已记录。OPEN：
-  `v2-fields.ts` 语义不在 RPC interface freeze（X-31）；pre-M3 1.0.4
-  `SCHEMA_PRE_M3_104_UNSUPPORTED` 无 in-place repair（X-30，recreate vs repair
-  未决）；`applyLubanCad104Migration` 非跨阶段 all-or-nothing；X-07 残余仍 open。
-  无 release/artifact 1.88/真栈/Gate/Stage 变化。
+  pattern/mirror/delete planning/`RpcV2Fields`/M2/104 preflight）已记录。
+  2026-12-07 DOCS-X31 收口：`v2-fields.ts` 语义由独立 validator freeze gate
+  覆盖（X-31 关闭）；pre-M3 1.0.4 `SCHEMA_PRE_M3_104_UNSUPPORTED` 定为
+  recreate-only（X-30，不构建 in-place repair）；`applyLubanCad104Migration`
+  非跨阶段 all-or-nothing 登记为 X-32 accepted residual（仅支持 CLI/staged）；
+  X-07 残余仍 open。无 release/artifact 1.88/真栈/Gate/Stage 变化。
 - N3C/N3D/N3E 已完成 **public core/editor/web blocked-capability gate**：Thicken 在
   core/editor/web 公共入口返回 `blocked-license`；DeleteFaces 的 face 路径返回
   `blocked-kernel`、edge-only 删除保留；unknown op 在 checked-in PSBRep baseline

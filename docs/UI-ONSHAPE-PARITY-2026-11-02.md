@@ -662,6 +662,9 @@ luban-cad 对照截图同目录）。sign-in live：`onshape/pages/signin-live.p
 - README 增加产品实景区（4 张能力图 + 视频直链 + 素材目录说明）。
 - 单测：`src/routes/test/ShowcaseRoute.test.tsx` 1/1（4K 图/1080p 视频/能力文案）。
 - 边界：视频无剪辑，包含真实 iModel 打开等待段；宣传页不发起后端请求。
+- **2026-12-07 清理**：按 owner「架构/技术路线定型前不保留 demo 数据」指令，
+  已删除未再引用的 `documents`/`create-document` 截图、`video-poster`、
+  `demo-preview.gif` 与 `tutorial2-demo-1080p.webm`；本段保留为历史素材清单。
 
 ### 全 UI 覆盖矩阵（2026-11-06 复核）
 

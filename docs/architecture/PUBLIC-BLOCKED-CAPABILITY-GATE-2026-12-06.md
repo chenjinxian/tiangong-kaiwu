@@ -18,7 +18,13 @@
 > X-07 另记录 public Element/GeometryPart BRep write/restore（convert/write 边界）
 > 未门控、native build wiring 3 个可提交 hunk 未提交、`BRepData` tag 经 public TS
 > round-trip 降级、既有 native static-gate drift（§3.3）；X-07 仍 open，无 release/
-> artifact 1.88/真栈/Gate/Stage 关闭。**
+> artifact 1.88/真栈/Gate/Stage 关闭。** **2026-12-07 X-07 write/restore 最小切片
+> 已将标准 public 路径（`EditTxn.insertElement`/`updateElement` +
+> `GeometricElement3d`/`GeometricElement2d`/`GeometryPart` 的 serialize/deserialize
+> convert 边界）前置同一运行时握手（§2 末行、§3.1 新增行）：非 BRep 写入不受影响，
+> binary `geometryStream` 按设计跳过；handler mutation/TOCTOU、binary stream、`BRepData`
+> tag 降级、native build wiring 未提交、`_nativeDb` 旁路、发布/Linux/CI/真栈
+> 残余不变，X-07 仍 open。**
 > 现行 Gate 不变：**G0 NO-GO、G1 formal 0/15、Stage 1 未启动、无 release**。
 > 本文只使用公开/脱敏事实；不写私有仓路径、native 构建日志或客户数据。
 
@@ -101,6 +107,7 @@
 | core-backend | `IModelDb.elementGeometryCacheOperation` | 公共 `@beta` 方法内、native 调用前：op 16（ThickenSheets）→ `blocked-license`；op 22（DeleteSubEntity）→ edge-only 严格白名单（face → `blocked-kernel`，畸形/未知 → `blocked-unknown-capability`）；baseline 之外 → `blocked-unknown-capability`；放行后、native 前执行同一运行时握手 | 同上；`core/backend/src/test/ElementGeometryCacheOperationGuard.test.ts`；`core/backend/src/test/standalone/GeometryStream.test.ts`（thicken surfaces） |
 | core-backend | 非 op BRep 入口（N7-FIX） | `IModelDb.getMassProperties`、`elementGeometryRequest`、`updateElementGeometryCache`、`generateElementGraphics` 在 native 前执行同一运行时握手：缺失/partial/非数字/异常/版本或 opCount 不匹配 → `blocked-unknown-capability` 零 native op；新 addon 2/38 合法路径通过。`elementGeometryRequest` 先做一次性 plain-data 快照（own enumerable data property；拒绝 accessor/Proxy/未知 key），仅信任快照中的 `skipBReps=true`（native 跳过 ParasolidBRep），guard 与 native 只消费同一快照 | `itwinjs-core/core/backend/src/IModelDb.ts`；`core/backend/src/test/NonOpBRepEntryHandshake.test.ts`、`core/backend/src/test/standalone/NonOpBRepEntryHandshake.test.ts` |
 | core-backend | 剩余非 op BRep 入口（N7-FIX3） | `IModelDb.requestSnap`、`getGeometryContainment`、`exportGraphics`/`exportGraphicsAsync`、`exportPartGraphics`/`exportPartGraphicsAsync`、`simplifyElementGeometry`、`tiles.requestTileContent`、`IModelReadRpcImpl.generateElementMeshes` 以及 `ElementGraphics.generateElementGraphics` internal helper 在 native dispatch 前执行同一运行时握手；old/partial/非数字/异常/version 3/opCount 37 → `blocked-unknown-capability` 零 native，匹配 2/38 → native once。`tiles.getTileContent`（读取既生成 blob）与 `tiles.requestTileTreeProps`（元数据）不启动 native 几何生成，不设门 | `itwinjs-core/core/backend/src/IModelDb.ts`、`ElementGraphics.ts`、`rpc-impl/IModelReadRpcImpl.ts`、`internal/PSBRepRuntime.ts`；`core/backend/src/test/NonOpBRepEntryHandshake.test.ts`、`core/backend/src/test/standalone/NonOpBRepResidualHandshake.test.ts` |
+| core-backend | public BRep write/restore（X-07 最小切片，2026-12-07） | `EditTxn.insertElement`/`updateElement` 在 `verifyWriteable` 之后、cache/native dispatch 与 catch 之外；`GeometricElement3d`/`GeometricElement2d`/`GeometryPart` 的 `serialize`/`deserialize` 在 native convert 前。保守检测 `geom` entry 的 `brep`、builder `entryArray` entry `opcode===25`、BRep-bearing 数组；own-data/descriptor-aware，accessor/Proxy/继承/歧义形状 fail closed；binary `geometryStream` 按设计跳过（native 原样拷贝）。可能含 BRep → 既有握手；old/partial/version 3/opCount 37 → `blocked-unknown-capability` 零 native insert/update/convert；匹配 2/38 → native once；非 BRep 写入在 pre-handshake addon 上不受影响。不改 `IModelDb.saveChanges`、不门控所有 element 写入、不改 core-common builders | `itwinjs-core/core/backend/src/internal/PSBRepRuntime.ts`、`EditTxn.ts`、`Element.ts`；`core/backend/src/test/ElementGeometryWriteHandshake.test.ts` |
 | core-backend | 请求快照 | 每次公共调用先把请求 deep-copy 为一次性 plain-data snapshot（null prototype）；拒绝 accessor/Proxy/cycle/超深/稀疏数组/未知 key/不可复制 typed array；guard 与 native 只消费同一 snapshot；回调按引用保留 | 同上；N3D 测试用例 |
 | editor-common | `EDIT_IPC_METHOD_POLICY` | `thickenSheets: "blocked-license"`；`deleteSubEntities: "edge-only"`；新增 IPC 方法必须分类，否则运行时 fail-closed | `luban-cad/packages/editor/common/src/BlockedCapabilities.ts` |
 | editor-common | 稳定错误契约 | `blocked-license` / `blocked-kernel` / `blocked-unknown-capability` + canonical messages | 同上 |
@@ -185,6 +192,9 @@
 | 上述定向 + `standalone/NonOpBRepEntryHandshake.test.js`（N7-FIX2） | **115 passing**，exit 0（真实 addon 接受 null-prototype 快照） |
 | `npx mocha --no-config ... BRepGeometryGuard.test.js ElementGeometryCacheOperationGuard.test.js NonOpBRepEntryHandshake.test.js`（N7-FIX3） | **194 passing**，exit 0（剩余非 op 入口 × old/partial/非数字/异常/version 3/opCount 37 → `blocked-unknown-capability` 零 native；匹配 2/38 → native once；`requestSnap` 经 stub 的 `IModelNative.platform` 计数；`generateElementMeshes` 经 `IModelReadRpcImpl` 计数；`ElementGraphics` helper 直调） |
 | `npx mocha --no-config ... standalone/NonOpBRepEntryHandshake.test.js standalone/NonOpBRepResidualHandshake.test.js`（N7-FIX3，真实 addon + SnapshotDb） | **6 passing**，exit 0（snap/containment/export/part/simplifyElementGeometry/generateElementMeshes/ElementGraphics helper/tile generation 真实 native 合法路径；pre-handshake platform 全入口 fail-closed） |
+| `npx mocha --no-config ... lib/cjs/test/ElementGeometryWriteHandshake.test.js`（X-07 write/restore，2026-12-07） | **76 passing**，exit 0（EditTxn insert/update + Element/GeometryPart serialize/deserialize：missing/old/partial/version 3/opCount 37 → `blocked-unknown-capability` 零 native；匹配 2/38 → native once；非 BRep `geom`/builder 与 binary `geometryStream` 不阻断；accessor/Proxy/继承/稀疏数组/非数组值 fail closed，accessor 不被调用） |
+| 上述 X-07 write/restore 文件 + `NonOpBRepEntryHandshake` + `BRepGeometryGuard` + `ElementGeometryCacheOperationGuard`（2026-12-07） | **270 passing**，exit 0 |
+| `CI=true npm run extract-api`（core-backend，2026-12-07） | exit 0；`common/api/core-backend.api.md` / summary CSV 无 diff（internal 模块新增导出不进 public report） |
 | `npm run -s build`（core/common + core/backend） | PASS，exit 0 |
 | `corepack pnpm@10 --filter @itwin/editor-backend run test` | **4 files / 65 tests PASS**，exit 0（新增 onStart/首 dispatch 握手失败零 op、匹配合法 op、每实例一次） |
 | `node scripts/check-contract-freeze.mjs` + `node scripts/check-contract-bundle.mjs --mode ci`（N7-FIX3） | PASS，exit 0；bundle 当时仅 WARN `source.dirty=true`（历史；2026-12-07 clean commit 后为 `a59829b6…`，ci/release PASS，未 push/未 release） |
@@ -212,6 +222,12 @@
 > 均为 native 三角化/数据数值断言，握手已通过（错误不是
 > `blocked-unknown-capability`），与新增 guard 无因果关系；它们属于 §3 注记中
 > 未归因的既有 native 基线失败簇，不作为 X-07 证据。
+>
+> 2026-12-07 X-07 write/restore 基线对照：`standalone/EditTxn.test.js` +
+> `standalone/GeometryStream.test.js` + `standalone/InlineGeometryPartReferences.test.js`
+> 在含新 guard 的构建上 **76 passing / 6 failing**；临时恢复 3 个源码文件到 HEAD
+> 并重建后同组仍 **76 passing / 6 failing**（同一 BRep data/transform/disjoint/sew/
+> emboss 既有 native 基线簇），确认不是本切片回归。未跑真栈。
 
 ### 3.2 真栈 e2e 实际覆盖矩阵（N9C + G3，隔离栈）
 
@@ -315,7 +331,16 @@ docker compose -p tkg3-20261207a `
   （2026-12-07）把 snap、geometry containment、export/part graphics（sync+async）、
   generateElementMeshes、simplifyElementGeometry、native tile generation 与
   `ElementGraphics.ts` internal helper 纳入同一握手；helper 是单一 native choke
-  point。残余：N9C 完成 N3B narrow 真栈 PASS；G3 完成 N3C 握手正向/同步缺失与
+  point。**2026-12-07 X-07 write/restore 最小切片**把 `EditTxn.insertElement`/
+  `updateElement`（`verifyWriteable` 之后、cache/native dispatch 与 catch 之外）与
+  `GeometricElement3d`/`GeometricElement2d`/`GeometryPart` 的 serialize/deserialize
+  native convert 边界纳入同一握手；仅当 own-data/descriptor-aware 扫描判定
+  `geom`/builder 可能含 BRep 时要求握手，非 BRep 写入在 pre-handshake addon 上
+  不受影响；binary `geometryStream` 按设计跳过。**仍未关闭**：guard 不做 props
+  快照，Element handler/其他 key getter 仍可在 guard 后、native 读取前改写同一
+  对象（handler mutation/TOCTOU）；binary stream、`BRepData` tag 经 public TS
+  round-trip 降级、native build wiring 3 个可提交 hunk 未提交、既有 native
+  static-gate drift。残余：N9C 完成 N3B narrow 真栈 PASS；G3 完成 N3C 握手正向/同步缺失与
   N3E editor IPC 门真栈 PASS（feature 异步求值仅 PARTIAL：status=1 但稳定码未回
   IPC/UI），但 N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口
   （getMassProperties/updateElementGeometryCache/generateElementGraphics）真栈、

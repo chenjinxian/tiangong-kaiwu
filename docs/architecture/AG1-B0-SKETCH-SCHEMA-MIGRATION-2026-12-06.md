@@ -25,8 +25,10 @@
 > BIS 数据迁移切片已实现（私有 MS、StandaloneDb-only、显式 sketchV2；见 §7.6）；
 > 产品写路径/solver/native/RPC/真栈仍未开始。2026-12-07 DOCS-FINAL3：M3 修正
 > （distance/>2 coincident unresolved、constraint local-int 映射、
-> PartStudioMigration 旧 writer fail-closed）、pre-M3 1.0.4 兼容 OPEN 决定与
-> 直接服务原子性残余见 §7.7。）**
+> PartStudioMigration 旧 writer fail-closed）。2026-12-07 DOCS-X31 决策收口：
+> pre-M3 1.0.4 兼容定为 **recreate-only**（不构建 repair；§7.8）、直接服务
+> 原子性登记为 **X-32 accepted residual**（仅支持 CLI/staged；§7.8）；§7.7 保留
+> DOCS-FINAL3 历史时点。）**
 > Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；
 > 无 release。** 许可项（ACIS/TrueForm/STEP/healing/OCCT/GPL/libslvs）保持 blocked。
 >
@@ -1344,6 +1346,9 @@ never rerun this replay on subsequent rebuilds
 ### 7.7 DOCS-FINAL3 复核：M3 修正、兼容决定与原子性残余（2026-12-07；不关闭）
 
 > 本节记录 2026-12-07 DOCS-FINAL3 复核的事实修正与 OPEN 项，不改 B0 批准/实现边界。
+> **状态更新（2026-12-07 DOCS-X31）**：本节下方 X-30 OPEN 与原子性残余已由 §7.8
+> 收口——X-30 定为 recreate-only、X-31 关闭、X-32 登记；下方原文保留为
+> DOCS-FINAL3 历史时点。
 
 - **M3 修正（原文档过宽已收窄）**：
   - `>2 coincident` 保持 unresolved（不合并/不猜）；`distance` 因 unsigned
@@ -1364,6 +1369,31 @@ never rerun this replay on subsequent rebuilds
   缓解。不得宣称跨阶段全有或全无。
 - 仍不发布、不宣称 artifact 1.88/真栈/Gate/Stage；solver/native/RPC/UI 未做。
 
+### 7.8 2026-12-07 决策收口（X-30 recreate-only / X-31 gate / X-32 原子性）
+
+> 本节只记录已做出的决定与残余边界，不改 B0 批准、数据迁移实现或 Gate。
+
+- **X-30（DECIDED：recreate-only，Owner directive 2026-12-07）**：pre-M3 1.0.4
+  文档继续以稳定码 `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝；**不构建 in-place
+  repair migration**。Owner 指令：架构/技术路线定稿前，demo 数据无需保留（可
+  重建）。旧文档需重新创建；本决定不是“兼容已修复”，不改变 Gate/release。
+  M3 迁移/验证代码与错误码保持不变（本次无代码改动）。
+- **X-31（已关闭，2026-12-07）**：新增独立 validator freeze gate
+  `scripts/check-rpc-validator-freeze.mjs` + `docs/architecture/rpc-validator-freeze.json`
+  + `scripts/check-rpc-validator-freeze.test.mjs`，冻结
+  `luban-cad/packages/shared/src/rpc/v2-fields.ts` 的完整模块 token 流（导出声明
+  + 内部函数体；注释/空白忽略），并进入 CI `unit` job。未改
+  `contract-freeze.json`/contract bundle/schema 语义，RPC 1.88.0 不变。残余：
+  委托依赖模块（`identity-v2`/`params-envelope` 等）的语义仍由 modeling 导出面
+  冻结与单测覆盖；本 gate 不是 release/Gate 证据。
+- **直接服务原子性（X-32 ACCEPTED RESIDUAL，2026-12-07）**：
+  `applyLubanCad104Migration` 直接服务调用顺序执行 schema/version/naming/params/
+  sketch，**不是跨阶段 all-or-nothing**；失败可能留下已提交的前序阶段。**支持
+  路径仅为维护 CLI/staged**（`--apply --backup`：备份 + manifest + staging 原子
+  替换；失败目标零写）。直接调用服务 API 不在支持范围；本次不做代码改动。
+  不得宣称跨阶段全有或全无。
+- 未 commit/push/release；solver/native/RPC/UI/真栈未做；Gate/Stage 不变。
+
 ---
 
 ## 8. 参考（公开）
@@ -1380,7 +1410,7 @@ never rerun this replay on subsequent rebuilds
 - `docs/architecture/AG1-IMPL-DESIGN-SKETCH-QUERY-2026-12-06.md`
 - `docs/architecture/AG1-CONTRACT-HARDENING-2026-12-06.md`
 - `docs/architecture/AG1-IMPLEMENTATION-KICKOFF-2026-12-06.md`
-- `docs/architecture/EXCEPTIONS.md`（X-05/X-08/X-11）
+- `docs/architecture/EXCEPTIONS.md`（X-05/X-08/X-11/X-30/X-31/X-32）
 - `docs/architecture/INTERFACE-FREEZE-MATRIX.md`、`docs/DEVELOPMENT-RULES.md`
 - `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`（设计时点 1.87.0；
   2026-12-07 R1 后当前 1.88.0；本设计不改该文件）

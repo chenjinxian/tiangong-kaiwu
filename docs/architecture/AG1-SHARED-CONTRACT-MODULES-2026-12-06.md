@@ -11,9 +11,11 @@
 > `src/rpc/v2-fields.ts` shared 校验入口（canonical ID/refVersion/paramsVersion/
 > digest 配对、`faceRefsV2` 等长/同序/重复/scope）。R1 `projectFeatureOp
 > RAW_OP_KEYS` 缺 `paramsVersion`/`paramsDigest` 的旧记录已关闭（键已包含并校验）。
-> **已知残余（X-31，2026-12-07 DOCS-FINAL3）**：`v2-fields.ts` 的校验语义不在
-> RPC interface freeze 覆盖内（冻结算子只覆盖接口源文件导出面）；只能由测试/
-> 评审保障，扩展冻结范围须另立 ADR。shared 全量
+> **X-31 已关闭（2026-12-07 DOCS-X31）**：`v2-fields.ts` 的校验语义由独立
+> `scripts/check-rpc-validator-freeze.mjs` +
+> `docs/architecture/rpc-validator-freeze.json` 覆盖（完整模块 token 流；不改
+> RPC freeze/bundle）；委托依赖模块函数体仍由 modeling 导出面冻结与单测覆盖。
+> shared 全量
 > **47 files / 1620 tests PASS**（R1-FIX 时 1619）；modeling 模块集/计数不变
 > （33 modules/34 files/1236 tests）；modeling freeze 更新为 `35b19c43…`
 > （manifest `24875080…`）。**2026-12-07 DOCS-CLEAN3 clean bundle**：在 clean

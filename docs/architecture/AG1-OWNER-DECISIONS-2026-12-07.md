@@ -1,0 +1,110 @@
+# AG1 Owner 决策记录（2026-12-07）
+
+状态：**OWNER APPROVED（owner-acting；非独立 ARB/Security/Legal；不是发布/Gate 证据）。**
+签字人：**chenjinxian**
+日期：**2026-12-07**
+性质：对 2026-12-07 三份 DRAFT（Sketch v2、Query/GS/Manifest、Assembly/Mate）与
+真栈身份生产者设计的**红队最小问题集**逐项裁决。本文只记录决定，不替代 ADR/AIRR；
+实现前仍须完成对应 ADR/AIRR、接口冻结与配对发布流程。
+
+## 0. 效力与边界
+
+- 本记录不关闭 G0/G1/G2/G3、不启动 Stage 1、不构成 release/artifact/paired release。
+- 不改变 P0-01..P0-10；不授权绕过 EditTxn、租约、ACL、审计、HITL、native pre-commit hook。
+- 不解除 legal blocked（ACIS 授权、STEP/IGES/InterOp/healing、libslvs 分发红线）。
+- 不宣称任何 schema/RPC/shared 契约已冻结；版本变更仍须 bump + 双端同发布 + freeze/bundle。
+- 未在本记录列出的子问题仍为 open，不得由实现默认决定。
+
+## 1. D-2026-12-07-01 — Sketch v2 持久化
+
+Owner 批准红队最小问题集的推荐项：
+
+| ID | 决定 |
+|---|---|
+| S-01 下游消费模型 | **A：未生成 v2 `SketchOutput` 前阻断下游 v2 消费**；P2 不提前生成 v2 output。 |
+| S-02 revision/undo | **A：内容 revision + 独立单调 journal/op sequence**；`BriefcaseTxns` undo 不得把单调序列回退成新事实；stale-base 不得因 undo 复活。 |
+| S-03 求解事务边界 | **A：事务外以 draftKey 求解，事务内只 reparse/校验/写**；事务内不得跑 worker 求解。 |
+| S-04 迁移名义值 | **A：保留 ADR-MAP-15 §4.5 的 `nominalSource` 名义值；迁移 hash 使用 SHA-256**；FNV 仅可作非安全对照。 |
+| S-05 `replaceSketchDesign` | **A：仅维护 CLI/受控导入**，HITL+ACL+审计+P0 例外；不得成为普通产品 API。 |
+| S-06 designHash | **A：`sha256(canonicalJson(SketchDefinitionV2))`（ADR-MAP-15 §3.4）**，格式不再重开；validator 必须收紧并由 freeze/测试覆盖。 |
+| S-07 greenfield/externalRefs | **A：先实现 greenfield 验证分支；B-15-11 前 externalRefs 只读/空**；拒绝修改须给稳定码。 |
+| S-08 首切片实体范围 | **A：point/line/circle/arc/spline + 已批准约束/尺寸**；未移植工具必须禁用并诚实提示。 |
+
+同时批准设计建议（作为实现指导，仍需 ADR/AIRR 细化）：
+`getSketchDesign` 独立读 API、`applySketchEdit` 批次写、`FeatureOpResult` additive optional
+sketch 结果、failed/over 零写、under 保存但 `outputEligible=false`、只读+惰性迁移策略、
+`VITE_SKETCH_V2_MODE=off|shadow|enforce` 默认 off、首切片禁用 drag、stale 不自动重放、
+`sketchRevision` 每次成功设计写 +1（opaque）、v2 region/output 后置。
+
+未在本批批准、仍 open：SV2-OD 中未被上述决定覆盖的细节（如 region/output 具体阶段、
+派生 cache 失败语义、greenfield 创建入口形态）须在实现 ADR/AIRR 中逐项落定，不得默认放行。
+
+## 2. D-2026-12-07-02 — Query / GeometryService / Feature Manifest
+
+Owner 批准决定包全部推荐项：
+
+| ID | 决定 |
+|---|---|
+| Q-7 RPC 面 | **Q7-A：在 `LubanFeatureRpcInterface` 增加 additive 只读 `resolveQuerySpec`**；必须新立 Q-7 ADR，并显式修订 ADR-MAP-16 的“不新增方法”非目标；成对发布 + freeze/bundle。 |
+| Q-7 前置 | **是**：最小持久 journal/sourceToken/historyPosition 是 Q-7 实现门；不得用合成 token。 |
+| N-4 存储 | **QuerySpec 唯一设计事实；compiled refs 仅存在于可丢弃 `LubanCAD.Cache`；`EvalReceipt` 只存 digest，不存 refs**；需修订 ADR-MAP-06；禁止静默 strip。 |
+| N-4 schema 版本 | **独立 Query schema 版本（1.0.5 或明确独立版本）**，不与 M3 的 1.0.4 混合累积；最终由 schema ADR 定。 |
+| GS 拓扑 | **先完成同 MS 同接口阶段，再批准同机 GS 进程池**；未完成不得批准 GS-D1。 |
+| GS 协议 | **shared 精确 `EvalRequest`/`CommandEnvelope`/`ArtifactManifest` + CAS**；`materializedParams`/idempotency 归属由 GS ADR 明确。 |
+| GS 写回 | **仅 MS 单点写回**，写回前重查 token/command/lease/config/digest；stale 零写；op-local QueryEngine 无 MS 回调。 |
+| GS artifact store | **tenant/ACL/加密/保留/GC 是 GS-D2 批准条件**；Security 评审前不得接线。 |
+| Manifest source | **MF-A：registry authoring + 生成 21 类型 `FeatureManifestSet`**；需修订 ADR-G2-01；拒绝 MF-B。 |
+| Manifest hash/握手 | **per-row `contractHash`/`registryVersion` 纳入 manifestHash**（或正式修订 ADR-MAP-07）；registry 必须先获得 `registryVersion`/contractAnchor；握手 `interfaceVersion + manifestHash + sharedPackageVersion`，off/shadow/enforce，enforce 在 G1 后。 |
+| NR/sketch manifest | **保留独立 sketch manifest section**；不得默认接受未批准的缩减；NR-007 在 extrude freeze 前、sketch NRs 在 sketch schema freeze 前解决。 |
+
+## 3. D-2026-12-07-03 — Assembly / Mate
+
+Owner 决定：**维持 AG6 阶段门；本 AIRR 仅作为 prototype/test-only**。
+
+- 不写产品 BIS、不提供产品 UI、不做 Mate UI；occurrence/Mate 仅测试/harness。
+- 身份**仅由 NamingService 分配**（`assemblyScope`/`OccurrenceId`/`MateId`）；删除
+  Document/Tab fallback；DTO 必须复用 shared `assemblyScope`/`path`/`localPlacement`/
+  `initialPlacement`/`solvedHash`，不得出现第三形态。
+- `reference-fastened` solver 仅参考/测试，不作为产品能力；Fastened 产品 UI 等
+  ADR-G0-08/ADR-MAP-12 的 solver ADR + 真栈证据。
+- 若未来要重排 AG6 或扩大范围，必须新的 Owner/ARB 决定；本记录不构成该例外。
+- 未在本批批准、仍 open：完整 `CommandEnvelope`/journal group、receipt 绑定细节、
+  独立 `LubanAssembly` schema、X-07 兼容矩阵作为首切片门等；实现前逐项评审。
+
+## 4. D-2026-12-07-04 — 真栈拓扑身份生产者
+
+Owner 选择：**Write-time seed + OutputRevision**。
+
+| ID | 决定 |
+|---|---|
+| OD-IP-1 | **采用写时首次引用 seed（方案 D(i)）**：在引用该拓扑的 FeatureOp 同一 `EditTxn` 内物化 seed；不得开独立分配事务；不新增 seed RPC。 |
+| OD-IP-2 | **实现/批准 `OutputRevision` 权威（FeaturePort/OutputRevision）** 后再分配 `TopologyBinding`；binding 与引用同事务提交，失败零写。 |
+| OD-IP-3 | **启用 web 首写 seed 门与 canonical ref 回读**；未实现前 web enforce 保持阻断。 |
+| OD-IP-4 | runtime `persistentId` 使用**不携带语义的稳定串（opaque kernel candidate）**；不得编码 index/顺序/最近邻。 |
+| OD-IP-5 | body 生命周期补齐（consume/delete tombstone、pattern/mirror 派生 body、copy/fork remap）为后续切片；当前保持 active-body 校验 fail-closed。 |
+
+实现必须使用 native 既有 op31/32/33/34/36 与 subentity 枚举，不新增 native op；不得合成身份；
+完成后须跑 positive canonical-ref fillet/chamfer 真栈 e2e（隔离栈），未跑前不得宣称可用。
+
+## 5. D-2026-12-07-05 — X-33 与拓扑 seed 语义
+
+Owner 追加批准（2026-12-07）：
+
+| ID | 决定 |
+|---|---|
+| X-33 | **批准临时 OutputRevision 存储**：`DocumentIdentity.jsonProperties.luban.outputRevision`（版本化、严格解析、文档级单调 + 每 Feature 最近成功 revision，仅 FeatureOp 的 `EditTxn` 内写）。登记为 EXCEPTIONS X-33；FeaturePort/OutputRevision BIS schema ADR 落地后必须迁移并删除该临时路径。 |
+| Seed 语义 | **批准当前实现为 v2 契约**：runtime `persistentId = kn:<nodeId>:<entityId>`（opaque，仅透传 kernel 持久号）；binding 按 `(bodyStableId, topologyKind, persistentId, outputRevision)` 唯一；同一 kernel id 在不同 output revision 是不同 binding；同 revision 重复引用复用同一 bindingKey。 |
+| Update seed | 在已有 v2 fillet 上新增边（update seed）**保持 fail-closed**；如需支持，另立后续切片/决定，不在本批批准。 |
+| OD-IP-5 | body consume/delete tombstone、pattern/mirror 派生 body、copy/fork remap 仍为后续切片；当前 active-body 校验 fail-closed。 |
+
+## 6. 签字
+
+| 项 | 值 |
+|---|---|
+| Owner | chenjinxian |
+| 日期 | 2026-12-07 |
+| 方式 | owner-acting（非独立 ARB/Security/Legal） |
+| 范围 | 本记录 §1–§4 列出的推荐项 |
+| 未批准 | 本记录明确标为 open 的子问题、任何 Gate/Stage/release、任何 legal 例外 |
+
+> 本记录是决策授权，不是实现完成、不是契约冻结、不是发布、不是 Gate/Stage 关闭。

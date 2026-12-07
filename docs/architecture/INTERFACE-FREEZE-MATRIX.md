@@ -1,6 +1,6 @@
 # 接口冻结矩阵（公开版）
 
-- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复；2026-12-07 DOCS-FINAL2 复核：branch HEAD=origin=06cb818307、已 push，契约门 ci/release 复跑 PASS，仍未 release；2026-12-07 增补持久拓扑 id cardinality（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07：native op32/33/36 默认 Unique、`allowMultiple` 显式 Any，editor/backend 下游迁移已实现，未真栈/未发布））
+- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复；2026-12-07 DOCS-FINAL2 复核：branch HEAD=origin=06cb818307、已 push，契约门 ci/release 复跑 PASS，仍未 release；2026-12-07 增补持久拓扑 id cardinality（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07：native op32/33/36 默认 Unique、`allowMultiple` 显式 Any，editor/backend 下游迁移已实现，未真栈/未发布）；2026-12-07 DOCS-X31 增补独立 RPC v2 validator freeze gate（冻结 `v2-fields.ts` 完整模块 token 流；X-31 关闭；不改本矩阵 contract-freeze/bundle 语义））
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
 - 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
   backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
@@ -70,6 +70,13 @@
    hunk 未提交（`iTwinBRepCore.cmake`/`BRepCore.mke` + root node interface
    checks）、`BRepData` tag 可经 public TS round-trip 降级、既有 native
    static-gate drift；X-07 仍 open，无 release/artifact 1.88/真栈/Gate/Stage。
+   **2026-12-07 X-07 write/restore 最小切片**：标准 public 路径
+   （`EditTxn.insertElement`/`updateElement` + `GeometricElement3d`/
+   `GeometricElement2d`/`GeometryPart` serialize/deserialize native convert 边界）
+   已前置同一运行时握手；仅可能含 BRep 的 payload 要求握手，非 BRep 写入在
+   pre-handshake addon 上不受影响；binary `geometryStream` 按设计跳过。**仍未关闭**：
+   handler mutation/TOCTOU（guard 不做 props 快照）、binary stream、`BRepData` tag
+   降级、native build wiring 未提交、`_nativeDb` 旁路、发布/Linux/CI/真栈残余。
 3. ~~`LubanRpcInterface` 仍带旧编辑三方法~~ **已关闭（2026-11-04，1.1.0）**：方法删除，MirrorElements 迁移到标准编辑管道；MS 产物需重建后生效。
 4. `shared` 内存在与官方 REST clients 平行的 DTO；官方 clients 才是 Hub REST 语义基准。
 5. 文档与代码漂移：架构文档仍称 RPC 路由无鉴权，但代码已有 `rpcGuard`；测试/发布基线数字存在多套。
@@ -91,7 +98,7 @@
 
 | 范围 | 已接入 | 仍是缺口 |
 |---|---|---|
-| Public | `CI (public)`：shared/editor/viewer/web 单测 + lint + tsc；`LubanFeatureType` 穷举 DSL 测试（防 `FEATURE_TYPES` 漏同步）；**2026-11-23 起**：`scripts/check-contract-freeze.mjs` 冻结 Feature RPC/`LubanRpcInterface` 版本与导出表面 hash、`@luban-cad/web` 生产 build、BFF typecheck/单测、scripts `node:test`；**2026-12-06 起**：`check-modeling-freeze.mjs` 与 `check-contract-bundle.mjs --mode ci` 进入 `unit` job | 真栈 e2e 仍归发布/手工门 |
+| Public | `CI (public)`：shared/editor/viewer/web 单测 + lint + tsc；`LubanFeatureType` 穷举 DSL 测试（防 `FEATURE_TYPES` 漏同步）；**2026-11-23 起**：`scripts/check-contract-freeze.mjs` 冻结 Feature RPC/`LubanRpcInterface` 版本与导出表面 hash、`@luban-cad/web` 生产 build、BFF typecheck/单测、scripts `node:test`；**2026-12-06 起**：`check-modeling-freeze.mjs` 与 `check-contract-bundle.mjs --mode ci` 进入 `unit` job；**2026-12-07 起**：`check-rpc-validator-freeze.mjs`（X-31）进入 `unit` job | 真栈 e2e 仍归发布/手工门 |
 | Backend | `CI (backend)`：tsc + middleware 单测；`.github/workflows/interface-freeze.yml`（SolverTypes/LubanCAD schema hash 冻结） | feature 全量、native ctest 未进托管 CI（X-09） |
 | Native | `.github/workflows/interface-freeze.yml`（SolidKernel/PSBRep op surface hash 冻结） | CMake/ctest 需 ACIS/BisSchemas/Windows，尚未进 CI（X-09） |
 | 发布 | `docs/RELEASE-CHECKLIST.md` + `verify-stack` + `scripts/release-manifest.mjs`（清单结构/策略/文件字节） | 真栈 e2e 基线需发布候选实跑生成；镜像 registry/label/SBOM/attestation 需外部环境 |
@@ -109,9 +116,11 @@
   `sha256:b284cad9e259…`；legacy RPC sourceHash `sha256:f0992a0c79ed…` 未变。
   R1-FIX（2026-12-07）只改注释/测试并新增 `src/rpc/v2-fields.ts` 校验入口，
   未改导出面，Feature sourceHash/版本不变；backend 消费 v2 字段必须调用该入口。
-  **已知残余（X-31，2026-12-07 DOCS-FINAL3；不是已修复）**：该入口的校验语义
-  不在本冻结清单覆盖内——`contract-freeze.json` 只冻结上述两个接口文件的导出面；
-  `v2-fields.ts` 的行为/诊断回归只能由测试/评审保障。扩展冻结范围须另立 ADR。
+  **X-31 已关闭（2026-12-07 DOCS-X31）**：该入口的校验语义由独立
+  `scripts/check-rpc-validator-freeze.mjs` +
+  `docs/architecture/rpc-validator-freeze.json` 覆盖（§4.3），冻结
+  `v2-fields.ts` 的完整模块 token 流（导出声明 + 内部函数体）；未扩展本清单的
+  schema/recipe，`contract-freeze.json` 仍只冻结上述两个接口文件的导出面。
 - 工具：`scripts/check-contract-freeze.mjs`（只读、无网络）。CI `unit` job 在
   workspace install 后执行；单测 `scripts/check-contract-freeze.test.mjs`。
 - 哈希定义（`typescript-exported-declarations-token-stream/v1`）：对接口源文件
@@ -187,6 +196,31 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
 `interfaceVersion` 为 **1.88.0**。本矩阵表中的“1.88.0”指 interfaceVersion，不是
 包 semver。两者是否对齐、包 semver 采用何种 bump 规则属版本语义决策；bundle 只
 同时记录两者，不强制相等，也不擅自改 `package.json`。
+
+### 4.3 RPC v2 validator freeze（X-31，2026-12-07）
+
+- 背景：`contract-freeze.json` 只冻结 RPC 接口源文件的导出面；R1-FIX 新增的
+  `src/rpc/v2-fields.ts` 校验语义在函数体内，可能在“RPC 导出面哈希不变”的情况下
+  回归（例如放宽 `paramsVersion` 接受值）。
+- 不复用 `contract-freeze.json`：其 schema/checker 只接受带
+  `static interfaceVersion` 的 RPC 类，contract bundle 也按该固定字段记录；
+  为 validator 模块扩展会改变既有 freeze/bundle 语义，故采用独立 additive gate。
+- 清单：`docs/architecture/rpc-validator-freeze.json`（独立 manifest；当前冻结
+  `@luban-cad/shared:src/rpc/v2-fields` 1 个模块）。
+- 工具：`scripts/check-rpc-validator-freeze.mjs`（只读；复用 workspace
+  TypeScript parser；无网络）。
+- 哈希定义（`typescript-module-token-stream/v1`）：对模块**整个文件**的 token 流
+  （TypeScript scanner；跳过注释/空白；token 用 U+001F 连接，并前置
+  repo-relative 路径）取 SHA-256。导出声明、内部 helper、函数体变化会 drift；
+  注释/缩进/换行不改变 hash（但删除 union 前导 `|` 等 token 变化会改变）。
+- 单测：`scripts/check-rpc-validator-freeze.test.mjs`（内部函数体语义回归负例、
+  导出面变化、manifest 篡改、缺文件、未知字段、真实仓校验）。
+- CI：`CI (public)` 的 `unit` job 在 workspace install 后运行
+  `node scripts/check-rpc-validator-freeze.mjs`；Ops script tests 含对应
+  `node:test`；manifest 路径已加入 workflow `paths` 触发器。
+- 边界：不是 RPC 版本号冻结、不并入 contract bundle、不覆盖委托依赖模块
+  （`identity-v2`/`params-envelope` 等）的函数体；不得用 `--update` 掩盖未评审
+  的 validator 语义变更；不构成 release/Gate 证据。
 
 ## 5. 冻结验收规则
 

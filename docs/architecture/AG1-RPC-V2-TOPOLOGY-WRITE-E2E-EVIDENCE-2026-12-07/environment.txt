@@ -1,0 +1,134 @@
+AG1 RPC v2 topology write-time seed true-stack e2e — exact isolated environment (2026-12-07)
+
+Isolation
+  compose project : tkv2-topowrite-20261207c (separate containers/network/named volumes)
+  base compose    : docker-compose.yml
+  overlay         : scripts/bench/isolated-compose.override.yml
+  live stack      : untouched (project tiangong-kaiwu-release-*; 8 containers stayed
+                    "Up 2 days (healthy)"; ports 5400/5401/5402/5301/10500-10502/1080
+                    were never bound by this run)
+
+Host ports (isolated)
+  imodelhub       : 127.0.0.1:15400
+  modeling-server : 127.0.0.1:15401 (host process; one mode at a time)
+  webhook-agent   : 127.0.0.1:15402
+  azurite         : 127.0.0.1:11500 (blob), 11501/11502 (queue/table)
+  maildev         : 127.0.0.1:11080
+  Vite dev server : 127.0.0.1:15310 (started/stopped by the Playwright config;
+                    reuseExistingServer=false; never :5300)
+
+Images
+  imodelhub       : ghcr.io/chenjinxian/imodelhub-public:backend-20261129b
+                    (fresh DB/bootstrap initialized once by
+                    ghcr.io/chenjinxian/imodelhub-public:bench-ba98c27 because the
+                    release image's fresh-DB canonical bootstrap fails on
+                    CheckpointForeignKeys2026102922000; the measured runs were
+                    served by the release image)
+  webhook-agent   : ghcr.io/chenjinxian/luban-webhook-agent-public:backend-20261129b
+  postgres        : postgres:17-alpine (isolated named volume)
+  azurite         : mcr.microsoft.com/azure-storage/azurite (isolated named volume)
+  redis/maildev   : redis:7-alpine / maildev/maildev:latest (isolated)
+
+Code state
+  public  : HEAD 6ed36f4bade58f0122c17ac38b6dcd4ee6955459 plus pre-existing
+            uncommitted working-tree changes. This run edited/added only:
+              luban-cad/apps/web/e2e/rpc-v2-write.spec.ts (positive seed scenario)
+              luban-cad/apps/web/src/modules/part-studio/internal/rpc-v2-write-gate.ts
+              luban-cad/apps/web/src/modules/part-studio/dialogs/FeatureDialog.tsx
+              luban-cad/apps/web/src/modules/part-studio/test/* (gate/dialog assertions)
+              docs/architecture/AG1-RPC-V2-TOPOLOGY-WRITE-E2E-EVIDENCE-2026-12-07/
+              docs/architecture/AG1-RPC-V2-WRITE-STATUS-2026-12-07.md
+              docs/architecture/AG1-REAL-STACK-IDENTITY-PRODUCER-DESIGN-2026-12-07-DRAFT.md
+            No itwinjs-core source was edited.
+  private : HEAD 7975b0601ba415f73e0e59e96637eee50d87cb35 plus its uncommitted
+            RPC v2 write/ref/body-identity slice and this topology seed slice.
+            `npx tsc` (build) => exit 0 before the measured runs. The running MS
+            was the fresh source build (`dist/main.js`), not the published artifact.
+
+Modeling-server (source build, host process on :15401; never live :5401)
+  IMODELHUB_URL=http://127.0.0.1:15400
+  FRONTEND_URL=http://127.0.0.1:15310
+  ALLOWED_ORIGINS=http://127.0.0.1:15310,http://127.0.0.1:15311
+  AZURITE_HOST=127.0.0.1:11500
+  AZURE_BLOB_ENDPOINT=http://azurite:10000/devstoreaccount1  (Hub signing host;
+                    required by HostRewritingAzureStorage for changeset uploads)
+  AZURE_BLOB_PUBLIC_HOST=127.0.0.1:11500
+  BRIEFCASE_CACHE_LOCATION=<temp>/tkv2-topowrite-20261207c/<briefcase-cache>
+  NAMING_V2_ENABLED=true
+  RPC_V2_FIELDS_MODE=enforce (both runs)
+  RPC_V2_WRITE_MODE=enforce  (enforce run)
+  RPC_V2_WRITE_MODE=shadow   (shadow run; MS restarted on the same isolated ports)
+  LUBAN_SOLVER_MODE=in-process
+  LUBAN_SOLVER_PROFILE=single-user
+  LUBAN_SOLVER_TENANT_MAP=<isolated-admin-email>=tenant-tkv2topowrite
+  LOG_LEVEL=info
+  health: {"status":"healthy","solver":{"mode":"in-process","state":"available"}}
+
+Web (Vite dev, per playwright.rpc-v2-write.config.ts)
+  VITE_B_MODEL_ENABLED=true
+  VITE_E2E_HOOKS=true          (dev-only window.__lubanE2EExamples.readEdgeHandles)
+  VITE_RPC_V2_WRITE_MODE=enforce | shadow (matching the MS run)
+  E2E_HUB_URL=http://127.0.0.1:15400
+  E2E_MS_URL=http://127.0.0.1:15401
+  E2E_AZURITE_ENDPOINT=http://127.0.0.1:11500
+  E2E_WA_URL=http://127.0.0.1:15402
+  E2E_TEST_USER_EMAIL/PASSWORD: isolated Hub admin resolved from root .env
+                    (not printed)
+  E2E_SKIP_SEED_RESET=1 (auth.setup logs in only; each spec body resets the B seed)
+
+Seed data
+  project : "E2E B 项目" (data.luban={modelMode:'B',schemaVersion:1})
+  iModel  : "E2E B Seed" (empty baseline; Part Studio 1 created on first open)
+  Reset per test through isolated Hub REST; schema created at LubanCAD 1.0.4.
+
+Commands (PowerShell, repo root)
+  # isolated infra (fresh-DB bootstrap with the bench image, then release image)
+  $env:LUBAN_RELEASE_TAG='bench-ba98c27'
+  $env:HUB_ALLOWED_ORIGINS='http://127.0.0.1:15310,http://127.0.0.1:15311'
+  docker compose -p tkv2-topowrite-20261207c -f docker-compose.yml `
+    -f scripts/bench/isolated-compose.override.yml `
+    up -d postgres redis maildev azurite imodelhub
+  $env:LUBAN_RELEASE_TAG='backend-20261129b'
+  docker compose -p tkv2-topowrite-20261207c -f docker-compose.yml `
+    -f scripts/bench/isolated-compose.override.yml `
+    up -d --force-recreate imodelhub
+  docker compose -p tkv2-topowrite-20261207c -f docker-compose.yml `
+    -f scripts/bench/isolated-compose.override.yml up -d webhook-agent
+
+  # source MS build + host process on :15401 (isolated env file; secrets from root .env)
+  cd <private-backend>/modeling-server; npx tsc
+  $env:LUBAN_ENV_FILE='<temp>/tkv2-topowrite-20261207c/ms.env'
+  node dist/main.js
+
+  # enforce run
+  $env:E2E_HUB_URL='http://127.0.0.1:15400'
+  $env:E2E_MS_URL='http://127.0.0.1:15401'
+  $env:E2E_AZURITE_ENDPOINT='http://127.0.0.1:11500'
+  $env:E2E_WA_URL='http://127.0.0.1:15402'
+  powershell -NoProfile -File scripts/e2e-rpc-v2-write.ps1 -Mode enforce `
+    -WebPort 15310 -OutDir docs/architecture/AG1-RPC-V2-TOPOLOGY-WRITE-E2E-EVIDENCE-2026-12-07
+
+  # shadow run (MS restarted on :15401 with RPC_V2_WRITE_MODE=shadow)
+  powershell -NoProfile -File scripts/e2e-rpc-v2-write.ps1 -Mode shadow `
+    -WebPort 15310 -OutDir docs/architecture/AG1-RPC-V2-TOPOLOGY-WRITE-E2E-EVIDENCE-2026-12-07
+
+Results (Playwright JSON reporters in this directory)
+  enforce.json : expected=4 skipped=1 unexpected=0 flaky=0 duration=42231.093 ms
+  shadow.json  : expected=2 skipped=3 unexpected=0 flaky=0 duration=19083.823 ms
+  Both runs used a real Chromium, real Vite dev server, real isolated Hub,
+  real MS host process (source build), the page's own authenticated /ipc session
+  and a real briefcase/iModel. No StandaloneDb, no mocked RPC, no second WS channel.
+
+Positive first-reference seed scenario (enforce, see enforce.log)
+  real seed      : bodyKey=<BIS body element id> bodyId=lbid_0d492355d038c2d69b446c6f891290ab
+                   subEntityId=1073741825 edge=(n1,e1) from the product resolveEdgeRef RPC
+  web gate       : the checked-in web build allowed the exact legacy seed payload
+  backend write  : accepted; ParamsEnvelope params contain canonical EdgeRefV2 next to
+                   the legacy seed; one active TopologyBinding
+                   binding=lbid_be85e216626f13bc05876c4a92315945 outputRevision=1
+                   effectiveDigest=sha256:9d9f7b5218dd9e6034ec3b39a61b73c37023005d33ec75f5fd739167524a80c7
+  follow-up edit : canonical-ref updateParams accepted; identity stable; no new binding
+  push + reopen  : params/ref/binding/outputRevision survived a full reopen
+
+No tokens, passwords or private repo source paths are included. Absolute
+checkout paths are replaced by <repo>/<private-backend>/<temp>/<user>.

@@ -112,11 +112,12 @@
 >   modeling 34/1236 不变；契约门不变/PASS。
 > - R1 `projectFeatureOp RAW_OP_KEYS` 缺 `paramsVersion`/`paramsDigest` 的旧记录
 >   已 FALSE 并关闭（shared `params-envelope.ts` + tests 覆盖）。
-> - **OPEN Owner/ADR 决定（X-30）**：pre-M3 1.0.4 文档以
->   `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝、无 in-place repair；仅
->   recreate-only 还是未来 repair migration 未决。未决前不得宣称兼容/已修复/
->   已关闭。**已知残余（X-31）**：`v2-fields.ts` 语义不在 RPC interface freeze。
->   `applyLubanCad104Migration` 非跨阶段 all-or-nothing（CLI staging/backup 缓解）。
+> - **DOCS-X31 收口（2026-12-07）**：pre-M3 1.0.4 文档
+>   `SCHEMA_PRE_M3_104_UNSUPPORTED` 定为 recreate-only（owner directive
+>   2026-12-07；不构建 in-place repair，旧文档重建）；`v2-fields.ts` 语义由独立
+>   validator freeze gate 覆盖（X-31 关闭）；`applyLubanCad104Migration` 非跨阶段
+>   all-or-nothing 登记为 X-32（仅支持 CLI/staged）。不得宣称兼容/已修复/Gate/
+>   release 关闭。
 > - X-07 仍 open：public Element/GeometryPart BRep write/restore 未门控、native
 >   build wiring 3 hunks 未提交、`BRepData` tag downgrade、既有 static-gate drift。
 > - D-I 数值仍 Pending；不宣称 release/artifact 1.88/真栈/Gate/Stage 关闭。
