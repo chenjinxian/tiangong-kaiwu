@@ -14,6 +14,9 @@
 - 不解除 legal blocked（ACIS 授权、STEP/IGES/InterOp/healing、libslvs 分发红线）。
 - 不宣称任何 schema/RPC/shared 契约已冻结；版本变更仍须 bump + 双端同发布 + freeze/bundle。
 - 未在本记录列出的子问题仍为 open，不得由实现默认决定。
+- **ADR 红队阻断（2026-12-07）**：`ADR-MAP-17-21-REDTEAM-2026-12-07.md` 的 Critical/High
+  问题在解决前阻止对应编码（J-01/J-02、Q-7、N-4、GS、Manifest S0、Sketch RPC、sketch
+  产品化）。本记录批准方向，但不豁免实现前的 ADR 修订与语义裁决。
 
 ## 1. D-2026-12-07-01 — Sketch v2 持久化
 

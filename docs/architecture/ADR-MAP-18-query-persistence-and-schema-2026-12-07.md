@@ -2,6 +2,8 @@
 
 > 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
+> **RED-TEAMED 2026-12-07:** finding RT-06 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
+> blocks N-4 coding until compiled-cache read semantics are resolved.
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）
 > N-4 存储、N-4 schema 版本、Q-7 前置、GS artifact store、Manifest source。

@@ -2,6 +2,8 @@
 
 > 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
+> **RED-TEAMED 2026-12-07:** findings RT-07/RT-09 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
+> block Q-7 coding until `historyPosition`/`sourceToken` semantics and token acquisition are resolved.
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）Q-7 RPC 面、Q-7 前置、
 > GS 拓扑/协议/写回/artifact store、N-4 存储与 schema 版本、Manifest source/hash。

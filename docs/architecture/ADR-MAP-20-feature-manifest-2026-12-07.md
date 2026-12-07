@@ -2,6 +2,8 @@
 
 > 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
+> **RED-TEAMED 2026-12-07:** findings RT-12/RT-13 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
+> block manifest S0 until hash coverage includes `sketchManifest` and all 122 registry rows.
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）
 > Manifest source（MF-A）、Manifest hash/握手、NR/sketch manifest。

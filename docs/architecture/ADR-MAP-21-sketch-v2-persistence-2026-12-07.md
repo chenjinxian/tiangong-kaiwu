@@ -4,6 +4,11 @@
 > 不是接口/schema 冻结。实现状态：私有 `luban-backend`/modeling-server 的 StandaloneDb
 > 切片已实现（见 §8）；公共 RPC/DTO、Web、真栈、solver worker、output/receipt 与发布
 > 未实现。**
+> **RED-TEAMED 2026-12-07:** findings RT-01..RT-05 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
+> block product use and further coding: single journal authority (RT-02), no service-level
+> undo (RT-03), hard downstream S-01 gate (RT-04), and versioned migration hash +
+> `nominalSource` (RT-05) must be resolved first. The private StandaloneDb slice is an
+> uncommitted prototype, not an approved contract or completion evidence.
 > 日期：2026-12-07
 > 依据：
 > - `AG1-OWNER-DECISIONS-2026-12-07.md` §1（S-01..S-08）
@@ -309,12 +314,13 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
 
 ## 8. 实现状态
 
-- **Implemented（2026-12-07，Owner-approved 方向）**：私有 `luban-backend`/modeling-server
-  已实现本 ADR 的读、greenfield create、`applySketchEdit` 批次、revision/journal、
-  服务级 undo/redo、solver seam（生产默认 unavailable、测试确定性 double）、
-  migration 集成测试与 cold reopen。`npx tsc --noEmit`、lint 通过；新增 StandaloneDb
-  测试（create/update/undo-redo/stale/zero-write/migration/cold-reopen 等）全部通过
-  （具体计数属私有证据，不写入公开仓）。
+- **Prototype（2026-12-07，未 commit）**：私有 `luban-backend`/modeling-server 工作树含
+  StandaloneDb-only 读、greenfield create、`applySketchEdit` 批次、revision/journal、
+  服务级 undo/redo、solver seam 与 migration/cold-reopen 测试。`tsc`/lint/新测试通过
+  （私有证据，不写入公开仓）。
+- **红队阻断（不得产品化）**：该原型未 commit/push，且存在 4 个 Critical 设计问题：
+  RT-02 双 journal 权威、RT-03 第二套 undo、RT-04 缺 S-01 下游门、RT-05 FNV/SHA-256
+  迁移哈希与 `nominalSource` 冲突。解决前不得接 RPC/Web/真栈，不得引用为完成证据。
 - 仍未实现/未宣称：公共 RPC/DTO、Web、drag、真实 v2 solver worker、solve receipt/
   `SketchOutput`/RegionId、下游消费、原生 undo 集成。
 - 实现未改 EC schema（journal 复用 `OpLogEntry` payload）；未 commit/push/release。

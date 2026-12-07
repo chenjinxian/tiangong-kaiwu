@@ -14,6 +14,11 @@
 > StandaloneDb-only 私有实现状态、revision/journal 语义、写校验顺序与仍开放项）。
 > 该 ADR 不改变本文件的 DRAFT 性质，也不打开 RPC/Web/Gate。
 >
+> **ADR 红队阻断（2026-12-07）**：`ADR-MAP-17-21-REDTEAM-2026-12-07.md` 发现 RT-02（双
+> journal 权威）、RT-03（第二套 undo）、RT-04（缺 S-01 下游门）、RT-05（FNV/SHA-256 迁移
+> 哈希与 `nominalSource`）为 Critical；在这些问题解决前，草图 v2 原型不得产品化、不得接
+> RPC/Web/真栈，ADR-MAP-21 仍为 Proposed。
+>
 > 状态：**Owner 已批准 scoped 决策；本文仍为设计稿（2026-12-07）**。本文不是 AIRR、不是 ADR、不是 schema 冻结、
 > 不是接口冻结、不是实现计划批准，也不是发布或 Gate 证据。任何 v2 草图产品写路径、
 > RPC/DTO 变更、schema/迁移变更、solver/拖动/推断启用，仍须按 P0-04、P0-07、
