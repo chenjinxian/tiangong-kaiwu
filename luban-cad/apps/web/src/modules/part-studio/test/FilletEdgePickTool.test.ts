@@ -31,6 +31,7 @@ import { SubEntityType } from '@itwin/editor-common';
 import type { SubEntityLocationProps } from '@itwin/editor-common';
 import type { FilletEdgeRef } from '@luban-cad/shared';
 import { FilletEdgePickTool } from '../tools/modeling/FilletEdgePickTool.js';
+import type { FilletEdgePickToolOptions } from '../tools/modeling/FilletEdgePickTool.js';
 import { filletEdgeRefKey } from '../tools/modeling/fillet-edge-ref.js';
 
 /** 子类拓宽 protected 的测试触达口（TS 合法收窄面）。 */
@@ -94,7 +95,10 @@ interface CapturedCallbacks {
   ended: number;
 }
 
-function makeTool(impl?: (elementId: string, subEntityId: number) => Promise<{ ok: boolean; ref?: FilletEdgeRef; error?: string }>): {
+function makeTool(
+  impl?: (elementId: string, subEntityId: number) => Promise<{ ok: boolean; ref?: FilletEdgeRef; error?: string }>,
+  extraOptions: Partial<FilletEdgePickToolOptions> = {},
+): {
   tool: TestablePickTool;
   callbacks: CapturedCallbacks;
 } {
@@ -110,6 +114,7 @@ function makeTool(impl?: (elementId: string, subEntityId: number) => Promise<{ o
     onEnded: () => {
       callbacks.ended += 1;
     },
+    ...extraOptions,
   });
   return { tool, callbacks };
 }
@@ -267,5 +272,35 @@ describe('M6-b T6：add/remove 回调映射（cache id → ref 反查）', () =>
     expect(callbacks.added).toHaveLength(2);
     await tool.callRemove('0x1f'); // 基座 chooseNextHit 的 pop-last 形态
     expect(callbacks.removed).toEqual([{ ref: REF_A, ownerElementId: '0x1f' }]);
+  });
+});
+
+// ── R2-WEB（review2 P1）：body 信任谓词 ─────────────────────────────────────
+describe('R2-WEB review2：isTrustedElement 信任谓词', () => {
+  it('未信任 owner → 不解析 RPC、不落高亮/不回调 onEdgeAdded，稳定诊断', async () => {
+    const { tool, callbacks } = makeTool(undefined, {
+      isTrustedElement: (elementId) => elementId === '0x15',
+    });
+    await tool.callAdd('0x18', edgePick(5));
+    expect(featureRpc.resolveEdgeRef).not.toHaveBeenCalled();
+    expect(callbacks.added).toHaveLength(0);
+    expect(callbacks.errors).toHaveLength(1);
+    expect(callbacks.errors[0]).toContain('0x18');
+  });
+
+  it('信任 owner 正常拾取（合法路径不变）', async () => {
+    const { tool, callbacks } = makeTool(undefined, {
+      isTrustedElement: (elementId) => elementId === '0x15',
+    });
+    await tool.callAdd('0x15', edgePick(5));
+    expect(featureRpc.resolveEdgeRef).toHaveBeenCalledWith('model-key', '0x15', 5);
+    expect(callbacks.added).toEqual([{ ref: REF_A, ownerElementId: '0x15' }]);
+    expect(callbacks.errors).toHaveLength(0);
+  });
+
+  it('缺省不传谓词 → legacy 放行（既有行为不变）', async () => {
+    const { tool, callbacks } = makeTool();
+    await tool.callAdd('0x18', edgePick(5));
+    expect(callbacks.added).toEqual([{ ref: REF_A, ownerElementId: '0x18' }]);
   });
 });

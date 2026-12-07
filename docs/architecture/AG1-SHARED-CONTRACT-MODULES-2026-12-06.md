@@ -9,12 +9,17 @@
 > **2026-12-07 R1-FIX**：关闭复核 3 P1 + 关键 P2——opDsl v2 键往返、握手文档更正
 > （iTwin 单向兼容，记录 R2 门）、`projectFeatureOp` 接受并复验 v2 声明；新增
 > `src/rpc/v2-fields.ts` shared 校验入口（canonical ID/refVersion/paramsVersion/
-> digest 配对、`faceRefsV2` 等长/同序/重复/scope）。shared 全量
-> **47 files / 1619 tests PASS**（R2-WEB-FIX 后 1620）；modeling 模块集/计数不变
+> digest 配对、`faceRefsV2` 等长/同序/重复/scope）。R1 `projectFeatureOp
+> RAW_OP_KEYS` 缺 `paramsVersion`/`paramsDigest` 的旧记录已关闭（键已包含并校验）。
+> **已知残余（X-31，2026-12-07 DOCS-FINAL3）**：`v2-fields.ts` 的校验语义不在
+> RPC interface freeze 覆盖内（冻结算子只覆盖接口源文件导出面）；只能由测试/
+> 评审保障，扩展冻结范围须另立 ADR。shared 全量
+> **47 files / 1620 tests PASS**（R1-FIX 时 1619）；modeling 模块集/计数不变
 > （33 modules/34 files/1236 tests）；modeling freeze 更新为 `35b19c43…`
 > （manifest `24875080…`）。**2026-12-07 DOCS-CLEAN3 clean bundle**：在 clean
 > commit `0e04e95d…` 上重生成 `15c234d9…`（`dirty=false`、`dirtyEntryCount=0`；
-> `--mode ci`/`--mode release` 均 PASS；未 push/未 release）。此前 DOCS-CLEAN2/R1
+> `--mode ci`/`--mode release` 均 PASS；2026-12-07 DOCS-FINAL2 复核：已 push
+> （HEAD=origin=06cb818307）、未 release）。此前 DOCS-CLEAN2/R1
 > clean `36df28a2…`/`745410db…` 与 R1-FIX 工作树 dirty `37a9504c…`
 > （source `df1a8c8c…`、`dirtyEntryCount=25`）为历史。
 > **R1/R1-FIX 仅 shared；R2-BACKEND/R2-WEB 已局部只读消费（默认 off/只读；
@@ -209,7 +214,8 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
   字段），但 backend/web 仍未接线，不能据此宣称 RPC/产品行为已变更；
 - 未实现 BIS/iModel 持久化、BriefcaseTxns、GS/MS 进程、真实 solver/kernel；
 - 未发布；contract bundle 已在 clean commit `0e04e95d…` 上重生成 `15c234d9…`
-  （clean，ci/release PASS；未 push/未 release）；DOCS-CLEAN2/R1 clean
+  （clean，ci/release PASS；2026-12-07 DOCS-FINAL2 复核：已 push
+  （HEAD=origin=06cb818307）、未 release）；DOCS-CLEAN2/R1 clean
   `36df28a2…`/`745410db…`、R1-FIX 工作树 dirty `37a9504c…`
   （`df1a8c8c…`、`dirtyEntryCount=25`）与更早 clean
   `728ae63aab`/`a59829b6…` 均为历史；Gate 不变；

@@ -7,11 +7,11 @@
  */
 
 
-import { BentleyStatus, CompressedId64Set, DbResult, Id64, Id64Arg, Id64String, IModelStatus } from "@itwin/core-bentley";
+import { BentleyStatus, CompressedId64Set, DbResult, Id64, Id64Arg, Id64String, IModelStatus, ITwinError } from "@itwin/core-bentley";
 import { Matrix3d, Matrix3dProps, Point3d, Range3d, Range3dProps, Transform, TransformProps, Vector3d, XYZProps, YawPitchRollAngles } from "@itwin/core-geometry";
 import { _nativeDb, GeometricElement, GeometricElement3d, IModelDb } from "@itwin/core-backend";
 import { BRepEntity, BRepGeometryInfo, BRepGeometryOperation, ColorDefProps, DynamicGraphicsRequest3dProps, EcefLocationProps, ElementGeometry, ElementGeometryBuilderParams, ElementGeometryDataEntry, ElementGeometryFunction, ElementGeometryInfo, ElementGeometryOpcode, ElementGeometryRequest, FilePropertyProps, GeometricElement3dProps, GeometricElementProps, GeometryPartProps, IModelError, Placement3dProps } from "@itwin/core-common";
-import { AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BLOCKED_CAPABILITY_MESSAGES, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, classifyDeleteSubEntitiesParams, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, parseEdgeOnlyDeleteSubEntities, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, throwBlockedCapability, TransformSubEntityProps } from "@itwin/editor-common";
+import { AMBIGUOUS_TOPOLOGY_ID_CODE, AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BLOCKED_CAPABILITY_MESSAGES, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, classifyDeleteSubEntitiesParams, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, parseEdgeOnlyDeleteSubEntities, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, throwBlockedCapability, TopologyIdProps, TopologyIdQuery, TopologyIdQueryOptions, TopologyIdResolution, TransformSubEntityProps } from "@itwin/editor-common";
 import { EditCommand } from "./EditCommand";
 import { assertOperationTypeMatchesBaseline, assertPSBRepRuntimeHandshakeMatchesBaseline } from "./NativeInterfaceContract";
 
@@ -562,17 +562,18 @@ interface PointInsideRequestProps {
   onResult: PointInsideFunction;
 }
 
-/** @alpha */
-export interface TopologyIdProps {
-  /** Node (body) identifier of the persistent topology id */
-  nodeId: number;
-  /** Entity (face) identifier within the node */
-  entityId: number;
-}
+// TopologyIdProps moved to @itwin/editor-common (shared by the IPC contract);
+// re-exported here so existing `@itwin/editor-backend` imports keep working.
+export type { TopologyIdProps } from "@itwin/editor-common";
 
 interface SubEntityIdsResponseProps {
   /** Cache sub-entity ids of the matching sub-entities, decimal strings directly usable as SubEntityProps.id */
   subEntityIds: string[];
+  /** Native total match count before the strict cardinality check (op32/33/36).
+   * Optional for compatibility with older native binaries that predate cardinality metadata. */
+  matchCount?: number;
+  /** Native cardinality echo of the request (op32/33/36). Optional for older native binaries. */
+  cardinality?: "unique" | "any";
 }
 
 interface TopologyIdsResponseProps {
@@ -602,6 +603,12 @@ interface FacesFromIdRequestProps {
   nodeId: number;
   /** Entity identifier of the face to query */
   entityId: number;
+  /**
+   * Opt into multi-carrier set semantics (`Cardinality::Any`). Absent/false is the
+   * native strict default (`Cardinality::Unique`): >1 carrier fails closed with
+   * `ambiguous-topology-id`.
+   */
+  allowMultiple?: boolean;
   /** Callback for result */
   onResult: SubEntityIdsFunction;
 }
@@ -609,6 +616,8 @@ interface FacesFromIdRequestProps {
 interface EdgesFromIdRequestProps {
   /** The two adjacent faces identifying the edge (exactly 2 entries, order-insensitive) */
   faceIds: TopologyIdProps[];
+  /** Opt into multi-carrier set semantics; absent/false is strict `Cardinality::Unique`. */
+  allowMultiple?: boolean;
   /** Callback for result */
   onResult: SubEntityIdsFunction;
 }
@@ -618,9 +627,17 @@ interface EdgesFromOwnIdRequestProps {
   nodeId: number;
   /** Entity identifier of the edge to query (the edge's OWN id, as returned by topologyIdFromSubEntity for an edge) */
   entityId: number;
+  /** Opt into multi-carrier set semantics; absent/false is strict `Cardinality::Unique`. */
+  allowMultiple?: boolean;
   /** Callback for result */
   onResult: SubEntityIdsFunction;
 }
+
+/** Params common to the persistent topology id lookup ops, without their result callback. */
+type TopologyIdLookupParams =
+  | Omit<FacesFromIdRequestProps, "onResult">
+  | Omit<EdgesFromIdRequestProps, "onResult">
+  | Omit<EdgesFromOwnIdRequestProps, "onResult">;
 
 interface AllTopologyIdsRequestProps {
   /** Callback for result */
@@ -1338,51 +1355,157 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     return accepted;
   }
 
-  /** Query the cache sub-entity ids of the face identified by the supplied persistent topology id.
-   * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no face matched.
-   * Returns more than one id when the face has been split into multiple pieces.
-   */
-  public async facesFromId(id: Id64String, nodeId: number, entityId: number): Promise<string[] | undefined> {
-    let accepted: string[] | undefined;
+  /** Dispatch one op32/33/36 lookup and return the native result callback payload (if any).
+   * Native returns ERROR without invoking the callback for both "missing" and
+   * (strict) "ambiguous" ids; [[lookupTopologyIds]] classifies that case with an
+   * explicit Any probe instead of silently reporting "missing". */
+  private dispatchTopologyIdLookup(
+    id: Id64String,
+    op: OperationType.FacesFromId | OperationType.EdgesFromId | OperationType.EdgesFromOwnId,
+    lookupParams: TopologyIdLookupParams,
+    allowMultiple: boolean,
+  ): SubEntityIdsResponseProps | undefined {
+    let accepted: SubEntityIdsResponseProps | undefined;
     const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
-      accepted = info.subEntityIds;
+      accepted = info;
     };
-    const params: FacesFromIdRequestProps = { nodeId, entityId, onResult };
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.FacesFromId, params };
+    const params: FacesFromIdRequestProps | EdgesFromIdRequestProps | EdgesFromOwnIdRequestProps = {
+      ...lookupParams,
+      allowMultiple,
+      onResult,
+    };
+    const props: ElementGeometryCacheOperationRequestProps = { id, op, params };
     this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
+  private toTopologyIdResolution(info: SubEntityIdsResponseProps, allowMultiple: boolean): TopologyIdResolution {
+    const subEntityIds = Array.isArray(info.subEntityIds) ? [...info.subEntityIds] : [];
+    if (0 === subEntityIds.length)
+      return { status: "missing" };
+    return {
+      status: "resolved",
+      match: {
+        subEntityIds,
+        matchCount: undefined !== info.matchCount ? info.matchCount : subEntityIds.length,
+        cardinality: undefined !== info.cardinality ? info.cardinality : (allowMultiple ? "any" : "unique"),
+      },
+    };
+  }
+
+  /**
+   * Strict/Any topology id lookup with exact missing-vs-ambiguous classification.
+   *
+   * Native op32/33/36 fail closed (ERROR, no result callback) for both a
+   * missing id and a strict `Cardinality::Unique` lookup that matched >1
+   * carrier, and the process-visible native capability code is not exposed to
+   * JS. After a failed strict dispatch this re-probes once with
+   * `Cardinality::Any`:
+   * - >1 carrier → explicit `ambiguous` result (never silently reported as
+   *   missing and never returned as a split set);
+   * - 0 carriers → `missing`;
+   * - exactly 1 carrier → `resolved` (strict would normally have succeeded).
+   */
+  private lookupTopologyIds(
+    id: Id64String,
+    op: OperationType.FacesFromId | OperationType.EdgesFromId | OperationType.EdgesFromOwnId,
+    lookupParams: TopologyIdLookupParams,
+    allowMultiple: boolean,
+  ): TopologyIdResolution {
+    const first = this.dispatchTopologyIdLookup(id, op, lookupParams, allowMultiple);
+    if (undefined !== first)
+      return this.toTopologyIdResolution(first, allowMultiple);
+    if (allowMultiple)
+      return { status: "missing" };
+
+    const probe = this.dispatchTopologyIdLookup(id, op, lookupParams, true);
+    if (undefined === probe)
+      return { status: "missing" };
+    const probed = this.toTopologyIdResolution(probe, true);
+    if ("resolved" === probed.status && probed.match.subEntityIds.length > 1)
+      return { status: "ambiguous", matchCount: probed.match.matchCount };
+    return probed;
+  }
+
+  /** Translate a resolution for the convenience wrappers: strict ambiguity is a
+   * stable structured error, missing remains the ordinary `undefined` answer. */
+  private unwrapTopologyIds(resolution: TopologyIdResolution, label: string): string[] | undefined {
+    if ("resolved" === resolution.status)
+      return resolution.match.subEntityIds;
+    if ("ambiguous" === resolution.status) {
+      ITwinError.throwError({
+        iTwinErrorId: { scope: "luban-editor", key: AMBIGUOUS_TOPOLOGY_ID_CODE },
+        message: `${AMBIGUOUS_TOPOLOGY_ID_CODE}: ${label} resolves to ${resolution.matchCount} carriers under strict Unique resolution; pass allowMultiple:true only for set-semantics consumers`,
+      });
+    }
+    return undefined;
+  }
+
+  /** Query the cache sub-entity ids of the face identified by the supplied persistent topology id.
+   *
+   * Strict (`Cardinality::Unique`) by default; a FaceId split into multiple
+   * pieces rejects with the stable `ambiguous-topology-id` code. Set-semantics
+   * consumers (shell/face sets) pass `{ allowMultiple: true }` to receive the
+   * full split set.
+   * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no face matched.
+   */
+  public async facesFromId(id: Id64String, nodeId: number, entityId: number, options?: TopologyIdQueryOptions): Promise<string[] | undefined> {
+    const resolution = this.lookupTopologyIds(id, OperationType.FacesFromId, { nodeId, entityId }, options?.allowMultiple === true);
+    return this.unwrapTopologyIds(resolution, `face (n${nodeId},e${entityId})`);
+  }
+
   /** Query the cache sub-entity ids of the edge shared by two adjacent faces.
+   *
+   * Strict (`Cardinality::Unique`) by default. Pass `{ allowMultiple: true }`
+   * for set semantics when a split edge's pieces are all intended.
    * @param faceIds The persistent topology ids of the two adjacent faces (exactly 2 entries, order-insensitive).
    * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no edge was found.
    */
-  public async edgesFromId(id: Id64String, faceIds: TopologyIdProps[]): Promise<string[] | undefined> {
-    let accepted: string[] | undefined;
-    const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
-      accepted = info.subEntityIds;
-    };
-    const params: EdgesFromIdRequestProps = { faceIds, onResult };
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.EdgesFromId, params };
-    this.elementGeometryCacheOperation(props);
-    return accepted;
+  public async edgesFromId(id: Id64String, faceIds: TopologyIdProps[], options?: TopologyIdQueryOptions): Promise<string[] | undefined> {
+    const resolution = this.lookupTopologyIds(id, OperationType.EdgesFromId, { faceIds }, options?.allowMultiple === true);
+    return this.unwrapTopologyIds(resolution, `edge of faces ${JSON.stringify(faceIds)}`);
   }
 
   /** Query the cache sub-entity ids of the edge carrying the supplied persistent edge id (M6-d T1, op 36).
    * The edge id is the edge's OWN id — as returned by topologyIdFromSubEntity for an edge sub-entity —
    * NOT the adjacent-face-pair EdgeId consumed by edgesFromId. A split edge's pieces all carry the same
    * own id, so all pieces are returned (set semantics).
+   *
+   * Because this wrapper's documented contract is the full split-piece set, it
+   * defaults to `allowMultiple: true` (the backward-compatible behavior observed
+   * before native made Unique the default). Pass `{ allowMultiple: false }` for
+   * a strict single-carrier lookup; a split set then rejects with
+   * `ambiguous-topology-id`.
    * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no edge matched.
    */
-  public async edgesFromOwnId(id: Id64String, nodeId: number, entityId: number): Promise<string[] | undefined> {
-    let accepted: string[] | undefined;
-    const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
-      accepted = info.subEntityIds;
-    };
-    const params: EdgesFromOwnIdRequestProps = { nodeId, entityId, onResult };
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.EdgesFromOwnId, params };
-    this.elementGeometryCacheOperation(props);
-    return accepted;
+  public async edgesFromOwnId(id: Id64String, nodeId: number, entityId: number, options?: TopologyIdQueryOptions): Promise<string[] | undefined> {
+    const allowMultiple = options?.allowMultiple !== false;
+    const resolution = this.lookupTopologyIds(id, OperationType.EdgesFromOwnId, { nodeId, entityId }, allowMultiple);
+    return this.unwrapTopologyIds(resolution, `edge own id (n${nodeId},e${entityId})`);
+  }
+
+  /** Query a persistent topology id (op32/33/36) with the native
+   * `matchCount`/`cardinality` metadata. Strict by default; pass
+   * `{ allowMultiple: true }` for multi-carrier set semantics. Unlike the
+   * convenience wrappers this does not throw on a strict ambiguous lookup — it
+   * returns `{ status: "ambiguous", matchCount }` for the caller to classify. */
+  public async resolveTopologyIds(id: Id64String, query: TopologyIdQuery, options?: TopologyIdQueryOptions): Promise<TopologyIdResolution> {
+    const allowMultiple = options?.allowMultiple === true;
+    switch (query.kind) {
+      case "face":
+        return this.lookupTopologyIds(id, OperationType.FacesFromId, { nodeId: query.nodeId, entityId: query.entityId }, allowMultiple);
+      case "edgeOwn":
+        return this.lookupTopologyIds(id, OperationType.EdgesFromOwnId, { nodeId: query.nodeId, entityId: query.entityId }, allowMultiple);
+      case "edgePair": {
+        if (!Array.isArray(query.faceIds) || 2 !== query.faceIds.length)
+          throw new IModelError(DbResult.BE_SQLITE_ERROR,
+            `resolveTopologyIds: edgePair requires exactly 2 faceIds (got ${Array.isArray(query.faceIds) ? query.faceIds.length : "non-array"})`);
+        return this.lookupTopologyIds(id, OperationType.EdgesFromId, { faceIds: query.faceIds }, allowMultiple);
+      }
+      default:
+        throw new IModelError(DbResult.BE_SQLITE_ERROR,
+          `resolveTopologyIds: unknown query kind ${String((query as { kind?: unknown }).kind)}`);
+    }
   }
 
   /** Enumerate the persistent topology ids of all faces of the element (one entry per face, traversal order).

@@ -54,7 +54,8 @@
 > **2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean commit `728ae63aab` 已创建
 > （未 push/未 release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，
 > ci/release PASS）。当前 clean bundle 见 `AG1-PHASE-B-STATUS`（source `0e04e95d…`、
-> bundle `15c234d9…`、ci/release PASS；未 push/未 release）；上方 2026-12-06 时点
+> bundle `15c234d9…`、ci/release PASS；2026-12-07 DOCS-FINAL2 复核：已 push
+> （HEAD=origin=06cb818307）、未 release）；上方 2026-12-06 时点
 > 的 dirty 表述保留为历史；Gate 不变。
 
 ---

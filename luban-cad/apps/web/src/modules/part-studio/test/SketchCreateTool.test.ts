@@ -7,7 +7,7 @@
  * 不实例化 IModelApp 环境。状态机面（onDataButtonDown 乐观提交/拒收回滚/toast）
  * 依赖 AccuSnap/通知桥运行态，归 T8 真实栈冒烟验证（诚实登记：本文件不覆盖）。
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Point3d } from '@itwin/core-geometry';
 import type { BeButtonEvent } from '@itwin/core-frontend';
 
@@ -49,7 +49,9 @@ vi.mock('@itwin/core-frontend', () => {
     },
     EventHandled: { Yes: 1, No: 0 },
     GraphicType: { WorldOverlay: 1 },
-    NotifyMessageDetails: class { constructor(_priority: unknown, _message: unknown) {} },
+    NotifyMessageDetails: class {
+      constructor(public priority: unknown, public message: unknown) { /* 可观测 toast */ }
+    },
     OutputMessagePriority: { None: 0, Error: 10, Warning: 11, Info: 12 },
     ToolAssistance: {
       inputsLabel: '',
@@ -61,6 +63,14 @@ vi.mock('@itwin/core-frontend', () => {
     ToolAssistanceInputMethod: { Mouse: 0 },
   };
 });
+
+// R2-WEB（review2 P1）：草图写门替身——工具经模块级 accessor 读取活动草图
+// 与 readBlockedReason；单测可改写。
+const sketchSystemRef = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock('../hooks/useSketchSystem.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../hooks/useSketchSystem.js')>()),
+  getSketchSystem: () => sketchSystemRef.current,
+}));
 
 import { IModelApp } from '@itwin/core-frontend';
 import {
@@ -982,5 +992,50 @@ describe('v1.23 ADR-0004：构造模式', () => {
     expect(on.entities[1]).toMatchObject({ kind: 'circle', construction: true });
     expect(on.entities[2]).toEqual(draft.entities[2]);
     expect('construction' in on.entities[2]!).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R2-WEB（review2 P1）：草图读面失败/未落位时的写门——零写 + 稳定错误
+// ---------------------------------------------------------------------------
+class TestableCommitLine extends SketchLineTool {
+  public callCommit(points: SketchPoint2[]) {
+    return this.commitAnchors(points);
+  }
+}
+
+describe('R2-WEB review2：SketchCreateTool 读面失败 fail-closed', () => {
+  beforeEach(() => {
+    sketchSystemRef.current = undefined;
+    (IModelApp.notifications.outputMessage as ReturnType<typeof vi.fn>).mockClear();
+  });
+
+  it('activeSketch 缺失 + readBlockedReason：零 applyUpdate + 稳定错误 toast', async () => {
+    const applyUpdate = vi.fn(async () => ({ ok: true }));
+    sketchSystemRef.current = {
+      activeSketch: undefined,
+      readBlockedReason: 'web-v2/region-revision-mismatch @ sketch:sk-1',
+      applyUpdate,
+    };
+    const tool = new TestableCommitLine();
+    await tool.callCommit([{ u: 0, v: 0 }, { u: 10, v: 0 }]);
+    expect(applyUpdate).not.toHaveBeenCalled();
+    expect(IModelApp.notifications.outputMessage).toHaveBeenCalledTimes(1);
+    const details = (IModelApp.notifications.outputMessage as ReturnType<typeof vi.fn>)
+      .mock.calls[0]?.[0] as { message?: string } | undefined;
+    expect(details?.message).toContain('web-v2/region-revision-mismatch');
+  });
+
+  it('读面成功落位（activeSketch + 无 readBlockedReason）：正常提交（不误伤合法路径）', async () => {
+    const applyUpdate = vi.fn(async () => ({ ok: true }));
+    sketchSystemRef.current = {
+      activeSketch: { id: 'sk-1', entities: [], constraints: [], solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] } },
+      applyUpdate,
+    };
+    const tool = new TestableCommitLine();
+    await tool.callCommit([{ u: 0, v: 0 }, { u: 10, v: 0 }]);
+    expect(applyUpdate).toHaveBeenCalledTimes(1);
+    const [entities] = applyUpdate.mock.calls[0] as unknown as [Array<{ kind: string }>];
+    expect(entities.some((entity) => entity.kind === 'line')).toBe(true);
   });
 });

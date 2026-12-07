@@ -1079,7 +1079,8 @@
   },
   "filletPick": {
     "prompt": "点击拾取要圆角的边",
-    "resolveFailed": "边引用解析失败"
+    "resolveFailed": "边引用解析失败",
+    "untrustedBody": "边所属实体 {{bodyKey}} 未通过信任校验；已拒绝拾取"
   },
   "subEntitySelect": {
     "prompt": "拾取面/边/点（Esc 退出）",
@@ -1299,7 +1300,8 @@
         "polygonDegenerate": "多边形需要非零构造半径和 3–50 条边，未提交",
         "splineDegenerate": "样条端点重合或控制柄退化为零切向，未提交",
         "systemNotReady": "草图系统未就绪，请退出草图模式后重试",
-        "updateFailed": "草图更新失败"
+        "updateFailed": "草图更新失败",
+        "readBlocked": "草图读面不可用；已阻止绘制（{{message}}）"
       },
       "midline": {
         "firstPrompt": "点击放置线段中点",
@@ -1308,7 +1310,8 @@
     },
     "system": {
       "featureSystemNotReady": "特征系统未就绪",
-      "notOpen": "当前没有打开的草图"
+      "notOpen": "当前没有打开的草图",
+      "readBlocked": "草图读面被拒绝或读取失败；草图写入已阻断（fail-closed）"
     },
     "constraint": {
       "prompts": {

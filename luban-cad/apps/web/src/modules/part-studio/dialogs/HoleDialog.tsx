@@ -38,7 +38,12 @@ import {
   useExpressionField,
 } from '../components/ExpressionNumberField.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
-import { readSketchOrThrow } from '../internal/rpc-v2-readsurface.js';
+import {
+  formatRpcV2Issue,
+  readFeatureParamsV2,
+  readSketchOrThrow,
+} from '../internal/rpc-v2-readsurface.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 
 const INCH_MM = 25.4;
 
@@ -64,6 +69,10 @@ export interface HoleDialogProps {
   featureId?: string;
   /** edit 模式：既有 hole 参数回显（HoleParams 落库形态，mm 数值）。 */
   initialParams?: unknown;
+  /** R1-FIX：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /** 改参/插入预览（后端影子求值几何 → TileRpc 动态图形；失败静默无预览）。 */
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
@@ -130,7 +139,8 @@ function numberText(value: number): string {
 }
 
 export function HoleDialog({
-  featureName, featureId, initialParams, applyOp, previewOp, connection, viewport,
+  featureName, featureId, initialParams, paramsVersion, paramsDigest, paramsIdentityError,
+  applyOp, previewOp, connection, viewport,
   connectionKey, sketches = [], bodies = [], canEdit = true,
   variables, variablesLoading = false, variablesError, variablesReady = true, onCreateVariable,
   onConfirm, onCancel,
@@ -139,6 +149,17 @@ export function HoleDialog({
   const partStudioId = useWorkspaceRef()?.modelId;
   const variablesDialogActive = usePartStudioStore((s) => s.variablesDialog.active);
   const initial = React.useMemo(() => readInitialParams(initialParams), [initialParams]);
+  const editMode = featureId !== undefined;
+  // R1-FIX：已落库 params 含 v2 面/体身份或树行声明 v2 → web 不做 v2 编辑
+  //（禁提交/禁预览，避免 stale 引用转发或静默 strip 后按 v1 改写）；非法
+  // v2 身份给稳定 code/path。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('hole', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
   const [sketchId, setSketchId] = React.useState<string>(() => initial.sketchId ?? sketches[0]?.id ?? '');
   const [options, setOptions] = React.useState<HoleLocationOption[] | undefined>(undefined);
   const [pointsError, setPointsError] = React.useState<string | undefined>(undefined);
@@ -449,7 +470,7 @@ export function HoleDialog({
     || (Number.isFinite(countersinkDiameterMm) && countersinkDiameterMm > diameterMm
       && Number.isFinite(countersinkAngleDeg) && countersinkAngleDeg > 0 && countersinkAngleDeg < 180);
   const submitDisabled = !canEdit || busy || !applyOp || !sketchId || selected.size === 0
-    || expressionFieldInvalid
+    || expressionFieldInvalid || v2EditBlocked
     || !Number.isFinite(diameterMm) || diameterMm <= 0
     || (endBound === 'blind' && (!Number.isFinite(depthMm) || depthMm <= 0))
     || !counterboreValid || !countersinkValid;
@@ -527,7 +548,12 @@ export function HoleDialog({
     const timer = window.setTimeout(() => {
       const params = buildParams();
       const op: FeatureOp = featureId !== undefined
-        ? { kind: 'updateParams', featureId, params }
+        ? {
+            kind: 'updateParams',
+            featureId,
+            params,
+            ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          }
         : {
             kind: 'insertFeature',
             featureType: 'hole',
@@ -558,7 +584,12 @@ export function HoleDialog({
     try {
       const params = buildParams();
       const result = await applyOp(featureId !== undefined
-        ? { kind: 'updateParams', featureId, params }
+        ? {
+            kind: 'updateParams',
+            featureId,
+            params,
+            ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          }
         : {
           kind: 'insertFeature',
           featureType: 'hole',
@@ -641,6 +672,19 @@ export function HoleDialog({
       </header>
       <div className="part-studio-feature-dialog__body">
         {error && <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-hole-dialog-error">{error}</p>}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-hole-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2Issue(v2EditIssue))}
+          </p>
+        )}
         <div role="tablist" aria-label={t('partStudio.holeDialog.units')} className="part-studio-feature-dialog__tablist">
           <button type="button" role="tab" aria-selected={unit === 'in'} className={tabClass(unit === 'in')} onClick={() => switchUnit('in')}>
             {t('partStudio.holeDialog.inch')}

@@ -14,7 +14,11 @@
 > updateElementGeometryCache/generateElementGraphics 三个非 op 入口仍
 > NOT COVERED**（§3.2）。这不是 S-11
 > 关闭、不是发布/Gate 结论；X-07 例外保持 open（剩余残余为进程内旁路、真栈
-> 未覆盖项、发布产物、托管 native CI）。**
+> 未覆盖项、发布产物、托管 native CI）。**2026-12-07 DOCS-FINAL3 最终复核：
+> X-07 另记录 public Element/GeometryPart BRep write/restore（convert/write 边界）
+> 未门控、native build wiring 3 个可提交 hunk 未提交、`BRepData` tag 经 public TS
+> round-trip 降级、既有 native static-gate drift（§3.3）；X-07 仍 open，无 release/
+> artifact 1.88/真栈/Gate/Stage 关闭。**
 > 现行 Gate 不变：**G0 NO-GO、G1 formal 0/15、Stage 1 未启动、无 release**。
 > 本文只使用公开/脱敏事实；不写私有仓路径、native 构建日志或客户数据。
 
@@ -77,7 +81,12 @@
   （使用新 core 时上列入口整体 fail-closed（含 2D），仅显式 own enumerable data
   `skipBReps=true` 快照路径除外）；进程内 `_nativeDb` / `IModelNative.platform`
   旁路（internal symbol）无法由 public API 关闭，仍需进程边界/评审约束。
-  本文不宣称 S-11 关闭、X-07 关闭或 Gate 通过。
+  **2026-12-07 DOCS-FINAL3 最终复核残余（仍 open，未关闭）**：public
+  Element/GeometryPart BRep write/restore（convert/write 边界）尚未前置握手，
+  真栈负例未跑；native build wiring 以 3 个可提交 hunk 存在于
+  `iTwinBRepCore.cmake`/`BRepCore.mke` + root node interface checks，但
+  **未提交**；`BRepData` tag 可经 public TS round-trip 降级；存在预存 native
+  static-gate drift。本文不宣称 S-11 关闭、X-07 关闭或 Gate 通过。
 
 ---
 
@@ -111,7 +120,7 @@
 | `corepack pnpm@10 --filter @luban-cad/shared run test`（N3 时点） | 43 files / 1363 tests PASS，exit 0（2026-12-07 DOCS-CLEAN3 当前最终 47 files / 1620 tests，R1-FIX 时 1619，R2-WEB-FIX +1；G6-FIX 46/1578、FIX3 46/1574 为历史） |
 | `corepack pnpm@10 --filter @itwin/editor-backend run test` | 4 files / 65 tests PASS，exit 0 |
 | `corepack pnpm@10 --filter @itwin/editor-frontend run test` | 5 files / 33 tests PASS，exit 0 |
-| `corepack pnpm@10 --filter @luban-cad/web run test` | 195 files / 3087 tests PASS，exit 0（2026-12-07 G9 回归复跑为 195 files / 3107 tests PASS） |
+| `corepack pnpm@10 --filter @luban-cad/web run test` | 195 files / 3087 tests PASS，exit 0（G9 回归 195/3107；DOCS-FINAL2 **200 files / 3223 tests PASS**；DOCS-FINAL3 最终 **202 files / 3272 tests PASS**，build/lint/typecheck:e2e PASS） |
 | `corepack pnpm@10 exec vitest run src/modules/workspace-runtime`（web） | 10 files / 62 tests PASS，exit 0 |
 | `npm run -s build`（`core/common`）+ `npx vitest run src/test/BRepGeometryOperation.test.ts` | build PASS；1 file / 3 tests PASS，exit 0 |
 | `npm run -s build`（`core/backend`） | PASS，exit 0（tsc 增量缓存未重写产物） |
@@ -132,7 +141,7 @@
 > 结果不作为本切片或全量 core 结论。上述表格只使用 `--no-config` 的定向结果。
 >
 > 注（2026-12-07 G9 回归；G6-FIX 前基线）：shared 46/1574（G6-FIX 后 46/1578）、
-> viewer 2 files/35、editor-backend 4/65、editor-frontend 5/33、web 195/3107
+> viewer 2 files/35、editor-backend 4/65、editor-frontend 5/33、web 195/3107（DOCS-FINAL2 200/3223；DOCS-FINAL3 最终 202/3272）
 > 全 PASS；shared/viewer/editor/web build 与 lint 日志无错误输出；gate 检查
 > `check-modeling-freeze`（当时 `4f3139ef…`；G6-FIX 后 `c62d1a58…`）、
 > `check-contract-freeze`（1.87.0/1.1.0）、`check-contract-bundle --mode ci`
@@ -142,13 +151,13 @@
 >
 > 注（2026-12-07 DOCS-CLEAN）：上述 §3 表格与 G9 注为历史记录；clean commit
 > `728ae63aab` 上 bundle 为 `a59829b6…`（source clean、`dirtyEntryCount=0`），
-> `--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未 release；Gate 不变）。
+> `--mode ci`/`--mode release` 均 PASS（clean commit 已 push（HEAD=origin=06cb818307）、未 release；Gate 不变）。
 >
 > 注（2026-12-07 R1/R1-FIX/DOCS-CLEAN3 clean bundle）：Feature RPC 已 bump
 > **1.88.0**（ADR-MAP-16 DRAFT）；R1-FIX 工作树 bundle `37a9504c…`
 > （`df1a8c8c…`、`dirtyEntryCount=25`）为历史；DOCS-CLEAN2/R1 clean
 > `36df28a2…`/`745410db…` 为历史 clean 时点；当前 clean commit `0e04e95d…`
-> 上重生成 `15c234d9…`（clean，ci/release PASS；未 push/未 release；Gate 不变）。
+> 上重生成 `15c234d9…`（clean，ci/release PASS；已 push（HEAD=origin=06cb818307）、未 release；Gate 不变）。
 > R2-BACKEND/R2-WEB 的默认 off/只读局部切片不改变本节 blocked-capability 门。
 >
 > 注：web vitest 的 **195** 个 test files 含 `e2e/azuriteEndpoint.unit.test.ts`

@@ -403,6 +403,12 @@ export interface CanvasContextMenuProps {
    * 缺省回退模块级 fitView（测试/壳期）。
    */
   onFitView?: () => void;
+  /**
+   * R2-WEB（review2）：特征 v2/非法身份写门——返回非空原因时「编辑特征」
+   * 菜单项禁用（可见 title），点击防御性拒收、不打开 edit 对话框。缺省
+   * undefined=不校验（测试/壳期；生产宿主由 PartStudioCanvas 按树身份注入）。
+   */
+  featureEditBlockedReason?: (featureId: string) => string | undefined;
 }
 
 /** 选中实体显示名（label 缺省回退 id）。 */
@@ -419,6 +425,7 @@ export function CanvasContextMenu({
   canEdit = true,
   connection,
   onFitView,
+  featureEditBlockedReason,
 }: CanvasContextMenuProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const selection = usePartStudioStore((s) => s.canvas.selection);
@@ -520,6 +527,14 @@ export function CanvasContextMenu({
           const picked = primary;
           if (!picked?.featureType) {
             console.warn('[part-studio] 编辑特征缺少 featureType（选择集元数据不全）');
+            onClose();
+            return;
+          }
+          // R2-WEB（review2）：与树/双击同一条 v2/非法身份写门（防御性；
+          // 菜单项渲染时也已禁用，此分支兜底程序化触发路径）。
+          const blockedReason = featureEditBlockedReason?.(picked.id);
+          if (blockedReason !== undefined) {
+            console.warn(`[part-studio] 编辑特征 ${picked.id} 被拒（${blockedReason}）`);
             onClose();
             return;
           }
@@ -630,12 +645,17 @@ export function CanvasContextMenu({
       }
     },
     [
-      canEdit, connection, hiddenIds, hideNodes, onClose, onSelectOwner, openDock,
-      primary, runAndClose, selection, setDockTab, openFeatureDialog, showNodes,
+      canEdit, connection, featureEditBlockedReason, hiddenIds, hideNodes, onClose,
+      onSelectOwner, openDock, primary, runAndClose, selection, setDockTab,
+      openFeatureDialog, showNodes,
     ],
   );
 
   const name = primary ? selectionName(primary) : '';
+  // R2-WEB（review2）：选中特征是 v2/非法身份时「编辑特征」禁用 + 可见原因。
+  const primaryFeatureEditBlockedReason = primary?.kind === 'feature'
+    ? featureEditBlockedReason?.(primary.id)
+    : undefined;
 
   // 删除 HITL：预览=目标具名提示；确认 → onDelete + 选择集清空。
   // 注意：anchor 关闭（宿主收合菜单）后对话框仍须独存（CommandPalette 同口径）。
@@ -729,12 +749,18 @@ export function CanvasContextMenu({
           }
           // B6 M-A5 T2 + M-A5.2：模型级禁用（面/边删除暂不支持、owner 不可用）
           // 与只读删除门合流；可见 title 给出原因。
-          const disabled = entry.disabled === true || (entry.action.kind === 'delete' && !canEdit);
+          const blockedFeatureEdit = entry.action.kind === 'edit-feature'
+            ? primaryFeatureEditBlockedReason
+            : undefined;
+          const disabled = entry.disabled === true || (entry.action.kind === 'delete' && !canEdit)
+            || blockedFeatureEdit !== undefined;
           const reason = entry.disabledReasonKey
             ? t(entry.disabledReasonKey)
-            : disabled && entry.action.kind === 'delete'
-              ? t('partStudio.canvasMenu.readonlyHint')
-              : undefined;
+            : blockedFeatureEdit !== undefined
+              ? blockedFeatureEdit
+              : disabled && entry.action.kind === 'delete'
+                ? t('partStudio.canvasMenu.readonlyHint')
+                : undefined;
           return (
             <button
               key={entry.id}

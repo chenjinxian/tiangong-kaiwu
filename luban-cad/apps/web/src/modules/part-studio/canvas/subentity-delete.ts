@@ -86,6 +86,8 @@ export async function deleteSelectedSubEntity(
       throw new Error('无法为所选体建立几何缓存');
     }
 
+    // 集语义（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07）：边删除须覆盖同 id 的全部分裂片；
+    // edgesFromOwnId 的公开契约即分裂片集合，默认 allowMultiple:true（原生 op36 默认 Unique）。
     const ids = await solidModelingIpc.edgesFromOwnId(ownerBodyKey, topologyId.nodeId, topologyId.entityId);
     if (!ids || ids.length === 0) {
       throw new Error('无法按持久拓扑 id 反查边（几何已变化，请重新拾取）');

@@ -49,6 +49,7 @@ import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
 import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
 import { readTrustedBodies } from '../internal/body-display.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 
 export interface MoveFaceDialogProps {
   featureName: string;
@@ -268,8 +269,7 @@ export function MoveFaceDialog({
           kind: 'updateParams',
           featureId: featureId!,
           params: buildParams(),
-          ...(paramsVersion === undefined ? {} : { paramsVersion }),
-          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
         }
         : {
           kind: 'insertFeature',
@@ -303,8 +303,7 @@ export function MoveFaceDialog({
           kind: 'updateParams',
           featureId: featureId!,
           params: buildParams(),
-          ...(paramsVersion === undefined ? {} : { paramsVersion }),
-          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
         }
         : {
           kind: 'insertFeature',

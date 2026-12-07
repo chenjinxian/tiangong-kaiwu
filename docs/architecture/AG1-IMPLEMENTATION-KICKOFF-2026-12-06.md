@@ -13,7 +13,8 @@
 > X-29 已由 N8 关闭。本文件其余“E-01..E-07 not-run”均为 2026-12-06 计划时点。
 > DOCS-CLEAN3 当前 shared 基线为 47 test files/1620 tests、modeling 34 files/1236
 > tests、freeze 33 modules `35b19c43…`（manifest `24875080…`）、bundle `15c234d9…`
-> （source `0e04e95d…` clean，ci/release PASS；clean commit 未 push/未 release；
+> （source `0e04e95d…` clean，ci/release PASS；2026-12-07 DOCS-FINAL2 复核：
+> 已 push（HEAD=origin=06cb818307）、未 release；
 > DOCS-FINAL 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧工作树 `773fa42f…`/dirty
 > 为历史）。
 > **2026-12-06 后续 B0 决策层批准**：B0-NAMING schema/迁移设计 + D-B0-01..08、
@@ -322,7 +323,7 @@
 | `itwinjs-core` / `imodel-native` | 预期不改；不新增 native API/握手 | 若必须改：登记 `ITWINJS_CORE_MODIFICATIONS` + Rush 重建 + native ctest；本计划不授权 |
 | Hub / webhook-agent | 无 schema/接口变更（params/BIS 仍 opaque JSON/存储） | 不改 Hub REST 契约 |
 | 未来 GeometryService（AG3） | QueryEngine/op-local runtime、id-map/provenance、digest | 不在 AG1；另行 AIRR/ADR |
-| release | 不 release；当前源码 RPC 1.87.0、本地 artifact 1.86.0、已发布 artifact 1.85.0 | 先重建产物到 1.87；clean commit 后重生成 contract bundle；`verify-stack` 全绿；配对 shared → backend → web |
+| release | 不 release；当前源码 RPC **1.88.0**（2026-12-07 R1；1.87.0 为历史）、本地 artifact 1.86.0、已发布 artifact 1.85.0（2026-12-06 时点） | 先重建产物到 **1.88**；contract bundle 已 clean（`15c234d9…`，source `0e04e95d…`）；`verify-stack` 全绿；配对 shared → backend → web |
 
 ---
 
@@ -353,10 +354,11 @@
 | SKETCH | AT-15/16/22/24；sketch 77 案参考切片；拖动/迁移/负例 | harness 为参考模型；产品/真栈 Not run |
 | typed workspace D-I | E-01..E-07；selection mapping/pick/hover/首屏 | **B0 硬不变量已批准为首切片门（2026-12-06 部分批准）；绝对数值 PENDING；E-01..E-07 计划时点 not-run；N9C 后续 E-01/02/03/05 PASS、E-04/06/07 PARTIAL，性能测量仍 not-run** |
 
-> `scripts/map-harness` 的 23 suites/311 cases 为参考模型自检；shared 基线当前为
-> **46 files/1578 tests（modeling 34 files/1233）**，历史时点为 43/1363（modeling
-> 31/1018）及 FIX3 的 46/1574/1229。均不是产品、真栈、Onshape parity 或 Gate
-> 证据；引用时不得写成产品基线。
+> `scripts/map-harness` 的 23 suites/311 cases 为参考模型自检；shared 基线当前
+> （2026-12-07 DOCS-FINAL2 实测）为 **47 files/1620 tests（modeling 34 files/1236）**；
+> 历史时点为 46/1578（modeling 34/1233）、43/1363（modeling 31/1018）及 FIX3 的
+> 46/1574/1229。均不是产品、真栈、Onshape parity 或 Gate 证据；引用时不得写成
+> 产品基线。
 
 ---
 

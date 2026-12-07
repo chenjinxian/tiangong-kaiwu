@@ -612,6 +612,75 @@ export interface LoftProps {
   keepGuides?: true;
 }
 
+/** Persistent topology id (body/node + entity) as used by PSBRep op 31-36.
+ * @alpha
+ */
+export interface TopologyIdProps {
+  /** Node (body) identifier of the persistent topology id */
+  nodeId: number;
+  /** Entity (face or edge) identifier within the node */
+  entityId: number;
+}
+
+/** Which persistent topology id lookup to run against the element geometry cache.
+ *
+ * - `face`     → PSBRep op 32 `FacesFromId` (FaceId → cache face ids)
+ * - `edgePair` → PSBRep op 33 `EdgesFromId` (adjacent FaceId pair → cache edge ids)
+ * - `edgeOwn`  → PSBRep op 36 `EdgesFromOwnId` (edge's own id → cache edge ids)
+ * @alpha
+ */
+export type TopologyIdQuery =
+  | { readonly kind: "face"; readonly nodeId: number; readonly entityId: number }
+  | { readonly kind: "edgePair"; readonly faceIds: TopologyIdProps[] }
+  | { readonly kind: "edgeOwn"; readonly nodeId: number; readonly entityId: number };
+
+/** Options for persistent topology id lookups (PSBRep op 32/33/36).
+ * @alpha
+ */
+export interface TopologyIdQueryOptions {
+  /**
+   * Opt into multi-carrier set semantics (native `Cardinality::Any`).
+   *
+   * Absent/false keeps the strict native default (`Cardinality::Unique`): an id
+   * that resolves to more than one carrier fails closed with the stable
+   * `ambiguous-topology-id` code instead of returning a split set. Only
+   * set-semantics consumers (fillet/chamfer split edges, shell/moveFace face
+   * sets, sketch-projection fragmentation classification) should opt in.
+   */
+  allowMultiple?: boolean;
+}
+
+/** Native match metadata returned by a persistent topology id lookup.
+ * @alpha
+ */
+export interface TopologyIdMatch {
+  /** Matching cache sub-entity ids (decimal strings, direct `SubEntityProps.id` input). */
+  readonly subEntityIds: string[];
+  /** Native `matchCount`: 0 = missing, 1 = unique, >1 = split/multi-carrier. */
+  readonly matchCount: number;
+  /** Native cardinality echo of the request. */
+  readonly cardinality: "unique" | "any";
+}
+
+/** Resolution of one persistent topology id lookup.
+ *
+ * `ambiguous` is only possible for strict (`allowMultiple` absent/false)
+ * lookups: the native op fails closed and the editor re-classifies the failure
+ * with an `Any` probe so callers receive a stable code instead of a silent
+ * "missing" answer.
+ * @alpha
+ */
+export type TopologyIdResolution =
+  | { readonly status: "resolved"; readonly match: TopologyIdMatch }
+  | { readonly status: "missing" }
+  | { readonly status: "ambiguous"; readonly matchCount: number };
+
+/** Stable code for a strict topology id lookup that resolves to >1 carrier.
+ * Matches the native `ambiguous-topology-id` BRep capability code.
+ * @alpha
+ */
+export const AMBIGUOUS_TOPOLOGY_ID_CODE = "ambiguous-topology-id" as const;
+
 /** @alpha */
 export interface SolidModelingCommandIpc extends EditCommandIpc {
   /** Clear geometry cache for all elements */
@@ -697,11 +766,22 @@ export interface SolidModelingCommandIpc extends EditCommandIpc {
   /** Modify the target body by tapering selected faces about reference edges/faces. */
   taperFaces(id: Id64String, params: TaperFacesProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined>;
   /** Query the cache sub-entity ids of the face identified by its persistent topology id.
-   * Returns more than one id when the face has been split into pieces. */
-  facesFromId(id: Id64String, nodeId: number, entityId: number): Promise<string[] | undefined>;
+   *
+   * Strict (`Cardinality::Unique`) by default: a FaceId that has split into
+   * multiple pieces rejects with the stable `ambiguous-topology-id` code.
+   * Pass `options.allowMultiple: true` to receive the full split set.
+   */
+  facesFromId(id: Id64String, nodeId: number, entityId: number, options?: TopologyIdQueryOptions): Promise<string[] | undefined>;
   /** Query the cache sub-entity ids of the edge carrying the supplied persistent edge id
-   * (the edge's OWN id, not the adjacent-face-pair id). Split pieces all carry the same id. */
-  edgesFromOwnId(id: Id64String, nodeId: number, entityId: number): Promise<string[] | undefined>;
+   * (the edge's OWN id, not the adjacent-face-pair id). Split pieces all carry the same id,
+   * so this wrapper defaults to set semantics (`allowMultiple: true`) to preserve its
+   * documented contract; pass `{ allowMultiple: false }` for a strict single-carrier lookup. */
+  edgesFromOwnId(id: Id64String, nodeId: number, entityId: number, options?: TopologyIdQueryOptions): Promise<string[] | undefined>;
+  /** Query a persistent topology id lookup with the native `matchCount`/`cardinality`
+   * metadata. Strict by default; `options.allowMultiple: true` opts into set semantics.
+   * Unlike the convenience wrappers this never throws on an ambiguous strict lookup —
+   * it returns `{ status: "ambiguous", matchCount }` so callers can classify it. */
+  resolveTopologyIds(id: Id64String, query: TopologyIdQuery, options?: TopologyIdQueryOptions): Promise<TopologyIdResolution>;
   /** Modify the specified edges by changing them into faces having the requested blending surface geometry. */
   blendEdges(id: Id64String, params: BlendEdgesProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined>;
   /** Modify the specified edges by changing them into faces having the requested chamfer surface geometry. */

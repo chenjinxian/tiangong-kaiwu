@@ -23,7 +23,10 @@
 > B1 shared 契约第一切片已实现（shared-only；见 §7.1）；同日 B1 backend 服务层
 > 第一切片已实现（私有 MS、StandaloneDb-only、无 v2 持久化；见 §7.4）；M3 草图
 > BIS 数据迁移切片已实现（私有 MS、StandaloneDb-only、显式 sketchV2；见 §7.6）；
-> 产品写路径/solver/native/RPC/真栈仍未开始。）**
+> 产品写路径/solver/native/RPC/真栈仍未开始。2026-12-07 DOCS-FINAL3：M3 修正
+> （distance/>2 coincident unresolved、constraint local-int 映射、
+> PartStudioMigration 旧 writer fail-closed）、pre-M3 1.0.4 兼容 OPEN 决定与
+> 直接服务原子性残余见 §7.7。）**
 > Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；
 > 无 release。** 许可项（ACIS/TrueForm/STEP/healing/OCCT/GPL/libslvs）保持 blocked。
 >
@@ -49,7 +52,8 @@
 > **2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean commit `728ae63aab` 已创建
 > （未 push/未 release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，
 > ci/release PASS）；当前 clean bundle 见 `AG1-PHASE-B-STATUS`（source `0e04e95d…`、
-> bundle `15c234d9…`、未 push/未 release）；上方 2026-12-06 时点 dirty 表述为历史；
+> bundle `15c234d9…`；2026-12-07 DOCS-FINAL2 复核：已 push
+> （HEAD=origin=06cb818307）、未 release）；上方 2026-12-06 时点 dirty 表述为历史；
 > Gate 不变。
 
 ---
@@ -1117,7 +1121,8 @@ never rerun this replay on subsequent rebuilds
   （或明确 Not Runnable）+ NR-008/009/010/conic 裁决 + shared→backend→web 配对版本
   + `interfaceVersion` bump 与 `contract-freeze.json` 同 PR + 真栈/StandaloneDb
   证据 + 回滚演练。B0-OD-01 批准不满足其余任何一项。
-- `LubanFeatureRpcInterface` 当前 1.87.0；版本列车由 CCB 统一（1.88.0 仅为占位）；
+- `LubanFeatureRpcInterface` 设计时点 1.87.0；2026-12-07 R1 后当前 **1.88.0**
+  （ADR-MAP-16 DRAFT）；版本列车由 CCB 统一；
   禁止单独 `--update` 掩盖未配对变更。
 - **证据边界**：
   - AIRR/ADR-MAP-15 的 Owner 批准不等于本设计、schema/native/许可或实现已批准；
@@ -1292,23 +1297,29 @@ never rerun this replay on subsequent rebuilds
 - 只迁移可验证的 plane/entities/constraints：v1 point/line/circle/arc/spline→v2
   `point/line/circle/arc/bezier`；显式结构引用（`{entity,part}`/`{origin:true}`/
   point 实体/`handle` 控制点）映射为持久 vertex/entity/origin binding；16 类手工
-  约束子集与 `distance/radius/diameter/angle` 尺寸子族；其余（length/offset/
+  约束子集与 `radius/diameter/angle` 尺寸子族；**`distance` 因 unsigned
+  `minimumDistance` 契约刻意保持 unresolved，不迁移、不猜符号**；**>2 coincident
+  也保持 unresolved**（不折叠/不按 area/index/nearest 猜）；其余（length/offset/
   mirror/slotWidth/expression/slotMode/裸实体最近点）保持 unresolved。
 - 身份：NamingService 在写事务内分配 canonical `lbid_`；Sketch/plane/
   featureInstance/entity/vertex/constraint 为文档作用域 `NamedRecord`（含 parent）；
   旧 local int 只作 `LegacyNameMapping.sketchLocalInt`/报告，不进入 v2 身份；
-  **不分配 region 身份**（region 是派生输出）。
+  **constraint local-int 映射已按此规则实现/验证**（不把 local int 升为 canonical
+  身份）；**不分配 region 身份**（region 是派生输出）。
 - 不可验证（externalRefs、projected、表达式、未知/不支持 kind、缺几何、重复
   local id、plane 退化、`planeZ≠0` 且无 plane）→ `unsupported`/`ambiguous`/
   `missing` + legacy 只读；**不按 area/index/nearest/bbox 猜**。
 - 迁移标注：实体/顶点 `nominalSource:"legacySolvedSnapshot"`（ADR-MAP-15 §4.5）；
   不声称 authored；image 不在 legacy 可迁移 kind 内（v2 image 默认
   `profileEligible=false` 由 shared contract 保持）。
-- apply：显式 `sketchV2:true`/CLI `--sketch-v2`；1.0.3/产品默认不迁移。单事务
-  （NamingService 分配 + SketchDesign aspect + 行级 marker + LegacyNameMapping +
-  operation receipt）失败 abandon 零写；幂等；dry-run/verify 只读；CLI 复用
-  G7 的备份/manifest/staging 原子替换/rollback。旧 legacy writer 对 v2 行
-  fail-closed（不覆写快照）。
+- apply：显式 `sketchV2:true`/CLI `--sketch-v2`；1.0.3/产品默认不迁移。sketch
+  阶段单事务（NamingService 分配 + SketchDesign aspect + 行级 marker +
+  LegacyNameMapping + operation receipt）失败 abandon 零写；幂等；dry-run/verify
+  只读；CLI 复用 G7 的备份/manifest/staging 原子替换/rollback。**整个
+  `applyLubanCad104Migration` 顺序执行 schema/version/naming/params/sketch，
+  不是跨阶段 all-or-nothing；CLI staging/backup 为缓解（§7.7）**。旧 legacy writer（含
+  `PartStudioMigration` 旧路径）对 v2 行 fail-closed（不覆写快照）；
+  `PartStudioMigration` 另拒 v2 sketch/空 params。
 - verify：schema/类/行标记；SketchDesign canonical `designHash`、严格
   `parseSketchDefinitionV2`、`sourceParamsHash` 与旧 params 快照一致；NamedRecord
   active/parent；v2 cache 的 designHash/revision 一致；显式 `sketchV2` 时无可迁移
@@ -1330,6 +1341,29 @@ never rerun this replay on subsequent rebuilds
 - **不宣称** solver/native/拖动/迁移完成/RPC/发布/Gate 变化；M3 的 StandaloneDb
   证据不等于产品/真栈/私有 schema 评审结论。
 
+### 7.7 DOCS-FINAL3 复核：M3 修正、兼容决定与原子性残余（2026-12-07；不关闭）
+
+> 本节记录 2026-12-07 DOCS-FINAL3 复核的事实修正与 OPEN 项，不改 B0 批准/实现边界。
+
+- **M3 修正（原文档过宽已收窄）**：
+  - `>2 coincident` 保持 unresolved（不合并/不猜）；`distance` 因 unsigned
+    `minimumDistance` 契约刻意 unresolved；不再声称迁移 `distance`。
+  - constraint local-int 映射按 `LegacyNameMapping.sketchLocalInt` 规则实现；
+    local int 不进入 canonical v2 身份。
+  - 旧 legacy writer fail-closed 已扩展到 `PartStudioMigration`；其另拒 v2
+    sketch/空 params。
+  - malformed externalRefs fail、paramsVersion 0/负值 blocked、多个
+    `SketchDesign` aspect blocked、required relationships、no workspace fallback
+    已由 backend 定向测试覆盖（StandaloneDb-only；非真栈）。
+- **pre-M3 1.0.4 文档兼容（OPEN Owner/ADR）**：在 M3 sketch 类折入 1.0.4 之前
+  创建的 1.0.4 文档现以稳定码 `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝；无
+  in-place repair 路径。OPEN 决定：仅 recreate-only，还是未来提供 repair
+  migration；登记 `EXCEPTIONS.md` X-30。未决前不得宣称兼容/已修复/已关闭。
+- **直接服务原子性残余**：`applyLubanCad104Migration` 顺序执行 schema/version/
+  naming/params/sketch，不是跨阶段 all-or-nothing；CLI staging/backup 是当前
+  缓解。不得宣称跨阶段全有或全无。
+- 仍不发布、不宣称 artifact 1.88/真栈/Gate/Stage；solver/native/RPC/UI 未做。
+
 ---
 
 ## 8. 参考（公开）
@@ -1348,8 +1382,8 @@ never rerun this replay on subsequent rebuilds
 - `docs/architecture/AG1-IMPLEMENTATION-KICKOFF-2026-12-06.md`
 - `docs/architecture/EXCEPTIONS.md`（X-05/X-08/X-11）
 - `docs/architecture/INTERFACE-FREEZE-MATRIX.md`、`docs/DEVELOPMENT-RULES.md`
-- `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`（当前 1.87.0；
-  本设计不改该文件）
+- `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`（设计时点 1.87.0；
+  2026-12-07 R1 后当前 1.88.0；本设计不改该文件）
 - `scripts/map-harness/corpus/sketch/domain.json`（77 合成参考 cases，不是产品证据）
 
 ---

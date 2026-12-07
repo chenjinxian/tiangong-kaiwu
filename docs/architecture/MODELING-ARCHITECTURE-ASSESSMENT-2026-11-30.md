@@ -254,7 +254,7 @@ FeatureType”。**owner 需明确“全部”是否包含这些子系统；若�
 **关键短板**
 
 1. **无 Manifest 单一事实源（Critical）**：ADR-G2-01/v0 仅 Proposed；21 类型靠
-   手写注册点；无 manifest hash/运行时握手；shared package 1.0.0 vs interface 1.85.0（2026-11-30 快照；当前 1.87.0）；
+   手写注册点；无 manifest hash/运行时握手；shared package 1.0.0 vs interface 1.85.0（2026-11-30 快照；2026-12-07 当前 1.88.0；1.87.0 为 2026-12-06 时点）；
    FeatureDialog 6,761 行，form model 无前端消费者。
 2. **无输出端口/图执行（Critical）**：每特征单输出、每 body 单源、`orderKey` 执行；
    split 单侧、mirror 不产生 new-body port、pattern/boolean 单结果；多目标输出是

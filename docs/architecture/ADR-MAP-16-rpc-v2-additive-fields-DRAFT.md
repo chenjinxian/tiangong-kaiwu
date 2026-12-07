@@ -249,8 +249,10 @@
 | modeling freeze | `modeling-contract/1`，33 modules，`sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`；manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`（R1 历史值 `c62d1a58…`/`db9f3537…`） |
 | capability ledger | 文件 SHA-256 `sha256:7a2e856a731ffc37edcd1711292d776d07eeaf216537fbd1c38f87cecf78f9fd`；sourceHash `8145bb57f540b770163ce04893a66a9544be27a4c5981c97a425942a6d0d4282`；126 行（shared 1.88.0） |
 
-> 上述 clean bundle 仍不是发布证据（未 push/未 release）。发布前须 push 该 clean
-> commit/bundle，并由 backend 产物 provenance 记录同一 bundle；artifact 与 bundle
+> 上述 clean bundle 仍不是发布证据（已 push、未 release）。2026-12-07 DOCS-FINAL2
+> 复核：branch HEAD=origin=06cb818307，bundle source `0e04e95d…` 在 origin 历史，
+> `--mode ci`/`--mode release` 复跑 PASS；发布前须由 backend 产物 provenance 记录
+> 同一 bundle；artifact 与 bundle
 > 的 equality 仍须 backend 发布流水线完成。
 
 ## 7. 不宣称
@@ -261,7 +263,7 @@
   真栈 e2e 均未实现。
 - 不宣称本 ADR 已获 Owner/ARB 批准或格式冻结；Owner 签字仍为 TBD。
 - 不宣称 `resolveQuerySpec`、Q-7、N-4、Q-6、X-11、跨文档 N-5 已解决。
-- 不宣称 1.88.0 已发布/已配对/已验证 artifact；clean bundle 已生成但未 push/未 release；
+- 不宣称 1.88.0 已发布/已配对/已验证 artifact；clean bundle 已生成并 push、未 release；
   R2 局部切片未做配对发布/真栈。
 - 不宣称 G0/G1/Stage 1/G2/G3 状态变化；不宣称 Legal/ACIS/TrueForm/STEP/healing/GPL
   许可状态变化。

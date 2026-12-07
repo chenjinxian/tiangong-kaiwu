@@ -170,6 +170,7 @@ export const EDIT_IPC_METHOD_POLICY: { readonly [K in EditIpcMethodName]: IpcMet
   facesFromId: "allowed",
   edgesFromId: "allowed",
   edgesFromOwnId: "allowed",
+  resolveTopologyIds: "allowed",
   allTopologyIds: "allowed",
   validateBody: "allowed",
 };

@@ -24,6 +24,8 @@ import type { CPlaneParams, FeatureOp, FeatureOpResult } from '@luban-cad/shared
 import { CPLANE_REFERENCES, isCPlaneReference } from '../internal/cplane.js';
 import type { CPlaneReference } from '../internal/cplane.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { formatRpcV2Issue, readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 
 export interface CPlaneDialogProps {
   featureName: string;
@@ -31,6 +33,10 @@ export interface CPlaneDialogProps {
   featureId?: string;
   /** edit 模式：既有 cPlane 参数回显。 */
   initialParams?: unknown;
+  /** R1-FIX：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   canEdit?: boolean;
   onConfirm?: () => void;
@@ -81,10 +87,22 @@ function numberText(value: number): string {
 }
 
 export function CPlaneDialog({
-  featureName, featureId, initialParams, applyOp, canEdit = true, onConfirm, onCancel,
+  featureName, featureId, initialParams, paramsVersion, paramsDigest, paramsIdentityError,
+  applyOp, canEdit = true, onConfirm, onCancel,
 }: CPlaneDialogProps): React.JSX.Element {
   const { t } = useTranslation();
   const initial = React.useMemo(() => readInitialParams(initialParams), [initialParams]);
+  const editMode = featureId !== undefined;
+  // R1-FIX：树行 params 代际 v2/非法身份 → web 不做 v2 编辑（禁提交；
+  // 非法身份给稳定 code/path）。cPlane 的 params 无面/边 v2 字段，但行级
+  // 声明仍是写门禁的一部分。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('cPlane', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
   // 高级定义（线角度/线点/三点）：本对话框只支持基准面偏移与世界原点编辑，
   // 打开即只读并给出「删除后重建」的诚实提示，✓ 禁用且 confirm 提前返回。
   const advancedDefinition = React.useMemo(
@@ -113,7 +131,7 @@ export function CPlaneDialog({
   const originNumbers = [Number(originX), Number(originY), Number(originZ)];
   const originValid = planeMode !== 'point'
     || ([originX, originY, originZ].every((text) => text.trim() !== '') && originNumbers.every(Number.isFinite));
-  const submitDisabled = advancedReadOnly || !canEdit || busy || !applyOp
+  const submitDisabled = advancedReadOnly || v2EditBlocked || !canEdit || busy || !applyOp
     || reference === undefined || !offsetValid || !originValid;
 
   const confirm = async (): Promise<void> => {
@@ -134,7 +152,12 @@ export function CPlaneDialog({
             ...(flipNormal ? { flipNormal: true } : {}),
           };
       const result = await applyOp(featureId !== undefined
-        ? { kind: 'updateParams', featureId, params }
+        ? {
+            kind: 'updateParams',
+            featureId,
+            params,
+            ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+          }
         : { kind: 'insertFeature', featureType: 'cPlane', params });
       if (!result.ok) {
         setError(result.error ?? t('partStudio.cPlaneDialog.submitFailed'));
@@ -175,6 +198,19 @@ export function CPlaneDialog({
         {error && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-cplane-dialog-error">
             {error}
+          </p>
+        )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-cplane-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2Issue(v2EditIssue))}
           </p>
         )}
         {!canEdit && (

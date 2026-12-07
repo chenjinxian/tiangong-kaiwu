@@ -38,6 +38,8 @@
 | X-28 | P0-07（公开仓私有路径卫生） | **2026-12-02 路径清理后的有界残余**：历史 ADR/AIRR/计划/设计文档中的宿主绝对路径与私有源码文件路径已替换为组件/符号名或仓外受控证据库引用（`stage0-20261201`/`refresh-20261202`）。剩余仅限：(a) GitHub Actions runner 工作区 `D:\a\tiangong-kaiwu`（`docs/RELEASE-CHECKLIST.md`）；(b) 公开产物路径 `dist-backend/modeling-server/...`（构建产物，非私有源码）；(c) 运行期容器卷路径 `/build/luban-backend/webhook-agent/data`（备份/恢复与 compose）；(d) 运行期 `$env:TEMP` 日志/下载路径（部署/上手指南、根 `README.md`、`luban-cad/CLAUDE.md`）；(e) 私有 parity 证据仓 `onshape-parity-data` 的受控证据文件名（无宿主路径）；(f) 必须匹配运行期路径的功能脚本/编排（`scripts/stop-ms-host.ps1`、`scripts/replace-imodeljs-native.ps1`、`scripts/backup-stack.ps1`、`scripts/restore-stack.ps1`、`scripts/parity/run-batch.mjs`、`luban-cad/docker-closure.cjs`、`docker-compose*.yml`、`.dockerignore`、e2e fixtures 与已跟踪 `.superpowers/sdd` 探针）；(g) GPL/libslvs 与 `slvs.node` 许可讨论（无宿主/私有源码路径）。 | 上述字符串不暴露私有源码内容或密钥；替换会破坏运行期路径匹配、产物定位或证据可追溯性。 | 文档/平台 | 2027-03-31（季度复核） | 逐项复核：产物路径随发布布局更新；容器/脚本路径由对应 owner 在运行布局变更时同步；parity 证据文件名只在私有证据仓索引内保留；新增例外须在本表登记，功能脚本不得静默重写。 |
 
 | X-29 | P0-02/P0-08（生成 API report 门） | **已关闭（2026-12-06，N8）**：`BriefcaseManager.IncomingChangesetGate` 补 `@internal` 文档标签，与 `IncomingChangesetGateInfo` 一致；官方 `npm run extract-api` 干净重生成 `common/api/core-backend.api.md` 与 summary CSV（未手改），`CI=true npm run extract-api` 严格比对 exit 0。report 同时带入既有 N3C/C0.4 的 `@internal` PSBRep 握手符号（`PSBRepRuntimeHandshakeNativeApi`/`PSBRepRuntimeHandshakeResult`/`tryGetNativePlatform`/`validatePSBRepRuntimeHandshake`），无 public 漂移。 | 无剩余阻塞；残余仅：公开仓根 CI 仍不运行 core-backend extract-api（宽口径由 X-09 跟踪）；本次改动未 commit/push，report 基线待随 N8 合入。 | Native/架构（itwinjs-core） | 2027-03-31（季度复核） | **已完成（2026-12-06）**：`rush build --to @itwin/core-backend` 通过；`npm run extract-api` 与 `CI=true npm run extract-api` 均 exit 0；`BriefcaseManager` hubaccess 定向 7/7；私有 modeling-server 按名导入两类型 `tsc --noEmit` 通过（`stripInternal:false`，标签仅文档级）。后续 core 公共签名变更须重跑同一校验，不得手改 report。 |
+| X-30 | P0-06/P0-07（schema 兼容/发布）/ AG1 M3 | **OPEN（2026-12-07 DOCS-FINAL3；Owner/ADR 未决）**：pre-M3 1.0.4 文档（在 M3 sketch 类折入 1.0.4 之前创建）现以稳定码 `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝，无 in-place repair 路径。决定项：仅 recreate-only，还是未来提供 repair migration。未决前不得宣称兼容/已修复/已关闭；不改变 Gate。 | 旧 1.0.4 文档无法就地打开 | M3/后端/数据 | Owner/ADR 决定（无日期） | 选定并实现 recreate/repair 路径 + 迁移/回滚/旧 fixture 证据；更新发布说明 |
+| X-31 | P0-07/P1-02（契约冻结覆盖）/ R1 | **OPEN RESIDUAL（2026-12-07 DOCS-FINAL3）**：`contract-freeze.json` 只冻结 `LubanFeatureRpcInterface.ts`/`LubanRpcInterface.ts` 导出面；`src/rpc/v2-fields.ts` 的校验语义不在 RPC interface freeze 覆盖内。不是已修复代码缺陷；需测试/评审保障，或另立 freeze 范围扩展 ADR。 | 语义回归可不改变 RPC 导出面哈希 | shared/契约 | 2027-03-31（季度复核） | 扩展 freeze 覆盖（须 ADR）或登记为长期残余；新增负例/变异测试 |
 
 > 2026-12-06（N8，X-29 关闭）：`BriefcaseManager.IncomingChangesetGate` 补齐文档并统一为
 > `@internal`；官方 `npm run extract-api` 重生成 core-backend API report + summary，
@@ -138,9 +140,20 @@ Owner:
 > build、editor 4 files/65 tests、freeze/bundle ci PASS（DOCS-CLEAN `728ae63aab`
 > 后 `a59829b6…`；R1-FIX 工作树 `37a9504c…` 与 DOCS-CLEAN2/R1 clean
 > `36df28a2…`/`745410db…` 为历史；当前 2026-12-07 DOCS-CLEAN3 clean commit
-> `0e04e95d…` 上重生成 `15c234d9…`，ci/release PASS；未 push/未 release；
+> `0e04e95d…` 上重生成 `15c234d9…`，ci/release PASS；2026-12-07 DOCS-FINAL2
+> 复核：已 push（HEAD=origin=06cb818307）、未 release；
 > Gate/Stage 不变）。
 > **X-07 仍 open**：进程内
 > `_nativeDb`/`IModelNative.platform` 旁路、N3C 未知数值 op、N3D 请求快照负例、
 > 三个非 op 入口真栈、发布产物、托管 native CI 未完成；G3 已完成 N3C 握手
 > 正向/缺失与 N3E editor IPC 门真栈 PASS；未 commit/push/发布，Gate/Stage 不变。
+>
+> 2026-12-07（DOCS-FINAL3）：新增 **X-30**（pre-M3 1.0.4 文档兼容
+> `SCHEMA_PRE_M3_104_UNSUPPORTED`；OPEN Owner/ADR，recreate-only vs future
+> repair migration；无 in-place repair）与 **X-31**（`src/rpc/v2-fields.ts` 语义
+> 不在 RPC interface freeze 覆盖内的显式残余）。**X-07 追加最终复核残余（仍
+> open，未关闭）**：public Element/GeometryPart BRep write/restore（convert/write
+> 边界）尚未前置握手，真栈负例未跑；native build wiring 以 3 个可提交 hunk
+> 存在于 `iTwinBRepCore.cmake`/`BRepCore.mke` + root node interface checks，但
+> **未提交**；`BRepData` tag 可经 public TS round-trip 降级；存在预存 native
+> static-gate drift。上述均不是 release/真栈/Gate 证据；Gate/Stage 不变。

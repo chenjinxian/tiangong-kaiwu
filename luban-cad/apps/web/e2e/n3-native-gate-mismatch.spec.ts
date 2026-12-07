@@ -16,8 +16,9 @@
  *  - non-op BRep entry `elementGeometryRequest` through
  *    BasicManipulationCommand.requestElementGeometry -> blocked-unknown-capability;
  *  - `startCommand("solidModeling")` runtime handshake -> blocked-unknown-capability;
- *  - a real sketch + extrude returns ok:false with blocked-unknown-capability
- *    and adds no feature/body.
+ *  - a real sketch is accepted (params-only write); the extrude params write
+ *    also returns ok:true, then fails asynchronously during evaluation:
+ *    feature status=1 (UI data-error=true) and no body is produced.
  * Every native BRep counter must remain zero.
  *
  * Explicit NOT COVERED (also documented in the public blocked-capability

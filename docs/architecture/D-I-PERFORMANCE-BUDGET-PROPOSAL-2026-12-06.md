@@ -51,11 +51,15 @@
 > 未授权；contract bundle 状态以下方更新为准。B0 不变量的可执行测量工具/基线仍未建立，
 > 批准本身不产生测量证据。
 > **2026-12-07 DOCS-CLEAN3 clean bundle 更新**：clean commit `0e04e95d…` 已创建
-> （未 push/未 release）；bundle 已在该 commit 上重生成 `15c234d9…`（clean，
-> ci/release PASS；未 push/未 release）；DOCS-CLEAN2/R1 clean `36df28a2…`/
+> 并 push（HEAD=origin=06cb818307）、未 release；bundle 已在该 commit 上重生成
+> `15c234d9…`（clean，ci/release PASS）；DOCS-CLEAN2/R1 clean `36df28a2…`/
 > `745410db…`、R1-FIX 工作树 `37a9504c…`（`df1a8c8c…`、25）、DOCS-CLEAN
-> `a59829b6…` 与上方 2026-12-06 时点 dirty 表述均为历史；D-I 批准边界与 Gate
-> 不变。
+> `a59829b6…` 与上方 2026-12-06 时点 dirty 表述均为历史。
+> **2026-12-07 DOCS-FINAL2 复核**：shared 47/1620、modeling 34/1236、web
+> 200/3223 tests PASS；**D-I 绝对数值仍 Pending、性能测量仍 not-run**；
+> 批准边界与 Gate 不变。**2026-12-07 DOCS-FINAL3**：web 最终 202/3272 tests
+> PASS（WEB-FIX-2；build/lint/typecheck:e2e PASS；200/3223 为历史）；
+> D-I 数值仍 Pending、性能测量仍 not-run；无 release/真栈/Gate/Stage 变化。
 
 ---
 

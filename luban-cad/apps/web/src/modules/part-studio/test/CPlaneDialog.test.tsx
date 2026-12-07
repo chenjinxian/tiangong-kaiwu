@@ -149,6 +149,49 @@ describe('CPlaneDialog（ADR-0006 切片 B1）', () => {
     });
   });
 
+  // ── R1-FIX（review2）：CPlaneDialog v2/非法身份写门 + 代际声明 ─────────────
+  it('R1-FIX：edit + paramsVersion:2 → v2 编辑门禁写（可见 hint + ✓ 禁用 + 零 applyOp）', async () => {
+    const { applyOp } = renderDialog({
+      featureId: '0x42',
+      initialParams: { reference: 'right' },
+      paramsVersion: 2,
+      paramsDigest: `sha256:${'a'.repeat(64)}`,
+    });
+    const hint = screen.getByTestId('part-studio-cplane-v2-edit-hint');
+    expect(hint).toBeDefined();
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R1-FIX：edit + 非法 v2 身份 → 稳定 code/path（role=alert）且零 applyOp', () => {
+    const { applyOp } = renderDialog({
+      featureId: '0x42',
+      initialParams: { reference: 'right' },
+      paramsIdentityError: 'rpc-v2/invalid-id @ featureTree[0].featureInstanceId',
+    });
+    const hint = screen.getByTestId('part-studio-cplane-v2-edit-hint');
+    expect(hint.getAttribute('role')).toBe('alert');
+    expect(hint.getAttribute('data-v2-identity-error'))
+      .toBe('rpc-v2/invalid-id @ featureTree[0].featureInstanceId');
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R1-FIX：edit + paramsVersion:1 → updateParams 携带代际声明 1（不携带 digest）', async () => {
+    const { applyOp } = renderDialog({
+      featureId: '0x42',
+      initialParams: { reference: 'right' },
+      paramsVersion: 1,
+    });
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Record<string, unknown>;
+    expect(op.kind).toBe('updateParams');
+    expect(op.paramsVersion).toBe(1);
+    expect('paramsDigest' in op).toBe(false);
+  });
+
   it('非法偏移值禁用 ✓；修正后可提交', () => {
     renderDialog();
     fireEvent.click(screen.getByTestId('cplane-reference-chip'));

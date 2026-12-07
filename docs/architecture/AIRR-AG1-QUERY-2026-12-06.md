@@ -147,7 +147,8 @@
 | webhook-agent | 不改 | 无 | 无 | — | 无 |
 | hub/DanQing | Hub 不改 schema；DanQing 未接入 | 无 | 无 | — | 无 |
 
-- **版本兼容矩阵**：当前 `LubanFeatureRpcInterface` 1.87.0；QuerySpec 进入
+- **版本兼容矩阵**：批准时点 `LubanFeatureRpcInterface` 1.87.0（2026-12-07 R1 后
+  当前 1.88.0，ADR-MAP-16 DRAFT）；QuerySpec 进入
   `ParamValue`/Feature params 后必须 bump `interfaceVersion` 并更新
   `docs/architecture/contract-freeze.json`。旧客户端/旧后端只读或 dual-read；
   未知高版本 fail-closed；禁止 zod strip 静默丢查询字段。

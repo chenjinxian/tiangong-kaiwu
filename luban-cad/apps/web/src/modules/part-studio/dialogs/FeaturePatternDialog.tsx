@@ -54,6 +54,8 @@ import { DialogHeaderButtons } from './DialogHeaderButtons.js';
 import type { FeatureOp, FeatureOpResult, PreviewResult, VariableDto } from '@luban-cad/shared';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { formatRpcV2Issue, readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 // ADR-0020 S6：间距表达式复用 S4c 通用表达式数值字段（单一状态机/补全/错误本地化）。
 import { numericTextOr, readStoredExpression } from '../internal/feature-expression-field.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
@@ -88,6 +90,10 @@ export interface FeaturePatternDialogProps {
   /** 宿主内联创建面板当前 active 变体（null=关闭；用于取消检测）。 */
   variablesDialogActive?: boolean | string | null;
   initialParams?: unknown;
+  /** R1-FIX：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /** 改参预览（后端影子求值几何 → TileRpc 动态图形；失败静默无预览）。 */
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
@@ -184,6 +190,9 @@ export function FeaturePatternDialog({
   onCreateVariable,
   variablesDialogActive = null,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
   applyOp,
   previewOp,
   connection,
@@ -195,6 +204,15 @@ export function FeaturePatternDialog({
   const { t } = useTranslation();
   const stored = React.useMemo(() => readStored(initialParams), [initialParams]);
   const editMode = featureId !== undefined;
+  // R1-FIX：树行 params 代际 v2/非法身份 → web 不做 v2 编辑（禁提交/禁预览；
+  // 非法身份给稳定 code/path；v1 声明随 updateParams 透传）。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('featurePattern', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
   const [kind, setKind] = React.useState<'linear' | 'circular'>(stored.kind ?? 'linear');
   const [centered, setCentered] = React.useState(stored.centered === true);
   // 居中时输入语义 = 每侧实例数（含原件）；回显 N=(count+1)/2（脏偶数按四舍五入，
@@ -346,7 +364,7 @@ export function FeaturePatternDialog({
   const totalOverLimit = secondDirectionActive && countValid && secondCountValid
     && Number.isFinite(totalCount) && totalCount > 1000;
   const sourceMissing = sourceIds.length === 0;
-  const submitDisabled = busy || !canEdit || !editMode || sourceMissing || !axisValid
+  const submitDisabled = busy || !canEdit || !editMode || v2EditBlocked || sourceMissing || !axisValid
     || !countValid || (kind === 'linear' ? !spacingValid : !angleValid)
     || (spacingExpressionApplicable && spacingField.invalid)
     || (angleExpressionApplicable && angleField.invalid)
@@ -439,7 +457,12 @@ export function FeaturePatternDialog({
     const timer = window.setTimeout(() => {
       const params = buildParams();
       if (params === undefined) return;
-      void previewOp({ kind: 'updateParams', featureId, params }).then(
+      void previewOp({
+        kind: 'updateParams',
+        featureId,
+        params,
+        ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+      }).then(
         (result) => {
           if (previewSeqRef.current !== seq) return;
           setDynamicPreview(result.ok ? result.preview : undefined);
@@ -453,7 +476,7 @@ export function FeaturePatternDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, editMode, featureId, buildParams]);
+  }, [previewOp, submitDisabled, editMode, featureId, buildParams, paramsVersion, paramsDigest]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
     if (submitDisabled || applyOp === undefined || featureId === undefined) return;
@@ -462,7 +485,12 @@ export function FeaturePatternDialog({
     setBusy(true);
     setError(undefined);
     try {
-      const result = await applyOp({ kind: 'updateParams', featureId, params });
+      const result = await applyOp({
+        kind: 'updateParams',
+        featureId,
+        params,
+        ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+      });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -479,7 +507,7 @@ export function FeaturePatternDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, featureId, buildParams, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, featureId, buildParams, paramsVersion, paramsDigest, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -509,6 +537,19 @@ export function FeaturePatternDialog({
         {error !== undefined && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-feature-pattern-error">
             {error}
+          </p>
+        )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-feature-pattern-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2Issue(v2EditIssue))}
           </p>
         )}
         {/* W10c（2026-11-16 live 行序）：作用域行 = 只读禁用下拉。featurePattern 由

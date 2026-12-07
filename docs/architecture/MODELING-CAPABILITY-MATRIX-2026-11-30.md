@@ -4,7 +4,9 @@
 > 证据截止：2026-11-30；能力账本快照为 2026-11-19（overrides 至 2026-11-21）。
 > **版本口径（2026-12-06）：本文件主体是 2026-11-30 历史快照；正文中标注“2026-12-06”
 > 的补充为当前账本/契约增量（RPC 1.85.0→1.87.0；gated 51→49、blocked-kernel 1→2、
-> 新增 blocked-license 1）。未标注 2026-12-06 的计数按历史快照理解，不得与当前值混用。**
+> 新增 blocked-license 1）。**2026-12-07 DOCS-FINAL2 更新：当前源码 RPC 为
+> **1.88.0**（ADR-MAP-16 DRAFT）；1.87.0 为 2026-12-06 补充时点。** 未标注日期的
+> 计数按历史快照理解，不得与当前值混用。**
 > 范围：Onshape 对标下的草图/约束/参数化特征建模，以及完整数据管理流程。
 > 来源：Onshape Help 527 主题语料、`docs/parity/` 能力账本、公开契约/前端代码、
 > 私有 Hub/后端类别级审计、既有架构评估 03/04/06。
@@ -54,7 +56,7 @@ AML 是架构评估等级，不替代七维能力账本，也不构成 Gate 证�
 | 数据管理主题 | 68 / 12 家族 | 58 核心 + 7 configurations + 2 linked references + 1 PDM overview |
 | 能力账本 | 126 行 | 当前（2026-12-06）：`partial=73`、`gated=49`、`blocked-kernel=2`、`blocked-license=1`、`blocked-design=1`、`full=0`；2026-11-30 快照：`partial=73`、`gated=51`、`blocked-kernel=1`、`blocked-design=1`、`full=0` |
 | 账本证据覆盖 | 11/126 | 大多数行仍是“契约存在、组合未审计”的 W0 基线（2026-11-30 快照） |
-| 共享接口 | 1.87.0（当前；2026-11-30 快照为 1.85.0） | 21 个 `LubanFeatureType`，`opDsl` 21/21（含 `draft`） |
+| 共享接口 | 1.88.0（2026-12-07 当前；1.87.0 为 2026-12-06 补充、1.85.0 为 2026-11-30 快照） | 21 个 `LubanFeatureType`，`opDsl` 21/21（含 `draft`） |
 | 求解实体/约束 | 5 种 / 19 种 | 实体：point/line/circle/arc/cubic-Bezier spline；约束见 §1.3 |
 | 数据管理账本行 | 0 | 12 个家族全部没有能力账本行 |
 | G2 契约 | Proposed | ADR-G2-01..04 未签字；Feature Manifest v0 未冻结；S-G2-01..06 均 Not run |
@@ -255,7 +257,7 @@ fixed、mirror、symmetric、slotWidth。
 
 | ID | 契约/机制 | 当前实现 | AML | 缺口 | 依赖 |
 |---|---|---|---|---|---|
-| C-1 | Feature Manifest / 单一来源 | ADR-G2-01 + v0 Proposed；21/21 类型靠手写注册点 | AML-1 | 无机器 manifest/生成器/hash/握手；package 1.0.0 vs interface 1.87.0（当前；2026-11-30 快照为 1.85.0） | WS2/WS4 |
+| C-1 | Feature Manifest / 单一来源 | ADR-G2-01 + v0 Proposed；21/21 类型靠手写注册点 | AML-1 | 无机器 manifest/生成器/hash/握手；package 1.0.0 vs interface 1.88.0（2026-12-07 当前；1.87.0 为 2026-12-06 补充、1.85.0 为 2026-11-30 快照） | WS2/WS4 |
 | C-2 | paramsVersion / 迁移 | sketch/feature params 无版本；变量表仅 `version:1`；未知字段可能被 strip/持久 | AML-0/1 | 版本字段、严格 schema、旧 fixture、迁移/回滚 | WS2 |
 | C-3 | inputs/outputs/ports | `FeatureTreeEntry` 无 ports；单输出；下游用 feature id | AML-0/1 | port ID/cardinality、legacy `main` 合成、下游 port 引用 | WS2 |
 | C-4 | 特征图/执行器 | `FeatureDrives` 有边与脏闭包，但执行按 `orderKey`（当前不是 history-ordered）；单源/单输出/tail-only | AML-1/2 | history-ordered evaluator、任意插入/删除、rollback、多输出；DAG 仅依赖校验/失效（D-03 A，2026-12-06） | WS2 |

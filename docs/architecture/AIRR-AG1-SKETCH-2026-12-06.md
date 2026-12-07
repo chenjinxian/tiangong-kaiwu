@@ -167,8 +167,9 @@
   （1=legacy，2=v2）；新写只写 2，reader 支持 1/2，未知高版本 fail-closed 零写；
   旧 writer 对 v2 文档只读/拒绝（`CONTRACT_WRITER_TOO_OLD`），不得 `zod strip`；
   params 信封层未知键 `passthrough`，语义子对象 strict。
-- **版本列车**：当前 `LubanFeatureRpcInterface` 1.87.0；草图契约变更必须由 CCB
-  统一版本列车 bump（1.88.0 仅为占位）并同 PR 更新
+- **版本列车**：批准时点 `LubanFeatureRpcInterface` 1.87.0（2026-12-07 R1 后
+  当前 1.88.0，ADR-MAP-16 DRAFT）；草图契约变更必须由 CCB
+  统一版本列车 bump 并同 PR 更新
   `docs/architecture/contract-freeze.json`（J1.2）；禁止单独 `--update`。
 - **Schema/迁移评审门**：`SketchDefinitionV2`/`SketchVertex`/`SketchConstraint`/
   `SketchSolveResult`/`SketchOutput`/IR DTO 与 `paramsVersion=2`、旧数据迁移设计见

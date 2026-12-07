@@ -1601,3 +1601,60 @@ describe('PartStudioCanvas R2-WEB：草图读面错误可见', () => {
     expect(screen.queryByTestId('part-studio-sketch-system-error')).toBeNull();
   });
 });
+
+// ── R2-WEB（review3）：画布「编辑特征」身份→禁用原因映射直连 ────────────────
+// CanvasContextMenu 单测只验证了注入回调的渲染；本组经真实 PartStudioCanvas
+// 接线（featureEntries → readFeatureTreeEntryIdentity → 原因 → 菜单禁用/title）。
+describe('PartStudioCanvas R2-WEB：画布特征编辑身份→禁用原因直连', () => {
+  const FEATURE_SELECTION = {
+    kind: 'feature' as const,
+    id: 'ex1',
+    label: '拉伸 1',
+    featureType: 'extrude',
+  };
+
+  function openFeatureMenu(entries: readonly FeatureTreeEntry[]): HTMLButtonElement {
+    renderCanvas(undefined, { featureEntries: entries });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([FEATURE_SELECTION]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), { clientX: 40, clientY: 50 });
+    return screen.getByRole('menuitem', { name: '编辑 拉伸 1…' }) as HTMLButtonElement;
+  }
+
+  it('非法 v2 身份行 → 编辑特征项禁用 + writeBlocked 原因，点击不打开对话框', () => {
+    const item = openFeatureMenu([{
+      id: 'ex1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0,
+      params: {}, paramsVersion: 2, paramsDigest: 'deadbeef',
+    }]);
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title'))
+      .toBe('该特征含非法 v2 身份字段；已按 fail-closed 禁止按 legacy id 写入');
+    fireEvent.click(item);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
+  it('paramsVersion:2 行 → 编辑特征项禁用 + editBlocked 原因，点击不打开对话框', () => {
+    const item = openFeatureMenu([{
+      id: 'ex1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0,
+      params: {}, paramsVersion: 2,
+    }]);
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title'))
+      .toBe('该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交');
+    fireEvent.click(item);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
+  it('legacy 行（对照）→ 编辑特征项可用并打开 edit 对话框', async () => {
+    const user = userEvent.setup();
+    const item = openFeatureMenu([treeEntry('ex1', 'extrude', 1)]);
+    expect(item.disabled).toBe(false);
+    await user.click(item);
+    expect(usePartStudioStore.getState().dialog).toMatchObject({
+      active: 'feature',
+      mode: 'edit',
+      featureId: 'ex1',
+    });
+  });
+});

@@ -73,7 +73,7 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
    `AG1-PHASE-B-STATUS-2026-12-06.md`。**2026-12-07 DOCS-CLEAN3 后实测当前为
    47 test files / 1620 tests（modeling 34 files / 1236 tests；freeze
    `35b19c43…`、clean bundle `15c234d9…`，source `0e04e95d…` clean，ci/release
-   PASS；未 push/未 release）；R1-FIX 47/1619 与 R1 clean `745410db…`/`36df28a2…`、
+   PASS；2026-12-07 DOCS-FINAL2 复核：已 push（HEAD=origin=06cb818307）、未 release）；R1-FIX 47/1619 与 R1 clean `745410db…`/`36df28a2…`、
    DOCS-CLEAN 的 46/1578、`c62d1a58…`、`a59829b6…` 与 43/1363（决策时点）、
    FIX3 46/1574 均为历史，不作为当前值。**
    不改变本文“批准不等于实现完成/证据”的性质。
@@ -108,7 +108,7 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
   在 clean commit `728ae63aab` 上生成 `a59829b6…`；R1/R1-FIX 曾再次 dirty
   `37a9504c…`（历史）；R1 clean `36df28a2…`/`745410db…` 为历史 clean 时点；
   当前 DOCS-CLEAN3 在 clean commit `0e04e95d…` 上重生成 clean `15c234d9…`，
-  ci/release PASS；未 push/未 release）。这些同样不改变
+  ci/release PASS；2026-12-07 DOCS-FINAL2 复核：已 push（HEAD=origin=06cb818307）、未 release）。这些同样不改变
   F-01..F-05 的批准状态与各项落地状态。
 - **F-04（D-08 B 方向）已在 `reference-target.ts` 实现**：显式
   `ReferenceTarget = PersistentRefTarget | OutputRefTarget`，严格 PersistentRef/scope

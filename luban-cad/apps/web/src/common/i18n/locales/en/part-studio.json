@@ -1079,7 +1079,8 @@
   },
   "filletPick": {
     "prompt": "Click edges to fillet in the canvas",
-    "resolveFailed": "Failed to resolve the edge reference"
+    "resolveFailed": "Failed to resolve the edge reference",
+    "untrustedBody": "Edge owner {{bodyKey}} is not a trusted body; pick rejected"
   },
   "subEntitySelect": {
     "prompt": "Pick a face, edge, or vertex (Esc to exit)",
@@ -1299,7 +1300,8 @@
         "polygonDegenerate": "Polygon needs a non-zero construction radius and 3-50 sides; not submitted",
         "splineDegenerate": "Spline endpoints coincide or a handle has zero tangent; not submitted",
         "systemNotReady": "Sketch system not ready; exit sketch mode and retry",
-        "updateFailed": "Sketch update failed"
+        "updateFailed": "Sketch update failed",
+        "readBlocked": "Sketch read surface unavailable; drawing is blocked ({{message}})"
       },
       "midline": {
         "firstPrompt": "Click to place the line midpoint",
@@ -1308,7 +1310,8 @@
     },
     "system": {
       "featureSystemNotReady": "Feature system not ready",
-      "notOpen": "No sketch is currently open"
+      "notOpen": "No sketch is currently open",
+      "readBlocked": "The sketch read surface was rejected or failed; sketch writes are blocked (fail-closed)"
     },
     "constraint": {
       "prompts": {

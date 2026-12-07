@@ -41,11 +41,17 @@ import type {
 } from '@luban-cad/shared';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { formatRpcV2Issue, readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 
 export interface SplitPartDialogProps {
   featureName: string;
   featureId?: string;
   initialParams?: unknown;
+  /** R1-FIX：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -83,6 +89,9 @@ export function SplitPartDialog({
   featureName,
   featureId,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
   applyOp,
   previewOp,
   connection,
@@ -95,6 +104,15 @@ export function SplitPartDialog({
   const { t } = useTranslation();
   const stored = React.useMemo(() => readStored(initialParams), [initialParams]);
   const editMode = featureId !== undefined;
+  // R1-FIX：树行 params 代际 v2/非法身份 → web 不做 v2 编辑（禁提交/禁预览；
+  // 非法身份给稳定 code/path；v1 声明随 updateParams 透传）。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('splitPart', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
   const activeBodies = React.useMemo(
     () => bodies.filter((body) => body.active !== false && body.authored !== false),
     [bodies],
@@ -120,8 +138,8 @@ export function SplitPartDialog({
   const targetBody = activeBodies.find((body) => body.bodyKey === targetBodyKey);
   const noBodies = !editMode && activeBodies.length === 0;
   const targetMissing = !editMode && activeBodies.length > 0 && targetBody === undefined;
-  const submitDisabled = busy || !canEdit || applyOp === undefined || noBodies
-    || targetMissing || !offsetValid;
+  const submitDisabled = busy || !canEdit || applyOp === undefined || v2EditBlocked
+    || noBodies || targetMissing || !offsetValid;
 
   const buildParams = React.useCallback((): SplitPartParams => ({
     plane,
@@ -139,7 +157,12 @@ export function SplitPartDialog({
     const timer = window.setTimeout(() => {
       const params = buildParams();
       const op: FeatureOp = editMode && featureId !== undefined
-        ? { kind: 'updateParams', featureId, params: params as FeatureParams }
+        ? {
+          kind: 'updateParams',
+          featureId,
+          params: params as FeatureParams,
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'splitPart',
@@ -160,7 +183,7 @@ export function SplitPartDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, editMode, featureId, buildParams, targetBodyKey]);
+  }, [previewOp, submitDisabled, editMode, featureId, buildParams, targetBodyKey, paramsVersion, paramsDigest]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
     if (submitDisabled || applyOp === undefined) return;
@@ -169,7 +192,12 @@ export function SplitPartDialog({
     try {
       const params = buildParams();
       const op: FeatureOp = editMode && featureId !== undefined
-        ? { kind: 'updateParams', featureId, params: params as FeatureParams }
+        ? {
+          kind: 'updateParams',
+          featureId,
+          params: params as FeatureParams,
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'splitPart',
@@ -193,7 +221,7 @@ export function SplitPartDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, buildParams, editMode, featureId, targetBodyKey, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, buildParams, editMode, featureId, targetBodyKey, paramsVersion, paramsDigest, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -220,6 +248,19 @@ export function SplitPartDialog({
         {error !== undefined && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-split-part-error">
             {error}
+          </p>
+        )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-split-part-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2Issue(v2EditIssue))}
           </p>
         )}
         {/* live：零件/面真实页签；面分割无后端通道 → disabled + title，

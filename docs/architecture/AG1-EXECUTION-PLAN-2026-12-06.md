@@ -16,7 +16,8 @@
   PARAMS-P-1/QUERY/SKETCH + R2），当前 shared 47 test files/1620 tests、modeling
   34 files/1236 tests、freeze 33 modules `35b19c43…`（manifest `24875080…`）、
   bundle `15c234d9…`（source `0e04e95d…` clean，ci/release PASS；clean commit
-  未 push/未 release）；DOCS-CLEAN/DOCS-FINAL 的 46/1578、`c62d1a58…`、
+  2026-12-07 DOCS-FINAL2 复核：已 push（HEAD=origin=06cb818307）、未 release）；
+  DOCS-CLEAN/DOCS-FINAL 的 46/1578、`c62d1a58…`、
   `a59829b6…` 与旧工作树 `773fa42f…`/dirty 为历史；本文件 §1 其余内容保留为
   Phase A 计划时点基线，不表示产品/真栈/Gate 已推进。
 - **2026-12-07 B1-PARAMS-BACKEND**：私有 backend 的 P-1=A 数值门 +

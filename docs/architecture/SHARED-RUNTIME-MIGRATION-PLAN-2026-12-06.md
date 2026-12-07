@@ -652,14 +652,15 @@ contract-bundle/1`，`modeling` 节点混合 contract/runtime。Phase 3 建议�
   两个 freeze 都必须匹配源码。
 - `source.dirty=true` 的 dev bundle 不能被 release 模式接受；Phase 3 验收必须在
   clean commit 上重生成。**2026-12-07 DOCS-CLEAN3：clean commit `0e04e95d…` 上
-  已重生成 `15c234d9…`（ci/release PASS；未 push/未 release）；DOCS-CLEAN 的
+  已重生成 `15c234d9…`（ci/release PASS；2026-12-07 DOCS-FINAL2 复核：已 push
+  （HEAD=origin=06cb818307）、未 release）；DOCS-CLEAN 的
   `728ae63aab`/`a59829b6…` 为历史。**
 
 ### 8.3 release manifest / 发布列车
 
 - **shared 版本**：移除 root runtime 导出是 breaking；建议 `1.0.0 → 2.0.0`。
-  当前 bundle 记录 shared 1.0.0 与 RPC 1.87.0 不同步；版本列车策略本就是 Owner
-  决策，本计划不改变 RPC/IPC 版本。
+  当前 bundle 记录 shared 1.0.0 与 RPC **1.88.0**（ADR-MAP-16 DRAFT；1.87.0 为
+  历史）不同步；版本列车策略本就是 Owner 决策，本计划不改变 RPC/IPC 版本。
 - **RPC/IPC/schema**：不 bump。D-06 A 是包边界迁移，不是 RPC 契约变更；`FeatureOp`
   仍是唯一公共写管线（P0-05）。
 - **backend**：私有 MS 继续消费 `@luban-cad/shared`（contract）；**不得** import

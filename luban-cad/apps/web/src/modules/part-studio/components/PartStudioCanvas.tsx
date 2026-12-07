@@ -128,6 +128,7 @@ import {
   variableWriteBlockReason,
 } from '../internal/variables.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import { readFeatureTreeEntryIdentity } from '../internal/rpc-v2-readsurface.js';
 import { mapFeatureEntries } from '../hooks/useFeatureTree.js';
 import { SKETCH_RIBBON_TOOLS } from '../ribbon/sketch-tools.js';
 
@@ -265,6 +266,16 @@ export function PartStudioCanvas({
   onRefreshVariables,
 }: PartStudioCanvasProps): React.JSX.Element {
   const { t } = useTranslation();
+  // R2-WEB（review2）：画布「编辑特征」与树/双击同一 v2/非法身份写门——
+  // 依据树行身份（选择集只携带 legacy id/featureType）。
+  const featureEditBlockedReason = React.useCallback((featureId: string): string | undefined => {
+    const entry = featureEntries.find((candidate) => candidate.id === featureId);
+    if (entry === undefined) return undefined;
+    const identity = readFeatureTreeEntryIdentity(entry, `featureTree:${featureId}`);
+    if (identity.kind === 'invalid') return t('partStudio.rpcV2.writeBlocked');
+    if (identity.kind === 'v2' && identity.paramsVersion === 2) return t('partStudio.rpcV2.editBlocked');
+    return undefined;
+  }, [featureEntries, t]);
   // 2026-11-05：ViewCube 模式由 URL/sessionStorage 决定（挂载时读取一次；改
   // query 会整页 reload）。默认官方 iTwin（用户裁决手感更好）；?viewcube=onshape
   // 回退自研 Onshape 模式（e2e/演示显式使用）。
@@ -1655,6 +1666,7 @@ export function PartStudioCanvas({
         canEdit={canEdit}
         connection={connection}
         onFitView={fitVisible}
+        featureEditBlockedReason={featureEditBlockedReason}
       />
 
       {/* T6 内联非模态对话框（os-30/os-31：画布左上角，不遮罩画布）。
@@ -1675,6 +1687,9 @@ export function PartStudioCanvas({
           }
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1700,6 +1715,9 @@ export function PartStudioCanvas({
           featureName={dialog.mode === 'edit' ? dialog.featureName : newFeatureName('cPlane')}
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           canEdit={canEdit}
           onConfirm={closeDialog}
@@ -1784,6 +1802,9 @@ export function PartStudioCanvas({
           }
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1805,6 +1826,9 @@ export function PartStudioCanvas({
           }
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1824,6 +1848,9 @@ export function PartStudioCanvas({
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           features={patternSourceLabelOptions}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}

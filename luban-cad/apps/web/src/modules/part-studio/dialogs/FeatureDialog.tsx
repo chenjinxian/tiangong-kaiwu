@@ -282,7 +282,8 @@ import {
   type SketchIdentityView,
 } from '../internal/rpc-v2-readsurface.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
-import { readTrustedBodies } from '../internal/body-display.js';
+import { readTrustedBodies, trustedBodyKeySet } from '../internal/body-display.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 import {
   buildExtrudePreview,
   buildRevolvePreview,
@@ -1228,6 +1229,9 @@ export function FeatureDialog({
       .filter((body) => body.active && body.authored !== false),
     [bodies],
   );
+  // R2-WEB（review2 P1）：边拾取工具的信任谓词（undefined=读面不可用 →
+  // legacy 放行；读面在场时非法 v2 body 永不成为 fillet 写目标）。
+  const pickTrustedBodyKeys = React.useMemo(() => trustedBodyKeySet(bodies), [bodies]);
   // I2：**所有**可提交的 insertFeature 通道都需要 target 能力——后端 planInsert 对
   // 每个非 newBody insert 在 N>1 时同口径要求 targetBodyId（fillet/chamfer/shell 等
   // 依附型特征也不例外，只是它们不产新体）。newBody 唯一的例外（新体由本 op 创建）。
@@ -1283,29 +1287,38 @@ export function FeatureDialog({
     () => new Set(activeBodies.map((body) => body.bodyKey)),
     [activeBodies],
   );
-  const filletOwnerIds = React.useMemo(
-    () => filletPicks.map((pick) => pick.ownerElementId),
+  // 编辑既有 fillet 时落库边集无 ownerElementId（''）——不可据此推断 body；
+  // 只有**本次新拾**的边携带 owner（拾取工具回调）。R2-WEB（review2 P1）：
+  // 新建与编辑都按 trusted body 集复验新拾 owner（编辑模式此前完全未校验，
+  // 非法 v2 body 的边可随 updateParams 写入）；空 owner 的历史边不参与校验。
+  const filletPickedOwnerIds = React.useMemo(
+    () => filletPicks
+      .map((pick) => pick.ownerElementId)
+      .filter((owner) => owner !== ''),
     [filletPicks],
   );
-  // 编辑既有 fillet 时边集来自落库 params（无 ownerElementId），updateParams
-  // 沿用特征原有 body 关联，不做新建时的跨体 target 推导。
-  const filletOwnersValidated = mode === 'new' && edgePickChannel && bodies !== undefined && filletEdges.length > 0;
-  const filletMissingOwner = filletOwnersValidated
-    ? filletOwnerIds.find((owner) => owner === undefined || !activeBodyKeys.has(owner))
+  const filletOwnersValidated = edgePickChannel && bodies !== undefined
+    && (mode === 'new' ? filletEdges.length > 0 : filletPickedOwnerIds.length > 0);
+  const filletUntrustedOwner = filletOwnersValidated
+    ? filletPickedOwnerIds.find((owner) => !activeBodyKeys.has(owner))
     : undefined;
   const filletDistinctOwners = React.useMemo(
-    () => [...new Set(filletOwnerIds.filter((owner): owner is string => owner !== undefined))],
-    [filletOwnerIds],
+    () => [...new Set(filletPickedOwnerIds)],
+    [filletPickedOwnerIds],
   );
-  const filletMixedOwners = filletOwnersValidated && filletDistinctOwners.length > 1;
+  // 跨体 target 推导仅新建模式（updateParams 不携带 targetBodyId；编辑时新拾
+  // 边允许跨体——后端按特征原有 body 关联校验）。
+  const filletMixedOwners = filletOwnersValidated && mode === 'new'
+    && filletDistinctOwners.length > 1;
   const filletDerivedTargetBodyId =
-    filletOwnersValidated && !filletMissingOwner && !filletMixedOwners && filletDistinctOwners.length === 1
+    filletOwnersValidated && mode === 'new' && filletUntrustedOwner === undefined
+      && !filletMixedOwners && filletDistinctOwners.length === 1
       ? filletDistinctOwners[0]
       : undefined;
   const filletTargetError = !filletOwnersValidated
     ? undefined
-    : filletMissingOwner !== undefined
-      ? t('partStudio.featureDialog.filletOwnerInvalid', { bodyKey: filletMissingOwner ?? '?' })
+    : filletUntrustedOwner !== undefined
+      ? t('partStudio.featureDialog.filletOwnerInvalid', { bodyKey: filletUntrustedOwner })
       : filletMixedOwners
         ? t('partStudio.featureDialog.filletMixedBodies')
         : undefined;
@@ -1314,7 +1327,8 @@ export function FeatureDialog({
     : activeBodies.find((body) => body.bodyKey === filletDerivedTargetBodyId);
   // N>1 时 fillet 必须发自动推导的 target；N≤1 保持 legacy（不发 target）。
   const filletAutomaticTargetId =
-    edgePickChannel && bodies !== undefined && activeBodies.length > 1 && filletTargetError === undefined
+    mode === 'new' && edgePickChannel && bodies !== undefined && activeBodies.length > 1
+      && filletTargetError === undefined
       ? filletDerivedTargetBodyId
       : undefined;
   // shell：owner 通道未接线 → 一律禁提交（gated；不落默认 target）。chamfer 已接边拾取。
@@ -1873,6 +1887,9 @@ export function FeatureDialog({
         const { startFilletEdgePick } = await import('../tools/modeling/FilletEdgePickTool.js');
         tool = await startFilletEdgePick({
           connectionKey,
+          ...(pickTrustedBodyKeys === undefined
+            ? {}
+            : { isTrustedElement: (elementId: string) => pickTrustedBodyKeys.has(elementId) }),
           onEdgeAdded: (ref, ownerElementId) => {
             // Critical 1：owner=拾取元素 id（=getBodies.bodyKey）；去重键含 owner，
             // 跨体同 refKey 不折叠（否则会丢失混合体错误、造成错体 target）。
@@ -1910,7 +1927,7 @@ export function FeatureDialog({
         tool.suspendPicking();
       }
     })();
-  }, [connectionKey, chamferModeUnsupported, handlePickingSuspended, handlePickingResumed, handlePickingEnded]);
+  }, [connectionKey, chamferModeUnsupported, handlePickingSuspended, handlePickingResumed, handlePickingEnded, pickTrustedBodyKeys]);
 
   // 卸载守卫：对话框关闭/确认成功才真正销毁拾取工具（清除已选边高亮）。
   React.useEffect(() => {
@@ -2621,8 +2638,7 @@ export function FeatureDialog({
           kind: 'updateParams',
           featureId,
           params: previewParams as FeatureParams,
-          ...(paramsVersion === undefined ? {} : { paramsVersion }),
-          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
         }
         : {
             kind: 'insertFeature',
@@ -3443,12 +3459,10 @@ export function FeatureDialog({
         }
       }
       // R2-WEB：把树行的 params 代际声明随 updateParams 透传（v1）；v2 已在
-      // handleConfirm 首行被禁，绝不会走到这里生成 v2 写载荷。
+      // handleConfirm 首行被禁，绝不会走到这里生成 v2 写载荷。digest 仅随
+      // 显式 paramsVersion:2 透传（shared 契约；v1/legacy 不得携带 digest）。
       const paramsDeclaration = mode === 'edit' && paramsVersion !== undefined
-        ? {
-          paramsVersion,
-          ...(paramsDigest === undefined ? {} : { paramsDigest }),
-        }
+        ? featureOpParamsDeclaration(paramsVersion, paramsDigest)
         : undefined;
       const op: FeatureOp = mode === 'edit'
         ? { kind: 'updateParams', featureId: featureId!, params, ...(paramsDeclaration ?? {}) }
@@ -5291,8 +5305,10 @@ export function FeatureDialog({
             )}
 
             {/* Critical 1：fillet 的 target 按拾取边父体自动确定（只读显示）；跨体/
-                孤儿/消费态 owner → 显式错误 + 禁提交，绝不回落默认 body。 */}
-            {bodies !== undefined && activeBodies.length > 1 && (
+                孤儿/消费态 owner → 显式错误 + 禁提交，绝不回落默认 body。
+                R2-WEB（review2 P1）：非法 v2/未信任 owner 即使 N≤1 也必须显示
+                可见原因（不因单 body 把错误行藏掉）。 */}
+            {bodies !== undefined && (activeBodies.length > 1 || filletTargetError !== undefined) && (
               filletTargetError !== undefined ? (
                 <p
                   role="alert"

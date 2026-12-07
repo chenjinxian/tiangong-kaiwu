@@ -74,6 +74,12 @@ export interface UseSketchSystem {
   loading: boolean;
   error?: string;
   /**
+   * R2-WEB（review2 P1）：活动草图读面不可用于写的稳定原因（非法 v2 拒绝/
+   * 读取异常）。非 undefined 时 applyUpdate/applyConstraintValue **零写**；
+   * 工具据此阻断创建并给稳定错误。读面成功落位即清空。
+   */
+  readBlockedReason?: string;
+  /**
    * v1.85（S1）：活动草图外部引用投影状态（读面同源；旧后端/未进草图时
    * undefined）。`status="failed"` 时宿主渲染 `sketch-projection-status`
    * 标记并按 code 去重发一次失败提示。
@@ -136,10 +142,15 @@ export function useSketchSystem(
   const [v2, setV2] = useState<SketchIdentityView | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
-  // applyUpdate 省略 externalRefs 时保留活动草图引用表（回调身份不随读面
-  // 变化重建；消费方工具调用点无需逐处透传）。
-  const activeSketchRef = useRef<SketchDto | undefined>(undefined);
-  activeSketchRef.current = activeSketch;
+  // R2-WEB（review2 P1）：读面写门（fail-closed）。与 UI 状态并行的同步快照
+  // ——工具在 React 提交之外调用 applyUpdate，必须读到与最近一次 refresh 同源
+  // 的「已拒绝/未就绪」事实，不能依赖渲染后的 activeSketch/error。
+  const [readBlockedReason, setReadBlockedReason] = useState<string | undefined>(undefined);
+  const readStateRef = useRef<{
+    sketchId: string;
+    sketch?: SketchDto;
+    blockedReason?: string;
+  } | undefined>(undefined);
 
   // 活动身份代际：身份切换/换连接时 +1——迟到的 getSketch 解析发现自己代数
   // 过期即丢弃，防止覆写更新后的身份（stale-clobber 竞态，M3-b 同款）。
@@ -157,6 +168,8 @@ export function useSketchSystem(
       setProjection(undefined);
       setV2(undefined);
       setError(undefined);
+      setReadBlockedReason(undefined);
+      readStateRef.current = undefined;
       setLoading(false);
       return;
     }
@@ -166,6 +179,8 @@ export function useSketchSystem(
       setProjection(undefined);
       setV2(undefined);
       setError(undefined);
+      setReadBlockedReason(undefined);
+      readStateRef.current = undefined;
       return;
     }
     setLoading(true);
@@ -180,26 +195,40 @@ export function useSketchSystem(
         setProjection(undefined);
         setV2(undefined);
         setError(undefined);
+        setReadBlockedReason(undefined);
+        // activeId 存在但读面无草图 → 写路径必须 fail-closed（无 base 可合并，
+        // wholesale updateSketch 会清空草图）。
+        readStateRef.current = { sketchId: activeId };
         return;
       }
       // R2-WEB：v2 字段在场但非法 → 拒绝该读面，不消费 legacy 坐标/面域。
       const identity = readSketchIdentity(sketch, `sketch:${activeId}`);
       if (identity.kind === 'invalid') {
+        const message = identity.issue === undefined
+          ? 'rpc-v2/invalid-envelope'
+          : formatRpcV2Issue(identity.issue);
         setActiveSketch(undefined);
         setProjection(undefined);
         setV2(identity);
-        setError(identity.issue === undefined ? 'rpc-v2/invalid-envelope' : formatRpcV2Issue(identity.issue));
+        setError(message);
+        setReadBlockedReason(message);
+        readStateRef.current = { sketchId: activeId, blockedReason: message };
         return;
       }
       setActiveSketch(sketch);
       setProjection(sketch?.projection);
       setV2(identity);
       setError(undefined);
+      setReadBlockedReason(undefined);
+      readStateRef.current = { sketchId: activeId, sketch };
     } catch (err) {
       if (activeEpochRef.current === epoch) {
-        setError(err instanceof Error ? err.message : String(err));
+        const message = err instanceof Error ? err.message : String(err);
+        setError(message);
         setProjection(undefined);
         setV2(undefined);
+        setReadBlockedReason(message);
+        readStateRef.current = { sketchId: activeId, blockedReason: message };
       }
     } finally {
       if (activeEpochRef.current === epoch) setLoading(false);
@@ -237,10 +266,21 @@ export function useSketchSystem(
       if (!fs) return { ok: false, error: i18next.t('partStudio.sketch.system.featureSystemNotReady') };
       const activeId = readActiveId();
       if (!activeId) return { ok: false, error: i18next.t('partStudio.sketch.system.notOpen') };
+      // R2-WEB（review2 P1）：读面被拒绝/读取失败/尚无成功读面 → 零写。工具
+      // （SketchCreateTool/Pierce/尺寸内联等）调用方传的是空 base 或旧拾取集，
+      // 放行 wholesale updateSketch 会把草图清空/覆盖——必须 fail-closed。
+      const readState = readStateRef.current;
+      if (readState?.sketchId !== activeId || readState.sketch === undefined) {
+        const message = readState?.blockedReason
+          ?? i18next.t('partStudio.sketch.system.readBlocked')
+          ?? 'sketch read blocked';
+        setError(message);
+        return { ok: false, error: message };
+      }
       // v1.85（S1）：未显式传入时保留活动草图引用表（旧无引用草图仍省略键，
       // payload 与 1.84 逐字一致——后端 omission guard 只在库内引用非空时生效）。
-      const active = activeSketchRef.current;
-      const preserved = active?.id === activeId ? active.externalRefs : undefined;
+      const active = readState.sketch;
+      const preserved = active.externalRefs;
       const refs = externalRefs ?? (preserved !== undefined && preserved.length > 0 ? preserved : undefined);
       let result: FeatureOpResult;
       try {
@@ -271,6 +311,15 @@ export function useSketchSystem(
       if (!fs) return { ok: false, error: i18next.t('partStudio.sketch.system.featureSystemNotReady') };
       const activeId = readActiveId();
       if (!activeId) return { ok: false, error: i18next.t('partStudio.sketch.system.notOpen') };
+      // R2-WEB（review2 P1）：与 applyUpdate 同一读面写门（零写）。
+      const readState = readStateRef.current;
+      if (readState?.sketchId !== activeId || readState.sketch === undefined) {
+        const message = readState?.blockedReason
+          ?? i18next.t('partStudio.sketch.system.readBlocked')
+          ?? 'sketch read blocked';
+        setError(message);
+        return { ok: false, error: message };
+      }
       let result: FeatureOpResult;
       try {
         result = await fs.applyOp({ kind: 'updateSketchConstraint', sketchId: activeId, constraintId, value });
@@ -295,6 +344,7 @@ export function useSketchSystem(
     bodies: fs?.bodies,
     loading,
     error,
+    readBlockedReason,
     projection,
     v2,
     applyUpdate,

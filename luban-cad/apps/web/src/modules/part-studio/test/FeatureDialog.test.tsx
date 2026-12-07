@@ -89,6 +89,7 @@ const pickMocks = vi.hoisted(() => {
     onPickingSuspended?: () => void;
     onPickingResumed?: () => void;
     onEnded?: () => void;
+    isTrustedElement?: (elementId: string) => boolean;
   }
   return {
     captured: undefined as Captured | undefined,
@@ -6334,6 +6335,61 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     expect(screen.getByTestId('part-studio-feature-dialog-edge-unpickable').textContent).toContain('建模服务未连接');
     expect(screen.queryByTestId('part-studio-feature-dialog-add-edge')).toBeNull();
     expect(pickMocks.startFilletEdgePick).not.toHaveBeenCalled();
+  });
+
+  // ── R2-WEB（review2 P1）：trusted body 谓词 + 编辑态 owner 复验 ──────────
+  it('启动拾取携带 isTrustedElement（readTrustedBodies 派生）；未信任 body 被拒', async () => {
+    const user = userEvent.setup();
+    renderFilletDialog(makeApplyOp(), { bodies: [FILLET_BODY_1] });
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    expect(pickMocks.captured?.isTrustedElement?.('0x15')).toBe(true);
+    expect(pickMocks.captured?.isTrustedElement?.('0x99')).toBe(false);
+  });
+
+  it('新建 + 单 body：未信任 owner（即使 N≤1）→ 可见 filletTargetError + ✓ 禁用 + 零 op', async () => {
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp(), { bodies: [FILLET_BODY_1] });
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_1, '0x99');
+    await screen.findByText('边 1');
+    pickMocks.captured?.onEnded?.();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-fillet-target-error');
+    expect(alert.textContent).toContain('0x99');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('编辑模式 + 单 body：新拾边 owner 未信任 → 复验失败（可见原因 + ✓ 禁用 + 零 updateParams）', async () => {
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="fillet-edit"
+        featureType="fillet"
+        applyOp={applyOp}
+        connectionKey="model-key"
+        bodies={[FILLET_BODY_1]}
+        initialParams={{ radius: 5, propagateSmooth: true, edges: [EDGE_1] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    // 落库边集本身不带 owner（无 ownerElementId）——不误判；新拾边才复验。
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_2, '0x99');
+    await screen.findByText('边 2');
+    pickMocks.captured?.onEnded?.();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-fillet-target-error');
+    expect(alert.textContent).toContain('0x99');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
   });
 });
 

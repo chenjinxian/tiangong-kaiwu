@@ -156,6 +156,7 @@ const NON_WRITING_METHODS = new Set<string>([
   "facesFromId",
   "edgesFromId",
   "edgesFromOwnId",
+  "resolveTopologyIds",
   "allTopologyIds",
   "validateBody",
   // Transaction lifecycle: these persist/revert work already gated at its

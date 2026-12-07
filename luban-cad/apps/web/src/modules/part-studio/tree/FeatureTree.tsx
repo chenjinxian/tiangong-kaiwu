@@ -62,6 +62,7 @@ import { EmphasizeElements, IModelApp } from '@itwin/core-frontend';
 import type { BriefcaseConnection, ScreenViewport } from '@itwin/core-frontend';
 import type { BodyInfo, FeatureTreeEntry, SketchEntityDto, SketchPlaneDto, VariableDto } from '@luban-cad/shared';
 import {
+  formatRpcV2Issue,
   readBodyIdentity,
   summarizeBodyIdentities,
   type RpcV2Issue,
@@ -71,6 +72,10 @@ import {
   bodiesForDisplay,
   readTrustedBodies,
 } from '../internal/body-display.js';
+import {
+  pasteSketchTargetGate,
+  pasteSketchTargetGateIssue,
+} from '../internal/sketch-paste-target.js';
 import {
   SvgDelete,
 } from '@itwin/itwinui-icons-react';
@@ -358,6 +363,26 @@ function featureEditBlockedTitle(node: FeatureNode, t: (key: string) => string):
   if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
   if (featureEditBlocked(node)) return t('partStudio.rpcV2.editBlocked');
   return undefined;
+}
+
+/**
+ * R3（review3）：粘贴目标行的 v2 写门——行身份（`readFeatureTreeEntryIdentity`
+ * 投影）或行内 sketch params（`readSketchIdentity`）任一被判 v2/非法即禁粘贴。
+ * 与 Sidebar handler 共用 `internal/sketch-paste-target.ts` 同一判定。
+ */
+function pasteSketchTargetBlocked(node: FeatureNode): boolean {
+  return pasteSketchTargetGate(node) !== undefined;
+}
+
+function pasteSketchTargetBlockedTitle(
+  node: FeatureNode,
+  t: (key: string) => string,
+): string | undefined {
+  const gate = pasteSketchTargetGate(node);
+  if (gate === undefined) return undefined;
+  const issue = pasteSketchTargetGateIssue(gate);
+  if (gate.kind === 'sketch-invalid' && issue !== undefined) return formatRpcV2Issue(issue);
+  return featureEditBlockedTitle(node, t) ?? t('partStudio.rpcV2.editBlocked');
 }
 
 /**
@@ -777,6 +802,11 @@ export function FeatureTree({
   const setActiveSketchPlane = usePartStudioStore((s) => s.setActiveSketchPlane);
   const handleEditSketch = React.useCallback(
     (node: TreeNode) => {
+      // R2-WEB（review2 P0）：草图编辑=legacy updateSketch 写通道——v2 身份
+      //（paramsVersion:2）或非法 v2 身份行一律不得进入（双击/右键/特征行
+      // 「编辑 <基础草图>…」三路同门；不把 v2 载荷按 legacy UI 改写）。
+      if (isFeatureNode(node) && featureEditBlocked(node))
+        return;
       const entry = entries?.find((e) => e.id === node.id);
       const plane = (entry?.params as { plane?: SketchPlaneDto } | undefined)?.plane;
       enterSketch(node.id);
@@ -1034,6 +1064,10 @@ export function FeatureTree({
         : model.allFeatureRows.find((row) => row.id === sketchId && row.type === 'sketch');
     })()
     : undefined;
+  // R2-WEB（review2 P0）：基础草图行本身若为 v2/非法身份，菜单项同样禁入
+  //（特征行菜单不得绕过草图编辑写门）。
+  const profileSketchEditBlocked = profileSketchNode !== undefined
+    && featureEditBlocked(profileSketchNode);
 
   return (
     <div className="part-studio-tree" data-testid="part-studio-tree">
@@ -1290,7 +1324,11 @@ export function FeatureTree({
               type="button"
               role="menuitem"
               className="part-studio-tree-menu__item"
+              disabled={featureEditBlocked(menuNode)}
+              title={featureEditBlockedTitle(menuNode, t)}
               onClick={() => {
+                // R2-WEB（review2 P0）：草图编辑菜单与双击同一 fail-closed 门。
+                if (featureEditBlocked(menuNode)) return;
                 setMenu(null);
                 handleEditSketch(menuNode);
               }}
@@ -1326,7 +1364,12 @@ export function FeatureTree({
               role="menuitem"
               className="part-studio-tree-menu__item"
               data-testid="tree-menu-edit-profile-sketch"
+              disabled={profileSketchEditBlocked}
+              title={profileSketchEditBlocked
+                ? featureEditBlockedTitle(profileSketchNode, t)
+                : undefined}
               onClick={() => {
+                if (profileSketchEditBlocked) return;
                 setMenu(null);
                 handleEditSketch(profileSketchNode);
               }}
@@ -1366,12 +1409,17 @@ export function FeatureTree({
               role="menuitem"
               className="part-studio-tree-menu__item"
               data-testid="tree-menu-paste-sketch"
-              disabled={!canEdit || !hasSketchClipboard()}
-              title={!canEdit
-                ? t('partStudio.tree.readonlyHint')
-                : hasSketchClipboard() ? undefined : t('partStudio.sketch.pasteClipboardEmpty')}
+              disabled={!canEdit || pasteSketchTargetBlocked(menuNode) || !hasSketchClipboard()}
+              title={pasteSketchTargetBlocked(menuNode)
+                ? pasteSketchTargetBlockedTitle(menuNode, t)
+                : !canEdit
+                  ? t('partStudio.tree.readonlyHint')
+                  : hasSketchClipboard() ? undefined : t('partStudio.sketch.pasteClipboardEmpty')}
               onClick={() => {
-                if (!canEdit || !hasSketchClipboard()) return;
+                // R3（review3）：粘贴是 legacy `updateSketch` 写通道——目标行
+                // v2/非法身份（行级声明 + sketch params）一律 fail-closed
+                //（菜单禁用 + 点击拒收）。
+                if (!canEdit || pasteSketchTargetBlocked(menuNode) || !hasSketchClipboard()) return;
                 setMenu(null);
                 if (onPasteSketch) {
                   onPasteSketch(menuNode.id);

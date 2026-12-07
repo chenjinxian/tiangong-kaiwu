@@ -20,7 +20,8 @@
 > tests；freeze sourceHash `sha256:5d96a8ce…`）。**2026-12-07 DOCS-CLEAN3
 > 当前最终基线为 shared 47 test files / 1620 tests、modeling 34 files / 1236 tests、
 > freeze 33 modules `sha256:35b19c43…`（manifest `24875080…`）、bundle `15c234d9…`
-> （source `0e04e95d…` clean，ci/release PASS；clean commit 未 push/未 release）；
+> （source `0e04e95d…` clean，ci/release PASS；2026-12-07 DOCS-FINAL2 复核：
+> 已 push（HEAD=origin=06cb818307）、未 release）；
 > R2-BACKEND/R2-WEB 已局部只读接线（默认 off/只读），非配对发布/真栈；DOCS-CLEAN/
 > DOCS-FINAL 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧 `773fa42f…`/dirty 为历史；
 > 31/43/1363 仅为决策时点，FIX3 的 46/1574 亦为

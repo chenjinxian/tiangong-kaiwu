@@ -56,7 +56,8 @@
 > **2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean commit `728ae63aab` 已创建
 > （未 push/未 release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，
 > ci/release PASS）。当前 clean bundle 见 §0.0.2 与 `AG1-PHASE-B-STATUS`
-> （source `0e04e95d…`、bundle `15c234d9…`、未 push/未 release）；上方 2026-12-06
+> （source `0e04e95d…`、bundle `15c234d9…`；2026-12-07 DOCS-FINAL2 复核：
+> 已 push（HEAD=origin=06cb818307）、未 release）；上方 2026-12-06
 > 时点 dirty 表述保留为历史；批准边界与 Gate 不变。
 
 ### 0.0.2 DOCS-FINAL 状态更新（2026-12-07；不改批准本身）
@@ -66,7 +67,8 @@
 > - DOCS-CLEAN3 当前基线：**47 test files / 1620 tests**；modeling **34 files /
 >   1236 tests**；modeling freeze **33 modules `35b19c43…`**（manifest
 >   `24875080…`）；contract bundle `15c234d9…`（source `0e04e95d…` clean，
->   ci/release PASS；clean commit 未 push/未 release）；RPC 1.88.0/1.1.0、
+>   ci/release PASS；2026-12-07 DOCS-FINAL2 复核：已 push
+>   （HEAD=origin=06cb818307）、未 release）；RPC 1.88.0/1.1.0、
 >   IPC 1.1.0。R2-BACKEND/R2-WEB 已局部只读接线（默认 off/只读），非配对发布/真栈。
 >   DOCS-FINAL 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧工作树 `773fa42f…`/dirty
 >   为历史；文内 31/43/1363、32/44/1431、33/45/1505、45/1514、46/1561/1571/1574
@@ -76,6 +78,48 @@
 > - X-07 例外仍 **open**（运行时握手已实现为其退出项；真栈仅 N3B narrow，
 >   发布产物/托管 native CI/进程内 `_nativeDb` 旁路未做；N7-FIX3 已补齐 public core 非 op 入口）；X-29 已由 N8 关闭。
 > - Gate 不变：G0 NO-GO、G1 formal 0/15、Stage 1 未启动；无 release。
+
+### 0.0.3 2026-12-07 DOCS-FINAL2 / DOCS-SYNC3 复核（#339；不改批准本身）
+
+> 本节复核 Owner 批准记录与当前契约事实，不修改 OD-01..OD-06/B0/D-I 的批准状态。
+>
+> - **#339 批准记录在位**：§0.0/§0.0.1 逐项记录 Owner chenjinxian 2026-12-06
+>   批准 **OD-01 `ADR-MAP-15`** 与 **OD-02..OD-05 四份 AG1 AIRR**
+>   （NAMING/PARAMS/SKETCH/QUERY；“批准全部（Owner 签字）”，非附条件；
+>   owner-acting，非独立 ARB/Security/Legal）。文件头/§0.1/README 索引与本节点
+>   均标记 `OWNER APPROVED 2026-12-06`。
+> - **D-I 数值仍 Pending**：OD-06 仅部分批准 B0 硬不变量（§0.0.1）；PB-WS-01..09
+>   等绝对候选预算、+5%/+10% 回归、参考基线均未批准；E-01..E-07 的 N9C 结果为
+>   E-01/02/03/05 PASS、E-04/06/07 PARTIAL；**D-I 性能测量仍 not-run**。
+> - **实际复核值（2026-12-07）**：shared 47 files/1620 tests PASS；modeling
+>   34 files/1236 tests PASS；web 200 files/3223 tests PASS（DOCS-FINAL2 时点；
+>   DOCS-FINAL3 最终 202/3272）；
+>   `check-contract-freeze` OK（Feature RPC 1.88.0 / legacy 1.1.0）；
+>   `check-contract-bundle --mode ci|release` OK（source `0e04e95d…` clean）；
+>   modeling freeze 33 modules `35b19c43…`；bundle `15c234d9…`。
+> - **push 状态**：branch `stage0b-gate-only-20261202` 的
+>   `HEAD=origin=06cb818307…`；此前“未 push/未 release”中的 push 部分已被本复核
+>   取代；**仍未 release，G0 NO-GO、G1 formal 0/15、Stage 1 未启动不变**。
+> - 文内决策时点的 RPC **1.87.0**、artifact **1.85/1.86** 为历史；当前源码 RPC
+>   为 **1.88.0**（ADR-MAP-16 DRAFT），artifact 重建仍为发布硬前提。
+
+### 0.0.4 2026-12-07 DOCS-FINAL3 最终同步（#339 批准状态不变）
+
+> 本节只更新事实与 OPEN 项，不修改 OD-01..OD-06/B0/D-I 的批准状态。
+>
+> - Web 最终 **202 files / 3272 tests PASS**（WEB-FIX-2；build/lint/typecheck:e2e
+>   PASS；202/3252 为中间计数，200/3223/198/3212 为历史）；shared 47/1620、
+>   modeling 34/1236 不变；契约门不变/PASS。
+> - R1 `projectFeatureOp RAW_OP_KEYS` 缺 `paramsVersion`/`paramsDigest` 的旧记录
+>   已 FALSE 并关闭（shared `params-envelope.ts` + tests 覆盖）。
+> - **OPEN Owner/ADR 决定（X-30）**：pre-M3 1.0.4 文档以
+>   `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝、无 in-place repair；仅
+>   recreate-only 还是未来 repair migration 未决。未决前不得宣称兼容/已修复/
+>   已关闭。**已知残余（X-31）**：`v2-fields.ts` 语义不在 RPC interface freeze。
+>   `applyLubanCad104Migration` 非跨阶段 all-or-nothing（CLI staging/backup 缓解）。
+> - X-07 仍 open：public Element/GeometryPart BRep write/restore 未门控、native
+>   build wiring 3 hunks 未提交、`BRepData` tag downgrade、既有 static-gate drift。
+> - D-I 数值仍 Pending；不宣称 release/artifact 1.88/真栈/Gate/Stage 关闭。
 
 ---
 

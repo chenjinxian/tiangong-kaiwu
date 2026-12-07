@@ -267,10 +267,27 @@ export abstract class SketchCreateTool extends PrimitiveTool {
       return;
     }
 
+    // R2-WEB（review2 P1）：活动草图读面被拒绝/读取失败/尚未成功落位时禁止
+    // 创建——空 base 的 wholesale updateSketch 会以单条草稿覆盖整张草图。
+    // 零写 + 稳定错误；工具保持存活（读面恢复后可直接重画）。
+    const base = sketchSystem.activeSketch;
+    if (base === undefined || sketchSystem.readBlockedReason !== undefined) {
+      this._nextId = idBase;
+      this._notify(
+        i18next.t('partStudio.sketch.create.toasts.readBlocked', {
+          message: sketchSystem.readBlockedReason ?? '',
+        }),
+        OutputMessagePriority.Error,
+      );
+      this._publishFeedback();
+      this._provideToolAssistance();
+      this._outputStagePrompt();
+      return;
+    }
+
     // 乐观提交（整体覆写语义）：既有实体/约束原样在前，草稿追加在后（M3-b 同构）。
     // v1.19 自动重合：新端点落在既有端点坐标上 → 补结构化 coincident（Onshape
     // 推断吸附同构；Tutorial 2 [14][16][18][45][46] 来源）。容差见模块头。
-    const base = sketchSystem.activeSketch;
     const welds = autoWeldConstraints(draftWithConstruction.entities, base?.entities ?? [], base?.constraints ?? [], {
       startConstraintId: this._nextId,
     });

@@ -58,6 +58,7 @@ import {
   readFeatureParamsV2,
 } from '../internal/rpc-v2-readsurface.js';
 import { readTrustedBodies } from '../internal/body-display.js';
+import { featureOpParamsDeclaration } from '../internal/params-write-declaration.js';
 
 export interface ShellDialogProps {
   featureName: string;
@@ -352,8 +353,7 @@ export function ShellDialog({
           kind: 'updateParams',
           featureId: featureId!,
           params: buildParams(),
-          ...(paramsVersion === undefined ? {} : { paramsVersion }),
-          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
         }
         : {
           kind: 'insertFeature',
@@ -387,8 +387,7 @@ export function ShellDialog({
           kind: 'updateParams',
           featureId: featureId!,
           params: buildParams(),
-          ...(paramsVersion === undefined ? {} : { paramsVersion }),
-          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+          ...featureOpParamsDeclaration(paramsVersion, paramsDigest),
         }
         : {
           kind: 'insertFeature',

@@ -1,6 +1,6 @@
 # 接口冻结矩阵（公开版）
 
-- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复）
+- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复；2026-12-07 DOCS-FINAL2 复核：branch HEAD=origin=06cb818307、已 push，契约门 ci/release 复跑 PASS，仍未 release；2026-12-07 增补持久拓扑 id cardinality（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07：native op32/33/36 默认 Unique、`allowMultiple` 显式 Any，editor/backend 下游迁移已实现，未真栈/未发布））
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
 - 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
   backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
@@ -36,6 +36,7 @@
 | Native addon 合同 | Native/平台 | `NativeLibrary.ts` + addon ABI | P0 | C++ 接口与 `NativeLibrary.ts` 同 PR；下游回归 | ctest + addon 测试 + 下游替换回归 |
 | Native addon PSBRep 操作基线 + 运行时握手 | Native/架构（公开仓消费者：editor/core） | **interfaceVersion 2 / 38 ops checked-in baseline + 运行时握手**：addon 导出 `getPSBRepInterfaceVersion`/`getPSBRepOperationCount`/`isPSBRepCompatible`（只读 `BRepInterface` getter，无 ABI 变化；仅 PSBRep 构建存在，缺失即 fail-closed）；`NativeLibrary.ts` 同步声明；editor `NativeInterfaceContract` 做 enum↔baseline 编译期校验 + onStart/首 dispatch 运行时握手；core 用同一 baseline + 共享运行时校验对 public op fail-closed，并（N7-FIX/N7-FIX2）对 `IModelDb.getMassProperties`/`elementGeometryRequest`/`updateElementGeometryCache`/`generateElementGraphics` 四个非 op BRep 入口在 native 前握手（`elementGeometryRequest` 先一次性 plain-data 快照；仅快照中的 own enumerable data `skipBReps=true` 非 BRep 路径除外；accessor/Proxy/未知 key 在 native 前拒绝）；N7-FIX3（2026-12-07）继续把 `IModelDb.requestSnap`/`getGeometryContainment`/`exportGraphics`/`exportGraphicsAsync`/`exportPartGraphics`/`exportPartGraphicsAsync`/`simplifyElementGeometry`/`tiles.requestTileContent`、RPC-only `IModelReadRpcImpl.generateElementMeshes` 与导出的 `ElementGraphics.ts` helper 前置同一握手（helper 为单一 native choke point；失败零 native；含 2D 整体 fail-closed；`tiles.getTileContent`/`requestTileTreeProps` 为纯读取不设门）；2026-12-06 19:28 workspace 与 `dist-backend` 已换 rebuilt addon `5E8E58…` 2/38（dist-backend 为 dev-build overlay，非发布产物；X-07 退出项实现，例外仍 open 待真栈/发布） | P0（公开边界） | 基线/握手变更须重新生成 `NativeInterfaceContract.generated.ts`/core baseline，补 ADR、native ctest 与下游回归；不得用 TS 侧基线冒充 native 运行时版本 | native `tools/smoke-psbrep-handshake.js` PASS（manifest 2/38 + exact-match + 非法入参）；ctest Freeze/Manifest/BRepCore/PSBRepGeometry PASS；core guards **194 passing**（71 + 42 N7-FIX2 + 81 N7-FIX3 剩余非 op 入口）；standalone 真实 addon **6 passing**（N7-FIX 2 + N7-FIX3 4）；editor 4 files/65 tests；真实 addon 对 core/editor 编译产物校验 PASS；真栈 e2e：N9C N3B narrow + G3 N3C 握手正向/缺失与 N3E editor IPC 门 PASS（证据 `docs/architecture/G3-N3CDE-E2E-EVIDENCE-2026-12-07/`）；进程内 `_nativeDb`/`IModelNative.platform` 旁路、N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口真栈、发布产物与托管 native CI 仍为残余 |
 | Editor capability policy | 编辑器/平台 | `EDIT_IPC_METHOD_POLICY`（exhaustive；新增 IPC 方法必须分类）+ `OperationCapability`；`thickenSheets: blocked-license`、`deleteSubEntities: edge-only`；稳定错误 `blocked-license`/`blocked-kernel`/`blocked-unknown-capability` | P0（编辑写边界） | 新增/改名 IPC 方法必须同 PR 分类；blocked 能力解禁须 Legal/ADR + 证据 | `@itwin/editor-backend` 4 files/65 tests；`@itwin/editor-frontend` 5 files/33 tests；build/lint PASS |
+| Persistent topology id cardinality（PSBRep op32/33/36，ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07） | 编辑器/平台（公开 editor 契约；私有 backend 消费） | Native 缺省 `Cardinality::Unique`（`missing-topology-id`/`ambiguous-topology-id` fail-closed）；`allowMultiple:true` = Any，回调附 `matchCount`/`cardinality`。`@itwin/editor-common` 新增 `TopologyIdQueryOptions`/`TopologyIdMatch`/`TopologyIdResolution`/`resolveTopologyIds` 与稳定码 `ambiguous-topology-id`；`facesFromId`/`edgesFromId` 默认 strict，`edgesFromOwnId` 默认保留分裂片集（可显式收紧）；top-level `elementGeometryCacheOperation` 请求键不变（新字段仅在 `params` 内），core snapshot/unknown-key 拒绝不改 | P1（editor backend IPC） | 语义/默认变更须补 ADR + 下游调用点 strict/set 分类 + native/backend 回归；不得把 strict 默认改成静默取一片；下游迁移已按 ADR §2.3 分类 | `@itwin/editor-backend` 5 files/81 tests（含 cardinality true/false/error/metadata）；私有 backend 目标 3 suites 19/19、定向 14 suites 140/140、全量 311/312 files（3717 passed / 1 expected fail / 24 skipped）、`tsc --noEmit` PASS（未真栈/未发布） |
 | Core public BRep/geometry-cache op gate | Native/架构（core） | `BRepGeometryOperation` 移除 Thicken/`BRepThickenProps`；`BREP_GEOMETRY_OPERATION_POLICY` exhaustive；`IModelDb.createBRepGeometry` op6 → `blocked-license`；`IModelDb.elementGeometryCacheOperation` op16 → `blocked-license`、op22 edge-only（face → `blocked-kernel`）、baseline 外 → `blocked-unknown-capability`；一次性 null-prototype snapshot；两项在 native 前调用 loaded addon 运行时握手（`internal/NativePlatform.ts`），失败 → `blocked-unknown-capability` 零 native op；N7-FIX/N7-FIX2 将同一握手前置到 `getMassProperties`/`elementGeometryRequest`/`updateElementGeometryCache`/`generateElementGraphics`（`elementGeometryRequest` 先一次性 plain-data 快照；仅快照中的 own enumerable data `skipBReps=true` 非 BRep 路径除外；accessor/Proxy/未知 key 在 native 前拒绝） | P0（public core 边界） | 解禁/新增 op 须 ADR-MAP-10 + Legal + native ctest + 真栈；不得只改 UI/editor 包装；X-29 已由 N8 关闭（2026-12-06）；新增 `@internal` 导出须重跑 `extract-api` 进入 api report | core-common API report；core-common vitest 1/3；core-backend guards **113**（含 runtime mismatch/missing/throwing + 非 op 四入口）+ thicken 1；真实 addon 对编译产物校验 PASS |
 | 真形（TrueForm）公共 API | TrueForm/平台 | **0.1.0（M0，未接入）**；私有仓 `trueform`（仓外） | P0（接入前冻结） | ADR + SemVer + `SolidKernel.h` 适配层 + 一致性套件 | trueform ctest + 下游真栈回归 |
 | Solver-neutral 合同 | 后端/求解器 | `SolverTypes` 接口 | P0 | ADR + 双跑一致性语料 | 求解器 conformance + 矛盾/欠定/弧/样条 |
@@ -64,7 +65,11 @@
    （含 2D），仅显式 own enumerable data `skipBReps=true` 快照路径除外）；
    snap/containment/export/generateElementMeshes/simplifyElementGeometry/native tile
    content/`ElementGraphics.ts` internal helper 进程内绕过 等非 op BRep 路径尚未
-   前置握手。
+   前置握手。**2026-12-07 DOCS-FINAL3 最终复核追加**：public Element/GeometryPart
+   BRep write/restore（convert/write 边界）未门控、native build wiring 3 个可提交
+   hunk 未提交（`iTwinBRepCore.cmake`/`BRepCore.mke` + root node interface
+   checks）、`BRepData` tag 可经 public TS round-trip 降级、既有 native
+   static-gate drift；X-07 仍 open，无 release/artifact 1.88/真栈/Gate/Stage。
 3. ~~`LubanRpcInterface` 仍带旧编辑三方法~~ **已关闭（2026-11-04，1.1.0）**：方法删除，MirrorElements 迁移到标准编辑管道；MS 产物需重建后生效。
 4. `shared` 内存在与官方 REST clients 平行的 DTO；官方 clients 才是 Hub REST 语义基准。
 5. 文档与代码漂移：架构文档仍称 RPC 路由无鉴权，但代码已有 `rpcGuard`；测试/发布基线数字存在多套。
@@ -104,6 +109,9 @@
   `sha256:b284cad9e259…`；legacy RPC sourceHash `sha256:f0992a0c79ed…` 未变。
   R1-FIX（2026-12-07）只改注释/测试并新增 `src/rpc/v2-fields.ts` 校验入口，
   未改导出面，Feature sourceHash/版本不变；backend 消费 v2 字段必须调用该入口。
+  **已知残余（X-31，2026-12-07 DOCS-FINAL3；不是已修复）**：该入口的校验语义
+  不在本冻结清单覆盖内——`contract-freeze.json` 只冻结上述两个接口文件的导出面；
+  `v2-fields.ts` 的行为/诊断回归只能由测试/评审保障。扩展冻结范围须另立 ADR。
 - 工具：`scripts/check-contract-freeze.mjs`（只读、无网络）。CI `unit` job 在
   workspace install 后执行；单测 `scripts/check-contract-freeze.test.mjs`。
 - 哈希定义（`typescript-exported-declarations-token-stream/v1`）：对接口源文件
@@ -161,15 +169,17 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   R1-FIX 工作树 bundle 为 `37a9504c…`（`source=df1a8c8c…`、`dirty=true`、
   `dirtyEntryCount=25`；`--mode ci` PASS、release 预期 FAIL）；R1 历史
   `8c59ff7e…`/5；旧 `773fa42f…`/dirty 记录为历史。
-- **当前状态（2026-12-07 DOCS-CLEAN3 clean bundle；未 push/未 release）**：`contract-freeze.json` 文件
+- **当前状态（2026-12-07 DOCS-CLEAN3 clean bundle；2026-12-07 DOCS-FINAL2 复核：已 push、未 release）**：`contract-freeze.json` 文件
   SHA-256 `e8379fed…`；Feature RPC **1.88.0** sourceHash `sha256:b284cad9e259…`；
   modeling freeze **33 modules `sha256:35b19c432008…`**（manifest 文件
   `24875080…`）；capability ledger 文件 `7a2e856a…`（sourceHash `8145bb57…`，
   126 行）；contract bundle 文件 SHA-256
   **`15c234d96a0e3375cc9351ab97aab3703b1279f2dff5718ca13da17b9cd8e10b`**，
   `source.commit=0e04e95d…`、`source.dirty=false`、`dirtyEntryCount=0`；
-  `--mode ci`/`--mode release` 均 PASS。**clean bundle 仍不是发布证据；发布前须
-  push 并记录产物 provenance。** R2-BACKEND（私有 backend，StandaloneDb-only，
+  `--mode ci`/`--mode release` 均 PASS。**clean bundle 仍不是发布证据（已 push、
+  未 release）；发布前须由产物 provenance 记录同一 bundle。** 2026-12-07
+  DOCS-FINAL2 复跑：`0e04e95d…` 已在 origin 历史，branch HEAD=origin=
+  `06cb818307…`；release 模式 PASS。R2-BACKEND（私有 backend，StandaloneDb-only，
   默认 off）与 R2-WEB（apps/web 只读消费，v2 编辑禁提交）为局部切片，不改变
   上述冻结/版本门，也未配对发布/真栈。Gate 不变。
 

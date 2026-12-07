@@ -348,6 +348,22 @@ describe('CanvasContextMenu 选中态（按拾取类型重构）', () => {
     });
   });
 
+  it('R2-WEB review2：v2/非法身份特征 → 编辑特征项禁用（可见原因），点击不打开 edit 对话框', () => {
+    setSelection([{ kind: 'feature', id: 'f1', label: 'Extrude 1', featureType: 'extrude' }]);
+    render(
+      <CanvasContextMenu
+        anchor={ANCHOR}
+        onClose={vi.fn()}
+        featureEditBlockedReason={() => 'v2 edit blocked'}
+      />,
+    );
+    const item = screen.getByRole('menuitem', { name: '编辑 Extrude 1…' }) as HTMLButtonElement;
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title')).toBe('v2 edit blocked');
+    fireEvent.click(item);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
   it('feature 拾取：显示依赖项 → gated 引导对话框（依赖项查看（规划中））', async () => {
     const user = userEvent.setup();
     setSelection([{ kind: 'feature', id: 'f1', label: 'Extrude 1', featureType: 'extrude' }]);

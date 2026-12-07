@@ -17,7 +17,8 @@
 > **2026-12-07 DOCS-CLEAN3 计数注**：文中“INT 时点（2026-12-06）”均为 2026-12-06 记录时点
 > （31 模块/1018 tests、shared 43/1363）。当前最终为 modeling 33 模块+entry /
 > 34 test files / 1236 tests、shared 47 test files/1620 tests；DOCS-FINAL 的
-> 46/1578、FIX3 的 46/1574 为历史时点。
+> 46/1578、FIX3 的 46/1574 为历史时点；2026-12-07 DOCS-FINAL2 复核当前 HEAD=
+> origin=06cb818307（已 push）、未 release，RPC 1.88.0（1.87.0 为历史）。
 
 ---
 

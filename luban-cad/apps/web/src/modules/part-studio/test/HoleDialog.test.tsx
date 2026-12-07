@@ -240,6 +240,59 @@ describe('HoleDialog（ADR-0006 切片 A/A2）', () => {
     });
   });
 
+  // ── R1-FIX（review2）：HoleDialog v2/非法身份写门 + 代际声明 ─────────────
+  it('R1-FIX：edit + paramsVersion:2 → v2 编辑门禁写（可见 hint + ✓ 禁用 + 零 applyOp）', async () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1', pointIds: [2], diameterMm: 6.5, endBound: 'blind', depthMm: 4,
+      },
+      paramsVersion: 2,
+      paramsDigest: `sha256:${'a'.repeat(64)}`,
+    });
+    openLocations();
+    await waitFor(() => expect((screen.getByLabelText('点 2') as HTMLInputElement).checked).toBe(true));
+    const hint = screen.getByTestId('part-studio-hole-v2-edit-hint');
+    expect(hint).toBeDefined();
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R1-FIX：edit + 非法 v2 身份 → 稳定 code/path（role=alert）且零 applyOp', async () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1', pointIds: [2], diameterMm: 6.5, endBound: 'blind', depthMm: 4,
+      },
+      paramsIdentityError: 'rpc-v2/invalid-id @ featureTree[0].featureInstanceId',
+    });
+    const hint = screen.getByTestId('part-studio-hole-v2-edit-hint');
+    expect(hint.getAttribute('role')).toBe('alert');
+    expect(hint.getAttribute('data-v2-identity-error'))
+      .toBe('rpc-v2/invalid-id @ featureTree[0].featureInstanceId');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R1-FIX：edit + paramsVersion:1 → updateParams 携带代际声明 1（不携带 digest）', async () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1', pointIds: [2], diameterMm: 6.5, endBound: 'blind', depthMm: 4,
+      },
+      paramsVersion: 1,
+    });
+    openLocations();
+    await waitFor(() => expect((screen.getByLabelText('点 2') as HTMLInputElement).checked).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Record<string, unknown>;
+    expect(op.kind).toBe('updateParams');
+    expect(op.paramsVersion).toBe(1);
+    expect('paramsDigest' in op).toBe(false);
+  });
+
   it('改参触发 previewOp（updateParams，hole 载荷）', async () => {
     const previewOp = vi.fn(async (_op: FeatureOp) => ({ ok: true, affected: [] }));
     renderDialog({

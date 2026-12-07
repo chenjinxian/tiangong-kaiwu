@@ -313,7 +313,7 @@ N7-FIX3）**6 passing**；editor-backend build + **4 files/65 tests** PASS；
 WARN `source.dirty=true`；DOCS-CLEAN `728ae63aab` 上为 `a59829b6…`；R1-FIX
 工作树 `37a9504c…` 与 DOCS-CLEAN2/R1 clean `36df28a2…`/`745410db…` 为历史；
 2026-12-07 DOCS-CLEAN3 clean commit `0e04e95d…` 上重生成 `15c234d9…`，
-ci/release PASS、未 push/未 release、Gate 不变）；回归定向 TileCache **3 passing**、snapping
+ci/release PASS、2026-12-07 DOCS-FINAL2 复核：已 push（HEAD=origin=06cb818307）、未 release、Gate 不变）；回归定向 TileCache **3 passing**、snapping
 **1 passing**。`ExportGraphics.test.js` **30 passing / 3 failing**（BRep face
 symbology ×2、minBRepFeatureSize；`ElementMesh.test.js` 另 7 passing）与
 `GeometryStream.test.js` **55 passing / 6 failing**（BRep data/transform/disjoint/sew/emboss）为既有 native BRep 数值
@@ -324,8 +324,13 @@ symbology ×2、minBRepFeatureSize；`ElementMesh.test.js` 另 7 passing）与
 N9C 完成 N3B narrow 真栈 PASS；G3（2026-12-07）完成 N3C 握手正向/缺失与 N3E
 editor IPC 门真栈 PASS（证据 `docs/architecture/G3-N3CDE-E2E-EVIDENCE-2026-12-07/`）；
 N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口、
-发布产物携带/记录新 addon、Linux addon、托管 native CI 仍未完成。本次未
-commit/push/发布；不宣称 X-07 关闭、S-11 关闭或 Gate/Stage 通过。
+发布产物携带/记录新 addon、Linux addon、托管 native CI 仍未完成。
+**2026-12-07 DOCS-FINAL3 最终复核追加**：public Element/GeometryPart BRep
+write/restore（convert/write 边界）尚未前置握手、真栈负例未跑；native build
+wiring 以 3 个可提交 hunk 存在于 `iTwinBRepCore.cmake`/`BRepCore.mke` + root
+node interface checks，但**未提交**；`BRepData` tag 可经 public TS round-trip
+降级；存在预存 native static-gate drift。本次未 commit/push/发布；不宣称
+X-07 关闭、S-11 关闭或 Gate/Stage 通过。
 
 ---
 

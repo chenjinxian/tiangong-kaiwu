@@ -327,12 +327,49 @@ describe('M6-a T5：useSketchSystem', () => {
       sketch: { isActive: true, activeSketchId: 'sk-1', activeSketchPlane: null },
     });
     const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
-    const { result } = renderSketchSystem(connection, { applyOp: vi.fn() } as never);
+    const applyOp = vi.fn(async (): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(connection, { applyOp } as never);
 
     await waitFor(() => expect(result.current.error).toBeDefined());
     expect(result.current.activeSketch).toBeUndefined();
     expect(result.current.error).toContain('web-v2/region-revision-mismatch');
     expect(result.current.v2?.kind).toBe('invalid');
+    expect(result.current.readBlockedReason).toContain('web-v2/region-revision-mismatch');
+
+    // R2-WEB（review2 P1 零写）：读面被拒绝后任何草图写（工具/尺寸内联）都
+    // 必须 fail-closed——空 base 的 wholesale updateSketch 会覆盖整张草图。
+    let updateResult: FeatureOpResult | undefined;
+    await act(async () => {
+      updateResult = await result.current.applyUpdate([], []);
+    });
+    expect(updateResult?.ok).toBe(false);
+    expect(updateResult?.ok === false ? updateResult.error : '').toContain('web-v2/region-revision-mismatch');
+    let constraintResult: FeatureOpResult | undefined;
+    await act(async () => {
+      constraintResult = await result.current.applyConstraintValue(1, 2);
+    });
+    expect(constraintResult?.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R2-WEB review2 P1：读面未成功落位（getSketch 未决）→ applyUpdate 零写（不覆盖草图）', async () => {
+    // getSketch 永不落定：模拟读面还在加载的窗口——任何写必须零变更。
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
+      getSketch: vi.fn(() => new Promise(() => undefined)),
+    } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
+    resetStore();
+    const applyOp = vi.fn(async (): Promise<FeatureOpResult> => ({ ok: true }));
+    const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
+    const { result } = renderSketchSystem(connection, { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch('sk-1');
+    });
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate([], []);
+    });
+    expect(opResult?.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
   });
 
   it('legacy：getSketch 返回 undefined（草图不存在）仍按无读面处理，不误报 v2 错误', async () => {

@@ -45,7 +45,8 @@
 > （`--mode release` 仍被拒）。**2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean
 > commit `728ae63aab` 已创建（未 push/未 release）；bundle 已在该 commit 上重生成
 > `a59829b6…`（clean，ci/release PASS）；当前 clean bundle 见
-> `AG1-PHASE-B-STATUS`（source `0e04e95d…`、bundle `15c234d9…`、未 push/未 release）；
+> `AG1-PHASE-B-STATUS`（source `0e04e95d…`、bundle `15c234d9…`；2026-12-07
+> DOCS-FINAL2 复核：已 push（HEAD=origin=06cb818307）、未 release）；
 > 上方 2026-12-06 时点 dirty 表述为历史；Gate 不变。
 > P-1 的实现（ADR-MAP-04 修订登记、v1/v2 类型门、
 > 错误码、fixture）仍是 B1 工作，不是本批准已交付。

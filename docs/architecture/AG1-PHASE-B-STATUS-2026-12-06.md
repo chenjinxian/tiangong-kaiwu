@@ -32,9 +32,32 @@
 > tests PASS**（R2-WEB-FIX 后 1620）；modeling freeze `35b19c43…`（manifest `24875080…`）。
 > **2026-12-07 DOCS-CLEAN3 clean bundle**：在 clean commit `0e04e95d…` 上重生成
 > `15c234d9…`（`dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release`
-> 均 PASS；未 push/未 release）。此前 DOCS-CLEAN2/R1 clean `36df28a2…`/`745410db…`
+> 均 PASS；2026-12-07 DOCS-FINAL2 复核：已 push（HEAD=origin=06cb818307）、未 release）。此前 DOCS-CLEAN2/R1 clean `36df28a2…`/`745410db…`
 > 与 R1-FIX 工作树 dirty `37a9504c…`（source `df1a8c8c…`、`dirtyEntryCount=25`）
 > 均为历史。不改变本文件“产品未接”的边界。
+> **2026-12-07 DOCS-FINAL2 复核**：branch `stage0b-gate-only-20261202` 的
+> `HEAD=origin=06cb818307…`（本地 remote-tracking reflog 记录 push）；bundle
+> source `0e04e95d…` 为 HEAD 祖先；`check-contract-freeze` 与
+> `check-contract-bundle --mode ci|release` 复跑 PASS。此前“未 push”为生成时点，
+> 已被本复核取代；**仍未 release**。实测：shared 47/1620、modeling 34/1236、
+> web 200/3223 tests PASS（DOCS-FINAL2 时点；DOCS-FINAL3 最终 202/3272）。
+> **2026-12-07 DOCS-FINAL3 复核**：web 最终 **202 files / 3272 tests PASS**
+> （WEB-FIX-2 后；build/lint/typecheck:e2e PASS；202/3252 为中间计数，
+> 200/3223、198/3212 为历史）；shared 47/1620、modeling 34/1236 不变；契约门
+> 不变/PASS。R2-WEB 复核修复（FeatureTree sketch/右键门、trustedBodies、
+> fail-closed sketch reads、Hole/CPlane v2、params-write-declaration、paste
+> targets、CanvasContextMenu、pattern/split/transform identity gates）已落地；
+> 私有 backend 复核修复（NAMING evidence zero-write、preflight stableId count、
+> parser own-data、M3 >2 coincident/distance unresolved、malformed externalRefs、
+> paramsVersion 0/负值 blocked、多个 SketchDesign aspects blocked、required
+> relationships、no workspace fallback、constraint local-int、PartStudioMigration
+> reject、pattern/mirror v2 source、delete planning verify、`RpcV2Fields`
+> sketchElement、M2 empty rows authority-corrupt、104 preflight empty markerless）
+> 已记录。R1 `RAW_OP_KEYS` 缺口关闭（§1）。**OPEN 残余**：`v2-fields.ts` 语义不在
+> RPC interface freeze（X-31）；pre-M3 1.0.4 文档
+> `SCHEMA_PRE_M3_104_UNSUPPORTED` 无 in-place repair（X-30；recreate vs repair
+> OPEN）；`applyLubanCad104Migration` 非跨阶段 all-or-nothing。X-07 仍 open。
+> 无 release/artifact 1.88/真栈/Gate/Stage 变化。
 > **2026-12-07 R2-BACKEND**：私有 backend handler 已消费 1.88 v2 字段——
 > `RPC_V2_FIELDS_MODE` 默认 `off` + 客户端能力门（1.88+ 声明）；v2 写在
 > off/shadow 与旧客户端 fail-closed，enforce+1.88 通过校验后对未接持久化显式
@@ -44,13 +67,13 @@
 > **2026-12-07 R2-WEB-FIX**：统一确认出口 v2 守卫（Enter/右键命令零写）、
 > BodyRef v2 mergeScope、单一 trustedBodies、sketch `readSketchOrThrow`、
 > store/`canvasSelectionKey` 真实语义、错误 path 与 FeatureTree 代际门；
-> web 198 files/3212 tests、shared 47/1620 PASS。不改 RPC 版本/backend/editor/
+> web 198 files/3212 tests（R2-WEB-FIX 时点；DOCS-FINAL2 复跑 200/3223；DOCS-FINAL3 最终 202/3272）、shared 47/1620 PASS。不改 RPC 版本/backend/editor/
 > native。真栈 e2e、v2 写入/编辑与 paired release 仍未接；不宣称
 > RPC/产品/发布/Gate 变化（见 §1 R2-BACKEND / R2-WEB）。
 
 ## 1. 已完成
 
-### shared 全量（`src/modeling` 33 modules + entry / 34 test files；R1 前 shared 46 test files / 1578 tests PASS；R1 时 1587；R1-FIX 后 1619 tests）
+### shared 全量（`src/modeling` 33 modules + entry / 34 test files；当前 R2-WEB-FIX 后 47 files/1620 tests；R1 前 46/1578、R1 时 1587、R1-FIX 后 1619 为历史）
 
 > **2026-12-07 R2-WEB-FIX 后实测（当前值；R1-FIX 时点保留）**：shared **47 files / 1620 tests PASS**
 > （`src/modeling` 34 files / **1236 tests**；R1-FIX 新增 32 例：opDsl 14、
@@ -60,7 +83,7 @@
 > （manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`）；
 > contract bundle 文件 SHA-256 `15c234d96a0e3375cc9351ab97aab3703b1279f2dff5718ca13da17b9cd8e10b`
 > （`source.commit=0e04e95d…`、`source.dirty=false`、`dirtyEntryCount=0`；
-> `--mode ci`/`--mode release` 均 PASS；未 push/未 release；R1 clean
+> `--mode ci`/`--mode release` 均 PASS；已 push（HEAD=origin=06cb818307）、未 release；R1 clean
 > `745410db…`/`36df28a2…` 与 R1-FIX 历史 `37a9504c6cc5…`/`dirtyEntryCount=25`）；
 > RPC `LubanFeatureRpcInterface` **1.88.0** sourceHash `sha256:b284cad9…` 未变、
 > legacy 1.1.0/IPC 1.1.0 未变；capability ledger 文件
@@ -349,13 +372,19 @@ workspace。
     前缀（helpers 级修复）；`paramsVersion:1` 不显示 v2 徽标、作为 updateParams
     代际声明透传；`paramsVersion:2`/非法身份行编辑门禁写，非法行选择可用但
     重命名/编辑/抑制/删除禁用。
-- **验证（本地、非真栈/非发布）**：web 全量 **198 files / 3212 tests PASS**
+- **WEB-FIX-2（2026-12-07 DOCS-FINAL3，R2-WEB 复核修复）**：FeatureTree 草图编辑
+  门（双击/右键/上下文菜单同门）；SketchPierce/FilletEdgePick 使用
+  trustedBodies；SketchCreateTool 读面 fail-closed；HoleDialog/CPlaneDialog v2
+  身份门；`internal/params-write-declaration.ts` 仅在 v2 声明时携带 digest；
+  侧栏复制/粘贴到草图的 v2 目标门；CanvasContextMenu 编辑特征 guard；
+  FeaturePattern/SplitPart/Transform 对话框身份门。均为 web 只读/写前门，不新增
+  RPC 版本，真栈未跑。
+- **验证（本地、非真栈/非发布；2026-12-07 DOCS-FINAL3 最终）**：web 全量 **202 files / 3272 tests PASS**（WEB-FIX-2 后；202/3252 为中间计数，198/3212、200/3223 为历史）
   （R2-WEB-FIX 新增 SketchUseOverlay 文件与 Enter/命令/BodyRef v2/trustedBodies/
   sketch 入口/FeatureTree 非法行/store 真实路径定向例）；shared 全量
-  **47 files / 1620 tests PASS**（新增 faceRefs 非数组 path 例）；
-  `tsc --noEmit` PASS；`vite build` PASS（既有 chunk-size warning）；lint 0/0。
-  **未 commit/push；未跑真栈；未改 RPC 版本/backend；shared 仅改校验 helper
-  路径并重建 dist。**
+  **47 files / 1620 tests PASS**；
+  `tsc --noEmit`/`vite build`/`typecheck:e2e`/lint PASS（build 仅有既有
+  chunk-size warning）；**未 commit/push；未跑真栈；未改 RPC 版本/backend。**
 - **剩余**：真栈 e2e（2026 栈无 1.88 backend enforce 组合；R2-BACKEND 默认
   `RPC_V2_FIELDS_MODE=off`）、v2 写/编辑接线与 paired release、sketch v2
   `designHash`/`regionId` backend 持久化、body `partId` 完整投影、feature
@@ -667,6 +696,30 @@ workspace。
   NR-008/009/010/conic 未关闭（A8/A10 不 PASS；AT-12 Not Runnable）。
   **不宣称 solver/native/拖动/迁移完成/RPC/发布/Gate 变化。**
 
+### R2-BACKEND / M2 / M3 复核修复（2026-12-07 DOCS-FINAL3；私有 backend，StandaloneDb-only）
+
+> 状态：**复核修复已落地并通过定向测试/构建；仍非 RPC/UI/真栈/配对发布/Gate
+> 证据。** 公开仓只记录类别级事实，不写私有路径、密钥或 native 证据。
+
+- R1 `projectFeatureOp` 的 `RAW_OP_KEYS` 缺口已由 shared `params-envelope.ts` 与
+  测试关闭：`insertFeature`/`updateParams` 已含 `paramsVersion`/`paramsDigest`，
+  仅显式 v2 声明可投影、v1 fail-closed、digest canonical/配对。
+- NAMING evidence binding 在 migrate 前零写；preflight stableId 计数对账；
+  parser own-data 硬化。
+- M3：>2 coincident 保持 unresolved；distance 因 unsigned `minimumDistance`
+  契约刻意 unresolved；malformed externalRefs fail；paramsVersion 0/负值
+  blocked；多个 `SketchDesign` aspects blocked；required relationships；no
+  workspace fallback；constraint local-int mappings。
+- `PartStudioMigration` 拒 v2 sketch/空 params；pattern/mirror v2 source
+  resolution；delete planning verify；`RpcV2Fields.sketchElement`；M2 空 rows
+  按 authority-corrupt；1.0.4 preflight 在 migrate 前阻断空 markerless params
+  （零写）。
+- **OPEN 残余**：pre-M3 1.0.4 文档 `SCHEMA_PRE_M3_104_UNSUPPORTED`（X-30；
+  recreate-only vs future repair migration 未决，无 in-place repair）；
+  `applyLubanCad104Migration` 非跨阶段 all-or-nothing（CLI staging/backup 缓解）；
+  `v2-fields.ts` 语义不在 RPC interface freeze（X-31）。未决前不得宣称兼容/
+  已修复/已关闭。
+
 ### G7 文档版本维护 + M1 NAMING + M2 Feature.params 数据迁移 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
 
 > 状态：**维护 CLI `migrate-lubancad` 已实现文档版本迁移 + M1 NAMING + M2
@@ -848,7 +901,8 @@ typed workspace/tab/selection 契约。
   均 PASS；未 push/未 release）；R1-FIX 工作树 `37a9504c…`
   （`source=df1a8c8c…`、`dirtyEntryCount=25`）与上述更早时点均为历史。
   **DOCS-CLEAN3 当前**：clean commit `0e04e95d…` 上重生成 `15c234d9…`
-  （clean；ci/release PASS；未 push/未 release）。
+  （clean；ci/release PASS；2026-12-07 DOCS-FINAL2 复核：已 push
+  （HEAD=origin=06cb818307）、未 release）。
 
 ### 独立复核链与 P2 债务
 
@@ -926,6 +980,10 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   待首个生产构建基线后确认；OD-06 仅部分批准。**E-01..E-07 已由 N9C 在隔离栈
   运行：E-01/E-02/E-03/E-05 PASS、E-04/E-06/E-07 PARTIAL（见 AIRR §14.5）；
   D-I 性能测量本身仍 not-run，不得据此宣称性能达标。**
+- **2026-12-07 DOCS-FINAL3 OPEN（X-30）**：pre-M3 1.0.4 文档以
+  `SCHEMA_PRE_M3_104_UNSUPPORTED` 显式拒绝、无 in-place repair；仅
+  recreate-only 还是未来 repair migration 未决。**已知残余（X-31）**：
+  `v2-fields.ts` 校验语义不在 RPC interface freeze 覆盖内。
 - **以上批准均为 docs/决策层**：不是独立 ARB/Security/Legal、不是格式冻结/实现完成/
   release/Gate；许可项仍 blocked；本地 clean commit `728ae63aab` 已创建但未 push/未
   release；contract bundle 已在该 clean commit 上重生成 `a59829b6…`（ci/release PASS）。
@@ -972,7 +1030,8 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   （1.87.0 记录为历史；backend handler 默认 off、web 只读消费；真栈组合与
   paired release 未做）；
 - contract bundle 已在 clean commit `0e04e95d…` 上重生成（`15c234d9…`，clean，
-  ci/release PASS），但 clean commit 未 push/未 release，仍不能作为 release 证据
+  ci/release PASS），clean commit 已 push（HEAD=origin=06cb818307）、未 release，
+  仍不能作为 release 证据
   （`728ae63aab`/`a59829b6…`、`36df28a2…`/`745410db…` 为历史 clean 时点）；
 - 既有 sanitized 私有后端只读静态扫描（源码/dist/artifact）为 **0 处 modeling
   runtime symbol 导入**；本 INT 未复跑（私有仓不在本仓），需在 clean commit 上
@@ -1013,9 +1072,10 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
    但不得在 schema/migration/ADR 未评审前写产品代码；**params v2 的 P-1=A +
    additive 1.0.4 最小持久化切片已实现（B1-PARAMS-BACKEND），RPC/产品路径/
    迁移/配对发布仍未做**；
-3. clean commit `0e04e95d…` 已创建（未 push）且 contract bundle 已重生成
-   `15c234d9…`（ci/release PASS）；下一步 push → 配对 shared → backend → web
-   发布；真实栈 e2e/StandaloneDb；clean commit 未 release 前仍不是 release 证据
+3. clean commit `0e04e95d…` 已创建并 push（HEAD=origin=06cb818307；bundle source
+   在 origin 历史），contract bundle 已重生成 `15c234d9…`（ci/release PASS）；
+   下一步配对 shared → backend → web 发布；真实栈 e2e/StandaloneDb；clean commit
+   未 release 前仍不是 release 证据
    （`728ae63aab`/`a59829b6…` 与 `36df28a2…`/`745410db…` 为历史 clean 时点）；
 4. 许可与 Stage 1 另行推进，不以本轮 shared 代码或 Owner 批准替代；OD-06 D-I
    原 Pending，**2026-12-06 后续仅部分批准 B0 硬不变量，绝对数值仍 Pending**；

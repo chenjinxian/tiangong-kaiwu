@@ -158,7 +158,7 @@ enforce 前另立 AIRR），本 AIRR 不授权。
 | luban-cad/packages/viewer | 启动、视口、连接、选择适配 | `useViewport`、`useBriefcaseConnection`、`ensureEditTools`、`selection/modeling-selection-adapter.ts` | `luban-cad/packages/viewer/src/` | 复用；本切片只消费，不改生产代码 |
 | luban-cad/packages/shared | 跨仓契约 | `src/modeling/workspace.ts`（typed workspace/selection）、`identity.ts`、`query.ts`、RPC 契约 | `luban-cad/packages/shared/src/modeling/` | 复用契约；不新增导出、不承载运行时 |
 | luban-cad/apps/web | 路由、Part Studio 模块、store、命令入口 | `common/workspace`、`modules/part-studio`、`ribbon-registry`、`internal/capabilities` | `luban-cad/apps/web/src/` | 本 AIRR 主要影响面；新增隔离模块，不改 Part Studio |
-| 私有 modeling-server | briefcase、FeatureOp、注册表、选择解析 | `listPartStudios`（v1.18 引入；当前 `LubanFeatureRpcInterface` interfaceVersion 1.87.0）、`applyFeatureOp`、租约 | 私有仓；公开仓只消费契约 | 只消费契约；本切片不实现、不调用新方法 |
+| 私有 modeling-server | briefcase、FeatureOp、注册表、选择解析 | `listPartStudios`（v1.18 引入；AIRR 时点 `LubanFeatureRpcInterface` interfaceVersion 1.87.0；2026-12-07 当前 1.88.0）、`applyFeatureOp`、租约 | 私有仓；公开仓只消费契约 | 只消费契约；本切片不实现、不调用新方法 |
 | 私有 webhook-agent | baseline/webhook | 不涉及 | — | 不适用 |
 | imodel-native | native 几何 | 不涉及 | 私有仓 | 不适用 |
 | imodelhub-services | Hub/版本/ACL | 现有 version open/readonly 路径 | 仓外服务 | 不改变 |
@@ -177,7 +177,7 @@ enforce 前另立 AIRR），本 AIRR 不授权。
 |---|---|---|---|---|---|
 | 文档定位/旧 URL | web `WorkspaceRef`/`parseWorkspaceRef`/`useWorkspaceRef` | 旧 URL 完整 | **复用，不重命名**；新增 `WorkspaceRoute` 适配 | 旧 URL 零迁移；身份 vs 定位符分层 | MIT |
 | 工作区身份 | shared `TypedWorkspaceRef`/`normalizeWorkspaceRef` | 契约完整，未接生产 | **复用**；web 不自行定义第二形状 | 单一身份契约 | MIT |
-| Part Studio 列表 | shared `PartStudioInfo` + `LubanFeatureRpcInterface.listPartStudios`（v1.18 引入；当前 interfaceVersion 1.87.0） | 当前唯一读面 | **复用**；仅作 legacy 适配输入 | 服务端已合成；web 不解析 `UserLabel` | MIT |
+| Part Studio 列表 | shared `PartStudioInfo` + `LubanFeatureRpcInterface.listPartStudios`（v1.18 引入；AIRR 时点 interfaceVersion 1.87.0；2026-12-07 当前 1.88.0） | 当前唯一读面 | **复用**；仅作 legacy 适配输入 | 服务端已合成；web 不解析 `UserLabel` | MIT |
 | Typed tab 目录 | shared `TabDirectory`/`LubanTab`/`validateLubanTabCollection` | 只有契约 | **新增客户端只读适配（Part Studio 子集）+ fixture**；生产 `listTabs` 等待 MS | 不能把客户端适配冒充服务端超集 | MIT |
 | 页签 UI | `PartStudioTabs` | 当前 Part Studio 专用 | **本切片不改**；stub 走独立沙箱路由/组件 | 加 tab 不得改 Part Studio 模块 | MIT |
 | 文档路由 | `PartStudioRoute`/`PartStudioPage` | B-model scope 解析 | **零改动** | 避免影响真实编辑路径 | MIT |
@@ -243,7 +243,7 @@ enforce 前另立 AIRR），本 AIRR 不授权。
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
 | web | 消费 shared `workspace.ts`；新增内部 `CommandDefinition`（不跨仓） | 无 | 无新 RPC/IPC | 单元 + 真栈 e2e；Part Studio 回归 | 随 web 构建；flag 默认 off |
-| shared | **本切片不新增 shared 导出**；实现消费 AG1 shared modeling 契约（**AIRR 时点（2026-12-06）31 modules / 1018 tests；shared 全量 43 files / 1363 tests；2026-12-07 DOCS-CLEAN3 当前最终 modeling 34 files/1236、shared 47/1620**），工作树中的 shared 变更属 AG1 契约工作，不是本切片新增导出（若本切片需新增导出，另立 ADR + bump + 双端同发布） | 无（本切片） | 无（本切片） | 现有 shared 单元测试 + AG1 shared 全量（时点 43/1363；当前 46/1578）PASS | 不发布 |
+| shared | **本切片不新增 shared 导出**；实现消费 AG1 shared modeling 契约（**AIRR 时点（2026-12-06）31 modules / 1018 tests；shared 全量 43 files / 1363 tests；2026-12-07 DOCS-CLEAN3 当前最终 modeling 34 files/1236、shared 47/1620**），工作树中的 shared 变更属 AG1 契约工作，不是本切片新增导出（若本切片需新增导出，另立 ADR + bump + 双端同发布） | 无（本切片） | 无（本切片） | 现有 shared 单元测试 + AG1 shared 全量（时点 43/1363；2026-12-07 DOCS-FINAL2 当前 47/1620、modeling 34/1236；46/1578 为历史）PASS | 不发布 |
 | viewer | 无生产代码改动；现有 `useViewport`/`useBriefcaseConnection`/selection adapter 被 web 组合 | 无 | 无 | 现有测试 + web 集成测试 | 不发布 |
 | editor | 无代码改动；只读引用现有 toolId | 无 | 无 | 现有测试 | 不发布 |
 | itwinjs-core | 无改动 | 无 | 无 | 不适用 | 不发布 |

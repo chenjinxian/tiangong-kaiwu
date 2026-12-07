@@ -917,8 +917,9 @@ type SketchSolveStatus = "solved" | "underConstrained" | "overConstrained" | "fa
 
 ### 10.3 版本列车、写者门与契约冻结（MAP15-D15）
 
-- `LubanFeatureRpcInterface` 当前 1.87.0；本 ADR 的 RPC/DTO 变更必须由 CCB
-  统一版本列车（1.88.0 仅为占位），同批更新 `contract-freeze.json`；
+- `LubanFeatureRpcInterface` 批准时点 1.87.0；2026-12-07 R1 后当前 **1.88.0**
+  （ADR-MAP-16 DRAFT）；本 ADR 的 RPC/DTO 变更必须由 CCB
+  统一版本列车，同批更新 `contract-freeze.json`；
   禁止单独 `--update` 掩盖未配对变更（P0-07）。
 - 写者门（CH-CC1-02）：
   `required = max(doc.minWriterContractVersion ?? 1, target.paramsVersion ?? 1)`；

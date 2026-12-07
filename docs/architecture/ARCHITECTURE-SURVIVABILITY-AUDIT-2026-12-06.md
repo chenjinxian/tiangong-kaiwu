@@ -313,7 +313,7 @@ command 平面必须显式建模，否则 MS/Hub 写顺序与失败补偿没有�
    几何求值仍在 MS 进程内、直接 `IModelDb.createBRepGeometry`；没有 EvalRequest/
    ArtifactManifest/CAS/sourceToken；抽纯 GS 是重大重构。
 10. **契约版本列车断裂。**
-    源码 RPC 1.87.0、shared 包 1.0.0、本地产物 1.86.0、发布产物 1.85.0；用当前源码
+    源码 RPC 1.87.0（审计时点；2026-12-07 当前 1.88.0）、shared 包 1.0.0、本地产物 1.86.0、发布产物 1.85.0；用当前源码
     重建 web 可能被 MS 拒绝；IPC/modeling freeze 未进 CI。
 
 ### P1
@@ -484,8 +484,9 @@ command 平面必须显式建模，否则 MS/Hub 写顺序与失败补偿没有�
 
 1. 统一契约版本列车；重建 backend 产物；release manifest 记录 contract bundle；
    `verify-stack` 的版本检查解析失败改为 fail-closed。
-   **2026-12-07 DOCS-CLEAN3 状态：clean commit `0e04e95d…` 已创建（未 push/未
-   release），bundle `15c234d9…`（clean，ci/release PASS；RPC 1.88.0）；DOCS-CLEAN
+   **2026-12-07 DOCS-CLEAN3 状态：clean commit `0e04e95d…` 已创建并 push
+   （HEAD=origin=06cb818307）、未 release；bundle `15c234d9…`（clean，ci/release
+   PASS；RPC 1.88.0）；DOCS-CLEAN
    的 `728ae63aab`/`a59829b6…` 为历史；backend 产物重建到 1.88 与 release manifest
    仍未做；Gate 不变。**
 2. 清理规范冲突 C-1..C-8；Owner 明确 EDE/TrueForm/shared 归属/direct-edit group。
