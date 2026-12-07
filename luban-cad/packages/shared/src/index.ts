@@ -264,6 +264,27 @@ export type {
   DraftParams,
   FeatureMirrorParams,
 } from './rpc/LubanFeatureRpcInterface.js';
+// R1-FIX P2：v1.88 additive v2 字段的 shared 校验入口（backend 调用；不接线）。
+export {
+  RpcV2FieldError,
+  validateBodyInfoV2Fields,
+  validateBodyRefV2Fields,
+  validateFaceRefsV2Alignment,
+  validateFeatureTreeEntryV2Fields,
+  validateParamsDeclarationFields,
+  validateSketchV2Fields,
+} from './rpc/v2-fields.js';
+export type {
+  BodyInfoV2Fields,
+  BodyRefV2Fields,
+  FaceRefsV2Alignment,
+  FaceRefsV2AlignmentOptions,
+  FeatureTreeEntryV2Fields,
+  RpcV2FieldDiagnostic,
+  RpcV2FieldErrorCode,
+  RpcV2ValidationResult,
+  SketchV2Fields,
+} from './rpc/v2-fields.js';
 
 // =============================================================================
 // 表达式求值器（ADR-0020 S1：草图尺寸表达式 + Part Studio 变量；前后端同源纯模块）

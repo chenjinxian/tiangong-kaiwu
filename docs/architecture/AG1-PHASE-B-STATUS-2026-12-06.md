@@ -4,8 +4,9 @@
 > P0/P1（T1-V/T1-AD 的 P2 债务与已批准未冻结的格式决策已登记）；2026-12-07
 > 私有 backend 的 document-anchor resolver/preflight/写回重查 StandaloneDb 第一
 > 切片（见 §1 B1-QUERY-BACKEND-ANCHOR）、sketch 设计服务 StandaloneDb 第一切片
-> （见 §1 B1-SKETCH-BACKEND-SERVICE）与 G7 文档版本维护 CLI（StandaloneDb-only；
-> 见 §1 G7）已实现；G8 本地 web 生产镜像与 G9 回归已记录（§1 G8/G9）。not product
+> （见 §1 B1-SKETCH-BACKEND-SERVICE）与 G7 文档版本维护 + M1 NAMING 数据迁移 CLI
+> （StandaloneDb-only；见 §1 G7）已实现；G8 本地 web 生产镜像与 G9 回归已记录
+> （§1 G8/G9）。not product
 > integration, not RPC wiring, not release/Gate evidence.**
 > **2026-12-06 Owner 批准**：ADR-MAP-15 与四份 AG1 AIRR（OD-01..OD-05）已获
 > Owner chenjinxian 批准（owner-acting，非独立 ARB/Security/Legal）。Phase B
@@ -21,10 +22,31 @@
 > 本文件只汇总可复核产出与边界；详细契约见 `AG1-SHARED-CONTRACT-MODULES`、
 > `AG1-CONTRACT-HARDENING`、`AG1-BIS-SCHEMA-BACKEND-DESIGN`、ADR-MAP-15；
 > backend 交接见 `BACKEND-CONTRACT-HANDOFF-2026-12-06.md`。
+> **2026-12-07 R1 更新（ADR-MAP-16 DRAFT）**：`LubanFeatureRpcInterface` bump
+> **1.88.0**（现有 Feature RPC DTO additive optional v2 字段；不改方法、不新增
+> `resolveQuerySpec`；backend/web 未接线）。
+> **2026-12-07 R1-FIX**：关闭复核 3 P1 + 关键 P2（opDsl v2 往返、握手语义更正并
+> 记录 R2 门、`projectFeatureOp` 接受并复验 v2 声明、新增
+> `src/rpc/v2-fields.ts` shared 校验入口）。shared 全量 **47 test files / 1619
+> tests PASS**；modeling freeze `35b19c43…`（manifest `24875080…`）；contract
+> bundle 为 dirty `37a9504c…`（source `df1a8c8c…`、dirtyEntryCount=25；ci PASS、
+> release 预期 FAIL；clean bundle 待提交后重生成）。不改变本文件“产品未接”的边界。
 
 ## 1. 已完成
 
-### shared 全量（最终：`src/modeling` 33 modules + entry / 34 test files；shared 46 test files / 1578 tests PASS）
+### shared 全量（`src/modeling` 33 modules + entry / 34 test files；R1 前 shared 46 test files / 1578 tests PASS；R1 时 1587；R1-FIX 后 1619 tests）
+
+> **2026-12-07 R1-FIX 后实测（当前值）**：shared **47 files / 1619 tests PASS**
+> （`src/modeling` 34 files / **1236 tests**；R1-FIX 新增 32 例：opDsl 14、
+> `params-envelope` 3、`src/rpc/v2-fields` 15）；`tsc` build PASS；eslint 0/0；
+> modeling freeze **33 modules `sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`**
+> （manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`）；
+> contract bundle 文件 SHA-256 `37a9504c6cc5353aa38cd17e3b402a0d49c814a7db77a7ce4d716880ab7be1e4`
+> （`source.dirty=true`、`dirtyEntryCount=25`；`--mode ci` PASS、release 预期 FAIL）；
+> RPC `LubanFeatureRpcInterface` **1.88.0** sourceHash `sha256:b284cad9…` 未变、
+> legacy 1.1.0/IPC 1.1.0 未变；capability ledger 文件
+> `7a2e856a…`、sourceHash `8145bb57…`（126 行）。**未接 RPC/backend/产品路径；
+> 不是真栈/Gate 证据。** 下方 FIX4/R1 等块保留为历史时点。
 
 identity、identity-v2、params、expression-v2、query、query-v2、feature、adapters、
 version-gate、naming-service、query-engine、param-eval、feature-executor、
@@ -84,7 +106,7 @@ workspace。
 > accessor 0 次短路、嵌套 point/Quantity 未知键白名单。仍为 shared 契约自检，
 > 不是生产/真实栈/Gate 证据。
 >
-> **2026-12-07 B1-SKETCH-FIX4 后实测（最终当前值；G6-FIX 复核实测）**：shared 全量
+> **2026-12-07 B1-SKETCH-FIX4 后实测（历史时点；G6-FIX 复核实测；R1-FIX 当前值见本节顶部）**：shared 全量
 > **46 files / 1578 tests PASS**（`sketch-v2.test.ts` **64** 例；既有
 > `sketch-ir.test.ts` 45 例）；`src/modeling` 34 files / **1233 tests**。
 > FIX4 新增 4 例（legacy own `__proto__`/`constructor`/`prototype`、稀疏/undefined、
@@ -456,13 +478,16 @@ workspace。
   release；真栈 e2e/AT 证据；X-05/X-11/S-4/AT-12/NR/conic/FeatureOp envelope。
   **不宣称 solver/native/拖动/迁移/RPC/发布/Gate 变化。**
 
-### G7 文档版本维护 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
+### G7 文档版本维护 + M1 NAMING 数据迁移 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
 
-> 状态：**文档版本维护 CLI `migrate-lubancad` 已实现**。只做 1.0.3→1.0.4
-> additive schema、current 版本记录与 `Feature.stableId` 回填，加本地文件
-> 备份/manifest/恢复；**不做** `NamedRecord`/`LegacyNameMapping`/
-> `TopologyBinding`/`ParamsEnvelope`/`VariableTable`/Sketch v2 数据迁移；
-> 不接 HTTP/RPC/UI/真栈，不发布，不改变 Gate；1.0.4 仍非默认产品版本。
+> 状态：**维护 CLI `migrate-lubancad` 已实现文档版本迁移 + M1 NAMING 数据迁移
+> 子集**。文档版本：1.0.3→1.0.4 additive schema、current 版本记录与
+> `Feature.stableId` 回填 + 本地文件备份/manifest/恢复。M1 NAMING：为有证据的
+> legacy feature/body 写 `NamedRecord` + `LegacyNameMapping`，为有持久 topology
+> id-map 证据的 face/edge/vertex 写 `TopologyBinding`；其余保持 legacy 只读。
+> **不做** `ParamsEnvelope`/`VariableTable`/`VariableRow`、Sketch 实体/约束/
+> region 身份（M2/M3）、Part/composite PartId；不接 HTTP/RPC/UI/真栈，不发布，
+> 不改变 Gate；1.0.4 仍非默认产品版本。
 
 - `--dry-run`：只读清点 schema/记录、Feature stableId/params、sketch、variables、
   bodies、naming 计数与 blockers/unmapped，输出确定性 `inventoryDigest` 与
@@ -472,21 +497,39 @@ workspace。
   copy 上执行显式 `namingV2:true`/1.0.4（additive schema + stableId 回填 +
   current 记录），成功后原子替换；失败目标零写、备份保留、staging 清理、可重试；
   幂等；报告计数/哈希/unmapped/audit。
+- **M1 NAMING 数据迁移（apply 内）**：文档版本 current 后，为 legacy feature/
+  body 建 canonical `lbid_` `NamedRecord` 与 `LegacyNameMapping`；为
+  `topologyNodeEntity` 引用在有持久 id-map 证据时建 `TopologyBinding`。
+  只迁移可验证 provenance + `preMigrationHash`/revision 的 unique 项（feature：
+  显式 stableId/FederationGuid + 非 discarded OpLog 且无未撤销 deleteFeature；
+  body：authored active BodySolid + BIS FederationGuid；topology：`--evidence`
+  的 `bodyKey/outputRevision/kind/persistentId` id-map）。其余保持
+  `legacy-unresolved`/`ambiguous`/`missing`，不按当前唯一 ID/area/index/nearest
+  猜；`resolution` 只用 `unique/ambiguous/missing/unsupported`；tombstone/
+  `retiredUndo` 不复用、split 多后继不选首条、lineage 环 blocked；apply 单事务
+  提交、失败零写；`migrationId+legacyKind+legacyKey` 幂等。
+- `--evidence <path>`：dry-run/apply/verify 的 topology id-map 证据输入（JSON，
+  严格校验；缺失/非法结构化拒绝、目标零写）；报告含 `namingMigration` 计划/结果、
+  per-entry resolution/evidenceHash/preMigrationHash/revision 与 digest；备份
+  manifest 增 `namingPlanDigest`/`evidenceSha256`。
 - `--verify`：schema=1.0.4、必需类/属性、单条 current 记录、`Feature.paramsVersion`
-  单权威（含 ParamsEnvelope 一致性）；只读。
+  单权威（含 ParamsEnvelope 一致性）；schema=1.0.4 时同时校验 NAMING ledger/
+  record/mapping/binding/lineage 完整性；只读。
 - `--rollback --backup <path>`：仅接受 manifest/sha256/源路径/迁移前版本状态匹配的
   迁移前备份，文件级恢复并只读复验；不做 schema downgrade。
-- **仍未做**：M3 命名映射（`LegacyNameMapping`/`NamedRecord`/`TopologyBinding`）、
-  P-3 参数迁移（`ParamsEnvelope`/`VariableTable`/`VariableRow`）、Sketch v2 身份
-  持久化、BriefcaseDb checkpoint/远端备份、产品迁移命令/操作 UX 与用户提示、
-  真栈 e2e、paired release。上述 v1 数据在报告中列为 unmapped/legacy 只读。
+- **仍未做**：P-3 参数迁移（`ParamsEnvelope`/`VariableTable`/`VariableRow`）、
+  Sketch 实体/约束/region 身份（M2/M3）、Part/composite PartId、BriefcaseDb
+  checkpoint/远端备份、产品迁移命令/操作 UX 与用户提示、RPC/paired release、
+  真栈 e2e。上述 v1 数据在报告中列为 unmapped/legacy 只读。
 - **验证（backend 定向；不是真栈/Gate 证据）**：StandaloneDb 1.0.3/1.0.2
   fixture；dry-run 零写、无备份拒绝、apply/幂等/1.0.4 no-op、部分迁移重试、
-  verify、rollback/恢复、未知高版本拒绝。定向 vitest **4 files / 64 tests PASS**
-  （DocumentVersion Gate/Store + 新 service/CLI）；`tsc`/`npm run build` PASS；
-  changed-files eslint 0；package.json/pnpm-lock 未改；未跑真栈。
-- **不宣称**：产品迁移完成、身份/参数/草图数据迁移、Briefcase checkpoint、
-  发布或 Gate 变化。
+  verify、rollback/恢复、未知高版本拒绝；NAMING 覆盖 feature/body/topology 证据、
+  0/1/>1、tombstone/retiredUndo、重复/环/多后继、copy/fork、损坏 ledger、
+  evidence 校验与 CLI 接线。定向 vitest **6 files / 83 tests PASS**；`tsc`/
+  `npm run build` PASS；changed-files eslint 0；package.json/pnpm-lock 未改；
+  未跑真栈。
+- **不宣称**：产品迁移完成、参数/草图/Part 数据迁移、Briefcase checkpoint、
+  RPC/UX、发布或 Gate 变化。
 
 ### G8 本地 web 生产镜像（2026-12-07；非发布产物）
 
@@ -565,6 +608,12 @@ typed workspace/tab/selection 契约。
 - `scripts/check-contract-freeze.mjs`：RPC `LubanFeatureRpcInterface` 1.87.0 /
   `LubanRpcInterface` 1.1.0 未变；IPC `LubanIpcInterface` 1.1.0；freeze manifest
   文件 SHA-256 `67b6690d0e6fdbf99fa3438672250d09b557c9217baabaad5ca9afdd9d4dbfc1`。
+  **（以上为 B1-NAMING-FIX 历史时点。）2026-12-07 R1-FIX 当前**：
+  `check-contract-freeze` PASS（Feature RPC **1.88.0** sourceHash
+  `sha256:b284cad9…`；legacy 1.1.0 / IPC 1.1.0 未变）；`check-modeling-freeze`
+  PASS（33 modules `35b19c43…`；manifest `24875080…`）；`check-contract-bundle
+  --mode ci` PASS（dirty bundle `37a9504c…`）；`verify-capability-ledger` PASS
+  （文件 `7a2e856a…`、sourceHash `8145bb57…`）。
 - `scripts/map-harness/run-all.mjs`：23 suites/311 cases，25/25 PASS（记录时点，
   INT 未复跑）。
 - `docs/contracts/contract-bundle.json`（B1-NAMING-FIX 后重生成）：`--mode ci`
@@ -668,12 +717,15 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
 - B1-NAMING-SHARED 只完成 shared additive 契约（`PersistentRefV2`/scope/
   `TopologyBinding`/legacy）；未接 RPC、backend BIS 身份写回、resolver、
   preflight 或真栈，G-01..G-16 未全部关闭；
-- G7 `migrate-lubancad` 只完成 StandaloneDb 的**文档版本维护**子集
-  （1.0.3→1.0.4 schema/current 记录/stableId 回填 + 本地文件备份/恢复）；
-  `NamedRecord`/`LegacyNameMapping`/`TopologyBinding` 身份映射、
-  `ParamsEnvelope`/`VariableTable`/`VariableRow` 参数迁移、Sketch v2 身份持久化、
-  BriefcaseDb checkpoint/远端备份、产品迁移命令/操作 UX 与用户提示、真栈 e2e、
-  paired release 均未做；报告中的 unmapped 仍是 legacy 只读；
+- G7 `migrate-lubancad` 完成 StandaloneDb 的**文档版本维护**子集
+  （1.0.3→1.0.4 schema/current 记录/stableId 回填 + 本地文件备份/恢复）与
+  **M1 NAMING 数据迁移子集**（有证据的 feature/body `NamedRecord`/
+  `LegacyNameMapping`、有 id-map 证据的 face/edge/vertex `TopologyBinding`；
+  其余保持 legacy-unresolved）；
+  `ParamsEnvelope`/`VariableTable`/`VariableRow` 参数迁移、Sketch 实体/约束/
+  region 身份持久化（M2/M3）、Part/composite PartId、BriefcaseDb checkpoint/
+  远端备份、产品迁移命令/操作 UX 与用户提示、RPC/paired release、真栈 e2e
+  均未做；报告中的 unmapped 仍是 legacy 只读；
 - B1-PARAMS-SHARED 只完成 shared 的 **P-1=A** 契约/校验/投影与负例；
   B1-PARAMS-BACKEND 只完成私有 backend 的 P-1=A 数值门与 additive 1.0.4
   ParamsEnvelope/VariableTable/VariableRow 最小映射/StandaloneDb 测试；P-2..P-8
@@ -689,15 +741,19 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   **preview 未实现**：shared 无 preview/compile API、无 preview 零写路径，
   `parseQueryNodeIdV2` 拒绝 `preview:` nodeId，AIRR A9 的 preview 要求仍 open；
 - 未接 RPC/`LubanFeatureRpcInterface`、未改 backend/web/viewer 现有产品行为；
+  R1 已 bump `LubanFeatureRpcInterface` 到 **1.88.0**（仅 shared DTO additive v2
+  字段），backend/web 未接线，不能据此宣称 RPC/产品行为已变更；
 - 未实现 NamingService/QueryEngine/Solver/GS/BIS 的产品持久化与真实栈；
-- 未 bump RPC 契约版本、未发布、未做 StandaloneDb/真实栈 e2e；
+- 未发布、未做 StandaloneDb/真实栈 e2e；RPC 契约版本已在 R1 bump 到 1.88.0
+  （1.87.0 记录为历史；backend/web 未接线）；
 - contract bundle 已在 clean commit `728ae63aab` 上重生成（`a59829b6…`，clean，
   ci/release PASS），但 clean commit 未 push/未 release，仍不能作为 release 证据；
 - 既有 sanitized 私有后端只读静态扫描（源码/dist/artifact）为 **0 处 modeling
   runtime symbol 导入**；本 INT 未复跑（私有仓不在本仓），需在 clean commit 上
   复跑，未复跑前不当作最终证据；
-- 源码 RPC 为 **1.87.0**、本地 artifact 为 **1.86.0**、已发布 artifact 为 **1.85.0**
-  （2026-12-06 时点；本轮未重新验证产物）；重建产物到 1.87 是发布硬前提（详见
+- 源码 RPC 为 **1.88.0**（2026-12-07 R1，ADR-MAP-16 DRAFT；1.87.0 记录为历史）、
+  本地 artifact 为 **1.86.0**、已发布 artifact 为 **1.85.0**（2026-12-06 时点；
+  本轮未重新验证产物）；重建产物到 1.88 是发布硬前提（详见
   `BACKEND-CONTRACT-HANDOFF-2026-12-06.md`）；
 - N3C/N3D/N3E 的 public core/editor/web blocked-capability 门已实现并通过定向测试；
   native 运行时握手已实现（X-07 退出项），但 **X-07 例外保持 open**；N9C 隔离栈

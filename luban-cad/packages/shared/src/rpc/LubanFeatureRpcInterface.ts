@@ -238,11 +238,37 @@
  * **TS 源码级不兼容**（单形态 interface → 判别联合），消费者同批窄化；JSON/运行时 additive。
  * S1 仅 bodyEdge 走 externalRefs 通道；bodyFace/PIERCE/INTERSECTED/SILHOUETTED 在 op 边界
  * `projection-unsupported`（S2+/S4 条件性，未实现前不提供假入口）。
+ * v1.88（ADR-MAP-16 DRAFT，R1；additive optional v2 字段，不新增/不改方法）：
+ * 现有 DTO 增加可选 v2 字段，供逐步接线的 backend/web 表达 canonical v2 身份：
+ *  - `FeatureTreeEntry.featureInstanceId?/refVersion?/paramsVersion?/paramsDigest?`；
+ *  - `FeatureOp.insertFeature/updateParams.paramsVersion?/paramsDigest?`（写者声明）；
+ *  - `BodyRef/BodyInfo.bodyId?/partId?/refVersion?`；
+ *  - `SketchDto.paramsVersion?/sketchRevision?/designHash?`、
+ *    `SketchSummaryDto.paramsVersion?/sketchRevision?`、
+ *    `SketchRegionDto.regionId?/signature?/sketchRevision?/paramsVersion?`；
+ *  - 拓扑 v2 引用 `edgeRefV2`/`faceRefV2`/`faceRefsV2`/`neutralFaceRefV2`
+ *    （canonical `EdgeRefV2`/`FaceRefV2`，ID-only + fully-pinned scope）。
+ * 旧字段逐字保留（dual-read）；缺省=旧载荷。**不新增 `resolveQuerySpec`**（Q-7 未批）、
+ * 不改 `LubanRpcInterface` 1.1.0 / IPC 1.1.0、不做第二套 DTO。
+ * 版本握手语义按 iTwin `RpcInterface.isVersionCompatible(backend, frontend)`（同 major、
+ * backend minor >= frontend minor）：**1.87 backend 不能服务 1.88 web**；但
+ * **1.88 backend 可以服务 1.87 web**（旧客户端）。因此握手不能拦截“新 backend 向旧 web
+ * 下发 v2 载荷”，backend 接线时必须增加应用层显式版本能力门/等值 pin（R2 门，本切片
+ * 未实现、不宣称已保护）。backend 消费 v2 字段前必须调用 shared
+ * `src/rpc/v2-fields.ts` 的 `validate*V2Fields` 入口（canonical ID/refVersion/
+ * paramsVersion/digest 配对、faceRefsV2 对齐）；shared → backend → web 仍须同批发布。
  * 消费方：modeling-server FeatureRpcImpl（服务端）、web part-studio（树/对话框）。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
 } from "@itwin/core-common";
+import type {
+  BodyId,
+  FeatureInstanceId,
+  PartId,
+  RegionId,
+} from "../modeling/identity.js";
+import type { EdgeRefV2, FaceRefV2 } from "../modeling/identity-v2.js";
 
 /** 特征类型（M1：拉伸 + 布尔；M3-a 增 fillet；RW2-T6 增 chamfer；RW2-T7 增 shell；M6-b T2 增 revolve；
  * B2 v1.11 增 loft；B3 v1.12 增 sweep；B4 v1.13 增 mirror；B5 v1.14 增 pattern；
@@ -385,6 +411,10 @@ export interface ExtrudeParams {
    * 仅 `endBound="upToSurface"` 合法；每次求值周期由后端重新解析为世界平面（不落库），
    * 面移动/上游重建后重建即重算。非平面/非平行/多面片/失效引用诚实 status=1。 */
   endFaceRef?: LubanTopologyId;
+  /** v1.88（ADR-MAP-16）：upToSurface 目标面的 v2 身份（canonical `FaceRefV2`：
+   *  ID-only + fully-pinned scope）。与 `endFaceRef` 双读；v2 在场时服务端不得回退
+   *  legacy 元组（失效 fail-closed）。仅 `endBound="upToSurface"` 合法。 */
+  endFaceRefV2?: FaceRefV2;
   /** v1.60（ADR-0005 Phase 7）：upToVertex 的目标顶点（草图实体顶点/点实体）。
    * 仅 `endBound="upToVertex"` 合法；后端按该顶点世界坐标在拉伸方向上的投影
    * 动态求深度（草图改参后重建即重算）。目标顶点可在另一张草图；不支持
@@ -469,7 +499,15 @@ export interface ExtrudeParams {
  * 元素 id 在冷重开/原生 undo/redo 下稳定；硬删除后不复用（生命周期走软删除保 id）。
  * 本版只作为契约形状（body boolean/显式 bodyRef 输入在后续里程碑接线）。
  */
-export interface BodyRef { bodyKey: string }
+export interface BodyRef {
+  bodyKey: string;
+  /** v1.88（ADR-MAP-16）：v2 持久 body 身份（canonical `BodyId`）。
+   *  `refVersion:2` 时 `bodyId` 是权威身份；`bodyKey` 只作过渡期 legacy 定位句柄，
+   *  不得再当持久身份。缺省两者 = 旧载荷，逐字兼容。 */
+  bodyId?: BodyId;
+  /** v1.88：v2 身份判别；与 `bodyId` 成对出现（服务端校验）。 */
+  refVersion?: 2;
+}
 
 /**
  * body 读面（B6 M-A3.1 v1.15，`getBodies` 条目）：
@@ -490,6 +528,12 @@ export interface MassPropertiesDto {
 }
 export interface BodyInfo {
   bodyKey: string;
+  /** v1.88（ADR-MAP-16）：v2 持久 body 身份；缺省=旧后端/旧文档（legacy bodyKey 读面）。 */
+  bodyId?: BodyId;
+  /** v1.88：v2 零件身份（composite part 也用它；`PartRef` ≠ `BodyRef`）。 */
+  partId?: PartId;
+  /** v1.88：v2 身份判别；与 `bodyId` 成对出现。 */
+  refVersion?: 2;
   name?: string;
   active: boolean;
   sourceFeatureId?: string;
@@ -630,6 +674,10 @@ export interface MirrorParams {
   plane?: "XY" | "YZ" | "XZ";
   planeLine?: MirrorPlaneLine;
   faceRef?: LubanTopologyId;
+  /** v1.88（ADR-MAP-16）：镜像平面的 v2 面身份（canonical `FaceRefV2`）。与
+   *  plane/planeLine/faceRef 同属「恰一」来源；`faceRefV2` 在场时不得同时给 legacy
+   *  `faceRef`（服务端拒收，不静默优先级）。 */
+  faceRefV2?: FaceRefV2;
   keepOriginal: true;
   /** v1.48（ADR-0011 切片 2c）：镜像体与上游体的布尔组合——unite（缺省，加入）/
    * subtract（移除）/ intersect（相交）。「新建」（独立体）需多体输出（ADR-0015），
@@ -881,7 +929,11 @@ export interface SplitPartParams {
 export interface DraftParams {
   bodyId: string;
   faces: LubanTopologyId[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。 */
+  faceRefsV2?: FaceRefV2[];
   neutralFace: LubanTopologyId;
+  /** v1.88：中性面的 v2 面身份（canonical `FaceRefV2`）；与 `neutralFace` 双读。 */
+  neutralFaceRefV2?: FaceRefV2;
   pullDirection: "X" | "Y" | "Z";
   angleDeg: number;
   addStep?: boolean;
@@ -889,6 +941,9 @@ export interface DraftParams {
 
 export interface MoveFaceParams {
   faces: LubanTopologyId[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。
+   *  与 legacy `faces` 双读；v2 在场时以 v2 为准，长度不匹配/失效 fail-closed。 */
+  faceRefsV2?: FaceRefV2[];
   /** 单一距离广播到全部选中面（与 distancesMm 互斥）。 */
   distanceMm?: number;
   /** v1.46：逐面距离（长度必须等于 faces；与 distanceMm 互斥；各值非零有限）。 */
@@ -949,6 +1004,9 @@ export interface FaceExtrudeParams {
   bodyId: string;
   /** 面引用；`noOpEvidence`（源已验证零几何变化）时可为空，求值器不解析。 */
   faceRef?: LubanTopologyId;
+  /** v1.88（ADR-MAP-16）：轮廓面的 v2 身份（canonical `FaceRefV2`）。与 `faceRef`
+   *  双读；v2 在场时以 v2 为准，失效 fail-closed。 */
+  faceRefV2?: FaceRefV2;
   operation: "add" | "remove" | "intersect";
   endBound: Extract<ExtrudeEndBound, "blind" | "throughAll">;
   depthMm?: number;
@@ -988,6 +1046,9 @@ export interface FilletEdgeRef {
   /** v1.65（ADR-0015 B6.1）：多目标 fillet/chamfer 的边归属 bodyKey（getBodies[].bodyKey）。
    *  单目标旧载荷省略；多目标载荷必须逐边给出，禁止按边 id 在多个 body 间猜。 */
   bodyKey?: string;
+  /** v1.88（ADR-MAP-16）：边的 v2 身份（canonical `EdgeRefV2`；ID-only + pinned scope，
+   *  bodyId 已含在其中）。与 `edge` 双读；v2 在场时以 v2 为准，失效 fail-closed。 */
+  edgeRefV2?: EdgeRefV2;
 }
 
 export interface FilletParams {
@@ -1057,6 +1118,9 @@ export interface ShellParams {
    *  - `defaultDistance` 保持必填物化快照；仅 length/number/any 类型变量可用；错误零变更。 */
   defaultDistanceExpression?: string;
   faces: LubanTopologyId[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。
+   *  与 legacy `faces` 双读；v2 在场时以 v2 为准，长度不匹配/失效 fail-closed。 */
+  faceRefsV2?: FaceRefV2[];
   distances: number | number[];
 }
 
@@ -1160,8 +1224,19 @@ export type FeatureOp =
      *  v1.68（ADR-0015 B6.2）：扩展至 throughAll REMOVE extrude / REMOVE hole——
      *  单特征行逐 target 独立求值，任一 target 失败整特征失败（all-or-nothing）。 */
     targetBodyIds?: string[];
+    /** v1.88（ADR-MAP-16）：写者声明的行级 params 代际；缺省=旧载荷（v1 内联）。
+     *  2 = ParamsEnvelope v2；backend 写入时须复验 `paramsDigest`（若提供）。 */
+    paramsVersion?: 1 | 2;
+    /** v1.88：canonical ParamsEnvelope digest（`sha256:<64 lowercase hex>`）。
+     *  仅 `paramsVersion=2` 时合法；缺省=由 backend 计算。 */
+    paramsDigest?: string;
   }
-  | { kind: "updateParams"; featureId: string; params: FeatureParams }
+  | {
+    kind: "updateParams"; featureId: string; params: FeatureParams;
+    /** v1.88（ADR-MAP-16）：同 insertFeature 的 paramsVersion/paramsDigest 写者声明。 */
+    paramsVersion?: 1 | 2;
+    paramsDigest?: string;
+  }
   /** `targetBodyId`（B6 M-A3.2a v1.15）：N>1 模型删除特征的显式目标 body（authored/active；
    * 缺省在 N≤1 走 legacy 路径）。服务端只把它作**门禁令牌**并校验与特征真实 body 边一致；
    * 绝不消费该字段指向的 body（软删除资格只认特征自己的 FeatureDrives 目标）。 */
@@ -1216,6 +1291,18 @@ export interface FeatureTreeEntry {
   /** v1.87：active config 生效后的非保留属性（已过滤 `luban.*`）；缺省=无 active
    * config 投影（旧后端逐字输出，不暴露原始 jsonProperties）。 */
   properties?: Record<string, unknown>;
+  /** v1.88（ADR-MAP-16）：v2 持久特征身份（canonical `FeatureInstanceId`）。
+   *  缺省=旧后端/草图行（草图不是 feature target；客户端继续用 `stableId`/`id` 只读回退）。
+   *  **不是** `FeatureTreeEntry.id`/`stableId` 的别名：copy/fork/pattern 后不得复用。 */
+  featureInstanceId?: FeatureInstanceId;
+  /** v1.88：v2 身份判别；与 `featureInstanceId` 成对出现（服务端校验）。
+   *  缺省=legacy 读面。 */
+  refVersion?: 2;
+  /** v1.88：行级 params 代际；缺省=旧内联 v1，2=ParamsEnvelope v2。 */
+  paramsVersion?: 1 | 2;
+  /** v1.88：canonical ParamsEnvelope digest（`sha256:<64 lowercase hex>`）；
+   *  仅 `paramsVersion=2` 时出现，覆盖 `params`。缺省=无 envelope（legacy v1）。 */
+  paramsDigest?: string;
 }
 
 /** v1.70：特征/零件重命名结果（写 RPC 统一形态；失败给服务端原因，不抛裸错误）。 */
@@ -1433,6 +1520,15 @@ export interface SketchRegionDto {
   holeEntityIds?: number[];
   outerBoundary?: SketchPointDto[];
   holeBoundaries?: SketchPointDto[][];
+  /** v1.88（ADR-MAP-16）：v2 持久 region 身份（canonical `RegionId`）。
+   *  缺省=legacy 读面（area 降序下标 `regionIndex`/`regions` 仍可用）。 */
+  regionId?: RegionId;
+  /** v1.88：region 签名，仅作 ID 命中后的 matcher；不得单独当身份或候选搜索键。 */
+  signature?: string;
+  /** v1.88：本 region 所属草图设计 revision（非负整数）；与 ID 命中后的校验 pin。 */
+  sketchRevision?: number;
+  /** v1.88：region params 代际；缺省=旧文档 v1，2=v2 设计行。 */
+  paramsVersion?: 1 | 2;
 }
 export interface SketchDto {
   id: string;
@@ -1450,8 +1546,22 @@ export interface SketchDto {
   /** v1.85（S1）：外部引用投影状态（可选——旧后端不下发时前端不显示状态）。
    * `status="failed"` 为 fail closed：失败引用曲线不下发、面域不计算。 */
   projection?: SketchProjectionStatusDto;
+  /** v1.88（ADR-MAP-16）：行级 params 代际；缺省=旧内联 v1，2=SketchDefinitionV2 设计行。 */
+  paramsVersion?: 1 | 2;
+  /** v1.88：草图设计 revision（非负整数；opaque，不是 changeset id）。 */
+  sketchRevision?: number;
+  /** v1.88：草图设计 hash（`sha256(canonicalJson(SketchDefinitionV2))`，MS 产出；
+   *  非空 opaque；与 `sketchRevision` 一起做 stale 校验）。 */
+  designHash?: string;
 }
-export interface SketchSummaryDto { id: string; entityCount: number; constraintCount: number }
+export interface SketchSummaryDto {
+  id: string;
+  entityCount: number;
+  constraintCount: number;
+  /** v1.88（ADR-MAP-16）：列表读面的 v2 代际/revision；缺省=旧后端。 */
+  paramsVersion?: 1 | 2;
+  sketchRevision?: number;
+}
 
 /** M6-a v1.6：草图平面（世界系米制；缺省=XY@z=0 保持 M3-b 语义）。
  * 草图实体/解算仍在局部 2D（u,v）；特征求值时经本变换到世界系。
@@ -1473,7 +1583,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.87.0";
+  public static interfaceVersion = "1.88.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {

@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-07T00:52:04.880Z",
+  "generatedAt": "2026-12-07T01:25:36.797Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "728ae63aab99949b75da5d105785ab3084b755c3",
-    "commitTime": "2026-12-07T08:51:56+08:00",
-    "dirty": false,
-    "dirtyEntryCount": 0
+    "commit": "df1a8c8c1fa31f191ff81ce66f25e526b010937b",
+    "commitTime": "2026-12-07T08:57:21+08:00",
+    "dirty": true,
+    "dirtyEntryCount": 25
   },
   "shared": {
     "package": "@luban-cad/shared",
@@ -16,8 +16,8 @@
   },
   "rpc": {
     "interface": "LubanFeatureRpcInterface",
-    "version": "1.87.0",
-    "sourceHash": "sha256:b655608df6716300e074c8cb6d604de74c1fa48b1eb16a5d3301c3c5f0aa342a",
+    "version": "1.88.0",
+    "sourceHash": "sha256:b284cad9e25915b3e31d6513786b2515f83242f41d4904ade1417009362a3064",
     "legacy": {
       "interface": "LubanRpcInterface",
       "version": "1.1.0",
@@ -68,21 +68,21 @@
       "luban-cad/packages/shared/src/modeling/workspace.ts"
     ],
     "moduleCount": 33,
-    "sourceHash": "sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6"
+    "sourceHash": "sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a"
   },
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:67b6690d0e6fdbf99fa3438672250d09b557c9217baabaad5ca9afdd9d4dbfc1"
+      "fileSha256": "sha256:e8379fed109d888ce7114a58b3e622c3728969a6a22bdca0b45fe7a4b622f350"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
-      "fileSha256": "sha256:db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa"
+      "fileSha256": "sha256:248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710"
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:8e9ce523292aa37d6abe640eead341c82f41d83ac127a59642dc51be3978abf8",
-      "declaredSourceHash": "88d95e591828d7312ac25cec0cdf6a3187baf761b1b43ca03851005a129d2370",
+      "fileSha256": "sha256:7a2e856a731ffc37edcd1711292d776d07eeaf216537fbd1c38f87cecf78f9fd",
+      "declaredSourceHash": "8145bb57f540b770163ce04893a66a9544be27a4c5981c97a425942a6d0d4282",
       "counts": {
         "total": 126,
         "byStatus": {

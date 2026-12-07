@@ -4,6 +4,15 @@
 > 不是发布、不是 Gate/Stage 1 证据。**
 > 入口：`luban-cad/packages/shared/src/modeling/`；已通过 `src/index.ts` 导出。
 > 关联：AG1-CONTRACT-HARDENING、ADR-MAP-15、AG1-IMPL-DESIGN-*、ADR-MAP-02..14。
+> **2026-12-07 R1（ADR-MAP-16 DRAFT）**：shared RPC DTO（`src/rpc/`）增加
+> additive optional v2 字段；`LubanFeatureRpcInterface` **1.88.0**。
+> **2026-12-07 R1-FIX**：关闭复核 3 P1 + 关键 P2——opDsl v2 键往返、握手文档更正
+> （iTwin 单向兼容，记录 R2 门）、`projectFeatureOp` 接受并复验 v2 声明；新增
+> `src/rpc/v2-fields.ts` shared 校验入口（canonical ID/refVersion/paramsVersion/
+> digest 配对、`faceRefsV2` 等长/同序/重复/scope）。shared 全量
+> **47 files / 1619 tests PASS**；modeling 模块集/计数不变（33 modules/34 files/
+> 1236 tests）；modeling freeze 更新为 `35b19c43…`（manifest `24875080…`）。
+> **未接 RPC/backend/web、未发布**。
 
 ## 1. 模块与测试
 
@@ -130,7 +139,7 @@ legacy 读取（required 只留在 v2 parser）、non-own-data 命中即 early-r
 （getter 0 次）、嵌套 point/Quantity 字段白名单。**仍未接
 RPC/backend/BIS/native/迁移/solver/真栈/发布，未改变 Gate。**
 
-**2026-12-07 B1-SKETCH-FIX4（G6-FIX）后实测（当前 clean commit 后最终值）**：shared **46 files / 1578
+**2026-12-07 B1-SKETCH-FIX4（G6-FIX）后实测（历史时点；R1-FIX 当前值见文件头）**：shared **46 files / 1578
 tests PASS**；`src/modeling` **34 files / 1233 tests**（`sketch-v2.test.ts` **64**、
 `sketch-ir.test.ts` 45；FIX4 +4）。`tsc` build PASS；eslint 0 errors / 0 warnings；
 modeling freeze **33 modules**
@@ -158,12 +167,12 @@ BIS/后端实现设计：
 
 ```text
 corepack pnpm@10 --filter @luban-cad/shared run build        # tsc OK
-corepack pnpm@10 --filter @luban-cad/shared test             # 46 files/1578 tests PASS（shared 契约自检；B1-SKETCH-FIX4/G6-FIX 后）
+corepack pnpm@10 --filter @luban-cad/shared test             # 47 files/1619 tests PASS（2026-12-07 R1-FIX 后；R1 时 46/1587，R1 前 46/1578）
 corepack pnpm@10 --filter @luban-cad/shared lint             # eslint 0 errors / 0 warnings
-node scripts/check-modeling-freeze.mjs                       # 33 modules / c62d1a58…（B1-SKETCH-FIX4/G6-FIX 后）
-node scripts/check-contract-freeze.mjs                       # unchanged 1.87.0/1.1.0
-node scripts/check-contract-bundle.mjs --mode ci             # PASS（clean source）
-node scripts/check-contract-bundle.mjs --mode release        # PASS（clean commit `728ae63aab`；未 push/未 release）
+node scripts/check-modeling-freeze.mjs                       # 33 modules / 35b19c43…（R1-FIX 后；R1 时 c62d1a58…）
+node scripts/check-contract-freeze.mjs                       # Feature RPC 1.88.0 / legacy 1.1.0
+node scripts/check-contract-bundle.mjs --mode ci             # PASS（R1-FIX 工作树 dirty；WARN）
+node scripts/check-contract-bundle.mjs --mode release        # 预期 FAIL（R1-FIX 工作树 dirty；clean bundle 待提交后重生成）
 node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')..." # 721 exports（记录时点；B1-SKETCH-FIX3 后）
 ```
 
@@ -190,10 +199,12 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
 ## 4. 明确未做
 
 - 未接 RPC/`LubanFeatureRpcInterface`、未改 backend/web/viewer/editor 现有行为；
+  R1 已 bump `LubanFeatureRpcInterface` 到 **1.88.0**（仅 shared DTO additive v2
+  字段），但 backend/web 仍未接线，不能据此宣称 RPC/产品行为已变更；
 - 未实现 BIS/iModel 持久化、BriefcaseTxns、GS/MS 进程、真实 solver/kernel；
-- 未 bump RPC 契约版本、未发布；contract bundle 已在 clean commit `728ae63aab` 上
-  重生成 `a59829b6…`（clean，ci/release PASS；clean commit 未 push/未 release），
-  仍不是 release 证据；Gate 不变；
+- 未发布；contract bundle 已在 clean commit `728ae63aab` 上重生成 `a59829b6…`
+  （clean，ci/release PASS；clean commit 未 push/未 release，为历史时点）；R1
+  工作树 bundle 为 dirty 且不是 release 证据；Gate 不变；
 - CC-1 写者门只在 shared 层；ADR-MAP-15 已于 2026-12-06 Owner approved，但
   B1-SKETCH-SHARED 仅完成 shared contract/parser（solver/backend/native/拖动/
   迁移/真栈未做；X-05/X-11 等仍为 B1 门）；N-2 GS 接线未做；

@@ -728,7 +728,8 @@ classifyLegacyRef(ref, doc):
   确定性 `mig_` + sha256(canonical(plan inputs)) 未被采用。
 
 **实施切片（2026-12-07，私有 backend，StandaloneDb-only；G7）**：文档级维护 CLI
-`migrate-lubancad` 已实现 M0/M1/M2/M4/M5 的**文档版本子集**（不是完整命名映射迁移）：
+`migrate-lubancad` 已实现文档版本子集 + **M1 NAMING 数据迁移切片**（仍不是完整
+产品迁移：params/sketch 内容与 RPC/UX 未接）：
 
 - `--dry-run`：只读清点 schema/版本记录/Feature stableId/params/sketch/variables/
   bodies/naming 计数、可迁移性 blockers、unmapped 组与备份需求；零写；输出确定性
@@ -743,15 +744,41 @@ classifyLegacyRef(ref, doc):
   `Feature.paramsVersion` 单权威（含 ParamsEnvelope 一致性）。
 - `--rollback --backup <path>`：只接受带 manifest 且 sha256/源路径/迁移前版本状态
   全部匹配的迁移前备份，做文件级恢复并只读复验；**不做 schema downgrade 操作**。
-- **范围边界**：M3 的 `LegacyNameMapping`/`NamedRecord`/`TopologyBinding`、P-3 的
-  `ParamsEnvelope`/`VariableTable`/`VariableRow`、Sketch v2 身份持久化均**未实现**；
-  这些 v1 数据在报告中列为 unmapped 并保持 legacy 只读。BriefcaseDb checkpoint/
-  远端备份、产品 UI 提示/操作 UX、真栈 e2e 与发布仍未接。
+- **M1 NAMING 数据迁移（2026-12-07，StandaloneDb-only）**：文档版本 current 后，
+  同一维护命令为 legacy 身份写 `NamedRecord` + `LegacyNameMapping`（feature/body），
+  并为有持久 topology id-map 证据的 face/edge/vertex 写 `TopologyBinding`。
+  - **只迁移 unique 证据项**：feature 需显式 `Feature.stableId`（1.0.3）或
+    FederationGuid 回填值、scope 内唯一、非 discarded OpLog 历史且无未撤销
+    `deleteFeature`；body 需 authored active BodySolid + BIS FederationGuid；
+    topology 需 `--evidence` 提供的迁移前 id-map（`bodyKey` + `outputRevision` +
+    `topologyKind/persistentId/nodeId/entityId`）。其余（无 OpLog、重复、consumed/
+    orphan、无 id-map、kind/revision 不符）保持 `legacy-unresolved` 只读，报告为
+    `unsupported`/`ambiguous`/`missing`，**不按当前唯一 ID/area/index/nearest 猜**。
+  - **写入门**：canonical `lbid_`（128-bit）、文档作用域、`workspaceId` 一致；
+    `LegacyNameMapping.resolution` 只用 `unique/ambiguous/missing/unsupported`，
+    只有 unique 写映射；`migrationId+legacyKind+legacyKey` 幂等（同目标跨批次复用、
+    不同目标 fail-closed）；Tombstone/`retiredUndo` 记录不复用/不复活，split 多后继
+    不选首条；lineage 环 blocked；`TopologyBinding` 校验 body/kind/persistentId/
+    outputRevision 与 0/1/>1，tombstoned binding 不复活。apply 在单事务内提交，
+    失败零写；CLI staging/备份/回滚与 document-version 切片共用。
+  - **报告/备份**：`namingMigration` 计划/结果（totals、pending、per-entry
+    resolution/evidenceHash/preMigrationHash/revision、digest）进入 CLI JSON；
+    备份 manifest 增 `namingPlanDigest`/`evidenceSha256`；`--evidence <path>` 为
+    dry-run/apply/verify 的显式证据输入（非法/缺失结构化拒绝、目标零写）。
+  - **范围边界**：P-3 的 `ParamsEnvelope`/`VariableTable`/`VariableRow`、Sketch
+    实体/约束/region 身份（M2/M3）、Part/composite PartId 身份均**未迁移**；
+    这些 v1 数据在报告中列为 unmapped 并保持 legacy 只读。BriefcaseDb checkpoint/
+    远端备份、产品 UI 提示/操作 UX、真栈 e2e 与发布仍未接。**1.0.4 仍非默认产品
+    版本；不宣称产品迁移完成。**
 - **测试**：StandaloneDb 1.0.3/1.0.2 fixture；dry-run 零写、无备份拒绝、apply/
   幂等/1.0.4 no-op、部分迁移重试、verify、rollback/恢复、未知高版本拒绝；
-  定向 vitest **4 files / 64 tests PASS**（DocumentVersion Gate/Store + 新
-  service/CLI），`tsc`/`npm run build` PASS，changed-files eslint 0，
-  package.json/pnpm-lock 未改。仍非产品/真栈/Gate 证据。
+  NAMING 覆盖 feature stableId/无 OpLog、active/consumed body、face/edge/vertex
+  id-map、0/1/>1、tombstone binding、重复 stableId、lineage 环、分裂多后继、
+  retiredUndo、冲突映射、copy/fork 文档作用域、损坏 ledger、evidence 校验与
+  `--evidence` CLI 接线。定向 vitest **6 files / 83 tests PASS**（NamingMigration 18、
+  LubanCad104 13、CLI 13 + NamingService/NamingSchema/FeatureStableIdentity 回归），
+  `tsc`/`npm run build` PASS，changed-files eslint 0，package.json/pnpm-lock 未改。
+  仍非产品/真栈/Gate 证据。
 
 ### 4.4 旧 fixture 清单（纯文档表；产品证据待补）
 
@@ -1339,9 +1366,12 @@ classifyLegacyRef(ref, doc):
   不是实现完成、不是 Gate/release 证据。
 - 本文不宣称完整 NamingService/resolver/preflight/身份数据迁移已实现；不宣称
   AT-01/02/10/21 已运行或通过；identity 20 案/25-25 harness 只是合成参考。
-  §4.3 记录的 G7 `migrate-lubancad` 只是 StandaloneDb-only 的**文档版本维护**
-  （schema/记录/stableId 回填 + 文件级备份/恢复），不是 `NamedRecord`/
-  `LegacyNameMapping`/`TopologyBinding`/`ParamsEnvelope`/Sketch v2 数据迁移。
+  §4.3 记录的 G7 `migrate-lubancad` 已包含 StandaloneDb-only 的**文档版本维护**
+  （schema/记录/stableId 回填 + 文件级备份/恢复）与 **M1 NAMING 数据迁移子集**
+  （feature/body 的 `NamedRecord`/`LegacyNameMapping`、有 id-map 证据的
+  face/edge/vertex `TopologyBinding`）；仍**不**包含 `ParamsEnvelope`/
+  `VariableTable`/`VariableRow`、Sketch 实体/约束/region 身份（M2/M3）、
+  RPC/产品 UX、BriefcaseDb checkpoint、真栈或发布。
 - 除 §4.3 明确记录的 G7 维护 CLI 切片外，本文不宣称私有 backend 产品实现、
   BIS 身份写回、RPC/DTO 接线、真栈 e2e 或发布。
 - 本文不改变 **G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动**；

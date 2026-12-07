@@ -653,8 +653,11 @@ const FEATURE_OP_CONTEXT_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 const RAW_OP_KEYS: Readonly<Record<ProjectableFeatureOpKind, readonly string[]>> = Object.freeze({
-  insertFeature: ['kind', 'featureType', 'params', 'targetBodyId', 'targetBodyIds'],
-  updateParams: ['kind', 'featureId', 'params'],
+  insertFeature: [
+    'kind', 'featureType', 'params', 'targetBodyId', 'targetBodyIds',
+    'paramsVersion', 'paramsDigest',
+  ],
+  updateParams: ['kind', 'featureId', 'params', 'paramsVersion', 'paramsDigest'],
   deleteFeature: ['kind', 'featureId', 'targetBodyId'],
   setFeatureSuppressed: ['kind', 'featureId', 'suppressed'],
   reorderFeature: ['kind', 'featureId', 'to'],
@@ -689,6 +692,82 @@ function readSupportedKind(value: unknown): ProjectableFeatureOpKind | null {
   return (PROJECTABLE_FEATURE_OP_KINDS as readonly string[]).includes(value as string)
     ? (value as ProjectableFeatureOpKind)
     : null;
+}
+
+interface RawParamsDeclaration {
+  /** Only an explicit v2 declaration survives validation; v1 stays on the legacy path. */
+  readonly paramsVersion?: 2;
+  readonly paramsDigest?: string;
+}
+
+/**
+ * R1-FIX P1-3: validate the v1.88 RPC `paramsVersion`/`paramsDigest` writer
+ * declaration on insertFeature/updateParams. The projection adapter writes only
+ * v2 envelopes; a v1 declaration, an unsupported version, a digest without an
+ * explicit v2 version, or a malformed digest fails closed before any envelope
+ * is built.
+ */
+function readRawParamsDeclaration(
+  raw: Record<string, unknown>,
+): { ok: true; declaration: RawParamsDeclaration } | FeatureOpProjectionResult {
+  const version = raw.paramsVersion;
+  if (version !== undefined) {
+    if (version === 1) {
+      return failure(
+        'feature-op/legacy-params',
+        'op.paramsVersion',
+        'v1 params stay on the legacy write path; this adapter projects only v2 ParamsEnvelope',
+      );
+    }
+    if (version !== PARAMS_ENVELOPE_VERSION) {
+      return failure(
+        'params-envelope/unsupported-version',
+        'op.paramsVersion',
+        `Unsupported paramsVersion ${JSON.stringify(version) ?? 'undefined'}; only 2 is projectable`,
+      );
+    }
+  }
+
+  const digest = raw.paramsDigest;
+  if (digest !== undefined) {
+    if (!isParamsDigest(digest)) {
+      return failure(
+        'params-envelope/digest-mismatch',
+        'op.paramsDigest',
+        'paramsDigest must be sha256:<64 lowercase hex>',
+      );
+    }
+    if (version !== PARAMS_ENVELOPE_VERSION) {
+      return failure(
+        'params-envelope/invalid',
+        'op.paramsDigest',
+        'paramsDigest requires an explicit paramsVersion=2',
+      );
+    }
+  }
+
+  return {
+    ok: true,
+    declaration: {
+      ...(version === undefined ? {} : { paramsVersion: PARAMS_ENVELOPE_VERSION }),
+      ...(digest === undefined ? {} : { paramsDigest: digest as string }),
+    },
+  };
+}
+
+/** A declared digest, when present, must equal the canonical envelope digest. */
+function assertDeclaredDigest(
+  declaration: RawParamsDeclaration,
+  envelope: ParamsEnvelope,
+): FeatureOpProjectionResult | undefined {
+  if (declaration.paramsDigest !== undefined && declaration.paramsDigest !== envelope.paramsDigest) {
+    return failure(
+      'params-envelope/digest-mismatch',
+      'op.paramsDigest',
+      'paramsDigest does not match canonical params',
+    );
+  }
+  return undefined;
 }
 
 function readLegacyGateHandles(
@@ -751,6 +830,7 @@ function buildInsertProjection(
   raw: Record<string, unknown>,
   context: FeatureOpProjectionContext,
   legacyGateHandles: readonly string[],
+  declaration: RawParamsDeclaration,
 ): FeatureOpProjectionResult {
   if (!isNonEmptyString(raw.featureType)) {
     return failure('feature-op/invalid-op', 'op.featureType', 'insertFeature requires a non-empty featureType');
@@ -786,6 +866,9 @@ function buildInsertProjection(
       ? failure(error.code, error.path, error.message)
       : failure('feature-op/invalid-params', 'op.params', String(error));
   }
+
+  const digestError = assertDeclaredDigest(declaration, envelope);
+  if (digestError !== undefined) return digestError;
 
   const version: FeatureVersionPin = {
     paramsVersion: context.paramsVersion,
@@ -934,8 +1017,15 @@ export function projectFeatureOp(
   const gate = readLegacyGateHandles(raw, context.allowLegacyGateTokens === true);
   if (!Array.isArray(gate)) return gate;
 
+  // R1-FIX P1-3: `paramsVersion`/`paramsDigest` are declared writer metadata on
+  // insertFeature/updateParams. They are validated before any v2 envelope is
+  // built; v1 or unknown versions and digest/version mismatches fail closed.
+  const declared = readRawParamsDeclaration(raw);
+  if (!("declaration" in declared)) return declared;
+  const declaration = declared.declaration;
+
   if (kind === 'insertFeature') {
-    return buildInsertProjection(raw, context, gate);
+    return buildInsertProjection(raw, context, gate, declaration);
   }
 
   const target = resolveTarget(raw, context);
@@ -954,6 +1044,8 @@ export function projectFeatureOp(
         ? failure(error.code, error.path, error.message)
         : failure('feature-op/invalid-params', 'op.params', String(error));
     }
+    const digestError = assertDeclaredDigest(declaration, envelope);
+    if (digestError !== undefined) return digestError;
     return {
       ok: true,
       code: null,

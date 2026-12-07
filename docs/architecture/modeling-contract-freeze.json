@@ -41,7 +41,7 @@
     "luban-cad/packages/shared/src/modeling/version-gate.ts",
     "luban-cad/packages/shared/src/modeling/workspace.ts"
   ],
-  "sourceHash": "sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6",
+  "sourceHash": "sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a",
   "additive": true,
   "scope": "shared-only",
   "authorizes": {

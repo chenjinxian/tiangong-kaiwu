@@ -729,6 +729,97 @@ describe("op DSL × v1.74（其他特征数值字段表达式）", () => {
   });
 });
 
+describe("op DSL × v1.88（insertFeature/updateParams paramsVersion/paramsDigest 写者声明）", () => {
+  const digest = `sha256:${"a".repeat(64)}`;
+
+  it("insertFeature v2 声明（无 target）：包装 payload 往返深等 + 文本再发射稳定", () => {
+    const op: FeatureOp = {
+      kind: "insertFeature",
+      featureType: "extrude",
+      params: { profile: [], distance: 1 },
+      paramsVersion: 2,
+      paramsDigest: digest,
+    };
+    const dsl = opsToDsl([op]);
+    expect(dsl).toContain('"paramsVersion":2');
+    expect(dsl).toContain(`"paramsDigest":"${digest}"`);
+    expect(dsl).toContain('"params":');
+    expect(dslToOps(dsl)).toEqual([op]);
+    expect(opsToDsl(dslToOps(dsl))).toBe(dsl);
+  });
+
+  it("insertFeature v2 声明与 targetBodyId/targetBodyIds 共存往返；旧无 v2 文本逐字不变", () => {
+    const single: FeatureOp = {
+      kind: "insertFeature",
+      featureType: "extrude",
+      params: { profile: [], distance: 1 },
+      targetBodyId: "0x15",
+      paramsVersion: 2,
+      paramsDigest: digest,
+    };
+    const multi: FeatureOp = {
+      kind: "insertFeature",
+      featureType: "fillet",
+      params: { radius: 1, propagateSmooth: true, edges: [] },
+      targetBodyIds: ["b1", "b2"],
+      paramsVersion: 2,
+      paramsDigest: digest,
+    };
+    for (const op of [single, multi]) {
+      const dsl = opsToDsl([op]);
+      expect(dslToOps(dsl)).toEqual([op]);
+      expect(opsToDsl(dslToOps(dsl))).toBe(dsl);
+    }
+    expect(opsToDsl([{ kind: "insertFeature", featureType: "extrude", params: { profile: [], distance: 1 } }]))
+      .toBe('op insertFeature extrude {"profile":[],"distance":1}');
+  });
+
+  it("insertFeature paramsVersion=1（无 digest）往返；v1 声明不得携带 digest", () => {
+    const v1: FeatureOp = {
+      kind: "insertFeature",
+      featureType: "extrude",
+      params: { profile: [], distance: 1 },
+      paramsVersion: 1,
+    };
+    expect(dslToOps(opsToDsl([v1]))).toEqual([v1]);
+    expect(() => dslToOps(
+      `op insertFeature extrude {"params":{"profile":[],"distance":1},"paramsVersion":1,"paramsDigest":"${digest}"}`,
+    )).toThrow(OpDslParseError);
+  });
+
+  it("updateParams v2 声明往返深等 + 文本再发射稳定；旧文本逐字不变", () => {
+    const op: FeatureOp = {
+      kind: "updateParams",
+      featureId: "f-1",
+      params: { profile: [], distance: 7 },
+      paramsVersion: 2,
+      paramsDigest: digest,
+    };
+    const dsl = opsToDsl([op]);
+    expect(dsl).toContain('"paramsVersion":2');
+    expect(dsl).toContain(`"paramsDigest":"${digest}"`);
+    expect(dslToOps(dsl)).toEqual([op]);
+    expect(opsToDsl(dslToOps(dsl))).toBe(dsl);
+    expect(opsToDsl([{ kind: "updateParams", featureId: "f-1", params: { profile: [], distance: 7 } }]))
+      .toBe('op updateParams {"featureId":"f-1","params":{"profile":[],"distance":7}}');
+  });
+
+  it.each([
+    ["insertFeature paramsVersion=3", `op insertFeature extrude {"params":{},"paramsVersion":3}`],
+    ["insertFeature paramsVersion 非 number", `op insertFeature extrude {"params":{},"paramsVersion":"2"}`],
+    ["insertFeature digest 无 version", `op insertFeature extrude {"params":{},"paramsDigest":"${digest}"}`],
+    ["insertFeature digest 非 canonical", `op insertFeature extrude {"params":{},"paramsVersion":2,"paramsDigest":"deadbeef"}`],
+    ["insertFeature digest 大写 hex", `op insertFeature extrude {"params":{},"paramsVersion":2,"paramsDigest":"sha256:${"A".repeat(64)}"}`],
+    ["insertFeature 包装未知键", `op insertFeature extrude {"params":{},"mystery":1}`],
+    ["insertFeature v2 键无包装 params", `op insertFeature extrude {"profile":[],"distance":1,"paramsVersion":2}`],
+    ["updateParams paramsVersion=3", `op updateParams {"featureId":"f-1","params":{},"paramsVersion":3}`],
+    ["updateParams digest 无 version", `op updateParams {"featureId":"f-1","params":{},"paramsDigest":"${digest}"}`],
+    ["updateParams 未知键", `op updateParams {"featureId":"f-1","params":{},"mystery":1}`],
+  ])("v2 声明负例 fail-closed：%s", (_name, dsl) => {
+    expect(() => dslToOps(dsl)).toThrow(OpDslParseError);
+  });
+});
+
 describe("op DSL × v1.85（externalRefs 发射/解析；草图外部引用 S1）", () => {
   const externalRefs: SketchExternalReferenceDto[] = [
     {

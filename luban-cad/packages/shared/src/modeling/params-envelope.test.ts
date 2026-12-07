@@ -568,3 +568,103 @@ describe('FeatureOp -> FeatureInstance projection', () => {
     );
   });
 });
+
+// =============================================================================
+// R1-FIX P1-3: FeatureOp-level paramsVersion/paramsDigest declarations
+// =============================================================================
+
+describe('FeatureOp params declaration projection (v1.88 RPC fields)', () => {
+  it('accepts insertFeature/updateParams v2 declarations with a matching digest', () => {
+    const params = { depth: 10, operation: 'add' };
+    const paramsDigest = computeParamsDigest(params);
+
+    const insert = projectFeatureOp(
+      {
+        kind: 'insertFeature',
+        featureType: 'extrude',
+        params,
+        paramsVersion: 2,
+        paramsDigest,
+      },
+      context(),
+    );
+    expect(insert.ok).toBe(true);
+    if (insert.projection?.opKind !== 'insertFeature') throw new Error('expected insert projection');
+    expect(insert.projection.paramsVersion).toBe(2);
+    expect(insert.projection.paramsDigest).toBe(paramsDigest);
+    expect(insert.projection.paramsEnvelope.paramsDigest).toBe(paramsDigest);
+
+    const update = projectFeatureOp(
+      {
+        kind: 'updateParams',
+        featureId: 'legacy-feature-7',
+        params,
+        paramsVersion: 2,
+        paramsDigest,
+      },
+      context({ legacyFeatureId: 'legacy-feature-7' }),
+    );
+    expect(update.ok).toBe(true);
+    if (update.projection?.opKind !== 'updateParams') throw new Error('expected update projection');
+    expect(update.projection.paramsDigest).toBe(paramsDigest);
+
+    const noDigest = projectFeatureOp(
+      { kind: 'insertFeature', featureType: 'extrude', params, paramsVersion: 2 },
+      context(),
+    );
+    expect(noDigest.ok).toBe(true);
+    if (noDigest.projection?.opKind !== 'insertFeature') throw new Error('expected insert projection');
+    expect(noDigest.projection.paramsDigest).toBe(paramsDigest);
+  });
+
+  it('fails closed on unsupported/legacy versions, unpaired digests and digest mismatches', () => {
+    const params = { depth: 10 };
+    const paramsDigest = computeParamsDigest(params);
+
+    const cases: Array<[string, Record<string, unknown>, string]> = [
+      ['paramsVersion 3', { paramsVersion: 3 }, 'params-envelope/unsupported-version'],
+      ['paramsVersion 1', { paramsVersion: 1 }, 'feature-op/legacy-params'],
+      ['v1 with v2 digest', { paramsVersion: 1, paramsDigest }, 'feature-op/legacy-params'],
+      ['digest without version', { paramsDigest }, 'params-envelope/invalid'],
+      ['malformed digest', { paramsVersion: 2, paramsDigest: 'deadbeef' }, 'params-envelope/digest-mismatch'],
+      ['digest mismatch', {
+        paramsVersion: 2,
+        paramsDigest: computeParamsDigest({ depth: 11 }),
+      }, 'params-envelope/digest-mismatch'],
+    ];
+
+    for (const [name, declaration, code] of cases) {
+      const insert = projectFeatureOp(
+        { kind: 'insertFeature', featureType: 'extrude', params, ...declaration },
+        context(),
+      );
+      expect(insert.code, `insertFeature: ${name}`).toBe(code);
+      expect(insert.projection, `insertFeature: ${name}`).toBeUndefined();
+
+      const update = projectFeatureOp(
+        { kind: 'updateParams', featureId: 'legacy-feature-7', params, ...declaration },
+        context({ legacyFeatureId: 'legacy-feature-7' }),
+      );
+      expect(update.code, `updateParams: ${name}`).toBe(code);
+      expect(update.projection, `updateParams: ${name}`).toBeUndefined();
+    }
+  });
+
+  it('keeps unknown op keys fail-closed and only accepts the declaration on params ops', () => {
+    expect(projectFeatureOp(
+      {
+        kind: 'insertFeature',
+        featureType: 'extrude',
+        params: {},
+        paramsVersion: 2,
+        mystery: true,
+      },
+      context(),
+    ).code).toBe('feature-op/unknown-key');
+
+    expect(projectFeatureOp(
+      { kind: 'deleteFeature', featureId: 'legacy-feature-7', paramsVersion: 2 },
+      context({ legacyFeatureId: 'legacy-feature-7' }),
+    ).code).toBe('feature-op/unknown-key');
+  });
+});

@@ -30,7 +30,15 @@
  * 语义门禁，DSL 层只做结构校验（三键 string）。
  * v1.72（ADR-0020 S3）同步：变量可选 `type`（四值联合）/`description`（string）随
  * updateVariables 发射与解析往返；未知键仍剥离。
+ * v1.88（R1-FIX）同步：insertFeature/updateParams 的写者声明 `paramsVersion?:1|2`
+ * 与 `paramsDigest?:string` 发射/解析往返。insertFeature 使用
+ * `{params,targetBodyId?,targetBodyIds?,paramsVersion?,paramsDigest?}` 包装；
+ * updateParams 为 `{featureId,params,paramsVersion?,paramsDigest?}`。这两个 op 的
+ * 顶层键采用白名单 fail-closed（拼错/未知键不再静默剥离）；`paramsDigest` 必须是
+ * canonical `sha256:<64 lowercase hex>` 且仅在显式 `paramsVersion=2` 时合法。
+ * 其余 kind 保持既有未知键剥离语义。
  */
+import { isParamsDigest } from "./modeling/params-envelope.js";
 import type {
   FeatureOp, FeatureParams, LubanFeatureType, SketchExternalRef, SketchExternalReferenceDto,
   SketchExternalRefKind, VariableType,
@@ -67,6 +75,13 @@ const OP_KIND_SET = new Set<string>(OP_KINDS);
 const VARIABLE_TYPES: readonly VariableType[] = ["length", "angle", "number", "any"];
 /** v1.85（S1）：外部引用语义种类（与 shared `SketchExternalRefKind` 同步；DSL 层只做结构校验）。 */
 const EXTERNAL_REF_KINDS: readonly SketchExternalRefKind[] = ["project", "projectEndpoint", "pierce", "intersect", "silhouette"];
+/** v1.88（R1-FIX）：v2 写者声明只允许出现在这两个 params op 的顶层。 */
+const INSERT_FEATURE_PAYLOAD_KEYS: readonly string[] = [
+  "params", "targetBodyId", "targetBodyIds", "paramsVersion", "paramsDigest",
+];
+const UPDATE_PARAMS_PAYLOAD_KEYS: readonly string[] = [
+  "featureId", "params", "paramsVersion", "paramsDigest",
+];
 
 // =============================================================================
 // 发射（op 链 → DSL 文本）
@@ -79,16 +94,35 @@ export function opsToDsl(ops: FeatureOp[]): string {
 
 function opToLine(op: FeatureOp): string {
   switch (op.kind) {
-    case "insertFeature":
+    case "insertFeature": {
       // B6 M-A3.2a：N>1 显式目标与 params 同载；缺省保持旧裸 params 文本（零漂移）。
       // v1.65：多目标 targetBodyIds 同包装；与 targetBodyId 互斥（构造侧强类型，解析侧也拒）。
+      // v1.88（R1-FIX）：paramsVersion/paramsDigest 写者声明同包装恒写；仅声明本身也使用包装，
+      // 保证解析端不把声明误当 params 字段。
+      const hasTarget = op.targetBodyId !== undefined || op.targetBodyIds !== undefined;
+      const hasDeclaration = op.paramsVersion !== undefined || op.paramsDigest !== undefined;
+      if (!hasTarget && !hasDeclaration)
+        return `op insertFeature ${op.featureType} ${JSON.stringify(op.params)}`;
+      const payload: Record<string, unknown> = { params: op.params };
+      if (op.targetBodyId !== undefined)
+        payload.targetBodyId = op.targetBodyId;
       if (op.targetBodyIds !== undefined)
-        return `op insertFeature ${op.featureType} ${JSON.stringify({ params: op.params, targetBodyIds: op.targetBodyIds })}`;
-      return op.targetBodyId === undefined
-        ? `op insertFeature ${op.featureType} ${JSON.stringify(op.params)}`
-        : `op insertFeature ${op.featureType} ${JSON.stringify({ params: op.params, targetBodyId: op.targetBodyId })}`;
-    case "updateParams":
-      return `op updateParams ${JSON.stringify({ featureId: op.featureId, params: op.params })}`;
+        payload.targetBodyIds = op.targetBodyIds;
+      if (op.paramsVersion !== undefined)
+        payload.paramsVersion = op.paramsVersion;
+      if (op.paramsDigest !== undefined)
+        payload.paramsDigest = op.paramsDigest;
+      return `op insertFeature ${op.featureType} ${JSON.stringify(payload)}`;
+    }
+    case "updateParams": {
+      // v1.88（R1-FIX）：v2 写者声明存在时追加同层键；缺省保持旧文本逐字稳定。
+      const payload: Record<string, unknown> = { featureId: op.featureId, params: op.params };
+      if (op.paramsVersion !== undefined)
+        payload.paramsVersion = op.paramsVersion;
+      if (op.paramsDigest !== undefined)
+        payload.paramsDigest = op.paramsDigest;
+      return `op updateParams ${JSON.stringify(payload)}`;
+    }
     case "deleteFeature":
       return `op deleteFeature ${JSON.stringify(op.targetBodyId === undefined
         ? { featureId: op.featureId }
@@ -309,6 +343,37 @@ function buildOp(lineNo: number, kind: FeatureOp["kind"], featureType: string | 
       entityId,
     };
   };
+  /** v1.88（R1-FIX）：白名单 fail-closed（拼错的 v2/目标键不得被静默剥离）。 */
+  const rejectUnknownPayloadKeys = (o: Record<string, unknown>, allowed: readonly string[], name: string): void => {
+    for (const key of Object.keys(o)) {
+      if (!allowed.includes(key))
+        throw err(`${name} 未知键: ${key}`);
+    }
+  };
+  /** v1.88（R1-FIX）：paramsVersion 仅 1|2；paramsDigest 仅 canonical 且必须显式 version=2。 */
+  const readParamsDeclaration = (o: Record<string, unknown>): {
+    paramsVersion?: 1 | 2;
+    paramsDigest?: string;
+  } => {
+    let paramsVersion: 1 | 2 | undefined;
+    if (o.paramsVersion !== undefined) {
+      if (o.paramsVersion !== 1 && o.paramsVersion !== 2)
+        throw err(`paramsVersion 非法: ${JSON.stringify(o.paramsVersion)}（须为 1|2）`);
+      paramsVersion = o.paramsVersion;
+    }
+    let paramsDigest: string | undefined;
+    if (o.paramsDigest !== undefined) {
+      if (!isParamsDigest(o.paramsDigest))
+        throw err("paramsDigest 须为 sha256:<64 lowercase hex>");
+      if (paramsVersion !== 2)
+        throw err("paramsDigest 仅 paramsVersion=2 时合法（digest 存在要求显式 version=2）");
+      paramsDigest = o.paramsDigest;
+    }
+    return {
+      ...(paramsVersion === undefined ? {} : { paramsVersion }),
+      ...(paramsDigest === undefined ? {} : { paramsDigest }),
+    };
+  };
 
   switch (kind) {
     case "insertFeature": {
@@ -318,29 +383,54 @@ function buildOp(lineNo: number, kind: FeatureOp["kind"], featureType: string | 
         throw err(`未知 featureType: ${featureType}（合法: ${FEATURE_TYPES.join("/")}）`);
       // B6 M-A3.2a：带 target 的包装 payload（{params,targetBodyId}）；缺省裸 params。
       // v1.65：targetBodyIds 数组；与 targetBodyId 同时出现必须拒收。
-      const targetBodyId = p.targetBodyId === undefined ? undefined : asStr(p.targetBodyId, "targetBodyId");
+      // v1.88（R1-FIX）：v2 声明与 target 一样只允许在包装 payload 顶层；包装键白名单 fail-closed。
+      let targetBodyId: string | undefined;
       let targetBodyIds: string[] | undefined;
-      if (p.targetBodyIds !== undefined) {
-        if (!Array.isArray(p.targetBodyIds) || p.targetBodyIds.length === 0)
-          throw err("targetBodyIds 必须是非空字符串数组");
-        targetBodyIds = p.targetBodyIds.map((value) => asStr(value, "targetBodyIds[]"));
-        if (new Set(targetBodyIds).size !== targetBodyIds.length)
-          throw err("targetBodyIds 不得重复");
-        if (targetBodyId !== undefined)
-          throw err("targetBodyId 与 targetBodyIds 互斥");
+      let paramsVersion: 1 | 2 | undefined;
+      let paramsDigest: string | undefined;
+      let params: Record<string, unknown>;
+      if ("params" in p) {
+        rejectUnknownPayloadKeys(p, INSERT_FEATURE_PAYLOAD_KEYS, "insertFeature 包装 payload");
+        targetBodyId = p.targetBodyId === undefined ? undefined : asStr(p.targetBodyId, "targetBodyId");
+        if (p.targetBodyIds !== undefined) {
+          if (!Array.isArray(p.targetBodyIds) || p.targetBodyIds.length === 0)
+            throw err("targetBodyIds 必须是非空字符串数组");
+          targetBodyIds = p.targetBodyIds.map((value) => asStr(value, "targetBodyIds[]"));
+          if (new Set(targetBodyIds).size !== targetBodyIds.length)
+            throw err("targetBodyIds 不得重复");
+          if (targetBodyId !== undefined)
+            throw err("targetBodyId 与 targetBodyIds 互斥");
+        }
+        ({ paramsVersion, paramsDigest } = readParamsDeclaration(p));
+        params = asObj(p.params, "params");
+      } else {
+        if (p.targetBodyId !== undefined || p.targetBodyIds !== undefined
+          || p.paramsVersion !== undefined || p.paramsDigest !== undefined)
+          throw err("insertFeature 的 target/v2 声明须使用 {params,...} 包装 payload");
+        params = p;
       }
-      const params = "params" in p ? asObj(p.params, "params") : p;
       return {
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- validated against the white-list above; ESLint type-info disagrees with tsc
         kind, featureType: featureType as LubanFeatureType, params: params as unknown as FeatureParams,
         ...(targetBodyId === undefined ? {} : { targetBodyId }),
         ...(targetBodyIds === undefined ? {} : { targetBodyIds }),
+        ...(paramsVersion === undefined ? {} : { paramsVersion }),
+        ...(paramsDigest === undefined ? {} : { paramsDigest }),
       };
     }
-    case "updateParams":
+    case "updateParams": {
       noFeatureType();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- structurally validated payload
-      return { kind, featureId: asStr(p.featureId, "featureId"), params: asObj(p.params, "params") as unknown as FeatureParams };
+      // v1.88（R1-FIX）：顶层键白名单 fail-closed；v2 声明与 params 同层。
+      rejectUnknownPayloadKeys(p, UPDATE_PARAMS_PAYLOAD_KEYS, "updateParams payload");
+      const declaration = readParamsDeclaration(p);
+      return {
+        kind,
+        featureId: asStr(p.featureId, "featureId"),
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- structurally validated payload
+        params: asObj(p.params, "params") as unknown as FeatureParams,
+        ...declaration,
+      };
+    }
     case "deleteFeature": {
       noFeatureType();
       const targetBodyId = p.targetBodyId === undefined ? undefined : asStr(p.targetBodyId, "targetBodyId");
