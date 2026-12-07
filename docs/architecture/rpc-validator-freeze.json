@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "description": "Frozen @luban-cad/shared RPC v2-field validator implementation (X-31). Independent of contract-freeze.json: full module token stream, not only exported declarations. Update only with a reviewed validation-semantics change.",
+  "hashAlgorithm": "sha256",
+  "hashNormalization": "typescript-module-token-stream/v1",
+  "modules": [
+    {
+      "id": "@luban-cad/shared:src/rpc/v2-fields",
+      "package": "@luban-cad/shared",
+      "source": "luban-cad/packages/shared/src/rpc/v2-fields.ts",
+      "sourceHash": "sha256:dea285555204b1bf9fa9a08bc137880aafaffa849f5678c055e326de156bf8cd",
+      "note": "Shared validator entry for the additive v1.88 RPC v2 fields (FeatureTreeEntry/BodyRef/BodyInfo/Sketch/ParamsDeclaration/faceRefsV2). Must be called by backend consumers before trusting v2 fields."
+    }
+  ]
+}

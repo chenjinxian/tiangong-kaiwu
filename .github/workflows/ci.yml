@@ -27,6 +27,7 @@ on:
       - 'docker-compose*.yml'
       - 'docs/architecture/contract-freeze.json'
       - 'docs/architecture/modeling-contract-freeze.json'
+      - 'docs/architecture/rpc-validator-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
       - 'docs/contracts/**'
       - 'docs/parity/capability-ledger.json'
@@ -49,6 +50,7 @@ on:
       - 'docker-compose*.yml'
       - 'docs/architecture/contract-freeze.json'
       - 'docs/architecture/modeling-contract-freeze.json'
+      - 'docs/architecture/rpc-validator-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
       - 'docs/contracts/**'
       - 'docs/parity/capability-ledger.json'
@@ -117,6 +119,13 @@ jobs:
         # does not authorize RPC/backend/release changes.
         run: node scripts/check-modeling-freeze.mjs
 
+      - name: RPC validator freeze (X-31)
+        # Full-module token freeze for shared/src/rpc/v2-fields.ts: the RPC
+        # interface freeze covers exported declarations only, so validator
+        # bodies need their own gate. Independent of contract-freeze.json and
+        # the contract bundle.
+        run: node scripts/check-rpc-validator-freeze.mjs
+
       - name: Contract bundle (T1-A)
         # Recomputes shared semver, Feature/legacy RPC versions + hashes, IPC
         # version/channel, modeling hash and capability/schema manifest hashes.
@@ -127,6 +136,7 @@ jobs:
         run: |
           node --test scripts/check-contract-freeze.test.mjs
           node --test scripts/check-modeling-freeze.test.mjs
+          node --test scripts/check-rpc-validator-freeze.test.mjs
           node --test scripts/check-contract-bundle.test.mjs
           node --test scripts/release-manifest.test.mjs
           node --test scripts/test/release-evidence.test.mjs
