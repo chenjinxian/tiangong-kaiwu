@@ -1,5 +1,7 @@
 # CAD 特征系统 · 证据库（可行性分析一手证据汇编）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/证据记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 日期：2026-09-27
 - 用途：支撑「iModel 存储能否支撑 Onshape 式参数化特征建模」裁决的全部一手证据持久化。每条结论带 file:line 或一手来源；推断与「未找到」如实标注。
 - 关联：裁决见 `2026-09-27-cad-feature-system-decision-record.md`；设计见 `2026-09-27-feature-system-imodel-architecture-design.md`。

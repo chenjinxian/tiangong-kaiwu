@@ -2,14 +2,17 @@
 #
 # 覆盖：itwinjs-core 必要依赖构建 → luban-cad workspace 基座构建 → 契约冻结门 →
 # release hygiene（镜像 pin/构建脚本/契约/manifest/默认密钥，ci 模式）→
-# web 生产 build → 单测 → tsc/lint；独立的 BFF typecheck/单测；运维脚本
-# `node:test`。**不覆盖**：真栈 e2e（需 docker 栈 + MS + 浏览器，归 verify-stack /
+# web 生产 build → 单测（先跑 test-script/测试文件覆盖门，防止 filter 静默
+# exit 0）→ tsc/lint；独立的 BFF typecheck/单测；运维脚本
+# `node:test`；MAP harness 结构 + registry/page-map 结构（阻断）与对账目标
+# （非阻断、显式 UNRECONCILED、报告可审计）。**不覆盖**：真栈 e2e（需 docker 栈 + MS + 浏览器，归 verify-stack /
 # 发布 checklist）、发布镜像 e2e、backend 全量、native ctest（需 self-hosted）。
 #
 # 关键约束：luban-cad 的 @itwin/* 以 link: 直连 itwinjs-core 源码目录，fresh
 # checkout 必须先 Rush install + build 出 lib/，否则 pnpm install 后 tsc 找不到
-# 类型（见根 CLAUDE.md）。这里只构建 web 生产 build / 单测所需的 core-frontend
-# 闭包；core-backend / native 不在此 job（后端私有仓 CI 另行处理）。
+# 类型（见根 CLAUDE.md）。这里构建 web 生产 build / 单测所需的 core-frontend
+# 闭包，以及 @itwin/editor-backend 构建/单测所需的 core-backend TypeScript 闭包；
+# native ctest 与后端全量仍不在此 job（后端私有仓 CI 另行处理）。
 name: CI (public)
 
 on:
@@ -23,7 +26,16 @@ on:
       - 'deploy/**'
       - 'docker-compose*.yml'
       - 'docs/architecture/contract-freeze.json'
+      - 'docs/architecture/modeling-contract-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
+      - 'docs/contracts/**'
+      - 'docs/parity/capability-ledger.json'
+      - 'docs/parity/part-studio-interface-registry.schema.json'
+      - 'docs/parity/part-studio-interface-registry.json'
+      - 'docs/parity/part-studio-interface-page-map.json'
+      - 'docs/parity/part-studio-interface-needs-review.json'
+      - 'docs/parity/validate-registry.mjs'
+      - 'docs/research/onshape-help-analysis/data/topics.json'
       - '.env.example'
       - '.github/workflows/ci.yml'
   push:
@@ -36,7 +48,16 @@ on:
       - 'deploy/**'
       - 'docker-compose*.yml'
       - 'docs/architecture/contract-freeze.json'
+      - 'docs/architecture/modeling-contract-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
+      - 'docs/contracts/**'
+      - 'docs/parity/capability-ledger.json'
+      - 'docs/parity/part-studio-interface-registry.schema.json'
+      - 'docs/parity/part-studio-interface-registry.json'
+      - 'docs/parity/part-studio-interface-page-map.json'
+      - 'docs/parity/part-studio-interface-needs-review.json'
+      - 'docs/parity/validate-registry.mjs'
+      - 'docs/research/onshape-help-analysis/data/topics.json'
       - '.env.example'
       - '.github/workflows/ci.yml'
 
@@ -69,11 +90,15 @@ jobs:
           CI: 'true'
         run: node common/scripts/install-run-rush.js install --bypass-policy
 
-      - name: Rush build core-frontend closure
+      - name: Rush build core-backend + core-frontend closures
+        # core-backend lib/ (types + runtime EditTxn) is required by the
+        # first-party @itwin/editor-backend build and unit tests. This is a
+        # TypeScript build only; native ctest and the private backend suite are
+        # not run here.
         working-directory: itwinjs-core
         env:
           CI: 'true'
-        run: node common/scripts/install-run-rush.js build --to @itwin/core-frontend
+        run: node common/scripts/install-run-rush.js build --to @itwin/core-backend --to @itwin/core-frontend
 
       - name: Install luban-cad workspace
         working-directory: luban-cad
@@ -87,9 +112,22 @@ jobs:
         # docs/architecture/contract-freeze.json being updated in the same PR.
         run: node scripts/check-contract-freeze.mjs
 
+      - name: Modeling contract freeze (B-09a)
+        # Additive shared modeling surface; independent of the RPC freeze and
+        # does not authorize RPC/backend/release changes.
+        run: node scripts/check-modeling-freeze.mjs
+
+      - name: Contract bundle (T1-A)
+        # Recomputes shared semver, Feature/legacy RPC versions + hashes, IPC
+        # version/channel, modeling hash and capability/schema manifest hashes.
+        # Fails closed on drift, missing fields and unknown higher versions.
+        run: node scripts/check-contract-bundle.mjs --mode ci
+
       - name: Ops script tests
         run: |
           node --test scripts/check-contract-freeze.test.mjs
+          node --test scripts/check-modeling-freeze.test.mjs
+          node --test scripts/check-contract-bundle.test.mjs
           node --test scripts/release-manifest.test.mjs
           node --test scripts/test/release-evidence.test.mjs
           node --test scripts/e2e-baseline.test.mjs
@@ -100,6 +138,7 @@ jobs:
           node --test scripts/test/release-storage.test.mjs
           node --test scripts/test/wa-queue-backup.test.mjs
           node --test scripts/test/solver-profile-wiring.test.mjs
+          node --test scripts/test/check-ci-test-coverage.test.mjs
           node --test scripts/dr/pitr-core.test.mjs scripts/dr/drill-core.test.mjs scripts/dr/production-drills.test.mjs
           node --test scripts/bench/lib/args.test.mjs scripts/bench/lib/env.test.mjs scripts/bench/lib/manifest.test.mjs scripts/bench/lib/report.test.mjs scripts/bench/lib/stats.test.mjs
 
@@ -115,6 +154,7 @@ jobs:
         run: |
           corepack pnpm@10 --filter @luban-cad/shared build
           corepack pnpm@10 --filter @itwin/editor-common build
+          corepack pnpm@10 --filter @itwin/editor-backend build
           corepack pnpm@10 --filter @itwin/editor-frontend build
           corepack pnpm@10 --filter @luban-cad/viewer build
 
@@ -124,12 +164,21 @@ jobs:
           CI: 'true'
         run: corepack pnpm@10 --filter @luban-cad/web build
 
+      - name: CI test coverage guard (T1-Z)
+        # `pnpm --filter <pkg> test` can exit 0 when a package has no `test`
+        # script (or no discoverable test files), so a green filter chain alone
+        # does not prove unit tests ran. Fail closed on missing test scripts,
+        # missing test files, or package name/path drift. @itwin/editor-common
+        # is explicitly allowlisted (type/contract-only package).
+        run: node scripts/check-ci-test-coverage.mjs
+
       - name: Unit tests
         working-directory: luban-cad
         env:
           CI: 'true'
         run: |
           corepack pnpm@10 --filter @luban-cad/shared test
+          corepack pnpm@10 --filter @itwin/editor-backend test
           corepack pnpm@10 --filter @itwin/editor-frontend test
           corepack pnpm@10 --filter @luban-cad/viewer test
           corepack pnpm@10 --filter @luban-cad/web test
@@ -142,6 +191,61 @@ jobs:
           corepack pnpm@10 --filter @luban-cad/viewer lint
           corepack pnpm@10 --filter @luban-cad/web exec tsc --noEmit
           corepack pnpm@10 --filter @luban-cad/web lint
+
+  map-parity:
+    name: MAP harness / registry structure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Reference harness structure + all synthetic slices. --skip-registry is
+      # deliberate: the registry/page-map validator runs as its own blocking
+      # step below, so its output is not buried in the 25-step harness summary
+      # and the same check is not executed twice.
+      - name: MAP harness structure + reference slices
+        run: node scripts/map-harness/run-all.mjs --skip-registry
+
+      # Structural gate: registry schema, needs-review cross-references,
+      # page-map references, and the required 153/122 count formulas. Fails
+      # closed; always prints MAP RECONCILIATION: UNRECONCILED|RECONCILED.
+      - name: MAP registry/page-map structure (fail-closed)
+        run: node docs/parity/validate-registry.mjs
+
+      - name: MAP parity tests (node:test)
+        run: node --test scripts/test/map-parity.test.mjs
+
+  map-reconciliation:
+    name: MAP reconciliation target (non-blocking; expected UNRECONCILED)
+    # The catalogue is still unreconciled (158/150/28 evidence gaps owned by
+    # the spec/architecture owners). Keep the target gate visible and auditable
+    # without pretending it passes: this job is expected to fail, the uploaded
+    # report records UNRECONCILED, and the workflow is not blocked.
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Target gate --expect 122 (fails closed while UNRECONCILED)
+        run: node docs/parity/validate-registry.mjs --expect 122 --report-out map-reconciliation.json
+
+      - name: Upload reconciliation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-reconciliation-report
+          path: map-reconciliation.json
+          if-no-files-found: warn
+          retention-days: 30
 
   bff:
     name: BFF typecheck / tests

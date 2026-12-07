@@ -46,6 +46,7 @@ import {
   formatExpressionFieldValue,
   readStoredExpression,
 } from '../internal/feature-expression-field.js';
+import { expressionModeForModelingFields } from '../internal/modeling-feature-flags.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
 import {
   ExpressionNumberField,
@@ -462,6 +463,7 @@ export function ShellDialog({
             expression={thicknessExpression.expression}
             setExpression={thicknessExpression.setExpression}
             kind="signedLength"
+            expressionMode={expressionModeForModelingFields()}
             unitLabel="mm"
             applicable
             disabled={!canEdit || busy}

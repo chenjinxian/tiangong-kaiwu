@@ -1,5 +1,7 @@
 # 鲁班CAD 全程序开发任务地图（参数化特征建模 → AI 文生3D）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/计划记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 > 历史口径（2026-10-29）：本文是历史任务地图，正文中的前端/包名（如 `web-next`、`viewer-next`、`viewer-core`）只描述当时规划；当前结构为 `luban-cad/apps/web` + `luban-cad/packages/viewer`，见 `docs/MIGRATION-2026-10-29.md`。
 
 - 日期：2026-09-28

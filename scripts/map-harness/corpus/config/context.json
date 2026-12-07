@@ -1,0 +1,97 @@
+{
+  "suite": "config",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "config-override",
+      "kind": "config-effective-values",
+      "given": "A configured Part Studio declares list/range/checkbox properties plus feature suppression, feature parameter, variable override, and part property rules.",
+      "when": "One pinned VersionRef single tree is evaluated under configuration A and configuration B.",
+      "then": "Effective suppression, parameter, variable, and part-property projections differ per configuration while base params/variables remain unchanged; command, eval, cache, ref, tree, and BOM carriers echo the same resolvedConfigDigest.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-default-rules",
+      "kind": "config-default-selection",
+      "given": "A configured workspace has rules and a validated default selection, while another workspace has no configuration definition.",
+      "when": "The default configuration instance is built without any explicit user selection and evaluated beside the unconfigured single tree.",
+      "then": "Rules still apply to the configured default instance; the unconfigured workspace evaluates base values only; absence of an explicit selection never bypasses rules.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-stale-cache",
+      "kind": "config-cache-isolation",
+      "given": "A feature evaluation artifact is cached under a resolvedConfigDigest built from a pinned definition revision and selected values.",
+      "when": "The configuration definition revision or a selected value changes and the same feature is evaluated again.",
+      "then": "The old cache entry is not reused: the cache key and resolvedConfigDigest change, evaluation recomputes, and old entries stay addressable only by their original configuration.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-cache-leak",
+      "kind": "config-cache-isolation",
+      "counterpartOf": [
+        "config-stale-cache",
+        "config-override",
+        "config-ref-resolution"
+      ],
+      "given": "The cache already holds an artifact produced under configuration A.",
+      "when": "Configuration B asks for the same feature and attempts to reuse A's cache key or compiled reference resolution.",
+      "then": "The lookup/reuse fails closed with a configuration digest mismatch and zero consumed artifact; no A value or target may leak into B.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-command-receipt",
+      "kind": "config-command-threading",
+      "given": "A FeatureOp command envelope carries opId, baseRevision, actor, and a complete ConfigContext.",
+      "when": "Preview and commit run and the evaluated result is written back to the modeling server.",
+      "then": "Preview and commit share the same configuration digest; the receipt echoes configDefinitionVersion and the selected-values digest; writeback is rejected with zero writes if the current context changed.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-ref-resolution",
+      "kind": "config-ref-scope",
+      "given": "A configured reference resolves a persistent reference under configuration A and again under configuration B at the same pinned version.",
+      "when": "The reference is resolved per configuration and a compiled resolution from A is offered to B.",
+      "then": "Each configuration resolves independently to its own target; reusing A's compiled resolution under B fails closed with crossConfigResolution.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-tree-bom",
+      "kind": "config-tree-bom",
+      "given": "Tree and BOM projections consume the same configured evaluation of one single tree with occurrence counts.",
+      "when": "Projections are built for configurations A and B.",
+      "then": "Tree/BOM keys and rows include the exact resolvedConfigDigest; suppressed rows and part numbers differ per configuration; BOM quantity comes from occurrence counts, not configuration combinations.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "config-missing-context",
+      "kind": "config-context-required",
+      "counterpartOf": [
+        "config-command-receipt",
+        "config-default-rules",
+        "config-tree-bom"
+      ],
+      "given": "A workspace has configuration definitions and rules, but a request omits ConfigContext, sends an unknown property, an incomplete instance, an unknown property identifier, or an unknown definition version.",
+      "when": "Evaluation or command admission validates the request.",
+      "then": "The request fails closed; it is never downgraded to unconfigured or base parameters, and zero effective values or writes are produced.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    }
+  ]
+}

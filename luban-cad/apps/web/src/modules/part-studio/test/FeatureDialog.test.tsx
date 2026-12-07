@@ -1158,7 +1158,7 @@ describe('M4-T6 提交接线（new 模式 → applyOp）', () => {
     await user.click(screen.getByRole('button', { name: '确认' }));
     expect(applyOp).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toContain(
-      '变量 #ang 的类型 angle 与深度字段不兼容（需要 length/number/any）',
+      '变量 #ang 的类型 angle 与深度字段不兼容（需要 length/number）',
     );
   });
 
@@ -5397,7 +5397,7 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     await user.type(radius, '#ang*2');
     const error = await screen.findByTestId('expression-field-error');
     expect(error.textContent).toContain('变量 #ang 的类型 angle');
-    expect(error.textContent).toContain('length/number/any');
+    expect(error.textContent).toContain('length/number');
     expect(radius.getAttribute('aria-describedby')).toBe(error.id);
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -5912,7 +5912,7 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     await user.type(distance, '#ang');
     const distanceError = await screen.findByTestId('expression-field-error');
     expect(distanceError.textContent).toContain('变量 #ang 的类型 angle');
-    expect(distanceError.textContent).toContain('length/number/any');
+    expect(distanceError.textContent).toContain('length/number');
     expect(distanceError.textContent).toContain('倒角距离字段');
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
 
@@ -5925,7 +5925,7 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     await user.type(angle, '#w');
     const angleError = await screen.findByTestId('expression-field-error');
     expect(angleError.textContent).toContain('变量 #w 的类型 length');
-    expect(angleError.textContent).toContain('angle/number/any');
+    expect(angleError.textContent).toContain('angle/number');
     expect(angleError.textContent).toContain('倒角角度字段');
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
   });

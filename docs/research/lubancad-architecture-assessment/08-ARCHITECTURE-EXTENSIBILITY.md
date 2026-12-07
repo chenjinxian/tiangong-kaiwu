@@ -50,7 +50,7 @@
 |---|---|---|---|---|
 | S1 | **工作区/页签抽象** | `WorkspaceRef` 只有 `iTwinId/iModelId/modelId`；页签是 Part Studio 专用组件；没有 `WorkspaceKind`/工作区模块接口 | 每加 Assembly/Drawing 都要改 Part Studio 路由、store、页签、选择 | 先定义 `WorkspaceKind` + `WorkspaceModule` 契约 + `WorkspaceRef.kind`；用 stub 验证“加一个工作区不改 Part Studio” |
 | S2 | **特征输出契约** | 每 body 单源线性链、单特征单输出、tail-only 删除、结构键禁改 | 每加一个特征都固化“单输出”假设；split 双侧、mirror 新体、mergeScope 多目标日后要重做 | 冻结“输出端口/多输出”契约；用现有执行器做一个多输出 spike（如 split 双侧） |
-| S2b | **拓扑引用身份** | 参数多存裸 `{nodeId,entityId}`；单目标 fillet/chamfer 不校验 bodyKey；顶点无持久 id；内核 ID 无几何回退 | insert/delete middle、多 body、多输出后，旧引用可能静默命中另一条边/面，或 status=1 | 先做 `(bodyId, topoId)` 限定 + 几何回退/查询命名 spike；这是历史编辑的先决 |
+| S2b | **拓扑引用身份** | 参数多存裸 `{nodeId,entityId}`；单目标 fillet/chamfer 不校验 bodyKey；顶点无持久 id；内核 ID 无几何回退 | insert/delete middle、多 body、多输出后，旧引用可能静默命中另一条边/面，或 status=1 | 先做 `(bodyId, topoId)` 限定 + 几何回退/查询命名 spike；这是历史编辑的先决。**Superseded（D-04 A，2026-12-06）**：只允许显式 `QuerySpec`/用户重选，禁止自动几何回退；见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。 |
 | S3 | **特征扩展清单** | `LubanFeatureType` 联合 + 手写 zod/registry/formFields/opDsl/UI/树/能力表；`opDsl` 已漏 `draft`；`shared strict:false`；前端零消费 `getFeatureFormModel` | 每加特征跨 9+ 注册点手写；AI DSL 与 UI 能力持续漂移；契约版本只靠注释 | 建“单一特征清单”→ 生成类型/zod/form/opDsl/AI spec；先修 `draft` 与严格模式 |
 | S4 | **选择/状态身份** | `CanvasSelection = ownerBodyKey + topologyId`；zustand 模块单例；单页面单连接单视口 | 装配实例、多文档、分屏、图纸引用时身份不唯一；多文档状态互相污染 | 给选择身份补 `documentRef/occurrencePath`（即使暂时为空）；把 store 改工厂 + Session 注入 |
 | S5 | **协同/版本/安全边界** | 共享 briefcase + IPC 广播 + 单写租约；直改绕写门；无 checkpoint；账本可改写/悬挂；groups/shares 只存不判；MS 通道不查 iModel ACL；用户归因缺失 | 连“单写者+多只读”都互踢/串响应；分享是假安全；冷开随历史线性劣化；异步/实时无法起步 | 先做会话隔离、账本冻结、checkpoint、per-iModel ACL、真实 userId、事件发射；与 Part Studio 功能解耦 |
@@ -196,7 +196,7 @@
 
 - **输出端口模型**：特征声明 `outputs: [{portId, kind: body|sheet|curve|plane, bodyType, mergeScope}]`；下游引用 `{featureId, portId}`，而不是“目标 body 当前唯一源”。每个 body 仍只应有一个生产者输出，但一个特征可产出多个 body/端口。
 - **输入收口**：`featurePattern`/`featureMirror` 的源特征引用、草图结构引用、外部引用都建正式输入边/角色；不再允许 evaluator 绕过依赖图读缓存。
-- **图执行器**：沿用 iTwin EDE 作边存储（它已是通用 DAG），新增输入/输出角色与端口元数据；节点=特征/草图；按拓扑序求值；`orderKey` 只作显示顺序；支持中间删除/插入/回滚（重算受影响子图）。
+- **图执行器**：沿用 iTwin EDE 作边存储（它已是通用 DAG；EDE 仅可选存储/通知，不做执行器），新增输入/输出角色与端口元数据；节点=特征/草图；执行按 history-ordered（`historyPosition`）逐行进行，DAG 只做依赖校验/cycle/dirty/失效；`orderKey` 只作显示/legacy；支持中间删除/插入/回滚（重算受影响子图）。（D-02 A/D-03 A/D-05 A，2026-12-06，见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）
 - **多输出**：split 双侧、mirror 新体、pattern 多 body、boolean keep tools 用同一输出契约；不再为每个特征写专用写回。
 - **统一校验器**：apply/preview 共用一个 `validateFeatureOp -> plan`，预览只做影子求值。
 - **旧库兼容**：Feature 行加法引入 `graphVersion/inputsJson/outputsJson/treeIndex`（或新 EC 属性/关系，schema additive）；旧行没有这些键时，由 legacy 适配器按当前链语义推导：incoming feature edges = 依赖输入，feature→body = 唯一输出，multi-target = 多输出。`orderKey` 保留为 treeIndex；旧行天然是链，拓扑序与 orderKey 一致。迁移可复用 `PartStudioMigration` 的“定义+引用图复制 + rebuildAll + 体积/bbox 验证”，不做逐 body 搬几何；用 Tutorial2/Handle/Bumper 体积金标和拓扑 ID 断言做 fixture 回归。
@@ -400,7 +400,7 @@ AI+CAD 的长期目标要求 Agent 生成**可验证、可撤销、可参数化*
 | 数据底座 | iModel/BIS 唯一 | 低（有意单行道） | 已定 | 保持；不要第二套模型库 |
 | 文档/工作区模型 | iModel=文档，Model=工作区 | 中（可加 kind/版本引用） | 加 Assembly/Drawing 前 | 现在加 `WorkspaceKind`/`WorkspaceRef.kind`/`WorkspaceModule` |
 | 特征输出 | 单源线性链、单输出 | 低（数据/执行器耦合） | 继续铺特征分支前 | 冻结输出端口契约；做一个多输出 spike |
-| 拓扑引用身份 | 裸 `{nodeId,entityId}`、无 body 限定/回退 | 低（引用已存在数据里） | insert/delete middle 前 | 先做 `(bodyId,topoId)` 限定 + 几何回退/查询命名 spike |
+| 拓扑引用身份 | 裸 `{nodeId,entityId}`、无 body 限定/回退 | 低（引用已存在数据里） | insert/delete middle 前 | 先做 `(bodyId,topoId)` 限定 + 几何回退/查询命名 spike。**Superseded（D-04 A，2026-12-06）**：只允许显式 `QuerySpec`/用户重选，禁止自动几何回退；见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。 |
 | 特征契约 | 手写单体 + 人工版本 | 中（可加 manifest） | 下一批特征前 | manifest/codegen；修 `draft`/strict；运行时握手 |
 | 选择身份 | bodyKey+topologyId | 中（类型可扩，逻辑要改） | 装配/多文档前 | 现在就补 `occurrencePath/documentRef` 字段 |
 | 协同模型 | 单 briefcase/单写者 | 高（实时需重构） | 任何分享/多用户前 | 先异步多 briefcase；实时单独立项 |
@@ -473,7 +473,7 @@ AI+CAD 的长期目标要求 Agent 生成**可验证、可撤销、可参数化*
 4. **状态接缝**：`createPartStudioStore()` 工厂 + `PartStudioSession` context；单文档全绿，为多文档做准备。
 5. **平台正确性**：会话隔离（IPC/briefcase/Editor）；冻结 changeset 账本（不可变/悬挂恢复/fork 语义）→ checkpoint 生成器（Named Version/每 N changeset）；per-iModel ACL + 负例；真实 userId；changeset/NV 事件。
 6. **性能基线**：批量 face/topology DTO + 100 body tile 冷构建；记录预算。
-7. **拓扑引用/拾取通道**：两个同构 body 的 edgeRef 交叉提交、fillet 前插入改变拓扑；确认当前是拒收、命中对应边还是静默命中错误边；同时冻结 `TopologySnapshot/PickBatch/SelectionRef` DTO（只加类型/只读方法，旧路径保留），把 `(bodyId,topoId)` 限定/几何回退做成 ADR。
+7. **拓扑引用/拾取通道**：两个同构 body 的 edgeRef 交叉提交、fillet 前插入改变拓扑；确认当前是拒收、命中对应边还是静默命中错误边；同时冻结 `TopologySnapshot/PickBatch/SelectionRef` DTO（只加类型/只读方法，旧路径保留），把 `(bodyId,topoId)` 限定/几何回退做成 ADR。**Superseded（D-04 A，2026-12-06）**：只允许显式 `QuerySpec`/用户重选，禁止自动几何回退；见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。
 8. **Tab 注册表 v0**：`listTabs` + legacy 合成 + `PartStudioInfo.tabType`；旧文档/旧前端零回归；不实现 Assembly/Drawing 功能。
 9. **版本打开 v0**：MS `openCheckpoint`/`downloadBriefcase` 版本参数 + Named Version checkpoint；真栈验证“打开 V1 → 几何正确 → 被引用版本不可删”。
 10. **scope 状态隔离（立即修）**：feature 树/body 的已加载键加入 scopeId；切 scope 失败清空旧树/body；对话框随页签关闭或重挂；明确相机/undo 是否按页签隔离。当前这是最便宜、最该先修的正确性缺陷。

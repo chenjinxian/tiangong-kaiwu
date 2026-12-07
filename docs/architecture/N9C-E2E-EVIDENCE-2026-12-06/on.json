@@ -1,0 +1,500 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "<repo>\\luban-cad\\apps\\web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.workspace-runtime.config.ts"
+    ],
+    "configFile": "<repo>\\luban-cad\\apps\\web\\playwright.workspace-runtime.config.ts",
+    "rootDir": "<repo>/luban-cad/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "<temp>/n9c-rt-20261206/evidence-final/artifacts-on",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "setup",
+        "name": "setup",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/auth\\.setup\\.ts/"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "<temp>/n9c-rt-20261206/evidence-final/artifacts-on",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/workspace-runtime-typed\\.spec\\.ts$/"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "<temp>\\n9c-rt-20261206\\evidence-final\\on.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": {
+      "command": "corepack pnpm@10 exec vite --config vite.workspace-runtime.config.ts --host 127.0.0.1 --port 15300 --strictPort",
+      "url": "http://127.0.0.1:15300",
+      "reuseExistingServer": false,
+      "timeout": 120000,
+      "env": {
+        "VITE_B_MODEL_ENABLED": "true",
+        "VITE_E2E_HOOKS": "true",
+        "VITE_TYPED_TABS_MODE": "dual",
+        "VITE_SESSION_HOST_MODE": "shadow",
+        "VITE_SELECTION_REF_MODE": "shadow",
+        "VITE_COMMAND_REGISTRY_MODE": "shadow",
+        "E2E_HUB_URL": "http://127.0.0.1:15400",
+        "E2E_MS_URL": "http://127.0.0.1:15401",
+        "E2E_AZURITE_ENDPOINT": "http://127.0.0.1:11500"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "auth.setup.ts",
+      "file": "auth.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 1300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "setup",
+              "projectName": "setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1491,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-06T12:15:09.960Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "17e3fe6f4d9d8bd79c6b-60f085b113a677673906",
+          "file": "auth.setup.ts",
+          "line": 38,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "workspace-runtime-typed.spec.ts",
+      "file": "workspace-runtime-typed.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "E-01 / E-07 flags-off old path",
+          "file": "workspace-runtime-typed.spec.ts",
+          "line": 228,
+          "column": 6,
+          "specs": [
+            {
+              "title": "E-01 flags-off：零 heavy runtime 模块 + 零 typed endpoint/frame（3 个轻量模块允许加载）",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "requires WORKSPACE_RUNTIME_MODE=off (flags-off Vite server)",
+                      "location": {
+                        "file": "<repo>\\luban-cad\\apps\\web\\e2e\\workspace-runtime-typed.spec.ts",
+                        "line": 229,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:12.575Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "requires WORKSPACE_RUNTIME_MODE=off (flags-off Vite server)",
+                          "location": {
+                            "file": "<repo>\\luban-cad\\apps\\web\\e2e\\workspace-runtime-typed.spec.ts",
+                            "line": 229,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-a442036c85f4cbde4522",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 231,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "E-02 / E-03 / E-04 / E-05 / E-07 flags-on sandbox",
+          "file": "workspace-runtime-typed.spec.ts",
+          "line": 308,
+          "column": 6,
+          "specs": [
+            {
+              "title": "E-02 gated Assembly：无 BriefcaseConnection / 租约 / 写命令 / 网络写",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2342,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[E-02] assembly gated; zero app requests; zero /ipc /ws\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:12.576Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-203159ea50d0c49c343e",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 311,
+              "column": 3
+            },
+            {
+              "title": "E-03 fixture host 隔离与 dispose（UI 生命周期 + 浏览器模块探针）",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2016,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[E-03] probe={\"selA\":\"resolved\",\"selB\":\"resolved\",\"before\":{\"aRefs\":1,\"bRefs\":0,\"aDomain\":\"95d19a927d1994ef9b56767f1f8aa320cdf78ed54b1be90287a118ad1fbdeefe\",\"bDomain\":\"d00d092a3b8cba5f69a16c2cd0d49c3581daa17c79be7abb251309d826375918\"},\"aDisposed\":true,\"bDisposedBeforeOwnDispose\":false,\"bStillActive\":true,\"activateAfterDisposeOk\":false,\"activateDiagnostics\":[\"workspace/session-disposed\"]}\n"
+                        },
+                        {
+                          "text": "[E-03] host isolated + disposed; zero app requests/WS\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:15.005Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-dea93a5738c183963674",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 343,
+              "column": 3
+            },
+            {
+              "title": "E-04（部分）selection domain：fixture resolved + version-unpinned；无 resolved -> display-only/legacy-unresolved；无持久化 oracle",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3041,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[E-04] unresolvedProbe={\"unresolvedStatus\":\"display-only\",\"unresolvedCodes\":[\"selection/legacy-unresolved\"],\"refsAfterUnresolved\":0,\"mismatchStatus\":\"rejected\",\"mismatchCodes\":[\"selection/identity-kind-mismatch\"],\"refsAfterMismatch\":0}\n"
+                        },
+                        {
+                          "text": "[E-04] resolved/persistable=false + selection/version-unpinned; no-resolved=display-only; no persistence oracle (partial)\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:17.032Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-e2473c0b92076a0d4f30",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 425,
+              "column": 3
+            },
+            {
+              "title": "E-05 CommandRegistry：只解析 gated/unsupported，不派发、无工具/网络写",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2281,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[E-05] probe={\"extrude\":{\"status\":\"gated\",\"codes\":[\"command/unavailable\"],\"toolId\":null,\"writePath\":\"featureOp\"},\"thicken\":{\"status\":\"gated\",\"codes\":[\"command/unavailable\"],\"toolId\":null,\"writePath\":\"readOnly\"},\"unknown\":{\"status\":\"unsupported\",\"codes\":[\"command/unavailable\"],\"toolId\":null,\"writePath\":null},\"listSize\":74}\n"
+                        },
+                        {
+                          "text": "[E-05] registry resolves only; zero dispatch/network\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:20.084Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-d6b9290525bb69af9e31",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 497,
+              "column": 3
+            },
+            {
+              "title": "E-07（部分覆盖）preview 交互零 app 请求/WS；无持久化 oracle（不能证明 BIS/params 零写）",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3548,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[E-07] requests=1526 appRequests=[] ws=[]\n"
+                        },
+                        {
+                          "text": "[E-07] zero app/WS observed; no persistence oracle => PARTIAL\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:22.376Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-d40122fb1f0a3e4cb672",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 541,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "E-06 / E-07 flags invalid",
+          "file": "workspace-runtime-typed.spec.ts",
+          "line": 575,
+          "column": 6,
+          "specs": [
+            {
+              "title": "E-06 flags=invalid（非法字符串 + enforce）：保守回退 + 稳定诊断；路由不存在；失败注入（部分）",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "requires WORKSPACE_RUNTIME_MODE=invalid (invalid/enforce Vite server)",
+                      "location": {
+                        "file": "<repo>\\luban-cad\\apps\\web\\e2e\\workspace-runtime-typed.spec.ts",
+                        "line": 576,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-06T12:15:25.936Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "requires WORKSPACE_RUNTIME_MODE=invalid (invalid/enforce Vite server)",
+                          "location": {
+                            "file": "<repo>\\luban-cad\\apps\\web\\e2e\\workspace-runtime-typed.spec.ts",
+                            "line": 576,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "89d02499280f1c5d1ddb-190e25f67f07831004ec",
+              "file": "workspace-runtime-typed.spec.ts",
+              "line": 578,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-06T12:15:06.956Z",
+    "duration": 19396.699,
+    "expected": 6,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

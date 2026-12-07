@@ -59,6 +59,64 @@ describe('dimensionExpressionErrorI18nKey（评审 P2：错误码 → i18n key�
       .toBe('partStudio.sketch.expression.invalidAngle');
     expect(dimensionExpressionErrorI18nKey({ code: 'expression', message: '未知变量' }))
       .toBeUndefined();
+    expect(dimensionExpressionErrorI18nKey({ code: 'variableType', variableName: 'x', variableType: 'any' }))
+      .toBe('partStudio.sketch.expression.variableType');
+  });
+});
+
+// ── B1-PARAMS-FIX2 P1-1：Any 只读变量不得被尺寸表达式数值化 ────────────────
+describe('evaluateDimensionInput：Any 变量依赖（P1-1）', () => {
+  const ANY_VARIABLES: VariableDto[] = [
+    { id: 'v1', name: 'anything', expression: '42', type: 'any' },
+    { id: 'v2', name: 'mid', expression: '#anything * 2', type: 'length' },
+    { id: 'v3', name: 'outer', expression: '#mid + 1', type: 'length' },
+    { id: 'v4', name: 'width', expression: '10', type: 'length' },
+  ];
+
+  it('直接引用 Any → 稳定 variableType 错误、无 value、不按 number 求值', () => {
+    const result = evaluateDimensionInput({
+      kind: 'length',
+      text: '#anything + 1',
+      variables: ANY_VARIABLES,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('应拒绝 Any');
+    expect(result.error).toMatchObject({
+      code: 'variableType',
+      variableName: 'anything',
+      variableType: 'any',
+    });
+    expect('value' in result).toBe(false);
+  });
+
+  it('两层依赖链引用 Any 同样拒绝（归因实际 Any 变量）', () => {
+    for (const text of ['#mid', '#outer', '#outer + #width']) {
+      const result = evaluateDimensionInput({ kind: 'length', text, variables: ANY_VARIABLES });
+      expect(result.ok, text).toBe(false);
+      if (result.ok) continue;
+      expect(result.error).toMatchObject({
+        code: 'variableType',
+        variableName: 'anything',
+        variableType: 'any',
+      });
+      expect('value' in result).toBe(false);
+    }
+  });
+
+  it('角度尺寸同样拒绝 Any（度→弧度通道不绕过类型门）', () => {
+    const result = evaluateDimensionInput({
+      kind: 'angle',
+      text: '#anything * 2',
+      variables: ANY_VARIABLES,
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('应拒绝 Any');
+    expect(result.error).toMatchObject({ code: 'variableType', variableName: 'anything' });
+  });
+
+  it('不引用 Any 的普通数值变量仍正常求值', () => {
+    expect(evaluateDimensionInput({ kind: 'length', text: '#width*2', variables: ANY_VARIABLES }))
+      .toEqual({ ok: true, value: 20, expression: '#width*2' });
   });
 });
 

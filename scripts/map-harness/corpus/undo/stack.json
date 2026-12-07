@@ -1,0 +1,87 @@
+{
+  "suite": "undo",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "undo-multi-txn-group",
+      "kind": "undo-grouping",
+      "given": "One committed user action spans multiple physical transactions and indirect writes.",
+      "when": "The session records and then undoes and redoes the action.",
+      "then": "Exactly one operation group and one user undo item exist; one Undo reverts all physical transactions; undo/redo append journal events without adding another user-visible group.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "undo-push-boundary",
+      "kind": "undo-push-boundary",
+      "given": "A committed group exists when the session pushes and creates a durable changeset.",
+      "when": "Undo is attempted and then a forward-revert is explicitly requested.",
+      "then": "The push clears native undo and rejects cross-push undo; forward-revert appends a new command/changeset while the old changeset remains immutable.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "undo-agent-batch",
+      "kind": "undo-agent-batch",
+      "given": "An agent submits a batch of items under one batch receipt, including a partial-failure variant.",
+      "when": "The batch commits and the user presses Undo once.",
+      "then": "Each item has its own receipt; partial success is not reported as whole-batch success; all committed items revert with one Undo group.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "undo-internal-txn-in-user-stack",
+      "kind": "undo-user-visible",
+      "counterpartOf": [
+        "undo-separation",
+        "undo-multi-txn-group",
+        "undo-session-isolation",
+        "undo-agent-batch"
+      ],
+      "given": "An internal init/warm/rebuild/tool transaction with actor=system and userVisible=false advances the journal.",
+      "when": "The session exposes its undo stack or attempts to force the internal event into the user stack.",
+      "then": "The internal transaction never appears in the user stack and cannot be undone as user work; only the journal records it.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "undo-push-clears-undo",
+      "kind": "undo-push-boundary",
+      "counterpartOf": [
+        "undo-push-boundary",
+        "undo-session-isolation"
+      ],
+      "given": "A pre-push user group was cleared by a push/autosave boundary.",
+      "when": "A caller attempts a cross-push undo or reclaims the native undo stack.",
+      "then": "The attempt fails closed with no model or changeset mutation and no fake success; only an explicit forward-revert/new-version is allowed.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "undo-session-isolation",
+      "kind": "undo-ownership",
+      "given": "Two sessions of the same user and workspace commit different groups.",
+      "when": "Each session lists and undoes groups.",
+      "then": "Each session only sees and undoes its own groups; the other session's group is rejected as notOwned and remains untouched.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "undo-separation",
+      "kind": "undo-separation",
+      "given": "Commands, internal events, previews, pushes, forward-reverts, and changesets occur in one session.",
+      "when": "Journal, session undo stack, and durable changesets are inspected.",
+      "then": "The three stores stay separate: previews/internal events never enter the user stack, pushes create immutable changesets without deleting journal, and undo appends an event without rewriting changesets.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    }
+  ]
+}

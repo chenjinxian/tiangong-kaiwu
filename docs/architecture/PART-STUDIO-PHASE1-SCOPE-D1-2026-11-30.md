@@ -60,7 +60,7 @@ Owner 2026-11-30：
 | 核心特征主题 | 40（38 工具） | 21 FeatureType | 17 个核心工具有映射；18 个仅 gated；3 个无入口 |
 | Feature Tools | 81 主题 | 21 FeatureType | 含曲面/曲线、钣金/框架、MBD/材料/表格等 |
 | 数据管理 | 68 主题 / 12 家族 | 0/12 完整 | Phase 1 只取 Part Studio 所需最小集 |
-| 能力账本 | 126 行 | `full=0` | partial 73 / gated 51 / blocked 2；证据 11/126 |
+| 能力账本 | 126 行 | `full=0` | partial 73 / gated 51 / blocked 2（2026-11-30 快照；当前分布见 `MODELING-CAPABILITY-MATRIX-2026-11-30.md` §0.3）；证据 11/126 |
 
 **结论**：即使只做核心实体特征，当前也只有约 21 个“可执行骨架”；“全部 Part Studio”
 是一个多波次、跨内核/许可/子系统的工程，不是一个季度的功能清单。

@@ -7,6 +7,14 @@
 > DTO/schema、不改 shared/RPC/UI、不启动真栈/e2e/ctest、不访问私有 native 源码、
 > 不宣称 Onshape 等价**。G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始不变。
 >
+> **2026-12-06 N3 状态补充**：本文中“ThickenSheet fail-open”等表述是 N3 前审计
+> 时点事实；当前 public core/editor/web 入口已 fail-closed（Thicken=
+> `blocked-license`；DeleteFaces face=`blocked-kernel`）。native 运行时握手已实现
+> （X-07 退出项），但 X-07 例外仍 open（G3 已完成 N3C 握手正向/缺失与 N3E
+> editor IPC 门真栈 PASS；N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口、
+> 发布产物、托管 CI 未做；N9C 仅 N3B narrow PASS），完整真栈未跑，S-11 未关闭；
+> 见 `PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md`。
+>
 > 关联：`PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md`（1C 纳入 Phase 1，owner-approved）、
 > `PHASE-0.5-ARCHITECTURE-HARDENING-2026-12.md`（1C 只规划）、
 > `PHASE-0.5-1C-S-SURFACES-CURVES-2026-12.md`（同批规划格式）、

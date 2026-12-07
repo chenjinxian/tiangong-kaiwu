@@ -24,10 +24,13 @@ import type { VariableDto } from '@luban-cad/shared';
 import {
   clampExpressionMenuPosition,
   evaluateFeatureNumberField,
+  evaluateFeatureNumberFieldV2,
   expressionFieldMessage,
   formatExpressionFieldValue,
   type ExpressionFieldKind,
   type FeatureExpressionFieldError,
+  type FeatureExpressionFieldInput,
+  type FeatureExpressionFieldResult,
 } from '../internal/feature-expression-field.js';
 import { isNumericDimensionText } from '../internal/sketch-dimension-expression.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
@@ -51,6 +54,14 @@ export type ExpressionFieldEvaluation =
       | { code: 'variablesLoading' }
       | { code: 'variablesUnavailable'; message?: string };
   };
+
+/**
+ * 字段求值模式（Task B-07e）：
+ * - `"legacy"`（缺省）——既有 v1 通道，行为与引入该属性前逐字节一致；
+ * - `"v2"`——显式 opt-in `evaluateFeatureNumberFieldV2`：单位后缀/量纲、度制
+ *   三角函数、函数、`%`、按声明类型绑定的变量；Any 只读拒绝、失败无零兜底。
+ */
+export type ExpressionFieldMode = 'legacy' | 'v2';
 
 /** 宿主侧字段控制器（`useExpressionField`）：表达式 + 最近求值 + 禁用门。 */
 export interface ExpressionFieldController {
@@ -102,6 +113,11 @@ export interface ExpressionNumberFieldProps {
   expression?: string;
   setExpression: (next: string | undefined) => void;
   kind: ExpressionFieldKind;
+  /**
+   * 表达式求值模式（默认 `"legacy"`）：`"v2"` 才走单位感知求值；
+   * 缺省不改变既有调用方行为。调用方显式 opt-in 后才启用 v2 语义。
+   */
+  expressionMode?: ExpressionFieldMode;
   /** 单位后缀（mm/°/in）；空串不渲染。 */
   unitLabel: string;
   /** false=不渲染表达式能力（清空 expression，仅数值输入）。 */
@@ -188,6 +204,19 @@ function findEmptyTokenRange(text: string, start: number): { start: number; end:
   return { start, end: start + match[0].length };
 }
 
+/**
+ * 按显式模式分派求值：`"legacy"` 分支委托既有 `evaluateFeatureNumberField`
+ * （与引入模式前逐值一致）；`"v2"` 仅在调用方显式 opt-in 时委托 v2 适配层。
+ */
+function evaluateNumberFieldByMode(
+  mode: ExpressionFieldMode,
+  input: FeatureExpressionFieldInput,
+): FeatureExpressionFieldResult {
+  return mode === 'v2'
+    ? evaluateFeatureNumberFieldV2(input)
+    : evaluateFeatureNumberField(input);
+}
+
 export function ExpressionNumberField({
   id,
   label,
@@ -196,6 +225,7 @@ export function ExpressionNumberField({
   expression,
   setExpression,
   kind,
+  expressionMode = 'legacy',
   unitLabel,
   applicable,
   disabled = false,
@@ -292,13 +322,17 @@ export function ExpressionNumberField({
         };
       }
       // 纯数字不依赖变量表。
-      return evaluateFeatureNumberField({ kind, text, variables: [], validate: validateRef.current });
+      return evaluateNumberFieldByMode(expressionMode, {
+        kind, text, variables: [], validate: validateRef.current,
+      });
     }
-    return evaluateFeatureNumberField({ kind, text, variables: variableList, validate: validateRef.current });
+    return evaluateNumberFieldByMode(expressionMode, {
+      kind, text, variables: variableList, validate: validateRef.current,
+    });
   }, [
     applicable, expression, numberText, variablesUnavailable, variablesLoading,
     variablesError, storedExpressionUntouched, storedExpressionUntouchedValue,
-    kind, variableList,
+    kind, expressionMode, variableList,
   ]);
 
   // 回报宿主（ref 间接：宿主回调不必稳定；效果只随求值身份变化）。
@@ -395,7 +429,9 @@ export function ExpressionNumberField({
     else
       setExpression(undefined);
     if (applicable) {
-      const evaluated = evaluateFeatureNumberField({ kind, text: next, variables: variableList, validate });
+      const evaluated = evaluateNumberFieldByMode(expressionMode, {
+        kind, text: next, variables: variableList, validate,
+      });
       // 失焦状态下程序化写回（内联创建成功）显示求值结果，而非原始 token。
       if (!focusedRef.current && evaluated.ok && evaluated.expression !== undefined)
         setNumberText(formatEvaluated(evaluated.value));
@@ -414,7 +450,7 @@ export function ExpressionNumberField({
     }
     setAutocomplete((current) =>
       current && current.query === query ? current : { query, index: 0 });
-  }, [applicable, kind, variableList, validate, setExpression, setNumberText, formatEvaluated]);
+  }, [applicable, kind, expressionMode, variableList, validate, setExpression, setNumberText, formatEvaluated]);
 
   /** caret/选区变化只收窄/关闭菜单（不重新打开；同 S2 口径）。 */
   const syncAutocompleteFromCaret = React.useCallback((text: string, caret: number | null): void => {

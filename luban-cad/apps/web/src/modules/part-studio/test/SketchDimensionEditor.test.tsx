@@ -754,6 +754,26 @@ describe('SketchDimensionEditor S2：表达式预校验与提交', () => {
     await waitFor(() => expect(screen.queryByTestId('sketch-dimension-input')).toBeNull());
   });
 
+  // B1-PARAMS-FIX2 P1-1：Any 只读变量在尺寸对话框中不得提交/归一化。
+  it('引用 Any（含依赖链）：红下划线 + ✓ 禁用 + Enter 不提交 + 失焦不归一化', () => {
+    const onCommit = vi.fn();
+    const anyVariables: VariableDto[] = [
+      ...EXPRESSION_VARIABLES,
+      { id: 'v3', name: 'anything', expression: '42', type: 'any' },
+      { id: 'v4', name: 'mid', expression: '#anything * 2', type: 'length' },
+    ];
+    renderDimensionEditor(onCommit, DIMENSION_CONSTRAINT, { variables: anyVariables });
+    const input = screen.getByTestId('sketch-dimension-input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '#mid + 1' } });
+    expect(input.getAttribute('data-error')).toBe('true');
+    expect((screen.getByTestId('sketch-dimension-confirm') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.blur(input);
+    expect((screen.getByTestId('sketch-dimension-input') as HTMLInputElement).value).toBe('#mid + 1');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('sketch-dimension-input')).toBeDefined();
+  });
+
   it('纯数字仍走既有回调形状（不传 expression）', async () => {
     const onCommit = vi.fn();
     renderDimensionEditor(onCommit);

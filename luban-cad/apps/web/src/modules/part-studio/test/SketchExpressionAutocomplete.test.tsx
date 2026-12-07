@@ -78,6 +78,33 @@ describe('evaluatedVariableValues', () => {
   });
 });
 
+// ── B1-PARAMS-FIX2 P2-4：Any 不得作为数值建议出现/被选择 ─────────────────────
+describe('Autocomplete Any 过滤', () => {
+  const WITH_ANY: VariableDto[] = [
+    ...VARIABLES,
+    { id: 'v4', name: 'anything', expression: '42', type: 'any' },
+    { id: 'v5', name: 'midAny', expression: '#anything * 2', type: 'length' },
+  ];
+
+  it('matchesVariableSuggestions 过滤 Any 及依赖 Any 的数值变量（不可选择）', () => {
+    expect(matchesVariableSuggestions(WITH_ANY, '').map((variable) => variable.name))
+      .toEqual(['width', 'height', 'wobble']);
+    expect(matchesVariableSuggestions(WITH_ANY, 'any')).toEqual([]);
+    expect(matchesVariableSuggestions(WITH_ANY, 'mid')).toEqual([]);
+  });
+
+  it('组件不渲染 Any 行/依赖 Any 行；普通变量仍显示求值数', () => {
+    render(
+      <SketchExpressionAutocomplete variables={WITH_ANY} query="" onSelect={vi.fn()} />,
+    );
+    const options = screen.getAllByTestId('sketch-expression-autocomplete-option');
+    expect(options.map((option) => option.getAttribute('data-variable-name')))
+      .toEqual(['width', 'height', 'wobble']);
+    expect(screen.queryAllByText('#anything')).toHaveLength(0);
+    expect(options[0]!.textContent).toContain('10');
+  });
+});
+
 describe('SketchExpressionAutocomplete', () => {
   it('既有变量行：(fx) #name <求值后的值>；listbox/option + 高亮', () => {
     render(

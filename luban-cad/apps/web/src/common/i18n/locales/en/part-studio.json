@@ -1129,7 +1129,8 @@
   "sketch": {
     "expression": {
       "autocompleteLabel": "Variable suggestions",
-      "invalidAngle": "The angle must be between 0° and 180°"
+      "invalidAngle": "The angle must be between 0° and 180°",
+      "variableType": "Variable #{{name}} has legacy read-only type {{type}} and cannot be used in a numeric dimension; migrate it to Length, Angle, or Number first."
     },
     "dragFailed": "Sketch drag commit failed: {{message}}",
     "pasteFailed": "Paste sketch entities failed: {{message}}",
@@ -1609,6 +1610,8 @@
     "selectOwner": "Select owner body",
     "selectOwnerUnavailable": "Owner body unavailable",
     "deleteUnsupported": "Delete",
+    "deleteFaceBlocked": "Delete face (blocked-kernel)",
+    "deleteFaceBlockedReason": "blocked-kernel: general delete-face has no proven cap/repair seed (ADR-MAP-10 S-K3)",
     "subEntityDeleteStale": "The pick session has ended; pick the face/edge again",
     "subEntityDeleteSuccess": "Face/edge deleted",
     "selectFaces": "Select faces",
@@ -1877,8 +1880,8 @@
       "message": "Deleting bodies is not yet available as a feature operation; use the part tree context menu where supported, or wait for this capability."
     },
     "deleteFace": {
-      "title": "Delete face (blocked by kernel)",
-      "message": "The kernel delete-face operation currently returns no geometry, so this capability remains blocked until the kernel supports it."
+      "title": "Delete face (unavailable: blocked-kernel)",
+      "message": "General delete-face is unavailable under the current kernel capability policy (blocked-kernel, ADR-MAP-10 S-K3); it stays closed until the kernel provides a proven cap/repair seed."
     },
     "moveFace": {
       "title": "Move face (backend ready, UI in progress)",
@@ -2437,6 +2440,8 @@
       "invalidName": "Variable names may contain letters, digits and underscores, and cannot start with a digit.",
       "duplicateName": "A variable with this name already exists.",
       "invalidType": "Invalid variable type.",
+      "anyRequiresMigration": "Any is a legacy read-only variable type and cannot be created or written; migrate it to Length, Angle, or Number first.",
+      "anyDependency": "The value cannot reference a legacy read-only (Any) variable; migrate that variable first.",
       "descriptionTooLong": "Description cannot exceed 1024 characters.",
       "emptyValue": "Value cannot be empty.",
       "commitFailed": "Failed to save the variable.",

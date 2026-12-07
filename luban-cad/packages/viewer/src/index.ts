@@ -111,3 +111,64 @@ export async function ensureEditTools(): Promise<void> {
   const { ensureEditTools: run } = await import('./tools/register-edit-tools.js');
   return run();
 }
+// Task B-07h：既有选择 → shared Query/Selection/identity 契约的纯函数适配层
+//（B-07c 实现，barrel 见 selection/index.ts）。仅加法式公开，不改变选择行为：
+// 选择权威仍是 apps/web store.canvas.selection，适配层不读写选择状态、不注册
+// 工具/RPC；display-only 投影不得回灌 selection/selectionSet。显式列名而非
+// `export *`，避免适配层未来新增名字与既有公开面冲突。
+export {
+  EXISTING_SUB_ENTITY_TYPE,
+  MODELING_SELECTION_DIAGNOSTIC_CODES,
+  checkSelectionCardinality,
+  literalSelectionQuery,
+  mapBoundarySelectionGroups,
+  mapOrderedSelectionGroups,
+  mapPatternSeedSelection,
+  mapResolvedSelectionToPersistentRef,
+  mapSelectionOperand,
+  mapSelectionRef,
+  mapSubEntitySelectionToPersistentRef,
+  projectLiteralSelectionForDisplay,
+  projectSelectionRefForDisplay,
+  selectionKindFromSubEntityType,
+  selectionSpecFromExistingSelection,
+  toExistingSelectionFromSubEntity,
+} from './selection/index.js';
+export type {
+  BoundarySelectionMappingResult,
+  BoundarySelectionMappingSuccess,
+  DisplayOnlySelectionItem,
+  DisplayOnlySelectionKind,
+  DisplaySelectionListProjection,
+  DisplaySelectionListSuccess,
+  DisplaySelectionProjection,
+  DisplaySelectionSuccess,
+  ExistingCanvasSelectionLike,
+  ExistingSelectionKind,
+  ExistingSubEntityPropsLike,
+  ExistingSubEntitySelectionInput,
+  LegacyLubanTopologyIdLike,
+  LiteralSelectionQueryInput,
+  LiteralSelectionQueryResult,
+  LiteralSelectionQuerySuccess,
+  ModelingSelectionRefInput,
+  OrderedSelectionMappingResult,
+  OrderedSelectionMappingSuccess,
+  PatternSeedMappingInput,
+  PatternSeedMappingResult,
+  PatternSeedMappingSuccess,
+  ResolvedSelectionIdentity,
+  ResolvedSelectionKind,
+  SelectionCardinalityFailure,
+  SelectionCardinalityResult,
+  SelectionCardinalitySuccess,
+  SelectionMappingFailure,
+  SelectionOperandInput,
+  SelectionOperandResult,
+  SelectionOperandSuccess,
+  SelectionRefMappingResult,
+  SelectionRefSuccess,
+  SelectionSpecMappingOptions,
+  SelectionSpecMappingResult,
+  SelectionSpecSuccess,
+} from './selection/index.js';

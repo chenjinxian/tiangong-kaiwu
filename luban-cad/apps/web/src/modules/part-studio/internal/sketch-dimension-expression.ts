@@ -14,10 +14,13 @@
  *   distance/radius/diameter/slotWidth）要求有限且 > 0。
  * - 求值器是纯函数、禁 eval（shared 职责）；这里只做 UI 预校验，事实源仍是
  *   params（P0-06）——后端权威求值覆盖 value。
+ * - B1-PARAMS-FIX2 P1-1：legacy `type:"any"` 是只读透传，**永不数值化**。
+ *   表达式在变量表求值前先做直接+传递 Any 依赖扫描；命中返回 `variableType`
+ *   （带 Any 变量名/类型），不调用 legacy 求值得到数值、不携带 `value`。
  *
  * 错误模型（2026-11-17 评审 P2；S5 2026-11-18）：本地错误返回**错误码**
- * （empty/invalidValue/invalidAngle），由 UI 映射 zh-CN/en i18n 文案；shared
- * 求值错误（语法/未知变量/循环/非有限）按 `expression` 码携带
+ * （empty/invalidValue/invalidAngle/variableType），由 UI 映射 zh-CN/en i18n
+ * 文案；shared 求值错误（语法/未知变量/循环/非有限）按 `expression` 码携带
  * `detail/position/attributedVariable/referenceChain`——UI 用
  * `expressionFailureMessage` 做 zh/en 本地化，不再直出中文 `message`。
  */
@@ -28,6 +31,7 @@ import type {
   VariableDto,
 } from '@luban-cad/shared';
 import { evaluateExpression, evaluateVariableTable } from '@luban-cad/shared';
+import { findAnyVariableDependency } from './any-variable-dependency.js';
 import { expressionFailureToLocal } from './expression-error-message.js';
 import { parseConstraintEditorValue } from './sketch-dimension-value.js';
 
@@ -38,13 +42,26 @@ export interface DimensionExpressionInput {
   variables?: readonly VariableDto[];
 }
 
-/** 本地错误码：空输入 / 非正（角度越界）/ shared 求值错误（结构化 detail，UI 本地化）。 */
-export type DimensionExpressionErrorCode = 'empty' | 'invalidValue' | 'invalidAngle' | 'expression';
+/** 本地错误码：空输入 / 非正（角度越界）/ Any 依赖 / shared 求值错误（结构化 detail）。 */
+export type DimensionExpressionErrorCode =
+  | 'empty'
+  | 'invalidValue'
+  | 'invalidAngle'
+  | 'variableType'
+  | 'expression';
 
 export type DimensionExpressionError =
   | { code: 'empty' }
   | { code: 'invalidValue' }
   | { code: 'invalidAngle' }
+  | {
+    /** P1-1：表达式直接/经变量链引用 legacy Any（只读类型，永不数值化）。 */
+    code: 'variableType';
+    /** 首个命中的 Any 变量名（无 `#`）。 */
+    variableName: string;
+    /** 命中变量类型（当前只可能是 any）。 */
+    variableType: string;
+  }
   | {
     code: 'expression';
     /** shared 原文（后端错误面/调试用；UI 显示走 expressionFailureMessage）。 */
@@ -68,6 +85,7 @@ const NUMERIC_DIMENSION_TEXT = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
 /** 本地错误码 → i18n key（`expression` 码无 key；由 expressionFailureMessage 本地化）。 */
 export const DIMENSION_INVALID_VALUE_I18N_KEY = 'partStudio.sketch.panel.errors.invalidDimension';
 export const DIMENSION_INVALID_ANGLE_I18N_KEY = 'partStudio.sketch.expression.invalidAngle';
+export const DIMENSION_VARIABLE_TYPE_I18N_KEY = 'partStudio.sketch.expression.variableType';
 
 /** 错误 → i18n key；shared 求值错误（`expression`）返回 undefined（走结构化本地化）。 */
 export function dimensionExpressionErrorI18nKey(
@@ -79,6 +97,8 @@ export function dimensionExpressionErrorI18nKey(
       return DIMENSION_INVALID_VALUE_I18N_KEY;
     case 'invalidAngle':
       return DIMENSION_INVALID_ANGLE_I18N_KEY;
+    case 'variableType':
+      return DIMENSION_VARIABLE_TYPE_I18N_KEY;
     case 'expression':
       return undefined;
   }
@@ -115,8 +135,18 @@ export function evaluateDimensionInput(input: DimensionExpressionInput): Dimensi
 
   // 表达式：变量表失败（语法/循环/重复名）→ 搬运 shared 结构化失败；
   // 未知变量由后续 evaluateExpression 报（同一错误面）。
-  let values: ReadonlyMap<string, number> | undefined;
   const variables = input.variables ?? [];
+  // P1-1：先做 Any 依赖扫描（直接+传递），命中即拒绝——不得先把 Any 交给
+  // legacy 变量表求值成 number（无 value、无 0 兜底）。
+  const anyDependency = findAnyVariableDependency(text, variables);
+  if (anyDependency !== undefined) {
+    return {
+      ok: false,
+      error: { code: 'variableType', variableName: anyDependency, variableType: 'any' },
+    };
+  }
+
+  let values: ReadonlyMap<string, number> | undefined;
   if (variables.length > 0) {
     const table = evaluateVariableTable(variables.map((variable) => ({
       name: variable.name,

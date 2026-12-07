@@ -70,8 +70,8 @@
 
 - 参数化建模的唯一写管道是 `LubanFeatureRpcInterface` FeatureOp；特征参数 `params` 是事实源，几何是求值产物。
 - 直接编辑走 `EditTools.startCommand` + `basicManipulationIpc`/`solidModelingIpc`，必须经过写租约、ACL、事务与审计边界。
-- 特征求值走 iTwin EDE；标准事件 `onCommitted`/`onModelGeometryChanged` 是唯一提交/几何变更信号。
-- 目标特征平台要求 Feature Manifest（单一清单生成类型/校验/表单/DSL/AI spec）、显式输出端口、DAG 执行器、持久拓扑引用、统一 undo/预览；当前单输出/线性链限制属于应用层实现约束，不是 iTwin 存储约束。
+- EDE 仅作可选存储/通知适配器，不执行特征/几何求值，也不决定 dirty/undo；执行权威是单一 ordered-history evaluator（过渡期在 modeling-server，目标 geometry-service）。标准事件 `onCommitted`/`onModelGeometryChanged` 仍是唯一提交/几何变更信号（D-02 A，2026-12-06，见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）。
+- 目标特征平台要求 Feature Manifest（单一清单生成类型/校验/表单/DSL/AI spec）、显式输出端口、单一 history-ordered evaluator（DAG 只做依赖校验/cycle/dirty/失效；D-03 A，2026-12-06，见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）、持久拓扑引用、统一 undo/预览；当前单输出/线性链限制属于应用层实现约束，不是 iTwin 存储约束。
 
 ### 契约与源码消费
 

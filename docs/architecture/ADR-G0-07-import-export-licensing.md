@@ -5,6 +5,16 @@
 > 关联：`G0-DECISION-REGISTER.md` D0-7、`10-ARCHITECTURE-HARDENING-PLAN.md` WS-K（K6）与 WS-L（L1/L3）、`09-INDUSTRIAL-TARGET-ARCHITECTURE.md` §10.3/§13、`../research/lubancad-architecture-assessment/05-RENDERING-AND-ADJACENT-DOMAINS.md` §5、`07-KERNEL-AND-NATIVE.md` §7、`../parity/KERNEL-BOUNDARIES.md`、`EXCEPTIONS.md` X-08/X-09
 > 影响面：导入导出作业、格式能力账本、ACIS 许可/分发、ThickenSheet 可达性、公开产物合规、作业面与配额
 > 本 ADR 只使用公开、脱敏事实；不含私有源码、密钥或 native 构建证据。
+>
+> **2026-12-06 N3 状态更新（2026-12-07 DOCS-FINAL 注）**：ThickenSheet 的 public
+> core/editor/web 入口已按 ADR-MAP-10 fail-closed（`blocked-license`）；DeleteFaces
+> 的 face 路径为 `blocked-kernel`（edge-only 删除保留）。native 运行时握手已实现
+> （X-07 退出项）；**X-07 例外仍 open**：G3（2026-12-07）已完成 N3C 握手
+> 正向/缺失与 N3E editor IPC 门隔离栈 PASS；N3C 未知数值 op、N3D 请求快照负例、
+> 三个非 op 入口真栈、发布产物、托管 native CI 与进程内 `_nativeDb` 旁路未做
+> （N7-FIX3，2026-12-07 已补齐 public core 非 op BRep 入口），N9C 隔离栈仅
+> N3B narrow PASS；ACIS/Legal 结论仍未获得。本文原有“native fail-open”记录是
+> 2026-12-06 前审计时点事实，不回溯改写；当前状态见 §6。
 
 ---
 
@@ -19,7 +29,7 @@
    - 无格式转换服务/作业模型；hub 只有 iModel/通用文件，没有 CAD 文件转换；大文件需要超时/取消/配额/审计。
 3. **许可边界**：
    - ACIS 授权仅 **Modeler + Polyhedra**；InterOp、healing、STEP/IGES 等未授权能力不得接线。
-   - **ThickenSheet 是 blocked-license，但公开审计记录它仍是 PSBRep op16，并经 `createBRepGeometry` 的 Thicken 暴露给 JS**。这意味着许可边界目前只在文档/UI 层，native 入口 **fail-open**；外部消费者可越权调用。这是 P0-09 的 stop-ship 项。
+   - **ThickenSheet 是 blocked-license；2026-12-06 前公开审计记录它仍是 PSBRep op16，并经 `createBRepGeometry` 的 Thicken 暴露给 JS**。该审计时点许可边界只在文档/UI 层，native 入口 **fail-open**；这是 P0-09 的 stop-ship 项。**2026-12-06 N3 更新：public core/editor/web 入口已 fail-closed（`blocked-license`）；native 运行时握手已实现（X-07 退出项），但 X-07 例外仍 open（G3 已完成 N3C 握手正向/缺失与 N3E editor IPC 门真栈 PASS；N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口真栈、发布产物、托管 native CI、进程内 `_nativeDb` 旁路未做；N7-FIX3 已补齐 public core 非 op 入口；N9C 仅 N3B narrow PASS）；整个入口面尚未可宣称关闭。**
    - **公开分发含 ACIS 的 MS 产物**（ACIS 运行库/依赖）需要法务书面结论，覆盖再分发权、第三方通知与出口分类。当前没有该书面结论，不能把“可运行”当作“可分发给外部用户”。
    - `libslvs` 为 GPL-3.0-only，当前仅纯云 SaaS 姿态（X-08），与 ACIS 分发是不同许可问题；本 ADR 不把两者混为一谈，但都属于发布前必须关闭的许可门。
 4. **失败语义**：未授权能力不能只靠 UI 不显示；必须在 native/服务入口 fail-closed。近似 healing、facet 轮廓、mesh 几何不得冒充精确 BRep/STEP 结果。
@@ -143,7 +153,7 @@
 | mesh 产品 reader/writer | **未实现** | 仅有 `BodyFromPolyface`/`FacetEntity`/`exportGraphics` 底座；无产品级读写器 |
 | STEP/IGES/Parasolid | **blocked-license** | 无文件 I/O、无翻译器、无书面许可 |
 | ACIS InterOp/healing | **未授权/不接线** | 公开边界文档明确 excluded |
-| ThickenSheet fail-closed | **未实现；当前 fail-open** | 公开审计记录仍经 PSBRep op16/`createBRepGeometry` 可达；无负向 ctest 证据 |
+| ThickenSheet fail-closed | **public core/editor/web 已 fail-closed；整体未关闭** | Thicken 在 public core/editor/web 返回稳定 `blocked-license`；native 运行时握手已实现（X-07 退出项），但 X-07 例外仍 open（真栈 N9C N3B narrow + G3 N3C 握手正向/缺失与 N3E editor IPC 门；N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口、发布产物、托管 CI、进程内 `_nativeDb` 旁路未做；N7-FIX3 已补齐 public core 非 op 入口）；不得宣称 native 入口已关闭或 S-11 通过 |
 | ACIS 公开发布许可 | **无法务书面结论** | 09/07 均记录需书面授权/通知/出口分类 |
 | ImportExportJob 作业面 | **未实现** | 无格式转换服务/队列/配额/审计 |
 | ARB 签字 | **无** | 本 ADR 仍为 Proposed |

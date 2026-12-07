@@ -1129,7 +1129,8 @@
   "sketch": {
     "expression": {
       "autocompleteLabel": "变量建议",
-      "invalidAngle": "角度必须在 0° 与 180° 之间"
+      "invalidAngle": "角度必须在 0° 与 180° 之间",
+      "variableType": "变量 #{{name}} 的类型 {{type}} 是旧版只读类型，不能用于数值尺寸；请先迁移为长度、角度或数字。"
     },
     "dragFailed": "草图拖拽提交失败：{{message}}",
     "pasteFailed": "粘贴草图图元失败：{{message}}",
@@ -1609,6 +1610,8 @@
     "selectOwner": "选中所属实体",
     "selectOwnerUnavailable": "所属实体不可用",
     "deleteUnsupported": "删除",
+    "deleteFaceBlocked": "删除面（blocked-kernel）",
+    "deleteFaceBlockedReason": "blocked-kernel: 通用删除面缺少可证明的 cap/repair 种子（ADR-MAP-10 S-K3）",
     "subEntityDeleteStale": "拾取会话已结束，请重新拾取面/边",
     "subEntityDeleteSuccess": "面/边已删除",
     "selectFaces": "选择面",
@@ -1877,8 +1880,8 @@
       "message": "删除体尚未作为特征操作开放；可在支持的零件树右键删除，或等待本能力。"
     },
     "deleteFace": {
-      "title": "删除面（内核阻塞）",
-      "message": "内核删除面子操作当前不返回几何，本能力在内核支持前保持阻塞。"
+      "title": "删除面（不可用：blocked-kernel）",
+      "message": "通用删除面在当前内核能力策略下不可用（blocked-kernel，ADR-MAP-10 S-K3）；在内核提供可证明的 cap/repair 种子前保持关闭。"
     },
     "moveFace": {
       "title": "移动面（后端已就绪，UI 进行中）",
@@ -2437,6 +2440,8 @@
       "invalidName": "变量名只能包含字母、数字和下划线，且不能以数字开头。",
       "duplicateName": "变量名已存在。",
       "invalidType": "无效的变量类型。",
+      "anyRequiresMigration": "变量类型“任意”（Any）是旧版只读类型，不能新建或写回；请先迁移为长度、角度或数字。",
+      "anyDependency": "值不能引用旧版只读变量（任意/Any）；请先迁移该变量。",
       "descriptionTooLong": "说明不能超过 1024 个字符。",
       "emptyValue": "值不能为空。",
       "commitFailed": "变量保存失败。",

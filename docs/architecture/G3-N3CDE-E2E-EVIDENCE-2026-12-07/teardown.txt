@@ -1,0 +1,21 @@
+G3 isolated-stack teardown evidence (2026-12-07)
+Project: tkg3-20261207a (isolated; not the live release project)
+Stack: docker-compose.yml + scripts/bench/isolated-compose.override.yml
+       + a temporary per-run image override (bench Hub + backend-20261129b WA)
+
+Teardown command:
+  docker compose -p tkg3-20261207a -f docker-compose.yml \
+    -f scripts/bench/isolated-compose.override.yml [-f <temp image override>] down -v
+
+Observed result:
+  - isolated containers removed; `docker ps -a --filter name=tkg3-20261207a` = 0
+  - isolated named volumes removed; `docker volume ls` match tkg3-20261207a = 0
+  - isolated network tkg3-20261207a_stack removed
+  - host ports 15300/15400/15401/15402/11500: no LISTEN sockets
+  - live stack untouched: 8 tiangong-kaiwu-release-* containers + luban-bff
+    still healthy (same uptime as before the run)
+  - temp files removed: %TEMP%\tkg3-* (logs, counters, MS caches, compose override)
+  - the Playwright auth session file was restored to its pre-run bytes by the
+    checked-in runner; no isolated-stack token was left behind
+
+No commit, push or release was performed.

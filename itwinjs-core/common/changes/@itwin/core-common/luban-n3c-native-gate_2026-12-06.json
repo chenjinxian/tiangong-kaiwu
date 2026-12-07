@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-common",
+      "comment": "N3C native-gate hardening: remove the out-of-scope BRepGeometryOperation.Thicken member and BRepThickenProps, and export the exhaustive BREP_GEOMETRY_OPERATION_POLICY/BRepGeometryCapability classification used to fail closed before native dispatch (ADR-MAP-10).",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-common",
+  "email": "noreply@lubancad.local"
+}

@@ -1,0 +1,84 @@
+{
+  "suite": "snapshot",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "snapshot-revision-equality",
+      "kind": "snapshot-token",
+      "given": "A session captures a complete snapshot token {changesetId, journalSeq, sessionId, branchId} and reads a pinned snapshot.",
+      "when": "The read and selection results are inspected for revision identity.",
+      "then": "The result token equals the captured token field-for-field and every returned ref carries the token's revision.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "snapshot-read-purity",
+      "kind": "snapshot-read-purity",
+      "given": "A snapshot is read repeatedly, including selection resolution.",
+      "when": "The read-only operations execute.",
+      "then": "Zero model writes occur, journalSeq/changeset/undo stack do not advance, and only read counters change.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "snapshot-token-epoch-order",
+      "kind": "snapshot-token",
+      "given": "Tokens from the same epoch and tokens from different epochs/branches are compared.",
+      "when": "Ordering is evaluated.",
+      "then": "Same-epoch comparison uses journalSeq only; cross-epoch comparison uses changeset ancestry plus fencing and never raw sequence numbers.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "snapshot-consistency-modes",
+      "kind": "snapshot-consistency",
+      "given": "A session captures a token and a writer advances the session while a read is in flight.",
+      "when": "The read uses mvccPinned or recheckAndRetry.",
+      "then": "The result is a single-token snapshot: pinned mode returns the start token, retry mode returns the retried token; neither mixes revisions.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "snapshot-mixed-revision-read",
+      "kind": "snapshot-consistency",
+      "counterpartOf": [
+        "snapshot-consistency-modes",
+        "snapshot-revision-equality",
+        "snapshot-read-purity",
+        "snapshot-token-epoch-order"
+      ],
+      "given": "An unpinned read starts at one token while the session advances, or a caller assembles rows from two snapshots.",
+      "when": "The read or assembly is attempted.",
+      "then": "It fails closed as mixedRevision with no entities returned; no partially mixed result is accepted.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "snapshot-selection-scope",
+      "kind": "snapshot-selection-scope",
+      "given": "A selection declares a domain and a complete RefScope including document, workspace, pinned version, and ConfigContext.",
+      "when": "The selection resolves in documentAnchor and geometryContext domains.",
+      "then": "Resolution is pinned to the token, carries domain/scope, keeps op-local queries inside the geometry context, and the scope participates in the resolution digest.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "snapshot-selection-domain-missing",
+      "kind": "snapshot-selection-scope",
+      "counterpartOf": "snapshot-selection-scope",
+      "given": "A selection omits its domain, scope, geometryContextId, ConfigContext, or uses a versionRef that does not match the token.",
+      "when": "Selection resolution validates the input.",
+      "then": "It fails closed with explicit domain/scope/revision diagnostics and never defaults to documentAnchor or returns unpinned refs.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    }
+  ]
+}

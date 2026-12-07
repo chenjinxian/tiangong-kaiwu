@@ -350,3 +350,9 @@ export type {
   RenderTheme,
   RgbColor,
 } from './render/render-defaults.js';
+
+// =============================================================================
+// Modeling contracts（AG1 MAP：identity/params/expression-v2/query/feature）
+// Additive shared contracts only; no RPC/backend wiring and no release claim.
+// =============================================================================
+export * from './modeling/index.js';

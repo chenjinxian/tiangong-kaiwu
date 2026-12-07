@@ -88,7 +88,7 @@ PSBRepGeometry/BRepCore 的 session/线程/fail-closed/ctest/provenance 纪律�
 | 身份 | 草图实体/约束/region/面/边/顶点/body/feature/port/part 有稳定 ID；删除/重排/分裂/面积翻转不静默改指 | Hard | **Violated**（草图/region） | 局部整数 ID + 面积排序 region；W4 11 类真实复现 |
 | 事实源 | `params` 是设计事实；solved 坐标/region/几何/cache 是派生，可重建 | Hard | **Partial** | 已解坐标与定义同存 params；失败保留旧几何；cache 无 revision |
 | 特征图 | 每个特征声明 inputs/outputs/ports/structural keys；下游引用 `{featureId, portId}`；每端口单生产者 | Hard | **Absent** | `FeatureTreeEntry` 无 ports；下游混合 sketchId/bodyKey/拓扑 ID/隐式唯一 body 源 |
-| 执行 | 依赖 DAG 执行；禁止未声明 cache 读；cycle/缺失/scope fail-closed | Hard | **Partial** | EDE 存储可 DAG；planner 按 `orderKey` 线性；pattern/mirror 直接读源 cache |
+| 执行 | 依赖 history-ordered 执行（DAG 只做依赖校验/cycle/dirty/失效；D-03 A，2026-12-06）；禁止未声明 cache 读；cycle/缺失/scope fail-closed | Hard | **Partial** | EDE 存储可 DAG；planner 按 `orderKey` 线性；pattern/mirror 直接读源 cache |
 | 多输出 | split 双侧/mirror new-body/pattern 实例/composite 是独立可消费端口 | Hard | **Absent** | split 单侧、mirror 无 new-body、pattern 并体；多目标缓存是特例 |
 | 历史/树 | 持久有序树 + 依赖图；rollback cursor；任意 insert/delete/reorder；suppress 级联 | Hard | **Absent/Partial** | append-only、tail-only、无 rollback；UI 禁项/空装饰；suppress 冻结旧几何 |
 | 契约 | manifest/paramsVersion/严格 schema/旧 fixture/迁移/握手 | Hard | **Absent** | 21 类型手写注册；无 paramsVersion；无运行时 manifest hash |

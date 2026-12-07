@@ -19,7 +19,7 @@ import {
   BlendEdgesProps, BooleanMode, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, ChamferMode, CutDepthMode, CutDirectionMode, CutProps,
   DeleteSubEntityProps, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossDirectionMode, EmbossProps,
   HollowFacesProps, ImprintProps, LoftProps, OffsetFacesProps, ProfileClosure, SewSheetProps, SpinFacesProps, SubEntityFilter, SubEntityLocationProps,
-  SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, ThickenSheetProps,
+  SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps,
 } from "@itwin/editor-common";
 import { computeChordToleranceFromPoint } from "./CreateElementTool";
 import { EditTools } from "./EditTool";
@@ -152,75 +152,14 @@ export class SewSheetElementsTool extends ElementGeometryCacheTool {
   }
 }
 
-/** @alpha Perform thicken operation on surface geometry. */
-export class ThickenSheetElementsTool extends ElementGeometryCacheTool {
-  public static override toolId = "ThickenSheets";
-  public static override iconSpec = "icon-move"; // TODO: Need better icon...
-
-  private _frontDistanceProperty: DialogProperty<number> | undefined;
-  public get frontDistanceProperty() {
-    if (!this._frontDistanceProperty)
-      this._frontDistanceProperty = new DialogProperty<number>(new LengthDescription("thickenFront", EditTools.translate("ThickenSheets.Label.FrontDistance")), 0.1, undefined);
-    return this._frontDistanceProperty;
-  }
-
-  public get frontDistance(): number { return this.frontDistanceProperty.value; }
-  public set frontDistance(value: number) { this.frontDistanceProperty.value = value; }
-
-  private _backDistanceProperty: DialogProperty<number> | undefined;
-  public get backDistanceProperty() {
-    if (!this._backDistanceProperty)
-      this._backDistanceProperty = new DialogProperty<number>(new LengthDescription("thickenBack", EditTools.translate("ThickenSheets.Label.BackDistance")), 0.0, undefined);
-    return this._backDistanceProperty;
-  }
-
-  public get backDistance(): number { return this.backDistanceProperty.value; }
-  public set backDistance(value: number) { this.backDistanceProperty.value = value; }
-
-  protected override get geometryCacheFilter(): ElementGeometryCacheFilter | undefined {
-    return { parts: true, curves: false, surfaces: true, solids: false, other: false };
-  }
-
-  protected async applyAgendaOperation(): Promise<ElementGeometryResultProps | undefined> {
-    if (this.agenda.length < this.requiredElementCount)
-      return undefined;
-
-    try {
-      this._startedCmd = await this.startCommand();
-      const target = this.agenda.elements[0];
-      const params: ThickenSheetProps = { front: this.frontDistance, back: this.backDistance };
-      const opts: ElementGeometryResultOptions = { writeChanges: true };
-      return await solidModelingIpc.thickenSheets(target, params, opts);
-    } catch (err) {
-      return undefined;
-    }
-  }
-
-  public override async processAgenda(_ev: BeButtonEvent): Promise<void> {
-    const result = await this.applyAgendaOperation();
-    if (result?.elementId)
-      await this.saveChanges();
-  }
-
-  public override async applyToolSettingPropertyChange(updatedValue: DialogPropertySyncItem): Promise<boolean> {
-    return this.changeToolSettingPropertyValue(updatedValue);
-  }
-
-  public override supplyToolSettingsProperties(): DialogItem[] | undefined {
-    this.initializeToolSettingPropertyValues([this.frontDistanceProperty, this.backDistanceProperty]);
-
-    const toolSettings = new Array<DialogItem>();
-    toolSettings.push(this.frontDistanceProperty.toDialogItem({ rowPriority: 1, columnIndex: 0 }));
-    toolSettings.push(this.backDistanceProperty.toDialogItem({ rowPriority: 2, columnIndex: 0 }));
-    return toolSettings;
-  }
-
-  public async onRestartTool(): Promise<void> {
-    const tool = new ThickenSheetElementsTool();
-    if (!await tool.run())
-      return this.exitTool();
-  }
-}
+/**
+ * Tool ids that must never be registered, offered to key-in, or exposed to an
+ * Agent catalog: their native capability is blocked by policy (ADR-MAP-10).
+ * The corresponding classes are intentionally absent from this module (and
+ * therefore unregistered); this list is the shared filter for static catalogs.
+ * @alpha
+ */
+export const BLOCKED_EDIT_TOOL_IDS = Object.freeze(["ThickenSheets"] as const);
 
 /** @alpha Perform cut operation on solid using region or path profile. */
 export class CutSolidElementsTool extends ElementGeometryCacheTool {
@@ -776,20 +715,17 @@ export class HollowFacesTool extends LocateSubEntityTool {
   }
 }
 
-/** @alpha Identify faces or edges for removal by growing surrounding faces. */
+/** @alpha Identify edges for removal by growing surrounding faces.
+ * Face deletion is blocked-kernel (no proven cap/repair seed, ADR-MAP-10 S-K3)
+ * and is rejected by the backend IPC boundary; this tool only accepts edges.
+ */
 export class DeleteSubEntitiesTool extends LocateSubEntityTool {
   public static override toolId = "DeleteSubEntities";
   public static override iconSpec = "icon-move"; // TODO: Need better icon...
 
   protected override wantSubEntityType(type: SubEntityType): boolean {
-    switch (type) {
-      case SubEntityType.Face:
-      case SubEntityType.Edge:
-        // Choose all faces or all edges...
-        return (0 === this._acceptedSubEntities.length || this._acceptedSubEntities[0].props.type === type);
-      default:
-        return false;
-    }
+    return SubEntityType.Edge === type
+      && (0 === this._acceptedSubEntities.length || this._acceptedSubEntities[0].props.type === SubEntityType.Edge);
   }
 
   protected override getMaximumSubEntityHits(type: SubEntityType): number {
@@ -797,7 +733,7 @@ export class DeleteSubEntitiesTool extends LocateSubEntityTool {
       return 0;
 
     // Only return single closest edge, avoids having to test for redundant edges on reset...
-    return (SubEntityType.Edge === type ? 1 : 25);
+    return 1;
   }
 
   protected override get geometryCacheFilter(): ElementGeometryCacheFilter | undefined {
@@ -810,18 +746,15 @@ export class DeleteSubEntitiesTool extends LocateSubEntityTool {
     if (undefined === hits)
       return hits;
 
-    // Don't allow reset to select a back edge...
-    if (SubEntityType.Face === hits[0].subEntity.type)
-      return hits.filter((hit) => { return SubEntityType.Face === hit.subEntity.type; });
+    // Edge-only: a face hit is never a fallback for a rejected edge.
+    if (SubEntityType.Edge !== hits[0].subEntity.type)
+      return undefined;
 
     try {
       const accept = await solidModelingIpc.isRedundantEdge(id, hits[0].subEntity);
 
       if (accept)
         return hits;
-
-      if (hits.length > 1 && SubEntityType.Face === hits[1].subEntity.type)
-        return hits.slice(1); // Accept face of rejected edge...
 
       return undefined;
     } catch (err) {
@@ -833,19 +766,17 @@ export class DeleteSubEntitiesTool extends LocateSubEntityTool {
     if (undefined === ev.viewport || this.agenda.isEmpty || !this.haveAcceptedSubEntities)
       return undefined;
 
-    try {
-      this._startedCmd = await this.startCommand();
-      const params: DeleteSubEntityProps = { subEntities: this.getAcceptedSubEntities() };
-      const opts: ElementGeometryResultOptions = {
-        wantGraphic: isAccept ? undefined : true,
-        chordTolerance: computeChordToleranceFromPoint(ev.viewport, ev.point),
-        requestId: `${this.toolId}:${this.agenda.elements[0]}`,
-        writeChanges: isAccept ? true : undefined,
-      };
-      return await solidModelingIpc.deleteSubEntities(this.agenda.elements[0], params, opts);
-    } catch (err) {
-      return undefined;
-    }
+    this._startedCmd = await this.startCommand();
+    const params: DeleteSubEntityProps = { subEntities: this.getAcceptedSubEntities() };
+    const opts: ElementGeometryResultOptions = {
+      wantGraphic: isAccept ? undefined : true,
+      chordTolerance: computeChordToleranceFromPoint(ev.viewport, ev.point),
+      requestId: `${this.toolId}:${this.agenda.elements[0]}`,
+      writeChanges: isAccept ? true : undefined,
+    };
+    // Do not swallow: a blocked/failed delete is rethrown with its stable code
+    // instead of becoming a silent no-op (P0-10/P1-06).
+    return solidModelingIpc.deleteSubEntities(this.agenda.elements[0], params, opts);
   }
 
   public async onRestartTool(): Promise<void> {

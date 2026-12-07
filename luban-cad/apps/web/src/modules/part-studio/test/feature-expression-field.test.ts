@@ -91,12 +91,59 @@ describe('evaluateFeatureNumberField（S4c 纯逻辑）', () => {
     expect(angleError).toMatchObject({ code: 'variableType', variableName: 'w', variableType: 'length' });
   });
 
-  it('number/any 两类字段都接受；未声明 type 按 length', () => {
-    const vars = [variable('n', '2', 'number'), variable('x', '3', 'any'), variable('legacy', '4')];
-    expect(evaluateFeatureNumberField({ kind: 'length', text: '#n + #x + #legacy', variables: vars }))
-      .toMatchObject({ ok: true, value: 9 });
-    expect(evaluateFeatureNumberField({ kind: 'angleDeg', text: '#n + #x', variables: vars }))
-      .toMatchObject({ ok: true, value: 5 });
+  it('number 接受；未声明 type 按 length；Any 在长度/角度数值字段稳定拒绝', () => {
+    const vars = [variable('n', '2', 'number'), variable('legacy', '4')];
+    expect(evaluateFeatureNumberField({ kind: 'length', text: '#n + #legacy', variables: vars }))
+      .toMatchObject({ ok: true, value: 6 });
+    expect(evaluateFeatureNumberField({ kind: 'angleDeg', text: '#n', variables: vars }))
+      .toMatchObject({ ok: true, value: 2 });
+
+    // P1-R1：Any 是 legacy 只读透传，v1 数值字段不得把它数值化（无 0 兜底）。
+    const anyVars = [variable('x', '3', 'any')];
+    for (const kind of ['length', 'angleDeg', 'signedLength', 'angleRadFromDeg'] as const) {
+      const result = evaluateFeatureNumberField({ kind, text: '#x + 1', variables: anyVars });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toMatchObject({
+          code: 'variableType',
+          variableName: 'x',
+          variableType: 'any',
+        });
+        expect('value' in result).toBe(false);
+      }
+    }
+  });
+
+  it('Any 经变量依赖链进入数值字段同样稳定拒绝（v1 legacy 通道）', () => {
+    const vars = [
+      variable('anything', '3', 'any'),
+      variable('mid', '#anything * 2', 'length'),
+      variable('outer', '#mid + 1', 'length'),
+    ];
+    const direct = evaluateFeatureNumberField({ kind: 'length', text: '#mid', variables: vars });
+    expect(direct.ok).toBe(false);
+    if (!direct.ok) {
+      expect(direct.error).toMatchObject({
+        code: 'variableType',
+        variableName: 'anything',
+        variableType: 'any',
+      });
+      expect('value' in direct).toBe(false);
+    }
+    // 字段只引用普通 length 变量，Any 藏在两层依赖链里也必须拒绝。
+    const chained = evaluateFeatureNumberField({
+      kind: 'length',
+      text: '#outer',
+      variables: vars,
+    });
+    expect(chained.ok).toBe(false);
+    if (!chained.ok) {
+      expect(chained.error).toMatchObject({
+        code: 'variableType',
+        variableName: 'anything',
+        variableType: 'any',
+      });
+    }
   });
 
   it('angleDeg：度制、validate 度域（draft 非零 |deg|<89）', () => {
@@ -168,8 +215,8 @@ describe('evaluateFeatureNumberField（S4c 纯逻辑）', () => {
     expect(expressionFieldErrorI18nKey({ code: 'invalidAngle' }))
       .toBe('partStudio.featureDialog.expressionInvalidAngle');
     expect(expressionFieldErrorI18nKey({ code: 'expression', message: 'x' })).toBeUndefined();
-    expect(expressionFieldExpectedVariableTypes('length')).toBe('length/number/any');
-    expect(expressionFieldExpectedVariableTypes('angleDeg')).toBe('angle/number/any');
+    expect(expressionFieldExpectedVariableTypes('length')).toBe('length/number');
+    expect(expressionFieldExpectedVariableTypes('angleDeg')).toBe('angle/number');
   });
 
   it('expressionFieldMessage：variableType 用 i18n 模板插值；expression 走结构化本地化', () => {
@@ -180,7 +227,7 @@ describe('evaluateFeatureNumberField（S4c 纯逻辑）', () => {
       'length',
       t,
       { variableTypeField: '深度字段' },
-    )).toBe('partStudio.featureDialog.expressionVariableType:ang:angle:深度字段:length/number/any');
+    )).toBe('partStudio.featureDialog.expressionVariableType:ang:angle:深度字段:length/number');
     expect(expressionFieldMessage({ code: 'variablesLoading' }, 'length', t))
       .toBe('partStudio.featureDialog.expressionVariablesLoading::::');
 

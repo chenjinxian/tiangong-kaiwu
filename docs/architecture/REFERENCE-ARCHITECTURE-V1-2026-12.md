@@ -165,7 +165,7 @@ AIRR/ADR。
 ### 6.1 特征图/执行
 
 - 目标：显式 DAG + 多输出 + 任意插入/删除/rollback（Onshape 主特征树行为）。
-- 分阶段：先信封/端口 + 双端口（split/mirror）Spike，再 DAG 调度；未通过不冻结
+- 分阶段：先信封/端口 + 双端口（split/mirror）Spike，再按 history-ordered（`historyPosition`）执行（DAG 只做依赖校验/失效；D-03 A，2026-12-06，见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）；未通过不冻结
   多输出执行器。
 - 依赖边必须覆盖所有真实引用，包括 pattern/mirror 的源特征；禁止隐藏 cache 读。
 - 每输出端口有 producer/consumer；删除/重排/抑制有依赖图守卫。
@@ -266,7 +266,7 @@ Phase 0.5 退出前至少 I2/I3/I5/I6/I8 有自动测试/首批证据；I9 在 P
 |---|---|---|
 | D1 范围 | 已 owner 批准 Full Part Studio 1A/1B/1C | — |
 | D17 身份 | 稳定 ID + region 签名 + 依赖索引 + 平面关联 AIRR | D1；G2 C3 |
-| D11 图/端口 | 先端口信封/双端口，再 DAG/多输出；不先铺特征 | C2/C3 |
+| D11 图/端口 | 先端口信封/双端口，再 history-ordered（`historyPosition`）执行/多输出；DAG 只做依赖校验/失效（D-03 A，2026-12-06）；不先铺特征 | C2/C3 |
 | D19 Manifest/params | Manifest 单一来源 + paramsVersion + hash/版本对齐 | C1 |
 | D15 账本/checkpoint | 先冻结账本/checkpoint/寿命，再版本图/branch | G1 |
 | D18 数据管理 | Phase 1 最小集 + Phase 2 预留；branch/config/PDM 后置 | C4；G1 |

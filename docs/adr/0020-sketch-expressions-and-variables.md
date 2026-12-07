@@ -1,5 +1,7 @@
 # ADR-0020 — Sketch expressions and Part Studio variables (v1)
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/决策记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 状态：**Accepted（S1 已由 Owner 于 2026-11-17 批准；S2/S3/S4a/S4b/S4c/S5/S6/S7/S8/S9/S12
   已实现；S4c 其他特征数值字段表达式 2026-11-18 按 §2.8 实施；S5 表达式错误结构化与
   本地化按 §2.10 实施；S6 线性阵列间距表达式按 §2.11 实施；S7 倒角数值字段表达式按

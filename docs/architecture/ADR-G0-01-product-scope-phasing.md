@@ -27,14 +27,14 @@
 1. **近期对外可承诺的范围 = Part Studio + 基础 PDM。** Part Studio 是唯一进入功能深度的建模工作区；基础 PDM 只承载文档/版本的基础使用闭环。
 2. **基础 PDM 的允许内容**（以已有关闭证据为限）：文档列表/创建/重命名/删除保护、版本命名与历史查看、与 Part Studio 打开流程直接相关的文档操作。任何一项在 G1/G2 对应证据关闭前只能标注为受限或 blocked。
 3. **基础 PDM 的非范围**：发布/审批/ECN、BOM/Where Used、PLM/ERP 连接、供应商/变更工作流、工程图发布包、跨文档引用治理。以上一律归入 G5/K7 或独立产品域，不得以“PDM 基础”名义提前实现。
-4. 近期不承诺：装配实例/Mate/BOM、工程图/HLR/尺寸/GD&T、Render Studio/PBR/离线渲染、STEP/IGES/Parasolid、实时协同/presence、多租户 SaaS、生产级 SLA。上述能力的对外口径统一为“未交付/路线图/受许可或 Gate 阻塞”，不得使用“已支持”“全量 Onshape”等表述。
+4. 近期不承诺：装配实例/Mate/BOM、工程图/HLR/尺寸/GD&T、Render Studio/PBR/离线渲染、STEP/IGES/Parasolid、实时协同/presence、多租户 SaaS、生产级 SLA。上述能力的对外口径统一为“未交付/路线图/受许可或 Gate 阻塞”，不得使用“已支持”“全量 Onshape”等表述。（注：D-09 A（2026-12-06）将“单写者 Part Studio + 基本装配”定为产品边界；这是架构边界，不等于对外承诺，也不表示装配/Mate/BOM 已实现或已排期；见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。）
 5. 能力账本、UI 入口、帮助文档、报价与销售材料必须使用同一范围口径；任何 blocked/deferred 能力必须显式可见，禁止假 full、假分享、假版本。
 
 ### D-B 架构预留全量 Onshape
 
 6. **文档/工作区模型按目标形态预留**：`Tenant → Project(iTwin) → Document(iModel) → typed Tab + Version/NamedVersion/Reference`；Tab 必须有显式类型（Part Studio/Assembly/Drawing/Variable Studio/Imported/Derived），不得继续依赖 UserLabel 前缀作为唯一发现机制（09 §4.1）。
 7. **装配/工程图是独立工作区与独立服务面**：装配用 BIS occurrence + GeometryPart + placement + sourceRef；Mate 需要独立 3D solver；工程图需要 DrawingService/HLR/投影/尺寸链路。不得把装配树、Mate、BOM 或图纸投影塞进 Part Studio 特征链或几何内核（09 §10、P0-09）。
-8. **特征平台预留**：Feature Manifest、显式输入/输出端口、DAG 执行器、持久拓扑引用、统一 undo/预览是目标契约；当前单输出/线性链限制属于应用层实现约束，不是 iTwin 存储约束（09 §7）。
+8. **特征平台预留**：Feature Manifest、显式输入/输出端口、单一 history-ordered evaluator（DAG 只做依赖校验/cycle/dirty/失效；D-03 A，2026-12-06，见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）、持久拓扑引用、统一 undo/预览是目标契约；当前单输出/线性链限制属于应用层实现约束，不是 iTwin 存储约束（09 §7）。
 9. **UI/选择预留**：WorkspaceModule、typed Tab、SelectionRef（document/occurrence/vertex）、CommandRegistry、FormRuntime 是目标接缝；装配/工程图接入不得复制四套全局选择状态（09 §8）。
 10. **PDM 预留**：ReleaseCandidate/Release/ReleaseItem/Approval/Revision/PartNumber/BOM/WhereUsed 由独立 PDM 服务承载，绑定 Version/checkpoint，不写入 changeset ExtendedData 自由 JSON（09 §10.4）。
 11. 以上预留只表示“未来可以在不改承重契约的前提下接入”，不表示相应能力已实现、已获许可或已排期；每项仍需在 G5 或独立 ADR 中重新评估。

@@ -19,6 +19,7 @@ import {
   validateVariableDraft,
   variableTreeRowText,
   variableUnit,
+  VARIABLE_TYPES,
   MAX_VARIABLE_DESCRIPTION_LENGTH,
   VARIABLES_READ_TIMEOUT_MS,
   withTimeout,
@@ -82,6 +83,21 @@ describe('求值 helper', () => {
     expect(evaluatedVariableValues([])?.size).toBe(0);
   });
 
+  // B1-PARAMS-FIX2 P1-2：Any 绝不数值化（直接或经依赖链）。
+  it('预览：引用 Any（直接/传递）→ undefined，不显示求值数', () => {
+    const vars = [
+      V('v1', 'anything', '42', { type: 'any' }),
+      V('v2', 'mid', '#anything * 2', { type: 'length' }),
+      V('v3', 'outer', '#mid + 1', { type: 'length' }),
+      V('v4', 'width', '10', { type: 'length' }),
+    ];
+    expect(evaluateVariableExpression('#anything + 1', vars)).toBeUndefined();
+    expect(evaluateVariableExpression('#mid', vars)).toBeUndefined();
+    expect(evaluateVariableExpression('#outer', vars)).toBeUndefined();
+    // 不引用 Any 的普通表达式仍可求值（Any 行存在本身不阻断）。
+    expect(evaluateVariableExpression('#width*2', vars)).toBe(20);
+  });
+
   it('数值格式化：长度 5 位/角度 7 位、去尾零、带单位', () => {
     expect(formatVariableNumber(10, 'length')).toBe('10');
     expect(formatVariableNumber(10.123456, 'length')).toBe('10.12346');
@@ -117,6 +133,120 @@ describe('upsertVariable / removeVariable（整表覆写纯函数，不改入参
     expect(removeVariable(list, 'v1').map((entry) => entry.id)).toEqual(['v2']);
     expect(removeVariable(list, 'nope').map((entry) => entry.id)).toEqual(['v1', 'v2']);
     expect(list).toHaveLength(2);
+  });
+});
+
+// ── P1-R1：Any 只读；web v1 不得新建/写回 Any ─────────────────────────────
+describe('Any 只读策略（P1-R1）', () => {
+  const legacyAny: VariableDto[] = [V('v1', 'anything', '42', { type: 'any' })];
+
+  it('类型选项不含 Any（新写只能 length/angle/number）', () => {
+    expect(VARIABLE_TYPES).toEqual(['length', 'angle', 'number']);
+  });
+
+  it('新建 Any 草稿被拒绝（不静默接受）', () => {
+    const result = validateVariableDraft(
+      { name: 'x', valueText: '1', type: 'any', description: '' },
+      legacyAny,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      field: 'type',
+      message: 'partStudio.variables.errors.anyRequiresMigration',
+    });
+  });
+
+  it('编辑 legacy Any：不静默改类型；类型未迁移前拒绝写回', () => {
+    const result = validateVariableDraft(
+      { id: 'v1', name: 'anything', valueText: '42', type: 'any', description: '' },
+      legacyAny,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      field: 'type',
+      message: 'partStudio.variables.errors.anyRequiresMigration',
+    });
+  });
+
+  it('用户显式选择明确类型后才允许迁移（显式、非静默）', () => {
+    const result = validateVariableDraft(
+      { id: 'v1', name: 'anything', valueText: '42', type: 'length', description: '' },
+      legacyAny,
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      dto: { id: 'v1', name: 'anything', expression: '42', type: 'length' },
+    });
+  });
+
+  it('legacy Any 行仍可只读展示（树行/值格式不回退为 0）', () => {
+    expect(variableTreeRowText(legacyAny[0]!)).toBe('#anything = 42');
+  });
+
+  // B1-PARAMS-FIX2 P1-2：新建/编辑数值变量不得依赖 Any（直接或传递）。
+  it('新建数值变量引用 Any → 稳定错误键、不生成 DTO、不按 number 求值', () => {
+    const result = validateVariableDraft(
+      { name: 'x', valueText: '#anything + 1', type: 'length', description: '' },
+      legacyAny,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      field: 'value',
+      message: 'partStudio.variables.errors.anyDependency',
+    });
+    if (!result.ok) {
+      expect('dto' in result).toBe(false);
+      expect(result.failure).toBeUndefined();
+    }
+  });
+
+  it('传递依赖 Any（两层）同样拒绝；无关 Any 行不阻断普通表达式', () => {
+    const vars = [
+      ...legacyAny,
+      V('v2', 'mid', '#anything * 2', { type: 'length' }),
+      V('v3', 'outer', '#mid + 1', { type: 'length' }),
+      V('v4', 'width', '10', { type: 'length' }),
+    ];
+    for (const name of ['mid', 'outer']) {
+      const result = validateVariableDraft(
+        { name: 'x', valueText: `#${name} + 1`, type: 'length', description: '' },
+        vars,
+      );
+      expect(result, name).toMatchObject({
+        ok: false,
+        field: 'value',
+        message: 'partStudio.variables.errors.anyDependency',
+      });
+    }
+    const clean = validateVariableDraft(
+      { name: 'x', valueText: '#width * 2', type: 'length', description: '' },
+      vars,
+    );
+    expect(clean.ok).toBe(true);
+  });
+
+  it('编辑 legacy Any 迁移：显式类型 + 不引用 Any 才能写回', () => {
+    const vars = [
+      ...legacyAny,
+      V('v2', 'otherAnything', '7', { type: 'any' }),
+    ];
+    const referenced = validateVariableDraft(
+      { id: 'v1', name: 'anything', valueText: '#otherAnything + 1', type: 'length', description: '' },
+      vars,
+    );
+    expect(referenced).toMatchObject({
+      ok: false,
+      field: 'value',
+      message: 'partStudio.variables.errors.anyDependency',
+    });
+    const migrated = validateVariableDraft(
+      { id: 'v1', name: 'anything', valueText: '42', type: 'length', description: '' },
+      vars,
+    );
+    expect(migrated).toMatchObject({
+      ok: true,
+      dto: { id: 'v1', name: 'anything', expression: '42', type: 'length' },
+    });
   });
 });
 

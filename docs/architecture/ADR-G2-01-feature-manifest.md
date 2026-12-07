@@ -85,8 +85,10 @@ FeatureManifest {
    不允许先写手写 union/UI。
 2. **`paramVersion` 必填**：每个类型独立版本；`paramsSchema` 必须是该版本的 schema；
    迁移函数/钩子按 `(type, fromVersion → toVersion)` 登记。
-3. **`inputs/outputs` 是声明而非执行器**：本 ADR 只冻结声明与兼容语义；完整 DAG 执行器
-   见 ADR-G2-02 与后续图执行器 ADR，不在本 ADR 内实现。
+3. **`inputs/outputs` 是声明而非执行器**：本 ADR 只冻结声明与兼容语义；执行器目标口径为
+   单一 history-ordered evaluator（ADR-MAP-08，按 `historyPosition` 执行；DAG 只做依赖
+   校验/cycle/dirty/失效，不作执行顺序权威；D-03 A，2026-12-06）。端口/执行器边界见
+   ADR-G2-02；完整执行器另立有序历史执行器 ADR，不在本 ADR 内实现。
 4. **`structuralKeys` 显式**：目标 body、草图/源特征、面/边引用、boolean targets/tools
    等结构键，编辑时只读或按契约处理；不得由 evaluator 隐式读取缓存。
 5. **`capability/toolSpec/aiSpec/i18nKey/tests` 进入 manifest**：能力档位、命令参数、

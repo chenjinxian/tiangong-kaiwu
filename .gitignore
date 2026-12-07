@@ -8,6 +8,9 @@ lib/
 # scripts/bench/lib 是冷开基准 harness 源文件，不是构建产物
 !scripts/bench/lib/
 !scripts/bench/lib/**
+# scripts/map-harness/lib 是 MAP 参考模型源文件，不是构建产物
+!scripts/map-harness/lib/
+!scripts/map-harness/lib/**
 coverage/
 *.tsbuildinfo
 *.log

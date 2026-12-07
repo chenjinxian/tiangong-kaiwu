@@ -295,7 +295,7 @@ if ($SkipVerifyStack) {
 } elseif (-not (Test-Path $verifyStack)) {
     Fail "verify-stack.ps1 缺失: $verifyStack"
 } else {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $verifyStack
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $verifyStack -ContractGateMode Release
     if ($LASTEXITCODE -eq 0) {
         Pass 'verify-stack 通过'
     } else {

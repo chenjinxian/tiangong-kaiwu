@@ -1,6 +1,6 @@
 # 接口冻结矩阵（公开版）
 
-- 日期：2026-11-04
+- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open）
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
 - 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
   backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
@@ -34,6 +34,9 @@
 | 编辑器流程默认值 / autosave / 版本（ADR-0017，2026-11-12） | 平台/后端 | `shared/src/render/render-defaults.ts`（additive 常量，无 RPC 方法）；autosave 复用现有 `connection.pushChanges`；版本复用现有 Named Version/changesets；无 schema/REST DTO 变更 | P0 | ADR-0017 + AIRR `2026-11-12-editor-flow-parity-airr.md`；shared → backend → web 同批；旧 iModel 不迁移 | shared/viewer 单测、真栈 `editor-first-frame`/`new-part-studio`/`sketch-face-plane`/`autosave-version`、`verify-stack` |
 | `LubanCAD` schema / `params` | 后端 | 当前 schema 版本与 `params` JSON 形态 | P0 | ADR + 迁移 + 旧数据 fixture | schema/migration 测试、真栈旧库回归 |
 | Native addon 合同 | Native/平台 | `NativeLibrary.ts` + addon ABI | P0 | C++ 接口与 `NativeLibrary.ts` 同 PR；下游回归 | ctest + addon 测试 + 下游替换回归 |
+| Native addon PSBRep 操作基线 + 运行时握手 | Native/架构（公开仓消费者：editor/core） | **interfaceVersion 2 / 38 ops checked-in baseline + 运行时握手**：addon 导出 `getPSBRepInterfaceVersion`/`getPSBRepOperationCount`/`isPSBRepCompatible`（只读 `BRepInterface` getter，无 ABI 变化；仅 PSBRep 构建存在，缺失即 fail-closed）；`NativeLibrary.ts` 同步声明；editor `NativeInterfaceContract` 做 enum↔baseline 编译期校验 + onStart/首 dispatch 运行时握手；core 用同一 baseline + 共享运行时校验对 public op fail-closed，并（N7-FIX/N7-FIX2）对 `IModelDb.getMassProperties`/`elementGeometryRequest`/`updateElementGeometryCache`/`generateElementGraphics` 四个非 op BRep 入口在 native 前握手（`elementGeometryRequest` 先一次性 plain-data 快照；仅快照中的 own enumerable data `skipBReps=true` 非 BRep 路径除外；accessor/Proxy/未知 key 在 native 前拒绝）；N7-FIX3（2026-12-07）继续把 `IModelDb.requestSnap`/`getGeometryContainment`/`exportGraphics`/`exportGraphicsAsync`/`exportPartGraphics`/`exportPartGraphicsAsync`/`simplifyElementGeometry`/`tiles.requestTileContent`、RPC-only `IModelReadRpcImpl.generateElementMeshes` 与导出的 `ElementGraphics.ts` helper 前置同一握手（helper 为单一 native choke point；失败零 native；含 2D 整体 fail-closed；`tiles.getTileContent`/`requestTileTreeProps` 为纯读取不设门）；2026-12-06 19:28 workspace 与 `dist-backend` 已换 rebuilt addon `5E8E58…` 2/38（dist-backend 为 dev-build overlay，非发布产物；X-07 退出项实现，例外仍 open 待真栈/发布） | P0（公开边界） | 基线/握手变更须重新生成 `NativeInterfaceContract.generated.ts`/core baseline，补 ADR、native ctest 与下游回归；不得用 TS 侧基线冒充 native 运行时版本 | native `tools/smoke-psbrep-handshake.js` PASS（manifest 2/38 + exact-match + 非法入参）；ctest Freeze/Manifest/BRepCore/PSBRepGeometry PASS；core guards **194 passing**（71 + 42 N7-FIX2 + 81 N7-FIX3 剩余非 op 入口）；standalone 真实 addon **6 passing**（N7-FIX 2 + N7-FIX3 4）；editor 4 files/65 tests；真实 addon 对 core/editor 编译产物校验 PASS；真栈 e2e：N9C N3B narrow + G3 N3C 握手正向/缺失与 N3E editor IPC 门 PASS（证据 `docs/architecture/G3-N3CDE-E2E-EVIDENCE-2026-12-07/`）；进程内 `_nativeDb`/`IModelNative.platform` 旁路、N3C 未知数值 op、N3D 请求快照负例、三个非 op 入口真栈、发布产物与托管 native CI 仍为残余 |
+| Editor capability policy | 编辑器/平台 | `EDIT_IPC_METHOD_POLICY`（exhaustive；新增 IPC 方法必须分类）+ `OperationCapability`；`thickenSheets: blocked-license`、`deleteSubEntities: edge-only`；稳定错误 `blocked-license`/`blocked-kernel`/`blocked-unknown-capability` | P0（编辑写边界） | 新增/改名 IPC 方法必须同 PR 分类；blocked 能力解禁须 Legal/ADR + 证据 | `@itwin/editor-backend` 4 files/65 tests；`@itwin/editor-frontend` 5 files/33 tests；build/lint PASS |
+| Core public BRep/geometry-cache op gate | Native/架构（core） | `BRepGeometryOperation` 移除 Thicken/`BRepThickenProps`；`BREP_GEOMETRY_OPERATION_POLICY` exhaustive；`IModelDb.createBRepGeometry` op6 → `blocked-license`；`IModelDb.elementGeometryCacheOperation` op16 → `blocked-license`、op22 edge-only（face → `blocked-kernel`）、baseline 外 → `blocked-unknown-capability`；一次性 null-prototype snapshot；两项在 native 前调用 loaded addon 运行时握手（`internal/NativePlatform.ts`），失败 → `blocked-unknown-capability` 零 native op；N7-FIX/N7-FIX2 将同一握手前置到 `getMassProperties`/`elementGeometryRequest`/`updateElementGeometryCache`/`generateElementGraphics`（`elementGeometryRequest` 先一次性 plain-data 快照；仅快照中的 own enumerable data `skipBReps=true` 非 BRep 路径除外；accessor/Proxy/未知 key 在 native 前拒绝） | P0（public core 边界） | 解禁/新增 op 须 ADR-MAP-10 + Legal + native ctest + 真栈；不得只改 UI/editor 包装；X-29 已由 N8 关闭（2026-12-06）；新增 `@internal` 导出须重跑 `extract-api` 进入 api report | core-common API report；core-common vitest 1/3；core-backend guards **113**（含 runtime mismatch/missing/throwing + 非 op 四入口）+ thicken 1；真实 addon 对编译产物校验 PASS |
 | 真形（TrueForm）公共 API | TrueForm/平台 | **0.1.0（M0，未接入）**；私有仓 `trueform`（仓外） | P0（接入前冻结） | ADR + SemVer + `SolidKernel.h` 适配层 + 一致性套件 | trueform ctest + 下游真栈回归 |
 | Solver-neutral 合同 | 后端/求解器 | `SolverTypes` 接口 | P0 | ADR + 双跑一致性语料 | 求解器 conformance + 矛盾/欠定/弧/样条 |
 | Hub REST | Hub/平台 | 官方 clients + `docs/api-specs/*.json` + hub Swagger | P0 | 官方契约优先；本地实现不得私改语义 | 官方 client 契约测试、hub e2e |
@@ -49,7 +52,19 @@
 ## 3. 已知公开契约风险
 
 1. ~~`opDsl.ts` 的 `FEATURE_TYPES` 缺 `booleanBodies`~~ **已关闭（2026-11-07）**：`FEATURE_TYPES` 已与 `LubanFeatureType` 全量对齐，`opDsl.test.ts` 的编译期穷举对象 + DSL 往返测试防再次漏同步。
-2. `shared` `strict:false`；`interfaceVersion` 无运行时协商。
+2. `shared` `strict:false`；`interfaceVersion` 无运行时协商。Native PSBRep addon 现有
+   checked-in interfaceVersion 2 / 38 ops baseline **加运行时握手**（editor/core 在
+   native 前校验 loaded binary，缺失/漂移 → `blocked-unknown-capability` 零 op；
+   N7-FIX/N7-FIX2 后 core 四个非 op BRep 入口亦覆盖；`elementGeometryRequest` 先
+   一次性 plain-data 快照，仅快照中的 own enumerable data `skipBReps=true` 走非
+   BRep 路径）。2026-12-06 19:28 workspace 与
+   `dist-backend` 已换 rebuilt addon `5E8E58…` 2/38；`dist-backend` 是 dev-build
+   overlay，不是发布产物。**X-07 例外仍 open**：真栈 e2e、发布产物与托管 native CI
+   未完成；官方 Linux addon 无握手导出（新 core 下四个非 op 入口整体 fail-closed
+   （含 2D），仅显式 own enumerable data `skipBReps=true` 快照路径除外）；
+   snap/containment/export/generateElementMeshes/simplifyElementGeometry/native tile
+   content/`ElementGraphics.ts` internal helper 进程内绕过 等非 op BRep 路径尚未
+   前置握手。
 3. ~~`LubanRpcInterface` 仍带旧编辑三方法~~ **已关闭（2026-11-04，1.1.0）**：方法删除，MirrorElements 迁移到标准编辑管道；MS 产物需重建后生效。
 4. `shared` 内存在与官方 REST clients 平行的 DTO；官方 clients 才是 Hub REST 语义基准。
 5. 文档与代码漂移：架构文档仍称 RPC 路由无鉴权，但代码已有 `rpcGuard`；测试/发布基线数字存在多套。
@@ -62,7 +77,7 @@
 
 | 范围 | 已接入 | 仍是缺口 |
 |---|---|---|
-| Public | `CI (public)`：shared/editor/viewer/web 单测 + lint + tsc；`LubanFeatureType` 穷举 DSL 测试（防 `FEATURE_TYPES` 漏同步）；**2026-11-23 起**：`scripts/check-contract-freeze.mjs` 冻结 Feature RPC/`LubanRpcInterface` 版本与导出表面 hash、`@luban-cad/web` 生产 build、BFF typecheck/单测、scripts `node:test` | 真栈 e2e 仍归发布/手工门 |
+| Public | `CI (public)`：shared/editor/viewer/web 单测 + lint + tsc；`LubanFeatureType` 穷举 DSL 测试（防 `FEATURE_TYPES` 漏同步）；**2026-11-23 起**：`scripts/check-contract-freeze.mjs` 冻结 Feature RPC/`LubanRpcInterface` 版本与导出表面 hash、`@luban-cad/web` 生产 build、BFF typecheck/单测、scripts `node:test`；**2026-12-06 起**：`check-modeling-freeze.mjs` 与 `check-contract-bundle.mjs --mode ci` 进入 `unit` job | 真栈 e2e 仍归发布/手工门 |
 | Backend | `CI (backend)`：tsc + middleware 单测；`.github/workflows/interface-freeze.yml`（SolverTypes/LubanCAD schema hash 冻结） | feature 全量、native ctest 未进托管 CI（X-09） |
 | Native | `.github/workflows/interface-freeze.yml`（SolidKernel/PSBRep op surface hash 冻结） | CMake/ctest 需 ACIS/BisSchemas/Windows，尚未进 CI（X-09） |
 | 发布 | `docs/RELEASE-CHECKLIST.md` + `verify-stack` + `scripts/release-manifest.mjs`（清单结构/策略/文件字节） | 真栈 e2e 基线需发布候选实跑生成；镜像 registry/label/SBOM/attestation 需外部环境 |
@@ -93,9 +108,49 @@
   1.1.0 的 `downloadVersionBriefcase` 为 additive，未修改既有方法/DTO。不要用
   `--update` 把未覆盖接口伪装成已冻结；扩展冻结工具支持 IPC 时须在独立 PR 处理。
 
+### 4.2 Public 契约 bundle（T1-A，2026-12-06）
+
+契约版本面此前分散在 shared 包 semver、Feature/legacy RPC `interfaceVersion`、
+IPC 常量、modeling freeze hash 与 capability/schema 清单中，且没有单一机器可读快照。
+T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产品行为）：
+
+- Bundle：`docs/contracts/contract-bundle.json`；格式：
+  `docs/contracts/contract-bundle.schema.json`（JSON Schema 2020-12）。
+- 生成器：`scripts/generate-contract-bundle.mjs`（只读源码；无网络/npm registry/
+  docker/native；不改 `link:`）。
+- 校验器：`scripts/check-contract-bundle.mjs`（重算全部事实）。
+- 单测：`scripts/check-contract-bundle.test.mjs`（`node:test`；版本不一致、缺字段、
+  hash 不匹配、未知高版本 fail-closed、脏源 release 拒绝、artifact 版本漂移）。
+- CI：`CI (public)` 的 `unit` job 在 workspace install 后执行
+  `node scripts/check-contract-bundle.mjs --mode ci`；相关路径已加入 workflow
+  `paths` 触发器。
+- 内容：shared 包 semver；`LubanFeatureRpcInterface` 与 `LubanRpcInterface` 的
+  `interfaceVersion` + 导出表面 hash；`LUBAN_IPC_INTERFACE_VERSION` + `luban-ipc`
+  channel；modeling freeze `contractVersion`/entry/modules/sourceHash；
+  contract/modeling freeze 文件、capability ledger、Part Studio interface registry
+  schema 的 SHA-256；真实 `generatedAt` 与 git source commit/dirty 状态。
+- 生成器**拒绝**在 freeze manifest 与源码不一致时写 bundle；不得用 `--update`
+  掩盖未配对变更。校验器对未知更高 `schemaVersion`/`bundleVersion`/
+  `modeling.contractVersion` 一律 fail-closed（exit 2），版本/hash/清单漂移
+  exit 1。
+- `--artifact <provenance.json>` 可把本地/已发布 MS 产物的
+  `rpc.interface`/`rpc.version` 与源码对拍；当前本地产物 `backend-20261202-local`
+  记录 RPC 1.86.0，源码 1.87.0，因此该模式会按预期报 drift（exit 1）。**重建产物到
+  1.87.0 并在 provenance 记录同一 bundle 是发布硬前提；不得用 1.86 产物宣称
+  1.87 契约已验证。**
+- `verify-stack.ps1` Step G 默认 `-ContractGateMode Release`：无法核验 web/MS
+  契约（docker 缺失、metadata 无版本、bundle 无版本）或版本不兼容均 FAIL；
+  仅本地开发可**显式**传 `-ContractGateMode Dev` 降级为 WARN。不兼容在任何模式
+  都是 FAIL。`release-gate.ps1` 显式传 Release。
+
+**未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
+`interfaceVersion` 为 **1.87.0**。本矩阵表中的“1.87.0”指 interfaceVersion，不是
+包 semver。两者是否对齐、包 semver 采用何种 bump 规则属版本语义决策；bundle 只
+同时记录两者，不强制相等，也不擅自改 `package.json`。
+
 ## 5. 冻结验收规则
 
-- **版本化**：P0 接口每次变更 bump 版本；`shared` 与后端声明兼容范围；web 启动/连接时做运行时校验。公开契约变更必须同 PR 更新 `docs/architecture/contract-freeze.json`（J1.2 门禁）。
+- **版本化**：P0 接口每次变更 bump 版本；`shared` 与后端声明兼容范围；web 启动/连接时做运行时校验。公开契约变更必须同 PR 更新 `docs/architecture/contract-freeze.json`（J1.2 门禁）及 `docs/contracts/contract-bundle.json`（T1-A 门禁）；bundle 校验器重算源码事实，单独改 bundle 不能掩盖未配对变更。
 - **单源生成**：`FeatureOp`、`FEATURE_TYPES`、表单 schema、opDsl 白名单由单一 schema 生成；禁止手写多份。
 - **双端发布**：RPC/契约/IPC/schema 变更必须 shared → backend → web 同批次；PR 互相链接。
 - **旧数据**：schema/params 变更必须带迁移与旧数据 fixture；没有迁移数据不得合并。

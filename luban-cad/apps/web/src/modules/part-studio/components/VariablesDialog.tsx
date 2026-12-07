@@ -150,11 +150,13 @@ export function VariablesDialog({
     ),
     [description, editing?.id, name, type, valueText, variables],
   );
+  // B1-PARAMS-FIX2 P1-2：Any（legacy 只读）没有数值预览；普通类型也由
+  // `evaluateVariableExpression` 拒绝任何直接/传递 Any 依赖（返回 undefined）。
   const evaluatedValue = React.useMemo(
-    () => (valueText.trim() === ''
+    () => (type === 'any' || valueText.trim() === ''
       ? undefined
       : evaluateVariableExpression(valueText, variables)),
-    [valueText, variables],
+    [type, valueText, variables],
   );
   const unit = variableUnit(type);
   /** 失焦且可求值 → 显示求值数值（单位在输入框右侧后缀）；否则保留原文。 */

@@ -2,6 +2,9 @@
 
 > 状态：**Assessment / Proposed；不是 Gate、不是冻结、不是完成证据。**
 > 证据截止：2026-11-30；能力账本快照为 2026-11-19（overrides 至 2026-11-21）。
+> **版本口径（2026-12-06）：本文件主体是 2026-11-30 历史快照；正文中标注“2026-12-06”
+> 的补充为当前账本/契约增量（RPC 1.85.0→1.87.0；gated 51→49、blocked-kernel 1→2、
+> 新增 blocked-license 1）。未标注 2026-12-06 的计数按历史快照理解，不得与当前值混用。**
 > 范围：Onshape 对标下的草图/约束/参数化特征建模，以及完整数据管理流程。
 > 来源：Onshape Help 527 主题语料、`docs/parity/` 能力账本、公开契约/前端代码、
 > 私有 Hub/后端类别级审计、既有架构评估 03/04/06。
@@ -18,8 +21,12 @@
 |---|---|---|
 | 能力账本 `full` | 通过 `STATUS-DEFINITIONS.md` 七维门的用户可见能力 | **0/126** |
 | 运行时 UI `full` | 入口可打开、工具已接线（不等于七维完整） | 25 个 key |
-| 账本 `gated` | 入口可见但后端未实现 | 51 个 key |
+| 账本 `gated` | 入口可见但后端未实现 | 49 个 key（当前；2026-11-30 快照为 51） |
+| 账本 `blocked-*` | 入口可见但被内核/许可/设计门阻塞 | blocked-kernel 2 / blocked-license 1 / blocked-design 1（当前；2026-11-30 快照为 blocked-kernel 1 / blocked-design 1） |
 | 架构成熟度 AML | 本文引入的架构/数据闭环等级（§0.2） | 无家族达到 AML-4 |
+
+> 当前完整分布（2026-12-06）：`partial=73`、`gated=49`、`blocked-kernel=2`、
+> `blocked-license=1`、`blocked-design=1`、`full=0`（共 126 行）。
 
 **纪律**：任何“已完成/已实现”的表述必须说明是 UI 入口、账本七维门，还是本文的
 AML。不得用运行时 `full` 替代账本 `full`。
@@ -45,9 +52,9 @@ AML 是架构评估等级，不替代七维能力账本，也不构成 Gate 证�
 | Part Studio 主题 | 153 | 其中草图 58、核心特征 40、Feature Tools 合计 81 |
 | 草图工具/诊断页 | 55 | 21 创建实体、10 编辑工具、15 手动约束、1 Dimension 工具（9 类尺寸） |
 | 数据管理主题 | 68 / 12 家族 | 58 核心 + 7 configurations + 2 linked references + 1 PDM overview |
-| 能力账本 | 126 行 | `partial=73`、`gated=51`、`blocked-kernel=1`、`blocked-design=1`、`full=0` |
-| 账本证据覆盖 | 11/126 | 大多数行仍是“契约存在、组合未审计”的 W0 基线 |
-| 共享接口 | 1.85.0 | 21 个 `LubanFeatureType`，`opDsl` 21/21（含 `draft`） |
+| 能力账本 | 126 行 | 当前（2026-12-06）：`partial=73`、`gated=49`、`blocked-kernel=2`、`blocked-license=1`、`blocked-design=1`、`full=0`；2026-11-30 快照：`partial=73`、`gated=51`、`blocked-kernel=1`、`blocked-design=1`、`full=0` |
+| 账本证据覆盖 | 11/126 | 大多数行仍是“契约存在、组合未审计”的 W0 基线（2026-11-30 快照） |
+| 共享接口 | 1.87.0（当前；2026-11-30 快照为 1.85.0） | 21 个 `LubanFeatureType`，`opDsl` 21/21（含 `draft`） |
 | 求解实体/约束 | 5 种 / 19 种 | 实体：point/line/circle/arc/cubic-Bezier spline；约束见 §1.3 |
 | 数据管理账本行 | 0 | 12 个家族全部没有能力账本行 |
 | G2 契约 | Proposed | ADR-G2-01..04 未签字；Feature Manifest v0 未冻结；S-G2-01..06 均 Not run |
@@ -139,12 +146,12 @@ fixed、mirror、symmetric、slotWidth。
 | ID | 家族 | Onshape 基准 | 当前实现/账本 | AML | 关键缺口 | 下一步 |
 |---|---|---|---|---|---|---|
 | F-1 | 特征框架/对话框/树 | 2 核心主题 + 全局规则 | 树/对话框/预览有；框架 0 行 | AML-2 | 无 feature history/rollback/pause/状态家族；预览验证是镜像路径 | WS2 |
-| F-2 | 基础实体/曲面/薄壁 | 6 工具（Extrude/Revolve/Sweep/Loft/Thicken/Enclose） | 4 个 `partial`；Thicken gated；Enclose 无 | AML-2 | 端条件×创建类型×结果操作×第二方向×薄壁×merge scope 未逐分支 | WS2 |
+| F-2 | 基础实体/曲面/薄壁 | 6 工具（Extrude/Revolve/Sweep/Loft/Thicken/Enclose） | 4 个 `partial`；Thicken `blocked-license`（public core/editor/web 已 fail-closed；native 运行时握手已实现（X-07 退出项），X-07 例外仍 open；真栈未跑）；Enclose 无 | AML-2 | 端条件×创建类型×结果操作×第二方向×薄壁×merge scope 未逐分支 | WS2 |
 | F-3 | Blend/Draft | 5 工具（Fillet/Face Blend/Chamfer/Draft/Body Draft） | Fillet/Chamfer/Draft `partial`；Face Blend gated；Body Draft 无 | AML-2 | 半径/宽度×距离/圆锥/曲率×非对称/部分/变半径/溢出/平滑角 | WS2 |
 | F-4 | 壁/孔/螺纹 | 4 工具（Rib/Shell/Hole/External Thread） | Shell/Hole `partial`；Rib/Thread gated | AML-1/2 | 钻表/螺纹/起始面/Mate 轴/标准孔径缺失 | WS2 |
 | F-5 | Pattern/Mirror/Boolean/Split/Transform | 7 工具 | 21 FeatureTypes 中的对应项全 `partial`；Curve Pattern gated | AML-2 | skip/centered/第二方向/多目标/双侧 split/new-body mirror 无端口 | WS2 |
 | F-6 | Wrap/Emboss/Decal | 2 工具 | 仅 gated UI | AML-1 | 无 FeatureType/内核暴露 | 后置 |
-| F-7 | 直接编辑 | 5 工具（Delete Part/Modify Fillet/Delete Face/Move Face/Replace Face） | Move Face `partial`；其余 gated | AML-1/2 | 面/边/体直接编辑的数据身份与 reapply fillet 未闭环 | WS2 |
+| F-7 | 直接编辑 | 5 工具（Delete Part/Modify Fillet/Delete Face/Move Face/Replace Face） | Move Face `partial`；Delete Face `blocked-kernel`（public core/editor/web face 路径已 fail-closed；edge-only 删除保留；native 运行时握手已实现（X-07 退出项），X-07 例外仍 open；真栈未跑）；其余 gated | AML-1/2 | 面/边/体直接编辑的数据身份与 reapply fillet 未闭环 | WS2 |
 | F-8 | 构造/参考几何 | 3 工具（Plane/Helix/Mate Connector） | cPlane `partial`；MC gated；Helix 无 | AML-1/2 | 任意面/边参考、非世界帧、方向约束缺失 | WS2 |
 | F-9 | 参数化数据复用 | 6 工具（Derived/Variable/Query Variable/Composite/Tag/Custom） | 全部 gated/无 | AML-1 | 无 Derived/Query/Composite/Tag FeatureType；无版本引用 | WS2 + WS3 |
 | F-10 | 曲面/曲线 | 18 工具（7 曲面 + 11 曲线） | 0 行；`ui.surfaces`/`ui.curves` 各一个 gated key | AML-0 | 整族无契约/无执行器 | 后置（需子系统 ADR） |
@@ -181,6 +188,18 @@ fixed、mirror、symmetric、slotWidth。
 | splitPart | 有 | AML-2 | 双侧、面驱动、keep tools、trim boundary、任意平面 |
 | moveFace | 有 | AML-2 | 旋转/替换面、reapply fillet、逐面 UI、deleteFace 边界 |
 | draft | 有 | AML-2 | 其他拔模模式、跨 body 中性面、独立 neutral face UX、示例 |
+
+> **2026-12-06 N3 状态补充 / 2026-12-07 N7-FIX3 更新**：Thicken/DeleteFaces 的
+> public core/editor/web 入口已按 ADR-MAP-10 fail-closed（Thicken=
+> `blocked-license`；DeleteFaces face=`blocked-kernel`；edge-only 删除保留）。
+> native 运行时握手已实现（X-07 退出项），N7-FIX3 已把剩余 public core 非 op
+> BRep 入口（snap/containment/export/part graphics/generateElementMeshes/
+> simplifyElementGeometry/native tile generation/`ElementGraphics.ts` helper）前置
+> 同一握手；但 **X-07 例外仍 open**：进程内 `_nativeDb` 旁路、N3C 未知数值 op、
+> N3D 请求快照负例、三个非 op 入口真栈、发布产物、托管 native CI 未做，N9C 仅
+> N3B narrow PASS（G3 已完成 N3C 握手正向/缺失与 N3E editor IPC 门真栈 PASS）；
+> native ctest 已跑定向、完整真栈未跑；**S-11 未关闭，Gate/Stage 不变**。X-29
+> 已由 N8 关闭。详见 `PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md`。
 
 ### 2.3 缺失的特征族
 
@@ -236,10 +255,10 @@ fixed、mirror、symmetric、slotWidth。
 
 | ID | 契约/机制 | 当前实现 | AML | 缺口 | 依赖 |
 |---|---|---|---|---|---|
-| C-1 | Feature Manifest / 单一来源 | ADR-G2-01 + v0 Proposed；21/21 类型靠手写注册点 | AML-1 | 无机器 manifest/生成器/hash/握手；package 1.0.0 vs interface 1.85.0 | WS2/WS4 |
+| C-1 | Feature Manifest / 单一来源 | ADR-G2-01 + v0 Proposed；21/21 类型靠手写注册点 | AML-1 | 无机器 manifest/生成器/hash/握手；package 1.0.0 vs interface 1.87.0（当前；2026-11-30 快照为 1.85.0） | WS2/WS4 |
 | C-2 | paramsVersion / 迁移 | sketch/feature params 无版本；变量表仅 `version:1`；未知字段可能被 strip/持久 | AML-0/1 | 版本字段、严格 schema、旧 fixture、迁移/回滚 | WS2 |
 | C-3 | inputs/outputs/ports | `FeatureTreeEntry` 无 ports；单输出；下游用 feature id | AML-0/1 | port ID/cardinality、legacy `main` 合成、下游 port 引用 | WS2 |
-| C-4 | 特征图/DAG/执行器 | `FeatureDrives` 有边与脏闭包，但执行按 `orderKey`；单源/单输出/tail-only | AML-1/2 | DAG 调度、任意插入/删除、rollback、多输出 | WS2 |
+| C-4 | 特征图/执行器 | `FeatureDrives` 有边与脏闭包，但执行按 `orderKey`（当前不是 history-ordered）；单源/单输出/tail-only | AML-1/2 | history-ordered evaluator、任意插入/删除、rollback、多输出；DAG 仅依赖校验/失效（D-03 A，2026-12-06） | WS2 |
 | C-5 | TopologyRef/SelectionRef | 内核面/边 ID 在测试的 split/rebuild 稳定；部分 face ref 无 body/workspace；无 vertex/validity | AML-1/2 | 类型化身份、跨 body/workspace/occurrence、unsupported 语义 | WS2 |
 | C-6 | 选择/批量 pick | ownerBodyKey + topologyId；无文档/工作区/occurrence | AML-1/2 | SelectionDomain、批量预算、歧义 fail-closed | WS2/WS4 |
 | C-7 | 特征状态/历史 | 树/抑制/部分预览；无 feature history/rollback bar/pause executor | AML-1/2 | 可编辑历史、重建状态、Final/rollback 语义 | WS2 |

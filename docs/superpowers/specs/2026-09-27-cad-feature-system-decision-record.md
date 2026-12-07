@@ -1,5 +1,7 @@
 # CAD 特征系统 · 决策记录（D1-D8）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/决策记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 日期：2026-09-27（首版框架）/ 2026-09-27（D2/D3/D8 定案，同日第二场会话）
 - 状态：活文档——架构决策的唯一权威登记处。新裁决追加，不删改历史（翻案需显式记录理由）。
 - 关联：设计细节见 `2026-09-27-feature-system-imodel-architecture-design.md`；证据见 `2026-09-27-cad-feature-system-evidence-base.md`；框架原始陈述见 `2026-09-27-cad-foundation-kickoff-prompt.md`（已完成使命）。

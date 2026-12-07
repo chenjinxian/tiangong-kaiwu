@@ -12,8 +12,12 @@
  *
  * 与后端 `FeatureExpressionResolution` 同序：先求值（变量表 → 表达式；语法/
  * 未知变量/循环等 shared 错误搬运为结构化 `expression` 错误并携带 detail/归因
- * 字段，由 UI 本地化），再做**变量类型门**（length 类 length/number/any；
- * angle 类 angle/number/any；未声明 type 按 length）。
+ * 字段，由 UI 本地化），再做**变量类型门**（length 类 length/number；
+ * angle 类 angle/number；未声明 type 按 length）。
+ *
+ * P1-R1：`type:"any"` 是 legacy 只读透传类型，**永不参与数值求值**。直接
+ * 引用或经变量依赖链引用 Any 都稳定返回 `variableType`（带 Any 变量名/类型），
+ * 不显示 0、不按 number 猜测。Web 变量对话框也不再新建/写回 Any。
  *
  * 纯数字通道不携带 expression（提交时删除对应键）；各字段的领域约束
  * （>0 / 非零 |deg|<89 / 0<deg<=360 / 非 fullRevolve 等）由调用方通过
@@ -33,11 +37,17 @@ import {
   evaluateVariableTable,
   type ExpressionErrorCode,
   type ExpressionErrorDetail,
+  type Unit,
   type VariableDto,
   type VariableType,
 } from '@luban-cad/shared';
+import { findAnyVariableDependency } from './any-variable-dependency.js';
 import { formatFixedHalfUp } from './decimal-format.js';
 import { expressionFailureMessage, expressionFailureToLocal } from './expression-error-message.js';
+import {
+  evaluateWithSharedParams,
+  fromSharedEvalResult,
+} from './modeling-field-contract.js';
 import { isNumericDimensionText } from './sketch-dimension-expression.js';
 
 /** 特征表达式字段量纲类别。 */
@@ -90,11 +100,11 @@ export type FeatureExpressionFieldResult =
   | { ok: true; value: number; expression?: string }
   | { ok: false; error: FeatureExpressionFieldError };
 
-/** 长度类字段可接受的变量类型（与后端 LENGTH_FIELD_VARIABLE_TYPES 同集）。 */
-const LENGTH_FIELD_VARIABLE_TYPES: ReadonlySet<VariableType> = new Set(['length', 'number', 'any']);
+/** 长度类字段可接受的变量类型（Any 是 legacy 只读，永不数值化）。 */
+const LENGTH_FIELD_VARIABLE_TYPES: ReadonlySet<VariableType> = new Set(['length', 'number']);
 
-/** 角度类字段可接受的变量类型（与后端 ANGLE_FIELD_VARIABLE_TYPES 同集）。 */
-const ANGLE_FIELD_VARIABLE_TYPES: ReadonlySet<VariableType> = new Set(['angle', 'number', 'any']);
+/** 角度类字段可接受的变量类型（Any 是 legacy 只读，永不数值化）。 */
+const ANGLE_FIELD_VARIABLE_TYPES: ReadonlySet<VariableType> = new Set(['angle', 'number']);
 
 /** 字段量纲 → 可接受的变量类型集。 */
 export function expressionFieldVariableTypes(
@@ -108,8 +118,8 @@ export function expressionFieldVariableTypes(
 /** 字段量纲 → 错误文案里的期望类型串（与后端错误同序）。 */
 export function expressionFieldExpectedVariableTypes(kind: ExpressionFieldKind): string {
   return kind === 'angleDeg' || kind === 'angleRadFromDeg'
-    ? 'angle/number/any'
-    : 'length/number/any';
+    ? 'angle/number'
+    : 'length/number';
 }
 
 function isAngleKind(kind: ExpressionFieldKind): boolean {
@@ -190,7 +200,67 @@ export function evaluateFeatureNumberField(
     };
   }
 
+  // P1-R1：Any 经依赖链（length 变量定义里引用 Any）也必须拒绝；否则 legacy
+  // 变量表求值会把 Any 当作 number 并把结果带进数值字段。
+  const anyDependency = findAnyVariableDependency(text, variables);
+  if (anyDependency !== undefined) {
+    return {
+      ok: false,
+      error: { code: 'variableType', variableName: anyDependency, variableType: 'any' },
+    };
+  }
+
   return finalize(input.kind, evaluated.value, text, input.validate);
+}
+
+/**
+ * v2 单位感知求值输入（**显式 opt-in**）：既有输入 + 字段书写单位与变量
+ * 可见性/修订元数据。`unit` 缺省按 kind（length=mm、angle=deg）；
+ * `historyPosition` 沿用 legacy 变量表下标截断约定。
+ */
+export interface FeatureExpressionFieldV2Input extends FeatureExpressionFieldInput {
+  /** 显式字段书写单位；缺省 length=mm、angle=deg。 */
+  unit?: Unit;
+  /** 变量表可见性截断（按 `VariableDto[]` 下标）；缺省全部可见。 */
+  historyPosition?: number;
+  /** 确定性 revision（透传 shared 结果）；缺省由 shared 生成。 */
+  revision?: string;
+}
+
+/**
+ * v2 单位感知字段求值（ADR-MAP-04；**仅显式调用时生效**）。
+ *
+ * 委托 `modeling-field-contract` 的 shared 求值链（`parserVersion: 2`）并投影
+ * 回既有 `FeatureExpressionFieldResult`；既有 `evaluateFeatureNumberField`
+ * 默认仍是 legacy v1（唯一行为收紧是 Any 稳定拒绝，P1-R1）：
+ * - v2 语法：单位（`2in`）、量纲、度制三角函数、函数、`%`、按声明类型绑定的
+ *   变量 quantity；
+ * - Any 只读：直接引用或经变量依赖链引用都结构化失败，绝不数值化；
+ * - 失败显式且不带 `value`（绝无 0 兜底）；成功结果与 legacy 同形；
+ * - v1 兼容文本（纯数字/纯算术）与 legacy 逐值一致；legacy 通道不因本函数
+ *   获得 v2 语义（v2-only 文本在默认通道仍按 v1 失败）。
+ *
+ * 已知边界：变量定义本身仍走 legacy 变量表（v1 纯算术）求值，再按声明类型
+ * 绑定为 quantity；变量定义中的单位/`%`/函数不在本适配层支持范围。
+ */
+export function evaluateFeatureNumberFieldV2(
+  input: FeatureExpressionFieldV2Input,
+): FeatureExpressionFieldResult {
+  const text = input.text.trim();
+  const evaluated = evaluateWithSharedParams({
+    kind: input.kind,
+    text: input.text,
+    parserVersion: 2,
+    ...(input.variables !== undefined ? { variables: input.variables } : {}),
+    ...(input.unit !== undefined ? { unit: input.unit } : {}),
+    ...(input.historyPosition !== undefined ? { historyPosition: input.historyPosition } : {}),
+    ...(input.revision !== undefined ? { revision: input.revision } : {}),
+  });
+  const isExpression = text !== '' && !isNumericDimensionText(text);
+  return fromSharedEvalResult(input.kind, evaluated, {
+    ...(isExpression ? { expression: text } : {}),
+    ...(input.validate !== undefined ? { validate: input.validate } : {}),
+  });
 }
 
 /**

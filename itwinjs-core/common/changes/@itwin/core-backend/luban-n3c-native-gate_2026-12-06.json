@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "N3C native-gate hardening: IModelDb.elementGeometryCacheOperation now applies the public capability gate before native dispatch (blocked-license for ThickenSheets op 16, edge-only strict whitelist for DeleteSubEntity op 22, blocked-unknown-capability for ops outside the checked-in PSBRep baseline). No public signature change; the same public gate also consults the loaded addon's PSBRep runtime handshake (X-07).",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend",
+  "email": "noreply@lubancad.local"
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "./contract-bundle.schema.json",
+  "schemaVersion": 1,
+  "bundleVersion": "contract-bundle/1",
+  "generatedAt": "2026-12-07T00:24:07.304Z",
+  "generator": "scripts/generate-contract-bundle.mjs",
+  "source": {
+    "commit": "d7066073620edd6bf2d7eec0d96ff71325115d2a",
+    "commitTime": "2026-12-05T16:50:49+08:00",
+    "dirty": true,
+    "dirtyEntryCount": 214
+  },
+  "shared": {
+    "package": "@luban-cad/shared",
+    "version": "1.0.0"
+  },
+  "rpc": {
+    "interface": "LubanFeatureRpcInterface",
+    "version": "1.87.0",
+    "sourceHash": "sha256:b655608df6716300e074c8cb6d604de74c1fa48b1eb16a5d3301c3c5f0aa342a",
+    "legacy": {
+      "interface": "LubanRpcInterface",
+      "version": "1.1.0",
+      "sourceHash": "sha256:f0992a0c79edd71f75c6e1359fe6e79d4ec45dcd47b0ea2148e4ad1ca0981e80"
+    }
+  },
+  "ipc": {
+    "interface": "LubanIpcInterface",
+    "version": "1.1.0",
+    "channel": "luban-ipc"
+  },
+  "modeling": {
+    "contractVersion": "modeling-contract/1",
+    "entry": "luban-cad/packages/shared/src/modeling/index.ts",
+    "modules": [
+      "luban-cad/packages/shared/src/modeling/adapters.ts",
+      "luban-cad/packages/shared/src/modeling/agent.ts",
+      "luban-cad/packages/shared/src/modeling/assembly.ts",
+      "luban-cad/packages/shared/src/modeling/collaboration.ts",
+      "luban-cad/packages/shared/src/modeling/command.ts",
+      "luban-cad/packages/shared/src/modeling/config.ts",
+      "luban-cad/packages/shared/src/modeling/direct-edit.ts",
+      "luban-cad/packages/shared/src/modeling/expression-v2.ts",
+      "luban-cad/packages/shared/src/modeling/feature-executor.ts",
+      "luban-cad/packages/shared/src/modeling/feature.ts",
+      "luban-cad/packages/shared/src/modeling/gs-protocol.ts",
+      "luban-cad/packages/shared/src/modeling/history-contract.ts",
+      "luban-cad/packages/shared/src/modeling/history-storage-mapping.ts",
+      "luban-cad/packages/shared/src/modeling/identity-v2.ts",
+      "luban-cad/packages/shared/src/modeling/identity.ts",
+      "luban-cad/packages/shared/src/modeling/interop.ts",
+      "luban-cad/packages/shared/src/modeling/mate.ts",
+      "luban-cad/packages/shared/src/modeling/metadata.ts",
+      "luban-cad/packages/shared/src/modeling/naming-service.ts",
+      "luban-cad/packages/shared/src/modeling/output-revision.ts",
+      "luban-cad/packages/shared/src/modeling/param-eval.ts",
+      "luban-cad/packages/shared/src/modeling/params-envelope.ts",
+      "luban-cad/packages/shared/src/modeling/params.ts",
+      "luban-cad/packages/shared/src/modeling/pdm.ts",
+      "luban-cad/packages/shared/src/modeling/query-engine.ts",
+      "luban-cad/packages/shared/src/modeling/query-v2.ts",
+      "luban-cad/packages/shared/src/modeling/query.ts",
+      "luban-cad/packages/shared/src/modeling/recipe.ts",
+      "luban-cad/packages/shared/src/modeling/reference-target.ts",
+      "luban-cad/packages/shared/src/modeling/security.ts",
+      "luban-cad/packages/shared/src/modeling/sketch-ir.ts",
+      "luban-cad/packages/shared/src/modeling/version-gate.ts",
+      "luban-cad/packages/shared/src/modeling/workspace.ts"
+    ],
+    "moduleCount": 33,
+    "sourceHash": "sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6"
+  },
+  "manifests": {
+    "contractFreeze": {
+      "path": "docs/architecture/contract-freeze.json",
+      "fileSha256": "sha256:67b6690d0e6fdbf99fa3438672250d09b557c9217baabaad5ca9afdd9d4dbfc1"
+    },
+    "modelingFreeze": {
+      "path": "docs/architecture/modeling-contract-freeze.json",
+      "fileSha256": "sha256:db9f3537b64c0d407b2fce6529bf56fb771f43669d893dde56475a36359647fa"
+    },
+    "capabilityLedger": {
+      "path": "docs/parity/capability-ledger.json",
+      "fileSha256": "sha256:8e9ce523292aa37d6abe640eead341c82f41d83ac127a59642dc51be3978abf8",
+      "declaredSourceHash": "88d95e591828d7312ac25cec0cdf6a3187baf761b1b43ca03851005a129d2370",
+      "counts": {
+        "total": 126,
+        "byStatus": {
+          "blocked-design": 1,
+          "blocked-kernel": 2,
+          "blocked-license": 1,
+          "gated": 49,
+          "partial": 73
+        }
+      }
+    },
+    "interfaceRegistrySchema": {
+      "path": "docs/parity/part-studio-interface-registry.schema.json",
+      "fileSha256": "sha256:9f41703fe1fcdd5fdc44d263d186e8da6f362f1edc7ff66e098ab13fc5bcba6d"
+    }
+  }
+}

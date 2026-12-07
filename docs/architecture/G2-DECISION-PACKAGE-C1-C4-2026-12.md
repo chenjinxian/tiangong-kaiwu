@@ -22,7 +22,7 @@
 | C1-D6 握手 | 发布配对 + shadow→enforce；enforce 下无 hash = 不匹配；无人工例外 | ARB；S-G2-01 |
 | C1-D7 迁移所有权 | 每个迁移 key 单一实现（优先 shared 纯函数；几何/内核迁移归后端），禁止双份行为；manifest 引用 key | ARB |
 | C1-D8 hash 冻结 | `contract-freeze.json` 顶层 `manifest` 段；release manifest 记录同值；拒绝第二冻结位置 | ARB |
-| C2 输出端口 | 先冻结 `inputs[]/outputs[]` 信封 + legacy `main`；split/mirror 双端口 Spike 通过后再谈 DAG 执行器 | ARB；S-G2-02 |
+| C2 输出端口 | 先冻结 `inputs[]/outputs[]` 信封 + legacy `main`；split/mirror 双端口 Spike 通过后再谈 history-ordered executor（DAG 只做依赖校验/失效；D-03 A，2026-12-06） | ARB；S-G2-02 |
 | C3 拓扑/选择 | `TopologyRef` 带 document/workspace/version/body/kind/validity；顶点显式 unsupported；歧义 fail-closed；Phase 2 occurrence 预留 | ARB；S-G2-04 |
 | C4 typed tabs | `LubanTab`/`listTabs`/`WorkspaceRef.kind/tabId/versionRef` additive；legacy Part Studio 合成；Phase 1 Part Studio/Variable Studio；Assembly 预留 | ARB；S-G2-03；G1 |
 
@@ -112,8 +112,8 @@
     `{featureId,portId}`。
   - 一个输出端口一个生产者；保留工具体/merge scope 显式。
   - S-G2-02：split 双侧或 mirror new-body 生成两端口，下游真实消费；通过前不铺
-    多输出特征，不冻结 DAG 执行器。
-  - DAG 执行器/任意插入删除/rollback 作为后续决策（D11）；C2 只冻结信封与双端口。
+    多输出特征，不冻结 history-ordered executor（DAG 只做依赖校验/失效；D-03 A）。
+  - history-ordered executor/任意插入删除/rollback 作为后续决策（D11）；C2 只冻结信封与双端口。
 - 失败：单输出继续伪装多输出；隐藏 cache 引用；下游只引 featureId。
 - 回滚：只冻结信封；执行器后置；旧单输出零回归。
 
@@ -146,7 +146,7 @@
 ## 12. 依赖与排序
 
 ```text
-C1 manifest/paramsVersion ──> C2 ports ──> C3 topology/selection ──> DAG (D11)
+C1 manifest/paramsVersion ──> C2 ports ──> C3 topology/selection ──> history-ordered evaluator (D11)
         │                          │
         └──> C4 typed tabs/version refs ──> Phase 2 Assembly
 C1/C2/C3/C4 都依赖 Phase 0.5 Exit Gate；G2 冻结依赖 G1 前置 + ARB。
@@ -154,7 +154,8 @@ C1/C2/C3/C4 都依赖 Phase 0.5 Exit Gate；G2 冻结依赖 G1 前置 + ARB。
 
 - 先 C1（manifest/paramsVersion/identity）→ C2 信封 → C3 拓扑 → C4 tabs/version。
 - C4 可与 C2/C3 并行做 Spike，但实现晚于 C1。
-- DAG/多输出执行器（D11）是 C2 之后的独立决策；不在本包冻结。
+- history-ordered evaluator/多输出执行器（D11）是 C2 之后的独立决策；DAG 只做依赖校验/
+  失效，不作执行顺序权威（D-03 A，2026-12-06）；不在本包冻结。
 
 ---
 

@@ -9,7 +9,7 @@
 import { IModelStatus } from "@itwin/core-bentley";
 import { EditTxn, IModelDb, IpcHandler, IpcHost } from "@itwin/core-backend";
 import { BackendError, IModelError, SaveChangesArgs } from "@itwin/core-common";
-import { EditCommandIpc, EditorIpc, editorIpcStrings } from "@itwin/editor-common";
+import { EditCommandIpc, EditorIpc, editorIpcStrings, enforceEditIpcMethodPolicy } from "@itwin/editor-common";
 
 /** @beta */
 export type EditCommandType = typeof EditCommand;
@@ -382,6 +382,11 @@ export class EditorAppHandler extends IpcHandler implements EditorIpc {
   }
 
   public async callMethod(methodName: string, ...args: any[]) {
+    // N3 / native-gate handoff 2026-12-06: the public capability policy runs
+    // before command lookup, key access, the write gate or any native dispatch.
+    // Blocked/unknown methods fail closed with the stable blocked-* code.
+    enforceEditIpcMethodPolicy(methodName, args);
+
     const owner = EditCommandAdmin.ownerForRequest();
     const cmd = EditCommandAdmin.activeCommandFor(owner);
     if (!cmd)

@@ -4,37 +4,38 @@
 > [`STATUS-DEFINITIONS.md`](./STATUS-DEFINITIONS.md)。修改来源或
 > `capability-overrides.json` 后重新生成并运行 verify。
 
-- shared 接口版本：`1.85.0`
+- shared 接口版本：`1.87.0`
 - 生成日期：2026-11-19
 - 行数：126
-- 状态分布：blocked-design=1，blocked-kernel=1，gated=51，partial=73
+- 状态分布：blocked-design=1，blocked-kernel=2，blocked-license=1，gated=49，partial=73
+- INT 2026-12-06：`ui.deleteFace`=blocked-kernel、`ui.thicken`=blocked-license；JSON 行级 `lastUpdated=2026-12-06`。生成器常量 `generatedAt` 仍为 2026-11-19，未改代码。
 
 | ID | Family | Status | Wave | Scope / Missing | UI | Contract | Backend | Kernel | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| `constraint.angle` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.coincident` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.concentric` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.diameter` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.distance` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.equal` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.fixed` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.horizontal` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.length` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.midpoint` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.mirror` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.offset` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.parallel` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.perpendicular` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.radius` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
+| `constraint.angle` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.coincident` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.concentric` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.diameter` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.distance` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.equal` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.fixed` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.horizontal` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.length` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.midpoint` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.mirror` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.offset` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.parallel` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.perpendicular` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.radius` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
 | `constraint.slotWidth` | constraint | partial | W1 | shared 1.84（ADR-0023 / ADR-0022 §2.12）solver-neutral 单宽度约束：ring（N 中线 line/arc + N 一侧边界 + N 另一侧边界，N≥2；线中线后端补 parallel+有符号垂距 ±w/2，弧中线补同心+隐藏径向构造径向间距 w/2）与 concentric（中线圆/弧+内+外，后端补圆心重合+8 条隐藏径向构造）；UI 尺寸标签（环槽 Ø、整圆线性）双击改值同时驱动两侧；支持长度类表达式（后端物化 value；数值改值清除 expression；updateVariables 联动；标签 `ƒ ` + 数值、显示表达式气泡 `(<expr>) mm`）；真栈整圆/闭合环/闭合 line+arc 环/整圆槽宽表达式（含气泡开/关）/变量驱动（w=10→#w*2→变量表改 15→宽 30）各用例、后端 updateSketchConstraint flow 2/2、SketchExpressionFlow slotWidth 3/3、solver conformance 5/5（含弧环 20→30 联动与类型门拒收）；样条中线的闭合环（live 已采：闭合样条 → 两条闭合偏移样条；求解器无样条偏移约束 → blocked-design，不近似）；预览期手柄拖拽（S2t 未确认；双击标签改值已在 S2v 实现） | luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-slot-logic.ts:1 | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts | 私有后端：sketch/SolverTypes.ts、SketchWireNormalizer.ts、SlvsSolver.ts（证据私有） | none | luban-cad/apps/web/e2e/sketch-slot.spec.ts<br>luban-cad/apps/web/src/modules/part-studio/test/sketch-slot-logic.test.ts<br>luban-cad/apps/web/src/modules/part-studio/test/sketch-slot-mixed-ring-logic.test.ts<br>luban-cad/apps/web/src/modules/part-studio/test/sketch-annotations.test.ts |
-| `constraint.symmetric` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.tangent` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `constraint.vertical` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1388 | — | — | — |
-| `entity.arc` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1380 | — | — | — |
-| `entity.circle` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1379 | — | — | — |
-| `entity.line` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1378 | — | — | — |
-| `entity.point` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1377 | — | — | — |
-| `entity.spline` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1384 | — | — | — |
+| `constraint.symmetric` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.tangent` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `constraint.vertical` | constraint | partial | W1 | 契约存在；实体组合/求解器覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1409 | — | — | — |
+| `entity.arc` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1401 | — | — | — |
+| `entity.circle` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1400 | — | — | — |
+| `entity.line` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1399 | — | — | — |
+| `entity.point` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1398 | — | — | — |
+| `entity.spline` | entity | partial | W1 | 契约存在；创建/编辑/面域/渲染/拾取覆盖未审计；未按七维 full 门审计（W0 基线） | — | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1405 | — | — | — |
 | `feature.booleanAdd` | feature | partial | W3 | LubanFeatureType=booleanAdd；映射 UI 工具 boolean；未按七维 full 门审计（W0 基线） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:64 | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:250 | — | — | — |
 | `feature.booleanBodies` | feature | partial | W3 | LubanFeatureType=booleanBodies；映射 UI 工具 boolean；未按七维 full 门审计（W0 基线） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:64 | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:250 | — | — | — |
 | `feature.booleanSubtract` | feature | partial | W3 | LubanFeatureType=booleanSubtract；映射 UI 工具 boolean；未按七维 full 门审计（W0 基线） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:64 | luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:250 | — | — | — |
@@ -74,7 +75,7 @@
 | `ui.curves` | tooling | gated | W4 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:127 | — | — | — | — |
 | `ui.decal` | tooling | gated | W5 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:68 | — | — | — | — |
 | `ui.deleteBodies` | tooling | gated | W4 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:108 | — | — | — | — |
-| `ui.deleteFace` | tooling | gated | W4 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:110 | — | — | — | — |
+| `ui.deleteFace` | tooling | blocked-kernel | W4 | UI 入口 gated；face 删除无已证明的 cap/repair 内核路径；public core/editor/web 全链 fail-closed（face=blocked-kernel；edge-only 删除保留）。native 运行时握手仍 X-07，真栈 e2e / native ctest 未跑。；face delete 的内核 cap/repair 能力与证据（blocked-kernel）；native 运行时握手 X-07；真栈 e2e / native ctest 未跑 | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:110 | — | luban-cad/packages/editor/common/src/BlockedCapabilities.ts; luban-cad/packages/editor/backend/src/EditBuiltInCommand.ts | docs/architecture/PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md | luban-cad/apps/web/src/modules/part-studio/canvas/subentity-delete.ts<br>luban-cad/apps/web/src/modules/part-studio/test/subentity-delete.test.ts<br>luban-cad/packages/editor/common/src/BlockedCapabilities.ts<br>itwinjs-core/core/backend/src/test/ElementGeometryCacheOperationGuard.test.ts |
 | `ui.dependencies` | tooling | gated | W5 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:137 | — | — | — | — |
 | `ui.derived` | tooling | gated | W2 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:98 | — | — | — | — |
 | `ui.draft` | tooling | partial | W4 | 入口可用：DraftDialog（目标面/中性面同选集、X/Y/Z、角度、添加台阶面、实时预览、insert/updateParams）+ 标准 targetBodyId；真栈 3732.051 mm³ push+冷重开；live Onshape 拔模对话框逐项证据（字段顺序/默认值/独立中性面拾取交互）；线性/中面等其余拔模模式；多 body 形态与逐 body 拔模 | luban-cad/apps/web/src/modules/part-studio/dialogs/DraftDialog.tsx:104 | — | 私有后端：draft registry schema + evaluator（W4 审计；证据留在私有仓） | docs/parity/KERNEL-BOUNDARIES.md#2-操作边界2026-11-19-v0（TaperFaces） | luban-cad/apps/web/e2e/draft-ui.spec.ts<br>luban-cad/apps/web/src/modules/part-studio/test/DraftDialog.test.tsx |
@@ -129,7 +130,7 @@
 | `ui.surfaces` | tooling | gated | W4 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:126 | — | — | — | — |
 | `ui.sweep` | tooling | partial | W2 | UI 入口可用；全量七维证据未审计；未按七维 full 门审计（W0 基线） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:55 | — | — | — | — |
 | `ui.tag` | tooling | gated | W2 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:102 | — | — | — | — |
-| `ui.thicken` | tooling | gated | W4 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:57 | — | — | — | — |
+| `ui.thicken` | tooling | blocked-license | W4 | UI 入口 gated；Thicken/ThickenSheet 在 public core/editor/web 入口均 fail-closed（blocked-license）；不使用未授权 ACIS InterOp/ThickenSheet 路径。native 运行时握手仍 X-07，真栈 e2e / native ctest 未跑。；ACIS/Legal 许可范围（blocked-license）；native 运行时握手 X-07；真栈 e2e / native ctest 未跑 | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:57 | — | luban-cad/packages/editor/common/src/BlockedCapabilities.ts; luban-cad/packages/editor/backend/src/EditBuiltInCommand.ts | docs/architecture/PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md | luban-cad/packages/editor/frontend/src/SolidModelingTools.ts<br>luban-cad/packages/editor/common/src/BlockedCapabilities.ts<br>itwinjs-core/core/backend/src/test/BRepGeometryGuard.test.ts<br>luban-cad/apps/web/src/modules/part-studio/test/capabilities.test.ts |
 | `ui.thread` | tooling | gated | W4 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:123 | — | — | — | — |
 | `ui.transform` | tooling | partial | W2 | UI 入口可用；全量七维证据未审计；未按七维 full 门审计（W0 基线） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:66 | — | — | — | — |
 | `ui.updateWorkspace` | tooling | gated | W5 | UI 入口 gated（能力引导）；未实现（诚实 gated） | luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:144 | — | — | — | — |

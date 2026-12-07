@@ -73,7 +73,9 @@ Onshape”宣称**：
 - Onshape Help 全量语料：**527 主题 / 861,649 词**；Part Studio 153；草图 58 /
   55 工具与诊断页；核心特征 40 / 38 工具；Feature Tools 合计 81；数据管理
   68 主题 / 12 家族（58 核心 + 7 configurations + 2 linked references + 1 PDM）。
-- 当前能力账本：**126 行，`full=0`**（partial 73、gated 51、blocked 2）；
+- 当前能力账本（2026-11-30 快照）：**126 行，`full=0`**（partial 73、gated 51、blocked 2）；
+  2026-12-06 当前分布见 `MODELING-CAPABILITY-MATRIX-2026-11-30.md` §0.3（gated 49、
+  blocked-kernel 2、blocked-license 1、blocked-design 1）；
   证据覆盖 **11/126**；生成于 2026-11-19。
 - 公开契约/前端代码、私有 Hub/后端类别级审计、现有隔离 canary 记录。
 - 既有架构评估 03（Part Studio）、04（数据/协同）、06（决策/路线）、09/10
@@ -252,7 +254,7 @@ FeatureType”。**owner 需明确“全部”是否包含这些子系统；若�
 **关键短板**
 
 1. **无 Manifest 单一事实源（Critical）**：ADR-G2-01/v0 仅 Proposed；21 类型靠
-   手写注册点；无 manifest hash/运行时握手；shared package 1.0.0 vs interface 1.85.0；
+   手写注册点；无 manifest hash/运行时握手；shared package 1.0.0 vs interface 1.85.0（2026-11-30 快照；当前 1.87.0）；
    FeatureDialog 6,761 行，form model 无前端消费者。
 2. **无输出端口/图执行（Critical）**：每特征单输出、每 body 单源、`orderKey` 执行；
    split 单侧、mirror 不产生 new-body port、pattern/boolean 单结果；多目标输出是
@@ -354,8 +356,10 @@ FeatureType”。**owner 需明确“全部”是否包含这些子系统；若�
    topology/part/config/reference 都必须有稳定、可迁移、可 fail-closed 的身份。
 2. **Manifest-first 单一事实源**：schema、表单、DSL、capability、AI spec、校验、
    迁移从同一 manifest 生成或校验；手写注册点只允许短期影子。
-3. **显式图/端口/多输出**：特征 inputs/outputs 是契约；DAG 调度；下游引用
-   `{featureId, portId}`；一个输出端口一个生产者；禁止隐藏 cache 引用。
+3. **显式图/端口/多输出**：特征 inputs/outputs 是契约；执行按 history-ordered
+   evaluator（`historyPosition`；DAG 只做依赖校验/cycle/dirty/失效，不作执行顺序权威；
+   D-03 A，2026-12-06）；下游引用 `{featureId, portId}`；一个输出端口一个生产者；
+   禁止隐藏 cache 引用。
 4. **参数版本化**：`paramsVersion` + 严格 schema + 未知版本 fail-closed +
    旧库 fixture + 迁移/回滚；package/interface/manifest hash 对齐。
 5. **确定性重算与 revisioned cache**：pull/native undo/编辑后缓存失效；

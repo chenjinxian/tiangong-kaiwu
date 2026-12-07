@@ -62,7 +62,7 @@
 
 ### 1.4 非目标（明确不做）
 
-- **DAG/多写者**：不做同一文档/同一 Part Studio 的多人同时编辑、OT/CRDT、操作合并、服务端权威 op 流；C5 只保证文档级单写者。DAG 执行器与多写者另立 ADR。
+- **DAG/多写者**：不做同一文档/同一 Part Studio 的多人同时编辑、OT/CRDT、操作合并、服务端权威 op 流；C5 只保证文档级单写者。执行器口径为 history-ordered evaluator（DAG 仅依赖校验/失效；D-03 A，2026-12-06）；“DAG 执行器”为历史命名，相关事项另立 ADR。
 - **跨区域 lease**：不做 geo-consensus、多区域自动切换、跨区域时钟/网络分区下的 lease 选主；C5 的 Postgres 是单区域权威。
 - **SaaS 计费**：不做 metering、配额计费、租户账单；租约指标只用于运维/审计。
 - **未授权 schema 变更**：除 ADR 批准的 additive lease 表外，不改 Hub/业务 schema、iModel schema、changeset schema、`shared` 契约或 native 接口；任何未经批准的字段/迁移/索引都属于越界。

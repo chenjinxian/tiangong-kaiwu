@@ -107,7 +107,7 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   selectOther: 'gated', // 选择其他…
   deleteBodies: 'gated', // 删除零件（无后端 FeatureOp——W1.2b 诚实 gated）
   modifyFillet: 'gated', // 修改圆角（无工具/后端面——W1.2b 续审计诚实 gated）
-  deleteFace: 'gated', // 删除面（内核 DeleteSubEntity 0 回包——blocked-kernel）
+  deleteFace: 'gated', // 删除面（N3B：通用 delete-face 无 cap/repair 种子——blocked-kernel，UI 恒不可用）
   moveFace: 'full', // 移动面（ADR-0014 切片 1/2 + MoveFaceDialog：面 + 偏移/给定深度距离；逐面距离编辑/converter 未接）
   replaceFace: 'gated', // 替换面（editor IPC 未暴露——blocked）
   // 平面（作用域受限：仅基准面/偏移/世界原点可编辑；LINE_ANGLE/LINE_POINT/

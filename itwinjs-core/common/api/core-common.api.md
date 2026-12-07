@@ -765,6 +765,11 @@ export class BoundingSphere {
 }
 
 // @alpha
+export const BREP_GEOMETRY_OPERATION_POLICY: {
+    readonly [K in keyof typeof BRepGeometryOperation]: BRepGeometryCapability;
+};
+
+// @alpha
 export interface BRepCutProps {
     bothDirections?: boolean;
     distance?: number;
@@ -791,11 +796,14 @@ export namespace BRepEntity {
 }
 
 // @alpha
+export type BRepGeometryCapability = "allowed" | "blocked-license" | "blocked-kernel";
+
+// @alpha
 export interface BRepGeometryCreate {
     entryArray: ElementGeometryDataEntry[];
     onResult: BRepGeometryFunction;
     operation: BRepGeometryOperation;
-    parameters?: BRepCutProps | BRepThickenProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps;
+    parameters?: BRepCutProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps;
     separateDisjoint?: boolean;
 }
 
@@ -819,7 +827,6 @@ export enum BRepGeometryOperation {
     Sew = 3,
     Subtract = 1,
     Sweep = 8,
-    Thicken = 6,
     Unite = 0
 }
 
@@ -844,12 +851,6 @@ export interface BRepPrimitive {
 // @alpha
 export interface BRepRoundProps {
     radius: number;
-}
-
-// @alpha
-export interface BRepThickenProps {
-    backDistance?: number;
-    frontDistance?: number;
 }
 
 // @public
@@ -5691,6 +5692,9 @@ export interface IpcAppNotifications {
 }
 
 // @internal
+export const ipcConnection: unique symbol;
+
+// @internal
 export type IpcInvokeReturn = {
     result: any;
     error?: never;
@@ -5768,6 +5772,7 @@ export class IpcWebSocketFrontend extends IpcWebSocket implements IpcSocketFront
 
 // @internal (undocumented)
 export interface IpcWebSocketMessage {
+    [ipcConnection]?: unknown;
     // (undocumented)
     channel: string;
     // (undocumented)

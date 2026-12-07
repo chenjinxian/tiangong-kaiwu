@@ -244,7 +244,15 @@ export function SketchValuePopup({ sketchSystem, variables, onCreateVariable }: 
     if (error.code === 'expression')
       return expressionFailureMessage(error, t);
     const key = dimensionExpressionErrorI18nKey(error);
-    return key === undefined ? '' : t(key);
+    if (key === undefined)
+      return '';
+    if (error.code === 'variableType') {
+      return t(key, {
+        name: error.variableName,
+        type: error.variableType,
+      });
+    }
+    return t(key);
   }, [t]);
 
   const confirm = React.useCallback(async () => {

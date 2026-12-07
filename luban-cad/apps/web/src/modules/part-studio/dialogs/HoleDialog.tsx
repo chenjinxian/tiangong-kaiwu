@@ -31,6 +31,7 @@ import { useWorkspaceRef } from '../../../common/workspace/use-workspace-ref.js'
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
 import { numericTextOr, readStoredExpression } from '../internal/feature-expression-field.js';
+import { expressionModeForModelingFields } from '../internal/modeling-feature-flags.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
 import {
   ExpressionNumberField,
@@ -770,6 +771,7 @@ export function HoleDialog({
             expression={diameterField.expression}
             setExpression={diameterField.setExpression}
             kind="length"
+            expressionMode={expressionModeForModelingFields()}
             unitLabel={unitText}
             unitClassName="part-studio-hole-dialog__unit"
             applicable

@@ -56,6 +56,7 @@ import type { BriefcaseConnection, ScreenViewport } from '@itwin/core-frontend';
 import type { BodyInfo, FeatureOp, FeatureOpResult, FeatureTreeEntry, LubanFeatureType, PreviewResult, SketchConstraintDto, SketchEntityDto, SketchPlaneDto, VariableDto } from '@luban-cad/shared';
 import { CanvasContextMenu } from '../canvas/CanvasContextMenu.js';
 import { deleteSelectedSubEntity } from '../canvas/subentity-delete.js';
+import { assertEdgeOnlySubEntityDeleteSelection } from '../canvas/face-delete-policy.js';
 import type { CanvasSelection } from '../types.js';
 import { CPlaneDialog } from '../dialogs/CPlaneDialog.js';
 import { FeatureDialog } from '../dialogs/FeatureDialog.js';
@@ -1162,14 +1163,19 @@ export function PartStudioCanvas({
   }, [connection, bodies]);
 
   /**
-   * M-A5.2 T5：面/边删除（HITL 已确认）——用选择条目的会话级 cacheId 调
-   * editor SolidModelingCommand.deleteSubEntities，saveChanges 后清空选择。
+   * M-A5.2 T5 / N3B：**edge** 删除（HITL 已确认）——用选择条目的持久拓扑 id
+   * 调 editor SolidModelingCommand.deleteSubEntities，saveChanges 后清空选择。
    * 失败保持选择（可重拾），Error toast 透出后端/内核原文。
+   *
+   * face 删除是 blocked-kernel（ADR-MAP-10 S-K3）：先于命令/缓存/native 抛
+   * 稳定 `blocked-kernel` ITwinError，由下方 catch 原样显示（含稳定码），绝不
+   * 走成功 toast；即使菜单被绕过也不会产生删除。
    */
   const handleDeleteSubEntity = React.useCallback(
     async (selection: readonly CanvasSelection[]): Promise<void> => {
-      if (!canEdit || !connection) return;
       try {
+        assertEdgeOnlySubEntityDeleteSelection(selection);
+        if (!canEdit || !connection) return;
         await deleteSelectedSubEntity(connection, selection);
         clearActiveOnshapeSelection();
         IModelApp.notifications.outputMessage(

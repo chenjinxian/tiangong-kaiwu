@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 1,
+  "purpose": "MAP harness 的 corpus 清单（骨架）。描述各 corpus 套件的位置、fixture、负例与状态。当前全部为 skeleton；validate.mjs 只做结构自检，不代表任何架构不变量已执行或通过。",
+  "suites": [
+    {
+      "id": "eval-separation",
+      "path": "corpus/eval-separation",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/eval-separation/eval-separation-basic.json"
+      ],
+      "negatives": [
+        "stale-consumed",
+        "faulted-consumed"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "identity",
+      "path": "corpus/identity",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/identity/adversarial.json"
+      ],
+      "negatives": [
+        "area-index-fallback",
+        "nearest-point-rebind"
+      ],
+      "notes": "W4 adversarial + id-reuse + split-merge"
+    },
+    {
+      "id": "command",
+      "path": "corpus/command",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/command/retry-idempotent.json"
+      ],
+      "negatives": [
+        "duplicate-insert",
+        "stale-base-accepted"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "history",
+      "path": "corpus/history",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/history/dirty-closure.json"
+      ],
+      "negatives": [
+        "illegal-reorder",
+        "hidden-cache-read"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "outputs",
+      "path": "corpus/outputs",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/outputs/multi-output-consume.json"
+      ],
+      "negatives": [
+        "wrong-revision-consumed"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "config",
+      "path": "corpus/config",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/config/context.json"
+      ],
+      "negatives": [
+        "config-cache-leak"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "contract",
+      "path": "corpus/contract",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/contract/manifest.json"
+      ],
+      "negatives": [
+        "unknown-high-version",
+        "strip-unknown-key"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "snapshot",
+      "path": "corpus/snapshot",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/snapshot/read.json"
+      ],
+      "negatives": [
+        "mixed-revision-read",
+        "selection-domain-missing"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "undo",
+      "path": "corpus/undo",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/undo/stack.json"
+      ],
+      "negatives": [
+        "internal-txn-in-user-stack",
+        "push-clears-undo"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "migration",
+      "path": "corpus/migration",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/migration/migration.json"
+      ],
+      "negatives": [
+        "schema-downgrade",
+        "legacy-head"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "preview",
+      "path": "corpus/preview",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/preview/preview.json"
+      ],
+      "negatives": [
+        "ok-masks-fault",
+        "partial-as-valid"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "refs",
+      "path": "corpus/refs",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/refs/refs.json"
+      ],
+      "negatives": [
+        "head-fallback",
+        "delete-protected-ref"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "security",
+      "path": "corpus/security",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/security/security.json"
+      ],
+      "negatives": [
+        "unauthorized-write",
+        "agent-no-hitl"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "sketch",
+      "path": "corpus/sketch",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/sketch/domain.json"
+      ],
+      "negatives": [
+        "construction-in-region",
+        "ok-on-failed-solve"
+      ]
+    },
+    {
+      "id": "params",
+      "path": "corpus/params",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/params/units.json"
+      ],
+      "negatives": [
+        "mixed-dimension",
+        "zero-fallback",
+        "cycle"
+      ]
+    },
+    {
+      "id": "query",
+      "path": "corpus/query",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/query/algebra.json"
+      ],
+      "negatives": [
+        "ambiguous-resolve",
+        "frontend-guess-propagation"
+      ]
+    },
+    {
+      "id": "op",
+      "path": "corpus/op",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/op/pipeline.json"
+      ],
+      "negatives": [
+        "direct-kernel-call",
+        "partial-persist-unmarked"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "bodyset",
+      "path": "corpus/bodyset",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/bodyset/lifecycle.json"
+      ],
+      "negatives": [
+        "partref-equals-bodyref",
+        "ecinstanceid-identity"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "evaluator",
+      "path": "corpus/evaluator",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/evaluator/authority.json"
+      ],
+      "negatives": [
+        "second-executor",
+        "ede-as-executor"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "interaction",
+      "path": "corpus/interaction",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/interaction/session.json"
+      ],
+      "negatives": [
+        "nearest-point-rebind",
+        "no-drag"
+      ],
+      "notes": "executable synthetic reference slice (fixtures stay skeleton; not product evidence)"
+    },
+    {
+      "id": "interop",
+      "path": "corpus/interop",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/interop/import-export.json"
+      ],
+      "negatives": [
+        "import-no-provenance",
+        "translation-in-ms-loop"
+      ]
+    },
+    {
+      "id": "mate",
+      "path": "corpus/mate",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/mate/identity.json"
+      ],
+      "negatives": [
+        "mate-bare-id",
+        "mate-2d-solver"
+      ]
+    },
+    {
+      "id": "gs",
+      "path": "corpus/gs",
+      "status": "skeleton",
+      "fixtures": [
+        "corpus/gs/service.json"
+      ],
+      "negatives": [
+        "gs-callback",
+        "stale-write",
+        "changeset-bloat"
+      ]
+    }
+  ]
+}

@@ -9,6 +9,9 @@
 #   powershell -File scripts/verify-stack.ps1                    # 全量（含 baseline 数据链，最慢 ~5min）
 #   powershell -File scripts/verify-stack.ps1 -SkipBaseline      # 跳过数据链（health + WS + 横幅）
 #   powershell -File scripts/verify-stack.ps1 -BaseUrl http://localhost:5301
+#   powershell -File scripts/verify-stack.ps1 -ContractGateMode Dev
+#        # 仅本地开发：Step G 契约版本解析失败/无法核验时降级为 WARN（必须显式选择）。
+#        # 默认 -ContractGateMode Release：无法核验或版本不兼容一律 FAIL（fail-closed）。
 #
 # 前置:
 #   1) 仓库根 .env（scripts/generate-env.ps1；登录用 IMODELHUB_ADMIN_EMAIL/PASSWORD）
@@ -53,7 +56,9 @@
 [CmdletBinding()]
 param(
     [string]$BaseUrl = 'http://localhost:5301',
-    [switch]$SkipBaseline
+    [switch]$SkipBaseline,
+    [ValidateSet('Release','Dev')]
+    [string]$ContractGateMode = 'Release'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -721,18 +726,28 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 }
 
 # ============================================================
-# Step G —— web/MS Feature RPC 契约兼容（2026-11-25）
+# Step G —— web/MS Feature RPC 契约兼容（2026-11-25；2026-12-06 fail-closed）
 #   新用户最容易踩的“假可用”：登录/文档正常，但 Part Studio 打不开——
 #   GHCR web 镜像与 modeling-server 产物不同代。取运行 web 容器静态 bundle
 #   的 LubanFeatureRpcInterface.interfaceVersion 与 MS /rpc/metadata 的
 #   LubanFeatureRpcInterface-<ver>- 路径比对。iTwin 语义：同 major 且
 #   backend minor >= frontend minor 才兼容；不兼容是功能阻断（FAIL），
 #   不是部署卫生 WARN。镜像/产物应统一由 LUBAN_RELEASE_TAG 选择。
+#
+#   -ContractGateMode Release（默认）：无法核验（docker 缺失、MS metadata 无
+#   契约版本、web bundle 无契约版本）与版本不兼容一律 FAIL（fail-closed）。
+#   -ContractGateMode Dev：仅本地开发显式降级；上述“无法核验”走 WARN，
+#   不兼容仍 FAIL——WARN 行为不再默认发生。
 # ============================================================
 Write-Host ''
-Write-Host '== Step G: web/MS 契约兼容 ==' -ForegroundColor Cyan
+Write-Host "== Step G: web/MS 契约兼容（ContractGateMode=$ContractGateMode）==" -ForegroundColor Cyan
+$contractGateStrict = $ContractGateMode -eq 'Release'
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Add-Check 'G' 'web/MS Feature RPC 契约' $true 'docker 不在 PATH —— 跳过' -Warn
+    if ($contractGateStrict) {
+        Add-Check 'G' 'web/MS Feature RPC 契约' $false 'docker 不在 PATH —— Release 模式无法核验契约（本地开发显式传 -ContractGateMode Dev 才允许 WARN 跳过）'
+    } else {
+        Add-Check 'G' 'web/MS Feature RPC 契约' $true 'docker 不在 PATH —— Dev 模式显式跳过（WARN）' -Warn
+    }
 } else {
     $msContract = ''
     try {
@@ -761,9 +776,17 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     } catch { } finally { $ErrorActionPreference = $eap }
 
     if (-not $msContract) {
-        Add-Check 'G' 'web/MS Feature RPC 契约' $true 'MS /rpc/metadata 未解析到 LubanFeatureRpcInterface 版本 —— 跳过（Step A 已判 MS health）' -Warn
+        if ($contractGateStrict) {
+            Add-Check 'G' 'web/MS Feature RPC 契约' $false 'MS /rpc/metadata 未解析到 LubanFeatureRpcInterface 版本 —— Release 模式 fail-closed（检查 MS 是否同代产物；本地开发显式传 -ContractGateMode Dev 才允许 WARN）'
+        } else {
+            Add-Check 'G' 'web/MS Feature RPC 契约' $true 'MS /rpc/metadata 未解析到 LubanFeatureRpcInterface 版本 —— Dev 模式显式跳过（WARN）' -Warn
+        }
     } elseif (-not $webContract) {
-        Add-Check 'G' 'web/MS Feature RPC 契约' $true "web 镜像内未解析到契约版本（MS=$msContract）—— 跳过静态核对" -Warn
+        if ($contractGateStrict) {
+            Add-Check 'G' 'web/MS Feature RPC 契约' $false "web 镜像内未解析到契约版本（MS=$msContract）—— Release 模式 fail-closed（检查 web 镜像是否含同代 bundle；本地开发显式传 -ContractGateMode Dev 才允许 WARN）"
+        } else {
+            Add-Check 'G' 'web/MS Feature RPC 契约' $true "web 镜像内未解析到契约版本（MS=$msContract）—— Dev 模式显式跳过静态核对（WARN）" -Warn
+        }
     } else {
         $compatible = $false
         $b = $msContract.Split('.'); $f = $webContract.Split('.')

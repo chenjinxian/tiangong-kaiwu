@@ -334,7 +334,7 @@ legacy 参数迁移越晚越不可逆。
 **底座存储不是死路；应用层是。** EDE 存储可表达 DAG，FeatureOp 门面可保留；
 但当前 L2 planner/evaluator/cache/writeback 与 L1 tree/history 契约需要
 **有界但真实的替换**：
-- ports/多输出/DAG 调度；
+- ports/多输出/history-ordered 执行（`historyPosition`；DAG 只做依赖校验/失效，D-03 A）；
 - 任意 insert/delete/reorder/rollback/suppression；
 - 共享 preview/commit plan、失败 receipt；
 - tree DTO 带 inputs/outputs/history position/诊断。
@@ -454,7 +454,8 @@ legacy 参数迁移越晚越不可逆。
 **Unknown / Not run**
 - 大草图/200–1000 特征冷开 p50/p95、内存/事件循环；
 - 真实浏览器 UI 身份/cache/pull 路径；
-- EDE 作为多输出 DAG 执行器在规模下的行为；
+- EDE 作为多输出 DAG 执行器在规模下的行为（**Rejected alternative / 历史评估**：
+  D-02 A 规定 EDE 仅存储/通知，D-03 A 规定执行按 history-ordered；不再是待验证目标）；
 - region 对称 spline/镜像类的完整身份；
 - 绳墨/第二 solver adapter 的语义一致性；
 - configurations/in-context/derived 端到端；

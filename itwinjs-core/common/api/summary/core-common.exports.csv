@@ -65,8 +65,10 @@ beta;interface;BlobOptions
 beta;class;BlobOptionsBuilder
 beta;type;BlobRange
 public;class;BoundingSphere
+alpha;const;BREP_GEOMETRY_OPERATION_POLICY
 alpha;interface;BRepCutProps
 public;namespace;BRepEntity
+alpha;type;BRepGeometryCapability
 alpha;interface;BRepGeometryCreate
 alpha;type;BRepGeometryFunction
 alpha;interface;BRepGeometryInfo
@@ -75,7 +77,6 @@ alpha;interface;BRepHollowProps
 alpha;interface;BRepOffsetProps
 public;interface;BRepPrimitive
 alpha;interface;BRepRoundProps
-alpha;interface;BRepThickenProps
 public;interface;BriefcaseConnectionProps
 public;interface;BriefcaseDownloader
 public;type;BriefcaseId
@@ -508,6 +509,7 @@ public;type;InterpolationFunction
 internal;const;ipcAppChannels
 internal;interface;IpcAppFunctions
 internal;interface;IpcAppNotifications
+internal;const;ipcConnection
 internal;type;IpcInvokeReturn
 public;type;IpcListener
 internal;class;IpcSession

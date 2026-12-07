@@ -181,6 +181,8 @@ const REQUIRED_PART_STUDIO_KEYS = [
   'canvasMenu.hideOwner', 'canvasMenu.selectOwner', 'canvasMenu.selectOwnerUnavailable',
   'canvasMenu.deleteUnsupported', 'canvasMenu.subEntityDeleteStale',
   'canvasMenu.subEntityDeleteSuccess',
+  // N3B：面删除入口 blocked-kernel 禁用文案（不可用/隐藏，不打开 HITL）。
+  'canvasMenu.deleteFaceBlocked', 'canvasMenu.deleteFaceBlockedReason',
   // B6 M-A3.2a：newBody 复选 + 目标实体选择 + body 读面加载提示；零件段 body 缺省名。
   'featureDialog.newBodyLabel', 'featureDialog.targetBodyLabel',
   'featureDialog.bodiesLoadingHint', 'featureDialog.bodiesUnavailableHint',

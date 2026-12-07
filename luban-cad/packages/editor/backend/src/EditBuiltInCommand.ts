@@ -11,8 +11,9 @@ import { BentleyStatus, CompressedId64Set, DbResult, Id64, Id64Arg, Id64String, 
 import { Matrix3d, Matrix3dProps, Point3d, Range3d, Range3dProps, Transform, TransformProps, Vector3d, XYZProps, YawPitchRollAngles } from "@itwin/core-geometry";
 import { _nativeDb, GeometricElement, GeometricElement3d, IModelDb } from "@itwin/core-backend";
 import { BRepEntity, BRepGeometryInfo, BRepGeometryOperation, ColorDefProps, DynamicGraphicsRequest3dProps, EcefLocationProps, ElementGeometry, ElementGeometryBuilderParams, ElementGeometryDataEntry, ElementGeometryFunction, ElementGeometryInfo, ElementGeometryOpcode, ElementGeometryRequest, FilePropertyProps, GeometricElement3dProps, GeometricElementProps, GeometryPartProps, IModelError, Placement3dProps } from "@itwin/core-common";
-import { AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, TransformSubEntityProps } from "@itwin/editor-common";
+import { AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BLOCKED_CAPABILITY_MESSAGES, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, classifyDeleteSubEntitiesParams, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, parseEdgeOnlyDeleteSubEntities, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, throwBlockedCapability, TransformSubEntityProps } from "@itwin/editor-common";
 import { EditCommand } from "./EditCommand";
+import { assertOperationTypeMatchesBaseline, assertPSBRepRuntimeHandshakeMatchesBaseline } from "./NativeInterfaceContract";
 
 // ---------------------------------------------------------------------------
 // Luban CAD D7 直改守卫挂钩（fork 修改，登记于 docs/ITWINJS_CORE_MODIFICATIONS.md §5）：
@@ -631,7 +632,13 @@ interface ValidateBodyRequestProps {
   onResult: ValidateBodyFunction;
 }
 
-enum OperationType {
+/** PSBRep operation numbers consumed by `SolidModelingCommand`.
+ * This enum mirrors the native `PSBRepOperation` value set
+ * (native interfaceVersion 2, 38 ops); `NativeInterfaceContract` checks the
+ * alignment before the first native dispatch.
+ * @alpha
+ */
+export enum OperationType {
   GeometrySummary = 0,
   SubEntityGeometry = 1,
   SubEntityParameterRange = 2,
@@ -672,6 +679,89 @@ enum OperationType {
   TaperFaces = 37,
 }
 
+/** Public capability classification of one PSBRep operation. @alpha */
+export type OperationCapability =
+  | "allowed"
+  | "blocked-license"
+  | "edge-only";
+
+/**
+ * Exhaustive capability policy for every `OperationType`. The mapped type makes
+ * a new enum member a compile-time error until it is classified. Unknown numeric
+ * ops are rejected at runtime with `blocked-unknown-capability`.
+ * @alpha
+ */
+/* eslint-disable @typescript-eslint/naming-convention -- keys mirror the native PSBRep enum member names */
+export const OPERATION_CAPABILITY_POLICY: { readonly [K in keyof typeof OperationType]: OperationCapability } = {
+  GeometrySummary: "allowed",
+  SubEntityGeometry: "allowed",
+  SubEntityParameterRange: "allowed",
+  SubEntityEvaluate: "allowed",
+  SubEntityQuery: "allowed",
+  BodyQuery: "allowed",
+  BodySubEntities: "allowed",
+  ConnectedSubEntity: "allowed",
+  LocateSubEntity: "allowed",
+  LocateFace: "allowed",
+  ClosestSubEntity: "allowed",
+  ClosestFace: "allowed",
+  ClosestPoint: "allowed",
+  PointInside: "allowed",
+  BooleanOp: "allowed",
+  SewSheets: "allowed",
+  ThickenSheets: "blocked-license",
+  OffsetFaces: "allowed",
+  OffsetEdges: "allowed",
+  HollowFaces: "allowed",
+  SweepFaces: "allowed",
+  SpinFaces: "allowed",
+  DeleteSubEntity: "edge-only",
+  TransformSubEntity: "allowed",
+  Blend: "allowed",
+  Chamfer: "allowed",
+  Cut: "allowed",
+  Emboss: "allowed",
+  Imprint: "allowed",
+  SweepPath: "allowed",
+  Loft: "allowed",
+  TopologyIdFromSubEntity: "allowed",
+  FacesFromId: "allowed",
+  EdgesFromId: "allowed",
+  AllTopologyIds: "allowed",
+  ValidateBody: "allowed",
+  EdgesFromOwnId: "allowed",
+  TaperFaces: "allowed",
+};
+/* eslint-enable @typescript-eslint/naming-convention */
+
+function throwDeleteSubEntitiesBlocked(code: "blocked-kernel" | "blocked-unknown-capability"): never {
+  throwBlockedCapability(code, "blocked-kernel" === code
+    ? BLOCKED_CAPABILITY_MESSAGES.deleteFace
+    : BLOCKED_CAPABILITY_MESSAGES.deleteSubEntitiesNotEdgeOnly);
+}
+
+/**
+ * Reject a dispatch before it reaches native: unknown op numbers fail closed,
+ * blocked-license ops are refused, and DeleteSubEntity is an edge-only strict
+ * whitelist (a face is `blocked-kernel`; malformed/unknown shapes are
+ * `blocked-unknown-capability`).
+ */
+function assertOperationDispatchAllowed(op: number, params?: unknown): void {
+  const operationName = (OperationType as Record<number, string | undefined>)[op];
+  const policy = undefined === operationName
+    ? undefined
+    : (OPERATION_CAPABILITY_POLICY as Record<string, OperationCapability | undefined>)[operationName];
+  if (undefined === policy)
+    throwBlockedCapability("blocked-unknown-capability", `unknown PSBRep operation ${op}`);
+  if ("blocked-license" === policy)
+    throwBlockedCapability("blocked-license", BLOCKED_CAPABILITY_MESSAGES.thickenSheet);
+  if ("edge-only" === policy) {
+    const blocked = classifyDeleteSubEntitiesParams(params);
+    if (undefined !== blocked)
+      throwDeleteSubEntitiesBlocked(blocked);
+  }
+}
+
 interface ElementGeometryCacheOperationRequestProps {
   /** Target element id, tool element ids can be supplied by parameters... */
   id: Id64String;
@@ -687,9 +777,45 @@ interface ElementGeometryCacheOperationRequestProps {
 export class SolidModelingCommand extends BasicManipulationCommand implements SolidModelingCommandIpc {
   public static override commandId = editorBuiltInCmdIds.cmdSolidModeling;
 
-  public override async onStart() { return SolidModelingCommand.commandId; }
+  /** The loaded native addon's PSBRep identity was verified for this command instance. */
+  private _nativeRuntimeHandshakeVerified = false;
+
+  /** Runtime PSBRep handshake (X-07): checked on startup and again before the
+   * first native dispatch if `onStart` has not run (Agent/IPC direct calls). */
+  private assertNativeRuntimeHandshake(): void {
+    if (this._nativeRuntimeHandshakeVerified)
+      return;
+
+    assertPSBRepRuntimeHandshakeMatchesBaseline();
+    this._nativeRuntimeHandshakeVerified = true;
+  }
+
+  public override async onStart() {
+    // Startup fail-closed: the backend session cannot drive a solid-modeling
+    // command whose public op enum no longer matches the native interface.
+    assertOperationTypeMatchesBaseline(OperationType);
+    // X-07: the loaded addon must expose and agree with the checked-in PSBRep
+    // interface identity; missing/mismatched runtime => zero native ops.
+    this.assertNativeRuntimeHandshake();
+    return SolidModelingCommand.commandId;
+  }
+
+  /** First native boundary of a session: verify the public op enum still matches
+   * the native interface baseline before any geometry-cache work. */
+  private elementGeometryCacheOperation(props: ElementGeometryCacheOperationRequestProps): BentleyStatus {
+    assertOperationTypeMatchesBaseline(OperationType);
+    assertOperationDispatchAllowed(props.op, props.params);
+    // X-07: runtime handshake before the first native geometry dispatch.
+    this.assertNativeRuntimeHandshake();
+    // Defense in depth (N3C P0-1): dispatch through the public core method so
+    // its checked-in PSBRep baseline/capability gate also covers editor calls.
+    return this.iModel.elementGeometryCacheOperation(props);
+  }
 
   private async updateElementGeometryCache(props: ElementGeometryCacheRequestProps): Promise<ElementGeometryCacheResponseProps> {
+    assertOperationTypeMatchesBaseline(OperationType);
+    // X-07: geometry-cache population is native work too; handshake first.
+    this.assertNativeRuntimeHandshake();
     return this.iModel[_nativeDb].updateElementGeometryCache(props);
   }
 
@@ -736,7 +862,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: GeometrySummaryRequestProps = { onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.GeometrySummary, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -747,7 +873,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: SubEntityGeometryRequestProps = { subEntity, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityGeometry, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -806,7 +932,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: SubEntityParameterRangeRequestProps = { subEntity, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityParameterRange, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -818,7 +944,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: SubEntityEvaluateRequestProps = { subEntity, uParam, vParam, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityEvaluate, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -830,7 +956,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: QuerySubEntityRequestProps = { subEntity, query, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityQuery, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -866,7 +992,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: QueryBodyRequestProps = { index, query, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.BodyQuery, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -898,7 +1024,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: BodySubEntitiesRequestProps = { type, firstOnly, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.BodySubEntities, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -910,7 +1036,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: ConnectedSubEntityRequestProps = { subEntity, type, options, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ConnectedSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -921,7 +1047,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: LocateSubEntityRequestProps = { point, direction, options, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.LocateSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -932,7 +1058,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: LocateFaceRequestProps = { subEntity, point, direction, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.LocateFace, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -943,7 +1069,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ClosestSubEntityRequestProps = { point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ClosestSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -954,7 +1080,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ClosestSubEntityRequestProps = { point, direction, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ClosestFace, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -965,7 +1091,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ClosestPointRequestProps = { subEntity, point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ClosestPoint, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -976,7 +1102,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: PointInsideRequestProps = { point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.PointInside, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1068,10 +1194,10 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
 
     props.onGeometry = onGeometry;
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    const status = this.elementGeometryCacheOperation(props);
 
     if (undefined === accepted)
-      return undefined;
+      throw new IModelError(DbResult.BE_SQLITE_ERROR, `element-geometry-operation-failed: operation ${props.op} produced no geometry (status=${status})`);
 
     return this.getElementGeometryResults(props.id, accepted, opts, tools);
   }
@@ -1088,9 +1214,11 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     return this.doElementGeometryOperation(props, opts, undefined === opts.insertProps ? params.tools : undefined);
   }
 
-  public async thickenSheets(id: Id64String, params: ThickenSheetProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ThickenSheets, params };
-    return this.doElementGeometryOperation(props, opts);
+  /** ThickenSheet is outside the licensed Modeler+Polyhedra scope (ADR-MAP-10).
+   * The IPC method stays for a stable Agent/IPC error, but it must never reach
+   * the native op or start a transaction. */
+  public async thickenSheets(_id: Id64String, _params: ThickenSheetProps, _opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
+    throwBlockedCapability("blocked-license", BLOCKED_CAPABILITY_MESSAGES.thickenSheet);
   }
 
   public async cutSolid(id: Id64String, params: CutProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
@@ -1157,8 +1285,20 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     return this.doElementGeometryOperation(props, opts);
   }
 
+  /** Delete edges (legal kernel path) via an edge-only strict whitelist.
+   * Anything else — a face (`blocked-kernel`), or a malformed/unknown shape
+   * (`blocked-unknown-capability`) — is rejected before native dispatch and
+   * before any transaction (ADR-MAP-10 S-K3, N3C P1-1). */
   public async deleteSubEntities(id: Id64String, params: DeleteSubEntityProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.DeleteSubEntity, params };
+    const parsed = parseEdgeOnlyDeleteSubEntities(params);
+    if (!parsed.allowed)
+      throwDeleteSubEntitiesBlocked(parsed.code);
+
+    const props: ElementGeometryCacheOperationRequestProps = {
+      id,
+      op: OperationType.DeleteSubEntity,
+      params: { subEntities: parsed.subEntities },
+    };
     return this.doElementGeometryOperation(props, opts);
   }
 
@@ -1194,7 +1334,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: TopologyIdFromSubEntityRequestProps = { subEntityId, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.TopologyIdFromSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1209,7 +1349,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: FacesFromIdRequestProps = { nodeId, entityId, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.FacesFromId, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1224,7 +1364,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: EdgesFromIdRequestProps = { faceIds, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.EdgesFromId, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1241,7 +1381,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: EdgesFromOwnIdRequestProps = { nodeId, entityId, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.EdgesFromOwnId, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1255,7 +1395,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: AllTopologyIdsRequestProps = { onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.AllTopologyIds, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1269,7 +1409,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ValidateBodyRequestProps = { onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ValidateBody, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 }

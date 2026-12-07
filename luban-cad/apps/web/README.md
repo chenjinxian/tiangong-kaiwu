@@ -70,3 +70,29 @@ $env:E2E_AZURITE_ENDPOINT = 'http://127.0.0.1:20500'   # 与 live 10500 不同
 20500；bench 隔离栈 Azurite 11500），按实际栈替换，禁止回落到 live 端口。
 纯函数回归：`pnpm exec vitest run e2e/azuriteEndpoint.unit.test.ts`。
 
+### workspace-runtime 三模式真栈 e2e（E-01..E-07）
+
+`e2e/workspace-runtime-typed.spec.ts` 的行为由构建期 flags 决定，必须按
+`on` / `off` / `invalid` 三种构建分别运行，不能把 on 用例跑在 off dev server
+上。默认 `pnpm test:e2e` 仍使用主 `playwright.config.ts`（flags 缺省 off，
+spec 缺省 `WORKSPACE_RUNTIME_MODE=off`）；三模式复跑使用 checked-in runner：
+
+```powershell
+$env:E2E_HUB_URL          = 'http://127.0.0.1:15400'
+$env:E2E_MS_URL           = 'http://127.0.0.1:15401'
+$env:E2E_WA_URL           = 'http://127.0.0.1:15402'
+$env:E2E_AZURITE_ENDPOINT = 'http://127.0.0.1:11500'
+
+powershell -NoProfile -File scripts/e2e-workspace-runtime.ps1
+# 只跑某一模式： -Modes off
+# 附带 N3B 零写：-IncludeN3B（只在 on 模式追加）
+```
+
+runner 会为每个模式在 `WORKSPACE_RUNTIME_WEB_PORT`（默认 15300）启动独立
+Vite（`playwright.workspace-runtime.config.ts` +
+`vite.workspace-runtime.config.ts`，不依赖临时 config、不复用 :5300），并
+fail-closed 拒绝 live 默认端口。证据 JSON/日志写在
+`%TEMP%\n9c-workspace-runtime-<timestamp>`，token 与绝对路径会被脱敏；
+auth.setup 的 session 文件在运行后恢复原字节。它不启动/停止 Docker，也不触碰
+live 栈。
+

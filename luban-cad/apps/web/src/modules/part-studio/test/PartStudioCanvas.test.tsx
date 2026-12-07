@@ -20,6 +20,7 @@ import type { RefObject } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ITwinError } from '@itwin/core-bentley';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import type {
   BodyInfo,
@@ -1124,7 +1125,31 @@ describe('W31-A（2026-11-17）：尺寸菜单驱动/从动切换宿主接线', 
 });
 
 describe('B6 M-A5.2：面/边删除宿主动作', () => {
-  it('cacheId 选择 → HITL 确认 → deleteSelectedSubEntity + 清空选择 + 成功 toast', async () => {
+  it('edge cacheId 选择 → HITL 确认 → deleteSelectedSubEntity + 清空选择 + 成功 toast', async () => {
+    const user = userEvent.setup();
+    const connection = { key: 'k' } as unknown as BriefcaseConnection;
+    renderCanvas(undefined, { connection });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
+    const dialog = screen.getByRole('dialog', { name: '删除 边' });
+    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => expect(subEntityDeleteMock).toHaveBeenCalledWith(connection, expect.any(Array)));
+    await waitFor(() => expect(clearOnshapeSelectionMock).toHaveBeenCalledTimes(1));
+    expect(mocks.outputMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ briefMessage: '面/边已删除' }),
+    );
+  });
+
+  it('face 选择 → 删除面项 disabled 并明确 blocked-kernel，零 HITL/零 deleteSelectedSubEntity/零 toast', async () => {
     const user = userEvent.setup();
     const connection = { key: 'k' } as unknown as BriefcaseConnection;
     renderCanvas(undefined, { connection });
@@ -1136,16 +1161,16 @@ describe('B6 M-A5.2：面/边删除宿主动作', () => {
     fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
       clientX: 60, clientY: 70,
     });
-    const menu = screen.getByRole('menu', { name: '画布菜单' });
-    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
-    const dialog = screen.getByRole('dialog', { name: '删除 面' });
-    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+    const del = screen.getByRole('menuitem', { name: '删除面（blocked-kernel）' }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    expect(del.getAttribute('title')).toContain('blocked-kernel');
+    await user.click(del);
 
-    await waitFor(() => expect(subEntityDeleteMock).toHaveBeenCalledWith(connection, expect.any(Array)));
-    await waitFor(() => expect(clearOnshapeSelectionMock).toHaveBeenCalledTimes(1));
-    expect(mocks.outputMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ briefMessage: '面/边已删除' }),
-    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(subEntityDeleteMock).not.toHaveBeenCalled();
+    expect(mocks.outputMessage).not.toHaveBeenCalled();
+    // 选择保持（未发生任何删除/清空）。
+    expect(usePartStudioStore.getState().canvas.selection).toHaveLength(1);
   });
 
   it('删除失败 → Error toast，保持选择（可重拾），不清空 Onshape 选择', async () => {
@@ -1169,6 +1194,36 @@ describe('B6 M-A5.2：面/边删除宿主动作', () => {
       expect.objectContaining({ briefMessage: expect.stringContaining('内核拒收') }),
     ));
     expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+  });
+
+  it('blocked-kernel 拒绝 → Error toast 保留稳定码，不显示成功，选择保持', async () => {
+    subEntityDeleteMock.mockRejectedValueOnce(ITwinError.create({
+      message: 'blocked-kernel: general delete-face has no proven cap/repair seed (ADR-MAP-10 S-K3)',
+      iTwinErrorId: { scope: 'luban-editor', key: 'blocked-kernel' },
+    }));
+    const user = userEvent.setup();
+    renderCanvas(undefined, { connection: { key: 'k' } as unknown as BriefcaseConnection });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
+    const dialog = screen.getByRole('dialog', { name: '删除 边' });
+    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ briefMessage: expect.stringContaining('blocked-kernel') }),
+    ));
+    const details = mocks.outputMessage.mock.calls.at(-1)?.[0] as { priority: number; briefMessage: string };
+    expect(details.priority).toBe(10); // OutputMessagePriority.Error
+    expect(details.briefMessage).not.toContain('已删除');
+    expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().canvas.selection).toHaveLength(1);
   });
 
   it('S6 DOC_VERSION_LEGACY_WRITE_BLOCKED：Error toast 显示稳定码，保持选择，不重试', async () => {

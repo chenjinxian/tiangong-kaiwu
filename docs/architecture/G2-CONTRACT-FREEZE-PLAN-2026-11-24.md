@@ -18,6 +18,13 @@
 > [`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md) §2。**§9 的 Gate 状态保持
 > `Not met`，只加事实注（证据改善不等于 Gate 状态变化）；Manifest 仍未实现、G2 仍未
 > 冻结、Gate 仍未通过。**
+>
+> **2026-12-06 口径注（D-03 A / D-04 A；不改变本计划 Pre-freeze 状态）：** 下文
+> §4 C1/C2、§5 阶段 3、§7 非目标、§10 D-G2-2/D-G2-3 中的“DAG 执行器/图调度”是历史
+> 命名；目标执行器是单一 history-ordered evaluator（按 `historyPosition` 逐步执行），
+> DAG 只做依赖校验/cycle/dirty/失效/显示，**禁止任意拓扑排序执行**。“几何回退”是
+> 已拒绝备选（ID-first fail-closed，禁止自动几何回退）；原文保留作历史记录。见
+> `CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。
 
 ---
 
@@ -159,7 +166,7 @@ G2/G3 Gate 签字。完整非目标见 §7。
 | ID | 契约 | 为什么属于最小集 | 冻结形态 | 明确不在本契约内 | Owner |
 |---|---|---|---|---|---|
 | **C1** | Feature Manifest + `paramVersion` + 生成/校验产物 + 运行时握手 | 停止 9+ 手写面漂移；为 inputs/outputs、DSL、AI、表单提供唯一来源 | 机器可读 manifest schema、21 类型覆盖、`paramVersion`、生成的类型/zod/registry 元数据/opDsl/form/capability/AI spec、manifest hash | 完整表单 widget、后端求值器重写、DAG | Feature/Contract |
-| **C2** | Feature input/output 端口信封 | 单输出假设必须停止；split/mirror/pattern 多输出需要可声明的信封 | `inputs[] {role,source,required,multiplicity}`、`outputs[] {portId,kind,cardinality}`、结构键、`main` legacy 端口、`{featureId,portId}` 下游引用 | 完整 DAG 执行器、`FeatureRow` 持久布局、拓扑 ID 生成算法 | Feature/Kernel |
+| **C2** | Feature input/output 端口信封 | 单输出假设必须停止；split/mirror/pattern 多输出需要可声明的信封 | `inputs[] {role,source,required,multiplicity}`、`outputs[] {portId,kind,cardinality}`、结构键、`main` legacy 端口、`{featureId,portId}` 下游引用 | 完整 DAG 执行器（历史命名；目标为 history-ordered evaluator，D-03 A）、`FeatureRow` 持久布局、拓扑 ID 生成算法 | Feature/Kernel |
 | **C3** | `TopologyRef` + `SelectionRef` + `SelectionDomain` 信封 | 选择/拓扑身份是多 body、装配、图纸、历史编辑的共同前置 | 文档/工作区/body/拓扑/顶点字段；持久 id 或显式 unsupported；选择域接口；旧 `CanvasSelection` 投影 | 装配 occurrence 实现、图纸标注、第二选择权威 | Frontend/Feature |
 | **C4** | `DocumentRef`/`WorkspaceRef.kind`/`LubanTab`/`TabDirectory`/`listTabs` | tab 不能再靠 UserLabel 前缀；Assembly/Drawing 需要统一发现 | typed tab（partStudio/assembly/drawing/variableStudio/imported/derived）、`listTabs` additive、legacy 合成、旧 URL 默认 | Assembly/Drawing 功能实现、WorkspaceModule 完整生命周期、schema 大迁移 | Workspace |
 | **C5** | `DocumentSessionHost` + per-session store + `CommandRegistry` | 单例 store/连接/命令面无法支撑多文档、多会话、AI 工具 | session key、连接/RPC token、store 工厂、命令单一注册面、旧 if/else 适配器 | 多文档 UI、process-per-doc 生产化、Assembly 工作区 | Frontend/Session |
@@ -330,9 +337,11 @@ C4 的 tab/workspace 键稳定。
 
 以下内容**不在 G2 预冻结/冻结范围**；做了就是越过 Gate：
 
-1. 完整 DAG 执行器、图调度、中间插入/删除/回滚实现。
+1. 完整 DAG 执行器、图调度、中间插入/删除/回滚实现（DAG/图调度为历史命名；目标为
+   history-ordered evaluator，DAG 仅依赖校验/失效；D-03 A，2026-12-06）。
 2. `FeatureRow` 新持久布局（`graphVersion/inputsJson/outputsJson` 的数据库/schema 落地）。
-3. 拓扑 ID 生成算法、几何回退算法、顶点持久 id 的完整实现。
+3. 拓扑 ID 生成算法、几何回退算法、顶点持久 id 的完整实现（几何回退为
+   **Rejected alternative**；D-04 A 规定 ID-first fail-closed）。
 4. `WorkspaceModule` 完整生命周期、Assembly/Drawing/Variable Studio 功能。
 5. FormRuntime 完整 widget API、表单 UI 替换、条件字段/单位/枚举全实现。
 6. Batch-pick transport/BVH/GPU pick、tile 格式重构。
@@ -407,7 +416,7 @@ C4 的 tab/workspace 键稳定。
 |---|---|---|---|---|
 | D-G2-1 | Manifest 的单一来源形态 | manifest JSON + 生成器 / zod 反射 / 手写 + CI 校验 | manifest JSON + 生成器（可先 dry-run） | 仍有多份手写事实源；生成物不能编译 |
 | D-G2-2 | 输出端口最小语义 | 仅声明信封 / 完整 DAG / 保持单输出 | 只冻结信封 + `main` legacy；DAG 后置 | 继续新增单输出特征；端口无法被下游消费 |
-| D-G2-3 | 拓扑引用强制限定 | 裸 id + 几何回退 / body+workspace 限定 / 顶点暂不支持 | body+workspace 限定；顶点显式 unsupported 或持久 id | 多 body 静默错命中；旧裸引用跨 body 可用 |
+| D-G2-3 | 拓扑引用强制限定 | 裸 id + 几何回退（**Rejected alternative**；D-04 A，2026-12-06）/ body+workspace 限定 / 顶点暂不支持 | body+workspace 限定；顶点显式 unsupported 或持久 id | 多 body 静默错命中；旧裸引用跨 body 可用 |
 | D-G2-4 | Tab 身份与版本引用 | 继续 UserLabel / typed tab + legacy 合成 / 独立 iModel | typed tab + 双读；versionRef 依赖 G1 D5 | 每加工作区改 Part Studio；旧文档回归 |
 | D-G2-5 | Session/command/undo 所有权 | 保持单例 / DocumentSessionHost + CommandRegistry + 操作组 / 立即 process-per-doc | 先 shadow 契约；生产宿主后置 | 多会话状态串扰；两套 undo；命令五处分叉 |
 | D-G2-6 | 批量 pick 与格式标签 | 继续逐面 / 只读批量 DTO / 完整 BVH+GPU | 先冻结只读 DTO + tag；实现后置 | 500 面预算不可达；混合后端不可诊断 |

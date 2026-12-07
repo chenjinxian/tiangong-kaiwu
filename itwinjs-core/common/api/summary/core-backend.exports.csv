@@ -385,7 +385,7 @@ internal;interface;IModelReadBarrier
 internal;interface;IModelReadContext
 internal;type;IModelReadOperation
 beta;type;ImplicitWriteEnforcement
-public;type;IncomingChangesetGate
+internal;type;IncomingChangesetGate
 internal;interface;IncomingChangesetGateInfo
 public;class;InformationContentElement
 preview;class;InformationContentElement
@@ -513,6 +513,8 @@ beta;enum;PropertyFilter
 public;type;PropertyHandler
 preview;type;PropertyHandler
 beta;namespace;PropertyStore
+internal;interface;PSBRepRuntimeHandshakeNativeApi
+internal;type;PSBRepRuntimeHandshakeResult
 public;type;PullChangesArgs
 public;interface;PushChangesArgs
 beta;interface;QueryAspectOptions
@@ -691,6 +693,7 @@ beta;class;TileStorage
 public;class;TitleText
 public;interface;ToChangesetArgs
 public;interface;TokenArg
+internal;function;tryGetNativePlatform
 public;interface;TxnChangedEntities
 preview;interface;TxnChangedEntities
 public;interface;TxnChangedEntitiesWithMetadata
@@ -713,6 +716,7 @@ public;class;UrlLink
 preview;class;UrlLink
 public;interface;V2CheckpointAccessProps
 internal;class;V2CheckpointManager
+internal;function;validatePSBRepRuntimeHandshake
 public;interface;ValidationError
 preview;interface;ValidationError
 beta;class;VersionedSqliteDb

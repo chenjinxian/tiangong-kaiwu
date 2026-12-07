@@ -1,0 +1,20 @@
+{
+  "instrumented": true,
+  "handshakeApi": {
+    "getPSBRepInterfaceVersion": "function",
+    "getPSBRepOperationCount": "function",
+    "isPSBRepCompatible": "function",
+    "interfaceVersion": 2,
+    "operationCount": 38
+  },
+  "calls": {
+    "createBRepGeometry": 1,
+    "processGeometryStream": 2,
+    "elementGeometryCacheOperation": 14,
+    "updateElementGeometryCache": 2,
+    "getMassProperties": 0,
+    "generateElementGraphics": 4,
+    "simplifyElementGeometry": 0
+  },
+  "updatedAt": "2026-12-06T23:22:54.413Z"
+}

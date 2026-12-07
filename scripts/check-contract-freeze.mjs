@@ -236,7 +236,7 @@ function resolveWithinRoot(root, relativePath) {
   return absolute;
 }
 
-function loadTypeScript(root) {
+export function loadTypeScript(root) {
   const candidates = [
     join(root, 'luban-cad', 'packages', 'shared', 'package.json'),
     join(REPO_ROOT, 'luban-cad', 'packages', 'shared', 'package.json'),
@@ -314,7 +314,7 @@ function extractInterfaceVersion(ts, sourceFile, interfaceName) {
   return undefined;
 }
 
-function computeContract(ts, root, contract) {
+export function computeContract(ts, root, contract) {
   const absolute = resolveWithinRoot(root, contract.source);
   let text;
   try {

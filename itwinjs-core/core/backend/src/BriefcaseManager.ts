@@ -70,6 +70,14 @@ export interface IncomingChangesetGateInfo {
   /** True when pulling backwards to an older changeset. */
   readonly reverse: boolean;
 }
+/**
+ * Fork extension (Luban Stage 0b / S6): callback signature for the inbound
+ * changeset gate. Receives [[IncomingChangesetGateInfo]] describing the exact
+ * changeset target fixed by core; throwing aborts the pull/merge before it
+ * mutates the briefcase.
+ *
+ * @internal
+ */
 export type IncomingChangesetGate = (info: IncomingChangesetGateInfo) => Promise<void>;
 
 /**

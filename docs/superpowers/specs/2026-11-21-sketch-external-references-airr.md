@@ -1,5 +1,7 @@
 # AIRR — 草图外部引用（模型边/面 → PROJECTED / PIERCE / INTERSECTED / SILHOUETTED）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/证据记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 状态：**已批准（2026-11-21 用户确认）**。批准口径为 AIRR 设计及其 S0→S5 分片（S4
   仍为条件性）；本文件是设计门禁与证据材料，**不是实现、不是绿例**；S0 证据/ADR/probe
   通过前仍不写 S1+ 产品代码（P0-04）。

@@ -292,7 +292,14 @@ expiry 的例外：
 
 - [ ] `scripts/verify-stack.ps1` 全绿（不得跳过）：
       Step D 产物 provenance 可见；Step E web revision 与 web 源一致；Step F hub
-      revision 与 hub HEAD 一致且无宿主 dist 挂载。
+      revision 与 hub HEAD 一致且无宿主 dist 挂载；Step G 默认
+      `-ContractGateMode Release`（契约无法核验/版本不兼容一律 FAIL；只有本地
+      开发可显式传 Dev 降级为 WARN）。
+- [ ] 契约 bundle / 版本列车：`node scripts/check-contract-bundle.mjs --mode release
+      --artifact dist-backend/modeling-server/provenance.public.json` 必须为 0；
+      bundle 的 Feature RPC / IPC / modeling 版本须与 MS 产物 provenance 和
+      release manifest `contractVersion` 同代。解析失败、未知更高版本、bundle
+      脏源或 artifact 版本漂移一律阻断发布，不得用 `--update` 或 WARN 掩盖。
 - [ ] web revision 落后源码时先 `rebuild-web.ps1` 再 `docker compose up -d web`；
       **不要用重启容器代替重建**（静态镜像无运行期 env）。
 - [ ] `docker compose pull` + `--force-recreate` 实际拉取 GHCR 镜像；核对 OCI

@@ -13,6 +13,14 @@
 > 选择状态、批量读取、`BRepData`/geometry stream、旧库兼容。
 > 本 ADR 只使用公开、脱敏事实；不包含私有源码、密钥或 native 构建证据。
 
+> **Superseded（部分，2026-12-06）**：§2.1(4) 的 `orderKey` 仅显示/tie-break 表述已被
+> ADR-MAP-08（`historyPosition` 是语义执行序；history-ordered 执行）及 Owner 决策
+> D-05 A 取代；§2.1(6) 的“完整 DAG 执行器”命名与 §2.2(4) 的“显式几何回退”策略已被
+> ADR-MAP-08 及 Owner 决策 D-03 A / D-04 A（DAG 只做依赖校验/失效；ID-first
+> fail-closed；禁止自动几何回退）取代；§2.1(6) 的“G2 不实现执行器”范围结论不变。
+> 其余决策（输出端口信封、TopologyRef/SelectionRef、批量只读 DTO、`BRepData`
+> format/kernel 标签）继续有效。见 `CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。
+
 ---
 
 ## 1. 背景与当前事实

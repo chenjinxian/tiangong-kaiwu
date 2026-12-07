@@ -34,7 +34,7 @@
 1. **复用优先**：工具类功能继承 iTwin.js 标准基类（`ElementSetTool`/`PrimitiveTool`/`CopyElementsTool`…）；编辑走 `EditTools.startCommand` + `basicManipulationIpc`；事务走 `BriefcaseTxns`/`saveChanges`（可撤销硬约束）。禁止旧 `LubanRpcInterface` 编辑通道复活。
 2. **状态诚实**：能力声明以主仓 `docs/`、能力账本与代码/测试实测为准；未实现/降级/近似必须显式，禁止假 full/假分享/假成功。
 3. **AI 工具注册规约**：Agent 复用现有 `toolId`，禁止第二套建模 API；破坏性操作走 HITL（预览→确认→提交）。
-4. **品牌与内核**：产品名 鲁班CAD（LubanCAD）；生成物由 **真形（TrueForm）几何内核** 产出（BRep）；约束求解归绳墨。
+4. **品牌与内核**：产品名 鲁班CAD（LubanCAD）；当前生成物由 **ACIS Modeler+Polyhedra 受控基线** 产出（BRep）；**真形（TrueForm）是长期自研第二后端，契约优先，M1/TF4 前不得写入或切换**（D-01 A，2026-12-06，见 `../docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）；约束求解归绳墨。
 
 ## 包边界与架构
 
@@ -44,7 +44,7 @@
 | `packages/viewer` (`@luban-cad/viewer`) | iTwin 启动序列、视图/渲染基座、工具注册、RPC 连接 | 产品业务状态、私有后端实现 |
 | `packages/editor/*` (`@itwin/editor-*`) | 第一方建模基座、标准编辑命令/工具 | 应用业务规则 |
 | `packages/shared` (`@luban-cad/shared`) | 跨仓契约（FeatureOp/草图/选择 DTO） | 运行时实现、私有平台代码 |
-| 私有 `modeling-server` | 打开 briefcase、FeatureService/EDE、几何求值、IPC/RPC | 平台元数据权威、第二套建模 API |
+| 私有 `modeling-server` | 打开 briefcase、FeatureService/ordered evaluator/几何求值、IPC/RPC；EDE 仅可选存储/通知（D-02 A，2026-12-06，见 `../docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`） | 平台元数据权威、第二套建模 API |
 | 私有 `webhook-agent` | webhook 验签/转发、baseline 生成 | 用户编辑会话 |
 
 ### 前端结构

@@ -70,8 +70,9 @@ export interface CanvasSelection {
   topologyId?: LubanTopologyId;
   /**
    * face/edge 会话级 cache id（仅拾取工具活跃期间有效；工具退出即失效）。
-   * 面/边删除通道用它调用 solidModelingIpc.deleteSubEntities；缺失时删除项
-   * 禁用（须重新拾取），不得把它当作持久标识）。
+   * edge 删除菜单以它的在场作为可执行前提；**face 删除是 blocked-kernel**
+   *（N3B / ADR-MAP-10 S-K3），即使 cacheId 在场也不得进入删除通道。不得把它
+   * 当作持久标识。
    */
   cacheId?: number;
   /** kind=sketchEntity：所属草图特征 id（updateSketch 寻址）。 */

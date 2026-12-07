@@ -71,7 +71,7 @@
 4. **控制面/数据面/会话面/作业面分离**：编辑进程不承担 checkpoint/导入/导出/渲染等长任务。
 5. **身份与授权单点**：IdP 统一身份；hub 是 PDP；MS/worker/hub 数据面是 PEP；所有入口按“真实用户 + 资源 + action”判定。
 6. **契约先行**：FeatureOp/Feature Manifest/域 RPC/Schema 由单一清单生成；运行时握手；版本兼容矩阵。
-7. **端口化特征图**：特征声明输入/输出端口；一个 body 一个生产者输出，一个特征可多输出；执行器按 DAG 调度。
+7. **端口化特征图**：特征声明输入/输出端口；一个 body 一个生产者输出，一个特征可多输出；执行按 history-ordered（`historyPosition`）逐行进行，DAG 只做依赖校验/cycle/dirty/失效（D-03 A/D-05 A，2026-12-06，见 `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）。
 8. **工作区模块化**：Tab/Workspace 是一等类型；Part Studio/Assembly/Drawing 各自模块，不互相 import 内部。
 9. **几何内核只提供几何**：实例、Mate、BOM、图纸投影、文件转换在服务层；`SolidKernel` 不含产品子系统。
 10. **渲染唯一底座**：iTwin 交互渲染；PBR/离线作为 ADR 的可选路径；不引入第二交互渲染平台。
@@ -351,6 +351,10 @@ FeatureManifest {
 - FeatureInput：角色（target/tool/profile/path/source/plane）。
 - FeatureOutput：`outputKey`，body 唯一生产者输出；一个特征可多输出。
 - 执行器：DAG 拓扑排序；`treeIndex` 只做显示/tie-break；显式 dirty closure。
+  > **Superseded（2026-12-06，D-03 A）**：以 ADR-MAP-08 为准，按 `historyPosition` 逐行执行
+  > （history-ordered）；DAG 只做依赖合法性/cycle/dirty closure/失效传播，禁止任意拓扑重排。
+  > 原“DAG 拓扑排序执行”与“`treeIndex` 仅显示”不再成立。见
+  > `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。
 - 历史：插入/删除/重排/回滚；失败节点标记 stale/failed；不静默假成功。
 - 统一 undo：操作组/事务为唯一用户可见撤销单位；FeatureOp/原生/直改统一语义。
 - 预览/提交：共享 `validateFeatureOp -> plan`，预览只做影子求值。
@@ -361,6 +365,10 @@ FeatureManifest {
 - `TopologyRef { documentId, workspaceId, bodyKey, persistentId, sessionId? }`。
 - 单目标 fillet/chamfer 必须校验 bodyKey；顶点补持久 own id 或明确不可持久。
 - 插入/删除/多输出后引用解析有几何回退/查询命名；失败 fail-closed。
+  > **Superseded（2026-12-06，D-04 A）**：持久引用改为 ID-first fail-closed
+  > （`resolved/stale/ambiguous/unsupported` 四态）；只允许显式 `QuerySpec` 或用户重选；
+  > 禁止自动几何回退（area/index/centroid/nearest），签名只做 matcher。见 ADR-MAP-03/06 与
+  > `docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`。
 
 ---
 
@@ -383,6 +391,8 @@ FeatureManifest {
 - `SolidKernel.h` 保持唯一几何门面；PSBRep 协议版本化。
 - `BRepData` 增加 `format/kernel` 标签（默认 ACIS）；SAB 兼容/迁移/双格式 ADR。
 - 拓扑 ID：面/边 own id、顶点 own id 或诚实限制；无几何回退则明确引用失效语义。
+  > **Superseded（2026-12-06，D-04 A）**：引用解析一律 ID-first fail-closed；不支持/歧义/
+  > 陈旧显式返回 `unsupported/ambiguous/stale`，不回退到几何/名称/最近命中。见 ADR-MAP-03/06。
 - 精确质量属性通道统一；facet 路径只作近似并标注。
 - FacetEntity 预留 face/edge ID；tile 可后续消费。
 - BRep 实例/放置原型查询：应用层 occurrence/GeometryPart；内核可选 transform 参数，不塞装配树。

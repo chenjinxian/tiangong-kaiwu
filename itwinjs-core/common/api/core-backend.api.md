@@ -4782,7 +4782,7 @@ export type IModelReadOperation = "ecsql.withPreparedStatement" | "ecsql.withSta
 // @beta
 export type ImplicitWriteEnforcement = "allow" | "log" | "throw";
 
-// @public (undocumented)
+// @internal
 export type IncomingChangesetGate = (info: IncomingChangesetGateInfo) => Promise<void>;
 
 // @internal
@@ -6042,6 +6042,27 @@ export namespace PropertyStore {
     export type PropertyName = string;
     export type PropertyType = string | number | boolean | Uint8Array | SettingsContainer;
 }
+
+// @internal
+export interface PSBRepRuntimeHandshakeNativeApi {
+    // (undocumented)
+    readonly getPSBRepInterfaceVersion?: (() => unknown) | undefined;
+    // (undocumented)
+    readonly getPSBRepOperationCount?: (() => unknown) | undefined;
+    // (undocumented)
+    readonly isPSBRepCompatible?: ((peerVersion: number) => unknown) | undefined;
+}
+
+// @internal
+export type PSBRepRuntimeHandshakeResult = {
+    readonly ok: true;
+    readonly interfaceVersion: number;
+    readonly operationCount: number;
+} | {
+    readonly ok: false;
+    readonly reason: string;
+    readonly missingApi: boolean;
+};
 
 // @public
 export type PullChangesArgs = ToChangesetArgs & {
@@ -7884,6 +7905,9 @@ export interface TokenArg {
     readonly accessToken?: AccessToken;
 }
 
+// @internal
+export function tryGetNativePlatform(): typeof IModelJsNative | undefined;
+
 // @public @preview
 export interface TxnChangedEntities {
     readonly deletes: EntityIdAndClassIdIterable;
@@ -8106,6 +8130,9 @@ export class V2CheckpointManager {
     // (undocumented)
     static getFolder(): LocalDirName;
 }
+
+// @internal
+export function validatePSBRepRuntimeHandshake(native: unknown, expectedInterfaceVersion: number, expectedOperationCount: number): PSBRepRuntimeHandshakeResult;
 
 // @public @preview
 export interface ValidationError {

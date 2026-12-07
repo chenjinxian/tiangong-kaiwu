@@ -13,7 +13,7 @@
 | X-04 | P1-02 | 自建 `useFeatureDisplaySync` 失效克隆、自定义事件总线 | 依赖 core 内部实现，升级易碎 | 前端/平台 | 2027-03-31（已确认） | 接标准 `ModelChangeMonitor`/`BriefcaseTxns` 事件 |
 | X-05 | P0-10 | 草图 `insertSketch`/`updateSketch` 等整体覆写 op 非 invertible | Undo 不完整；与“可撤销硬约束”冲突 | 后端/草图 | 2026-12-31（已确认） | 补可逆 op 或正式 HITL + 审计；更新能力声明 |
 | X-06 | P0-05/P1-11 | `WriteLease` 为单进程 30s 内存租约 | 多 MS 实例/重启后不一致 | 后端/平台 | 多实例立项前 | 单实例假设写入 ADR；多实例前换持久租约 |
-| X-07 | P0-08/P0-09 | 原生接口目前是静态 ABI；真形（TrueForm）几何内核第二后端未落地 | 真形（TrueForm）几何内核替换需链接期 ABI 或重构；无双后端一致性证据 | Native/架构 | 2027-03-31（季度复核） | 冻结 `SolidKernel.h`、加后端选择开关、建双后端一致性套件 |
+| X-07 | P0-08/P0-09 | **例外仍 open；Native PSBRep 运行时握手退出项已实现（2026-12-06）**：addon 暴露 `getPSBRepInterfaceVersion`/`getPSBRepOperationCount`/`isPSBRepCompatible`（只读 `BRepInterface` getter，不改 BRepCore ABI）；`NativeLibrary.ts` 同步声明；core `IModelDb.createBRepGeometry`/`elementGeometryCacheOperation` 与 editor `SolidModelingCommand.onStart`+首个 native dispatch 在 native 前校验 loaded binary；API 缺失/非数字/异常/版本或 opCount 不匹配 → `blocked-unknown-capability`、零 native op；checked-in 2/38 baseline 保留为纵深防御；2026-12-06 N7-FIX 将该握手前置到 public core 非 op BRep 入口 `IModelDb.getMassProperties`/`elementGeometryRequest`（请求先一次性 plain-data 快照；仅快照中的 own enumerable data property `skipBReps=true` 可走非 BRep 路径，accessor/Proxy/未知 key 在 native 前拒绝；guard 与 native 只消费同一快照）/`updateElementGeometryCache`/`generateElementGraphics`；2026-12-07 N7-FIX3 继续前置到 `IModelDb.requestSnap`、`getGeometryContainment`、`exportGraphics`/`exportGraphicsAsync`、`exportPartGraphics`/`exportPartGraphicsAsync`、`simplifyElementGeometry`、`tiles.requestTileContent`、RPC-only `IModelReadRpcImpl.generateElementMeshes` 与导出的 `ElementGraphics.ts` helper（单一 native choke point）；失败稳定 `blocked-unknown-capability` 且零 native；上述入口包含 2D 在内整体 fail-closed（`simplifyElementGeometry` 即使 `convertBReps:false` 也 fail-closed）。 | **残余（N7-FIX3 后，2026-12-07）**：workspace 与 `dist-backend/modeling-server` 已于 2026-12-06 19:28 由 sanctioned 脚本替换为 rebuilt addon（SHA-256 `5E8E58…D80B16`，handshake 2/38；lockfile 未变；`dist-backend` 为 dev-build overlay，**不是发布产物**）；N9C 隔离栈完成 N3B narrow 真栈 PASS；G3（2026-12-07）在同一类隔离栈完成 N3C 握手正向（rebuilt 2/38）与缺失（pre-handshake addon，全部 native BRep 计数 0）及 N3E editor IPC 门（unknown/thicken/face-delete/malformed）真栈 PASS；仍未做：N3C 未知数值 op、N3D 请求快照负例、getMassProperties/updateElementGeometryCache/generateElementGraphics 三个非 op 入口真栈、发布产物携带/记录新 addon、托管 native CI；官方 Linux addon 无该 API（使用新 core 时上列非 op 入口整体 fail-closed（含 2D），仅显式 own enumerable data `skipBReps=true` 快照路径除外）；进程内 `_nativeDb`/`IModelNative.platform` 旁路（internal symbol）无法由 public API 关闭；`tiles.getTileContent` 与 `requestTileTreeProps` 为纯读取/元数据，不进入 BRep，不设门。 | Native/架构 | 2027-03-31（季度复核） | 真栈 e2e（MS/editor/core 首调用握手、mismatch 零 op、合法 op 通过）；发布 manifest 记录 addon 握手导出与 provenance；托管 native CI；进程内 `_nativeDb` 旁路登记为受控残余并以进程边界约束；完成前不得宣称运行时冻结 / S-11 关闭 |
 | X-08 | P0-09 | libslvs 为 GPL-3.0-only，当前仅纯云 SaaS 姿态 | on-prem/客户端交付红线 | 后端/合规 | 绳墨平替或合规方案落地前 | 禁止打包进客户侧产物；SBOM/许可门；绳墨替换 |
 | X-09 | P1-07 | backend feature/native/editor-backend 未进托管 CI | 发布门依赖本地人工；回归风险 | 平台/CI | 2026-12-31（已确认） | 建 Windows runner/native ctest/feature 测试 job；至少 nightly |
 | X-10 | P1-05 | DanQing 独立渲染引擎未接入 LubanCAD | 存在“第二渲染平台”误解 | 架构/DanQing | 接入 ADR 前 | 保持独立；接入需 ADR + 接口/许可/性能评审 |
@@ -37,6 +37,17 @@
 | X-26 | G1 Gate（B7 审计）/ P0-07 / P1-11 | G1 B7 v1 只覆盖 authz shadow decision 的 `audit_events`（DB 触发器 append-only + v1 哈希链 + service-only 查询/校验，见 `AIRR-2026-11-23-B7-AUDIT-V1.md`）。**未覆盖**登录/登出/撤权、权限/成员/角色变更、iModel/changeset/briefcase 写、FeatureOp/直改、导出、checkpoint 调度/claim、storage SAS、webhook 管理等高风险操作；**未实现**“审计失败即阻断”。WORM 仅本地 PostgreSQL 触发器：表 owner/超级用户可显式禁用/删除，无异地不可变副本/对象锁/保留期/legal hold；链无法检测删除最新行；有权限者禁用触发器后可重算整链，本地表无法自证被重写；`createdAt` 哈希为毫秒精度；查询/校验仍用共享 `AGENT_API_KEY`（B6），`tenantId=NULL`（B10）。 | 不得宣称 B7/WORM/合规审计完成或高风险操作已被审计/阻断；尾删、整链重写与亚毫秒时间篡改在无外部锚定时不可检测；有 DB owner 权限者可禁用触发器。B7 v1 证据仅限单元 + 隔离 relational e2e。 | 平台/安全 | 2027-03-31（季度复核；B7 enforcement/G1 Gate 前必须收敛） | 建立高风险操作清单并接同一 append，定义 HITL/阻断与覆盖断言；异地不可变保留 + 周期链头锚定（`lastSeq+entryHash`）使尾删/整链重写可检测；补保留期/DSR；B6 服务身份、B10 租户后关闭；验收=篡改/尾删/整链重写/跨租户负例与高风险操作 fail-closed 真栈证据。 |
 | X-28 | P0-07（公开仓私有路径卫生） | **2026-12-02 路径清理后的有界残余**：历史 ADR/AIRR/计划/设计文档中的宿主绝对路径与私有源码文件路径已替换为组件/符号名或仓外受控证据库引用（`stage0-20261201`/`refresh-20261202`）。剩余仅限：(a) GitHub Actions runner 工作区 `D:\a\tiangong-kaiwu`（`docs/RELEASE-CHECKLIST.md`）；(b) 公开产物路径 `dist-backend/modeling-server/...`（构建产物，非私有源码）；(c) 运行期容器卷路径 `/build/luban-backend/webhook-agent/data`（备份/恢复与 compose）；(d) 运行期 `$env:TEMP` 日志/下载路径（部署/上手指南、根 `README.md`、`luban-cad/CLAUDE.md`）；(e) 私有 parity 证据仓 `onshape-parity-data` 的受控证据文件名（无宿主路径）；(f) 必须匹配运行期路径的功能脚本/编排（`scripts/stop-ms-host.ps1`、`scripts/replace-imodeljs-native.ps1`、`scripts/backup-stack.ps1`、`scripts/restore-stack.ps1`、`scripts/parity/run-batch.mjs`、`luban-cad/docker-closure.cjs`、`docker-compose*.yml`、`.dockerignore`、e2e fixtures 与已跟踪 `.superpowers/sdd` 探针）；(g) GPL/libslvs 与 `slvs.node` 许可讨论（无宿主/私有源码路径）。 | 上述字符串不暴露私有源码内容或密钥；替换会破坏运行期路径匹配、产物定位或证据可追溯性。 | 文档/平台 | 2027-03-31（季度复核） | 逐项复核：产物路径随发布布局更新；容器/脚本路径由对应 owner 在运行布局变更时同步；parity 证据文件名只在私有证据仓索引内保留；新增例外须在本表登记，功能脚本不得静默重写。 |
 
+| X-29 | P0-02/P0-08（生成 API report 门） | **已关闭（2026-12-06，N8）**：`BriefcaseManager.IncomingChangesetGate` 补 `@internal` 文档标签，与 `IncomingChangesetGateInfo` 一致；官方 `npm run extract-api` 干净重生成 `common/api/core-backend.api.md` 与 summary CSV（未手改），`CI=true npm run extract-api` 严格比对 exit 0。report 同时带入既有 N3C/C0.4 的 `@internal` PSBRep 握手符号（`PSBRepRuntimeHandshakeNativeApi`/`PSBRepRuntimeHandshakeResult`/`tryGetNativePlatform`/`validatePSBRepRuntimeHandshake`），无 public 漂移。 | 无剩余阻塞；残余仅：公开仓根 CI 仍不运行 core-backend extract-api（宽口径由 X-09 跟踪）；本次改动未 commit/push，report 基线待随 N8 合入。 | Native/架构（itwinjs-core） | 2027-03-31（季度复核） | **已完成（2026-12-06）**：`rush build --to @itwin/core-backend` 通过；`npm run extract-api` 与 `CI=true npm run extract-api` 均 exit 0；`BriefcaseManager` hubaccess 定向 7/7；私有 modeling-server 按名导入两类型 `tsc --noEmit` 通过（`stripInternal:false`，标签仅文档级）。后续 core 公共签名变更须重跑同一校验，不得手改 report。 |
+
+> 2026-12-06（N8，X-29 关闭）：`BriefcaseManager.IncomingChangesetGate` 补齐文档并统一为
+> `@internal`；官方 `npm run extract-api` 重生成 core-backend API report + summary，
+> `CI=true npm run extract-api` 严格比对 exit 0；`rush build --to @itwin/core-backend`
+> 通过；`BriefcaseManager` hubaccess 定向 7/7；私有 modeling-server 按名导入两类型
+> `tsc --noEmit` 通过（`stripInternal:false`，标签仅文档级）。残余=公开仓根 CI 仍不跑
+> core-backend extract-api（宽口径由 X-09 跟踪）。本次未 commit/push，Gate/Stage 不变。
+>
+> 2026-12-06：X-07 按 N3C 事实改写为 PSBRep checked-in baseline / 无 native 运行时握手（同日后续已实现运行时握手，见文末 X-07 记录）；新增 X-29（core-backend extract-api 既有 known-red；编号复用说明：X-08 已由 libslvs GPL 占用，故用 X-29）。
+>
 > 2026-12-02：新增 X-28；本次 P0-07 路径清理只替换宿主/私有文件路径，未改证据哈希、计数与技术结论。
 >
 > 2026-12-05（G1 #2 产品入口切片，X-27 保持 open）：MS 官方 IModels 客户端在
@@ -78,3 +89,53 @@ Owner:
 
 *最后更新：2026-11-28（P1 Phase 4 收口：X-27 路由例外计数对齐为 **42**——2026-11-28 P4 审计，此前公开文档 43 为误写；历史 AIRR 快照保留原文并加注；B1.2b/X-20 收窄：每消息 freshness gate 默认 5000ms、FIFO 上限 64 条/4 MiB、溢出 4408、真实隔离栈 19/19；X-20 **仍 open**（空闲 socket 周期关闭 gap），未 push/未勾 Gate）；此前：2026-11-24（G1 第三波：B3.1g 69/61/8、B4 write resolver-only、200 cold-open baseline、MS build reproducibility、G0 隔离复测；均未提交/未勾 Gate；此前同日：G1 第二波：B3.1f-a export/progress/retry 默认 off gate、W3 读纯化+undo 隔离、D6 NV↔checkpoint 绑定、DR Phase A harness、release profile、G2 预冻结与 B2.2/B6 P4b/B4 设计包；均为工作树/隔离证据，未部署未勾 Gate；此前同日：G1 B3.1f Hub 跨 iTwin 授权收口：access-control 子资源绑定路径 iTwin、iTwin image delete 归属、favorites/recents 写 ACL + 读 resolver 过滤；跨 iTwin 404；Hub 全量 175 suites/1589 tests、tsc/eslint 绿；行为变化（missing delete 404、favorites 写需 iTwin webview）待产品裁决，未部署/未提交；此前同日：G1 B3.1e Hub 内容路由强制（默认 off，工作树未提交）：`AUTHZ_ENFORCE=off|read|write`，已标注内容路由的共享 key 去授权（read=GET/HEAD、write=全部方法），有用户回落 RBAC、仅 key 401，签名 service principal 仍 scope-only，46 条例外保持 legacy；路由门禁升级为元数据+ACL guard 存在；全量 172 suites/1570 tests、tsc/eslint 绿，隔离 Hub off/read/write canary 通过（off outsider+key GET=200；read=403、admin=200、POST legacy；write POST=403），日志无 key/token；此前同日：G1 B3.1d native 写 canary 通过（真实 Hub CloudSqlite baseline→native briefcase 下载/打开、FeatureOp 体积 500→changeset 2、native mirror 体积 1000→changeset 3、二次 briefcase 打开 changeset 3、outsider feature/save/direct deny；读强制+native 组合/p95/撤销窗口/push 归因未证）；此前同日：G1 B3.1d MS 写强制 d1–d5 实现（默认 off，已本地提交）：`AUTH_B3_WRITE_MODE=off/enforce`（enforce 要求 OBO shadow + service name + direct-edit guard enforce）、8 个写入口 gate、直改 ACL hook、写决策 ≤5s、`pepCoverage` v4；MS 全量 168 files/1724 passed+1 expected fail+8 skipped、tsc/build/新文件 eslint 绿；隔离 Hub+MS 写 gate/OBO canary 通过；native 写 canary 见前（真实下载/打开、FeatureOp、push、直改 mirror、outsider deny；读强制+native 组合未证），B4 Manage-only/handle 预算/push 服务账号/直改保存边界为残余，B3/X-21 open；此前同日：G1 B3.1c MS 读强制：`AUTH_B3_READ_MODE=off|enforce`（默认 off；enforce 要求 OBO shadow + service name），download/open rw=doc.read+briefcase.write、readonly/version/FeatureOp 读=doc.read，决策先于 reserve/download/db open/resolver/ensureInitialized，deny/unavailable 分别 403/503 且无 legacy 回退；OBO 按 iModel+scope、决策按动作集合缓存，首个读等待在途 provisioning；pepCoverage v3 5 个读入口 covered-enforce；MS 全量 163 files/1671 passed+1 expected fail+8 skipped、tsc/build/新文件 eslint 绿；隔离 Hub+MS gate/OBO canary 通过；native 下载/打开由 B3.1d native canary 在 read off 下证明（读强制+native 未验证），未部署/未碰 live DB，B3.1d 写强制已在后续切片实现（见前），路由级强制仍 future，B3/X-21 open，已本地提交；此前同日：G1 B3.1b Hub resolver 对等：groups/本地组 roleIds、iTwin shares（email/domain/deny/expiry，secured 不授予）、`doc.read/doc.write/briefcase.write/changeset.push` 四动作与四维度 AND、`/permissions` 与决策端点同一 resolver；additive 迁移 `20261124000005`/`20261124000006`；Hub 全量 unit 172/1560、tsc/eslint 绿、隔离 relational e2e 6/6（fresh Postgres，用后 down -v）；路由级强制仍 B3.1c–g，B3/X-21 open，已本地提交；此前同日：G1 B3.1a PEP 覆盖分类：MS manifest v2 30 入口、Hub 46 条路由例外门禁、BFF manifest；仅分类未强制、未跑真栈，B3/X-21 open；此前：G1 B6 P4a：MS/worker/WA 客户端数据面显式 opt-in（默认 legacy）、官方 `restClient` 接缝按 P3 矩阵路由注入、三进程 provider 复用/新增、单元/fake-Hub 绿；未跑部署 canary、owner 写仍 legacy，B6/X-21 保持 open；此前同日：G1 B6 P3：Hub 官方数据面选定路由接入 `DataPlaneAuthGuard` + closed `data.*` scope 矩阵（additive 迁移 `20261124000004`）、逐端点服务 pin、owner 依赖路由 legacy-only、service 行为归因；单元/tsc/eslint 绿，隔离 relational e2e 6/6（fresh Postgres 真实应用迁移；评审中修复 P2/P3 迁移 CHECK JSON 字面量缺陷）；客户端未迁移、未跑部署 canary，B6/X-21 保持 open；此前同日：G1 B6 P2 Hub `session-status` 接入 `ServiceAuthGuard` + 新 scope `session.status`，MS session-status/OBO shadow 内部调用 code-only 改用 `X-Service-Token`；G1 B6 P0 Hub `service_clients` + scrypt 哈希 + `/auth/token/service` + `ServiceAuthGuard` 双模接入 audit/authz/delegation/checkpoint；checkpoint-worker 内部控制面 code-only 改用 `X-Service-Token`（无真栈 canary）；2026-11-23：G1 账本硬化 X-16/X-17、B5a X-18、C6 X-19、B1.2c X-20、B2/B3 X-21/X-22、D4b X-23/X-24、D5 X-25、B7 v1 X-26）*
 
+> 2026-12-06：X-07 改写为 Native PSBRep interfaceVersion 2/38 checked-in baseline、
+> 公开 addon 无版本/op 数查询、无 native 运行时握手；新增 X-29（core-backend
+> extract-api 既有 release-tag known-red，编号说明见上）。本次仅文档变更，未
+> commit/push/发布，未关闭任何例外，Gate/Stage 不变。
+>
+> 2026-12-06（N7-FIX）：`IModelDb.getMassProperties`、`elementGeometryRequest`、
+> `updateElementGeometryCache`、`generateElementGraphics` 在 native 前调用同一
+> PSBRep 运行时握手；缺失/partial/非数字/异常/version 3/opCount 37 →
+> `blocked-unknown-capability` 且零 native op；新 addon 2/38 合法路径通过。
+> `elementGeometryRequest` 先一次性 plain-data 快照，仅快照中的 own enumerable
+> data property `skipBReps=true` 放行（native 在该路径跳过 ParasolidBRep），
+> accessor/Proxy/未知 key 在 native 前拒绝（N7-FIX2，2026-12-06：guard 与 native
+> 只消费同一快照；真实 mutation 窗口是 `elementId`/`onGeometry` accessor，其无法
+> 在 native 读取期间翻转 `skipBReps`；`onGeometry` 回调改写用例仅证明快照隔离）；
+> 其余纯 2D 请求无法在 native 前区分，pre-handshake addon 上会 fail-closed，
+> 属刻意兼容性限制。残余见 X-07：
+> 真栈 e2e、发布产物、Linux addon、托管 CI、其余非 op BRep 路径未全覆盖。
+> 未 commit/push/发布；X-07 保持 open，Gate/Stage 不变。
+>
+> 2026-12-06（X-07 退出项实现）：imodel-native 重建 addon 并在 module exports 增
+> `getPSBRepInterfaceVersion`/`getPSBRepOperationCount`/`isPSBRepCompatible`（仅
+> `BENTLEYCONFIG_PARASOLID` 构建存在，缺失即消费方 fail-closed）；`NativeLibrary.ts`
+> 声明同步；core `internal/NativePlatform.ts` 提供共享校验并在
+> `IModelDb.createBRepGeometry`/`elementGeometryCacheOperation` 前调用；editor
+> `NativeInterfaceContract` 在 `SolidModelingCommand.onStart` 与首个 native dispatch
+> 前调用，失败抛 `blocked-unknown-capability` 且零 native op。实测：addon smoke
+> 对 manifest 2/38 + exact-match + 非法入参 PASS；ctest NativeInterfaceFreeze/
+> Manifest/BRepCore/PSBRepGeometry PASS；core guards 71 passing；editor 4 files/65
+> tests、build/lint PASS；真实 addon 对 core/editor 编译产物校验 PASS。**X-07 保持
+> open**：当时 workspace 二进制替换被运行中进程锁定（仅 typings overlay 成功）；
+> 同日 19:28 占用进程退出后，sanctioned 脚本已把 rebuilt addon（`5E8E58…`，2/38）
+> 替换进 workspace 与 `dist-backend`（`dist-backend` 为 dev-build overlay，非发布
+> 产物）。真栈 e2e/发布产物/托管 native CI/其余非 op BRep 路径未完成；
+> 未 commit/push/发布，Gate/Stage 不变。
+
+
+> 2026-12-07（N7-FIX3，X-07 残余收敛）：`assertNativePSBRepRuntimeHandshake()` 与
+> checked-in 2/38 baseline 移入 `core/backend/src/internal/PSBRepRuntime.ts`，并前置到
+> 剩余 public core 非 op BRep 入口：`IModelDb.requestSnap`/`getGeometryContainment`/
+> `exportGraphics`(+Async)/`exportPartGraphics`(+Async)/`simplifyElementGeometry`/
+> `tiles.requestTileContent`、RPC-only `IModelReadRpcImpl.generateElementMeshes` 与
+> 导出的 `ElementGraphics.ts` helper（单一 native choke point）。失败稳定
+> `blocked-unknown-capability` 且零 native；上列入口含 2D 整体 fail-closed
+> （`simplifyElementGeometry` 即使 `convertBReps:false` 也 fail-closed）；
+> `tiles.getTileContent`/`requestTileTreeProps` 为纯读取/元数据，不设门。实测：
+> core guards 194 passing；真实 addon standalone 6 passing；core-common/core-backend
+> build、editor 4 files/65 tests、freeze/bundle ci PASS。**X-07 仍 open**：进程内
+> `_nativeDb`/`IModelNative.platform` 旁路、N3C 未知数值 op、N3D 请求快照负例、
+> 三个非 op 入口真栈、发布产物、托管 native CI 未完成；G3 已完成 N3C 握手
+> 正向/缺失与 N3E editor IPC 门真栈 PASS；未 commit/push/发布，Gate/Stage 不变。

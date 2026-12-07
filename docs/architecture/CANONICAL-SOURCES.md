@@ -19,7 +19,7 @@
 | Hub 本地实现 | `imodelhub-services`（Swagger/官方 API specs） | 以 GHCR 镜像消费；官方契约 | fork 源码、宿主 `dist` 遮蔽镜像 |
 | 草图/约束求解接口 | `luban-backend` `SolverTypes`（solver-neutral）；参考 SolveSpace 行为/基准 | 只经中立接口；过渡实现隔离 | 业务层直接 import libslvs、复制 GPL 代码进产品 |
 | 原生 BRep 兼容层/tile | 私有 `imodel-native` 源码与公开的 `SolidKernel.h` 契约（证据在私有仓） | 源码构建、官方 ABI、下游回归 | 用 registry 二进制替换、手改 `lib/`、未登记 patch |
-| 真形（TrueForm）几何内核 / 绳墨 | 私有仓 `trueform`（仓外）+ `SolidKernel.h` / solver-neutral 契约 | **真形（TrueForm）几何内核是唯一几何内核来源**；经冻结接口接入 | 另起平台、绑架主线、未过一致性测试即切换 |
+| 真形（TrueForm）几何内核 / 绳墨 | 私有仓 `trueform`（仓外）+ `SolidKernel.h` / solver-neutral 契约 | **当前受控生产基线是 ACIS Modeler+Polyhedra（SAB）；真形（TrueForm）是长期自研第二后端，契约优先，按 TF0–TF7 推进；M1/TF4 前不得写入或切换**（D-01 A，2026-12-06，见 `CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`；Legal 仍独立 blocked）；经冻结接口接入 | 另起平台、绑架主线、未过一致性测试即切换、在 M1/TF4 前宣称 TrueForm 可用或接入生产写路径 |
 | 参考/实验项目 | FreeCAD、SolveSpace、OpenCADStudio、modeling-app、usd-brep、filament | 只读行为/算法参考；许可证审查 | 复制/链接/分发研究或 GPL 代码、把实验仓并入产品路径 |
 | UI/UX 对齐 | Onshape live 证据（截图/DOM/交互）、iTwin viewer 参考 | 证据优先、像素/行为基线 | 凭空设计交互、伪造验收截图 |
 | 大体量渲染 | `DanQing`（独立项目，未接入） | 参考 tile/LOD 架构；未来经 ADR 接入 | 把引擎 fork 进 web、作为第二数据平台 |
@@ -35,4 +35,4 @@
 4. **许可证先于技术**：GPL/研究代码不进产品路径；ACIS 仅授权范围；SBOM/清单同 PR。
 5. **实验隔离**：DanQing、FreeCAD/SolveSpace 及任何未获合法授权的代码或资料未过 ADR 不得进入可发布路径。
 
-*最后更新：2026-11-04*
+*最后更新：2026-12-06（TrueForm 行按 D-01 A 对齐；原“真形（TrueForm）几何内核是唯一几何内核来源”作为长期目标保留，当前事实口径见该行）*
