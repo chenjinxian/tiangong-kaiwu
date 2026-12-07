@@ -14,10 +14,10 @@
 > `packages/modeling-reference`（备选）、`scripts/map-harness`、私有建模后端的消费方式、
 > freeze/CI/release manifest。
 > 本文件只使用公开/脱敏事实；不包含私有路径、私有源码、密钥或 native 构建证据。
-> **2026-12-07 DOCS-FINAL 计数注（G6-FIX 后）**：文中“INT 时点（2026-12-06）”均为 2026-12-06 记录时点
+> **2026-12-07 DOCS-CLEAN3 计数注**：文中“INT 时点（2026-12-06）”均为 2026-12-06 记录时点
 > （31 模块/1018 tests、shared 43/1363）。当前最终为 modeling 33 模块+entry /
-> 34 test files / 1233 tests、shared 46 test files/1578 tests；FIX3 的 46/1574
-> 为历史时点。
+> 34 test files / 1236 tests、shared 47 test files/1620 tests；DOCS-FINAL 的
+> 46/1578、FIX3 的 46/1574 为历史时点。
 
 ---
 

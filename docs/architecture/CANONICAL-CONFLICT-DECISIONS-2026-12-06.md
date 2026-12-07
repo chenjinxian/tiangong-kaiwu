@@ -17,11 +17,13 @@
 > **现行状态不变：G0 NO-GO、G1 formal 0/15、Stage 1 未启动；无 release。**
 > **计数注明：本文中的 25 模块 / 37 test files / 1129 tests 等为 2026-12-06 记录时点；
 > 决策时点基线为 31 modules / 43 test files / 1363 tests（modeling 31 files / 1018
-> tests；freeze sourceHash `sha256:5d96a8ce…`）。**2026-12-07 DOCS-CLEAN（G6-FIX 后）
-> 当前最终基线为 shared 46 test files / 1578 tests、modeling 34 files / 1233 tests、
-> freeze 33 modules `sha256:c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`
-> （source `728ae63aab` clean，ci/release PASS；clean commit 未 push/未 release；
-> 旧 `773fa42f…`/dirty 为历史）；31/43/1363 仅为决策时点，FIX3 的 46/1574 亦为
+> tests；freeze sourceHash `sha256:5d96a8ce…`）。**2026-12-07 DOCS-CLEAN3
+> 当前最终基线为 shared 47 test files / 1620 tests、modeling 34 files / 1236 tests、
+> freeze 33 modules `sha256:35b19c43…`（manifest `24875080…`）、bundle `15c234d9…`
+> （source `0e04e95d…` clean，ci/release PASS；clean commit 未 push/未 release）；
+> R2-BACKEND/R2-WEB 已局部只读接线（默认 off/只读），非配对发布/真栈；DOCS-CLEAN/
+> DOCS-FINAL 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧 `773fa42f…`/dirty 为历史；
+> 31/43/1363 仅为决策时点，FIX3 的 46/1574 亦为
 > 历史，不是当前值。**
 > 本登记不回溯改写决策正文（见 `AG1-PHASE-B-STATUS-2026-12-06.md`）。**
 
@@ -366,8 +368,8 @@
 **当前事实**
 
 - `shared/src/modeling` 已有 25 模块、37 test files / 1129 tests（T1-B 记录时点；
-  决策时点 31 模块 / 43 files / 1363 tests；2026-12-07 当前最终 34 files /
-  46 test files / 1578 tests，见文件头注释）；其中包含参考运行时，
+  决策时点 31 模块 / 43 files / 1363 tests；2026-12-07 DOCS-CLEAN3 当前最终
+  34 files / 47 test files / 1620 tests，见文件头注释）；其中包含参考运行时，
   但未接 RPC/backend、未做真栈/StandaloneDb 证据（`AG1-PHASE-B-STATUS`）。
 - 后端 `FeatureService/FeatureEngine` 是生产实现；harness 是第三套合成模型。三套语义
   并存是审计认定的“必然分叉”风险。
@@ -621,7 +623,7 @@
 | **122 registry** | page-map 的 `dispositions.interface`（非 X 接口行）；registry 另有 4 个 X 元数据行，合计 **126 registry rows** | `docs/parity/part-studio-interface-registry.json` 当前 126 `interfaces`；page-map 声明 122 non-X + 4 X |
 | **153 page-map** | 本地 corpus 的 Part Studio 页面数（56 Sketch + 81 Feature + 16 concept/UI/table/material）；page-map 另有 1 个 non-page 行，合计 **154 rows** | `docs/parity/part-studio-interface-page-map.json` 当前 154 `rows`；`counts.localCorpusPartStudioPages = 153` |
 | **23 suites / 311 cases** | `scripts/map-harness` 参考 harness 的 suite/case 数；`run-all` 25/25 PASS | `AG1-PHASE-B-STATUS-2026-12-06.md`、`MAP-FULL-WBS-2026-12-06.md` A-09 |
-| **1129 shared tests（记录时点）** | T1-B 时点 `luban-cad/packages/shared/src/modeling` 25 modules / 37 test files 的单元测试；**决策时点 shared 43 files / 1363 tests（modeling 31 files / 1018 tests）；2026-12-07 当前最终 shared 46 files / 1578 tests（modeling 34 files / 1233 tests）**，以实际命令输出为准 | `AG1-PHASE-B-STATUS-2026-12-06.md`、`AG1-SHARED-CONTRACT-MODULES-2026-12-06.md` |
+| **1129 shared tests（记录时点）** | T1-B 时点 `luban-cad/packages/shared/src/modeling` 25 modules / 37 test files 的单元测试；**决策时点 shared 43 files / 1363 tests（modeling 31 files / 1018 tests）；2026-12-07 DOCS-CLEAN3 当前最终 shared 47 files / 1620 tests（modeling 34 files / 1236 tests）**，以实际命令输出为准 | `AG1-PHASE-B-STATUS-2026-12-06.md`、`AG1-SHARED-CONTRACT-MODULES-2026-12-06.md` |
 
 **重要限定**
 
@@ -639,8 +641,8 @@
 - **参考语义层**：23 suites/311 cases 是确定性的参考模型自检；负例可证明 fail-closed；
   `run-all` 25/25 PASS 说明这些合成 runner 在当前工作树中可重复通过。
 - **shared 契约层**：决策时点 43 files / 1363 tests（modeling 31 files / 1018 tests；
-  T1-B 记录时点为 25 模块 / 37 files / 1129 tests；2026-12-07 当前最终 46/1578、
-  34/1233）说明 shared `src/modeling` 的
+  T1-B 记录时点为 25 模块 / 37 files / 1129 tests；2026-12-07 DOCS-CLEAN3 当前
+  最终 47/1620、34/1236）说明 shared `src/modeling` 的
   纯契约/参考模块在单元层面自洽；freeze hash 可固定导出面；这些可以作为
   “契约草案/参考实现”的证据。
 - **文档层**：上述计数可以支撑“覆盖分析/差距清单/参考模型自洽”的讨论，不支撑产品能力。
@@ -660,7 +662,7 @@
   语义；S-6 未通过前不得宣称统一实现。
 
 > 审计原文已明确：311 个 harness case、shared 单测（记录时点 1129；决策时点
-> 1363；2026-12-07 当前最终 1578）和 25/25 run-all 是**参考模型自检**，不是生产
+> 1363；2026-12-07 DOCS-CLEAN3 当前最终 1620）和 25/25 run-all 是**参考模型自检**，不是生产
 > 路径证据，不得用于宣称专业能力或 Gate 通过。
 
 ---

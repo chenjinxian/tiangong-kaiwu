@@ -11,10 +11,11 @@
 > E-01/E-02/E-03/E-05 PASS、E-04/E-06/E-07 PARTIAL（AIRR §14.5）；
 > D-I 性能测量本身仍 not-run；N3B narrow 真栈 PASS；X-07 例外仍 open，
 > X-29 已由 N8 关闭。本文件其余“E-01..E-07 not-run”均为 2026-12-06 计划时点。
-> 当前 shared 基线为 46 test files/1578 tests、modeling 34 files/1233 tests、
-> freeze 33 modules `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`
-> （source `728ae63aab` clean，ci/release PASS；clean commit 未 push/未 release；
-> 旧工作树 `773fa42f…`/dirty 为历史）。
+> DOCS-CLEAN3 当前 shared 基线为 47 test files/1620 tests、modeling 34 files/1236
+> tests、freeze 33 modules `35b19c43…`（manifest `24875080…`）、bundle `15c234d9…`
+> （source `0e04e95d…` clean，ci/release PASS；clean commit 未 push/未 release；
+> DOCS-FINAL 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧工作树 `773fa42f…`/dirty
+> 为历史）。
 > **2026-12-06 后续 B0 决策层批准**：B0-NAMING schema/迁移设计 + D-B0-01..08、
 > B0-QUERY Q-1/Q-2、B0-SKETCH B0 schema/迁移设计已获 Owner 批准；B0-PARAMS 仅
 > P-1=A 与 ADR-0020 边界修订批准，**P-2..P-8 仍为 B1 实施门**。
@@ -392,7 +393,7 @@
   格式冻结或实现完成。
 - 不宣称产品已实现 NamingService/Solver/QueryEngine/GS/BIS 接线、13 实体、
   拖动、诊断、推断、Region、Assembly、Drawing、PMI、BOM 或 Onshape parity。
-- 不宣称 122/153 接口对齐、shared 契约测试（当前 46 files/1578；历史 1363、1574）、
+- 不宣称 122/153 接口对齐、shared 契约测试（当前 47 files/1620；历史 46/1578、1363、1574）、
   23/311 harness、25/25 run-all 是产品/真栈/Gate 证据。
 - 不宣称 D-I 性能达标；OD-06 原 Pending，**2026-12-06 后续仅部分批准 B0 硬不变量，
   绝对数值仍 Pending**；E-01..E-07 计划时点 not-run，N9C 后续 E-01/02/03/05

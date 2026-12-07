@@ -51,9 +51,11 @@
 > 私有仓 schema/migration review、shared 缺口 G-01..G-16 处置、X-11 关闭/续期、
 > paired `shared → backend → web` 发布与 clean commit 约束。本地 commit 未授权；
 > contract bundle 仍 dirty（`--mode release` 仍会被拒）。
-> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
-> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）。
-> 上方 2026-12-06 时点的 dirty 表述保留为历史；Gate 不变。
+> **2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean commit `728ae63aab` 已创建
+> （未 push/未 release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，
+> ci/release PASS）。当前 clean bundle 见 `AG1-PHASE-B-STATUS`（source `0e04e95d…`、
+> bundle `15c234d9…`、ci/release PASS；未 push/未 release）；上方 2026-12-06 时点
+> 的 dirty 表述保留为历史；Gate 不变。
 
 ---
 

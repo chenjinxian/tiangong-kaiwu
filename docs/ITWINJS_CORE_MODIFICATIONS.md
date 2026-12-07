@@ -311,8 +311,9 @@ NonOpBRepEntryHandshake）**194 passing**；真实 addon standalone（N7-FIX +
 N7-FIX3）**6 passing**；editor-backend build + **4 files/65 tests** PASS；
 `check-contract-freeze` / `check-contract-bundle --mode ci` PASS（bundle 当时
 WARN `source.dirty=true`；DOCS-CLEAN `728ae63aab` 上为 `a59829b6…`；R1-FIX
-工作树 `37a9504c…` 为历史；2026-12-07 clean commit `36df28a2…` 上重生成
-`745410db…`，ci/release PASS、未 push/未 release、Gate 不变）；回归定向 TileCache **3 passing**、snapping
+工作树 `37a9504c…` 与 DOCS-CLEAN2/R1 clean `36df28a2…`/`745410db…` 为历史；
+2026-12-07 DOCS-CLEAN3 clean commit `0e04e95d…` 上重生成 `15c234d9…`，
+ci/release PASS、未 push/未 release、Gate 不变）；回归定向 TileCache **3 passing**、snapping
 **1 passing**。`ExportGraphics.test.js` **30 passing / 3 failing**（BRep face
 symbology ×2、minBRepFeatureSize；`ElementMesh.test.js` 另 7 passing）与
 `GeometryStream.test.js` **55 passing / 6 failing**（BRep data/transform/disjoint/sew/emboss）为既有 native BRep 数值

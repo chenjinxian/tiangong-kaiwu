@@ -10,13 +10,15 @@
 > （iTwin 单向兼容，记录 R2 门）、`projectFeatureOp` 接受并复验 v2 声明；新增
 > `src/rpc/v2-fields.ts` shared 校验入口（canonical ID/refVersion/paramsVersion/
 > digest 配对、`faceRefsV2` 等长/同序/重复/scope）。shared 全量
-> **47 files / 1619 tests PASS**；modeling 模块集/计数不变（33 modules/34 files/
-> 1236 tests）；modeling freeze 更新为 `35b19c43…`（manifest `24875080…`）。
-> **2026-12-07 clean bundle**：在 clean commit `36df28a2…` 上重生成
-> `745410db…`（`dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release`
-> 均 PASS；未 push/未 release）。R1-FIX 工作树 dirty `37a9504c…`
+> **47 files / 1619 tests PASS**（R2-WEB-FIX 后 1620）；modeling 模块集/计数不变
+> （33 modules/34 files/1236 tests）；modeling freeze 更新为 `35b19c43…`
+> （manifest `24875080…`）。**2026-12-07 DOCS-CLEAN3 clean bundle**：在 clean
+> commit `0e04e95d…` 上重生成 `15c234d9…`（`dirty=false`、`dirtyEntryCount=0`；
+> `--mode ci`/`--mode release` 均 PASS；未 push/未 release）。此前 DOCS-CLEAN2/R1
+> clean `36df28a2…`/`745410db…` 与 R1-FIX 工作树 dirty `37a9504c…`
 > （source `df1a8c8c…`、`dirtyEntryCount=25`）为历史。
-> **未接 RPC/backend/web、未发布**。
+> **R1/R1-FIX 仅 shared；R2-BACKEND/R2-WEB 已局部只读消费（默认 off/只读；
+> 未配对发布/真栈）；shared 未接产品写路径、未发布**。
 
 ## 1. 模块与测试
 
@@ -52,8 +54,8 @@
 | `history-storage-mapping.ts` | F-03 九类逻辑 `HistoryRow.rowKind` 与 BIS 存储判别（feature/directEdit/import）及 `VariableRow` 锚点的显式映射；`import` 只作存储判别；未知值 fail-closed；纯 shared 映射，不改 BIS/schema | 10 |
 | `output-revision.ts` | F-01 canonical branded `OutputRevision`、number/wire parser、`HistoryContractError` 叶模块；无 import，避免 history-contract↔query 循环；history-contract 原样 re-export | 7（`output-revision-leaf.test.ts`） |
 | `params-envelope.ts` | ParamsEnvelope v2/paramsDigest、FeatureOp→FeatureInstance/HistoryRow 投影、legacy fail-closed | 13 |
-| `reference-target.ts` | D-08 B 显式 `ReferenceTarget`（`PersistentRefTarget` 或 `OutputRefTarget`）；严格 PersistentRef/scope 解析；mate/metadata/GS/Interop/query 只读适配；F-01/F-02 codec 由调用方提供 | 16 基础用例（另有 3 例硬化补充；历史总口径 1363；当前最终 1578） |
-| `workspace.ts` | T1-Y typed workspace/tab/selection 契约（`map-typed-workspace-selection/2`）：DocumentLocator/DocumentRef、TypedWorkspaceRef、WorkspaceRoute、LubanTab/TabDirectory、WorkspaceModule descriptor、SelectionRef/SelectionDomain 适配、legacy `CanvasSelection` 只读解析；kind 身份字段白名单/occurrence fail-closed | 52 初始用例（T1-Y）；T1-AB 硬化后 77（历史总口径 1363；当前最终 1578） |
+| `reference-target.ts` | D-08 B 显式 `ReferenceTarget`（`PersistentRefTarget` 或 `OutputRefTarget`）；严格 PersistentRef/scope 解析；mate/metadata/GS/Interop/query 只读适配；F-01/F-02 codec 由调用方提供 | 16 基础用例（另有 3 例硬化补充；历史总口径 1363；DOCS-CLEAN3 当前最终 1620，R1-FIX 时 1619） |
+| `workspace.ts` | T1-Y typed workspace/tab/selection 契约（`map-typed-workspace-selection/2`）：DocumentLocator/DocumentRef、TypedWorkspaceRef、WorkspaceRoute、LubanTab/TabDirectory、WorkspaceModule descriptor、SelectionRef/SelectionDomain 适配、legacy `CanvasSelection` 只读解析；kind 身份字段白名单/occurrence fail-closed | 52 初始用例（T1-Y）；T1-AB 硬化后 77（历史总口径 1363；DOCS-CLEAN3 当前最终 1620，R1-FIX 时 1619） |
 
 历史 shared 全量（2026-12-06 INT 实测；B1-QUERY-FIX2 前）：**43 files / 1363 tests PASS**
 （shared 契约自检，非生产/真栈证据）；`src/modeling` 31 modules / 31 test files /
@@ -143,7 +145,7 @@ legacy 读取（required 只留在 v2 parser）、non-own-data 命中即 early-r
 （getter 0 次）、嵌套 point/Quantity 字段白名单。**仍未接
 RPC/backend/BIS/native/迁移/solver/真栈/发布，未改变 Gate。**
 
-**2026-12-07 B1-SKETCH-FIX4（G6-FIX）后实测（历史时点；R1-FIX 当前值见文件头）**：shared **46 files / 1578
+**2026-12-07 B1-SKETCH-FIX4（G6-FIX）后实测（历史时点；当前值见文件头）**：shared **46 files / 1578
 tests PASS**；`src/modeling` **34 files / 1233 tests**（`sketch-v2.test.ts` **64**、
 `sketch-ir.test.ts` 45；FIX4 +4）。`tsc` build PASS；eslint 0 errors / 0 warnings；
 modeling freeze **33 modules**
@@ -171,12 +173,12 @@ BIS/后端实现设计：
 
 ```text
 corepack pnpm@10 --filter @luban-cad/shared run build        # tsc OK
-corepack pnpm@10 --filter @luban-cad/shared test             # 47 files/1619 tests PASS（2026-12-07 R1-FIX 后；R1 时 46/1587，R1 前 46/1578）
+corepack pnpm@10 --filter @luban-cad/shared test             # 47 files/1620 tests PASS（2026-12-07 DOCS-CLEAN3；R1-FIX 1619，R1 时 46/1587，R1 前 46/1578）
 corepack pnpm@10 --filter @luban-cad/shared lint             # eslint 0 errors / 0 warnings
 node scripts/check-modeling-freeze.mjs                       # 33 modules / 35b19c43…（R1-FIX 后；R1 时 c62d1a58…）
 node scripts/check-contract-freeze.mjs                       # Feature RPC 1.88.0 / legacy 1.1.0
-node scripts/check-contract-bundle.mjs --mode ci             # PASS（clean bundle 745410db…；R1-FIX dirty 为历史）
-node scripts/check-contract-bundle.mjs --mode release        # PASS（clean bundle；source 36df28a2… clean）
+node scripts/check-contract-bundle.mjs --mode ci             # PASS（clean bundle 15c234d9…，source 0e04e95d…；R1 clean 745410db… 与 R1-FIX dirty 为历史）
+node scripts/check-contract-bundle.mjs --mode release        # PASS（clean bundle 15c234d9…；source 0e04e95d… clean）
 node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')..." # 721 exports（记录时点；B1-SKETCH-FIX3 后）
 ```
 
@@ -196,7 +198,7 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
 - `workspace.ts`：T1-Y 新增 typed workspace/tab/selection 契约，T1-AB 硬化到
   `map-typed-workspace-selection/2`（SelectionRef kind 白名单、occurrence path
   不可持久化、legacy 只读）；**不是 RPC/backend 接线、不是格式冻结、未接产品**。
-- 复核链：T1-Y → T1-AA → T1-AB（修复 5 P1；shared 当时 1363 tests；R1-FIX 后当前 1619，T1-AB 时 1578）→ T1-AC
+- 复核链：T1-Y → T1-AA → T1-AB（修复 5 P1；shared 当时 1363 tests；DOCS-CLEAN3 当前 1620，R1-FIX 时 1619，T1-AB 时 1578）→ T1-AC
   （lint 0 errors / 0 warnings）→ T1-AD 独立复核未发现 P0/P1；T1-V/T1-AD P2 债务见
   `AG1-PHASE-B-STATUS`。
 
@@ -206,9 +208,10 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
   R1 已 bump `LubanFeatureRpcInterface` 到 **1.88.0**（仅 shared DTO additive v2
   字段），但 backend/web 仍未接线，不能据此宣称 RPC/产品行为已变更；
 - 未实现 BIS/iModel 持久化、BriefcaseTxns、GS/MS 进程、真实 solver/kernel；
-- 未发布；contract bundle 已在 clean commit `36df28a2…` 上重生成 `745410db…`
-  （clean，ci/release PASS；未 push/未 release）；R1-FIX 工作树 dirty
-  `37a9504c…`（`df1a8c8c…`、`dirtyEntryCount=25`）与更早 clean
+- 未发布；contract bundle 已在 clean commit `0e04e95d…` 上重生成 `15c234d9…`
+  （clean，ci/release PASS；未 push/未 release）；DOCS-CLEAN2/R1 clean
+  `36df28a2…`/`745410db…`、R1-FIX 工作树 dirty `37a9504c…`
+  （`df1a8c8c…`、`dirtyEntryCount=25`）与更早 clean
   `728ae63aab`/`a59829b6…` 均为历史；Gate 不变；
 - CC-1 写者门只在 shared 层；ADR-MAP-15 已于 2026-12-06 Owner approved，但
   B1-SKETCH-SHARED 仅完成 shared contract/parser（solver/backend/native/拖动/

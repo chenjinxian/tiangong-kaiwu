@@ -4,9 +4,9 @@
 > P0/P1（T1-V/T1-AD 的 P2 债务与已批准未冻结的格式决策已登记）；2026-12-07
 > 私有 backend 的 document-anchor resolver/preflight/写回重查 StandaloneDb 第一
 > 切片（见 §1 B1-QUERY-BACKEND-ANCHOR）、sketch 设计服务 StandaloneDb 第一切片
-> （见 §1 B1-SKETCH-BACKEND-SERVICE）与 G7 文档版本维护 + M1 NAMING 数据迁移 CLI
-> （StandaloneDb-only；见 §1 G7）已实现；G8 本地 web 生产镜像与 G9 回归已记录
-> （§1 G8/G9）。not product
+> （见 §1 B1-SKETCH-BACKEND-SERVICE）与 G7 文档版本维护 + M1 NAMING + M2
+> Feature.params 数据迁移 CLI（StandaloneDb-only；见 §1 G7）已实现；G8 本地 web
+> 生产镜像与 G9 回归已记录（§1 G8/G9）。not product
 > integration, not RPC wiring, not release/Gate evidence.**
 > **2026-12-06 Owner 批准**：ADR-MAP-15 与四份 AG1 AIRR（OD-01..OD-05）已获
 > Owner chenjinxian 批准（owner-acting，非独立 ARB/Security/Legal）。Phase B
@@ -28,11 +28,12 @@
 > **2026-12-07 R1-FIX**：关闭复核 3 P1 + 关键 P2（opDsl v2 往返、握手语义更正并
 > 记录 R2 门、`projectFeatureOp` 接受并复验 v2 声明、新增
 > `src/rpc/v2-fields.ts` shared 校验入口）。shared 全量 **47 test files / 1619
-> tests PASS**；modeling freeze `35b19c43…`（manifest `24875080…`）。
-> **2026-12-07 clean bundle**：在 clean commit `36df28a2…` 上重生成 `745410db…`
-> （`dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release` 均 PASS；
-> 未 push/未 release）。R1-FIX 工作树 dirty `37a9504c…`（source `df1a8c8c…`、
-> `dirtyEntryCount=25`）为历史。不改变本文件“产品未接”的边界。
+> tests PASS**（R2-WEB-FIX 后 1620）；modeling freeze `35b19c43…`（manifest `24875080…`）。
+> **2026-12-07 DOCS-CLEAN3 clean bundle**：在 clean commit `0e04e95d…` 上重生成
+> `15c234d9…`（`dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release`
+> 均 PASS；未 push/未 release）。此前 DOCS-CLEAN2/R1 clean `36df28a2…`/`745410db…`
+> 与 R1-FIX 工作树 dirty `37a9504c…`（source `df1a8c8c…`、`dirtyEntryCount=25`）
+> 均为历史。不改变本文件“产品未接”的边界。
 > **2026-12-07 R2-BACKEND**：私有 backend handler 已消费 1.88 v2 字段——
 > `RPC_V2_FIELDS_MODE` 默认 `off` + 客户端能力门（1.88+ 声明）；v2 写在
 > off/shadow 与旧客户端 fail-closed，enforce+1.88 通过校验后对未接持久化显式
@@ -56,10 +57,10 @@
 > `validateFaceRefsV2Alignment` legacy faces 非数组 path 带调用方前缀）；`tsc` build PASS；eslint 0/0；
 > modeling freeze **33 modules `sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`**
 > （manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`）；
-> contract bundle 文件 SHA-256 `745410db9c306fdd4102e9117292cc6716a49e323d58950437f02c90f1bf794a`
-> （`source.commit=36df28a2…`、`source.dirty=false`、`dirtyEntryCount=0`；
-> `--mode ci`/`--mode release` 均 PASS；未 push/未 release；R1-FIX 历史
-> `37a9504c6cc5…`/`dirtyEntryCount=25`）；
+> contract bundle 文件 SHA-256 `15c234d96a0e3375cc9351ab97aab3703b1279f2dff5718ca13da17b9cd8e10b`
+> （`source.commit=0e04e95d…`、`source.dirty=false`、`dirtyEntryCount=0`；
+> `--mode ci`/`--mode release` 均 PASS；未 push/未 release；R1 clean
+> `745410db…`/`36df28a2…` 与 R1-FIX 历史 `37a9504c6cc5…`/`dirtyEntryCount=25`）；
 > RPC `LubanFeatureRpcInterface` **1.88.0** sourceHash `sha256:b284cad9…` 未变、
 > legacy 1.1.0/IPC 1.1.0 未变；capability ledger 文件
 > `7a2e856a…`、sourceHash `8145bb57…`（126 行）。**shared 契约层本身不接产品
@@ -381,8 +382,8 @@ workspace。
     写者门；op-local/mixed 返回 `unsupported(op-local-domain)`。
 - B1-QUERY-FIX（P1-1/P1-2 + P2）后 `query-v2.test.ts` **46 例**；B1-QUERY-FIX2
   关闭复核2的 2 个残余 P1 后 **50 例**；shared 全量 **45 files / 1505 tests**，
-  modeling **33 files / 1160 tests**（历史时点；当前最终见 §1 的 46/1578、
-  34/1233）；`tsc` build PASS；`eslint` 0/0。
+  modeling **33 files / 1160 tests**（历史时点；当前最终见 §1 的 47/1620、
+  34/1236）；`tsc` build PASS；`eslint` 0/0。
 - B1-QUERY-FIX2 关闭项：
   - **P1-A literal + output anchor**：`anchor:"output"` 只允许
     `OUTPUT_ANCHOR_KINDS_V2`（当前仅 `upstreamFeature`）；`literal`/结构节点
@@ -433,7 +434,7 @@ workspace。
 - **验证（B1-QUERY-FIX3 历史时点）**：shared 45/1514 PASS；modeling freeze
   `df621e41…`（manifest `2d4f7e4c…`）；bundle `b4a343ec…`（dirty，ci PASS）；
   RPC 1.87.0/1.1.0、IPC 1.1.0 未变；exports 710/688/36 未变。当前最终值见 §1
-  final 块（46/1578、`c62d1a58…`、`db9f3537…`、`a59829b6…`）。
+  final 块（47/1620、`35b19c43…`、`24875080…`、`15c234d9…`）。
 - **未做**：QueryEngine/resolver/AG3、RPC/backend/BIS/迁移/真栈/发布；**QUERY
   终检 P2 Interop scope 仍未登记为已实现/已关闭**：`reference-target.ts` 仅提供
   Interop `InteropRefScope` ↔ canonical `OutputRef` 的显式转换；`QuerySpecV2`/
@@ -496,7 +497,7 @@ workspace。
 - `SketchSolveResult` 容差字段硬化为 `solverLengthTolerance`/
   `solverAngleTolerance`；`modelingToleranceDigest` 仅审计且不进 `solvedHash`；
   `ok` 仅 solved、under 默认不可消费、over/failed 不出 output、无 conflict status。
-- **验证（B1-SKETCH-FIX4 后当前）**：shared **46 files / 1578 tests PASS**
+- **验证（B1-SKETCH-FIX4 后历史时点）**：shared **46 files / 1578 tests PASS**
   （`sketch-ir.test.ts` 45 + `sketch-v2.test.ts` 64；`src/modeling` 34 files /
   1233 tests；B1-SKETCH-SHARED/FIX/FIX3 旧计数 1203/1216/1561/1574 为历史时点）；
   `tsc` build PASS；eslint 0/0；modeling freeze **33 modules**
@@ -577,7 +578,7 @@ workspace。
 - **测试**：新增 4 例（顶层/嵌套 own `__proto__`、`constructor`/`prototype`、
   稀疏/undefined、循环/accessor/非 plain）；断言 own key 保留、null prototype、
   深冻结、`sourceParamsHash` 与 snapshot canonical 一致、`Object.prototype` 未污染。
-- **验证（FIX4 后当前值）**：shared **46/1578 PASS**；`sketch-v2.test.ts` **64**；
+- **验证（FIX4 后历史值）**：shared **46/1578 PASS**；`sketch-v2.test.ts` **64**；
   `src/modeling` **34/1233**；eslint 0/0；build PASS；modeling freeze
   `c62d1a58…`（manifest `db9f3537…`）；bundle `a59829b6…`（source `728ae63aab` clean，
   ci/release PASS；clean commit 未 push/未 release）；RPC 1.87.0/1.1.0、IPC 1.1.0 与
@@ -624,16 +625,19 @@ workspace。
   release；真栈 e2e/AT 证据；X-05/X-11/S-4/AT-12/NR/conic/FeatureOp envelope。
   **不宣称 solver/native/拖动/迁移/RPC/发布/Gate 变化。**
 
-### G7 文档版本维护 + M1 NAMING 数据迁移 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
+### G7 文档版本维护 + M1 NAMING + M2 Feature.params 数据迁移 CLI 切片（私有 backend，StandaloneDb-only；2026-12-07）
 
-> 状态：**维护 CLI `migrate-lubancad` 已实现文档版本迁移 + M1 NAMING 数据迁移
-> 子集**。文档版本：1.0.3→1.0.4 additive schema、current 版本记录与
-> `Feature.stableId` 回填 + 本地文件备份/manifest/恢复。M1 NAMING：为有证据的
-> legacy feature/body 写 `NamedRecord` + `LegacyNameMapping`，为有持久 topology
-> id-map 证据的 face/edge/vertex 写 `TopologyBinding`；其余保持 legacy 只读。
-> **不做** `ParamsEnvelope`/`VariableTable`/`VariableRow`、Sketch 实体/约束/
-> region 身份（M2/M3）、Part/composite PartId；不接 HTTP/RPC/UI/真栈，不发布，
-> 不改变 Gate；1.0.4 仍非默认产品版本。
+> 状态：**维护 CLI `migrate-lubancad` 已实现文档版本迁移 + M1 NAMING + M2
+> Feature.params→ParamsEnvelope v2 子集**。文档版本：1.0.3→1.0.4 additive
+> schema、current 版本记录与 `Feature.stableId` 回填 + 本地文件备份/manifest/恢复。
+> M1 NAMING：为有证据的 legacy feature/body 写 `NamedRecord` +
+> `LegacyNameMapping`，为有持久 topology id-map 证据的 face/edge/vertex 写
+> `TopologyBinding`；其余保持 legacy 只读。M2 PARAMS（P-1=A）：安全 legacy
+> `Feature.params` 经 shared envelope/digest 迁移为 v2，同事务写 marker 并清空
+> legacy params；Any/损坏/未知高版本保持 legacy 只读（unmapped，不 strip）。
+> **不做** P-3 变量整表→`VariableTable`/`VariableRow`、P-4 文档级双层
+> paramsVersion、Sketch 实体/约束/region 身份（M3）、Part/composite PartId；
+> 不接 HTTP/RPC/UI/真栈，不发布，不改变 Gate；1.0.4 仍非默认产品版本。
 
 - `--dry-run`：只读清点 schema/记录、Feature stableId/params、sketch、variables、
   bodies、naming 计数与 blockers/unmapped，输出确定性 `inventoryDigest` 与
@@ -658,24 +662,39 @@ workspace。
   严格校验；缺失/非法结构化拒绝、目标零写）；报告含 `namingMigration` 计划/结果、
   per-entry resolution/evidenceHash/preMigrationHash/revision 与 digest；备份
   manifest 增 `namingPlanDigest`/`evidenceSha256`。
+- **M2 Feature.params 迁移（apply 内；显式 `paramsV2:true`）**：legacy
+  `Feature.params` JSON 经 shared `buildParamsEnvelope`/`computeParamsDigest`
+  包成 v2 `ParamsEnvelope`；同一事务写 envelope + `Feature.paramsVersion=2` +
+  清空 legacy params；已 v2 项跳过（幂等/重试）；任一写失败 abandon（该批零写）。
+  P-1=A：authored Any/损坏 JSON/非对象/payload 未知高 `parserVersion`/
+  envelope 形态 legacy JSON 保持 legacy 原文（unmapped，不 strip）；
+  `Feature.paramsVersion`/`ParamsEnvelope.paramsVersion` 高版本或双权威在写前
+  fail-closed（零写）。1.0.3 默认不迁移；报告 `paramsMigration` 计划/结果、
+  unmapped groups、digest、`openItems=["P-3","P-4"]`，并注明 P-2/P-5/P-8 未实现。
 - `--verify`：schema=1.0.4、必需类/属性、单条 current 记录、`Feature.paramsVersion`
   单权威（含 ParamsEnvelope 一致性）；schema=1.0.4 时同时校验 NAMING ledger/
-  record/mapping/binding/lineage 完整性；只读。
+  record/mapping/binding/lineage 完整性；显式 paramsV2 时要求 feature params
+  pending=0、无 authority 冲突、unmapped 保留 legacy 原文；只读。
 - `--rollback --backup <path>`：仅接受 manifest/sha256/源路径/迁移前版本状态匹配的
-  迁移前备份，文件级恢复并只读复验；不做 schema downgrade。
-- **仍未做**：P-3 参数迁移（`ParamsEnvelope`/`VariableTable`/`VariableRow`）、
-  Sketch 实体/约束/region 身份（M2/M3）、Part/composite PartId、BriefcaseDb
-  checkpoint/远端备份、产品迁移命令/操作 UX 与用户提示、RPC/paired release、
-  真栈 e2e。上述 v1 数据在报告中列为 unmapped/legacy 只读。
+  迁移前备份，文件级恢复并只读复验；不做 schema downgrade（M2 params 一并恢复为
+  legacy 原文）。
+- **仍未做**：P-3 变量整表→`VariableTable`/`VariableRow` 迁移、P-4 文档级双层
+  paramsVersion、P-2/P-5/P-8 持久表达式/Tolerance/传播、Sketch 实体/约束/region
+  身份（M3）、Part/composite PartId、BriefcaseDb checkpoint/远端备份、产品迁移
+  命令/操作 UX 与用户提示、RPC/paired release、真栈 e2e。上述 v1 数据在报告中
+  列为 unmapped/open/legacy 只读。
 - **验证（backend 定向；不是真栈/Gate 证据）**：StandaloneDb 1.0.3/1.0.2
   fixture；dry-run 零写、无备份拒绝、apply/幂等/1.0.4 no-op、部分迁移重试、
   verify、rollback/恢复、未知高版本拒绝；NAMING 覆盖 feature/body/topology 证据、
   0/1/>1、tombstone/retiredUndo、重复/环/多后继、copy/fork、损坏 ledger、
-  evidence 校验与 CLI 接线。定向 vitest **6 files / 83 tests PASS**；`tsc`/
-  `npm run build` PASS；changed-files eslint 0；package.json/pnpm-lock 未改；
-  未跑真栈。
-- **不宣称**：产品迁移完成、参数/草图/Part 数据迁移、Briefcase checkpoint、
-  RPC/UX、发布或 Gate 变化。
+  evidence 校验与 CLI 接线；M2 覆盖普通/空对象/空串/损坏/非对象/Any/payload 高
+  parserVersion/高 marker、dry-run 零写、apply/verify/幂等/重试、单权威、
+  unmapped 不 strip、authority 批次零写、1.0.3 默认不迁移与 CLI 全命令接线。
+  G7 M1 定向 **6 files / 83 tests PASS**；M2 定向 **4 files / 77 tests PASS**
+  （含 M2 新增 11 tests 与 CLI 19 tests）；`tsc`/`npm run build` PASS；
+  changed-files eslint 0；package.json/pnpm-lock 未改；未跑真栈。
+- **不宣称**：产品迁移完成、P-3/P-4 已实现、参数/草图/Part 全量数据迁移、
+  Briefcase checkpoint、RPC/UX、发布或 Gate 变化。
 
 ### G8 本地 web 生产镜像（2026-12-07；非发布产物）
 
@@ -754,12 +773,13 @@ typed workspace/tab/selection 契约。
 - `scripts/check-contract-freeze.mjs`：RPC `LubanFeatureRpcInterface` 1.87.0 /
   `LubanRpcInterface` 1.1.0 未变；IPC `LubanIpcInterface` 1.1.0；freeze manifest
   文件 SHA-256 `67b6690d0e6fdbf99fa3438672250d09b557c9217baabaad5ca9afdd9d4dbfc1`。
-  **（以上为 B1-NAMING-FIX 历史时点。）2026-12-07 clean bundle 当前（R1-FIX 时点保留）**：
+  **（以上为 B1-NAMING-FIX 历史时点。）2026-12-07 DOCS-CLEAN3 clean bundle 当前（R1/R1-FIX 时点保留）**：
   `check-contract-freeze` PASS（Feature RPC **1.88.0** sourceHash
   `sha256:b284cad9…`；legacy 1.1.0 / IPC 1.1.0 未变）；`check-modeling-freeze`
   PASS（33 modules `35b19c43…`；manifest `24875080…`）；`check-contract-bundle
-  --mode ci`/`--mode release` 均 PASS（clean bundle `745410db…`，source
-  `36df28a2…` clean；R1-FIX dirty `37a9504c…` 为历史）；`verify-capability-ledger` PASS
+  --mode ci`/`--mode release` 均 PASS（clean bundle `15c234d9…`，source
+  `0e04e95d…` clean；R1 clean `745410db…`/`36df28a2…` 与 R1-FIX dirty
+  `37a9504c…` 为历史）；`verify-capability-ledger` PASS
   （文件 `7a2e856a…`、sourceHash `8145bb57…`）。
 - `scripts/map-harness/run-all.mjs`：23 suites/311 cases，25/25 PASS（记录时点，
   INT 未复跑）。
@@ -777,18 +797,20 @@ typed workspace/tab/selection 契约。
   **2026-12-07 clean commit 后**：`source.dirty=false`、`dirtyEntryCount=0`，bundle
   `a59829b6…`；`--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未
   release）。上述 B1-NAMING-FIX 时点 bundle 记录保留为历史。
-  **2026-12-07 R1 后 clean bundle**：Feature RPC 1.88.0 的 clean commit
-  `36df28a2…` 上重生成 `745410db…`（`source.dirty=false`、
-  `dirtyEntryCount=0`；`--mode ci`/`--mode release` 均 PASS；未 push/未 release）；
-  R1-FIX 工作树 `37a9504c…`（`source=df1a8c8c…`、`dirtyEntryCount=25`）与上述
-  更早时点均为历史。
+  **2026-12-07 R1 后 clean bundle（DOCS-CLEAN2 历史；已被 DOCS-CLEAN3 取代）**：
+  Feature RPC 1.88.0 的 clean commit `36df28a2…` 上重生成 `745410db…`
+  （`source.dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release`
+  均 PASS；未 push/未 release）；R1-FIX 工作树 `37a9504c…`
+  （`source=df1a8c8c…`、`dirtyEntryCount=25`）与上述更早时点均为历史。
+  **DOCS-CLEAN3 当前**：clean commit `0e04e95d…` 上重生成 `15c234d9…`
+  （clean；ci/release PASS；未 push/未 release）。
 
 ### 独立复核链与 P2 债务
 
 T1-I（4 P0/3 P1）→ T1-N/T1-O 修复 → T1-R（新 P0/P1）→ T1-S 修复 →
 T1-T（2 P1）→ T1-U 修复 → T1-V 独立复核：未发现 P0/P1 → T1-Y 新增
 `workspace.ts`（52 初始用例）→ T1-AA 复核 → T1-AB 修复 5 P1（shared 记录时点
-1303 tests；INT 时点 1363（非当前；最终见 §1 的 1578）；
+1303 tests；INT 时点 1363（非当前；最终见 §1 的 1620）；
 workspace/selection 硬化到 `map-typed-workspace-selection/2`）→ T1-AC lint
 0 errors / 0 warnings → **T1-AD 独立复核：未发现 P0/P1**。
 
@@ -902,8 +924,9 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
 - 未发布、未做 StandaloneDb/真实栈 e2e；RPC 契约版本已在 R1 bump 到 1.88.0
   （1.87.0 记录为历史；backend handler 默认 off、web 只读消费；真栈组合与
   paired release 未做）；
-- contract bundle 已在 clean commit `728ae63aab` 上重生成（`a59829b6…`，clean，
-  ci/release PASS），但 clean commit 未 push/未 release，仍不能作为 release 证据；
+- contract bundle 已在 clean commit `0e04e95d…` 上重生成（`15c234d9…`，clean，
+  ci/release PASS），但 clean commit 未 push/未 release，仍不能作为 release 证据
+  （`728ae63aab`/`a59829b6…`、`36df28a2…`/`745410db…` 为历史 clean 时点）；
 - 既有 sanitized 私有后端只读静态扫描（源码/dist/artifact）为 **0 处 modeling
   runtime symbol 导入**；本 INT 未复跑（私有仓不在本仓），需在 clean commit 上
   复跑，未复跑前不当作最终证据；
@@ -943,9 +966,10 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
    但不得在 schema/migration/ADR 未评审前写产品代码；**params v2 的 P-1=A +
    additive 1.0.4 最小持久化切片已实现（B1-PARAMS-BACKEND），RPC/产品路径/
    迁移/配对发布仍未做**；
-3. clean commit `728ae63aab` 已创建（未 push）且 contract bundle 已重生成
-   `a59829b6…`（ci/release PASS）；下一步 push → 配对 shared → backend → web
-   发布；真实栈 e2e/StandaloneDb；clean commit 未 release 前仍不是 release 证据；
+3. clean commit `0e04e95d…` 已创建（未 push）且 contract bundle 已重生成
+   `15c234d9…`（ci/release PASS）；下一步 push → 配对 shared → backend → web
+   发布；真实栈 e2e/StandaloneDb；clean commit 未 release 前仍不是 release 证据
+   （`728ae63aab`/`a59829b6…` 与 `36df28a2…`/`745410db…` 为历史 clean 时点）；
 4. 许可与 Stage 1 另行推进，不以本轮 shared 代码或 Owner 批准替代；OD-06 D-I
    原 Pending，**2026-12-06 后续仅部分批准 B0 硬不变量，绝对数值仍 Pending**；
    不得宣称性能达标。B0-NAMING/QUERY/SKETCH 与 PARAMS P-1/ADR-0020 已获 Owner

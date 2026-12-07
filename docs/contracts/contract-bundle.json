@@ -2,11 +2,11 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-07T01:52:34.350Z",
+  "generatedAt": "2026-12-07T03:42:22.807Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "36df28a2a548ae14d59d3d497ea86815ae4b2a61",
-    "commitTime": "2026-12-07T09:52:15+08:00",
+    "commit": "0e04e95dd70ecb47a0234929a05c6810c082dada",
+    "commitTime": "2026-12-07T11:42:16+08:00",
     "dirty": false,
     "dirtyEntryCount": 0
   },

@@ -45,9 +45,11 @@
 > **批准边界**：owner-acting；不替代独立 ARB/Security/Legal、不是格式冻结/实现完成/
 > release/Gate；许可项（含 libslvs/X-08）仍 blocked；本地 commit 未授权；contract
 > bundle 仍 dirty（`--mode release` 仍被拒）。本批准不启动 B1 产品写路径。
-> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
-> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）；
-> 上方 2026-12-06 时点 dirty 表述为历史；Gate 不变。
+> **2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean commit `728ae63aab` 已创建
+> （未 push/未 release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，
+> ci/release PASS）；当前 clean bundle 见 `AG1-PHASE-B-STATUS`（source `0e04e95d…`、
+> bundle `15c234d9…`、未 push/未 release）；上方 2026-12-06 时点 dirty 表述为历史；
+> Gate 不变。
 
 ---
 

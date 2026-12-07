@@ -202,9 +202,9 @@
 
 - `tsc` build PASS；`tsc -p tsconfig.test.json`（含 `expectTypeOf`）PASS；
   `eslint src/**/*.ts` 0 errors / 0 warnings。
-- shared 全量测试：**47 test files / 1619 tests PASS**（R1 新增 9 个 v1.88 契约测试；
+- shared 全量测试：**47 test files / 1620 tests PASS**（R1 新增 9 个 v1.88 契约测试；
   R1-FIX 新增 32 个：opDsl v2 往返/负例 14、projectFeatureOp 声明 3、v2-fields
-  校验入口 15）。
+  校验入口 15；R2-WEB-FIX 另 +1，R1-FIX 时 1619）。
 - 新增测试覆盖：
   - legacy DTO 键集不变（缺省不出现 v2 键）；
   - v2 字段 JSON 往返逐字；
@@ -220,7 +220,8 @@
     覆盖 `refVersion:3`、`paramsVersion:3`、digest 无 version、非 canonical bodyId、
     `faceRefsV2` 等长/同序/重复/scope 负例。
 - `check-contract-freeze`、`check-modeling-freeze`、`check-contract-bundle --mode ci`
-  与 capability ledger verify 均 PASS；`--mode release` 因工作树 dirty 预期 FAIL。
+  与 capability ledger verify 均 PASS；`--mode release` 因工作树 dirty 预期 FAIL
+  （R1-FIX 历史；DOCS-CLEAN3 clean bundle 下 ci/release 均 PASS）。
 
 ### 5.2 backend 接线后必须新增（B1 门，未执行）
 
@@ -233,7 +234,7 @@
   读路径零 ID 分配、零迁移、零设计写。
 - 不得用 shared reference runtime 或 jsdom-only 宣称完成（P1-06）。
 
-## 6. 接口冻结与产物记录（2026-12-07 clean bundle 时点；R1/R1-FIX 值保留为历史）
+## 6. 接口冻结与产物记录（2026-12-07 DOCS-CLEAN3 clean bundle 时点；R1/R1-FIX 值保留为历史）
 
 | 产物 | 记录值 |
 |---|---|
@@ -242,8 +243,8 @@
 | `LubanRpcInterface` | **1.1.0**（sourceHash `sha256:f0992a0c…` **未变**） |
 | `LubanIpcInterface` | **1.1.0**，channel `luban-ipc`（未变） |
 | `docs/architecture/contract-freeze.json` | SHA-256 `sha256:e8379fed109d888ce7114a58b3e622c3728969a6a22bdca0b45fe7a4b622f350`（未变） |
-| `docs/contracts/contract-bundle.json` | SHA-256 `sha256:745410db9c306fdd4102e9117292cc6716a49e323d58950437f02c90f1bf794a`（R1-FIX 历史值 `37a9504c…`；R1 历史值 `8c59ff7e…`） |
-| bundle source | `36df28a2a548ae14d59d3d497ea86815ae4b2a61`，`dirty=false`，`dirtyEntryCount=0`（2026-12-07 在 clean commit 上重生成；R1-FIX 历史 `df1a8c8c…`/`dirtyEntryCount=25`） |
+| `docs/contracts/contract-bundle.json` | SHA-256 `sha256:15c234d96a0e3375cc9351ab97aab3703b1279f2dff5718ca13da17b9cd8e10b`（DOCS-CLEAN2/R1 clean 历史值 `745410db…`；R1-FIX 历史值 `37a9504c…`；R1 历史值 `8c59ff7e…`） |
+| bundle source | `0e04e95dd70ecb47a0234929a05c6810c082dada`，`dirty=false`，`dirtyEntryCount=0`（2026-12-07 DOCS-CLEAN3 在 clean commit 上重生成；DOCS-CLEAN2/R1 历史 `36df28a2…`；R1-FIX 历史 `df1a8c8c…`/`dirtyEntryCount=25`） |
 | bundle 模式 | `--mode ci` PASS；`--mode release` PASS（clean bundle；R1-FIX dirty 时 release 预期 FAIL 为历史） |
 | modeling freeze | `modeling-contract/1`，33 modules，`sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`；manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`（R1 历史值 `c62d1a58…`/`db9f3537…`） |
 | capability ledger | 文件 SHA-256 `sha256:7a2e856a731ffc37edcd1711292d776d07eeaf216537fbd1c38f87cecf78f9fd`；sourceHash `8145bb57f540b770163ce04893a66a9544be27a4c5981c97a425942a6d0d4282`；126 行（shared 1.88.0） |
@@ -254,11 +255,14 @@
 
 ## 7. 不宣称
 
-- 不宣称 RPC 已接线：backend handler、web 消费、FeatureService 映射、BIS/schema 写入、
-  迁移、QueryEngine/GS、solver、真栈 e2e 均未实现。
+- 不宣称 RPC 已完整接线/产品可用：R2-BACKEND（私有 backend，StandaloneDb-only，
+  默认 off）与 R2-WEB（apps/web 只读消费，v2 编辑禁提交）仅为局部切片；
+  FeatureService v2 持久化、BIS/schema 写入、迁移、QueryEngine/GS、solver、
+  真栈 e2e 均未实现。
 - 不宣称本 ADR 已获 Owner/ARB 批准或格式冻结；Owner 签字仍为 TBD。
 - 不宣称 `resolveQuerySpec`、Q-7、N-4、Q-6、X-11、跨文档 N-5 已解决。
-- 不宣称 1.88.0 已发布/已配对/已验证 artifact；clean bundle 已生成但未 push/未 release。
+- 不宣称 1.88.0 已发布/已配对/已验证 artifact；clean bundle 已生成但未 push/未 release；
+  R2 局部切片未做配对发布/真栈。
 - 不宣称 G0/G1/Stage 1/G2/G3 状态变化；不宣称 Legal/ACIS/TrueForm/STEP/healing/GPL
   许可状态变化。
 

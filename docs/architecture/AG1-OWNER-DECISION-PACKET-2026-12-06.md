@@ -53,20 +53,24 @@
 > contract bundle 仍 dirty（`--mode release` 仍被拒）。B1 实施门（schema/migration/
 > private review、X-05/X-11、S-4/AT-12、NR-008/009/010、conic、shared 缺口、
 > paired release）不因批准关闭。
-> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
-> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）。
-> 上方 2026-12-06 时点 dirty 表述保留为历史；批准边界与 Gate 不变。
+> **2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean commit `728ae63aab` 已创建
+> （未 push/未 release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，
+> ci/release PASS）。当前 clean bundle 见 §0.0.2 与 `AG1-PHASE-B-STATUS`
+> （source `0e04e95d…`、bundle `15c234d9…`、未 push/未 release）；上方 2026-12-06
+> 时点 dirty 表述保留为历史；批准边界与 Gate 不变。
 
 ### 0.0.2 DOCS-FINAL 状态更新（2026-12-07；不改批准本身）
 
 > 本节只更新可复核事实，不修改 OD-01..OD-06 / B0 / D-I 的批准状态：
 >
-> - shared 当前基线（G6-FIX 后）：**46 test files / 1578 tests**；modeling **34 files /
->   1233 tests**；modeling freeze **33 modules `c62d1a58…`**（manifest
->   `db9f3537…`）；contract bundle `a59829b6…`（source `728ae63aab` clean，
->   ci/release PASS；clean commit 未 push/未 release；旧工作树 `773fa42f…`/dirty
->   为历史）；RPC 1.87.0/1.1.0、IPC 1.1.0。文内 31/43/1363、32/44/1431、33/45/1505、
->   45/1514、46/1561/1571/1574 等均为历史时点。
+> - DOCS-CLEAN3 当前基线：**47 test files / 1620 tests**；modeling **34 files /
+>   1236 tests**；modeling freeze **33 modules `35b19c43…`**（manifest
+>   `24875080…`）；contract bundle `15c234d9…`（source `0e04e95d…` clean，
+>   ci/release PASS；clean commit 未 push/未 release）；RPC 1.88.0/1.1.0、
+>   IPC 1.1.0。R2-BACKEND/R2-WEB 已局部只读接线（默认 off/只读），非配对发布/真栈。
+>   DOCS-FINAL 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧工作树 `773fa42f…`/dirty
+>   为历史；文内 31/43/1363、32/44/1431、33/45/1505、45/1514、46/1561/1571/1574
+>   等均为历史时点。
 > - N9C 隔离栈 e2e：E-01/E-02/E-03/E-05 **PASS**；E-04/E-06/E-07 **PARTIAL**；
 >   N3B narrow **PASS**；D-I 性能测量仍 not-run。
 > - X-07 例外仍 **open**（运行时握手已实现为其退出项；真栈仅 N3B narrow，
@@ -984,11 +988,12 @@ D-12 的选择是 **“按登记立场：仅登记为前置门禁；不构成 AI
 
 ### 11.1 与决策时点基线一致的引用（2026-12-06）
 
-> **2026-12-07 DOCS-CLEAN 注（G6-FIX 后）**：本节“当前口径”均为决策时点。当前最终基线为
-> shared 46 files/1578 tests、modeling 34 files/1233 tests、freeze 33 modules
-> `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`（source `728ae63aab`
-> clean，ci/release PASS；clean commit 未 push/未 release；旧 `773fa42f…`/dirty
-> 为历史）；31/43/1363、32/44/1431 与 FIX3 的 46/1574 等为历史时点。N9C e2e
+> **2026-12-07 DOCS-CLEAN3 注**：本节“当前口径”均为决策时点。当前最终基线为
+> shared 47 files/1620 tests、modeling 34 files/1236 tests、freeze 33 modules
+> `35b19c43…`（manifest `24875080…`）、bundle `15c234d9…`（source `0e04e95d…`
+> clean，ci/release PASS；clean commit 未 push/未 release）；DOCS-CLEAN/DOCS-FINAL
+> 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧 `773fa42f…`/dirty 为历史；
+> 31/43/1363、32/44/1431 与 FIX3 的 46/1574 等为历史时点。N9C e2e
 > 结果见 §0.0.2。
 
 - `AG1-PHASE-B-STATUS-2026-12-06.md`：31 modules、43 files、1363 tests、modeling
@@ -1020,7 +1025,7 @@ D-12 的选择是 **“按登记立场：仅登记为前置门禁；不构成 AI
 ### 11.3 结论
 
 - 未发现目标文档中的 **31 modules / 43 files / 1363 tests** 与决策时点基线冲突
-  （2026-12-07 当前最终为 34 files/46 test files/1578 tests；见 §0.0.2）。
+  （2026-12-07 DOCS-CLEAN3 当前最终为 34 files（modeling tests）/47 test files/1620 tests；见 §0.0.2）。
 - 发现的是 **runner 可用性/“skeleton/未落地”旧表述**（PARAMS、SKETCH），以及
   参考模型 PASS 被误读为产品证据的风险；本包只在引用处使用当前口径，**不修改
   原 AIRR/ADR 的技术内容**。

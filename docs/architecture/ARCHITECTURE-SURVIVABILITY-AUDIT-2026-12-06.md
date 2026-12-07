@@ -7,9 +7,10 @@
 > 现行状态不变：**G0 NO-GO、G1 formal 0/15、Stage 1 未启动；无 release。**
 > **计数注明：文中 1129 shared 单测等为 2026-12-06 审计时点；审计时点基线为
 > 31 modules / 43 test files / 1363 tests（modeling 31 files / 1018 tests）。
-> 2026-12-07 DOCS-FINAL（G6-FIX 后）当前最终为 shared 46 test files/1578 tests、
-> modeling 34 files/1233 tests、freeze 33 modules `c62d1a58…`（manifest
-> `db9f3537…`）；31/43/1363 与 FIX3 的 46/1574 非当前值。
+> 2026-12-07 DOCS-CLEAN3 当前最终为 shared 47 test files/1620 tests、
+> modeling 34 files/1236 tests、freeze 33 modules `35b19c43…`（manifest
+> `24875080…`）；DOCS-FINAL 的 46/1578、`c62d1a58…`、31/43/1363 与 FIX3 的
+> 46/1574 非当前值。
 > 本审计不回溯改写审计结论。**
 >
 > **2026-12-06 INT 状态补充（2026-12-07 注）：N3/N3B/N3C/N3D/N3E 已在 public
@@ -483,9 +484,10 @@ command 平面必须显式建模，否则 MS/Hub 写顺序与失败补偿没有�
 
 1. 统一契约版本列车；重建 backend 产物；release manifest 记录 contract bundle；
    `verify-stack` 的版本检查解析失败改为 fail-closed。
-   **2026-12-07 状态：clean commit `728ae63aab` 已创建（未 push/未 release），
-   bundle `a59829b6…`（clean，ci/release PASS）；backend 产物重建到 1.87 与
-   release manifest 仍未做；Gate 不变。**
+   **2026-12-07 DOCS-CLEAN3 状态：clean commit `0e04e95d…` 已创建（未 push/未
+   release），bundle `15c234d9…`（clean，ci/release PASS；RPC 1.88.0）；DOCS-CLEAN
+   的 `728ae63aab`/`a59829b6…` 为历史；backend 产物重建到 1.88 与 release manifest
+   仍未做；Gate 不变。**
 2. 清理规范冲突 C-1..C-8；Owner 明确 EDE/TrueForm/shared 归属/direct-edit group。
 3. native ThickenSheet fail-closed 或 Legal 例外；NODS release 硬拒绝；canonical native
    去重。**2026-12-06：public core/editor/web 门已实现；native 运行时握手已实现（X-07 退出项），X-07 例外仍 open，

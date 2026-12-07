@@ -15,10 +15,10 @@
 > `INTERFACE-FREEZE-MATRIX.md`、`luban-cad/packages/shared` 源码、`scripts/map-harness`、
 > `scripts/check-modeling-freeze.mjs`、`scripts/contract-bundle-core.mjs`。
 > **现行状态不变：G0 NO-GO、G1 formal 0/15、Stage 1 未启动；无 release。**
-> **2026-12-07 DOCS-FINAL 计数注（G6-FIX 后）**：文中“INT 时点（2026-12-06）”均为 2026-12-06 规划时点
+> **2026-12-07 DOCS-CLEAN3 计数注**：文中“INT 时点（2026-12-06）”均为 2026-12-06 规划时点
 > （31 模块/1018 tests）。当前最终为 modeling 33 模块+entry / 34 test files /
-> 1233 tests、shared 46 test files/1578 tests；FIX3 的 46/1574 为历史时点；
-> 分类 JSON 未更新，迁移未执行。
+> 1236 tests、shared 47 test files/1620 tests；DOCS-FINAL 的 46/1578、FIX3 的
+> 46/1574 为历史时点；分类 JSON 未更新，迁移未执行。
 
 ---
 
@@ -127,18 +127,19 @@ node scripts/map-harness/run-all.mjs --skip-registry
 
 ### 1.4 当前 freeze / bundle 事实
 
-- `scripts/check-modeling-freeze.mjs` 当前（2026-12-07 B1-SKETCH-FIX4/G6-FIX 后）把
+- `scripts/check-modeling-freeze.mjs` 当前（2026-12-07 DOCS-CLEAN3/R2 后）把
   **shared modeling 入口 + 33 模块导出面**作为一个 `modeling-contract/1` 冻结；
-  `sourceHash = sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6`；
-  manifest 文件 SHA-256 `db9f3537…`。历史时点：T1-AH 29 模块 / `e074bd0b…`、
-  INT 2026-12-06 31 模块 / `5d96a8ce…`/`22f173…`、P-1=A 32 模块 `3d68f651…`、
-  FIX3 33 模块 `4f3139ef…`/`a75dce1e…`。
+  `sourceHash = sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`；
+  manifest 文件 SHA-256 `24875080…`。历史时点：DOCS-FINAL/G6-FIX `c62d1a58…`/
+  `db9f3537…`、T1-AH 29 模块 / `e074bd0b…`、INT 2026-12-06 31 模块 /
+  `5d96a8ce…`/`22f173…`、P-1=A 32 模块 `3d68f651…`、FIX3 33 模块
+  `4f3139ef…`/`a75dce1e…`。
 - `docs/contracts/contract-bundle.json` 当前记录 `shared=1.0.0`、RPC
-  `LubanFeatureRpcInterface 1.87.0`、legacy 1.1.0、IPC 1.1.0、modeling
-  `contractVersion/entry/modules/sourceHash`；bundle 文件 SHA-256 `a59829b6…`；
-  `source.dirty=false`（clean commit `728ae63aab`；`--mode ci`/`--mode release`
-  均 PASS；未 push/未 release）。旧工作树 `773fa42f…`（dirty）、FIX3 时点
-  `a55983d7…`、INT 时点 `11b3cb59…` 均为历史。
+  `LubanFeatureRpcInterface 1.88.0`、legacy 1.1.0、IPC 1.1.0、modeling
+  `contractVersion/entry/modules/sourceHash`；bundle 文件 SHA-256 `15c234d9…`；
+  `source.dirty=false`（clean commit `0e04e95d…`；`--mode ci`/`--mode release`
+  均 PASS；未 push/未 release）。DOCS-CLEAN 的 `728ae63aab`/`a59829b6…`、旧工作树
+  `773fa42f…`（dirty）、FIX3 时点 `a55983d7…`、INT 时点 `11b3cb59…` 均为历史。
 - `docs/architecture/INTERFACE-FREEZE-MATRIX.md` §4.2 明确 bundle 包含 modeling freeze
   hash；**目前没有单独的 shared-contract 与 reference 冻结面**。
 
@@ -454,9 +455,9 @@ scripts/map-harness/
 - `pnpm --filter @luban-cad/modeling-reference build/test` 通过。
 - 生产依赖图（web/editor/viewer）无 reference 边；shared 无 reference import。
 - T1-AH 时点现有 shared 29 modules/958 tests 不变（INT 时点（2026-12-06）
-  31 modules/1018 tests；2026-12-07 当前 34 files/1233 tests、shared 46/1578）；
-  freeze hash 随当前 33 模块为 `c62d1a58...`（FIX3 时点 `4f3139ef...`、
-  INT 时点 `5d96a8ce...`）。
+  31 modules/1018 tests；2026-12-07 DOCS-CLEAN3 当前 34 files/1236 tests、
+  shared 47/1620）；freeze hash 随当前 33 模块为 `35b19c43...`（DOCS-FINAL 时点
+  `c62d1a58...`、FIX3 时点 `4f3139ef...`、INT 时点 `5d96a8ce...`）。
 - harness 仍跑旧 lib（Phase 2 才切换）。
 
 **回滚**：删除新包与 workspace 条目；shared 完全未动。
@@ -650,8 +651,9 @@ contract-bundle/1`，`modeling` 节点混合 contract/runtime。Phase 3 建议�
 - `generate-contract-bundle.mjs` 仍只读源码，不访问网络/npm/docker/native；生成前
   两个 freeze 都必须匹配源码。
 - `source.dirty=true` 的 dev bundle 不能被 release 模式接受；Phase 3 验收必须在
-  clean commit 上重生成。**2026-12-07：clean commit `728ae63aab` 上已重生成
-  `a59829b6…`（ci/release PASS；未 push/未 release）。**
+  clean commit 上重生成。**2026-12-07 DOCS-CLEAN3：clean commit `0e04e95d…` 上
+  已重生成 `15c234d9…`（ci/release PASS；未 push/未 release）；DOCS-CLEAN 的
+  `728ae63aab`/`a59829b6…` 为历史。**
 
 ### 8.3 release manifest / 发布列车
 

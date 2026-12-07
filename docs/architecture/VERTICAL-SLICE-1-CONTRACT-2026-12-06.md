@@ -812,8 +812,8 @@ kernel 非 FP SEH、GS 回调 briefcase、blocked capability 调用、未知高 
 - 不宣称 Assembly/Drawing/Variable Studio/Imported/Derived 可用；不宣称 typed tab/
   `TabDirectory`/`CommandRegistry`/`WorkspaceSessionHost` 已实现或已接生产。
 - 不宣称 Onshape parity、122 接口覆盖、53 op/13 实体/16 约束全量；不宣称 311
-  harness/shared 单测（2026-12-07 当前 46 files/1,574 tests；INT 时点 1,363；
-  T1-AB/T1-AD 时点 1,303）是产品/真栈/Gate
+  harness/shared 单测（2026-12-07 DOCS-CLEAN3 当前 47 files/1,620 tests；
+  DOCS-FINAL 46/1,574、INT 时点 1,363、T1-AB/T1-AD 时点 1,303 为历史）是产品/真栈/Gate
   证据。
 - 不宣称 G0/G1/Stage 1/G2/G3 关闭，或生产/发布/多用户/HA/DR/商业就绪。
 - 不宣称 TrueForm/绳墨/STEP/healing/InterOp/OCCT/GPL 可用；不改变 ACIS/TrueForm/

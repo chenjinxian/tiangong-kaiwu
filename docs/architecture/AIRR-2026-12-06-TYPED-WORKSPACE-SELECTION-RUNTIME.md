@@ -25,9 +25,10 @@
 > PASS，typecheck/build/lint PASS；INT 时点 E-01..E-07 真栈 e2e 为 `not-run`。
 > N9C（同日）已在隔离栈按 on/off/invalid 三模式运行最终版 spec，结果见 §14.5；
 > 其中 E-01/E-02/E-03/E-05 PASS、E-04/E-06/E-07 PARTIAL（不存在“全过”结论）。
-> **2026-12-07 DOCS-FINAL（G6-FIX 后）：shared 依赖基线已到 46 test files/1578 tests、
-> modeling 34 files/1233 tests、freeze 33 modules `c62d1a58…`（manifest
-> `db9f3537…`）；本 AIRR 的 43/1363 为切片时点，FIX3 的 46/1574 亦为历史。** 该补充不是 Gate/Phase B/发布证据；
+> **2026-12-07 DOCS-CLEAN3：shared 依赖基线已到 47 test files/1620 tests、
+> modeling 34 files/1236 tests、freeze 33 modules `35b19c43…`（manifest
+> `24875080…`）；本 AIRR 的 43/1363 为切片时点，DOCS-FINAL 的 46/1578、
+> FIX3 的 46/1574 亦为历史。** 该补充不是 Gate/Phase B/发布证据；
 > Owner 批准不等于实现完成、不改变 Gate、不构成发布。现行 Gate 不变：
 > G0 NO-GO、G1 formal 0/15、Stage 1 未启动、无 release。**
 
@@ -242,7 +243,7 @@ enforce 前另立 AIRR），本 AIRR 不授权。
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
 | web | 消费 shared `workspace.ts`；新增内部 `CommandDefinition`（不跨仓） | 无 | 无新 RPC/IPC | 单元 + 真栈 e2e；Part Studio 回归 | 随 web 构建；flag 默认 off |
-| shared | **本切片不新增 shared 导出**；实现消费 AG1 shared modeling 契约（**AIRR 时点（2026-12-06）31 modules / 1018 tests；shared 全量 43 files / 1363 tests；2026-12-07 当前最终建模 34 files/1233、shared 46/1578**），工作树中的 shared 变更属 AG1 契约工作，不是本切片新增导出（若本切片需新增导出，另立 ADR + bump + 双端同发布） | 无（本切片） | 无（本切片） | 现有 shared 单元测试 + AG1 shared 全量（时点 43/1363；当前 46/1578）PASS | 不发布 |
+| shared | **本切片不新增 shared 导出**；实现消费 AG1 shared modeling 契约（**AIRR 时点（2026-12-06）31 modules / 1018 tests；shared 全量 43 files / 1363 tests；2026-12-07 DOCS-CLEAN3 当前最终 modeling 34 files/1236、shared 47/1620**），工作树中的 shared 变更属 AG1 契约工作，不是本切片新增导出（若本切片需新增导出，另立 ADR + bump + 双端同发布） | 无（本切片） | 无（本切片） | 现有 shared 单元测试 + AG1 shared 全量（时点 43/1363；当前 46/1578）PASS | 不发布 |
 | viewer | 无生产代码改动；现有 `useViewport`/`useBriefcaseConnection`/selection adapter 被 web 组合 | 无 | 无 | 现有测试 + web 集成测试 | 不发布 |
 | editor | 无代码改动；只读引用现有 toolId | 无 | 无 | 现有测试 | 不发布 |
 | itwinjs-core | 无改动 | 无 | 无 | 不适用 | 不发布 |
@@ -307,8 +308,8 @@ REST DTO、不让 web 自造并行 Hub DTO（P0-07）。`documentToken`/`listTab
 - 不使用 `persistentRefToSelectionRef` 的生产路径（T1-AD P2：该反向适配器会丢失
   `mateConnector.ownerFeatureInstanceId`；本切片不依赖它）。
 - **INT 澄清（2026-12-06）**：本切片消费的 `workspace.ts`/identity/query 等已在
-  AG1 shared modeling 中实现（AIRR 时点 31 modules / 1018 tests；2026-12-07 当前
-  34 files/1233 tests）；这不等同于本切片新增
+  AG1 shared modeling 中实现（AIRR 时点 31 modules / 1018 tests；2026-12-07
+  DOCS-CLEAN3 当前 34 files/1236 tests）；这不等同于本切片新增
   shared 导出或修改 shared 契约。设计时点“shared 无代码改动”的表述仅指本切片的
   export/bump 边界，不应被解读为集成工作树中的 shared 没有契约变更。
 
@@ -862,7 +863,7 @@ implementation not-run；2026-12-06 INT 工作树实现 + 62 unit/jsdom tests；
 | `corepack pnpm@10 exec tsc --noEmit`（`apps/web`） | PASS，exit 0 |
 | `corepack pnpm@10 run build`（`apps/web`） | PASS，exit 0（Vite chunk-size warning 为既有） |
 | `corepack pnpm@10 run lint`（`apps/web`） | PASS，exit 0 |
-| shared AG1 契约（依赖，**切片时点**） | shared 43 files / 1363 tests；modeling 31 files / 1018 tests；freeze `sha256:5d96a8ce…`（2026-12-07 当前最终：shared 46/1578、modeling 34/1233、freeze `c62d1a58…`） |
+| shared AG1 契约（依赖，**切片时点**） | shared 43 files / 1363 tests；modeling 31 files / 1018 tests；freeze `sha256:5d96a8ce…`（2026-12-07 DOCS-CLEAN3 当前最终：shared 47/1620、modeling 34/1236、freeze `35b19c43…`） |
 
 ### 14.3 未运行 / 未证明
 

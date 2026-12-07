@@ -6,9 +6,10 @@
 > 日期：2026-12-06
 > **B1 实施记录（2026-12-06/07）**：P-1=A 已在 `@luban-cad/shared` 实现 shared-only
 > 切片（见 §14）；私有 backend 已实现 P-1=A 数值门 + additive 1.0.4
-> ParamsEnvelope/VariableTable/VariableRow 持久化切片（见 §16）。P-2..P-8 仍为
-> B1 实施门。实现不改 RPC/产品 UI/native，不等于格式冻结、配对发布、AT 证据
-> 或 Gate。
+> ParamsEnvelope/VariableTable/VariableRow 持久化切片（见 §16），并接入 M2
+> legacy `Feature.params` → `ParamsEnvelope` v2 维护迁移（见 §16.4；P-3/P-4
+> 仍 open）。P-2..P-8 仍为 B1 实施门。实现不改 RPC/产品 UI/native，不等于
+> 格式冻结、配对发布、AT 证据或 Gate。
 > 任务：B0-PARAMS（完成 `AG1-IMPLEMENTATION-KICKOFF-2026-12-06.md` §3.2 的实施级设计）。
 > 输入（只读）：`AIRR-AG1-PARAMS-2026-12-06.md`（Owner approved 2026-12-06，OD-03）、
 > `AG1-OWNER-DECISION-PACKET-2026-12-06.md`（OD-03 记录）、
@@ -41,10 +42,11 @@
 >
 > **批准边界**：owner-acting；不替代独立 ARB/Security/Legal、不是格式冻结/实现完成/
 > release/Gate；许可项仍 blocked；本地 commit 未授权；contract bundle 仍 dirty
-> （`--mode release` 仍被拒）。**2026-12-07 DOCS-CLEAN 更新**：clean commit
-> `728ae63aab` 已创建（未 push/未 release）；bundle 已在该 commit 上重生成
-> `a59829b6…`（clean，ci/release PASS）；上方 2026-12-06 时点 dirty 表述为历史；
-> Gate 不变。
+> （`--mode release` 仍被拒）。**2026-12-07 DOCS-CLEAN 更新（历史时点）**：clean
+> commit `728ae63aab` 已创建（未 push/未 release）；bundle 已在该 commit 上重生成
+> `a59829b6…`（clean，ci/release PASS）；当前 clean bundle 见
+> `AG1-PHASE-B-STATUS`（source `0e04e95d…`、bundle `15c234d9…`、未 push/未 release）；
+> 上方 2026-12-06 时点 dirty 表述为历史；Gate 不变。
 > P-1 的实现（ADR-MAP-04 修订登记、v1/v2 类型门、
 > 错误码、fixture）仍是 B1 工作，不是本批准已交付。
 
@@ -1226,11 +1228,12 @@ exit 0、contract bundle ci exit 0；`source.dirty=true` 警告仍为既有工�
 
 ### 14.3 验证与冻结产物（2026-12-06 时点；历史，非当前最终值）
 
-> 本节为 B1-PARAMS-SHARED 时点记录。2026-12-07 DOCS-CLEAN（G6-FIX 后）最终值为 shared
-> 46 test files/1578 tests（modeling 34 files/1233）、freeze 33 modules
-> `c62d1a58…`（manifest `db9f3537…`）、bundle `a59829b6…`（source `728ae63aab`
-> clean，ci/release PASS；clean commit 未 push/未 release；旧工作树
-> `773fa42f…`/dirty 为历史）；FIX3 的 46/1574 为历史时点；PARAMS 历史计数
+> 本节为 B1-PARAMS-SHARED 时点记录。2026-12-07 DOCS-CLEAN3 最终值为 shared
+> 47 test files/1620 tests（modeling 34 files/1236）、freeze 33 modules
+> `35b19c43…`（manifest `24875080…`）、bundle `15c234d9…`（source `0e04e95d…`
+> clean，ci/release PASS；clean commit 未 push/未 release）；DOCS-CLEAN/DOCS-FINAL
+> 的 46/1578、`c62d1a58…`、`a59829b6…` 与旧工作树 `773fa42f…`/dirty 为历史；
+> FIX3 的 46/1574 为历史时点；PARAMS 历史计数
 > 1432/1431 混用已在 `AG1-PHASE-B-STATUS` 统一为 1431（时点值）。
 
 ```text
@@ -1331,6 +1334,50 @@ StandaloneDb coverage                     -> 1.0.3 default / 1.0.4 opt-in /
 - **不宣称**：P-1 实现关闭、P-2..P-8 已实现、格式冻结、配对发布、AT 通过、
   release 或 Gate 变化。许可项仍 blocked；G0 NO-GO、G1 formal 0/15、Stage 1
   未启动不变。
+
+### 16.4 M2 Feature.params 迁移接线（私有 backend；2026-12-07）
+
+> **范围**：只把 legacy `Feature.params`（v1 inline JSON）经 shared
+> `buildParamsEnvelope`/`computeParamsDigest` 包成 v2 `ParamsEnvelope`；同一事务写
+> envelope + `Feature.paramsVersion=2` + 清空 legacy params。仅 P-1=A；
+> P-2..P-8 未批准。不改 RPC/UI、不接 live 栈、不跑真栈、不 commit、不发布。
+
+**迁移规则**
+
+- **1.0.3 默认不迁移**；1.0.4 维护迁移 CLI/服务显式 `paramsV2:true` 才启用；
+  未知更高 schema/版本 fail-closed。
+- preflight 逐 feature 分类：`ready` / `already-v2` / `empty`（`params=""`，无
+  params 事实）/ `unmapped`。`"{}"` 是空对象事实，lossless 迁移为空 envelope。
+- **unmapped（保持 legacy 原文、零写、不 strip）**：损坏 JSON、非对象、authored
+  Any（P-1=A legacy Any 只读）、payload 内未知高 `parserVersion`、envelope 形态
+  的 legacy JSON、无效 ParamValue。
+- **authority-unsupported（apply 写前拒绝、零写）**：`Feature.paramsVersion`/
+  `ParamsEnvelope.paramsVersion` 未知高版本、marker/envelope 双权威或损坏；
+  与 `readFeatureParams` 的单权威矩阵一致。
+- apply 在**单个事务**内对全部 `ready` 项写 envelope/marker/清空 legacy params；
+  任一项失败 → abandon，该批零写；已 v2 项跳过（幂等/重试）。CLI 仍在 staging
+  copy 上 apply，失败保留原文件；回滚是文件级备份恢复（不做 schema downgrade）。
+- **P-2..P-8 不实现**：P-3 变量整表 → `VariableTable`/`VariableRow`、P-4 文档级
+  双层 paramsVersion、P-2 持久表达式新形态、P-5 Tolerance 持久化、P-8
+  propagation 均保持 open/未批准；legacy 变量表/表达式/Tolerance 原样只读。
+  报告 `openItems=["P-3","P-4"]` 与 notes 明确这些项未迁移。
+- `--dry-run` 只读报告 `paramsMigration` 计划（counts/unmapped groups/digest/
+  openItems）；`--verify` 在显式 1.0.4 + paramsV2 下要求 pending=0、无
+  authority 冲突、unmapped 保留 legacy 原文；`--apply` 报告迁移计数/摘要；
+  `--rollback` 恢复迁移前备份（legacy params 原样）。
+
+**验证（StandaloneDb-only；非产品/真栈/Gate 证据）**
+
+- 新增定向测试覆盖：普通 params、`{}`、`""`、损坏 JSON、非对象、authored Any、
+  payload 高 `parserVersion`、`Feature.paramsVersion` 高版本、dry-run 零写、
+  apply/verify/幂等/重试、marker/envelope 单权威、unmapped 不 strip、失败零写
+  （authority 批次拒绝）、1.0.3 默认不迁移、1.0.4 显式 `paramsV2` 才迁移；
+  CLI `--dry-run/--apply/--verify/--rollback` 接线与混合 unmapped 文档。
+- backend `tsc` build PASS；changed-files eslint 0；定向 vitest **4 files /
+  77 tests PASS**（含 M2 新增 11 tests 与 CLI 19 tests）；lockfile/package 未变；
+  未接 RPC/UI、未跑全量/真栈。
+- **不宣称**：产品迁移完成、P-3/P-4 已实现、格式冻结、配对发布、AT 通过、
+  release 或 Gate 变化；G0 NO-GO、G1 formal 0/15、Stage 1 未启动不变。
 
 ---
 
