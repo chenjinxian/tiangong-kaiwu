@@ -1,14 +1,13 @@
 # ADR-MAP-21 — Sketch v2 持久化核心（设计事实、revision/journal、事务写）
 
-> **状态：Proposed for ARB。Owner 已批准方向（D-2026-12-07-01 §1，S-01..S-08，2026-12-07）；
-> 不是接口/schema 冻结。实现状态：私有 `luban-backend`/modeling-server 的 StandaloneDb
-> 切片已实现（见 §8）；公共 RPC/DTO、Web、真栈、solver worker、output/receipt 与发布
-> 未实现。**
-> **RED-TEAMED 2026-12-07:** findings RT-01..RT-05 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
-> block product use and further coding: single journal authority (RT-02), no service-level
-> undo (RT-03), hard downstream S-01 gate (RT-04), and versioned migration hash +
-> `nominalSource` (RT-05) must be resolved first. The private StandaloneDb slice is an
-> uncommitted prototype, not an approved contract or completion evidence.
+> **状态：Proposed for ARB; Owner approved direction 2026-12-07; not frozen/not implemented.**
+> （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向（D-2026-12-07-01 §1，S-01..S-08）；
+> 未冻结、未实现。公共 RPC/DTO、Web、真栈、solver worker、output/receipt 与发布均未实现。）
+> **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
+> （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-02..RT-05；
+> RT-01 的 P0-04 授权按该记录 §0 红队阻断与 §1 方向批准约束，并由更新后本 ADR 的 ARB 评审
+> 决定；红队 findings 的逐项处置见 §9。§8 的私有 StandaloneDb 切片是 **uncommitted
+> prototype**，不是批准实现、不是完成证据；在产品禁用门解除前不得引用。）
 > 日期：2026-12-07
 > 依据：
 > - `AG1-OWNER-DECISIONS-2026-12-07.md` §1（S-01..S-08）
@@ -43,6 +42,22 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
 
 本 ADR 记录 Owner 已批准方向下的**最小持久化核心**：设计事实、revision/journal、
 求解事务边界、批量编辑原子性、迁移/dual-read、失败/回滚与测试矩阵。它不打开 RPC/UI。
+
+Owner 2026-12-07 追加裁决（`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06）
+进一步要求：ADR-MAP-09 `CommandJournal` 是唯一 journal/undo/序号权威（sketch OpLog 只是
+投影/消费者）；删除 sketch 服务级 undo/redo；v2 草图无有效 `SketchOutput` 时下游硬性
+返回 `sketch/output-unavailable`；迁移哈希版本化并保留 `nominalSource`。本文以下按这些
+裁决改写，任何实现仍须 ARB 评审更新后的本 ADR。
+
+### 1.1 Owner-approved direction 与 ADR 实现选择（RT-28）
+
+| 类别 | 内容 |
+|---|---|
+| Owner 已批准（D-2026-12-07-01 §1） | S-01 下游阻断；S-02 内容 revision + 单调 journal/op sequence（D-2026-12-07-06 明确由 ADR-MAP-09 `CommandJournal` 承载，sketch 仅投影）；S-03 事务外求解；S-04 `nominalSource` + SHA-256；S-05 `replaceSketchDesign` 受限；S-06 `designHash` 格式；S-07 greenfield + externalRefs 只读；S-08 首切片实体。 |
+| Owner 2026-12-07 追加裁决（D-2026-12-07-06） | RT-02 单一 CommandJournal；RT-03 删除服务级 undo/redo；RT-04 `sketch/output-unavailable` 硬下游门；RT-05 版本化迁移哈希。 |
+| ADR 实现选择（需 ARB 评审，不在 Owner 记录中预先批准） | `SketchDesignSolverPort` 具体形状；journal projection payload schema；internal stable codes；greenfield 创建入口形态（Owner 明确仍 open）；测试 double；per-sketch revision 作用域（+1 为 Owner 指导）。 |
+
+> 本 ADR 不把“Owner 批准方向”当作实现授权；上述实现选择必须由 ARB 在更新后的 ADR 中确认。
 
 ---
 
@@ -87,34 +102,44 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
 - 删除实体：被任何约束/外部实体映射引用时拒绝（`sketch/entity-in-use`）；首切片不提供
   隐式级联。删除约束显式 `deleteConstraint`。
 
-### D-21.4 revision + 独立单调 journal（S-02/C06）
+### D-21.4 内容 revision + 单一 CommandJournal 投影（S-02/RT-02/RT-03/RT-17/RT-27）
 
 **内容 revision**（`Sketch.sketchRevision` + `SketchDesign.sketchRevision`）：
 
-- 非负整数、opaque；每次成功设计写分配 `nextRevision = max(当前行 revision,
-  journal.maxResultRevision) + 1`。`journal.maxResultRevision` 覆盖所有历史 journal 条目
-  （含已 undo），因此即使原生 undo 把行/aspect 回退，下一次写也不会复用旧 revision。
-- 失败/preview/solve 探针不推进；M3 迁移初始写 `1`。
+- 非负整数、opaque、**per-sketch 单调**；每次成功设计写分配
+  `nextRevision = max(当前行 revision, 该 sketch 在 CommandJournal 中的 maxResultRevision) + 1`。
+  `maxResultRevision` 必须按 `sketchId` 过滤，不得使用 document 全局值；因此正常序列
+  **严格 +1**（Owner 指导“每次成功设计写 +1”）。失败/preview/solve 探针不推进；
+  M3 迁移初始写 `1`。
+- 多草图并发写互不影响 revision；不得出现跨 sketch 的跳号。
 
-**Journal**（独立、单调、append-only）：
+**Journal：唯一权威 = ADR-MAP-09 `CommandJournal`**（Owner D-2026-12-07-06 RT-02）：
 
-- 使用**既有** `LubanCAD.OpLogEntry`（append-only 元素；`undone/discarded` 只做标记，
-  服务不删除、不重写历史条目），不新增 EC schema/aspect；journal 载荷置于既有
-  `payload` JSON（与 C3 author 同一“无 schema 变更”扩展方式）。
-- 每个成功设计写（create/apply/undo/redo）追加一条 `journalSeq = highWater + 1`，
-  记录：`sketchId/sketchElementId/operation/journalSeq/previousJournalSeq/base pins/
-  resultRevision/resultDesignHash/resultOutputEligible/solveStatus/前/后 canonical
-  definition`。`highWater`/`maxResultRevision` 取所有历史条目最大值，**永不回退**。
-- undo/redo 是**新 journal 条目 + 新 content revision**（undo 恢复目标设计的 canonical
-  内容，但以新 revision 写入）；被 undo 的 apply 条目只标记 `undone=true`，不删除、
-  不把 seq 归还。undo 后再写新编辑时，撤销段按 `discarded` 语义出栈（不再 redo）。
-- **stale-base 不可复活**：写请求必须同时满足
-  `baseRevision == 当前行 revision`、`baseDesignHash == 当前行 designHash`、
-  `baseJournalSeq == journal.highWater`。任何新写（含 undo/redo）都推进 high-water；
-  undo 之后旧 base 的 seq < high-water 即拒绝。历史 revision/hash 即便被恢复，
-  也不能让旧 base 重新生效。
-- 该模型不把 `sketchRevision` 当不可回退 token；跨会话 stale 只信 journal high-water
-  + 当前内容 pins。
+- MS 的 `CommandJournal` 是唯一持久 journal/undo/序号权威；sketch 的 `OpLogEntry` 条目
+  只是其**投影/消费者**，使用**同一 `journalSeq`**；不得存在第二 high-water、第二 undo
+  游标或第二 append-only 序列。
+- 每个成功设计写对应一个 committed `CommandJournal` 事件（由标准 FeatureOp/EditTxn 写
+  路径产生）；投影记录只保存 `sketchId/sketchElementId/opId/journalSeq/operation/
+  base pins/resultRevision/resultDesignHash/resultOutputEligible/solveStatus/
+  baseDesignHash` 及 **delta/digest**（不逐事件存完整前后 canonical definition；需要快照
+  时按 ADR-MAP-09 的 snapshot/compaction 规则）。
+- **append-only 语义**：不修改历史事件；undo/redo 只追加新 `CommandJournal` 事件；不得用
+  `undone=true`/`discarded` 的旧行突变作为权威。投影可由 journal 重建；若投影保留状态
+  字段，它们是派生/可重建的，不是第二事实。
+- **用户 undo/redo = `BriefcaseTxns`/标准工具**（Owner RT-03）：本 ADR **不提供**服务级
+  undo/redo API；仅允许内部 replay/compensation 测试 helper，且不得暴露为产品入口。
+  用户可见 undo 组由标准事务/journal 提供；不存在第二 undo 状态机。
+- **stale-base 不可复活**：写请求必须同时满足 `baseRevision == 当前行 revision`、
+  `baseDesignHash == 当前行 designHash`、`baseJournalSeq == CommandJournal` 的当前
+  **document/workspace head**。
+  任何新 committed 事件（含标准 undo/redo）推进 head；undo 之后旧 base 的 seq < head
+  即拒绝。历史 revision/hash 即便被恢复，也不能让旧 base 重新生效。
+- **原生 undo 与 journal**：`BriefcaseTxns` undo 不得回退/删除持久 `CommandJournal`
+  序列；若实现发现原生 undo 会回滚投影行，J-02 的恢复规则必须重新投射/追加缺失事件。
+  该交互由 ADR-MAP-09/J-02 定义；本 ADR 只消费，不定第二规则。push/rebase 同理：只追加/
+  重锚，不复用序号。
+- **retention/GC**：由 ADR-MAP-09/J-02 定义；本 ADR 不把完整设计快照作为每事件载荷，避免
+  无界增长。未定义前不得宣称“append-only 已完成”。
 
 ### D-21.5 求解在用户事务之外（S-03/H01）
 
@@ -158,15 +183,29 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
      canonical JSON/row-aspect 一致性；>2 => `PARAMS_VERSION_UNSUPPORTED`。
   3. greenfield/migrated 分支：有 `migration` 证据时必须验证
      `sourceParamsHash == legacy snapshot hash`；无 migration 时仅允许空 legacy params。
-  4. 返回 `sketchRevision/designHash/journalHighWater`；读不迁移、不分配、不写、
+  4. 返回 `sketchRevision/designHash/journalSeq`（CommandJournal head 的投影读数，
+     非第二 high-water）；读不迁移、不分配、不写、
      不重建、不生成 region/output。
 
-### D-21.8 迁移与不降级
+### D-21.8 迁移、版本化哈希与不降级（S-04/RT-05）
 
 - 迁移仍由 M3 `SketchV2Migration`（StandaloneDb-only，显式 opt-in，单事务、幂等、
-  失败零写）承担；本 ADR 不改其 storage 语义。
-- 迁移后：legacy params 原字节只读；`migration.sourceParamsHash`（SHA-256，S-04）
-  绑定旧快照；旧 local int 只进 LegacyNameMapping，不进入 v2 身份。
+  失败零写）承担；本 ADR 不改其 **storage** 语义，但迁移哈希格式按下述版本化规则。
+- **版本化迁移哈希**：`migration.sourceParamsHash` 格式为
+  `legacy-params-v1:<sha256|fnv1a>:<hex>`。
+  - **新迁移只写** `legacy-params-v1:sha256:<64 lowercase hex>`；SHA-256 覆盖 legacy
+    params 的 canonical bytes。
+  - **双读**：读取接受 `sha256` 与 `fnv1a` 两个算法标记；历史未带算法标记的
+    `legacy-params-v1:<hex>` 按 **FNV-1a 64-bit** 解释（grandfathered），不得静默改写。
+  - **保留名义值**：实体/顶点 `nominalSource:"legacySolvedSnapshot"` 必须保留
+    （ADR-MAP-15 §4.5）；迁移/读/重迁移都不得丢失或改写。
+  - **FNV 行重迁移/审计/回滚**：维护 CLI 可列出 FNV 行并重算 SHA-256；重迁移必须显式、
+    幂等、单事务、报告 old→new hash；读路径**不得**读时静默 re-hash。回滚保留旧 hash
+    与旧只读快照，不 downgrade 设计；审计记录 sketchId/old/new hash/source bytes digest。
+  - **B0/P2 记录**：S-04 取代“FNV 算法不变”的旧实现口径；B0/P2 必须更新记录；新迁移
+    不得再写 FNV。
+- 迁移后：legacy params 原字节只读；`migration.sourceParamsHash` 绑定旧快照；旧 local int
+  只进 LegacyNameMapping，不进入 v2 身份。
 - 不支持降级：不把 v2 展开回旧 int/area/index；不删 schema/字段；旧 writer 对 v2 行
   fail-closed（现有 `updateSketchParams` 拒绝即证据）。
 - 本切片的 v2 写路径**不是**产品迁移入口，也不替代 M3 verify/报告。
@@ -178,14 +217,23 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
 - 事务外已完成的 solve 不落任何持久证据；失败不产生 journal/receipt。
 - 回滚策略：关闭写入口；保留 legacy reader 与 v2 只读；不做 schema downgrade；
   不删除已写 v2 记录。
-- 写租约/ACL/审计由调用方边界提供；本服务切片不实现 RPC 会话（见 D-21.11）。
+- 写租约/ACL/审计由调用方边界提供；服务边界必须**断言**一个 capability/lease token
+  （缺失/过期/actor 不匹配 -> 稳定码拒绝），并记录允许的调用方；不得只靠调用方自觉。
+  负例测试覆盖 missing/expired lease 与未授权 actor（RT-26）。本服务切片不实现 RPC
+  会话（见 D-21.11）。
 
-### D-21.10 本切片不写 region/output、不接通下游（S-01/C05）
+### D-21.10 本切片不写 region/output、硬性下游门（S-01/RT-04）
 
-- 不生成 `SketchOutput`/RegionId/`SketchOutputRecord`；不写 `SketchSolveReceipt`。
-- 下游特征**不得**消费 v2 设计或 legacy fallback；在 v2 `SketchOutput` 存在前，
-  下游必须 fail-closed（S-01 A）。本切片只提供设计事实与写语义。
-- under 设计可保存但 `outputEligible=false`；UI/消费方不得显示“完全约束”。
+- 不生成 `SketchOutput`/RegionId/`SketchOutputRecord`；不写 `SketchSolveReceipt`；P2 不
+  提前生成 v2 output。
+- **硬性下游门**：任何消费 `paramsVersion=2` 草图的 feature/evaluator/服务入口，在该草图
+  没有**有效 v2 `SketchOutput`**（且 `outputEligible=true`）时，必须返回稳定码
+  **`sketch/output-unavailable`** 并**零写**；不得读取 legacy `Sketch.params` 作为 fallback，
+  不得部分求值。该门在 MS 的 FeatureOp resolver/evaluator 边界强制执行，不能只靠 UI。
+- 测试要求：v2 设计无 output -> 下游 fail-closed + 零写；output 无效/不匹配 -> 同码；
+  有效 output -> 才允许消费（output 切片落地前该分支标 Not run）。
+- under 设计可保存但 `outputEligible=false`；下游同样视为无有效 output；UI/消费方不得
+  显示“完全约束”。
 
 ### D-21.11 接口面：内部服务，无公共 RPC/DTO 变更
 
@@ -198,11 +246,19 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
 - 本切片不接 web；`VITE_SKETCH_V2_MODE` 与写门留待 Web 启用 ADR。
 - `replaceSketchDesign` 仅在维护 CLI/受控导入（HITL+ACL+审计+P0 例外）中允许；
   本切片**不实现**为产品 API。
+- **shared validator/role 是公共 RPC 切片的硬交付**（RT-15/RT-16）：`v2-fields.ts` 的
+  `designHash` 必须在同一 RPC/freeze PR 收紧为 `^sha256:[0-9a-f]{64}$` 并更新 X-31/
+  `rpc-validator-freeze.json`；`SketchVertexRole` 的 canonical v2 union 裁定为
+  `sketch-ir.ts` 严格联合，identity 域同名类型必须 alias/rename。共享冻结前，顶层导出
+  不得当作 v2 角色契约。本切片不修改 shared，因此这些仍是**未交付的公共门**。
 
-### D-21.12 Schema 不变
+### D-21.12 Schema 与 payload 版本
 
 - 不新增 EC schema/aspect/关系；journal 复用既有 `OpLogEntry`，revision/hash 复用既有
   `Sketch` 行标记与 `SketchDesign` 字段。
+- “无 EC schema 变更”**不覆盖 payload 语义**（RT-35）：`OpLogEntry.payload` 的 sketch
+  projection 必须带 `payloadSchemaVersion`、严格 unknown-key 行为与兼容规则；它是版本化
+  stored contract，必须纳入待完成的私有 schema 评审。评审前不得宣称“schema 未变”即安全。
 - 若未来需要独立 journal aspect、op sequence 列或 `SketchOutput` 新类，
   必须先有 schema ADR；本切片不预设。
 
@@ -211,19 +267,21 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
 ## 3. 写校验顺序（实现权威顺序）
 
 ```text
-1. 调用方边界：ACL/写租约/会话身份（本切片由调用方负责；服务内部不伪造）
+1. 调用方边界：ACL/写租约/会话身份；服务边界断言 capability/lease token
+   （缺失/过期/未授权 -> 稳定码零写；本切片不实现 RPC 会话）
 2. 格式门：LubanCAD 1.0.4 + SketchDesign 类/关系 + Sketch 行标记列
 3. 读当前行/aspect：唯一性、strict parse、designHash 重算、canonical JSON、
    plane/unit 投影、row-aspect 一致、greenfield/migrated 分支
-4. base pins：baseRevision/baseDesignHash/baseJournalSeq（stale 零写）
+4. base pins：baseRevision/baseDesignHash/baseJournalSeq == ADR-MAP-09 CommandJournal
+   的当前 document/workspace head（stale 零写；不存在第二 high-water）
 5. 批次结构：未知键/未知 op/unsupported kind/draftKey 重复或跨批次/
    externalRefs 变更/被引用删除 => 稳定 code 零写
 6. 物化候选设计（占位 ID）+ shared strict parse
 7. 构造 SolverNeutralSketchIR（strict parse）+ 事务外 solver port + 结果信封校验
 8. failed/over => 零写返回诊断；under/solved 继续
 9. 单个 EditTxn：重新校验 base/行/aspect（事务内重读）=> NamingService 分配新 ID =>
-   真实 ID 物化 + strict reparse + designHash => 写 aspect + 行标记 + journal
-   （一次提交；任何异常 abandon 零写）
+   真实 ID 物化 + strict reparse + designHash => 写 aspect + 行标记 + CommandJournal
+   投影记录（同一 journalSeq，payloadSchemaVersion；一次提交；任何异常 abandon 零写）
 10. 返回 revision/designHash/journalSeq/idMap/solve status/outputEligible
 ```
 
@@ -233,18 +291,22 @@ legacy `updateSketch` 仍按旧 params/solved 写回，不能写 `SketchDesign`�
 
 | 组 | 用例 | 断言 |
 |---|---|---|
-| create | greenfield 空草图 -> v2 设计 | revision=1、唯一 aspect、无 migration、legacy params 原字节不变、journal seq=1 |
-| update | 点/线/圆/弧/fitSpline + 约束/尺寸单批次 | 一次事务、idMap 完整、revision/seq 递增、读面可 strict parse |
-| batch | 有序全有或全无；失败 opIndex | 任一失败零写；revision/hash/aspect/journal 不变 |
-| revision | create/edit/undo/redo 序列 | revision 严格递增、journal high-water 严格递增、seq 不复用 |
-| stale base | 旧 revision/hash/seq；undo 后旧 base | 稳定 stale code、零写、旧 base 不复活 |
+| create | greenfield 空草图 -> v2 设计 | revision=1、唯一 aspect、无 migration、legacy params 原字节不变、CommandJournal 事件 1、投影 seq 相同 |
+| update | 点/线/圆/弧/fitSpline + 约束/尺寸单批次 | 一次事务、idMap 完整、revision +1、CommandJournal seq 递增、读面可 strict parse |
+| journal | sketch write + Q-7 token 对照 | sketch OpLog 只是 CommandJournal 投影；同一 journalSeq；无第二 high-water；Q-7 看到同一 seq（交叉测试） |
+| revision | 多草图交替 create/edit | 每个 sketchRevision 各自 +1、无 document 全局跳号；失败/preview 不推进 |
+| undo | 标准 BriefcaseTxns undo/redo | 用户 undo 只走标准事务；无服务级 undo/redo API；journal 只追加/重锚；一组 undo 仅一个用户可见单元（未接产品前标 Not run） |
+| stale base | 旧 revision/hash/seq；undo 后旧 base | 稳定 stale code、零写、旧 base 不复活；seq < CommandJournal head 拒绝 |
 | solver | solved/under/over/failed | over/failed 零写；under 写入且 outputEligible=false |
+| S-01 downstream | v2 行无有效 SketchOutput；output 无效/不匹配 | 下游返回 `sketch/output-unavailable` 且零写；不得 legacy fallback；有效 output 分支在 output 切片前标 Not run |
 | hash | canonical JSON + `sha256:<64hex>` | 非 canonical/篡改/格式错 => 读/写 fail-closed |
+| migration hash | sha256/fnv1a/无算法标记 legacy；重迁移 | 双读；新迁移只写 sha256；无标记按 FNV 解释；`nominalSource` 保留；重迁移报告/审计/回滚幂等 |
 | migration | 旧 legacy fixture + 二次 apply | 幂等、无降级、legacy 字节不变；服务可读可编辑 |
 | greenfield | 无 migration 但 legacy params 非空 | `sketch/migration-required` 零写 |
 | externalRefs | projected/external binding/变更尝试 | 稳定码拒绝；既有 externalRefs 不变 |
 | unsupported | ellipse/text/image/bezier 等 | `sketch/entity-kind-unsupported` 零写 |
-| cold reopen | 关闭再开 | ID/revision/hash/journal high-water 保持；可继续编辑 |
+| lease/ACL | missing/expired lease；未授权 actor | 稳定码拒绝、零写；仅允许调用方 |
+| cold reopen | 关闭再开 | ID/revision/hash/CommandJournal head 保持；可继续编辑 |
 | dual-read | v1/v2/>2 | v1 只读快照；v2 设计；>2 拒收 |
 
 证据级别：私有 modeling-server StandaloneDb/单元测试；**没有**真栈 e2e、RPC、UI、
@@ -259,12 +321,14 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
 | 格式不支持/pre-M3 1.0.4 | 0 | 稳定 code；只读/重建 |
 | legacy 非空未迁移 | 0 | `sketch/migration-required` |
 | v2 行 aspect 缺失/重复/不一致 | 0 | 稳定 code；不自动修复 |
-| base 陈旧 | 0 | `sketch/base-stale`（revision/hash/journalSeq 维度） |
+| base 陈旧 | 0 | `sketch/base-stale`（revision/hash/CommandJournal head 维度） |
 | 批次非法/绑定悬空/kind 不支持/externalRefs 变更 | 0 | 稳定 code + opIndex/path |
 | solver failed/over | 0 | 诊断；设计不变 |
 | solver 不可用 | 0 | `sketch/solver-unavailable` |
+| 下游消费 v2 行无有效 SketchOutput | 0（不写设计） | `sketch/output-unavailable`；不 legacy fallback |
+| 迁移哈希不匹配/算法未知 | 0 | 稳定 code；读时不得静默 re-hash；走重迁移 |
 | Naming 分配/写事务失败 | 0（abandon） | 结构化错误 |
-| undo/redo 目标不一致或历史分支已废弃 | 0 | 稳定 code |
+| 标准 undo 与 journal/投影不一致 | 0（由 J-02 重锚/重投射） | 稳定 code；不得回退/复用 seq |
 
 回滚：关闭写入口、保留只读 reader；不回退 schema、不删除 v2 记录、不把 v2 展开为旧 int。
 
@@ -274,11 +338,10 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
 
 1. **v2 solver worker 与 receipt 持久绑定**：本切片只有 seam + test double；生产
    `SketchSolveReceipt`/output/receipt 与 `designHash` 的绑定未实现。
-2. **原生 `BriefcaseTxns` undo 与 journal 的集成**：本切片的 undo/redo 是服务级
-   新 journal 条目（新 revision）；产品级 undo 栈（X-05/ADR-MAP-09）接入时必须保证
-   journal 不被原生回退吞掉（或 undo 追加新条目）。journal 条目对既有应用级 undo 栈
-   是可见的（本切片未接产品 undo；v2 草图写后 legacy undo 按 fail-closed 处理）。
-   未验证前不得宣称完整 undo。
+2. **标准 undo 与 CommandJournal 集成**：服务级 undo/redo 已删除（Owner RT-03）；
+   用户 undo 只走 `BriefcaseTxns`/标准工具。原生 undo 与持久 CommandJournal 的交互
+   （是否回滚投影行、如何重锚/重投射）必须在 J-02/ADR-MAP-09 落地并验证；未验证前
+   不得宣称完整 undo，也不得恢复服务级 undo。
 3. **FeatureOp envelope / 幂等键**（B-15-06）：未实现；本切片不接受自动重试。
 4. **v2 SketchOutput / RegionId / 下游消费**（S-01）：未实现，下游继续 fail-closed。
 5. **externalRefs / 投影 / Use / Intersection**（B-15-11/AG3）：只读/空。
@@ -298,7 +361,18 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
     `"point"/"corner"`、含 `"handle"`），而 `sketch-ir` 的严格角色联合不同。本切片内部
     使用 sketch-ir 同形本地类型，不依赖歧义导出。该命名冲突须在 shared 接口冻结
     （INTERFACE-FREEZE-MATRIX/shared 版本）中裁决并加往返负例；在此之前不得把顶层
-    `SketchVertexRole` 当作 v2 草图角色契约。
+    `SketchVertexRole` 当作 v2 草图角色契约。ADR 裁决：canonical v2 union 为
+    `sketch-ir.ts` 严格联合；identity 域同名类型必须 alias/rename（RT-16）。
+14. **单一 CommandJournal 投影（J-02 前置）**：sketch 条目必须作为 ADR-MAP-09
+    `CommandJournal` 的投影/消费者；J-02 未交付前本切片不得产品化。
+15. **S-01 下游门**：`sketch/output-unavailable` 必须在 MS FeatureOp/evaluator 边界
+    实现并有 fail-closed 测试；仅写 D-21.10 规则不构成完成。
+16. **迁移哈希重迁移**：FNV 行的 SHA-256 重迁移/审计/回滚必须实现并演练；未演练前
+    只允许双读，不得宣称迁移完成。
+17. **shared designHash validator / SketchVertexRole**：公共 RPC 切片必须在同 PR 收紧
+    validator 并裁决角色联合（X-31/freeze）；本切片不修改 shared。
+18. **journal projection payload schema**：`payloadSchemaVersion`、unknown-key 行为与
+    兼容规则必须纳入私有 schema 评审（RT-35）。
 
 ---
 
@@ -308,21 +382,60 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
 - 不宣称 v2 草图产品写路径、RPC、Web UI、拖动、推断、solver worker、region/output、
   receipt、真栈 e2e 已实现。
 - 不宣称 X-05/X-11/S-4/AT-12/NR-008/009/010/conic 关闭；A8/A10 不得 PASS。
+- 不宣称服务级 undo/redo 可用（已按 Owner RT-03 删除）；
+- 不宣称 `sketch/output-unavailable` 下游门已实现；
+- 不宣称版本化迁移哈希/重迁移已实现；
+- 不宣称本 ADR 已获 ARB 批准或私有原型可产品使用；
 - 不宣称 libslvs/绳墨合规、on-prem、Onshape parity、G0/G1/G2/G3/Stage 1 或 release 变化。
 
 ---
 
 ## 8. 实现状态
 
-- **Prototype（2026-12-07，未 commit）**：私有 `luban-backend`/modeling-server 工作树含
-  StandaloneDb-only 读、greenfield create、`applySketchEdit` 批次、revision/journal、
-  服务级 undo/redo、solver seam 与 migration/cold-reopen 测试。`tsc`/lint/新测试通过
-  （私有证据，不写入公开仓）。
-- **红队阻断（不得产品化）**：该原型未 commit/push，且存在 4 个 Critical 设计问题：
-  RT-02 双 journal 权威、RT-03 第二套 undo、RT-04 缺 S-01 下游门、RT-05 FNV/SHA-256
-  迁移哈希与 `nominalSource` 冲突。解决前不得接 RPC/Web/真栈，不得引用为完成证据。
+- **Uncommitted private StandaloneDb prototype（2026-12-07，未 commit）**：私有
+  modeling-server 工作树含 StandaloneDb-only 读、greenfield create、`applySketchEdit`
+  批次、revision/journal 投影、solver seam 与 migration/cold-reopen 测试。它是
+  **uncommitted private StandaloneDb prototype**，不是批准实现、不是完成证据，不得在
+  公开仓引用为产品实现。
+- **产品禁用门（blocked from product use）**：在以下 reconciliation 落地并经 ARB 评审
+  更新后的本 ADR 前，该原型不得接 RPC/Web/真栈、不得合并、不得引用为完成证据：
+  RT-02 单一 CommandJournal 投影；RT-03 删除服务级 undo/redo；RT-04
+  `sketch/output-unavailable` 下游硬门；RT-05 版本化迁移哈希 + `nominalSource`；
+  RT-01 P0-04 授权（本 ADR 修订 + ARB 评审）。
+- **编码门**：任何进一步编码（含修复上述问题）必须等待更新后的本 ADR 经 ARB 评审并有
+  对应 AIRR/冻结；原型不得作为默认决定或“已实现”证据。
+- **公共状态一致（RT-34）**：公开 B0 状态仍准确地表示“无产品 v2 持久化”；本 ADR 不与之
+  矛盾——上述切片仅为未提交私有 prototype，不是公开实现事实。
 - 仍未实现/未宣称：公共 RPC/DTO、Web、drag、真实 v2 solver worker、solve receipt/
-  `SketchOutput`/RegionId、下游消费、原生 undo 集成。
-- 实现未改 EC schema（journal 复用 `OpLogEntry` payload）；未 commit/push/release。
+  `SketchOutput`/RegionId、下游消费、标准 undo 集成、共享 validator/角色联合、FNV 重迁移。
+- 实现未改 EC schema（journal 复用 `OpLogEntry` payload，payload schema 版本仍须评审）；
+  未 commit/push/release。
+- 私有符号（如 `SketchDesignService`/`SketchV2Migration`/`NamingService`/`OpLogEntry`）
+  仅为类别级引用，公开仓不可独立验证（RT-38）；不以符号名替代证据。
 - 后续 PR 必须同批更新：`docs/README.md` 索引、`INTERFACE-FREEZE-MATRIX.md`
-  （未来 RPC/角色联合裁决时）、`EXCEPTIONS.md`（若产生例外）、能力账本。
+  （RPC/角色联合裁决时）、`EXCEPTIONS.md`（若产生例外）、能力账本。
+
+---
+
+## 9. 红队 finding 处置（Owner 2026-12-07 裁决后更新）
+
+> Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-02..RT-05；
+> RT-01 是该记录 §0 的红队阻断/P0-04 授权问题，按 §8 状态与 ARB 编码门处理。下表只记录
+> 设计处置；不是 ARB 批准，不是实现/schema 冻结，不是产品授权。
+
+| Finding | 处置 |
+|---|---|
+| RT-01 (Critical) | **Resolved by status correction + hard gate**：§8 改为 uncommitted prototype + 产品禁用门 + 编码门；不再声称已实现/已授权。 |
+| RT-02 (Critical) | **Resolved by design**：§D-21.4 单一 ADR-MAP-09 `CommandJournal` 权威；sketch OpLog 只是投影/消费者，同一 `journalSeq`，无第二 high-water。 |
+| RT-03 (Critical) | **Resolved by design**：§D-21.4 删除服务级 undo/redo；用户 undo 走 `BriefcaseTxns`/标准工具；仅内部 test helper。 |
+| RT-04 (Critical) | **Resolved by design + required test**：§D-21.10 硬性 `sketch/output-unavailable` 下游门；§4 S-01 downstream 测试；实现前不得产品化。 |
+| RT-05 (Critical) | **Resolved by design**：§D-21.8 `legacy-params-v1:<sha256\|fnv1a>:<hex>` 双读、新迁移只写 SHA-256、`nominalSource` 保留、FNV 重迁移/审计/回滚。 |
+| RT-15 (High) | **Explicitly deferred to public RPC slice**：shared `designHash` validator 收紧 + X-31/freeze 同 PR；本切片不修改 shared。 |
+| RT-16 (High) | **Adjudicated / deferred to shared freeze**：canonical v2 union = `sketch-ir.ts` 严格联合；identity 同名类型 alias/rename；top-level 导出在冻结前不是契约。 |
+| RT-17 (High) | **Resolved by design**：§D-21.4 append-only 事件、不突变旧行、delta/digest、retention/GC 归 ADR-MAP-09/J-02。 |
+| RT-26 (Medium) | **Resolved by design + test**：§D-21.9 服务边界 capability/lease 断言 + lease/ACL 负例。 |
+| RT-27 (Medium) | **Resolved by design**：§D-21.4 per-sketch revision，`maxResultRevision` 按 sketchId 过滤，正常 +1；多草图测试。 |
+| RT-28 (Medium) | **Resolved by separation**：§1.1 区分 Owner-approved direction、追加裁决与 ADR 实现选择；greenfield entry 仍 open。 |
+| RT-34 (Medium) | **Resolved**：§8 明确 public B0 状态一致、原型非公开实现。 |
+| RT-35 (Medium) | **Deferred to private schema review**：§D-21.12 payloadSchemaVersion/unknown-key；不得以“无 EC schema 变更”覆盖 payload 语义。 |
+| RT-38 (Low) | **Resolved**：§8 标注私有符号不可独立验证，仅类别级。 |

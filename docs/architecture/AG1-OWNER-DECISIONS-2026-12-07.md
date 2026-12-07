@@ -100,7 +100,25 @@ Owner 追加批准（2026-12-07）：
 | Update seed | 在已有 v2 fillet 上新增边（update seed）**保持 fail-closed**；如需支持，另立后续切片/决定，不在本批批准。 |
 | OD-IP-5 | body consume/delete tombstone、pattern/mirror 派生 body、copy/fork remap 仍为后续切片；当前 active-body 校验 fail-closed。 |
 
-## 6. 签字
+## 6. D-2026-12-07-06 — ADR 红队阻断的裁决
+
+Owner 对 `ADR-MAP-17-21-REDTEAM-2026-12-07.md` 的 Critical/High 阻断项裁决：
+
+| ID | 决定 |
+|---|---|
+| RT-02 Journal | **ADR-MAP-09 的 `CommandJournal` 是唯一持久 journal/undo 权威**；sketch 的 OpLog 条目只能是其投影/消费者，使用同一 `journalSeq`；Q-7 `sourceToken.journalSeq` 读取同一序列；不得存在第二 high-water。 |
+| RT-03 Undo | **删除 sketch 服务级 undo/redo**（可保留内部 replay/compensation 测试 helper）；用户 undo 一律走 `BriefcaseTxns`/标准工具/单一 journal；不得第二 undo 状态机。 |
+| RT-04 S-01 | **实现硬性下游门**：v2 草图无有效 v2 `SketchOutput` 时，任何下游消费返回稳定码 `sketch/output-unavailable` 且零写；必须有 fail-closed 测试。 |
+| RT-05 Migration | **版本化迁移哈希**：`legacy-params-v1:<sha256|fnv1a>:<hex>`；读路径双读，新迁移只写 SHA-256；保留 `nominalSource:"legacySolvedSnapshot"`；定义 FNV 行的重迁移/审计/回滚。 |
+| RT-06 N-4 | **读取只取 spec/scope，持久 `compiled` 一律忽略并记录诊断**；不得静默 strip 后继续；compiled 仅为可丢弃 cache。 |
+| RT-07/09 Q-7 | `historyPosition` 必须与 `sourceToken` 属于**同一 pinned revision**；token 绑定 document/workspace/tenant；**AG1 Q-7 仅支持 `changesetId` pin**（namedVersionId/changesetIndex 不在本批）；定义真实 token 获取读 API；先完成单一 journal 权威。 |
+| RT-08/10/11 GS | GS op-local query 必须为严格 `QuerySpecV2`（拒绝未知键、重算 `queryHash`、digest 覆盖真实 payload）；引入 `gsProtocolVersion` 与 `resolverVersion` echo，v1/v2 单族 fail-closed；**ADR-MAP-02 附录明确 `materializedParams` 归 op 记录**。 |
+| RT-12/13 Manifest | `manifestHash` 必须覆盖 `sketchManifest` 与全部 122 registry 行的 **registryRootHash**；定义 frozen-entry 过滤与 v2 golden vector。 |
+
+以上裁决不改变 Gate/Stage/release，不替代 ADR 修订与 ARB 评审；在 ADR 文本更新与对应测试
+落地前，相关编码仍不得产品化。
+
+## 7. 签字
 
 | 项 | 值 |
 |---|---|

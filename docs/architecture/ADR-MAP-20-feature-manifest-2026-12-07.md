@@ -2,8 +2,9 @@
 
 > 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
-> **RED-TEAMED 2026-12-07:** findings RT-12/RT-13 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
-> block manifest S0 until hash coverage includes `sketchManifest` and all 122 registry rows.
+> **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
+> （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-12/RT-13；
+> 红队 findings 的逐项处置见 §15。本文仍不是 ARB 批准、不是 manifest 冻结、不是实现授权。）
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）
 > Manifest source（MF-A）、Manifest hash/握手、NR/sketch manifest。
@@ -31,8 +32,11 @@
 | Source | **MF-A**：122 接口 registry 是 authoring source；`FeatureManifestSet` 是 21 个可执行 FeatureType 的**生成投影** + 受评审的可执行 overlay。拒绝 MF-B（manifest-first 生成 registry）与 god manifest。 |
 | 生成物 | shared TS 类型、`opDsl.FEATURE_TYPES`、backend zod/registry、UI form 元数据、ribbon/capability、AI/MCP 目录、i18n key/tests skeleton；全部带 GENERATED 头，禁止手改；CI diff=0。 |
 | 存储 | MF-L1：registry 继续以公开版本化 JSON 存放；生成的 `FeatureManifestSet` 以 checked-in generated artifact 放入 shared 包（路径暂定，待实现评审）；backend/web 消费同一产物。非 remote-only。 |
-| registry 版本 | 新增 **`registryVersion`**（semantic-only；evidence-only 变更不 bump）；每个 manifest entry 的 `source` 纳入其 `interfaceIds` + per-row `contractHash`；`manifestHash` 覆盖 `registryVersion` + 所有 entry 的 `contractHash`。 |
-| Manifest hash | `manifestHash = sha256(canonical manifest)`；`hashNormalization` 升级为 **`feature-manifest-canonical-json/v2`**（暂定；因为 hash 输入新增 registryVersion/contractHash）；v1 golden vector 不再适用；v2 vector 在 S0 生成并固定；仅 frozen entries 进入 enforce manifest/hash。 |
+| registry 版本 | 新增 **`registryVersion`**（semantic-only；evidence-only 变更不 bump）；每个 manifest entry 的 `source` 纳入其 `interfaceIds` + per-row `contractHash`；`manifestHash` 覆盖 `registryVersion` + 所有 entry 的 `contractHash` + **`registryRootHash`（122 行）**。 |
+| Manifest hash | `manifestHash = sha256(canonical manifest)`；canonical 输入**必须包含 `sketchManifest`（存在时）与 `contractAnchor.registryRootHash`**；`registryRootHash` 覆盖全部 122 非 X registry 行（X 行见 §5.3）；`hashNormalization` 升级为 **`feature-manifest-canonical-json/v2`**；v1 golden vector 不再适用；**两个 v2 golden vectors：shadow（S0 固定）与 enforce（21/21 frozen 后固定）**；frozen-entry filter 见 §5.1。 |
+| registryRootHash | `sha256` over canonical 122-row registry projection；进入 `contractAnchor` 并由 `manifestHash` 覆盖；非 21 行语义变化也必须导致 handshake mismatch（RT-13）。 |
+| sketchManifest | 独立 section 保留；**只要出现在 manifest set 中就必须进入 canonical hash**；缺省 = 省略，但增加/修改 section 必然改变 manifestHash；不得把 sketch 排除在 hash 外（RT-12）。 |
+| overlay | 执行 overlay 是 registry 之外的受评审 authoring 层：文件/owner/version/freeze/CI diff 规则见 §3.1；禁止手改生成物；overlay 变化进入 manifestVersion/diff 证据（RT-14）。 |
 | 握手 | `{interfaceVersion, manifestHash, sharedPackageVersion}`；`off/shadow/enforce`；默认 off；**enforce 不得早于 G1 + S-G2-01 + ARB/Owner**；无 hash = 不匹配；shadow 只告警；不得自动迁移。 |
 | 冻结位置 | `contract-freeze.json` 顶层 `manifest` 段（`hashNormalization` + value）；release manifest 记录同一值；拒绝第二冻结位置。 |
 | NR-001..010 | 逐项 live UI 证据或 Owner 产品裁决；裁决前 `paramsVersion=0`、字段 blocked、不冻结、不记 full；NR-007 先于 extrude freeze；NR-004/005/006/008/009/010 + conic 先于 sketch freeze；NR-001..003 先于 sheet metal registry freeze。 |
@@ -86,7 +90,13 @@
 |---|---|---|
 | **Registry（122 行）** | interfaceId/family/variant/availability/targetDto/fieldMetadata/defaultsEvidence/acceptance/migration/contractHash/evidenceStatus/blockedFields；接口身份/字段/版本/证据/验收的 authoring 来源 | 不内嵌 evaluator/kernel 实现；不是 god manifest；不生成 op 种类 |
 | **FeatureManifestSet（21 个 FeatureType）** | 可执行投影：`paramsSchema/formSchema/inputs/outputs/structuralKeys/evaluatorKey/preview/risk/hitl/toolSpec/aiSpec/capability/i18nKey/tests`；与 registry 重叠的字段必须由 registry 生成 | 不复制 `fieldMetadata`/默认值/验收；不手写与 registry 重叠的字段；不是 122 接口的第二来源 |
-| **可执行 overlay（按 FeatureType）** | registry 未覆盖的可执行字段（evaluatorKey/risk/HITL/tests 等）；逐类型受评审 | 不复制 registry 语义；不改变 fieldMetadata/默认值/验收 |
+| **可执行 overlay（按 FeatureType）** | registry 未覆盖的可执行字段（evaluatorKey/risk/HITL/tests 等）；逐类型受评审；文件 checked-in、有 owner/version/freeze；CI diff 进入 manifestVersion 证据 | 不复制 registry 语义；不改变 fieldMetadata/默认值/验收；禁止手改生成物 |
+
+**Overlay 合同（RT-14）**：overlay 必须是 checked-in、可 diff 的公开 authoring 文件（路径暂定，
+由 S0 评审定）；每类有明确 owner（feature platform + registry owner）；`manifestVersion` 随
+overlay 语义变化 bump；S0/S4 冻结时 overlay 同版本冻结；CI 对 generated artifact 做 diff，
+overlay 变化必须出现在 diff/评审记录中；生成物禁止手改；overlay 禁止与 registry 重叠字段
+双写。未满足前不得进入 enforce。
 
 - **不生成**：kernel 实现、evaluator 行为、动态几何、运行时 capability 状态（状态仍以能力账本
   为准；manifest 不携带 full/partial/gated）。
@@ -125,6 +135,8 @@ FeatureManifestSet {
     interfaceVersion: string;             // 必须等于 LubanFeatureRpcInterface.interfaceVersion
     sharedPackageVersion: string;         // @luban-cad/shared package.json version 或显式映射
     registryVersion: string;              // 新增：122 registry 的语义版本
+    registryRootHash: string;             // 新增：122 行 registry 根 hash（§5.3）
+    familyXRootHash?: string;             // 可选：仅当 X 行被 manifest 引用/参与握手
     paramsRegistryVersion?: string;       // 可选；缺省省略，不写 null
   };
   entries: FeatureManifestEntry[21];      // 21 项；type 唯一；闭集
@@ -183,9 +195,12 @@ FeatureManifestEntry {
 
 ### 5.1 决定
 
-1. **输入**：`{ manifestSchemaVersion, manifestVersion, contractAnchor, entries, migrations }`；
-   `contractAnchor` 含 `interfaceVersion/sharedPackageVersion/registryVersion`；
-   每个 entry 含 `source.interfaceIds`/`source.contractHash`/`source.registryVersion`。
+1. **输入**：`{ manifestSchemaVersion, manifestVersion, contractAnchor, entries, migrations,
+   sketchManifest? }`；`contractAnchor` 含 `interfaceVersion/sharedPackageVersion/
+   registryVersion/registryRootHash`；每个 entry 含 `source.interfaceIds`/
+   `source.contractHash`/`source.registryVersion`。**不存在“hash 排除 sketchManifest”的
+   模式**：present 即进入 canonical input；absent 以 canonical omission 表示；增删/修改
+   section 必然改变 hash。
 2. **canonicalization**：RFC 8785（JCS）；`entries` 按 `type` 升序；`migrations` 按
    `(type, from, to)` 升序；`source.interfaceIds` 按字符串升序；`source.contractHash` 的键按
    JCS 排序；数组除声明处外保序。
@@ -199,9 +214,16 @@ FeatureManifestEntry {
    needs-review 状态。
 7. **格式**：`sha256:<64 lowercase hex>`；`hashNormalization` 版本化。
 8. **冻结位置**：`contract-freeze.json` 顶层 `manifest` 段（`hashNormalization` + value）；
-   release manifest 记录同一值；**拒绝第二冻结位置**。
-9. **仅 frozen entries**：`paramVersion>=1` 且无 `blockedFields`/needs-review 的条目才进入
-   enforce manifest/hash；needs-review 条目另存报告，不进入运行时握手。
+   release manifest 记录同一值；**拒绝第二冻结位置**。加入 `manifest` 段必须 bump
+   `contract-freeze.schemaVersion`（提议 2）并同 PR 更新 `check-contract-freeze`；旧 reader
+   必须显式拒绝未知 schemaVersion 或按 S0 定义的 compat 规则只读；不得只改 JSON 不改工具。
+9. **frozen-entry filter（精确）**：`frozen(entry) := paramVersion>=1 && 关联 registry 行
+   blockedFields 为空 && 无未裁决 NR && paramsSchema/formSchema/inputs/outputs/
+   structuralKeys/tests 非空 && overlay 已评审冻结`。过滤只决定哪些 entry 出现在 artifact
+   中；**不把已出现的 entry 字段排除出 hash**。shadow artifact 必须包含全部 21 entries
+   （frozen 状态另存报告，不作为 entry 语义字段；语义字段全部进入 hash）；enforce artifact
+   只包含 frozen entries 且必须 21/21。非 21 registry 行不在 entries 中，但由
+   `registryRootHash` 覆盖（§5.3）。
 10. **enforce artifact 必须 21/21 frozen**；未全部 frozen 时只能 shadow，不得生成 enforce
     artifact，不得把“20/21 + 跳过”伪装成覆盖。
 
@@ -211,8 +233,13 @@ FeatureManifestEntry {
   registryVersion/contractHash；Owner 决策要求把它们纳入 hash。因此本 ADR 提出：
   **`hashNormalization: "feature-manifest-canonical-json/v2"`（暂定）**。
 - v1 golden vector（`sha256:261dddf…`）**不再适用**；不得拿 v1 vector 宣称 v2 通过。
-- v2 golden vector 必须在 S0 由生成器/测试固定；**本文不伪造 v2 vector**（manifest 条目尚未
-  生成，无法在合法前提下计算）。S0 必须记录 canonical 输入 + 期望值 + 重算命令。
+- **两个 v2 golden vectors**：
+  - `v2-shadow`：包含全部 21 entries + `sketchManifest`（present）+ 当前
+    registryVersion/registryRootHash；S0 固定 canonical input + expected hash + 重算命令。
+  - `v2-enforce`：包含 21/21 frozen entries + `sketchManifest`（按范围 present）；在 21/21
+    frozen 后（最迟 S4）固定；若 S0 时已 21/21 frozen，则同 S0 固定。
+- **本文不伪造 vector**（manifest 条目尚未生成，无法在合法前提下计算）；S0/S4 必须记录
+  canonical 输入 + 期望值 + 重算命令；不得只凭生成器实现宣称。
 - 每次改动 canonicalization/排序/省略/null/字段集合，必须 bump `hashNormalization` 版本并更新
   vector；不得只改实现。
 
@@ -224,6 +251,14 @@ FeatureManifestEntry {
   canonical、可比较/可记录。
 - **per-row `contractHash`**：对规范化语义契约、版本、迁移目标和依赖版本计算；用于接口
   conformance、generated-diff、manifest hash；运行结果/证据状态/`realStackRef` 不进入。
+- **`registryRootHash`**（RT-13）：对全部 **122 非 X** registry 行计算
+  `sha256("luban-registry-root/v1" + canonicalJson({ schemaVersion, registryVersion,
+  rows:[{interfaceId, family, paramsVersion, availability, targetDto, contractHash,
+  blockedFields?, migrationTargets?}] }))`；rows 按 `interfaceId` 升序；**排除** evidence/
+  test/realStackRef/reconciliation 状态等非语义字段。4 个 X 行默认不进入 21 类型
+  enforce；若被 manifest 引用或参与握手，必须进入独立 `familyXRootHash` 并在
+  contractAnchor 记录。任何 122 行语义变化必须使 registryVersion bump 且
+  registryRootHash 变化；evidence-only 变化不 bump。
 - **registry schema**：现有 `schemaVersion:1`；新增 `registryVersion` + per-row `contractHash`
   需要 registry schema 版本 bump（提议 `schemaVersion:2`，**待实现评审**）；validator 必须
   同步；不得只改 JSON 不改 schema/validator。
@@ -241,10 +276,12 @@ FeatureManifestEntry {
 ### 6.1 协议
 
 1. 客户端/服务端交换 `{interfaceVersion, manifestHash, sharedPackageVersion}`；服务端返回自己
-   的值。
+   的值。`contractAnchor.registryVersion/registryRootHash` 由 `manifestHash` 覆盖；服务端可
+   额外回显二者作为诊断组件，但**不新增独立 enforce 键**（Owner 三字段握手不变）。
 2. `interfaceVersion` 必须等于 `LubanFeatureRpcInterface.interfaceVersion`；
    `sharedPackageVersion` 必须等于 `@luban-cad/shared` 包版本或显式映射；
-   `manifestHash` 必须是 §5 的 canonical hash。
+   `manifestHash` 必须是 §5 的 canonical hash，且必须覆盖 `sketchManifest`（存在时）与
+   `registryRootHash`。
 3. 模式：
    - **off**：不校验；只用于回滚/旧路径；不得作为长期运行模式。
    - **shadow**：记录 mismatch/告警，不阻断读写；不得自动迁移/自动改写 params；不得用该
@@ -299,7 +336,10 @@ FeatureManifestEntry {
    本身不是证据；不得用“文档未反对”当实测。
 2. **逐项记录**：在 needs-review 增加 `resolution/status/resolvedBy/resolvedAt/evidenceRefs`；
    同步 registry 行 `evidenceStatus/blockedFields/paramsVersion`；重算 `contractHash`；不得只改
-   正文。
+   正文。**证据格式**：live UI URL/日期/截图或 DOM/哈希，或 Owner 产品裁决记录（含裁决人/
+   日期/范围）；文档冲突本身不是证据。**blockedFields 演进**：只能 additive 增加字段/状态，
+   不得删除未裁决字段；validator 同步。**paramsVersion 升级**：只能从 0 升到该行声明的首个
+   可执行版本（>=1），且必须有 schema/迁移/验收证据；不得只改状态。
 3. **裁决前**：对应字段不得冻结、不得记 full、不得填 `realStackRef`；`paramsVersion` 保持 0；
    不得生成 enforce manifest 行；shadow 可在报告中显示 `needs-review`。
 4. **裁决后**：只有证据 + 规格 owner/Owner 签字才可把 `paramsVersion` 从 0 升到该行声明的
@@ -322,7 +362,7 @@ FeatureManifestEntry {
 |---|---|---|
 | §2.1 标题/首条 | “单一机器可读 Manifest 是 FeatureType 的唯一事实源” | “122 registry 是接口 authoring 来源；`FeatureManifestSet` 是 21 个可执行 FeatureType 的**生成投影** + 可执行 overlay；manifest 是 21 类型的可执行契约，不是 122 registry 的 authoring 来源。” |
 | §2.2 生成/校验 | 生成 TypeScript/zod/opDsl/form/ribbon/capability/AI/i18n/tests | 保持；补充 **GENERATED 头、CI diff=0、禁止手改、存储 MF-L1、per-entry source(contractHash/registryVersion)**。 |
-| §2.4 运行时握手 | `interfaceVersion + manifestHash` | 增加 **`sharedPackageVersion`**；`manifestHash` 覆盖 `registryVersion` + per-row `contractHash`；off/shadow/enforce；enforce 不早于 G1；冻结在 `contract-freeze.json` 顶层 `manifest`。 |
+| §2.4 运行时握手 | `interfaceVersion + manifestHash` | 增加 **`sharedPackageVersion`**；`manifestHash` 覆盖 `registryVersion` + per-row `contractHash` + `registryRootHash` + `sketchManifest`（present）；off/shadow/enforce；enforce 不早于 G1；冻结在 `contract-freeze.json` 顶层 `manifest`。 |
 | §2.5 采用顺序 | Manifest v0 → draft/strict/opDsl → shadow → pilot → 新特征门禁 | 对齐 **S0–S4**：S0 schema/vector freeze；S1 shadow diff；S2 single-feature pilot；S3 shadow consumption；S4 enforce/freeze（G1 后）。 |
 | §2.6 不做 | 不实现 DAG/FormRuntime/重写 evaluator/全量迁移/新类型 | 保持；补充 **不做 god manifest、不做 remote-only、不做第二个 122 来源、不做 sketch 静默缩减**。 |
 | §6 证据 | 单一 manifest 未实现；S-G2-01 Not run | 保持；补充 **registryVersion/contractHash/hash v2/握手/S0–S4 均 Not run；本文不宣称冻结**。 |
@@ -339,7 +379,7 @@ evidenceStatus 不进入语义 hash；不改变 registry authoring 与“不是 
 
 | 阶段 | 行为 | 门/证据 | 回退 |
 |---|---|---|---|
-| **S0** Manifest schema v0 | 冻结 manifest schema/字段/不变量；确定 `source` 形状；`registryVersion`/per-row `contractHash`；`hashNormalization v2` + 新 golden vector；人工评审 21 条 | 本文/ADR-G2-01/FEATURE-MANIFEST-V0；ARB | 不生成产品文件 |
+| **S0** Manifest schema v0 | 冻结 manifest schema/字段/不变量；确定 `source` 形状；`registryVersion`/per-row `contractHash`/`registryRootHash`；`hashNormalization v2` + `v2-shadow` vector + `v2-enforce` canonical input/命令；`sketchManifest` 纳入 hash；overlay file/owner/freeze 规则；人工评审 21 条 | 本文/ADR-G2-01/FEATURE-MANIFEST-V0；ARB | 不生成产品文件 |
 | **S1** Shadow generation | 生成到临时目录；与手写面 diff；不消费；GENERATED 头；确定性（无网络/时钟/环境） | 生成 diff 可解释；旧类型零回归；CI 漂移门 | 删除生成物；`FEATURE_MANIFEST_MODE=off` |
 | **S2** Single-feature pilot | 选一个简单特征（如 extrude blind 或 hole）由 manifest 驱动表单/DSL/AI spec；对拍旧 UI | pilot 无回归；DSL 往返；form 元数据一致 | 切回旧 UI/手写面 |
 | **S3** Shadow consumption | 开关选择生成物/手写物；shadow 记录差异；不阻断 | 差异可解释；无第二事实源 | 回 off |
@@ -367,7 +407,7 @@ evidenceStatus 不进入语义 hash；不改变 registry authoring 与“不是 
 
 | 文件/契约 | 影响 |
 |---|---|
-| `docs/parity/part-studio-interface-registry.json` | 新增 `registryVersion` + per-row `contractHash`；`schemaVersion` 可能 bump；NR/evidence/paramsVersion 更新 |
+| `docs/parity/part-studio-interface-registry.json` | 新增 `registryVersion` + per-row `contractHash`；`registryRootHash` 由 validator/generator 计算；`schemaVersion` 可能 bump；NR/evidence/paramsVersion 更新 |
 | `docs/parity/part-studio-interface-registry.schema.json` | registry schema/required/registryVersion/contractHash |
 | `docs/parity/part-studio-interface-needs-review.json` | NR 裁决记录；阻塞字段；证据引用 |
 | `docs/parity/validate-registry.mjs` | 结构/对账/evidence 校验；registryVersion/contractHash/NR 状态扩展 |
@@ -379,7 +419,7 @@ evidenceStatus 不进入语义 hash；不改变 registry authoring 与“不是 
 | `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts` | 类型/字段生成目标；interfaceVersion 与 manifest anchor 对齐 |
 | `luban-cad/apps/web` 表单/ribbon/capability/AI 目录 | 后续生成的消费方；pilot 前不改 |
 | `docs/architecture/INTERFACE-FREEZE-MATRIX.md`、`contract-freeze.json`、contract bundle | manifest hash/registry hash 冻结位置（未来）；本 ADR 不生成 |
-| `scripts/check-contract-freeze.mjs` | 未来扩展 manifest hash（独立 PR） |
+| `scripts/check-contract-freeze.mjs` | manifest 段扩展 + `contract-freeze.schemaVersion` bump/compat reader 必须与 manifest 段落地**同 PR**；不得第二冻结位置 |
 | 私有 backend zod/registry | 生成物/校验消费方；不手写第二份 schema |
 
 ---
@@ -418,6 +458,11 @@ evidenceStatus 不进入语义 hash；不改变 registry authoring 与“不是 
 | MF-T13 | registryVersion evidence-only 变化 | 不 bump；manifestHash 不变；NR 裁决不误杀握手 |
 | MF-T14 | per-row contractHash 变化 | registryVersion bump；manifestHash 变化；generated diff 可解释 |
 | MF-T15 | sketch section 保留 | 21 特征 set 不声称覆盖 sketch；NR/sketch freeze 前不冻结 |
+| MF-T16 | `sketchManifest` 存在于 set | 进入 canonical input；修改/删除 section 改变 manifestHash；不存在 v1 排除模式 |
+| MF-T17 | 非 21 registry 行语义变化 | registryRootHash/manifestHash 变化；evidence-only 不 bump；handshake mismatch |
+| MF-T18 | v2-shadow / v2-enforce golden vectors | 各自 canonical input + expected hash + 重算命令一致；不得互相替代 |
+| MF-T19 | contract-freeze manifest 段 + schemaVersion bump | 同 PR 工具通过；旧 reader 行为定义；无第二冻结位置 |
+| MF-T20 | 手改 overlay/generated | CI diff 阻断；overlay owner/version/review 可追溯 |
 
 **证据阶梯**：shared 单测/契约 → registry validator → generator diff → pilot → 真栈/握手 →
 ARB/Owner。未执行 case 不写 PASS；jsdom/CI-only 不算真栈。
@@ -438,6 +483,9 @@ ARB/Owner。未执行 case 不写 PASS；jsdom/CI-only 不算真栈。
 | 包版本/接口版本不一致 | 握手误判 | 机器可检查对齐；发布门；不单独依赖包版本 |
 | registry 122 未对账 | 假 122/假 full | 保持 unreconciled；owner 选择 158/150/28；`--expect 122` 后置 |
 | sketch 静默缩减 | 假覆盖 | 独立 section；NR/conic 门；S6 未批准 |
+| sketchManifest 未入 hash | 握手假匹配 | sketch section present 即入 canonical input；MF-T16 |
+| 非 21 registry 行漂移 | 21 manifest 与 122 registry 脱节 | registryRootHash 覆盖 122 行；MF-T17 |
+| overlay 双写/漂移 | 第二 source | overlay owner/version/freeze/CI diff；MF-T20 |
 | 手写注册点继续增长 | manifest 无法单源 | v0 后冻结新增手写点；阻断合并 |
 
 ---
@@ -456,7 +504,24 @@ ARB/Owner。未执行 case 不写 PASS；jsdom/CI-only 不算真栈。
 
 ---
 
-## 15. 签字块（Proposed；未签）
+## 15. 红队 finding 处置（Owner 2026-12-07 裁决后更新）
+
+> Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06。下表只记录设计处置；
+> 不是 ARB 批准，不是 manifest 冻结，不是实现完成。
+
+| Finding | 处置 |
+|---|---|
+| RT-12 (High) | **Resolved by design**：§5.1 `sketchManifest` present 即进入 canonical input；§5.2 `v2-shadow`/`v2-enforce` 两 vectors；MF-T16/T18。 |
+| RT-13 (High) | **Resolved by design**：§5.3 `registryRootHash` 覆盖全部 122 非 X 行；X 行按需 `familyXRootHash`；进入 contractAnchor 并由 manifestHash 覆盖；MF-T17。 |
+| RT-14 (High) | **Design fixed / S0 path deferred**：§3.1 overlay 合同（owner/version/freeze/CI diff）；具体路径由 S0 定；MF-T20。 |
+| RT-29 (Medium) | **Resolved by design**：§5.1(8) `contract-freeze.schemaVersion` bump + 同 PR 工具/compat reader；MF-T19。 |
+| RT-30 (Medium) | **Explicitly deferred to plan**：S0 不冻结 1.88 anchor；Q-01 interfaceVersion 定稿后再固定 manifest anchor；见实施计划排序。 |
+| RT-37 (Medium) | **Explicitly deferred**：NR 每项需 live UI 证据或 Owner 产品裁决 + `paramsVersion`/`blockedFields` 变更记录；未裁决不得冻结。 |
+| RT-40 (Low) | **Resolved by design**：v1 vector 不再适用；S0/S4 固定两个 v2 vectors，不伪造。 |
+
+---
+
+## 16. 签字块（Proposed；未签）
 
 | 角色 | 姓名 | 日期 | 结果 |
 |---|---|---|---|

@@ -2,9 +2,9 @@
 
 > 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
-> **RED-TEAMED 2026-12-07:** findings RT-08/RT-10/RT-11 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
-> block GS coding until strict query/digest, v1/v2 family, resolverVersion, and
-> materializedParams ownership are resolved.
+> **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
+> （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-08/RT-10/RT-11；
+> 红队 findings 的逐项处置见 §14。本文仍不是 ARB 批准、不是实现/Security 授权。）
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）
 > GS 拓扑、GS 协议、GS 写回、GS artifact store。
@@ -30,6 +30,9 @@
 |---|---|
 | GS-D1 拓扑 | **先 in-MS 同接口模块**（纯重构、同 `EvalRequest`/`ArtifactManifest` 语义），完成并验收后才批准**同机 GS 进程池**；拒绝 worker-threads-only 作为崩溃隔离；全远程只作 scale-out 备选。 |
 | GS-D2 协议 | **唯一 shared 协议**：`gsContract.EvalRequest`/`ArtifactManifest`/`CommandEnvelope`/`GsOpPlan` + CAS locator；不定义第二套协议。`materializedParams` 归属 op 记录；`idempotencyKey/payloadHash` 归属 MS journal/receipt，不进入 GS wire envelope。 |
+| GS-D2 版本 | `EvalRequest`/`ArtifactManifest` 必须携带 **`gsProtocolVersion`** 与 **`resolverVersion`**；产品/新写回**只选 v2 family**（v1 仅 legacy conformance/只读）；**恰好一个 family 在场**；混用/缺失/未知版本 fail-closed（D-2026-12-07-06 RT-10）。 |
+| GS-D2 查询完整性 | op-local query 必须是严格 `QuerySpecV2`（或严格版本化 GS query 类型）：拒绝未知键、重复 nodeId/未知 kind，`queryHash` 从 canonical spec 重算，`queryResolutionDigest` 覆盖**实际 payload**（D-2026-12-07-06 RT-08）。 |
+| materializedParams | **op 记录所有**；`EvalRequest` 顶层禁止 untyped bag；ADR-MAP-02 附录已正式记录该归属（RT-11，见 §4.2）。 |
 | GS-D2 前置缺口 | 现有 `gs-protocol.ts` 只覆盖 envelope/create-merge/query/provenance/writeback/CAS 物化，**没有完整 GeometryOp SPI**；且 `resolvedAnchorBindings` 使用 v1 `ResolvedAnchorBinding`/`PersistentRef`，与 Q-7/N-4 的 V2 类型存在缺口。**GSP-P0/P1 必须在 GS 消费 v2 查询前关闭。** |
 | GS-D2 artifact store | CAS（内容寻址）；tenant/workspace 隔离、artifact ACL/PEP、加密、保留/GC、审计是 **GS-D2 批准条件**；Security 评审前不得接线；默认跨租户去重 = deny。 |
 | GS-D3 取消/背压 | 有界 admission 队列 + queued deadline + per-doc/user/pool 配额 + 优先级；**不承诺 in-flight cooperative cancel**；硬超时 = kill 隔离 worker；稳定码 `gs/backpressure`/`gs/queue-timeout`/`gs/timeout`/`gs/worker-fault`。 |
@@ -131,37 +134,58 @@ EvalEnvelope             = { kernelId, kernelVersion, solverId, solverVersion,
                              kernelTolerance, kernelSeed,
                              solverLengthTolerance, solverAngleTolerance, solverSeed,
                              modelingToleranceDigest, paramsVersion, definitionVersion }
-EvalRequest              = { sourceToken, command, config, queryResolutionDigest,
+EvalRequest              = { gsProtocolVersion, resolverVersion,
+                             sourceToken, command, config, queryResolutionDigest,
                              evalEnvelope, opPlan, resolvedAnchorBindings,
                              resolutionDiagnostics?, resolvedRefs?,
                              inputArtifactLocators?, topologyIdMaps?, unchangedOutputs? }
-ArtifactManifest         = { sourceToken, command, config, queryResolutionDigest,
+ArtifactManifest         = { gsProtocolVersion, resolverVersion,
+                             sourceToken, command, config, queryResolutionDigest,
                              outputArtifacts, dirtyPorts,
                              topologyIdMaps?, entityProvenance?, opResults?, diagnostics? }
+// resolvedAnchorBindings/resolvedRefs 的类型由 gsProtocolVersion 决定：
+// 1 => v1 ResolvedAnchorBinding/PersistentRef；2 => V2；不得混用
 GsOpPlan                 = GsOp[]
 GsOp                     = GsCreateMergeOp | GsQueryOp
 GsCreateMergeOp          = { id, type:"create-merge", outputRevision, creates, mergeMappings? }
-GsQueryOp                = { id, type:"query", outputRevision, queries: GsQueryNode[] }
-GsQueryNode              = { nodeId, queryHash, kind, ... }
+GsQueryOp (v2)           = { id, type:"query", outputRevision, queries: GsQueryNodeV2[] }
+                           // v1 family 使用 GsQueryNodeV1；不得混用
+// gsProtocolVersion=2 唯一接受的 query 形状：严格、闭集、无 open bag
+GsQueryNodeV2            = { nodeVersion: 2, kind: GsQueryKind, spec: QuerySpecV2 }
+// 以下 v1 形状仅在 gsProtocolVersion=1 family 中存在；v2 不得接受
+GsQueryNodeV1 (legacy)   = { nodeId, queryHash, kind, ... } // 不是 v2 契约
 ```
 
 **严格解析**（`parseEvalRequest`/`parseArtifactManifest`/`verifyEvalRequest`）必须继续作为唯一
 入口：
 
+- **family/version 先决**：`gsProtocolVersion` 必须显式为 `1` 或 `2`；**GS 产品接线与
+  Q-7/N-4 v2 结果的唯一选择是 v2 family**（`ResolvedAnchorBindingV2`/`PersistentRefV2` +
+  `QuerySpecV2` op queries + `computeQueryResolutionDigestV2`）；v1 family 仅用于 legacy
+  conformance/只读（v1 `ResolvedAnchorBinding`/`PersistentRef` +
+  `computeGsQueryResolutionDigest`），**不得发布 v1-only GS 或消费 v2 结果**。
+  混用/缺失/未知版本 -> fail-closed，不得静默重解释。
+- **`resolverVersion`**：必须由 MS 写入 `EvalRequest` 并在 `ArtifactManifest` 回显；写回
+  重查必须一致；缺失/不一致 -> fail-closed。
+- **query 完整性（GSP-P0Q）**：每个 op-local 节点必须是严格 `QuerySpecV2`（或严格版本化
+  GS query 类型）：拒绝未知键、重复 nodeId、未知 kind；`queryHash` 必须由 canonical spec
+  重算并与声明值相等；`queryResolutionDigest` 必须覆盖实际 payload（QuerySpec 子树 +
+  bindings），不得信任自报 hash。
 - `command.baseRevision` 必须与 `sourceToken` 全等；`config` 必须与 `command.config` 全等。
 - 每个 document-anchor query 必须有恰好一条 `resolvedAnchorBindings`（nodeId + queryHash 对号）；
   缺失/重复/hash 不符 fail-closed。
-- `queryResolutionDigest` 由 `computeGsQueryResolutionDigest`（或 shared Query V2 的
-  `computeQueryResolutionDigestV2`，见 GSP-P1）计算；`verifyEvalRequest` 校验。
-- `ArtifactManifest` 回显同一 token/command/config/digest；output/dirty port id 唯一；
-  dirty port contentHash 必须与 content 匹配。
+- `queryResolutionDigest`：v2 family 由 shared `computeQueryResolutionDigestV2` 计算，
+  v1 family 由 `computeGsQueryResolutionDigest` 计算；`verifyEvalRequest` 必须按 family
+  重算校验；**不得一个请求混合两种算法**。
+- `ArtifactManifest` 回显同一 token/command/config/digest 以及 `gsProtocolVersion`/
+  `resolverVersion`；output/dirty port id 唯一；dirty port contentHash 必须与 content 匹配。
 - 所有 locator/digest 使用 `sha256:<64 lowercase hex>`；content hash 只做完整性/去重/缓存，
   `OutputRef.outputRevision` 仍是逻辑身份。
 
 > **现状边界**：当前 shared `validateAnchorBindings` 只校验 `literal` 且
 > `domain="documentAnchor"`/`anchor="MS"` 的 v1 子集；V2 的完整 document-anchor 节点
-> exact-once 校验属于 GSP-P1，必须在 GS 消费 Q-7/N-4 v2 结果前补齐。不得把当前 v1 子集
-> 当作“所有锚点已严格校验”。
+> exact-once 校验、严格 `GsQueryNodeV2` 与 digest-over-payload 属于 GSP-P0Q/GSP-P1，
+> 必须在 GS 消费 Q-7/N-4 v2 结果前补齐。不得把当前 v1 子集当作“所有锚点已严格校验”。
 
 ### 4.2 `materializedParams` 归属
 
@@ -174,10 +198,16 @@ GsQueryNode              = { nodeId, queryHash, kind, ... }
   不得声称已支持 21 特征。
 - 若未来某 op 需要新的 materialized 字段：additive 扩展该 op 类型 + shared 契约评审 +
   双方发布；**不得**加回 `EvalRequest` 顶层 `materializedParams` 作为万能 JSON。
-- **与 ADR-MAP-02 §2.2 的关系**：ADR-MAP-02 的 envelope 草图列了 `materializedParams`；
-  本 ADR 把它落到“op 记录内”，并把 `config` 放进 shared `CommandEnvelope` 作为回显。
-  这不改变 ADR-MAP-02 已批准的语义（token/command/config/digest 回显、MS 唯一写回）；
-  若 ARB 认为这是对 ADR-MAP-02 文本的修改，必须在该 ADR 追加附录，不得由实现默认改写。
+- **ADR-MAP-02 附录（正式记录，2026-12-07）**：按 Owner 裁决 D-2026-12-07-06 RT-11，
+  ADR-MAP-02 §2.2 的顶层 `materializedParams` 由本附录明确为 **op 记录所有**：
+  - `EvalRequest` **不得**携带顶层 `materializedParams`，也不得携带任何 untyped
+    geometry/materialization bag；每个 op 的 materialized 字段由该 op 的 shared 类型声明。
+  - `config` 继续放在 shared GS `CommandEnvelope` 作为回显；`idempotencyKey/payloadHash`
+    仍归 MS journal/receipt（§4.3）。
+  - ADR-MAP-02 已批准的语义（token/command/config/digest 回显、MS 唯一写回、GS 纯函数、
+    无 MS 回调）不变；本附录只消除 wire 形状的歧义。
+  - 该附录是 ADR-MAP-02 的正式文本附录，**不再以“若 ARB 认为”形式悬置**；实现不得在
+    附录记录前按新形状接线。附录不构成 ADR-MAP-02 的 ARB 批准或实现授权。
 
 ### 4.3 `idempotencyKey` / `payloadHash` 归属
 
@@ -197,18 +227,19 @@ GsQueryNode              = { nodeId, queryHash, kind, ... }
   若未来需要 GS 侧 idempotency，必须显式修订 `gs-protocol.ts` + ADR-MAP-09 + 新 ADR；
   本 ADR 不授权。
 
-### 4.4 GSP-P0/P1：shared 协议缺口（阻塞实现评审）
+### 4.4 GSP-P0Q/P0/P1：shared 协议缺口（阻塞实现评审）
 
 | ID | 缺口 | 处理 |
 |---|---|---|
+| GSP-P0Q | `GsQueryNode` 是 open untyped bag；`parseOpPlan`/`validateQueryNode` 不拒绝未知键、不重算/校验 `queryHash`；digest 不覆盖实际 payload | 增加严格 `GsQueryNodeV2`（`spec: QuerySpecV2`、闭集 kind、无 open keys）；拒绝未知键/重复 nodeId/未知 kind；重算 `queryHash` 并相等；digest 覆盖实际 payload；negative tests（RT-08） |
 | GSP-P0 | `GsOpPlan` 只有 create-merge/query，没有完整 GeometryOp SPI/21 特征 payload | 由 D-03 GeometryOp SPI 的 shared 契约修订补齐；additive、可版本化；在补齐前 GS 只做 conformance slice，不接产品 feature family |
-| GSP-P1 | `EvalRequest` 使用 v1 `ResolvedAnchorBinding`/`PersistentRef`；Q-7/N-4 用 V2 | 在 GS 消费 Q-7/N-4 v2 结果前，additive 增加明确的 v2 字段（例如 `resolvedAnchorBindingsV2?`/`resolvedRefsV2?`）或版本化 envelope；**恰好一个 family 在场**；不得静默重解释 v1；不得第三形状 |
-| GSP-P2 | `materializedParams` 归属 | 已决定：op 记录内（§4.2） |
+| GSP-P1 | `EvalRequest` 使用 v1 `ResolvedAnchorBinding`/`PersistentRef`；Q-7/N-4 用 V2；无 family/版本判别；`resolverVersion` 缺失 | 增加 `gsProtocolVersion` + `resolverVersion`；v1 family 用 v1 类型/`computeGsQueryResolutionDigest`，v2 family 用 V2 类型/`computeQueryResolutionDigestV2`；**恰好一个 family 在场**；缺失/混用/未知版本 fail-closed；不得静默重解释 v1；不得第三形状 |
+| GSP-P2 | `materializedParams` 归属 | 已决定：op 记录内（§4.2）；ADR-MAP-02 附录已记录（RT-11） |
 | GSP-P3 | `idempotencyKey/payloadHash` 归属 | 已决定：MS journal/receipt（§4.3） |
 | GSP-P4 | 队列/背压/优先级类型 | 运行时策略，不在 shared；如需跨进程稳定错误形状，additive 定义；不得把 HTTP 限流桶复用 |
 
-> GSP-P0/P1 关闭前，GS 进程池不得消费 Q-7/N-4 结果；in-MS conformance 可使用现有 v1
-> 协议验证 envelope/writeback 语义，但不得宣称 v2 Query 已支持。
+> GSP-P0Q/P0/P1 关闭前，GS 进程池不得消费 Q-7/N-4 结果；in-MS conformance 可使用现有 v1
+> 协议验证 envelope/writeback 语义，但不得宣称 v2 Query/严格 query 已支持。
 
 ### 4.5 CAS 与 artifact store
 
@@ -218,7 +249,19 @@ GsQueryNode              = { nodeId, queryHash, kind, ... }
    transport 不变。
 3. **dirty ports**：只物化脏端口；未变端口不重新物化；`materializeDirtyPorts` 按 content
    hash 去重并测 bytes；超预算零物化并报告 measured bytes。
-4. **approval condition（Security 评审前不得接线）**：
+4. **artifact record 与 tenant-qualified lookup（RT-21）**：CAS hash 不是访问路径。每次
+   读写/GC 必须先经 `ArtifactRecord` 查找并验证 tenant/workspace/ACL：
+   `{tenantId, workspaceId, contentHash, locator, createdBy, outputRevisionRefs[],
+   retentionClass, encryptionKeyRef}`。不得用全局 hash 索引跨租户解析内容；默认跨租户
+   去重 = deny。
+5. **不可变/重建/备份/轮换/GC**：
+   - content-addressed artifact 不可覆盖；重建产生新 record/locator 或显式
+     re-materialization receipt，不原地改写。
+   - artifact store 纳入 backup/restore 演练；可达 pin 的 artifact 必须可恢复。
+   - 密钥按 tenant envelope encryption；支持轮换/吊销，旧 artifact 可重包但不得丢失。
+   - GC roots = 可达 `OutputRevision`/Named Version/checkpoint/receipt；mark-sweep 必须
+     grace + 并发 sweep 时重查 roots；不得删除可达 artifact；误删可恢复/审计。
+6. **approval condition（Security 评审前不得接线）**：
    - **tenant/workspace 隔离**：每个 artifact 必须带 tenant/workspace 分区键；默认**跨租户
      去重 = deny**；不得用全局 hash 索引跨租户复用内容。
    - **ACL/PEP**：artifact 读/写/删除必须经 MS 或受控服务入口做 PEP；用户不能直接访问 CAS；
@@ -230,7 +273,7 @@ GsQueryNode              = { nodeId, queryHash, kind, ... }
    - **审计**：每次 artifact 写/删/GC 记录 actor/opId/tenant/workspace/locator/结果；不含
      token/密钥/PII；保留期按合规。
    - **数据驻留/合规/事件响应**：未证明前不得宣称满足客户数据边界；Security 评审必须覆盖。
-5. **不宣称**：本 ADR 不实现 CAS、不定义最终存储后端、不批准任何客户几何数据进入 artifact
+7. **不宣称**：本 ADR 不实现 CAS、不定义最终存储后端、不批准任何客户几何数据进入 artifact
    store；Security 未签前只允许合成/测试数据。
 
 ---
@@ -312,12 +355,14 @@ GsQueryNode              = { nodeId, queryHash, kind, ... }
 1. 当前 `sourceToken` 四字段（changesetId/journalSeq/sessionId/branchId）与请求/回执全等；
 2. `command`（opId/baseRevision/actor/config/groupId）全等；`baseRevision === sourceToken`；
 3. `config` 与 `command.config` 全等；
-4. `queryResolutionDigest` 重算/重查一致（含 queryHashes + anchor/output bindings）；
+4. `queryResolutionDigest` 按实际 payload（`QuerySpecV2` 子树 + anchor/output bindings）
+   重算一致；自报 `queryHash` 必须与 canonical spec 重算值相等；不得信任 GS 回显；
 5. 写租约 actor/session/branch/fencing generation 一致；
 6. `scope.versionId`/`configContextId`/`historyPosition` 与当前一致；
 7. declared outputs/ports 完整、唯一；id-map 按 output revision 完整、无重复/未知 body/output；
 8. artifact locator/digest 与 manifest 一致；artifact 可达/未过期；
-9. resolverVersion/evalEnvelope（kernel/solver/version/tolerance/seed/params/definition）一致；
+9. `gsProtocolVersion`/`resolverVersion`/evalEnvelope（kernel/solver/version/tolerance/seed/
+   params/definition）一致；family/版本不符 fail-closed；
 10. 文档 contract/writer gate 允许写；未知高版本 fail-closed。
 
 任一不符 -> **拒绝整个 manifest、零写**；稳定码：
@@ -381,7 +426,7 @@ Security 签字不等于 ARB/Owner 批准；仍须配对发布/真栈证据。
 | `luban-cad/packages/shared/src/modeling/query.ts` | v1 `ResolvedAnchorBinding`/`PersistentRef`；GSP-P1 边界 |
 | `luban-cad/packages/shared/src/modeling/command.ts` | durable journal/idempotency/receipt；GSP-P3 归属 |
 | `luban-cad/packages/shared/src/modeling/history-contract.ts` | OutputRef/outputRevision；id-map 身份 |
-| `docs/architecture/ADR-MAP-02-geometry-service-process-topology-DRAFT.md` | 已批准契约；实现不改语义 |
+| `docs/architecture/ADR-MAP-02-geometry-service-process-topology-DRAFT.md` | 已批准契约；附录记录 `materializedParams` op-record-owned；语义不变（RT-11） |
 | `docs/architecture/ADR-G2-06-native-constraint-solver.md` | solver worker/队列/取消边界；Slvs 独立 |
 | `docs/architecture/ADR-MAP-08-ordered-history-and-direct-edit-DRAFT.md` | ordered history/writeback/undo 依赖 |
 | `docs/architecture/AG1-BIS-SCHEMA-BACKEND-DESIGN-2026-12-06.md` | receipts/output/id-map 持久映射（类别级） |
@@ -392,7 +437,8 @@ Security 签字不等于 ARB/Owner 批准；仍须配对发布/真栈证据。
 ## 10. 所需 AIRR/ADR 与依赖
 
 1. **AIRR-GS / 本实现级 ADR**：进程池、typed IPC、队列/配额、取消语义、artifact CAS、crash
-   receipt、灰度/回滚；ADR-MAP-02 是契约方向，不等于实现授权。
+   receipt、灰度/回滚；ADR-MAP-02 是契约方向，不等于实现授权。**ADR-MAP-02 附录**
+   （`materializedParams` op-record-owned，RT-11）必须与本 ADR 同批记录。
 2. **D-03 GeometryOp SPI**（GSP-P0）：完整 op payload、版本化、可重放；shared 契约修订。
 3. **GSP-P1 v1/v2 binding 对齐**：Q-7/N-4 v2 结果进入 GS 前必须关闭。
 4. **ADR-MAP-08**：ordered history/evaluator、writeback 与 undo/事务组。
@@ -402,9 +448,10 @@ Security 签字不等于 ARB/Owner 批准；仍须配对发布/真栈证据。
 7. **Security 评审**：§8。
 8. **私有仓/进程/Job Object/IPC/artifact store 评审**：只类别级。
 
-依赖顺序：G-J0（journal/token）→ G-GS-0（协议缺口）→ G-GS-1（in-MS）→ G-GS-2（进程池）→
-G-GS-3（op-local）→ G-GS-4（artifact store 安全）→ G-GS-5（灰度）。Q-7/N-4 的 v2 支持
-必须在 G-GS-3 前完成 GSP-P1。
+依赖顺序：G-J0（单一 CommandJournal/token 获取/historyPosition）→ G-GS-0（协议缺口，含
+GSP-P0Q/P0/P1）→ G-GS-1（in-MS）→ G-GS-2（进程池）→ G-GS-3（op-local）→ G-GS-4
+（artifact store 安全）→ G-GS-5（灰度）。Q-7/N-4 的 v2 支持必须在 G-GS-3 前完成
+GSP-P0Q/GSP-P1；G-J0 的 journal 权威与 ADR-MAP-09 相同（无第二 journal）。
 
 ---
 
@@ -427,6 +474,8 @@ G-GS-3（op-local）→ G-GS-4（artifact store 安全）→ G-GS-5（灰度）�
 | GS-T13 | materializedParams/idempotency 归属 | GS 不 materialize/不去重；MS journal 幂等 |
 | GS-T14 | artifact tenant/ACL/加密/保留/GC | Security 场景；跨租户 deny；误删防护 |
 | GS-T15 | in-MS 与进程池同语义 | 同一 conformance corpus 双跑一致；可回退 |
+| GS-T16 | op-local query 未知键/重复 nodeId/hash 不符/嵌套 untyped bag | fail-closed；digest 覆盖实际 payload；不消费 |
+| GS-T17 | `gsProtocolVersion`/`resolverVersion` 缺失/混用/未知版本 | fail-closed；v1/v2 不混用；manifest echo 不一致拒绝 |
 
 **证据阶梯**：shared 契约 → in-MS conformance → 同机进程池真栈 → 崩溃/超时/背压演练 →
 artifact store Security 演练 → AT-12/S-4 数值。未执行 case 不写 PASS。
@@ -457,6 +506,9 @@ artifact store Security 演练 → AT-12/S-4 数值。未执行 case 不写 PASS
 - 不宣称 crash 隔离覆盖所有 SEH 类别（非 FP 类仍须 halt）；
 - 不宣称 AT-12 通过或性能预算已批准；
 - 不宣称 21 特征 GeometryOp SPI 已定义（GSP-P0 未关闭）；
+- 不宣称严格 `GsQueryNodeV2`/digest-over-payload 已实现（GSP-P0Q 未关闭）；
+- 不宣称 `gsProtocolVersion`/`resolverVersion` 已进入 shared 协议；
+- 不宣称 ADR-MAP-02 附录已获 ARB 批准（它是文本记录，不是实现授权）；
 - 不宣称 v1/v2 binding 已对齐（GSP-P1 未关闭）；
 - 不宣称 artifact store 已通过 Security/租户/加密/保留/GC 评审；
 - 不宣称 GS 会关闭任何 Gate/Stage/release；
@@ -464,7 +516,23 @@ artifact store Security 演练 → AT-12/S-4 数值。未执行 case 不写 PASS
 
 ---
 
-## 14. 签字块（Proposed；未签）
+## 14. 红队 finding 处置（Owner 2026-12-07 裁决后更新）
+
+> Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06。下表只记录设计处置；
+> 不是 ARB/Security 批准，不是实现完成。
+
+| Finding | 处置 |
+|---|---|
+| RT-08 (Critical) | **Resolved by design**：§4.1 严格 `GsQueryNodeV2`（QuerySpecV2、闭集、拒绝未知键、重算 queryHash、digest 覆盖实际 payload）；GSP-P0Q + GS-T16。 |
+| RT-10 (High) | **Resolved by design**：§1/§4.1 增加 `gsProtocolVersion` + `resolverVersion`；恰好一个 v1/v2 family、一个 digest 算法；GSP-P1 + GS-T17。 |
+| RT-11 (High) | **Resolved by design**：§4.2 正式 ADR-MAP-02 附录，`materializedParams` op-record-owned；移除“若 ARB 认为”条件。 |
+| RT-21 (High) | **Design fixed / Security deferred**：§4.5 tenant-qualified `ArtifactRecord`、不可变、backup/restore、key rotation、GC roots/grace/sweep race；Security 签字仍是接线条件。 |
+| RT-25 (Medium) | **Numbers deferred**：队列/配额/deadline/bytes 数值仍待 S-4/AT-12 Owner 批准；未批准前 feature flag off。 |
+| RT-41 (Low) | **Resolved**：命名与 `materializedParams` 条件按 §4.2 附录对齐；不再保留未决措辞。 |
+
+---
+
+## 15. 签字块（Proposed；未签）
 
 | 角色 | 姓名 | 日期 | 结果 |
 |---|---|---|---|

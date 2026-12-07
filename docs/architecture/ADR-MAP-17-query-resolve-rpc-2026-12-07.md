@@ -2,8 +2,9 @@
 
 > 状态：**Proposed for ARB review; Owner approved direction 2026-12-07; not frozen/not implemented.**
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
-> **RED-TEAMED 2026-12-07:** findings RT-07/RT-09 (`ADR-MAP-17-21-REDTEAM-2026-12-07.md`)
-> block Q-7 coding until `historyPosition`/`sourceToken` semantics and token acquisition are resolved.
+> **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
+> （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-02/RT-07/RT-09；
+> 红队 findings 的逐项处置见 §9。本文仍不是 ARB 批准、不是冻结、不是实现授权。）
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）Q-7 RPC 面、Q-7 前置、
 > GS 拓扑/协议/写回/artifact store、N-4 存储与 schema 版本、Manifest source/hash。
@@ -25,10 +26,14 @@
 |---|---|
 | RPC 面 | **Q7-A**：在现有 `LubanFeatureRpcInterface` 上新增**恰好一个 additive 只读方法** `resolveQuerySpec`。 |
 | 新增方法数 | **1**。不新增写方法、不新增第二接口、不改变现有方法签名/返回类型。 |
-| DTO | 复用 `QuerySpecV2`、`PersistedRefScope`、`SnapshotToken`、`ConfigContext`、`QueryResolutionV2`、`ResolvedAnchorBindingV2`、`ResolvedOutputAnchorBindingV2`、`QueryDiagnostic`；只新增请求/响应**信封**与 limits/error-code 类型，不定义第二套 QuerySpec/Ref/Resolution DTO。 |
+| DTO | 复用 `QuerySpecV2`、`PersistedRefScope`、`SnapshotToken`、`ConfigContext`、`QueryResolutionV2`、`ResolvedAnchorBindingV2`、`ResolvedOutputAnchorBindingV2`、`QueryDiagnostic`；只新增请求/响应**信封**（含 §3.3.1 token handshake 信封）与 limits/error-code 类型，不定义第二套 QuerySpec/Ref/Resolution DTO。 |
 | preview/compile | preview 是同一 resolver 的 `previewOnly` 零写调用；compile 是 shared 纯函数流水线，不新增 RPC、不新增 plan DTO。commit 必须在 FeatureOp 写事务内重新解析，禁止复用 Q-7 结果。 |
 | 原子性 | 全有或全无：一个请求一个 QuerySpec；任一 anchor 失败即整体 stale/ambiguous/unsupported/blocked；不返回可拼接的 partial refs。 |
 | 前置门 | **最小持久 journal/sourceToken/historyPosition 权威**必须先就绪（G-J0）；不得用合成/内存 token。 |
+| journal 权威 | **ADR-MAP-09 `CommandJournal` 是唯一持久 journal/undo/序号权威**；Q-7 `sourceToken.journalSeq` 读取同一序列；sketch `OpLogEntry` 只是其投影/消费者（D-2026-12-07-06 RT-02）；不存在第二 high-water。 |
+| token 绑定 | token 由 MS 签发并绑定 **document/workspace/tenant**；跨文档/跨租户一律拒绝。AG1 仅支持 **`changesetId` pin**；`namedVersionId`/`changesetIndex` **显式不在本批范围**（D-2026-12-07-06 RT-07/RT-09）。 |
+| historyPosition | 必须与 `sourceToken` 属于**同一 pinned revision** 的有序历史位置；token/position 任一不匹配即拒绝。undo/redo/reorder/push/rebase/copy/fork 语义见 §3.3 规则 6。 |
+| token 获取 | MS 通过 **session handshake**（§3.3.1 `QuerySourceTokenRequestV2/ResponseV2`）签发；不新增第二 RPC 方法、不使用合成 token。 |
 | MS/GS | Q-7 只解析 MS 文档锚点；op-local/mixed 返回 `unsupported(op-local-domain)`；GS 不在调用链内、不回调。 |
 | 版本 | `LubanFeatureRpcInterface` additive minor bump，提议 **1.88.0 → 1.89.0**（最终由 CCB 定，本 ADR 不冻结）。 |
 | ADR-MAP-16 | 显式修订其 §2.4“不新增 `resolveQuerySpec` / 不新增任何 RPC 方法”的非目标，仅对 Q7-A 单方法开例外；其余非目标不变。 |
@@ -167,11 +172,11 @@ export interface QueryResolveRequestV2 {
   /** fully pinned；禁止 head fallback；AG1 只支持同文档/当前 workspace。 */
   readonly scope: PersistedRefScope;
   readonly spec: QuerySpecV2;
-  /** 真实持久 token；不得合成。 */
+  /** 真实持久 token；仅由 MS §3.3.1 handshake 签发并绑定 document/workspace/tenant；不得合成。 */
   readonly sourceToken: SnapshotToken;
   /** 必须与 scope.configContext canonical 相等。 */
   readonly config: ConfigContext;
-  /** 消费方历史位置；非负整数；只读。 */
+  /** 与 sourceToken 同一 pinned revision 的有序历史位置；非负整数；只读；不匹配即拒绝。 */
   readonly historyPosition: number;
   readonly readConsistency: "mvccPinned" | "recheckAndRetry";
   /** 只作审计/调用意图提示；两者都是只读，不改变语义。 */
@@ -191,13 +196,105 @@ export interface QueryResolveRequestV2 {
 3. `scope` 必须完整；`scope.versionRef` 必须是 pinned；`scope.workspaceRef.kind` 必须是
    `partStudio`（AG1 同文档范围）。
 4. `config` 必须与 `scope.configContext` equal；不相等 -> blocked `query/scope-mismatch`。
-5. `sourceToken` 必须通过 G-J0 持久 token 权威校验；`scope.versionRef.changesetId` 若存在，
-   必须等于 `sourceToken.changesetId`；否则 MS 必须解析 named version/index 并验证，不能猜。
-6. `historyPosition` 必须在 `[0, currentHistoryLength]`；消费方按该位置解析 Query Variable；
-   前向/未知名/重复/循环 -> stale/unsupported。
+5. **同一文档/workspace/tenant + changesetId pin**：`sourceToken` 必须由 §3.3.1 handshake 签发
+   并通过 G-J0 持久 token 权威校验；token 绑定的 document/workspace/tenant 必须与 `scope`
+   完全一致，跨文档/跨租户 -> blocked `query/invalid-source-token`。AG1 只支持
+   `scope.versionRef.kind="pinned"` 且 `changesetId === sourceToken.changesetId`；
+   `namedVersionId`/`changesetIndex` pin 不在本批，出现即 `query/unsupported-version-pin`
+   （MS 不得自行解析 named version/index 冒充 changesetId）。
+6. **historyPosition 与 token 同 revision**：`historyPosition` 是 **same pinned revision** 内
+   有序历史的位置（ADR-MAP-08 ordered history；0 = 空历史，0-based、密集），不是可变 head
+   数组下标、不是 document 全局计数。必须满足
+   `historyPosition ∈ [0, historyLengthAt(token)]` 且 token/position 属于同一 revision；
+   任一不匹配 -> blocked `query/history-position-mismatch`；不得跨 revision 组合。
+   token 信封中的 `historyPosition` 是签发时读数；请求可传同一 pinned revision 内的
+   消费方位置（位置在该 revision 内不可变），但不得跨 revision。
+   行为：
+   - **undo/redo**：不重写历史；用户 undo/redo 由 `BriefcaseTxns`/标准工具产生新的
+     committed revision（ADR-MAP-09 追加事件）；旧 token + 旧 position 只对旧 pinned
+     revision 只读有效；新 token 使用新 revision 的位置；跨 revision 组合拒绝。
+   - **reorder**：产生新 revision/新 order；旧 token 仍 pin 旧 revision；新 token + 旧
+     position 按**位置**解释（不按身份重绑）；跨 revision 组合拒绝。
+   - **push**：新 changeset epoch；旧 token 只对旧 changeset 只读；当前 workspace 必须重新
+     握手；epoch 间只用 ancestry/fencing，不比较裸 `journalSeq`。
+   - **rebase**：pre-rebase revision 为历史；必须重新握手；旧 token + post-rebase position
+     拒绝。
+   - **copy/fork**：新 `documentToken`；token 不跟随复制/分叉；必须重新握手；跨文档拒绝。
+   - **Query Variable**：未知名称 -> `stale(missing)`；前向引用/循环 -> `unsupported`
+     （reason `variable-forward`/`variable-cycle`；历史行权威未落地前统一
+     `unsupported(variable-not-ready)`）；同一位置多个可见行 -> `ambiguous(multipleMatches)`；
+     不新增 stale reason。Query Variable 历史行依赖 WP-06B/AG4；未落地前 Q-7 对该类节点
+     fail-closed 返回 `unsupported`，不得用合成行。
 7. **不采用 `clientCaps` bag**：capability 由 RPC `interfaceVersion` 握手 + `spec.queryVersion`
    门控。若未来需要 per-request caps，必须 additive 增加并另立 ADR；不得在本切片偷渡。
 8. **不采用 `preview:` nodeId**：见 §3.5。
+
+### 3.3.1 Token 获取：MS 签发的 session handshake
+
+> Owner 裁决：Q-7 不得用合成 token；token 必须真实、持久、绑定 document/workspace/tenant，
+> 且 AG1 只支持 `changesetId` pin（D-2026-12-07-06 RT-07/RT-09）。**这不是第二个 RPC 方法**；
+> Q7-A 的“恰好一个新增方法”约束不变。
+
+**合同形状（提议；最终 carrier 由 Q-01 实现评审定，但不得变成第二套 token/scope DTO）**：
+
+```ts
+import type { ConfigContext, DocumentRef, VersionRef } from "./identity.js";
+import type { PersistedWorkspaceRef, PersistedRefScope } from "./identity-v2.js";
+import type { QueryDiagnostic, SnapshotToken } from "./query.js";
+
+/** Session handshake request. Read-only; never advances journalSeq. */
+export interface QuerySourceTokenRequestV2 {
+  readonly requestVersion: 2;
+  /** 必须 fully pinned；AG1 要求 versionRef.kind="pinned" + changesetId。 */
+  readonly scope: PersistedRefScope;
+  readonly purpose: "query-resolve" | "selection";
+}
+
+/** MS-minted token envelope. `sourceToken` 是 journal/epoch 序号；其余字段是绑定。 */
+export interface QuerySourceTokenV2 {
+  readonly tokenVersion: 2;
+  readonly sourceToken: SnapshotToken;
+  /** 签发时、同一 pinned revision 的有序历史位置。 */
+  readonly historyPosition: number;
+  readonly documentRef: DocumentRef;
+  readonly workspaceRef: PersistedWorkspaceRef;
+  readonly tenantId: string;
+  readonly versionRef: VersionRef;
+  readonly configContext: ConfigContext;
+  readonly mintedBy: "modeling-server";
+  readonly issuedAt: string;
+}
+
+export interface QuerySourceTokenResponseV2 {
+  readonly responseVersion: 2;
+  readonly status: "issued" | "blocked";
+  readonly token?: QuerySourceTokenV2;
+  readonly code?:
+    | "query/invalid-source-token"
+    | "query/not-authorized"
+    | "query/read-consistency-unavailable";
+  readonly diagnostics?: readonly QueryDiagnostic[];
+}
+```
+
+**硬规则**：
+
+1. **唯一签发者 = MS**。token 由 MS 的持久 CommandJournal/写租约/会话身份生成；web/GS/
+   客户端不得铸造、扩写或重签 token。
+2. **绑定**：响应中的 `documentRef/workspaceRef/tenantId/versionRef/configContext` 必须与
+   `scope` 及当前认证会话一致；Q-7 收到 token 后必须重新校验这些绑定。跨文档/跨
+   workspace/跨租户 -> `query/invalid-source-token`（不泄露对方身份）。
+3. **版本 pin**：AG1 只接受 `versionRef.kind="pinned"` 且 `changesetId` 非空并与
+   `sourceToken.changesetId` 相等。`namedVersionId`/`changesetIndex` pin -> 稳定码
+   `query/unsupported-version-pin`；MS 不得自行解析 named version/index 冒充 changesetId。
+4. **carrier**：AG1 采用现有认证的 BriefcaseConnection/会话 **handshake**（request/response
+   DTO 如上）；**不得新增第二个 RPC 方法**。若实现评审证明 handshake 不可用，
+   ADR-MAP-16 R2 能力门下的 additive 只读字段只能作为备选且需 ARB 记录；不得静默切换。
+   握手/读取本身零写、不得推进 journalSeq、不得签发未 pin 的 head token。
+5. **刷新**：push/rebase/新 changeset epoch 后旧 token 只对其 pinned changeset 只读有效；
+   web 必须重新握手取新 token。不得把旧 token 自动改写为新 epoch 的 token。
+6. **audit**：签发/拒绝记录 actor/session/document/workspace/tenant/结果码，不含
+   token/密钥/PII。
 
 ### 3.4 响应 DTO（精确形状提案）
 
@@ -208,6 +305,8 @@ export type QueryResolveErrorCode =
   | "query/missing-scope"
   | "query/scope-mismatch"
   | "query/invalid-source-token"
+  | "query/unsupported-version-pin"
+  | "query/history-position-mismatch"
   | "query/forbidden-fallback"
   | "query/limit-exceeded"
   | "query/rate-limited"
@@ -331,9 +430,11 @@ AG1/AG2 只支持 documentAnchor；AG3 才实现 GS op-local（ADR-MAP-19）。
 2. `scope` 必须 fully pinned；禁止 head fallback、禁止无 scope 的跨文档引用；AG1 只同文档/
    当前 workspace；跨文档 N-5 不在本 ADR。
 3. `partStudioId`（若提供）必须与 `scope.workspaceRef` 一致；否则 blocked `query/scope-mismatch`。
-4. `sourceToken` 必须真实持久；`journalSeq` 不得超前于 journal head；不符 ->
+4. `sourceToken` 必须真实持久并与 `scope` 的 document/workspace/tenant 一致；
+   `journalSeq` 不得超前于 **ADR-MAP-09 CommandJournal** head；跨文档/跨租户/伪造/超前 ->
    blocked `query/invalid-source-token`。
-5. `historyPosition` 必须在该 workspace 的合法范围；前向/越界 -> blocked/stale。
+5. `historyPosition` 必须与 `sourceToken` 同一 pinned revision 且在合法范围；
+   token/position 跨 revision、前向/越界 -> blocked `query/history-position-mismatch`。
 6. `readConsistency` 必须显式：
    - `mvccPinned`：按请求 token 读固定快照；快照不可用 -> `query/read-consistency-unavailable`
      或 `stale(revision)`；不得静默改读 head。
@@ -356,6 +457,9 @@ AG1/AG2 只支持 documentAnchor；AG3 才实现 GS op-local（ADR-MAP-19）。
 | 速率/并发 | 独立于 HTTP RPC 与 solver 队列的配额；`query/rate-limited`/`query/backpressure` |
 
 - 请求 `limits` 只能**收紧**；服务端必须 clamp，不得放宽；响应记录 `limitsApplied`。
+- **配额维度（RT-25）**：per user / per tenant / per document/workspace / per pool；
+  键使用稳定主体 ID（不含 token）；默认保守值，具体数值待 Q-4/S-4/AT-12 Owner 批准；
+  审计记录 key/结果/耗时，不含 PII。
 - 未获 Owner 数值批准前：使用实现内部保守默认、默认 feature flag off、**不得对产品开放**、
   不得宣称“安全上限已完成”。
 - 解析必须 own-data/strict：拒绝原型污染、accessor、非 plain、未知 key、函数、kernel handle、
@@ -367,20 +471,30 @@ AG1/AG2 只支持 documentAnchor；AG3 才实现 GS op-local（ADR-MAP-19）。
 
 G-J0 必须交付（shared 契约已存在，缺的是 MS 持久权威）：
 
-1. **持久 journal**：至少含 `opId/baseRevision/groupId/actor/sessionId/branchId/
-   idempotencyKey/payloadHash/status/resultRevision`；append-only；崩溃后可恢复 head；
-   `journalSeq` 在 epoch 内单调，undo/redo/rebase 只追加、不回退、不复用。
-2. **只读 token 权威**：Q-7 能验证 `sourceToken` 对应真实持久记录/head；未知/超前/跨
-   epoch 误用 -> 稳定错误。不得由 Q-7 自己 mint token，不得用内存计数器。
-3. **historyPosition 权威**：可查询 workspace 的当前历史位置/行可见性；Q-7 只读消费，
-   不推进、不写。
-4. **epoch/ancestry/fencing**：同 epoch 用 `journalSeq`；跨 epoch 用 changeset 祖先 +
+1. **唯一持久 journal = ADR-MAP-09 `CommandJournal`**（D-2026-12-07-06 RT-02）。至少含
+   `opId/baseRevision/groupId/actor/sessionId/branchId/tenantId/idempotencyKey/payloadHash/
+   status/resultRevision`；append-only；崩溃后可恢复 head；`journalSeq` 在 epoch 内单调，
+   undo/redo/rebase 只追加、不回退、不复用。sketch `OpLogEntry` 条目是**同一 journal 的
+   投影/消费者**，使用同一 `journalSeq`，不得有第二 high-water；Q-7 的
+   `sourceToken.journalSeq` 读取该序列。
+2. **存储/事务合同**（RT-18）：J-02 必须先书面定义持久类/表/键/索引/版本、document/
+   workspace/tenant scope、append/head/idempotency 的崩溃原子性、幂等键作用域与 payload
+   hash canonicalization、迁移、retention/GC、backup/restore、ACL/lease/fencing，以及到
+   既有 OpLog/EDE 的映射；category-level 描述不够。
+3. **token 获取与只读权威**：MS 按 §3.3.1 签发 token 并绑定 document/workspace/tenant；
+   Q-7 只读校验 token 对应真实持久记录/head；未知/超前/跨文档/跨 epoch 误用 -> 稳定错误。
+   不得由 Q-7 自己 mint token，不得用内存计数器；AG1 只支持 changesetId pin。
+4. **historyPosition 权威**：可查询同一 pinned revision 的有序历史位置/行可见性；Q-7 只读
+   消费，不推进、不写。Query Variable 历史行（WP-06B/AG4）未落地前，变量节点返回
+   `unsupported(variable-not-ready)`；不得伪造历史行。
+5. **epoch/ancestry/fencing**：同 epoch 用 `journalSeq`；跨 epoch 用 changeset 祖先 +
    branch fencing（`compareSourceTokens`）；不得跨 branch 比较裸序号。
-5. **证据**：持久化/崩溃恢复/undo/redo/push/rebase 的 StandaloneDb + 真栈测试；只读 token
-   校验零写；不得用 shared 参考实现 `createCommandJournal` 冒充生产权威。
+6. **证据**：持久化/崩溃恢复/undo/redo/push/rebase/跨文档拒绝/token-position 不一致的
+   StandaloneDb + 真栈测试；只读 token 校验零写；不得用 shared 参考实现
+   `createCommandJournal` 冒充生产权威。
 
-G-J0 关闭条件（建议）：契约评审 + 私有 backend 持久化评审 + StandaloneDb 测试 + 真栈 e2e +
-回滚/恢复演练。G-J0 不关闭任何 Gate/Stage/release。
+G-J0 关闭条件（建议）：契约评审 + 私有 backend 持久化评审（含单一 CommandJournal 映射）+
+StandaloneDb 测试 + 真栈 e2e + 回滚/恢复演练。G-J0 不关闭任何 Gate/Stage/release。
 
 ### 3.10 版本、配对发布与 freeze/bundle
 
@@ -389,7 +503,7 @@ G-J0 关闭条件（建议）：契约评审 + 私有 backend 持久化评审 + 
 | 版本 | `LubanFeatureRpcInterface.interfaceVersion` **1.88.0 → 1.89.0**（additive minor；最终由 CCB 定，本 ADR 不冻结） |
 | 握手 | iTwin `RpcInterface.isVersionCompatible`：同 major 且 backend minor >= frontend minor。**1.88 backend 不能服务 1.89 web**；**1.89 backend 可服务 1.88 web**（旧 web 不调用新方法）。不得声称“精确握手保护”。 |
 | 能力门 | 服务端必须对未知高 `requestVersion`/`queryVersion` fail-closed；不得向未声明能力的客户端下发新结果。Q-7 方法本身是显式调用，旧客户端不会触发。 |
-| 契约变更 | DTO/方法进 shared；`contract-freeze.json`、`docs/contracts/contract-bundle.json`、`INTERFACE-FREEZE-MATRIX.md` 同 PR 更新；`check-contract-freeze`/`check-contract-bundle` 同 PR 通过。 |
+| 契约变更 | DTO/方法进 shared；`contract-freeze.json`、`modeling-contract-freeze.json`（若新增/改变建模导出）、`docs/contracts/contract-bundle.json`、`INTERFACE-FREEZE-MATRIX.md` 同 PR 更新；`check-contract-freeze`/`check-modeling-freeze`/`check-contract-bundle` 同 PR 通过。 |
 | 配对发布 | shared → backend → web 同批；PR 互相链接；backend 产物 provenance 记录同一 contract bundle；release owner 执行；本 ADR 不授权发布。 |
 | freeze/bundle | 发布候选必须在 clean commit 上重新生成 bundle（`source.dirty=false`），`--mode release` PASS；dirty bundle 不得作为 release 证据；不得单独 `--update` 掩盖未配对变更。 |
 | 回滚 | contract 层回退 `interfaceVersion`/方法/DTO，重生成 freeze/bundle；Q-7 无数据迁移，回滚不删除任何已持久 journal/token；旧 reader 保持只读。 |
@@ -409,7 +523,9 @@ sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、
 | `requestVersion`/`queryVersion` 高版本 | blocked | `query/unsupported-version`（或 `query/high-version`） |
 | 缺 scope / scope 不完整 / head fallback | blocked | `query/missing-scope` / `query/forbidden-fallback` |
 | `config != scope.configContext`；partStudioId 不一致 | blocked | `query/scope-mismatch` |
-| token 非持久/超前/伪造 | blocked | `query/invalid-source-token` |
+| token 非持久/超前/伪造/跨文档/跨租户 | blocked | `query/invalid-source-token` |
+| `namedVersionId`/`changesetIndex` pin | blocked | `query/unsupported-version-pin` |
+| `historyPosition` 与 token 跨 revision/越界 | blocked | `query/history-position-mismatch` |
 | 无读权限 | blocked | `query/not-authorized` |
 | 深度/节点/结果/时间/payload 超限 | blocked | `query/limit-exceeded` / `query/timeout` / `query/payload-too-large` |
 | 速率/并发 | blocked | `query/rate-limited` / `query/backpressure` |
@@ -417,6 +533,7 @@ sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、
 | anchor 缺失/重复/hash 不符 | 四态失败 | `stale`/`ambiguous` + shared diagnostic code（`query/missing-anchor-binding` 等） |
 | op-local/mixed | unsupported | reason `op-local-domain` + `query/op-local-domain` |
 | 旧数组无法唯一映射 | stale | reason `legacy` + `query/legacy-unresolved` |
+| Query Variable 未知/前向/循环/多可见/历史行未落地 | stale/unsupported/ambiguous | `stale(missing)`；`unsupported(variable-forward / variable-cycle / variable-not-ready)`；`ambiguous(multipleMatches)`；不新增 stale reason |
 | 内部错误 | blocked | `query/internal`（不泄露细节） |
 
 - **不产生 `query/stale-base`**：该码属于 FeatureOp/GS 写回重查，不属于 Q-7 只读响应。
@@ -455,6 +572,10 @@ sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、
 | Q7-T09 | 冷开/undo/reorder/copy/fork 后 preview | 0 silent retarget；stale 必现 |
 | Q7-T10 | `sourceToken` 伪造/超前/跨 epoch | blocked/stale；不得用内存序号 |
 | Q7-T11 | `historyPosition` 前向/越界/变量循环 | stale/unsupported；零写 |
+| Q7-T13 | 旧 token + 新 `historyPosition` | blocked `query/history-position-mismatch`；零写；不得按新 revision 解释 |
+| Q7-T14 | 当前 token + 旧 `historyPosition` | blocked `query/history-position-mismatch`；零写；不得回退/猜 |
+| Q7-T15 | 跨文档/跨 workspace/跨租户 token | blocked `query/invalid-source-token`；不泄露对方身份；不重新签发 |
+| Q7-T16 | Query Variable 未知/前向/循环/多可见；历史行未落地 | `stale(missing)` / `unsupported(variable-forward / variable-cycle / variable-not-ready)` / `ambiguous(multipleMatches)`；四态不扩展 |
 | Q7-T12 | 真栈：MS + Hub + Postgres/Azurite；新旧客户端组合 | 通过才可记 e2e；jsdom-only 不算 |
 
 **证据阶梯**：shared 单测/契约 → StandaloneDb fixture（类别级）→ 真栈 e2e → 迁移/回滚演练 →
@@ -485,13 +606,33 @@ Owner/ARB 评审。未执行 case 不写 PASS；不得用 shared reference runti
 - 不宣称 QueryEngine、Selection UI、Query Variable、compile API 已实现；
 - 不宣称 Q-4/S-4/AT-12 的复杂度/限流/性能数值已批准；
 - 不宣称 G-J0 已交付；未交付前 Q-7 不得接线；
+- 不宣称 namedVersionId/changesetIndex pin 已支持、token 获取 handshake 已实现或跨文档绑定已实现；
+- 不宣称 Query Variable 历史行（WP-06B/AG4）已落地；未落地前只返回 `unsupported`；
 - 不宣称 Q-7 关闭任何 Gate/Stage/release；
 - 不宣称本 ADR 替代 AIRR/ADR/CCB/ARB/Security 评审；
 - 不宣称 ADR-MAP-16 因本修订而变成已批准；它仍是 DRAFT。
 
 ---
 
-## 9. 签字块（Proposed；未签）
+## 9. 红队 finding 处置（Owner 2026-12-07 裁决后更新）
+
+> Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06。下表只记录设计处置；
+> 不是 ARB 批准，不是实现完成。未列出的 finding 属于其他 ADR/计划。
+
+| Finding | 处置 |
+|---|---|
+| RT-07 (Critical) | **Resolved by design**：§3.3 规则 6 + §3.9(4) 定义 same-pinned-revision `historyPosition`、token/position 不匹配拒绝、undo/redo/reorder/push/rebase/copy/fork 语义；Q7-T13/T14 覆盖。实现仍未开始。 |
+| RT-09 (High) | **Resolved by design**：§3.3.1 MS 签发 handshake、document/workspace/tenant 绑定、跨文档拒绝、仅 `changesetId` pin；`namedVersionId`/`changesetIndex` 显式 out of scope；Q7-T15 覆盖。 |
+| RT-22 (High) | **Explicitly deferred**：Query Variable 历史行（WP-06B/AG4）不在 G-J0；Q-7 返回 `unsupported(variable-not-ready)`；映射与 Q7-T16 已固定。 |
+| RT-25 (Medium) | **Design fixed / numbers deferred**：配额维度为 per user/tenant/document/pool；具体数值仍待 Q-4/S-4/AT-12 Owner 批准；未批准前 feature flag off。 |
+| RT-33 (Medium) | **Resolved by adoption**：未知→`stale(missing)`；前向/循环/legacy-row→`unsupported`；多可见→`ambiguous`；不新增 stale reason。 |
+| RT-36 (Medium) | **Explicitly deferred**：ADR-MAP-16 §2.4 修订仍是提案；ADR-MAP-16 被批准时必须折入其正文；本 ADR 不构成其批准。 |
+| RT-39 (Low) | **Explicitly deferred**：`partStudioId` 最终签名与初始 `resolverVersion` 字符串在 Q-01 freeze 前决定；不得增加第二 scope DTO。 |
+| RT-19/RT-23/RT-30 | **Plan-level gates**：shared modeling freeze/`check-modeling-freeze`、AIRR/ARB 入口门与 manifest anchor 排序见 `AG1-QUERY-GS-MANIFEST-IMPLEMENTATION-PLAN-2026-12-07.md`。 |
+
+---
+
+## 10. 签字块（Proposed；未签）
 
 | 角色 | 姓名 | 日期 | 结果 |
 |---|---|---|---|
