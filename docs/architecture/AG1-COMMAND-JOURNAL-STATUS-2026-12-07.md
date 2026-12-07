@@ -1,7 +1,8 @@
 # AG1 CommandJournal 权威状态（2026-12-07）
 
-状态：**实现（私有 modeling-server，StandaloneDb/单测证据）；未接入 Q-7、未公开 RPC、未发布；
-不勾 Gate/Stage。** 本文件记录 J-00/J-02 单 journal 权威的当前事实与开放项。
+状态：**实现（私有 modeling-server，StandaloneDb/单测证据；含 X-34 临时 durable high-water
+与 sync getSketch 门）；未接入 Q-7、未公开 RPC、未发布；不勾 Gate/Stage。**
+本文件记录 J-00/J-02 单 journal 权威的当前事实与开放项。
 
 ## 0. 效力与不宣称
 
@@ -33,20 +34,24 @@
   + `OpLog.test.ts`（1）= 21/21 PASS；eslint clean。
 - 全量 backend：**324 files passed | 1 skipped；3852 passed | 1 expected fail | 24 skipped；
   exit 0**（实现运行记录；早前 fail-closed native-undo 回归已由 append-only re-anchor 修复）。
+- X-34 + sync gate：新增 3 套件 **27/27 PASS**；全量在干净运行 **3867 passed / 1 expected
+  fail / 24 skipped**；另一次运行仅有无关 native-blob deep-equal flake（隔离重跑 14/14 三次）。
 
 ## 3. 开放项（J-00 sign-off 前必须解决）
 
-1. **跨重启严格 no-reuse**：进程内 observed high-water 覆盖 native undo；重启后 head 从
-   committed rows 推导，若此前的行被 undo 删除，可能复用 seq。需要 durable non-undoable
-   ledger 或 ARB 批准的存储（不得私造第二事实源）。
-2. **失败多事务组回滚**：组成员行回滚后 seq 可能复用；同一 durable ledger 决策解决。
-3. **seq scope**：当前文档级；若 ARB 要求 per-workspace 独立序列，是不同契约。
-4. **J-00 ARB 记录**：存储/事务契约在私有 `CommandJournal.ts` 头注释，尚未有公开
+1. **跨重启/失败组 no-reuse（X-34，已实现）**：per-document durable non-undoable
+   high-water（版本化 JSON、atomic rename/fsync、reserve-before-commit）；seq 在重启、
+   native undo、失败多事务组回滚后均不复用；持久化失败 = 零编辑。正式 schema 迁移仍待
+   ARB；bootstrap 限制（ledger 之前被 undo 删除的 seq 不可重建）需 ARB 确认。
+2. **seq scope**：当前文档级；若 ARB 要求 per-workspace 独立序列，是不同契约。
+3. **J-00 ARB 记录**：存储/事务契约在私有 `CommandJournal.ts` 头注释，尚未有公开
    ARB sign-off 文档。
-5. **公共幂等信封**：`LubanFeatureRpcInterface` 尚无 idempotency 字段；当前仅私有
+4. **公共幂等信封**：`LubanFeatureRpcInterface` 尚无 idempotency 字段；当前仅私有
    FeatureWriteConfig seam。组级幂等、rename/body/Part Studio 生命周期/config 写、
    `tenantId` 填充、J-02a token 获取握手仍未做。
-6. **Q-7 仍 disabled**：`resolveQuerySpec` 未批准/未实现；token 获取未接线。
+5. **Q-7 仍 disabled**：`resolveQuerySpec` 未批准/未实现；token 获取未接线。
+6. **Sync getSketch（已实现）**：v2 行无有效 v2 `SketchOutput` 时，同步读面在读取
+   legacy params 前抛 `sketch/output-unavailable`（只读、零写）；UI 需处理该错误。
 
 ## 4. 交叉引用
 
