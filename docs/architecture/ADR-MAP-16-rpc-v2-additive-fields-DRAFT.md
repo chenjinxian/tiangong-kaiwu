@@ -233,7 +233,7 @@
   读路径零 ID 分配、零迁移、零设计写。
 - 不得用 shared reference runtime 或 jsdom-only 宣称完成（P1-06）。
 
-## 6. 接口冻结与产物记录（R1-FIX 执行时点；R1 值保留为历史）
+## 6. 接口冻结与产物记录（2026-12-07 clean bundle 时点；R1/R1-FIX 值保留为历史）
 
 | 产物 | 记录值 |
 |---|---|
@@ -242,14 +242,15 @@
 | `LubanRpcInterface` | **1.1.0**（sourceHash `sha256:f0992a0c…` **未变**） |
 | `LubanIpcInterface` | **1.1.0**，channel `luban-ipc`（未变） |
 | `docs/architecture/contract-freeze.json` | SHA-256 `sha256:e8379fed109d888ce7114a58b3e622c3728969a6a22bdca0b45fe7a4b622f350`（未变） |
-| `docs/contracts/contract-bundle.json` | SHA-256 `sha256:37a9504c6cc5353aa38cd17e3b402a0d49c814a7db77a7ce4d716880ab7be1e4`（R1 历史值 `8c59ff7e…`） |
-| bundle source | `df1a8c8c1fa31f191ff81ce66f25e526b010937b`，`dirty=true`，`dirtyEntryCount=25`（本 R1-FIX 工作树；**clean bundle 待提交后重生成**） |
-| bundle 模式 | `--mode ci` PASS（dirty WARN）；`--mode release` **预期 FAIL**（dirty） |
+| `docs/contracts/contract-bundle.json` | SHA-256 `sha256:745410db9c306fdd4102e9117292cc6716a49e323d58950437f02c90f1bf794a`（R1-FIX 历史值 `37a9504c…`；R1 历史值 `8c59ff7e…`） |
+| bundle source | `36df28a2a548ae14d59d3d497ea86815ae4b2a61`，`dirty=false`，`dirtyEntryCount=0`（2026-12-07 在 clean commit 上重生成；R1-FIX 历史 `df1a8c8c…`/`dirtyEntryCount=25`） |
+| bundle 模式 | `--mode ci` PASS；`--mode release` PASS（clean bundle；R1-FIX dirty 时 release 预期 FAIL 为历史） |
 | modeling freeze | `modeling-contract/1`，33 modules，`sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`；manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`（R1 历史值 `c62d1a58…`/`db9f3537…`） |
 | capability ledger | 文件 SHA-256 `sha256:7a2e856a731ffc37edcd1711292d776d07eeaf216537fbd1c38f87cecf78f9fd`；sourceHash `8145bb57f540b770163ce04893a66a9544be27a4c5981c97a425942a6d0d4282`；126 行（shared 1.88.0） |
 
-> 上述 bundle 不是发布证据。提交后的干净 bundle 必须在 release 前重新生成并记录；
-> artifact 与 bundle 的 equality 仍须 backend 发布流水线完成。
+> 上述 clean bundle 仍不是发布证据（未 push/未 release）。发布前须 push 该 clean
+> commit/bundle，并由 backend 产物 provenance 记录同一 bundle；artifact 与 bundle
+> 的 equality 仍须 backend 发布流水线完成。
 
 ## 7. 不宣称
 
@@ -257,7 +258,7 @@
   迁移、QueryEngine/GS、solver、真栈 e2e 均未实现。
 - 不宣称本 ADR 已获 Owner/ARB 批准或格式冻结；Owner 签字仍为 TBD。
 - 不宣称 `resolveQuerySpec`、Q-7、N-4、Q-6、X-11、跨文档 N-5 已解决。
-- 不宣称 1.88.0 已发布/已配对/已验证 artifact；本地 bundle 为 dirty。
+- 不宣称 1.88.0 已发布/已配对/已验证 artifact；clean bundle 已生成但未 push/未 release。
 - 不宣称 G0/G1/Stage 1/G2/G3 状态变化；不宣称 Legal/ACIS/TrueForm/STEP/healing/GPL
   许可状态变化。
 

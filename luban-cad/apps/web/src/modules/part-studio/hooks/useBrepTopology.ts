@@ -16,6 +16,7 @@ import { BrepTopologyDecoration, type BrepTopology } from '@luban-cad/viewer';
 import { readBrepTopology } from '../internal/brep-topology.js';
 import { withExclusiveBrepCommand } from '../internal/brep-command-coordinator.js';
 import { brepOverlayOptionsFor, type DisplaySettings } from '../internal/display-actions.js';
+import { readTrustedBodies } from '../internal/body-display.js';
 
 const READ_TIMEOUT_MS = 8_000;
 const FETCH_DEBOUNCE_MS = 120;
@@ -137,7 +138,8 @@ export function useBrepTopology({
     }
 
     const hidden = new Set(hiddenIds);
-    const visibleBodies = bodies.filter((body) =>
+    // R2-WEB：BRep 拓扑读面同样只消费 trustedBodies（非法 v2 body 不读/不叠加）。
+    const visibleBodies = (readTrustedBodies(bodies)?.bodies ?? []).filter((body) =>
       body.active !== false && body.authored !== false && !hidden.has(body.bodyKey));
     if (visibleBodies.length === 0) {
       const empty: BrepTopology = { edges: [], vertices: [] };

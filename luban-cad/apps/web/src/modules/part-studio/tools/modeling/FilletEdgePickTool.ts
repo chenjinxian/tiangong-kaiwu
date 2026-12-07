@@ -45,6 +45,10 @@ import { LocateSubEntityTool } from '@itwin/editor-frontend';
 import type { SubEntityData } from '@itwin/editor-frontend';
 import i18next from 'i18next';
 import type { FilletEdgeRef } from '@luban-cad/shared';
+import {
+  formatRpcV2Issue,
+  readFilletEdgeRefIdentity,
+} from '../../internal/rpc-v2-readsurface.js';
 import { LubanFeatureRpcInterface } from '@luban-cad/shared';
 
 /** 元素 id（core-bentley Id64String 的字符串别名——web 未直依 core-bentley，取同构别名）。 */
@@ -318,7 +322,15 @@ export class FilletEdgePickTool extends LocateSubEntityTool {
         elementId,
         subEntityId,
       );
-      if (result.ok && result.ref) return result.ref;
+      if (result.ok && result.ref) {
+        // R2-WEB：edgeRefV2 在场但非法 → 拒绝拾取（不静默退回 legacy {edge}）。
+        const identity = readFilletEdgeRefIdentity(result.ref, 'filletEdgeRef');
+        if (identity.kind === 'invalid') {
+          this._options.onError?.(formatRpcV2Issue(identity.issue));
+          return undefined;
+        }
+        return result.ref;
+      }
       this._options.onError?.(result.error ?? fallbackError);
       return undefined;
     } catch (err) {

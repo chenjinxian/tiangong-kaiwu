@@ -50,6 +50,11 @@ import {
 } from '@luban-cad/shared';
 import type { UseFeatureSystem } from './useFeatureSystem.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import {
+  formatRpcV2Issue,
+  readSketchIdentity,
+  type SketchIdentityView,
+} from '../internal/rpc-v2-readsurface.js';
 import type { DocumentMode } from '@modules/documents';
 import { useWorkspaceRef } from '@common/workspace/use-workspace-ref.js';
 
@@ -74,6 +79,12 @@ export interface UseSketchSystem {
    * 标记并按 code 去重发一次失败提示。
    */
   projection?: SketchProjectionStatusDto;
+  /**
+   * R2-WEB（v1.88）：活动草图只读 v2 投影（paramsVersion/sketchRevision/
+   * designHash/regionId）。非法 v2 → kind='invalid' 且 activeSketch 被拒绝；
+   * 不进入 store、不参与写载荷。
+   */
+  v2?: SketchIdentityView;
   /**
    * 提交 updateSketch op（乐观整体覆写；后端拒收零变更——拒收文本含 dof/
    * 冲突 id，即工具的反馈通道，不抛异常）。成功 → 重取 activeSketch。
@@ -122,6 +133,7 @@ export function useSketchSystem(
 
   const [activeSketch, setActiveSketch] = useState<SketchDto | undefined>(undefined);
   const [projection, setProjection] = useState<SketchProjectionStatusDto | undefined>(undefined);
+  const [v2, setV2] = useState<SketchIdentityView | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   // applyUpdate 省略 externalRefs 时保留活动草图引用表（回调身份不随读面
@@ -143,6 +155,7 @@ export function useSketchSystem(
     if (!readEnabled) {
       setActiveSketch(undefined);
       setProjection(undefined);
+      setV2(undefined);
       setError(undefined);
       setLoading(false);
       return;
@@ -151,6 +164,7 @@ export function useSketchSystem(
     if (!connectionKey || !activeId) {
       setActiveSketch(undefined);
       setProjection(undefined);
+      setV2(undefined);
       setError(undefined);
       return;
     }
@@ -160,13 +174,32 @@ export function useSketchSystem(
       const sketch = await LubanFeatureRpcInterface.getClient().getSketch(connectionKey, activeId, ...scopeArgs);
       // 迟写丢弃：await 期间身份已切换/退出草图/换连接 → 不得覆写新态。
       if (activeEpochRef.current !== epoch) return;
+      // legacy：草图不存在 = 无读面（不是 v2 非法）。
+      if (sketch === undefined) {
+        setActiveSketch(undefined);
+        setProjection(undefined);
+        setV2(undefined);
+        setError(undefined);
+        return;
+      }
+      // R2-WEB：v2 字段在场但非法 → 拒绝该读面，不消费 legacy 坐标/面域。
+      const identity = readSketchIdentity(sketch, `sketch:${activeId}`);
+      if (identity.kind === 'invalid') {
+        setActiveSketch(undefined);
+        setProjection(undefined);
+        setV2(identity);
+        setError(identity.issue === undefined ? 'rpc-v2/invalid-envelope' : formatRpcV2Issue(identity.issue));
+        return;
+      }
       setActiveSketch(sketch);
       setProjection(sketch?.projection);
+      setV2(identity);
       setError(undefined);
     } catch (err) {
       if (activeEpochRef.current === epoch) {
         setError(err instanceof Error ? err.message : String(err));
         setProjection(undefined);
+        setV2(undefined);
       }
     } finally {
       if (activeEpochRef.current === epoch) setLoading(false);
@@ -263,6 +296,7 @@ export function useSketchSystem(
     loading,
     error,
     projection,
+    v2,
     applyUpdate,
     applyConstraintValue,
     refresh,

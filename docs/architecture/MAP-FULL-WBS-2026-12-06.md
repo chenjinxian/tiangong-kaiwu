@@ -21,6 +21,31 @@
 > modeling freeze 32 modules `3d68f651…`、bundle `a5997718…` dirty）。
 > P-2..P-8、web/backend 类型门、schema/迁移/配对发布仍 open；不是 P-1 实现关闭、
 > 格式冻结、release 或 Gate 变化。
+> **2026-12-07 R2-BACKEND（私有 backend，StandaloneDb-only）**：1.88 additive
+> v2 字段已在 backend handler 边界被消费——`RPC_V2_FIELDS_MODE=off|shadow|enforce`
+> （默认 `off`）+ 客户端能力 pin（RPC invocation frontend interfaceVersion ≥1.88）；
+> shared `v2-fields`/canonical parser 校验，未知版本/digest 不匹配/faceRefsV2
+> 不对齐/v1-v2 混写 fail-closed；v2 写在 off/shadow 与旧客户端拒收，
+> enforce+1.88 通过校验后对未接持久化显式 unavailable（不 strip 写 v1）；读投影
+> 输出 `featureInstanceId/refVersion/paramsVersion/paramsDigest`、`bodyId/partId`、
+> sketch `paramsVersion/sketchRevision`（Naming ledger + ParamsEnvelope；
+> ambiguous/corrupt fail-closed；默认 off 键集不变）。backend `tsc`/build PASS；
+> 新增定向 **49 tests** + 既有 FeatureService/RPC 回归 **9 files/145 PASS**；
+> 真栈/配对发布、web 写/编辑接线（只读消费见下条 R2-WEB）、FeatureService v2
+> 产品路径、topology/body v2 求值、sketch `designHash`/regionId 持久化未做；
+> 不宣称 RPC/产品/发布/Gate 变化。
+> **2026-12-07 R2-WEB（apps/web，只读消费）**：新增
+> `internal/rpc-v2-readsurface.ts`，FeatureTreeEntry `featureInstanceId/refVersion/
+> paramsVersion/paramsDigest`、BodyInfo `bodyId/partId`、Sketch revision/designHash、
+> RegionId、FilletEdgeRef `edgeRefV2`、faceRefsV2/faceRefV2/endFaceRefV2 在场时
+> 只读消费；legacy 缺省路径不变；非法 v2 稳定 code/path 拒绝（不回退 legacy
+> 改指）；v2+legacy 混合提示；v2 编辑禁提交（不转发 stale v2/不 strip 成 v1）。
+> v2 不作为选择/undo/写权威；合法 body v2 元数据仅随 part 选择进入 store（只读，
+> selectionSet/undo/写载荷仍只认 legacy id），非法 v2 不入 store。web 全量
+> **198 files / 3212 tests PASS**（R2-WEB-FIX 后；shared 47/1620 PASS）、
+> `tsc --noEmit`/`vite build` PASS；未改 shared RPC 版本/backend；未跑真栈、未 commit。
+> 剩余：真栈 e2e、paired release、v2 写/编辑接线、sketch designHash/regionId 与
+> body partId 的 backend 持久化/投影。
 > **2026-12-07 B1-PARAMS-BACKEND（私有 backend 切片）**：P-1=A 数值门 +
 > additive 1.0.4 `ParamsEnvelope`/`VariableTable`/`VariableRow` 最小持久化
 > （shared contract 校验、未知高版本/未批准字段 fail-closed、失败零写）已实现；
@@ -102,8 +127,8 @@
 | B-03 | 草图域 | 13 实体/vertex/construction/reference/annotation、profile 提取 | AIRR-SKETCH Owner approved 2026-12-06；**B0-SKETCH schema/迁移设计 Owner approved 2026-12-06；AIRR-SKETCH §0.4 修订生效**；X-05/X-11/S-4/AT-12/NR/conic 仍为 B1 门 | NEXT（**B1-SKETCH-SHARED/FIX/FIX3/FIX4 DONE 2026-12-07（shared-only contract/parser；FIX 关闭 3 P1 + 关键 P2，FIX3 关闭 3 P2，FIX4 关闭 legacy snapshot own-data P1）**：`parseSketchDefinitionV2`/`readSketchParams`/`createLegacySolvedSnapshot`/`planSketchV2Write`/`parseSolverNeutralSketchIR`/`matchSketchOutputRegionRef`；shared 46 files/1578 tests，modeling 34 files/1233，modeling freeze 33 modules `c62d1a58…`，bundle `a59829b6…`（clean，ci/release PASS；clean commit 未 push/未 release；工作树时点 `773fa42f…`/dirty 为历史）；FIX3 关闭 v1 vertexIds 兼容/non-own-data 短路/嵌套 point+Quantity 白名单；FIX4 关闭 legacy `deepFreezeClone` 的 own `__proto__` 原型污染/hash 不一致，并严格拒绝稀疏/undefined/accessor/非 plain/循环。**B1-SKETCH-BACKEND-SERVICE DONE 2026-12-07（私有 backend 服务层切片，StandaloneDb-only）**：legacy `Sketch.params` 深冻结只读快照、v2 design 严格解析/写计划（paramsVersion=2/scope/identity/RegionRefV2/legacy snapshot/FeatureOp 占位）、只读 solver-neutral IR（无 solver/容差分离）、X-05/X-11/S-4/AT-12/NR/conic 显式 gates；1.0.3 默认不写 v2，1.0.4 当前无 `SketchDesign` 类故 fail-closed；backend 14 tests PASS + `tsc`/build PASS、eslint 0、lockfile/package 未改；未持久化 v2、未新增 schema 类、未接 RPC/native/迁移/真栈。**仍未做**：X-05/X-11/S-4/AT-12/NR-008/009/010/conic、私有 schema/迁移评审、v2 持久化/dual-read、solver worker/拖动/推断、RPC/native/迁移执行/真栈/发布；A8/A10 blocked） |
 | B-04 | 求解器中立 IR | SolverTypes/worker/solved-cache、SketchSolveResult/SketchOutput、drag/inference | B-03；Slvs/绳墨许可结论；X-05/X-11 处置 | BLOCKED（B-03 B1 实施门与许可/X-05/X-11 未完成；**shared IR parser/类型 DONE（B1-SKETCH-SHARED）**；**backend 只读 IR 校验 DONE（B1-SKETCH-BACKEND-SERVICE，无 solver）**；solver worker/drag/inference 未接，AT-12 Not Runnable） |
 | B-05 | Query/Selection 引擎 | QuerySpec 编译/执行、ordered/boundary/pattern、query variables、anchor bindings | AIRR-QUERY Owner approved 2026-12-06；**Q-1 勘误/Q-2 规则 Owner approved 2026-12-06**；TopologyRef 迁移；Q-7/N-4/Q-6 仍为 B1 门 | NEXT（**B1-QUERY-SHARED DONE 2026-12-06（shared-only Q-1/Q-2 契约）**：`query-v2.ts` 唯一 `PersistentRefV2` + 显式 `outputRefs`/OutputRef companion、`QuerySpecV2`/nodeId/hash/digest、TopologyBinding 锚点、版本化 Selection/Resolution/Variable Row、写者门、op-local unsupported；B1-QUERY-FIX2 后 50 tests，shared 45 files/1505，modeling 33 modules `85e94ae6…`，bundle `6ab6e7be…` dirty（历史时点；当前最终见 B-06）；FIX2 关闭 literal+output anchor 与嵌套 parser 原型污染两个残余 P1，处理 owner scope 身份键/prefix-wrapped op id/`CompiledQueryV2.config`；preview 未实现。**B1-QUERY-BACKEND-ANCHOR DONE 2026-12-07（私有 backend StandaloneDb-only 第一切片）**：MS 文档锚点 resolver/preflight/写回重查（ID-first body/sketch/plane/region/mateConnector/feature/literal、face/edge/vertex 仅经 TopologyBinding、materialized OutputRef companion、Query Variable anchor-only、selection cardinality/identity filters、legacy 只读归一；严格 pinned owner scope；失败与 stale-base 零写；shared binding/digest 校验）；backend resolver 17 tests + NAMING 回归 3 files/48 PASS、`tsc`/build PASS、changed-files eslint 0；package.json/lockfile 未改；未接 RPC/真栈。**仍未做**：QueryEngine/GS/op-local runtime、复合锚点推导、preview/compile、Q-7 RPC/ADR、N-4 schema/迁移、Q-6 前端收敛、X-11、身份迁移/私有 resolver/schema 正式评审、真栈/配对发布；**Interop scope（QUERY 终检 P2）未关闭**：shared 仅 `reference-target.ts` 提供 Interop `InteropRefScope` ↔ canonical `OutputRef` 转换，`QuerySpecV2`/Selection 对 imported 产物的 scope 归属/负例缺专门适配，归 resolver/backend） |
-| B-06 | shared 契约与 DTO | shared 版本 bump、双端同发布、迁移/dual-read、fixtures | B-01..05 设计冻结；schema/migration ADR | BLOCKED（B1 NAMING additive + B1-NAMING-FIX + **B1-PARAMS-SHARED P-1** + **B1-QUERY-SHARED Q-1/Q-2 + B1-QUERY-FIX2/FIX3** + **B1-SKETCH-SHARED/FIX/FIX3/FIX4** 后 modeling freeze **33 modules**/`sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6` DONE；manifest `db9f3537...`；contract bundle 已在 clean commit `728ae63aab` 上重生成 `a59829b6...`（clean，ci/release PASS；未 push/未 release）；RPC 1.87.0/legacy 1.1.0/IPC 1.1.0 未变；shared 46 files/1578 tests；版本 bump、双端发布、schema ADR 与迁移 fixtures 未做） |
-| B-07 | editor/viewer/web 接入 | 标准工具生命周期、参数 UI、选择/预览；禁止第二套状态机 | B-06；真实栈 e2e | BLOCKED（web/viewer 适配 DONE；产品接线未做） |
+| B-06 | shared 契约与 DTO | shared 版本 bump、双端同发布、迁移/dual-read、fixtures | B-01..05 设计冻结；schema/migration ADR | BLOCKED（B1 NAMING additive + B1-NAMING-FIX + **B1-PARAMS-SHARED P-1** + **B1-QUERY-SHARED Q-1/Q-2 + B1-QUERY-FIX2/FIX3** + **B1-SKETCH-SHARED/FIX/FIX3/FIX4** 后 modeling freeze **33 modules**/`sha256:c62d1a58f9e48b369ef402536b2711250abf488f45ddfc081ae58ac487ce9ff6` DONE；manifest `db9f3537...`；contract bundle 已在 clean commit `728ae63aab` 上重生成 `a59829b6...`（clean，ci/release PASS；未 push/未 release）；RPC 1.87.0/legacy 1.1.0/IPC 1.1.0 未变；shared 46 files/1578 tests；版本 bump、双端发布、schema ADR 与迁移 fixtures 未做）。**2026-12-07 R2-BACKEND**：私有 backend handler 已消费 1.88 v2 字段（默认 off + 客户端能力门；v2 写 fail-closed；StandaloneDb 读投影）；**R2-WEB**：apps/web 只读消费/校验 v2 读面（树/body/sketch/region/edge/face refs；非法 v2 稳定拒绝；v2 编辑禁提交；合法 body v2 元数据仅作只读选择元数据进入 store，selectionSet/undo/写载荷仍只认 legacy id；web 198/3212 PASS；R2-WEB-FIX 关闭 P0 确认门与 trustedBodies/sketch 读入口/BodyRef v2 等 P1）；配对发布、真栈、FeatureService v2 产品路径与 v2 拓扑/params 持久化仍未做） |
+| B-07 | editor/viewer/web 接入 | 标准工具生命周期、参数 UI、选择/预览；禁止第二套状态机 | B-06；真实栈 e2e | BLOCKED（web/viewer 适配 DONE；**R2-WEB 只读 v2 消费 DONE（本地测试/build；真栈未跑）**；产品接线未做） |
 | B-08 | AG1 验收 | 单测/StandaloneDb/真栈 e2e；AT-15/16/17/24 证据 | B-01..07 | BLOCKED |
 
 ## C. AG2 特征平台与契约
@@ -190,13 +215,14 @@
 
 - Phase A（A-01..A-09）已完成：23 suites / 311 cases、25/25 集成、AIRR 红队、
   两份实现级设计包。
-- Phase B **shared additive 契约层（当前最终：2026-12-07 B1-SKETCH-FIX4 后）**：
-  `src/modeling/` **33 模块 + entry / 34 test files**、shared **46 test files /
-  1578 tests**（modeling **34 files / 1233 tests**）；modeling-contract/1 freeze
-  **33 modules `c62d1a58…`**（manifest `db9f3537…`）；contract bundle
-  `a59829b6…`（source `728ae63aab` clean，`--mode ci`/`--mode release` PASS；
-  clean commit 未 push/未 release）；RPC 1.87.0/legacy 1.1.0/IPC 1.1.0 与
-  exports 721/699/67 未变。
+- Phase B **shared additive 契约层（当前最终：2026-12-07 R1/R1-FIX + clean bundle 后）**：
+  `src/modeling/` **33 模块 + entry / 34 test files**、shared **47 test files /
+  1619 tests**（modeling **34 files / 1236 tests**）；modeling-contract/1 freeze
+  **33 modules `35b19c43…`**（manifest `24875080…`）；contract bundle
+  `745410db…`（source `36df28a2…` clean，`--mode ci`/`--mode release` PASS；
+  未 push/未 release）；RPC **1.88.0**（ADR-MAP-16 DRAFT）/legacy 1.1.0/IPC
+  1.1.0。R1-FIX 工作树 `37a9504c…`（source `df1a8c8c…`、`dirtyEntryCount=25`）、
+  DOCS-CLEAN `a59829b6…` 与 RPC 1.87.0 为历史。
   B1 NAMING（identity-v2）、PARAMS P-1=A、QUERY Q-1/Q-2、SKETCH v2 parser 及
   复核修复/FIX4 own-data 硬化均已落到 shared；历史时点：B1-NAMING-FIX 44/1414
   （32 模块 `7a596235…`）、B1-PARAMS 44/1431（`3d68f651…`/`a5997718…`）、
@@ -235,8 +261,9 @@
   批准；B0-PARAMS 仅 P-1=A 与 ADR-0020 边界修订批准，P-2..P-8 仍为 B1 门；
   X-05/X-11/S-4/AT-12/NR-008/009/010/conic 与许可项仍为 B1 实施门/blocked。
   批准不等于独立 ARB/Security/Legal、格式冻结、实现完成、release/Gate；本地
-  clean commit `728ae63aab` 已创建但未 push/未 release；contract bundle 已在该
-  clean commit 上重生成 `a59829b6…`（ci/release PASS）。
+  clean commit `36df28a2…` 已创建但未 push/未 release；contract bundle 已在该
+  clean commit 上重生成 `745410db…`（ci/release PASS）；R1-FIX 工作树
+  `37a9504c…` 与 DOCS-CLEAN `728ae63aab`/`a59829b6…` 为历史。
 - 私有仓/内核/求解器/许可任务在公开仓只做契约、测试计划与 fail-closed 设计，
   不写入私有路径、密钥或 native 证据。
 - registry 158/150/28 已有候选枚举（158 A/B、150 availability=150、28 A/B/C），

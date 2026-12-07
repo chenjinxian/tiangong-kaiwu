@@ -24,29 +24,47 @@
 > backend 交接见 `BACKEND-CONTRACT-HANDOFF-2026-12-06.md`。
 > **2026-12-07 R1 更新（ADR-MAP-16 DRAFT）**：`LubanFeatureRpcInterface` bump
 > **1.88.0**（现有 Feature RPC DTO additive optional v2 字段；不改方法、不新增
-> `resolveQuerySpec`；backend/web 未接线）。
+> `resolveQuerySpec`；R1 时 backend/web 未接线——后续 R2-BACKEND/R2-WEB 见下）。
 > **2026-12-07 R1-FIX**：关闭复核 3 P1 + 关键 P2（opDsl v2 往返、握手语义更正并
 > 记录 R2 门、`projectFeatureOp` 接受并复验 v2 声明、新增
 > `src/rpc/v2-fields.ts` shared 校验入口）。shared 全量 **47 test files / 1619
-> tests PASS**；modeling freeze `35b19c43…`（manifest `24875080…`）；contract
-> bundle 为 dirty `37a9504c…`（source `df1a8c8c…`、dirtyEntryCount=25；ci PASS、
-> release 预期 FAIL；clean bundle 待提交后重生成）。不改变本文件“产品未接”的边界。
+> tests PASS**；modeling freeze `35b19c43…`（manifest `24875080…`）。
+> **2026-12-07 clean bundle**：在 clean commit `36df28a2…` 上重生成 `745410db…`
+> （`dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release` 均 PASS；
+> 未 push/未 release）。R1-FIX 工作树 dirty `37a9504c…`（source `df1a8c8c…`、
+> `dirtyEntryCount=25`）为历史。不改变本文件“产品未接”的边界。
+> **2026-12-07 R2-BACKEND**：私有 backend handler 已消费 1.88 v2 字段——
+> `RPC_V2_FIELDS_MODE` 默认 `off` + 客户端能力门（1.88+ 声明）；v2 写在
+> off/shadow 与旧客户端 fail-closed，enforce+1.88 通过校验后对未接持久化显式
+> unavailable；读投影仅在 enforce+声明 1.88 时输出。**2026-12-07 R2-WEB**：
+> apps/web 已只读消费 1.88 optional v2 字段（树/body/sketch/region/edge/face
+> refs；缺省 legacy 不变、非法 v2 稳定拒绝、混合版本提示；v2 编辑禁提交）。
+> **2026-12-07 R2-WEB-FIX**：统一确认出口 v2 守卫（Enter/右键命令零写）、
+> BodyRef v2 mergeScope、单一 trustedBodies、sketch `readSketchOrThrow`、
+> store/`canvasSelectionKey` 真实语义、错误 path 与 FeatureTree 代际门；
+> web 198 files/3212 tests、shared 47/1620 PASS。不改 RPC 版本/backend/editor/
+> native。真栈 e2e、v2 写入/编辑与 paired release 仍未接；不宣称
+> RPC/产品/发布/Gate 变化（见 §1 R2-BACKEND / R2-WEB）。
 
 ## 1. 已完成
 
 ### shared 全量（`src/modeling` 33 modules + entry / 34 test files；R1 前 shared 46 test files / 1578 tests PASS；R1 时 1587；R1-FIX 后 1619 tests）
 
-> **2026-12-07 R1-FIX 后实测（当前值）**：shared **47 files / 1619 tests PASS**
+> **2026-12-07 R2-WEB-FIX 后实测（当前值；R1-FIX 时点保留）**：shared **47 files / 1620 tests PASS**
 > （`src/modeling` 34 files / **1236 tests**；R1-FIX 新增 32 例：opDsl 14、
-> `params-envelope` 3、`src/rpc/v2-fields` 15）；`tsc` build PASS；eslint 0/0；
+> `params-envelope` 3、`src/rpc/v2-fields` 15；R2-WEB-FIX 另加 1 例：
+> `validateFaceRefsV2Alignment` legacy faces 非数组 path 带调用方前缀）；`tsc` build PASS；eslint 0/0；
 > modeling freeze **33 modules `sha256:35b19c432008b36a3934d56c3821a6d50086cffbb1cedd626fc735d780b4c07a`**
 > （manifest 文件 SHA-256 `248750806b5ca3e871cd056d0292f931b4fd1ecdd34dd2cb41e0654bc774d710`）；
-> contract bundle 文件 SHA-256 `37a9504c6cc5353aa38cd17e3b402a0d49c814a7db77a7ce4d716880ab7be1e4`
-> （`source.dirty=true`、`dirtyEntryCount=25`；`--mode ci` PASS、release 预期 FAIL）；
+> contract bundle 文件 SHA-256 `745410db9c306fdd4102e9117292cc6716a49e323d58950437f02c90f1bf794a`
+> （`source.commit=36df28a2…`、`source.dirty=false`、`dirtyEntryCount=0`；
+> `--mode ci`/`--mode release` 均 PASS；未 push/未 release；R1-FIX 历史
+> `37a9504c6cc5…`/`dirtyEntryCount=25`）；
 > RPC `LubanFeatureRpcInterface` **1.88.0** sourceHash `sha256:b284cad9…` 未变、
 > legacy 1.1.0/IPC 1.1.0 未变；capability ledger 文件
-> `7a2e856a…`、sourceHash `8145bb57…`（126 行）。**未接 RPC/backend/产品路径；
-> 不是真栈/Gate 证据。** 下方 FIX4/R1 等块保留为历史时点。
+> `7a2e856a…`、sourceHash `8145bb57…`（126 行）。**shared 契约层本身不接产品
+> 路径；R2-BACKEND/R2-WEB 的局部接线见 §1，均非真栈/Gate 证据。** 下方
+> FIX4/R1 等块保留为历史时点。
 
 identity、identity-v2、params、expression-v2、query、query-v2、feature、adapters、
 version-gate、naming-service、query-engine、param-eval、feature-executor、
@@ -212,6 +230,134 @@ workspace。
   envelope、变量整表 → `VariableRow` 迁移（P-3）、双层 paramsVersion（P-4）、
   P-2/P-5/P-6/P-8 其余决策、web v1/v2 类型门、私有 schema/迁移正式评审、
   StandaloneDb 之外的配对发布与真栈 e2e、旧 Any fixture/AT 证据。
+
+### R2 backend v2 fields（R2-BACKEND；2026-12-07；私有 backend，StandaloneDb-only）
+
+- **范围**：只消费 `LubanFeatureRpcInterface` **1.88.0** 的 additive optional v2
+  字段（ADR-MAP-16 DRAFT 的 R2 门）；不新增 RPC、不改方法签名、不切换
+  params/sketch/topology 持久化、不接 web/真栈。
+- **应用层门（默认 off）**：`RPC_V2_FIELDS_MODE=off|shadow|enforce`（默认
+  `off`）+ 客户端能力 pin——只有 RPC invocation 的 frontend interfaceVersion
+  ≥ 1.88（1.x）才视为显式声明；`off`/`shadow` 只输出 legacy 键集，`enforce`
+  也只对声明 1.88+ 的客户端投影 v2。iTwin 握手只保证“1.87 backend 不能服务
+  1.88 web”，R2 门覆盖反方向；无法识别客户端（直接/内部调用）按 legacy。
+- **输入校验（fail-closed）**：handler 在 service init/版本门/租约/txn 之前调用
+  shared `validateFeatureTreeEntryV2Fields`/`validateBodyRefV2Fields`/
+  `validateBodyInfoV2Fields`/`validateSketchV2Fields`/
+  `validateParamsDeclarationFields`/`validateFaceRefsV2Alignment`（及
+  canonical `parsePersistentRefV2`）校验 v2 字段；v2 在场不复用 legacy 句柄；
+  未知 `refVersion`/`paramsVersion`、digest 无 version/不匹配、faceRefsV2
+  等长/同序/同 scope/无重复失败、v1/v2 混写（如 mirror faceRef+faceRefV2）
+  均稳定拒收零写。
+- **写者门**：默认 off/shadow 拒收任何 v2 写；`enforce` + 旧/未知客户端返回
+  `RPC_V2_WRITER_TOO_OLD`；`enforce` + 声明 1.88 客户端通过校验后，对
+  params/topology/body v2 **显式返回 unavailable**（本切片不持久化 v2，绝不
+  strip 后静默写 v1）；显式 `paramsVersion:1` 仍走 legacy。digest 复验复用
+  shared `buildParamsEnvelope`（与 `projectFeatureOp`/`ParamsPersistence` 同一
+  canonical digest 权威）。
+- **读投影（仅 enforce + 声明 1.88）**：`FeatureTreeEntry` 输出
+  `featureInstanceId`/`refVersion`（Naming ledger ownerKind/ownerKey）与
+  `paramsVersion`/`paramsDigest`（ParamsEnvelope aspect）；`BodyInfo` 输出
+  `bodyId`/`partId`/`refVersion`；sketch DTO 输出 Naming record 的
+  `paramsVersion`/`sketchRevision`。投影只读、不分配/不迁移；ledger
+  absent=不输出，ambiguous/corrupt/higher-contract=fail-closed（不取 first）。
+  `Feature.paramsVersion=2` 的树行改读 ParamsEnvelope params（不再
+  `JSON.parse("")`/不回落 legacy）。**残余**：`designHash`/`regionId` 缺 v2
+  sketch design 持久化，未输出（在场时校验）；`partId` 仅在 body 下恰一条
+  part 记录时输出。
+- **验证（backend 定向；非产品/真栈/Gate 证据）**：`tsc`/`npm run build` PASS；
+  新增定向 **27 gate + 8 projection + 14 handler tests**（StandaloneDb 1.0.4
+  ledger/envelope、default-off legacy、enforce 输出、digest/faceRefs/v1-v2
+  混合/未知版本负例）；连同 config **4 files/74 PASS**；既有
+  FeatureService/RPC 回归 **9 files/145 PASS**；lockfile/package 未变；
+  未 commit/push；未跑真栈。
+- **剩余**：web（R2-WEB 只读消费已 landed，见下节）、真栈 e2e（2026 栈无
+  1.88 backend enforce 组合）、FeatureService 产品路径切换 params v2 envelope、
+  topology/body v2 求值解析、sketch v2 design `designHash`/region identity
+  持久化、v2 写/编辑接线与 paired release；不宣称 RPC/产品/发布/Gate 变化。
+
+### R2 web v2 fields（R2-WEB；2026-12-07；apps/web 只读消费）
+
+- **范围**：只改 `luban-cad/apps/web`。消费 `LubanFeatureRpcInterface` **1.88.0**
+  的 additive optional v2 字段（ADR-MAP-16 DRAFT）；**不改** shared RPC 版本/
+  backend/editor/native；不新增第二选择/undo/建模权威。**真实 store 行为**：合法
+  `BodyInfo.bodyId/partId` 会随 `partSelectionsFromTree` 派生的 part 选择作为
+  只读元数据进入 `store.canvas.selection`（`canvasSelectionKey` 参与等值判定），
+  但 `connection.selectionSet` 投影、undo 载荷与所有写寻址仍只认 legacy id；
+  非法 v2 不进入 store/选择/写目标。v2 不进 FeatureOp 写载荷（仅树行
+  `paramsVersion:1` 作为 updateParams 代际声明透传）。
+- **新增适配层**：`src/modules/part-studio/internal/rpc-v2-readsurface.ts`
+  （纯只读投影）——复用 shared `validateFeatureTreeEntryV2Fields`/
+  `validateBodyInfoV2Fields`/`validateSketchV2Fields`/
+  `validateFaceRefsV2Alignment`；额外做 region revision pin、edge/face kind 与
+  `endFaceRefV2` bound 等价校验（shared 未提供单条 EdgeRefV2 入口）。诊断码
+  稳定（shared `rpc-v2/*` + `web-v2/region-revision-mismatch`/
+  `web-v2/edge-ref-kind-mismatch`/`web-v2/face-ref-kind-mismatch`/
+  `web-v2/face-ref-bound-mismatch`）。
+- **字段消费矩阵（读面）**：
+  - `FeatureTreeEntry.featureInstanceId/refVersion/paramsVersion/paramsDigest`：
+    树行只读徽标/data 属性/标题；v2+legacy 混合提示；非法 v2 → 稳定错误行 +
+    该行按 legacy id 的改名/编辑/抑制/删除入口全部禁行（不回退改指）。
+  - `BodyInfo.bodyId/partId/refVersion`：零件行只读徽标/data 属性 + 属性对话框；
+    唯一 `trustedBodies` 边界（树/视口选择/BRep 拓扑/对话框 owner 推导/Ribbon
+    inputFaces/Sketch Use）拒绝非法 v2 body 并显示稳定错误；合法 v2 元数据随
+    part 选择进入 `store.canvas.selection`（只读），selectionSet/undo/写载荷仍只认
+    `bodyKey`。
+  - `SketchDto.paramsVersion/sketchRevision/designHash`、
+    `SketchRegionDto.regionId/signature/sketchRevision/paramsVersion`：
+    `useSketchSystem` 暴露只读 `v2` 投影；非法 v2 草图/面域整张拒收（activeSketch
+    清空 + 稳定错误，不按坐标/面积下标回退）。FeatureDialog 面域读面显示
+    revision/designHash/regionId；profile picker 只允许合法 v2 面域命中并携带
+    只读 regionId/sketchRevision。
+  - `FilletEdgeRef.edgeRefV2`：拾取（FilletEdgePickTool/OnshapeSelectTool）在
+    v2 在场时校验，非法即拒收拾取（不退回 legacy `{edge}`）；编辑回显 chips
+    显示只读 v2 身份与混合提示。
+  - `ShellParams/MoveFaceParams/DraftParams.faceRefsV2`（+ draft
+    `neutralFaceRefV2`）、`MirrorParams.faceRefV2`、`ExtrudeParams.endFaceRefV2`、
+    `FaceExtrudeParams.faceRefV2`：编辑回显时校验；**合法或非法 v2 均禁提交**
+    （web 尚未接线 v2 编辑，避免 stale v2 转发或静默 strip 成 v1 写），并显示
+    「v2 编辑未接线」/稳定错误。
+- **缺省/失败语义**：v2 键缺省 = legacy 路径逐字不变；v2 在场非法 = 稳定
+  code/path 错误 + fail-closed（不 legacy 静默回退）；v2+legacy 并存 = 可见混合
+  版本提示。无新增 RPC 调用/轮询/store/listener。
+- **R2-WEB-FIX（2026-12-07，关闭 R2-WEB-REVIEW P0/P1）**：
+  - **P0 确认门**：`FeatureDialog.handleConfirm` 首行统一检查
+    `v2EditBlocked`（params v2 字段 / 树行 `paramsVersion:2` / 非法身份），
+    ✓、字段 Enter/`onEnter`、`useDialogCommandHandler` 画布右键确认同守卫；
+    失败稳定错误、零 `applyOp`、不 strip/不转发 stale v2；预览 effect 同门。
+  - **BodyRef v2**：`readFeatureParamsV2` 识别 `mergeScope[].bodyId/refVersion`
+    （shared `validateBodyRefV2Fields`），合法/混合/非法均禁写并带稳定诊断；
+    明确**默认禁写、不 strip**（不把 v2 `mergeScope` 静默降为 legacy `{bodyKey}`）。
+  - **单一 trustedBodies**：新增 `readTrustedBodies`/`trustedBodyKeySet`
+    （`internal/body-display.ts`），树（原始读面直通，错误行可达）、视口选择
+    （`OnshapeSelectTool.isBodyTrusted`）、BRep 拓扑、Shell/MoveFace/Draft owner
+    推导/FeatureDialog target、Ribbon/CommandPalette inputFaces、Sketch Use 共用；
+    invalid v2 body 拒绝并显示 `web-v2/untrusted-body @ <bodyKey>`。
+  - **草图读入口统一**：新增 `readSketchOrThrow`（`RpcV2ReadError`，稳定
+    `code @ path`）；paste-to-sketch、HoleDialog、FeatureDialog upToVertex、
+    SketchUseOverlay 源草图全部经此入口，非法 v2 整面拒收零写；
+    `useSketchSystem.error` 在画布可见（role=alert + `data-error`）。
+  - **store 真实语义**：合法 body `bodyId/partId` 随 `partSelectionsFromTree`
+    派生 part 选择进入 `store.canvas.selection`（只读元数据；
+    `canvasSelectionKey` 仅作等值守卫），selectionSet/undo/写载荷仍只认 legacy
+    id；不再声称“v2 不进入 store”。
+  - **错误 path/代际**：单条 PersistentRefV2 用 shared `parsePersistentRefV2`
+    直接解析（不再生成 `faceRefsV2[0]` 假路径）；shared
+    `validateFaceRefsV2Alignment` 的 legacy faces 非数组 path 带调用方 `params`
+    前缀（helpers 级修复）；`paramsVersion:1` 不显示 v2 徽标、作为 updateParams
+    代际声明透传；`paramsVersion:2`/非法身份行编辑门禁写，非法行选择可用但
+    重命名/编辑/抑制/删除禁用。
+- **验证（本地、非真栈/非发布）**：web 全量 **198 files / 3212 tests PASS**
+  （R2-WEB-FIX 新增 SketchUseOverlay 文件与 Enter/命令/BodyRef v2/trustedBodies/
+  sketch 入口/FeatureTree 非法行/store 真实路径定向例）；shared 全量
+  **47 files / 1620 tests PASS**（新增 faceRefs 非数组 path 例）；
+  `tsc --noEmit` PASS；`vite build` PASS（既有 chunk-size warning）；lint 0/0。
+  **未 commit/push；未跑真栈；未改 RPC 版本/backend；shared 仅改校验 helper
+  路径并重建 dist。**
+- **剩余**：真栈 e2e（2026 栈无 1.88 backend enforce 组合；R2-BACKEND 默认
+  `RPC_V2_FIELDS_MODE=off`）、v2 写/编辑接线与 paired release、sketch v2
+  `designHash`/`regionId` backend 持久化、body `partId` 完整投影、feature
+  v2 写入门与 web capability 声明；不宣称产品/发布/Gate 变化。
 
 ### B1 QUERY shared 第一切片（B1-QUERY-SHARED；2026-12-06）
 
@@ -608,11 +754,12 @@ typed workspace/tab/selection 契约。
 - `scripts/check-contract-freeze.mjs`：RPC `LubanFeatureRpcInterface` 1.87.0 /
   `LubanRpcInterface` 1.1.0 未变；IPC `LubanIpcInterface` 1.1.0；freeze manifest
   文件 SHA-256 `67b6690d0e6fdbf99fa3438672250d09b557c9217baabaad5ca9afdd9d4dbfc1`。
-  **（以上为 B1-NAMING-FIX 历史时点。）2026-12-07 R1-FIX 当前**：
+  **（以上为 B1-NAMING-FIX 历史时点。）2026-12-07 clean bundle 当前（R1-FIX 时点保留）**：
   `check-contract-freeze` PASS（Feature RPC **1.88.0** sourceHash
   `sha256:b284cad9…`；legacy 1.1.0 / IPC 1.1.0 未变）；`check-modeling-freeze`
   PASS（33 modules `35b19c43…`；manifest `24875080…`）；`check-contract-bundle
-  --mode ci` PASS（dirty bundle `37a9504c…`）；`verify-capability-ledger` PASS
+  --mode ci`/`--mode release` 均 PASS（clean bundle `745410db…`，source
+  `36df28a2…` clean；R1-FIX dirty `37a9504c…` 为历史）；`verify-capability-ledger` PASS
   （文件 `7a2e856a…`、sourceHash `8145bb57…`）。
 - `scripts/map-harness/run-all.mjs`：23 suites/311 cases，25/25 PASS（记录时点，
   INT 未复跑）。
@@ -630,6 +777,11 @@ typed workspace/tab/selection 契约。
   **2026-12-07 clean commit 后**：`source.dirty=false`、`dirtyEntryCount=0`，bundle
   `a59829b6…`；`--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未
   release）。上述 B1-NAMING-FIX 时点 bundle 记录保留为历史。
+  **2026-12-07 R1 后 clean bundle**：Feature RPC 1.88.0 的 clean commit
+  `36df28a2…` 上重生成 `745410db…`（`source.dirty=false`、
+  `dirtyEntryCount=0`；`--mode ci`/`--mode release` 均 PASS；未 push/未 release）；
+  R1-FIX 工作树 `37a9504c…`（`source=df1a8c8c…`、`dirtyEntryCount=25`）与上述
+  更早时点均为历史。
 
 ### 独立复核链与 P2 债务
 
@@ -740,12 +892,16 @@ identity 严格规则；`QuerySpec` 的 `geometryOpId`/`toolId` 等字段未纳�
   runtime、复合锚点推导、preview/compile、真实栈/迁移/配对发布均未做；
   **preview 未实现**：shared 无 preview/compile API、无 preview 零写路径，
   `parseQueryNodeIdV2` 拒绝 `preview:` nodeId，AIRR A9 的 preview 要求仍 open；
-- 未接 RPC/`LubanFeatureRpcInterface`、未改 backend/web/viewer 现有产品行为；
-  R1 已 bump `LubanFeatureRpcInterface` 到 **1.88.0**（仅 shared DTO additive v2
-  字段），backend/web 未接线，不能据此宣称 RPC/产品行为已变更；
+- R1 已 bump `LubanFeatureRpcInterface` 到 **1.88.0**（仅 shared DTO additive v2
+  字段）；**R2-BACKEND 只完成私有 backend handler 的消费/校验/门禁**（默认 off、
+  v2 写 fail-closed、读投影仅 enforce+声明 1.88）；**R2-WEB 只完成 apps/web
+  的只读消费/校验/显示**（v2 编辑禁提交；合法 body v2 元数据可作为只读
+  选择元数据进入 store；selectionSet/undo/写载荷仍只认 legacy id）。默认路径
+  产品行为逐字不变；不能据此宣称 RPC/产品行为已变更、已发布或已配对；
 - 未实现 NamingService/QueryEngine/Solver/GS/BIS 的产品持久化与真实栈；
 - 未发布、未做 StandaloneDb/真实栈 e2e；RPC 契约版本已在 R1 bump 到 1.88.0
-  （1.87.0 记录为历史；backend/web 未接线）；
+  （1.87.0 记录为历史；backend handler 默认 off、web 只读消费；真栈组合与
+  paired release 未做）；
 - contract bundle 已在 clean commit `728ae63aab` 上重生成（`a59829b6…`，clean，
   ci/release PASS），但 clean commit 未 push/未 release，仍不能作为 release 证据；
 - 既有 sanitized 私有后端只读静态扫描（源码/dist/artifact）为 **0 处 modeling

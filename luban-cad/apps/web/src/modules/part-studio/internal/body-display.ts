@@ -13,6 +13,41 @@
 
 import type { BodyInfo } from '@luban-cad/shared';
 import type { FeatureTreeEntry } from '@luban-cad/shared';
+import { readBodyIdentity, type RpcV2Issue } from './rpc-v2-readsurface.js';
+
+export interface TrustedBodyRead {
+  /** v2 身份合法的 body 读面（legacy 与合法 v2 均保留；顺序不变）。 */
+  readonly bodies: BodyInfo[];
+  /** 非法 v2 body 的稳定诊断（UI 必须可见；不得静默消失）。 */
+  readonly issues: RpcV2Issue[];
+}
+
+/**
+ * R2-WEB：**唯一** body 信任边界。所有按 bodyKey 的生产路径（树行 / 视口选择 /
+ * BRep 拓扑 / 对话框 owner 推导 / Ribbon inputFaces / Sketch Use）必须消费
+ * 同一份 trusted 结果；非法 v2 body 不进入任何写目标或交互，但诊断必须可见。
+ */
+export function readTrustedBodies(
+  bodies: readonly BodyInfo[] | undefined,
+): TrustedBodyRead | undefined {
+  if (bodies === undefined) return undefined;
+  const trusted: BodyInfo[] = [];
+  const issues: RpcV2Issue[] = [];
+  bodies.forEach((body, index) => {
+    const identity = readBodyIdentity(body, `bodies[${index}]`);
+    if (identity.kind === 'invalid') issues.push(identity.issue);
+    else trusted.push(body);
+  });
+  return { bodies: trusted, issues };
+}
+
+/** trusted bodyKey 集（undefined=读面不可用，调用方保持 legacy 放行语义）。 */
+export function trustedBodyKeySet(
+  bodies: readonly BodyInfo[] | undefined,
+): ReadonlySet<string> | undefined {
+  const read = readTrustedBodies(bodies);
+  return read === undefined ? undefined : new Set(read.bodies.map((body) => body.bodyKey));
+}
 
 const BODY_PRODUCING_TYPES: ReadonlySet<string> = new Set([
   'extrude', 'revolve', 'booleanAdd', 'booleanSubtract', 'booleanBodies',
@@ -36,6 +71,8 @@ export function bodiesForDisplay(
 ): BodyInfo[] {
   const treeProducing = treeHasBodyFeature(entries);
   return bodies.filter((body) => {
+    // R2-WEB：v2 字段在场但非法 → 拒绝该 body 读面，不按 bodyKey 静默回退。
+    if (readBodyIdentity(body).kind === 'invalid') return false;
     if (!(body.active && body.authored !== false)) return false;
     if (body.sourceFeatureId !== undefined) return true;
     const volume = massByBodyKey?.get(body.bodyKey)?.volume;

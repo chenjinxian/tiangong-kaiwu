@@ -70,11 +70,12 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
 4. 任何实现仍需 AIRR/ADR、版本 bump、双端同发布、旧 fixture 与真栈证据。
 5. 本文原始审计为**只读**结论，未运行测试；2026-12-06 补充的 shared 全量测试结果
    （**决策时点** **43 files / 1363 tests**；更早记录时点 41/1303）见
-   `AG1-PHASE-B-STATUS-2026-12-06.md`。**2026-12-07 DOCS-CLEAN（G6-FIX 后）实测当前为
-   46 test files / 1578 tests（modeling 34 files / 1233 tests；freeze
-   `c62d1a58…`、bundle `a59829b6…`，source `728ae63aab` clean，ci/release PASS；
-   clean commit 未 push/未 release）；43/1363 为决策时点历史，FIX3 的
-   46/1574 亦为历史，不作为当前值。** 不改变本文“批准不等于实现完成/证据”的性质。
+   `AG1-PHASE-B-STATUS-2026-12-06.md`。**2026-12-07 R1-FIX 后实测当前为
+   47 test files / 1619 tests（modeling 34 files / 1236 tests；freeze
+   `35b19c43…`、clean bundle `745410db…`，source `36df28a2…` clean，ci/release
+   PASS；未 push/未 release）；DOCS-CLEAN 的 46/1578、`c62d1a58…`、
+   `a59829b6…` 与 43/1363（决策时点）、FIX3 46/1574 均为历史，不作为当前值。**
+   不改变本文“批准不等于实现完成/证据”的性质。
 
 ### 0.4 结论摘要（F-01..F-05 已按推荐批准，2026-12-06）
 
@@ -91,7 +92,7 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
 - 独立复核链：T1-I（4 P0/3 P1）→ T1-N/T1-O 修复 → T1-R（新 P0/P1）→ T1-S 修复 →
   T1-T（2 P1）→ T1-U 修复 → T1-V：未发现 P0/P1 → T1-Y 新增 `workspace.ts`
   （52 初始用例）→ T1-AA 复核 → T1-AB 修复 5 P1（shared 记录时点 1303 tests；
-  INT 时点 1363；2026-12-07 当前 1578（G6-FIX 后；FIX3 1574 为历史）；
+  INT 时点 1363；2026-12-07 R1-FIX 后当前 1619（G6-FIX 1578、FIX3 1574 为历史）；
   workspace/selection 硬化到 `map-typed-workspace-selection/2`）→ T1-AC lint
   0 errors / 0 warnings → **T1-AD：未发现 P0/P1**。
 - T1-V 保留 P2 债务：`RefScope` 的 `changesetId`/`namedVersionId`/`configId` 仍只做
@@ -102,9 +103,11 @@ D-08 只决定了“不并入单一联合”这一项；canonical `OutputRef` �
   `mateConnector.ownerFeatureInstanceId`；`makeSelectionDomain` 缺省 `configContext`
   未归一且 `domainKey` 与 `configsEqual` 语义不一致；`toDisplayText` 在 7 个模块重复
   且畸形值错误文本变化；root shared `export *` 下 modeling `SketchExternalRef` 被
-  RPC 同名导出遮蔽（既有）；~~contract bundle 仍 dirty~~（2026-12-07 关闭：clean
-  commit `728ae63aab` 上 bundle `a59829b6…`，source clean，ci/release PASS；未
-  push/未 release）。这些同样不改变 F-01..F-05 的批准状态与各项落地状态。
+  RPC 同名导出遮蔽（既有）；~~contract bundle 仍 dirty~~（2026-12-07 DOCS-CLEAN
+  在 clean commit `728ae63aab` 上生成 `a59829b6…`；R1/R1-FIX 曾再次 dirty
+  `37a9504c…`（历史）；R1 后在 clean commit `36df28a2…` 上重生成 clean
+  `745410db…`，ci/release PASS；未 push/未 release）。这些同样不改变
+  F-01..F-05 的批准状态与各项落地状态。
 - **F-04（D-08 B 方向）已在 `reference-target.ts` 实现**：显式
   `ReferenceTarget = PersistentRefTarget | OutputRefTarget`，严格 PersistentRef/scope
   解析，以及 mate/metadata/GS/Interop/query 只读 adapter。F-04 实施格式包已由

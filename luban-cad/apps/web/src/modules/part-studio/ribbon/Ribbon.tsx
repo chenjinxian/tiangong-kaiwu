@@ -32,7 +32,8 @@
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { IModelApp } from '@itwin/core-frontend';
+import { IModelApp, NotifyMessageDetails, OutputMessagePriority } from '@itwin/core-frontend';
+import type { CanvasSelection } from '../types.js';
 import { CAPABILITY_GUIDANCE, isGated } from '../internal/capabilities.js';
 import { variableWriteBlockI18nKey, variableWriteBlockReason } from '../internal/variables.js';
 import { activeToolIdForDialog } from '../internal/dialog-active-tool.js';
@@ -76,11 +77,38 @@ export interface ToolActivation {
  * M6-b T4/T6：revolve/RoundEdges（圆角）例外路由——同姿态开 new 对话框
  * （圆角经对话框「添加边」驱动 FilletEdgePickTool 拾取）。
  */
-export function useToolActivation(canEdit = true): ToolActivation {
+export function useToolActivation(
+  canEdit = true,
+  /** R2-WEB：trusted bodyKey 集（undefined=读面不可用，保持 legacy 放行）。 */
+  trustedBodyKeys?: ReadonlySet<string>,
+): ToolActivation {
   const [gatedCapability, setGatedCapability] = React.useState<string | null>(null);
   const setActiveTool = usePartStudioStore((s) => s.setActiveTool);
   const openSketchDialog = usePartStudioStore((s) => s.openSketchDialog);
   const openFeatureDialog = usePartStudioStore((s) => s.openFeatureDialog);
+
+  /**
+   * R2-WEB：路由快照选中面时使用与树/选择/对话框同一 trustedBodies 边界——
+   * 非法 v2 body 的面不进入 inputFaces，并以稳定错误可见（不静默丢）。
+   */
+  const trustedInputFaces = React.useCallback((): CanvasSelection[] => {
+    const picked = usePartStudioStore.getState().canvas.selection.filter(
+      (entry) => entry.kind === 'face' && entry.topologyId !== undefined);
+    if (trustedBodyKeys === undefined)
+      return [...picked];
+    const accepted: CanvasSelection[] = [];
+    for (const entry of picked) {
+      if (entry.ownerBodyKey !== undefined && !trustedBodyKeys.has(entry.ownerBodyKey)) {
+        IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+          OutputMessagePriority.Error,
+          `web-v2/untrusted-body @ ${entry.ownerBodyKey}`,
+        ));
+        continue;
+      }
+      accepted.push(entry);
+    }
+    return accepted;
+  }, [trustedBodyKeys]);
 
   const activate = React.useCallback(async (id: string) => {
     // P2.4 A 只读/权限只读总门：所有写工具/特征对话框入口不响应（gated 能力
@@ -191,8 +219,7 @@ export function useToolActivation(canEdit = true): ToolActivation {
       // M4-T6 拉伸闭环入口：new/extrude 对话框（宿主 PartStudioCanvas 按
       // dialog 寻址渲染 + 提交接 applyOp），不经 tools.run。
       // v1.52：upToSurface 目标面在路由时快照（对话框打开即清选择；与 mirror/shell 同口径）。
-      const inputFaces = usePartStudioStore.getState().canvas.selection
-        .filter((entry) => entry.kind === 'face' && entry.topologyId !== undefined);
+      const inputFaces = trustedInputFaces();
       openFeatureDialog({
         mode: 'new',
         featureType: 'extrude',
@@ -233,8 +260,7 @@ export function useToolActivation(canEdit = true): ToolActivation {
       // 保留原体 Unite）。MirrorElements 是 editor 直改工具的真实 toolId，参数化
       // 特征链入口不走直改通道——特例改道对话框。对话框打开会 pause 选择工具并清空
       // 选择——必须在路由时快照选中的面（与 shell 同口径）。
-      const inputFaces = usePartStudioStore.getState().canvas.selection
-        .filter((entry) => entry.kind === 'face' && entry.topologyId !== undefined);
+      const inputFaces = trustedInputFaces();
       openFeatureDialog({
         mode: 'new',
         featureType: 'mirror',
@@ -273,8 +299,7 @@ export function useToolActivation(canEdit = true): ToolActivation {
     if (id === 'HollowFaces') {
       // T3 参数化抽壳入口：new/shell 对话框（移除面 + 壁厚 + 方向）。
       // 对话框打开会 pause 选择工具并清空选择——必须在路由时快照输入面。
-      const inputFaces = usePartStudioStore.getState().canvas.selection
-        .filter((entry) => entry.kind === 'face' && entry.topologyId !== undefined);
+      const inputFaces = trustedInputFaces();
       openFeatureDialog({
         mode: 'new',
         featureType: 'shell',
@@ -306,8 +331,7 @@ export function useToolActivation(canEdit = true): ToolActivation {
     if (id === 'moveFace') {
       // ADR-0014 UI 面（2026-11-08 live 证据）：moveFace 专用对话框（面 + 偏移
       // 距离）。对话框打开会 pause 选择工具并清空选择——路由时快照输入面。
-      const inputFaces = usePartStudioStore.getState().canvas.selection
-        .filter((entry) => entry.kind === 'face' && entry.topologyId !== undefined);
+      const inputFaces = trustedInputFaces();
       openFeatureDialog({
         mode: 'new',
         featureType: 'moveFace',
@@ -317,8 +341,7 @@ export function useToolActivation(canEdit = true): ToolActivation {
     }
     if (id === 'DraftFaces' || id === 'bodyDraft') {
       // ADR-0021 AX-01：独立拔模对话框。所选面在路由时快照；对话框内指定中性面。
-      const inputFaces = usePartStudioStore.getState().canvas.selection
-        .filter((entry) => entry.kind === 'face' && entry.topologyId !== undefined);
+      const inputFaces = trustedInputFaces();
       openFeatureDialog({
         mode: 'new',
         featureType: 'draft',
@@ -347,7 +370,7 @@ export function useToolActivation(canEdit = true): ToolActivation {
     } catch (err) {
       console.error(`[part-studio] 命令 ${id} 激活失败:`, err);
     }
-  }, [setActiveTool, openSketchDialog, openFeatureDialog, canEdit]);
+  }, [setActiveTool, openSketchDialog, openFeatureDialog, canEdit, trustedInputFaces]);
 
   const closeGatedDialog = React.useCallback(() => setGatedCapability(null), []);
 
@@ -512,6 +535,8 @@ export interface RibbonProps {
   variablesScopeActive?: boolean;
   /** 变量表读取失败消息（写门原因区分）。 */
   variablesError?: string;
+  /** R2-WEB：trusted bodyKey 集（undefined=读面不可用，legacy 放行）。 */
+  trustedBodyKeys?: ReadonlySet<string>;
 }
 
 /** 已注册快捷键 → 命令 id（Onshape 工具快捷键）。 */
@@ -552,9 +577,10 @@ export function Ribbon({
   variablesReady = true,
   variablesScopeActive = true,
   variablesError,
+  trustedBodyKeys,
 }: RibbonProps = {}): React.JSX.Element {
   const { t } = useTranslation();
-  const { activate, gatedCapability, closeGatedDialog } = useToolActivation(canEdit);
+  const { activate, gatedCapability, closeGatedDialog } = useToolActivation(canEdit, trustedBodyKeys);
   const activeToolId = usePartStudioStore((s) => s.tool.activeToolId);
   // W29（live 2026-11-17）：特征对话框路由不写 tool.activeToolId——主钮激活态
   // 另由当前对话框派生（拉伸/圆角/阵列组主钮在对话框打开期间保持 is-active，

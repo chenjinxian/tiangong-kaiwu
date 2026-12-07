@@ -66,6 +66,50 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe('R2-WEB store 真实路径：v2 body 元数据', () => {
+  const ID = (digit: string): string => `lbid_${digit.repeat(32)}`;
+  const BODY_V2: BodyInfo = {
+    bodyKey: '0x205',
+    name: 'V2 Body',
+    active: true,
+    authored: true,
+    bodyId: ID('1') as BodyInfo['bodyId'],
+    partId: ID('2') as BodyInfo['partId'],
+    refVersion: 2,
+  };
+
+  it('v2 只读元数据进入 store.canvas.selection，但 selectionSet 仅投影 legacy id', () => {
+    const selection = partSelectionsFromTree(['0x205'], [BODY_V2]);
+    expect(selection).toEqual([{
+      kind: 'part',
+      id: '0x205',
+      label: 'V2 Body',
+      bodyId: ID('1'),
+      partId: ID('2'),
+    }]);
+
+    const connection = makeConnection();
+    applyCanvasSelection(asConnection(connection), selection);
+    // 真实行为：v2 元数据进入 zustand selection（只读，不是第二事实源）。
+    expect(currentSelection()).toEqual(selection);
+    // 投影/undo 身份仍是 legacy bodyKey。
+    expect(connection.selectionSet.replace).toHaveBeenCalledWith(['0x205']);
+    expect(bodyIdsFromCanvasSelection(currentSelection())).toEqual(['0x205']);
+    // canvasSelectionKey 只为等值守卫纳入 v2 元数据，不改变身份语义。
+    expect(canvasSelectionKey(selection)).not.toBe(
+      canvasSelectionKey([{ kind: 'part', id: '0x205', label: 'V2 Body' }]),
+    );
+  });
+
+  it('非法 v2 body 不进入选择权威（无 legacy bodyKey 回退）', () => {
+    const invalid: BodyInfo = {
+      ...BODY_V2,
+      bodyId: '0x15' as unknown as BodyInfo['bodyId'],
+    };
+    expect(partSelectionsFromTree(['0x205'], [invalid])).toEqual([]);
+  });
+});
+
 describe('partSelectionsFromTree / activeAuthoredBodiesById', () => {
   it('按 selectedNodeIds 顺序映射 active authored body；consumed/orphan/未知忽略', () => {
     const selection = partSelectionsFromTree(
@@ -86,6 +130,39 @@ describe('partSelectionsFromTree / activeAuthoredBodiesById', () => {
 
   it('空 selectedNodeIds → 空选择（调用方决定是否保持现有画布选择）', () => {
     expect(partSelectionsFromTree([], BODIES)).toEqual([]);
+  });
+
+  it('R2-WEB：v2 body 映射只读 bodyId/partId，选择 id 仍是 bodyKey', () => {
+    const id = (digit: string) => `lbid_${digit.repeat(32)}`;
+    const bodyV2: BodyInfo = {
+      bodyKey: '0x205',
+      name: 'V2 body',
+      active: true,
+      authored: true,
+      bodyId: id('1') as BodyInfo['bodyId'],
+      partId: id('2') as BodyInfo['partId'],
+      refVersion: 2,
+    };
+    expect(partSelectionsFromTree(['0x205'], [bodyV2])).toEqual([{
+      kind: 'part',
+      id: '0x205',
+      label: 'V2 body',
+      bodyId: id('1'),
+      partId: id('2'),
+    }]);
+  });
+
+  it('R2-WEB：非法 v2 body 不进入选择权威（不回退 bodyKey）', () => {
+    const invalid: BodyInfo = {
+      bodyKey: '0x206',
+      name: 'Bad v2',
+      active: true,
+      authored: true,
+      bodyId: '0x201' as unknown as BodyInfo['bodyId'],
+      refVersion: 2,
+    };
+    expect(partSelectionsFromTree(['0x206'], [invalid])).toEqual([]);
+    expect(activeAuthoredBodiesById([invalid]).has('0x206')).toBe(false);
   });
 });
 
@@ -132,6 +209,18 @@ describe('projectCanvasSelectionToSelectionSet（唯一投影写点）', () => {
     expect(() => projectCanvasSelectionToSelectionSet(undefined, [
       { kind: 'part', id: '0x201' },
     ])).not.toThrow();
+  });
+
+  it('R2-WEB：v2 bodyId/partId 只作只读元数据，selectionSet 仍只投影 bodyKey', () => {
+    const connection = makeConnection();
+    const v2 = 'lbid_' + '1'.repeat(32);
+    const partId = 'lbid_' + '2'.repeat(32);
+    projectCanvasSelectionToSelectionSet(asConnection(connection), [
+      { kind: 'part', id: '0x201', label: 'Body 1', bodyId: v2, partId },
+    ]);
+    expect(connection.selectionSet.replace).toHaveBeenCalledWith(['0x201']);
+    expect([...connection.selectionSet.elements]).not.toContain(v2);
+    expect([...connection.selectionSet.elements]).not.toContain(partId);
   });
 
   it('bodyIdsFromCanvasSelection 只取 part', () => {
@@ -226,5 +315,17 @@ describe('canvasSelectionKey', () => {
     };
     expect(canvasSelectionKey([a])).not.toBe(canvasSelectionKey([b]));
     expect(canvasSelectionKey([a])).not.toBe(canvasSelectionKey([c]));
+  });
+
+  it('R2-WEB：bodyId/partId 只读元数据参与等值键，但 id 仍是选择身份', () => {
+    const base: CanvasSelection = { kind: 'part', id: '0x201', label: 'Body 1' };
+    const v2: CanvasSelection = {
+      ...base,
+      bodyId: 'lbid_' + '1'.repeat(32),
+      partId: 'lbid_' + '2'.repeat(32),
+    };
+    expect(canvasSelectionKey([base])).not.toBe(canvasSelectionKey([v2]));
+    expect(v2.id).toBe('0x201');
+    expect(bodyIdsFromCanvasSelection([v2])).toEqual(['0x201']);
   });
 });

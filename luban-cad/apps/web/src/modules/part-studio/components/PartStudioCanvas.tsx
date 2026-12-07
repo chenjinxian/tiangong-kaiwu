@@ -193,6 +193,11 @@ export interface PartStudioCanvasProps {
    * FeatureDialog 回显结构键 newBody（不可翻转）。
    */
   featureParams?: unknown;
+  /** R2-WEB：编辑行的 params 代际声明（树行 identity；v2 → 编辑门禁写）。 */
+  featureParamsVersion?: 1 | 2;
+  featureParamsDigest?: string;
+  /** 非法 v2 特征身份（code @ path）：编辑门禁写并显示稳定错误。 */
+  featureParamsIdentityError?: string;
   /** briefcase 打开中（M5-T2：Session 下传 isLoading——画布骨架覆盖层）。 */
   connectionLoading?: boolean;
   /** 连接失败消息（M5-T2：Session 合流下传——briefcase error 优先，viewport 创建失败兜底（T2 评审）；原文透传，null=无失败）。 */
@@ -244,6 +249,9 @@ export function PartStudioCanvas({
   bodiesLoading,
   bodiesError,
   featureParams,
+  featureParamsVersion,
+  featureParamsDigest,
+  featureParamsIdentityError,
   connectionLoading = false,
   connectionError = null,
   sketchSystem,
@@ -1511,6 +1519,19 @@ export function PartStudioCanvas({
         </div>
       )}
 
+      {/* R2-WEB：草图读面错误可见面（useSketchSystem.error 稳定码，如非法 v2
+          草图的 `code @ path`）。此前仅作为数据字段存在，UI 不可见。 */}
+      {sketchSystem?.error !== undefined && (
+        <div
+          className="part-studio-canvas__sketch-error"
+          role="alert"
+          data-testid="part-studio-sketch-system-error"
+          data-error={sketchSystem.error}
+        >
+          {sketchSystem.error}
+        </div>
+      )}
+
       {/* 连接相位覆盖层（M5-T2）：briefcase 失败错误面 / 下载中骨架。绝对定位
           叠加（z-index 低于草图覆盖层），viewport 区无重排——零布局跳动。错误
           面透传 error.message 原文 + 页面级 host 刷新入口（WebSocket/backend 重启
@@ -1692,6 +1713,9 @@ export function PartStudioCanvas({
           featureName={dialog.mode === 'edit' ? dialog.featureName : newFeatureName('shell')}
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1716,6 +1740,9 @@ export function PartStudioCanvas({
           featureName={dialog.mode === 'edit' ? dialog.featureName : newFeatureName('moveFace')}
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1732,6 +1759,9 @@ export function PartStudioCanvas({
           featureName={dialog.mode === 'edit' ? dialog.featureName : newFeatureName('draft')}
           featureId={dialog.mode === 'edit' ? dialog.featureId : undefined}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           applyOp={applyOp}
           previewOp={previewOp}
           connection={connection}
@@ -1852,6 +1882,9 @@ export function PartStudioCanvas({
           initialFaces={dialog.mode === 'new' ? dialog.inputFaces : undefined}
           bodiesError={bodiesError}
           initialParams={dialog.mode === 'edit' ? featureParams : undefined}
+          paramsVersion={dialog.mode === 'edit' ? featureParamsVersion : undefined}
+          paramsDigest={dialog.mode === 'edit' ? featureParamsDigest : undefined}
+          paramsIdentityError={dialog.mode === 'edit' ? featureParamsIdentityError : undefined}
           // ADR-0020 S4b：深度表达式复用页面持有的变量表与 S3b 内联创建宿主
           //（不新建读取实例/RPC；回调本身含写门/刷新/竞态守卫）。
           variables={partStudioVariables}

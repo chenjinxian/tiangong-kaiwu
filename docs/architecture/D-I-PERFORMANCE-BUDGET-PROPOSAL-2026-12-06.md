@@ -48,11 +48,12 @@
 >
 > **批准边界**：不等于实测/达标/生产 SLO；不替代独立 ARB/Security/Legal；不改变
 > AIRR D-I 的其它未决项；OQ-11 的数值部分仍开放；不改变 Gate/release；本地 commit
-> 未授权；contract bundle 仍 dirty。B0 不变量的可执行测量工具/基线仍未建立，
+> 未授权；contract bundle 状态以下方更新为准。B0 不变量的可执行测量工具/基线仍未建立，
 > 批准本身不产生测量证据。
-> **2026-12-07 DOCS-CLEAN 更新**：clean commit `728ae63aab` 已创建（未 push/未
-> release）；bundle 已在该 commit 上重生成 `a59829b6…`（clean，ci/release PASS）；
-> 上方 2026-12-06 时点 dirty 表述为历史；D-I 批准边界与 Gate 不变。
+> **2026-12-07 clean bundle 更新**：clean commit `36df28a2…` 已创建（未 push/未
+> release）；bundle 已在该 commit 上重生成 `745410db…`（clean，ci/release PASS；
+> 未 push/未 release）；R1-FIX 工作树 `37a9504c…`（`df1a8c8c…`、25）与 DOCS-CLEAN
+> `a59829b6…`、上方 2026-12-06 时点 dirty 表述均为历史；D-I 批准边界与 Gate 不变。
 
 ---
 

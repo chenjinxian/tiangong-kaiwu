@@ -459,7 +459,7 @@ export function validateFaceRefsV2Alignment(
 ): RpcV2ValidationResult<FaceRefsV2Alignment> {
   return runValidation(() => {
     if (!Array.isArray(legacyFaces)) {
-      fail("rpc-v2/invalid-envelope", "faces", "legacy faces must be an array");
+      fail("rpc-v2/invalid-envelope", `${path}.faces`, "legacy faces must be an array");
     }
     if (faceRefsV2 === undefined) return {};
 

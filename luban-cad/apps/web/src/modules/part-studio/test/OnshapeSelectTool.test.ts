@@ -24,7 +24,9 @@ const solidIpc = vi.hoisted(() => ({
   getClosestPoint: vi.fn(),
 }));
 
-vi.mock('@luban-cad/shared', () => ({
+vi.mock('@luban-cad/shared', async (importOriginal) => ({
+  // R2-WEB：适配层复用 shared canonical validators——保留真实导出。
+  ...(await importOriginal<typeof import('@luban-cad/shared')>()),
   LubanFeatureRpcInterface: { getClient: () => rpc },
 }));
 
@@ -169,11 +171,12 @@ class SelectionTool extends OnshapeSelectTool {
   public locateState: boolean[] = [];
   /** initLocateElements 的 enableLocate 实参序列（resume 语义断言）。 */
   public initLocateCalls: boolean[] = [];
-  public constructor() {
+  public constructor(overrides: Partial<OnshapeSelectOptions> = {}) {
     super({
       connectionKey: 'imodel-key',
       onSelectionChanged: (selection) => { this.emitted.push(selection); },
       onError: vi.fn(),
+      ...overrides,
     });
   }
   public callResolve(owner: string, sub: SubEntityProps): Promise<CanvasSelection | undefined> {
@@ -521,6 +524,47 @@ describe('OnshapeSelectTool：持久 id 与 store 同步', () => {
       ownerBodyKey: '0xB',
       topologyId: { nodeId: 2, entityId: 5 },
     });
+  });
+
+  it('R2-WEB：非法 edgeRefV2 → 拒绝选择 + onError 稳定错误（不回退 legacy edge）', async () => {
+    rpc.resolveEdgeRef.mockResolvedValue({
+      ok: true,
+      ref: {
+        edge: { nodeId: 2, entityId: 5 },
+        edgeRefV2: {
+          kind: 'edge',
+          refVersion: 2,
+          scope: {
+            documentRef: { documentToken: 'doc-token' },
+            workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+            versionRef: { kind: 'pinned', changesetIndex: 4 },
+            configContext: { mode: 'default' },
+          },
+          bodyId: '0x1', // 非 canonical
+          edgeId: `lbid_${'3'.repeat(32)}`,
+        },
+      },
+    });
+    const errors: string[] = [];
+    const tool = new SelectionTool({ onError: (message) => errors.push(message) });
+    await expect(tool.callResolve('0xB', SUB_EDGE)).resolves.toBeUndefined();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('rpc-v2/invalid-ref');
+  });
+
+  it('R2-WEB：非法/非信任 body → 拒收拾取 + 稳定错误，零 resolve RPC', async () => {
+    const errors: string[] = [];
+    const tool = new SelectionTool({
+      isBodyTrusted: (bodyKey) => bodyKey === '0xA',
+      onError: (message) => errors.push(message),
+    });
+    await expect(tool.callResolve('0xBAD', SUB_FACE)).resolves.toBeUndefined();
+    await expect(tool.callResolve('0xBAD', SUB_EDGE)).resolves.toBeUndefined();
+    await expect(tool.callResolve('0xBAD', SUB_VERTEX)).resolves.toBeUndefined();
+    expect(rpc.resolveFaceRef).not.toHaveBeenCalled();
+    expect(rpc.resolveEdgeRef).not.toHaveBeenCalled();
+    expect(errors).toHaveLength(3);
+    expect(errors[0]).toContain('web-v2/untrusted-body @ 0xBAD');
   });
 
   it('vertex 不调 RPC，会话级 id 含 owner', async () => {

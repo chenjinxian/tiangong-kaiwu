@@ -155,17 +155,20 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   契约（docker 缺失、metadata 无版本、bundle 无版本）或版本不兼容均 FAIL；
   仅本地开发可**显式**传 `-ContractGateMode Dev` 降级为 WARN。不兼容在任何模式
   都是 FAIL。`release-gate.ps1` 显式传 Release。
-- **历史状态（2026-12-07 DOCS-CLEAN）**：clean commit `728ae63aab` 上 bundle 为
-  `a59829b6…`，`source.dirty=false`、`dirtyEntryCount=0`；旧 `773fa42f…`/dirty 记录为历史。
-- **当前状态（2026-12-07 R1-FIX 工作树；未提交/未发布）**：`contract-freeze.json` 文件
+- **历史状态（2026-12-07 DOCS-CLEAN / R1 / R1-FIX）**：DOCS-CLEAN clean commit
+  `728ae63aab` 上 bundle 为 `a59829b6…`（`source.dirty=false`、`dirtyEntryCount=0`）；
+  R1-FIX 工作树 bundle 为 `37a9504c…`（`source=df1a8c8c…`、`dirty=true`、
+  `dirtyEntryCount=25`；`--mode ci` PASS、release 预期 FAIL）；R1 历史
+  `8c59ff7e…`/5；旧 `773fa42f…`/dirty 记录为历史。
+- **当前状态（2026-12-07 clean bundle；未 push/未 release）**：`contract-freeze.json` 文件
   SHA-256 `e8379fed…`；Feature RPC **1.88.0** sourceHash `sha256:b284cad9e259…`；
   modeling freeze **33 modules `sha256:35b19c432008…`**（manifest 文件
   `24875080…`）；capability ledger 文件 `7a2e856a…`（sourceHash `8145bb57…`，
-  126 行）；contract bundle 文件 SHA-256 **`37a9504cd845…`**，`source.commit=df1a8c8c…`、
-  `source.dirty=true`、`dirtyEntryCount=25`；`--mode ci` PASS（dirty WARN），
-  `--mode release` **预期 FAIL**（dirty）。R1 历史 bundle `8c59ff7e…`/dirtyEntryCount=5
-  保留为记录。**提交后的 clean bundle 必须在 release 前重生成并记录；当前 bundle
-  不是发布证据。** Gate 不变。
+  126 行）；contract bundle 文件 SHA-256
+  **`745410db9c306fdd4102e9117292cc6716a49e323d58950437f02c90f1bf794a`**，
+  `source.commit=36df28a2…`、`source.dirty=false`、`dirtyEntryCount=0`；
+  `--mode ci`/`--mode release` 均 PASS。**clean bundle 仍不是发布证据；发布前须
+  push 并记录产物 provenance。** Gate 不变。
 
 **未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
 `interfaceVersion` 为 **1.88.0**。本矩阵表中的“1.88.0”指 interfaceVersion，不是

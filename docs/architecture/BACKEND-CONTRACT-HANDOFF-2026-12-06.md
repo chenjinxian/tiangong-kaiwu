@@ -1,24 +1,50 @@
 # Backend 契约交接（2026-12-06，Proposed / Handoff）
 
-> 状态：**Proposed handoff；docs-only；不是 ADR/AIRR/Owner 批准，不是 backend
-> 实现、不是 RPC/backend 接线、不是生产/Gate/发布证据。**
+> 状态：**Proposed handoff；主体 docs-only；2026-12-07 R2-BACKEND 追加了私有
+> backend 的 handler 边界消费/门禁记录（默认 off、v2 写 fail-closed）；仍不是
+> ADR/AIRR/Owner 批准、不是产品接线、不是生产/Gate/发布证据。**
 > 目的：把 T1-AB/T1-AD 后的 shared 契约状态交给私有 backend 实现方，列明必须实现的
 > 门禁、已批准但未格式冻结的格式项、P2 债务与验收要求。
 > **不得据此宣称 backend 已接、RPC 已实现、生产可用或 Gate 通过。**
 > **G0 NO-GO、G1 formal 0/15、Stage 1 未启动；Legal/许可仍 blocked。**
-> **2026-12-07 R1-FIX 更新（ADR-MAP-16 DRAFT）**：`LubanFeatureRpcInterface` 已 bump
+> **2026-12-07 clean bundle 更新（ADR-MAP-16 DRAFT）**：`LubanFeatureRpcInterface` 已 bump
 > **1.88.0**（additive optional v2 字段；不改方法/不新增 `resolveQuerySpec`）；shared
 > 基线 **47 test files/1619 tests**、modeling 34 files/1236 tests、modeling freeze
 > 33 modules `35b19c43…`（manifest `24875080…`）；新增 `src/rpc/v2-fields.ts`
 > shared 校验入口（backend 必须调用；canonical ID/refVersion/paramsVersion/
 > digest 配对、faceRefsV2 等长/同序/重复/scope）；contract-freeze 文件
-> `e8379fed…`（未变）；contract bundle 为 **dirty** 工作树状态（`37a9504c…`；
-> `source=df1a8c8c…`、`dirty=true`、`dirtyEntryCount=25`；`--mode ci` PASS、
-> `--mode release` 预期 FAIL）。R1 历史值 46/1587、`c62d1a58…`、`8c59ff7e…`
-> 保留为记录。**提交后的 clean bundle 必须在 release 前重生成；
-> backend/web 尚未接线；iTwin 握手只保证 1.87 backend 不能服务 1.88 web，
-> **1.88 backend 可以服务 1.87 web**，因此 v2 载荷下发必须由 backend 接线的
-> 应用层显式版本能力门/等值 pin（R2 门）阻止，不得声称精确握手保护。**
+> `e8379fed…`（未变）；contract bundle 已在 clean commit `36df28a2…` 上重生成
+> `745410db…`（文件 SHA-256 `745410db9c30…`；`source=36df28a2…`、
+> `dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release` 均 PASS；
+> 未 push/未 release）。R1-FIX 工作树 dirty `37a9504c…`（`source=df1a8c8c…`、
+> `dirty=true`、`dirtyEntryCount=25`）与 R1 历史值 46/1587、`c62d1a58…`、
+> `8c59ff7e…` 保留为记录。**backend/web 尚未接线；iTwin 握手只保证 1.87 backend
+> 不能服务 1.88 web，**1.88 backend 可以服务 1.87 web**，因此 v2 载荷下发必须由
+> backend 接线的应用层显式版本能力门/等值 pin（R2 门）阻止，不得声称精确握手保护。**
+> **2026-12-07 R2-BACKEND（私有 backend，StandaloneDb-only）**：backend handler
+> 已消费 1.88 v2 字段——新增 `RPC_V2_FIELDS_MODE=off|shadow|enforce`（默认
+> `off`）+ 客户端能力 pin（RPC invocation frontend interfaceVersion ≥1.88）；
+> 输入走 shared `v2-fields`/canonical parser 校验，未知版本/digest 不匹配/
+> faceRefsV2 不对齐/v1-v2 混写稳定拒收；v2 写在 off/shadow 与旧客户端
+> fail-closed，enforce+1.88 校验通过后对未接持久化显式 unavailable（不 strip
+> 写 v1）；读投影仅在 enforce+1.88 时输出 `FeatureTreeEntry.featureInstanceId/
+> refVersion/paramsVersion/paramsDigest`、`BodyInfo.bodyId/partId`、sketch
+> `paramsVersion/sketchRevision`（Naming ledger + ParamsEnvelope，ambiguous/
+> corrupt fail-closed；默认 off 键集不变）。**2026-12-07 R2-BACKEND-FIX（私有
+> backend，StandaloneDb-only）**：FeatureService/FeatureEngine 的 eval/冷重建/
+> tree/active-config/update/preview 已按 `Feature.paramsVersion` 单权威读取
+> ParamsEnvelope（缺失/腐坏/高版本/双权威 fail-closed；v1 updateParams 对 v2 行写
+> envelope，不产生双权威；冷重建权威预检零写，不持久化 status=1）；客户端能力 pin
+> 改为方法入口同步捕获（避免 await 后 `RpcInvocation.current` 并发误归属）；投影
+> digest 不匹配不再是静默省略（非 config 投影结构化失败，active-config 生效行显式
+> 降级并留痕）；Naming stableId 增加跨 owner/kind 唯一检查。**仍未接**：配对发布、
+> 真栈 e2e、RPC `paramsVersion=2` 写路径（仍显式 unavailable）、topology/body v2
+> 求值解析、sketch `designHash`/regionId 持久化、v2 写/编辑接线（web 只读消费另见
+> Phase B R2-WEB）。**投影收窄（不得声称完整）**：`partId`/sketch
+> `paramsVersion`/`sketchRevision` 只能读既有 Naming ledger 行；本切片没有产品写入
+> 方分配 `part`/`sketch` identity 记录（生产只分配 featureInstance/body；
+> part/sketch 行仅测试构造），因此它们是只读适配器、不是完整产品能力。不宣称
+> RPC/产品/发布/Gate 变化。
 > 历史：DOCS-CLEAN（G6-FIX 后）曾记录 46/1578、bundle `a59829b6…`（source
 > `728ae63aab` clean）、更早 `773fa42f…`（dirty）；identity-v2/query-v2/sketch v2
 > parser、B1 复核修复与 G6-FIX 已进入 shared。文内 §1 的 31 modules/43 files/1363
@@ -31,12 +57,12 @@
 
 ---
 
-## 1. 交接事实（当前：2026-12-07 R1-FIX 后；历史时点保留）
+## 1. 交接事实（当前：2026-12-07 clean bundle 后；R1-FIX 时点保留）
 
 | 项 | 值 |
 |---|---|
 | shared 包 | `@luban-cad/shared` semver **1.0.0** |
-| 源码提交 | 当前 R1-FIX 工作树 bundle 记录 `source.commit=df1a8c8c1fa31f191ff81ce66f25e526b010937b`；`dirty=true`、`dirtyEntryCount=25`；**未 commit/未 push/未 release**。R1 历史记录 `dirtyEntryCount=5`；clean 记录 `728ae63aab…`/`dirty=false`/`dirtyEntryCount=0`（bundle `a59829b6…`）与更早 `d706607362…`/214 dirty entries 均为历史 |
+| 源码提交 | 当前 clean bundle 记录 `source.commit=36df28a2a548ae14d59d3d497ea86815ae4b2a61`；`dirty=false`、`dirtyEntryCount=0`；**未 push/未 release**。R1-FIX 历史记录 `source.commit=df1a8c8c…`/`dirty=true`/`dirtyEntryCount=25`；R1 历史 `dirtyEntryCount=5`；clean `728ae63aab…`/`dirty=false`/`dirtyEntryCount=0`（bundle `a59829b6…`）与更早 `d706607362…`/214 dirty entries 均为历史 |
 | modeling 规模 | **33 modules + entry / 34 files**（`luban-cad/packages/shared/src/modeling/`，含 T1-Y `workspace.ts`、`identity-v2.ts`、`query-v2.ts`） |
 | shared 测试 | **47 test files / 1619 tests PASS**；其中 modeling **34 files / 1236 tests**（2026-12-07 R1-FIX 后实测，shared 契约自检；R1 9 例 + R1-FIX 32 例，共新增 41 个 v1.88 契约/负例测试） |
 | shared build/lint | `tsc` build PASS；`eslint` 0 errors / 0 warnings（最终复核） |
@@ -44,11 +70,11 @@
 | RPC | `LubanFeatureRpcInterface` **1.88.0**（sourceHash `sha256:b284cad9e25915b3e31d6513786b2515f83242f41d4904ade1417009362a3064`，R1-FIX 未改导出面；additive v2 字段，ADR-MAP-16 DRAFT）；`LubanRpcInterface` **1.1.0**（sourceHash `sha256:f0992a0c…` 未变） |
 | IPC | `LubanIpcInterface` **1.1.0**，channel `luban-ipc`（未变） |
 | v2 字段校验入口 | `src/rpc/v2-fields.ts`（经 `src/index.ts` 导出）：`validateFeatureTreeEntryV2Fields`/`validateBodyRefV2Fields`/`validateBodyInfoV2Fields`/`validateSketchV2Fields`/`validateParamsDeclarationFields`/`validateFaceRefsV2Alignment`；backend 消费 v2 字段前必须调用 |
-| contract bundle | `docs/contracts/contract-bundle.json`：bundle 文件 SHA-256 `37a9504c6cc5353aa38cd17e3b402a0d49c814a7db77a7ce4d716880ab7be1e4`；`source.commit=df1a8c8c…`、`source.dirty=true`、`dirtyEntryCount=25`；`--mode ci` PASS（dirty WARN），`--mode release` **预期 FAIL**（dirty）。**不是发布证据**；提交后须重生成 clean bundle（R1 历史 `8c59ff7e…`/5） |
+| contract bundle | `docs/contracts/contract-bundle.json`：bundle 文件 SHA-256 `745410db9c306fdd4102e9117292cc6716a49e323d58950437f02c90f1bf794a`；`source.commit=36df28a2…`、`source.dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release` 均 PASS。**仍不是发布证据**（未 push/未 release）；发布前须 push 且产物 provenance 记录同一 bundle。R1-FIX 历史 `37a9504c…`/`df1a8c8c…`/25 与 R1 历史 `8c59ff7e…`/5 保留 |
 | 契约冻结 | `docs/architecture/contract-freeze.json` 文件 SHA-256 `sha256:e8379fed109d888ce7114a58b3e622c3728969a6a22bdca0b45fe7a4b622f350`（未变） |
 | capability ledger | 文件 SHA-256 `sha256:7a2e856a731ffc37edcd1711292d776d07eeaf216537fbd1c38f87cecf78f9fd`；sourceHash `8145bb57f540b770163ce04893a66a9544be27a4c5981c97a425942a6d0d4282`；126 行 |
 | 后端静态扫描 | 既有 sanitized 只读扫描输入：私有后端源码/dist/artifact **0 处 modeling runtime symbol 导入**；本 INT 未复跑（私有仓不在本仓），需 clean commit 复跑（P2-P1） |
-| 当前边界 | R1-FIX 仅改 shared（RPC DTO additive v2 字段、opDsl/projectFeatureOp 修复、`src/rpc/v2-fields.ts` 校验入口）与冻结产物；**未接 RPC/backend、未实现 handler、未做 web 消费、未改产品行为、未做 StandaloneDb/真实栈、未发布** |
+| 当前边界 | R1/R1-FIX 仅改 shared（RPC DTO additive v2 字段、opDsl/projectFeatureOp 修复、`src/rpc/v2-fields.ts` 校验入口）与冻结产物；clean bundle 仅重生成 `docs/contracts/contract-bundle.json`；**未接 RPC/backend、未实现 handler、未做 web 消费、未改产品行为、未做 StandaloneDb/真实栈、未 push/未发布** |
 
 > **历史时点（保留，不作为当前值）**：T1-AB/T1-AD 时点 31 modules/43 files/
 > 1363 tests（modeling 31/1018）、freeze `5d96a8ce…`/manifest `22f173…`、
@@ -98,7 +124,8 @@
   - 拓扑 v2 `edgeRefV2?`/`faceRefV2?`/`faceRefsV2?`/`neutralFaceRefV2?`/
     `endFaceRefV2?`（canonical `EdgeRefV2`/`FaceRefV2`）。
   - 规则：旧字段 dual-read；v2 在场以 v2 为准；失效/歧义 fail-closed；不得静默 strip
-    或回退 legacy 句柄。**本 handoff 不表示 backend handler 已实现或 RPC 已接线。**
+    或回退 legacy 句柄。**R2-BACKEND 已实现 handler 边界消费/门禁（默认 off；
+    v2 写 fail-closed）；web/真栈/产品 v2 持久化仍未接，本文其余验收门仍适用。**
   - **R1-FIX shared 校验入口（backend 必须调用）**：`src/rpc/v2-fields.ts` 的
     `validateFeatureTreeEntryV2Fields`/`validateBodyRefV2Fields`/
     `validateBodyInfoV2Fields`/`validateSketchV2Fields`/
@@ -226,7 +253,7 @@
 | P2-5 | `makeSelectionDomain` 缺省 `configContext` 未归一；`domainKey` 与 `configsEqual` 语义不一致 | 同一 selection domain 可能得到不同 key/比较结果 | backend/session 边界显式归一 `configContext`（缺省 `{mode:"default"}`）；不得依赖 shared 默认 |
 | P2-6 | `toDisplayText` 在 7 个模块（config/expression-v2/gs-protocol/mate/metadata/param-eval/sketch-ir）重复，畸形值错误文本随实现变化 | 错误文本不稳定 | backend 只消费稳定错误码/诊断；不得解析或持久化错误文本 |
 | P2-7 | root shared `export *` 下 modeling `SketchExternalRef` 被 RPC 同名导出遮蔽（既有） | 从 root 导入可能取不到 modeling 类型 | backend/web 导入 `SketchExternalRef` 时使用 modeling 子入口或显式路径，不依赖 root 同名导出 |
-| P2-8 | ~~`contract-bundle.json` 仍 `source.dirty=true`~~ **2026-12-07 DOCS-CLEAN 历史关闭**：clean commit `728ae63aab` 上重生成 `a59829b6…`。**2026-12-07 R1/R1-FIX 重新为 dirty**：R1-FIX `37a9504c…`（`source=df1a8c8c…`、`dirtyEntryCount=25`），`--mode ci` PASS、`--mode release` FAIL；R1 历史 `8c59ff7e…`/5 | 工作树 bundle 不能作为 release 证据 | 提交后重生成 clean bundle；发布前 `--mode release` PASS + 产物 provenance 记录同一 bundle |
+| P2-8 | ~~`contract-bundle.json` 仍 `source.dirty=true`~~ **2026-12-07 DOCS-CLEAN 历史关闭**：clean commit `728ae63aab` 上重生成 `a59829b6…`。**R1/R1-FIX 曾再次为 dirty（历史）**：R1-FIX `37a9504c…`（`source=df1a8c8c…`、`dirtyEntryCount=25`），`--mode ci` PASS、`--mode release` FAIL；R1 历史 `8c59ff7e…`/5。**2026-12-07 clean bundle**：在 clean commit `36df28a2…` 上重生成 `745410db…`（`dirty=false`/0；ci/release PASS；未 push/未 release） | 工作树 dirty bundle 不能作为 release 证据 | 发布前 push clean commit/bundle 且产物 provenance 记录同一 bundle；`--mode release` PASS 为必要条件 |
 
 ### 4.2 格式决策（已批准，未格式冻结）
 
@@ -279,9 +306,10 @@
 
 1. dev/CI 运行 `node scripts/check-contract-bundle.mjs --mode ci`。
 2. 历史 clean commit `728ae63aab` 上曾生成 bundle `a59829b6…`（ci/release 均 PASS）。
-   **当前 R1-FIX 工作树 bundle 为 `37a9504c…`（dirty，`dirtyEntryCount=25`）**：
-   `--mode ci` PASS、`--mode release` 预期 FAIL；R1 历史 `8c59ff7e…`/5。提交后
-   必须重生成 clean bundle。发布前仍需 push 并在产物 provenance 记录同一 bundle。
+   **当前 clean bundle 为 `745410db…`（source `36df28a2…` clean，
+   `dirtyEntryCount=0`）**：`--mode ci`/`--mode release` 均 PASS。R1-FIX 工作树
+   `37a9504c…`（dirty，25）与 R1 `8c59ff7e…`/5 为历史。发布前仍需 push clean
+   commit/bundle 并在产物 provenance 记录同一 bundle。
 3. backend 产物记录相同 bundle（shared semver、RPC/IPC 版本、modeling freeze hash、
    manifest hashes）；任何 drift 即失败，不得“尽力兼容”。
 

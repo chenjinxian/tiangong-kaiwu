@@ -1697,6 +1697,8 @@
     "propertiesVisibility": "可见性",
     "propertiesVisible": "可见",
     "propertiesHidden": "隐藏",
+    "propertiesBodyId": "bodyId（v2）",
+    "propertiesPartId": "partId（v2）",
     "close": "关闭",
     "defaultGeometry": "默认几何图元",
     "hideDatum": "隐藏 {{name}}",
@@ -1734,6 +1736,17 @@
       "splitPart": "分割",
       "draft": "拔模"
     }
+  },
+  "rpcV2": {
+    "badge": "v2",
+    "mixed": "混合身份：v2 {{v2}} 行 / legacy {{legacy}} 行（只读提示）",
+    "invalid": "v2 身份字段无效（{{code}} @ {{path}}），已拒绝该 v2 读面",
+    "writeBlocked": "该特征含非法 v2 身份字段；已按 fail-closed 禁止按 legacy id 写入",
+    "editBlocked": "该特征含 v2 身份字段；Web 端尚未接线 v2 编辑，已禁用提交",
+    "edgeRefsMixed": "边身份：v2 {{v2}} / legacy {{legacy}}",
+    "faceRefsMixed": "面身份：v2 {{v2}} / legacy {{legacy}}",
+    "sketchIdentity": "草图 revision {{revision}} · designHash {{hash}}",
+    "regionIdentity": "面域 {{index}}：{{regionId}}"
   },
   "featureSystem": {
     "notConnected": "未连接 iModel",

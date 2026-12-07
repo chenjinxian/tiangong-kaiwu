@@ -9,17 +9,23 @@ import type { ScreenViewport } from '@itwin/core-frontend';
 import type { SketchPlaneDto, SketchRegionDto } from '@luban-cad/shared';
 import { sketchPlaneFrameFrom } from '../tools/sketch/sketch-plane.js';
 import { pointInPolygon, type ScreenPoint } from './plane-picker.js';
+import { readRegionIdentity } from './rpc-v2-readsurface.js';
 
 export interface ProfileSketch {
   id: string;
   label: string;
   plane?: SketchPlaneDto;
   regions: readonly SketchRegionDto[];
+  /** R2-WEB：草图 revision pin（v2 面域命中后的校验；legacy 缺省）。 */
+  sketchRevision?: number;
 }
 
 export interface ProfilePick {
   sketchId: string;
   regionIndex: number;
+  /** R2-WEB：只读 v2 面域身份（legacy 面域缺省）。 */
+  regionId?: string;
+  regionSketchRevision?: number;
 }
 
 export interface RegionScreenLoops {
@@ -58,10 +64,23 @@ export function pickProfileAt(
   let best: { pick: ProfilePick; area: number } | undefined;
   for (const sketch of sketches) {
     sketch.regions.forEach((region, regionIndex) => {
+      // R2-WEB：非法 v2 面域不得按面积下标静默改指——跳过并保持 fail-closed。
+      const identity = readRegionIdentity(region, regionIndex, sketch.sketchRevision);
+      if (identity.kind === 'invalid') return;
       const loops = projectRegion(viewport, sketch, region);
       if (!loops || !pointInRegion(point, loops)) return;
       const area = region.area ?? 0;
-      if (!best || area < best.area) best = { pick: { sketchId: sketch.id, regionIndex }, area };
+      const pick: ProfilePick = {
+        sketchId: sketch.id,
+        regionIndex,
+        ...(identity.kind === 'v2'
+          ? {
+            regionId: identity.regionId,
+            ...(identity.sketchRevision === undefined ? {} : { regionSketchRevision: identity.sketchRevision }),
+          }
+          : {}),
+      };
+      if (!best || area < best.area) best = { pick, area };
     });
   }
   return best?.pick;
@@ -80,6 +99,9 @@ export function profilePickPoints(
   const result: Array<ProfilePick & ScreenPoint> = [];
   for (const sketch of sketches) {
     sketch.regions.forEach((region, regionIndex) => {
+      // R2-WEB：非法 v2 面域不产拾取点（不得按 legacy 下标继续兜底）。
+      const identity = readRegionIdentity(region, regionIndex, sketch.sketchRevision);
+      if (identity.kind === 'invalid') return;
       const loops = projectRegion(viewport, sketch, region);
       if (!loops) return;
       const xs = loops.outer.map((p) => p.x);
@@ -102,7 +124,19 @@ export function profilePickPoints(
           }
         }
       }
-      if (found) result.push({ sketchId: sketch.id, regionIndex, ...found });
+      if (found) {
+        result.push({
+          sketchId: sketch.id,
+          regionIndex,
+          ...(identity.kind === 'v2'
+            ? {
+              regionId: identity.regionId,
+              ...(identity.sketchRevision === undefined ? {} : { regionSketchRevision: identity.sketchRevision }),
+            }
+            : {}),
+          ...found,
+        });
+      }
     });
   }
   return result;

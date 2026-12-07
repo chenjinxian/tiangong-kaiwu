@@ -12,6 +12,10 @@
 > digest 配对、`faceRefsV2` 等长/同序/重复/scope）。shared 全量
 > **47 files / 1619 tests PASS**；modeling 模块集/计数不变（33 modules/34 files/
 > 1236 tests）；modeling freeze 更新为 `35b19c43…`（manifest `24875080…`）。
+> **2026-12-07 clean bundle**：在 clean commit `36df28a2…` 上重生成
+> `745410db…`（`dirty=false`、`dirtyEntryCount=0`；`--mode ci`/`--mode release`
+> 均 PASS；未 push/未 release）。R1-FIX 工作树 dirty `37a9504c…`
+> （source `df1a8c8c…`、`dirtyEntryCount=25`）为历史。
 > **未接 RPC/backend/web、未发布**。
 
 ## 1. 模块与测试
@@ -171,8 +175,8 @@ corepack pnpm@10 --filter @luban-cad/shared test             # 47 files/1619 tes
 corepack pnpm@10 --filter @luban-cad/shared lint             # eslint 0 errors / 0 warnings
 node scripts/check-modeling-freeze.mjs                       # 33 modules / 35b19c43…（R1-FIX 后；R1 时 c62d1a58…）
 node scripts/check-contract-freeze.mjs                       # Feature RPC 1.88.0 / legacy 1.1.0
-node scripts/check-contract-bundle.mjs --mode ci             # PASS（R1-FIX 工作树 dirty；WARN）
-node scripts/check-contract-bundle.mjs --mode release        # 预期 FAIL（R1-FIX 工作树 dirty；clean bundle 待提交后重生成）
+node scripts/check-contract-bundle.mjs --mode ci             # PASS（clean bundle 745410db…；R1-FIX dirty 为历史）
+node scripts/check-contract-bundle.mjs --mode release        # PASS（clean bundle；source 36df28a2… clean）
 node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')..." # 721 exports（记录时点；B1-SKETCH-FIX3 后）
 ```
 
@@ -192,7 +196,7 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
 - `workspace.ts`：T1-Y 新增 typed workspace/tab/selection 契约，T1-AB 硬化到
   `map-typed-workspace-selection/2`（SelectionRef kind 白名单、occurrence path
   不可持久化、legacy 只读）；**不是 RPC/backend 接线、不是格式冻结、未接产品**。
-- 复核链：T1-Y → T1-AA → T1-AB（修复 5 P1；shared 当时 1363 tests；当前最终 1578）→ T1-AC
+- 复核链：T1-Y → T1-AA → T1-AB（修复 5 P1；shared 当时 1363 tests；R1-FIX 后当前 1619，T1-AB 时 1578）→ T1-AC
   （lint 0 errors / 0 warnings）→ T1-AD 独立复核未发现 P0/P1；T1-V/T1-AD P2 债务见
   `AG1-PHASE-B-STATUS`。
 
@@ -202,9 +206,10 @@ node --input-type=module -e "import('./luban-cad/packages/shared/dist/index.js')
   R1 已 bump `LubanFeatureRpcInterface` 到 **1.88.0**（仅 shared DTO additive v2
   字段），但 backend/web 仍未接线，不能据此宣称 RPC/产品行为已变更；
 - 未实现 BIS/iModel 持久化、BriefcaseTxns、GS/MS 进程、真实 solver/kernel；
-- 未发布；contract bundle 已在 clean commit `728ae63aab` 上重生成 `a59829b6…`
-  （clean，ci/release PASS；clean commit 未 push/未 release，为历史时点）；R1
-  工作树 bundle 为 dirty 且不是 release 证据；Gate 不变；
+- 未发布；contract bundle 已在 clean commit `36df28a2…` 上重生成 `745410db…`
+  （clean，ci/release PASS；未 push/未 release）；R1-FIX 工作树 dirty
+  `37a9504c…`（`df1a8c8c…`、`dirtyEntryCount=25`）与更早 clean
+  `728ae63aab`/`a59829b6…` 均为历史；Gate 不变；
 - CC-1 写者门只在 shared 层；ADR-MAP-15 已于 2026-12-06 Owner approved，但
   B1-SKETCH-SHARED 仅完成 shared contract/parser（solver/backend/native/拖动/
   迁移/真栈未做；X-05/X-11 等仍为 B1 门）；N-2 GS 接线未做；

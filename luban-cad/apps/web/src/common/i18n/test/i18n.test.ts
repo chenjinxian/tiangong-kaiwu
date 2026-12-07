@@ -189,6 +189,11 @@ const REQUIRED_PART_STUDIO_KEYS = [
   'featureDialog.filletTargetBody', 'featureDialog.filletMixedBodies',
   'featureDialog.filletOwnerInvalid', 'featureDialog.unownedTargetHint',
   'tree.defaultBodyName', 'tree.bodiesReadFailed',
+  // R2-WEB（v1.88）：v2 身份只读显示/混合提示/编辑门/稳定错误。
+  'tree.propertiesBodyId', 'tree.propertiesPartId',
+  'rpcV2.badge', 'rpcV2.mixed', 'rpcV2.invalid', 'rpcV2.writeBlocked',
+  'rpcV2.editBlocked', 'rpcV2.edgeRefsMixed', 'rpcV2.faceRefsMixed',
+  'rpcV2.sketchIdentity', 'rpcV2.regionIdentity',
   // B6 M-A5 T2：树变异接线 + 逐 body 可见性——eye 隐藏/显示/菜单项文案、
   // 删除/抑制成功失败 toast、无驱动源拒收、只读提示（侧栏 + 画布菜单）。
   'tree.hideBody', 'tree.showBody',

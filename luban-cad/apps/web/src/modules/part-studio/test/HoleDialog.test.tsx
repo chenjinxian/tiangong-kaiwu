@@ -145,6 +145,28 @@ describe('HoleDialog（ADR-0006 切片 A/A2）', () => {
     expect(mocks.outputMessage).toHaveBeenCalledTimes(1);
   });
 
+  it('R2-WEB：非法 v2 草图读面 → 稳定错误 + 零 applyOp', async () => {
+    mocks.getSketch.mockResolvedValue({
+      id: 'sketch-1',
+      entities: [{ kind: 'point', id: 1, x: 0, y: 0 }],
+      constraints: [],
+      paramsVersion: 2,
+      sketchRevision: 1,
+      regions: [{
+        area: 1,
+        outerEntityIds: [1],
+        regionId: `lbid_${'7'.repeat(32)}`,
+        sketchRevision: 2,
+      }],
+    });
+    const { applyOp } = renderDialog();
+    openLocations();
+    expect(await screen.findByText(/web-v2\/region-revision-mismatch @ sketch:sketch-1/)).toBeTruthy();
+    expect(screen.queryByLabelText('点 1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
   it('曲线顶点孔位：线终点提交 vertexRefs（v1.27）', async () => {
     const { applyOp } = renderDialog();
     openLocations();

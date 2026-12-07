@@ -108,7 +108,7 @@
 
 | 命令 | 实际结果 |
 |---|---|
-| `corepack pnpm@10 --filter @luban-cad/shared run test`（N3 时点） | 43 files / 1363 tests PASS，exit 0（2026-12-07 G6-FIX 后当前最终 46 files / 1578 tests；FIX3 的 46/1574 为历史） |
+| `corepack pnpm@10 --filter @luban-cad/shared run test`（N3 时点） | 43 files / 1363 tests PASS，exit 0（2026-12-07 R1-FIX 后当前最终 47 files / 1619 tests；G6-FIX 46/1578、FIX3 46/1574 为历史） |
 | `corepack pnpm@10 --filter @itwin/editor-backend run test` | 4 files / 65 tests PASS，exit 0 |
 | `corepack pnpm@10 --filter @itwin/editor-frontend run test` | 5 files / 33 tests PASS，exit 0 |
 | `corepack pnpm@10 --filter @luban-cad/web run test` | 195 files / 3087 tests PASS，exit 0（2026-12-07 G9 回归复跑为 195 files / 3107 tests PASS） |
@@ -143,6 +143,11 @@
 > 注（2026-12-07 DOCS-CLEAN）：上述 §3 表格与 G9 注为历史记录；clean commit
 > `728ae63aab` 上 bundle 为 `a59829b6…`（source clean、`dirtyEntryCount=0`），
 > `--mode ci`/`--mode release` 均 PASS（clean commit 未 push/未 release；Gate 不变）。
+>
+> 注（2026-12-07 R1/R1-FIX/clean bundle）：Feature RPC 已 bump **1.88.0**
+> （ADR-MAP-16 DRAFT）；R1-FIX 工作树 bundle `37a9504c…`（`df1a8c8c…`、
+> `dirtyEntryCount=25`）为历史；clean commit `36df28a2…` 上已重生成
+> `745410db…`（clean，ci/release PASS；未 push/未 release；Gate 不变）。
 >
 > 注：web vitest 的 **195** 个 test files 含 `e2e/azuriteEndpoint.unit.test.ts`
 > （vitest 只排除 `e2e/**/*.spec.ts` 与 `e2e/examples/**`）；

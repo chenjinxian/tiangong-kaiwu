@@ -23,11 +23,17 @@
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import type { BodyInfo } from '@luban-cad/shared';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import { readBodyIdentity } from './rpc-v2-readsurface.js';
 import type { CanvasSelection } from '../types.js';
 
 /**
- * 稳定 key：kind+id+label+ownerBodyKey+topology 六元组。用于等值守卫，
- * 避免同值重写 store 数组引用（打穿选择驱动 UI 的 memo）。
+ * 等值守卫 key：kind+id+label+ownerBodyKey+topology+**只读 v2 元数据**
+ * (bodyId/partId)。语义明确：
+ * - 选择**身份**仍是 `id`（part=legacy bodyKey；face/edge=`owner:topology`）；
+ * - bodyId/partId 仅参与“同值不重写 store 数组引用”的等值判定（R2-WEB：
+ *   v2 元数据可进入 store.canvas.selection，但**不进入** selectionSet 投影、
+ *   undo 载荷或任何写操作的寻址）；
+ * - 不构成第二事实源/第二选择权威。
  */
 export function canvasSelectionKey(selection: readonly CanvasSelection[]): string {
   return JSON.stringify(selection.map((entry) => [
@@ -37,6 +43,9 @@ export function canvasSelectionKey(selection: readonly CanvasSelection[]): strin
     entry.ownerBodyKey ?? null,
     entry.topologyId?.nodeId ?? null,
     entry.topologyId?.entityId ?? null,
+    // R2-WEB：v2 身份只作只读等值元数据；选择身份仍是 id。
+    entry.bodyId ?? null,
+    entry.partId ?? null,
   ]));
 }
 
@@ -53,6 +62,8 @@ export function activeAuthoredBodiesById(
 ): Map<string, BodyInfo> {
   const byId = new Map<string, BodyInfo>();
   for (const body of bodies) {
+    // R2-WEB：非法 v2 身份 body 不进入选择权威（不得按 bodyKey 静默回退）。
+    if (readBodyIdentity(body).kind === 'invalid') continue;
     if (body.active && body.authored !== false && !byId.has(body.bodyKey))
       byId.set(body.bodyKey, body);
   }
@@ -71,8 +82,16 @@ export function partSelectionsFromTree(
   const selection: CanvasSelection[] = [];
   for (const id of selectedNodeIds) {
     const body = byId.get(id);
-    if (body)
-      selection.push({ kind: 'part', id: body.bodyKey, label: body.name });
+    if (!body) continue;
+    const identity = readBodyIdentity(body);
+    selection.push({
+      kind: 'part',
+      id: body.bodyKey,
+      label: body.name,
+      ...(identity.kind === 'v2'
+        ? { bodyId: identity.bodyId, ...(identity.partId === undefined ? {} : { partId: identity.partId }) }
+        : {}),
+    });
   }
   return selection;
 }

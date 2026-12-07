@@ -175,6 +175,7 @@ import type { CanvasSelection } from '../index.js';
 import { usePartStudioStore } from '../index.js';
 import type { FeatureDialogEntity, FeatureDialogResult } from '../dialogs/FeatureDialog.js';
 import { classifyAxisLines, decodeVertexRef, encodeVertexRef, FeatureDialog, vertexCandidatesFromSketch } from '../dialogs/FeatureDialog.js';
+import { runDialogCommand } from '../internal/dialog-commands.js';
 
 /** store 复位：canvas/viewOnly 切片回缺省（用例间互不渗漏）。 */
 function resetStore(): void {
@@ -7218,6 +7219,41 @@ describe('成形到顶点（Stage G1）', () => {
       },
     });
   });
+  it('R2-WEB：upToVertex 候选草图非法 v2 → 稳定错误、无候选、零 applyOp', async () => {
+    featureRpc.getSketch.mockResolvedValue({
+      ...VERTEX_SKETCH,
+      paramsVersion: 2,
+      sketchRevision: 1,
+      regions: [{
+        area: 10,
+        outerEntityIds: [11],
+        regionId: `lbid_${'7'.repeat(32)}`,
+        sketchRevision: 2,
+      }],
+    });
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="new"
+        featureType="extrude"
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: '拉伸 1' });
+    await user.click(within(dialog).getByRole('tab', { name: '加入' }));
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: '终止条件' }), 'upToVertex');
+    await waitFor(() => expect(
+      screen.getByTestId('part-studio-feature-dialog-error').textContent,
+    ).toContain('web-v2/region-revision-mismatch @ sketch:sk-1'));
+    const vertexSelect = within(dialog).getByRole('combobox', { name: '目标顶点' }) as HTMLSelectElement;
+    expect(vertexSelect.options).toHaveLength(1); // 仅占位项
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
 });
 
 describe('fillet 行序（ADR-0017 Stage E 追补）', () => {
@@ -7353,5 +7389,366 @@ describe('fillet 行序（ADR-0017 Stage E 追补）', () => {
     const angleRow = screen.getByRole('textbox', { name: '角度' }).closest('section')!;
     expect(angleRow.textContent).not.toContain('mm');
     expect(within(angleRow).getByTestId('part-studio-feature-dialog-chamfer-angle-state')).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R2-WEB：v1.88 optional v2 字段的只读消费与 fail-closed 编辑门。
+// ---------------------------------------------------------------------------
+describe('R2-WEB：FeatureDialog v2 编辑门与面域身份', () => {
+  const scope = {
+    documentRef: { documentToken: 'doc-token' },
+    workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+    versionRef: { kind: 'pinned', changesetIndex: 4 },
+    configContext: { mode: 'default' },
+  };
+  const edgeRefV2 = {
+    kind: 'edge',
+    refVersion: 2,
+    scope,
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    edgeId: `lbid_${'3'.repeat(32)}`,
+  };
+  const faceRefV2 = (faceDigit: string) => ({
+    kind: 'face',
+    refVersion: 2,
+    scope,
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    faceId: `lbid_${faceDigit.repeat(32)}`,
+  });
+
+  function renderEdit(
+    initialParams: Record<string, unknown>,
+    featureType: Parameters<typeof FeatureDialog>[0]['featureType'] = 'fillet',
+  ) {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-v2"
+        featureType={featureType}
+        applyOp={applyOp}
+        initialParams={initialParams}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    return { applyOp };
+  }
+
+  it('edit 回显合法 edgeRefV2 → 禁提交 + 只读提示（不转发、不静默 strip）', () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    });
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBeNull();
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('edit 回显非法 edgeRefV2 → 稳定错误码 + 禁提交', () => {
+    renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{
+        edge: { nodeId: 1, entityId: 2 },
+        edgeRefV2: { ...edgeRefV2, bodyId: '0x1' },
+      }],
+    });
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('rpc-v2/invalid-ref');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('edit 回显 v2 面身份（mirror faceRefV2）→ 禁提交 + 稳定提示', () => {
+    renderEdit({
+      operation: 'add',
+      faceRef: { nodeId: 1, entityId: 2 },
+      faceRefV2: faceRefV2('1'),
+    }, 'mirror');
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-edit-hint')).toBeDefined();
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('getSketch v2：面域 chip 携带只读 regionId，草图 revision/designHash 可见', async () => {
+    const regionId = `lbid_${'7'.repeat(32)}`;
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      paramsVersion: 2,
+      sketchRevision: 3,
+      designHash: `sha256:${'a'.repeat(64)}`,
+      regions: [{ area: 1, outerEntityIds: [1], regionId, sketchRevision: 3, paramsVersion: 2 }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-extrude"
+        featureType="extrude"
+        applyOp={vi.fn(async (): Promise<FeatureOpResult> => ({ ok: true }))}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{ distance: 10, sketchId: 'sk-1', regions: [0] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const hint = await screen.findByTestId('part-studio-feature-dialog-region-v2');
+    expect(hint.getAttribute('data-sketch-revision')).toBe('3');
+    expect(hint.getAttribute('data-design-hash')).toBe(`sha256:${'a'.repeat(64)}`);
+    const chip = screen.getByTestId('part-studio-feature-dialog-profile-field')
+      .querySelector('[data-region-index="0"]');
+    expect(chip?.getAttribute('data-region-id')).toBe(regionId);
+    expect(chip?.getAttribute('data-region-sketch-revision')).toBe('3');
+  });
+
+  it('P0：合法 v2 edit → Enter 走同一守卫（零 applyOp、零 strip 转发）', async () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('textbox', { name: '半径' }));
+    await user.keyboard('{Enter}');
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-error').textContent)
+      .toContain('v2');
+  });
+
+  it('P0：合法 v2 edit → 画布右键确认命令（runDialogCommand）同样零 applyOp', async () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    });
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('part-studio-feature-dialog-error')).toBeDefined();
+  });
+
+  it('P0：非法 v2 edit → Enter/命令均稳定错误、零 applyOp', async () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{
+        edge: { nodeId: 1, entityId: 2 },
+        edgeRefV2: { ...edgeRefV2, bodyId: '0x1' },
+      }],
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('textbox', { name: '半径' }));
+    await user.keyboard('{Enter}');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-error').textContent)
+      .toContain('rpc-v2/invalid-ref');
+  });
+
+  it('P0：extrude edit 携带 stale endFaceRefV2 → 确认出口零 applyOp（不转发 stale v2）', async () => {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      regions: [{ area: 1, outerEntityIds: [1, 2, 3] }],
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-extrude"
+        featureType="extrude"
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{
+          distance: 10,
+          sketchId: 'sk-1',
+          regions: [0],
+          endBound: 'upToSurface',
+          endFaceRef: { nodeId: 1, entityId: 2 },
+          endFaceRefV2: faceRefV2('1'),
+          endOffsetMm: 1,
+        }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    await screen.findByText('草图 1 的面');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-error');
+    expect(alert.textContent).toContain('v2');
+  });
+
+  it('P1：合法 mergeScope BodyRef v2 → 只读显示目标体 + 禁写（不 strip）', () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-merge-display"
+        featureType="extrude"
+        applyOp={applyOp}
+        bodies={[{
+          bodyKey: '0x15',
+          name: 'Base',
+          active: true,
+          authored: true,
+        }]}
+        initialParams={{
+          distance: 10,
+          sketchId: 'sk-1',
+          regions: [0],
+          operation: 'add',
+          mergeScope: [{ bodyKey: '0x15', bodyId: `lbid_${'2'.repeat(32)}`, refVersion: 2 }],
+        }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('part-studio-feature-dialog-merge-scope-hint').textContent)
+      .toBe('Base');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('P0：mergeScope BodyRef v2 edit → 禁写且不 strip 成 legacy 转发', () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-merge"
+        featureType="extrude"
+        applyOp={applyOp}
+        initialParams={{
+          distance: 10,
+          sketchId: 'sk-1',
+          regions: [0],
+          operation: 'add',
+          mergeScope: [{ bodyKey: '0x15', bodyId: `lbid_${'2'.repeat(32)}`, refVersion: 2 }],
+        }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-edit-hint')).toBeDefined();
+  });
+
+  function renderExtrudeEditDeclaration(
+    applyOp: (op: FeatureOp) => Promise<FeatureOpResult>,
+    paramsVersion: 1 | 2 | undefined,
+    paramsDigest?: string,
+  ): void {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      regions: [{ area: 1, outerEntityIds: [1, 2, 3] }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-decl"
+        featureType="extrude"
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{ distance: 10, sketchId: 'sk-1', regions: [0] }}
+        paramsVersion={paramsVersion}
+        paramsDigest={paramsDigest}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+  }
+
+  it('paramsVersion:1 行编辑 → updateParams 携带代际声明 1（不升 v2）', async () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    renderExtrudeEditDeclaration(applyOp, 1);
+    await screen.findByText('草图 1 的面');
+    expect(runDialogCommand('confirm')).toBe(true);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toMatchObject({
+      kind: 'updateParams',
+      featureId: 'f-decl',
+      paramsVersion: 1,
+    });
+    expect(applyOp.mock.calls[0]![0]).not.toHaveProperty('paramsDigest');
+  });
+
+  it('非法 v2 身份（paramsIdentityError）→ 编辑门禁写 + 稳定错误', () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-bad-identity"
+        featureType="fillet"
+        applyOp={applyOp}
+        paramsIdentityError="rpc-v2/invalid-id @ featureTree[0].featureInstanceId"
+        initialParams={{ radius: 2, propagateSmooth: false, edges: [{ edge: { nodeId: 1, entityId: 2 } }] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('role')).toBe('alert');
+    expect(hint.getAttribute('data-v2-identity-error'))
+      .toBe('rpc-v2/invalid-id @ featureTree[0].featureInstanceId');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('paramsVersion:2 行编辑 → v2 编辑门禁写（零 applyOp + 稳定提示）', async () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    renderExtrudeEditDeclaration(applyOp, 2, `sha256:${'a'.repeat(64)}`);
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect((await screen.findByTestId('part-studio-feature-dialog-error')).textContent)
+      .toContain('v2');
+  });
+
+  it('getSketch 非法 v2 面域 → 拒绝读面（稳定错误 + 无 chip）', async () => {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConflictIds: [], conflictingRank: [] },
+      paramsVersion: 2,
+      sketchRevision: 2,
+      regions: [{ area: 1, outerEntityIds: [1], regionId: `lbid_${'7'.repeat(32)}`, sketchRevision: 1 }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-extrude"
+        featureType="extrude"
+        applyOp={vi.fn(async (): Promise<FeatureOpResult> => ({ ok: true }))}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{ distance: 10, sketchId: 'sk-1', regions: [0] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('web-v2/region-revision-mismatch');
+    expect(screen.queryByTestId('part-studio-feature-dialog-region-v2')).toBeNull();
   });
 });

@@ -33,11 +33,17 @@ import type {
 import { useCanvasSelection } from '../hooks/useCanvasSelection.js';
 import type { CanvasSelection } from '../types.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import { readTrustedBodies } from '../internal/body-display.js';
 
 export interface DraftDialogProps {
   featureName: string;
   featureId?: string;
   initialParams?: unknown;
+  /** R2-WEB：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -105,6 +111,9 @@ export function DraftDialog({
   featureName,
   featureId,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
   applyOp,
   previewOp,
   connection,
@@ -119,6 +128,14 @@ export function DraftDialog({
   const { selection } = useCanvasSelection();
   const stored = React.useMemo(() => readStored(initialParams), [initialParams]);
   const editMode = featureId !== undefined;
+  // R2-WEB：已落库 params 含 v2 面/中性面身份 → web 不做 v2 编辑（禁提交）。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('draft', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
 
   const storedFaces = React.useMemo<SelectedFace[]>(() => {
     if (!editMode) return [];
@@ -175,18 +192,30 @@ export function DraftDialog({
   const neutral = allFaces.find((face) => face.key === neutralKey);
   const targets = allFaces.filter((face) => face.key !== neutralKey);
   const ownerKeys = Array.from(new Set(allFaces.map((face) => face.ownerBodyKey).filter((key) => key !== '')));
+  // R2-WEB：owner/body 推导只消费 trustedBodies（与树/选择/Ribbon 同一边界）。
+  const trustedBodies = React.useMemo(() => readTrustedBodies(bodies)?.bodies ?? [], [bodies]);
+  const trustedBodyKeys = React.useMemo(
+    () => new Set(trustedBodies.map((body) => body.bodyKey)),
+    [trustedBodies],
+  );
   const bodyId = editMode ? stored.bodyId : ownerKeys.length === 1 ? ownerKeys[0] : undefined;
   const crossBody = !editMode && ownerKeys.length > 1;
+  const untrustedOwnerKey = !editMode && bodies.length > 0
+    ? ownerKeys.find((key) => !trustedBodyKeys.has(key))
+    : undefined;
+  const editBodyUntrusted = editMode && bodies.length > 0 && bodyId !== undefined
+    && !trustedBodyKeys.has(bodyId);
   const angleNumber = Number(angle);
   const angleValid = angle.trim() !== '' && Number.isFinite(angleNumber)
     && Math.abs(angleNumber) > 1e-12 && Math.abs(angleNumber) < 89;
   const bodyLabel = bodyId === undefined
     ? undefined
-    : bodies.find((body) => body.bodyKey === bodyId)?.name ?? bodyId;
+    : trustedBodies.find((body) => body.bodyKey === bodyId)?.name ?? bodyId;
 
   const submitDisabled = !canEdit || busy || applyOp === undefined
     || neutral === undefined || targets.length === 0 || bodyId === undefined
-    || crossBody || !angleValid;
+    || crossBody || untrustedOwnerKey !== undefined || editBodyUntrusted
+    || !angleValid || v2EditBlocked;
 
   const buildParams = React.useCallback((): DraftParams => {
     if (neutral === undefined || bodyId === undefined)
@@ -216,7 +245,13 @@ export function DraftDialog({
         return;
       }
       const op: FeatureOp = editMode
-        ? { kind: 'updateParams', featureId: featureId!, params }
+        ? {
+          kind: 'updateParams',
+          featureId: featureId!,
+          params,
+          ...(paramsVersion === undefined ? {} : { paramsVersion }),
+          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+        }
         : { kind: 'insertFeature', featureType: 'draft', params, targetBodyId: params.bodyId };
       void previewOp(op).then(
         (result) => {
@@ -232,7 +267,7 @@ export function DraftDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, editMode, featureId, buildParams]);
+  }, [previewOp, submitDisabled, editMode, featureId, buildParams, paramsVersion, paramsDigest]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
     if (submitDisabled || applyOp === undefined) return;
@@ -247,7 +282,13 @@ export function DraftDialog({
         return;
       }
       const op: FeatureOp = editMode
-        ? { kind: 'updateParams', featureId: featureId!, params }
+        ? {
+          kind: 'updateParams',
+          featureId: featureId!,
+          params,
+          ...(paramsVersion === undefined ? {} : { paramsVersion }),
+          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+        }
         : { kind: 'insertFeature', featureType: 'draft', params, targetBodyId: params.bodyId };
       const result = await applyOp(op);
       if (!result.ok) {
@@ -263,7 +304,7 @@ export function DraftDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, buildParams, editMode, featureId, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, buildParams, editMode, featureId, paramsVersion, paramsDigest, t, featureName, onConfirm]);
 
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
 
@@ -290,6 +331,20 @@ export function DraftDialog({
       <div className="part-studio-feature-dialog__body">
         {error !== undefined && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-draft-error">{error}</p>
+        )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-draft-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+            data-v2-face-refs={paramsV2.faceRefs?.v2 ?? 0}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : t('partStudio.rpcV2.invalid', { code: v2EditIssue.code, path: v2EditIssue.path }))}
+          </p>
         )}
 
         <section className="part-studio-feature-dialog__entities" data-testid="part-studio-draft-faces">
@@ -379,6 +434,11 @@ export function DraftDialog({
         {crossBody && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-draft-cross-body">
             {t('partStudio.draftDialog.crossBody')}
+          </p>
+        )}
+        {(untrustedOwnerKey !== undefined || editBodyUntrusted) && (
+          <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-draft-untrusted-body">
+            {`web-v2/untrusted-body @ ${untrustedOwnerKey ?? bodyId ?? ''}`}
           </p>
         )}
         {!angleValid && angle.trim() !== '' && (

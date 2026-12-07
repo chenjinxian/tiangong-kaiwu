@@ -41,6 +41,8 @@ import {
 } from '../internal/sketch-use-candidates.js';
 import type { BrepEdgeCurve } from '../internal/brep-topology.js';
 import { sketchPlaneFrameFrom } from '../tools/sketch/sketch-plane.js';
+import { readSketchOrThrow } from '../internal/rpc-v2-readsurface.js';
+import { readTrustedBodies } from '../internal/body-display.js';
 
 const MAX_SOURCE_SKETCHES = 8;
 /** 端点命中优先半径（px；曲线沿用 HIT_CURVE_PX）。 */
@@ -163,9 +165,12 @@ export function SketchUseOverlay({
       const client = LubanFeatureRpcInterface.getClient();
       const loaded: SourceGeometry[] = [];
       for (const id of ids) {
-        const sketch = await client.getSketch(connection.key, id, partStudioId);
-        if (!sketch)
+        const raw = await client.getSketch(connection.key, id, partStudioId);
+        if (!raw)
           continue;
+        // R2-WEB：Use 源草图统一走 readSketchOrThrow；非法 v2 整次 Use 读面拒绝
+        //（不消费 legacy 坐标/实体做投影），零写。
+        const { sketch } = readSketchOrThrow(raw, `sketch:${id}`);
         // 保留点实体供数字引用解析；折线只由线/圆/弧产生。
         const usable = sketch.entities.filter(
           (entity) => entity.kind === 'point' || isUsableSourceEntity(entity),
@@ -200,7 +205,7 @@ export function SketchUseOverlay({
   // editor 通道打进非 Use 路径，与 e2e 观测面同款）。读面不可用/无 body 时静默跳过。
   React.useEffect(() => {
     let disposed = false;
-    const list = bodies ?? [];
+    const list = readTrustedBodies(bodies)?.bodies ?? [];
     if (list.length === 0) {
       setBodyCandidates([]);
       setFaceCandidates([]);

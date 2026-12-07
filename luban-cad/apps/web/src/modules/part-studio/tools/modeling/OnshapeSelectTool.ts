@@ -21,6 +21,10 @@ import type {
 } from '@itwin/editor-common';
 import { LocateSubEntityTool, solidModelingIpc } from '@itwin/editor-frontend';
 import { LubanFeatureRpcInterface } from '@luban-cad/shared';
+import {
+  formatRpcV2Issue,
+  readFilletEdgeRefIdentity,
+} from '../../internal/rpc-v2-readsurface.js';
 import i18next from 'i18next';
 import { usePartStudioStore } from '../../stores/use-part-studio-store.js';
 import type { CanvasSelection } from '../../types.js';
@@ -35,6 +39,11 @@ export interface OnshapeSelectOptions {
    * 未提供则不恢复（store 选择仍由宿主保留/清理）。
    */
   getSelectionSnapshot?: () => readonly CanvasSelection[];
+  /**
+   * R2-WEB：trustedBodies 边界（同树/对话框/Ribbon）。返回 false 的 owner body
+   * 不参与视口拾取（非法 v2 body 不进入选择/写目标）；缺省=读面不可用，放行。
+   */
+  isBodyTrusted?: (bodyKey: string) => boolean;
 }
 
 /**
@@ -459,6 +468,11 @@ export class OnshapeSelectTool extends LocateSubEntityTool {
 
   protected async resolveSelection(owner: string, subEntity: SubEntityProps): Promise<CanvasSelection | undefined> {
     const fallback = i18next.t('partStudio.subEntitySelect.resolveFailed');
+    // R2-WEB：非法 v2 body（不在 trusted 集）直接拒绝——零 resolve RPC、零选择。
+    if (this._options.isBodyTrusted !== undefined && !this._options.isBodyTrusted(owner)) {
+      this._options.onError(`web-v2/untrusted-body @ ${owner}`);
+      return undefined;
+    }
     try {
       if (subEntity.type === SubEntityType.Face) {
         const result = await LubanFeatureRpcInterface.getClient().resolveFaceRef(
@@ -488,6 +502,12 @@ export class OnshapeSelectTool extends LocateSubEntityTool {
         );
         if (!result.ok || !result.ref) {
           this._options.onError(result.error ?? fallback);
+          return undefined;
+        }
+        // R2-WEB：edgeRefV2 在场但非法 → 拒绝该拾取（不静默用 legacy edge 元组）。
+        const identity = readFilletEdgeRefIdentity(result.ref, 'resolveEdgeRef');
+        if (identity.kind === 'invalid') {
+          this._options.onError(formatRpcV2Issue(identity.issue));
           return undefined;
         }
         return {
@@ -596,8 +616,11 @@ export class OnshapeSelectTool extends LocateSubEntityTool {
 
     const owners = new Set<string>();
     for (const entry of selection) {
-      if (entry.kind !== 'part' && entry.ownerBodyKey && entry.cacheId !== undefined)
-        owners.add(entry.ownerBodyKey);
+      if (entry.kind === 'part' || !entry.ownerBodyKey || entry.cacheId === undefined)
+        continue;
+      if (this._options.isBodyTrusted !== undefined && !this._options.isBodyTrusted(entry.ownerBodyKey))
+        continue;
+      owners.add(entry.ownerBodyKey);
     }
     if (owners.size === 0)
       return;

@@ -47,11 +47,17 @@ import { useCanvasSelection } from '../hooks/useCanvasSelection.js';
 import type { CanvasSelection } from '../types.js';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import { readTrustedBodies } from '../internal/body-display.js';
 
 export interface MoveFaceDialogProps {
   featureName: string;
   featureId?: string;
   initialParams?: unknown;
+  /** R2-WEB：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -110,6 +116,9 @@ export function MoveFaceDialog({
   featureName,
   featureId,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
   applyOp,
   previewOp,
   connection,
@@ -124,6 +133,14 @@ export function MoveFaceDialog({
   const { selection } = useCanvasSelection();
   const stored = React.useMemo(() => readStored(initialParams), [initialParams]);
   const editMode = featureId !== undefined;
+  // R2-WEB：已落库 params 含 v2 面身份 → web 不做 v2 编辑（禁提交；非法给稳定错误）。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('moveFace', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
 
   const liveFaces = React.useMemo<SelectedFace[]>(
     () => selection.flatMap((entry) => {
@@ -189,10 +206,18 @@ export function MoveFaceDialog({
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [dynamicPreview, setDynamicPreview] = React.useState<FeaturePreviewGeometryDto | undefined>(undefined);
 
-  const activeBodies = bodies.filter((body) => body.active !== false && body.authored !== false);
+  const trustedBodies = React.useMemo(() => readTrustedBodies(bodies)?.bodies ?? [], [bodies]);
+  const trustedBodyKeys = React.useMemo(
+    () => new Set(trustedBodies.map((body) => body.bodyKey)),
+    [trustedBodies],
+  );
+  const activeBodies = trustedBodies.filter((body) => body.active !== false && body.authored !== false);
   const ownerKeys = Array.from(new Set(faces.map((face) => face.ownerBodyKey).filter((key) => key !== '')));
   const ownerBodyKey = ownerKeys.length === 1 ? ownerKeys[0] : undefined;
   const ownerBody = ownerBodyKey === undefined ? undefined : activeBodies.find((body) => body.bodyKey === ownerBodyKey);
+  const untrustedOwnerKey = !editMode && bodies.length > 0
+    ? ownerKeys.find((key) => !trustedBodyKeys.has(key))
+    : undefined;
   const ownerLabel = ownerBody?.name && ownerBody.name.trim() !== '' ? ownerBody.name : ownerBodyKey;
   // 目标实体可见行已按 live 删除；owner 名仍经字段 title 可查（诚实错误 alert 保留）。
   const facesFieldTitle = ownerBodyKey !== undefined
@@ -207,7 +232,8 @@ export function MoveFaceDialog({
   const missingOwner = !editMode && faces.length > 0 && ownerKeys.length === 0;
   const perFaceReadOnly = editMode && stored.distancesMm !== undefined && stored.distancesMm.length > 0;
   const submitDisabled = !canEdit || busy || applyOp === undefined || faces.length === 0
-    || !distanceValid || crossBody || missingOwner || perFaceReadOnly;
+    || !distanceValid || crossBody || missingOwner || untrustedOwnerKey !== undefined
+    || perFaceReadOnly || v2EditBlocked;
 
   const signedDistance = direction === 'inward' ? -parsedDistance : parsedDistance;
   const buildParams = React.useCallback((): FeatureParams => {
@@ -238,7 +264,13 @@ export function MoveFaceDialog({
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
       const op: FeatureOp = editMode
-        ? { kind: 'updateParams', featureId: featureId!, params: buildParams() }
+        ? {
+          kind: 'updateParams',
+          featureId: featureId!,
+          params: buildParams(),
+          ...(paramsVersion === undefined ? {} : { paramsVersion }),
+          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'moveFace',
@@ -259,7 +291,7 @@ export function MoveFaceDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, faces.length, distanceValid, editMode, featureId, buildParams, ownerBodyKey]);
+  }, [previewOp, submitDisabled, faces.length, distanceValid, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
     if (submitDisabled || applyOp === undefined) return;
@@ -267,7 +299,13 @@ export function MoveFaceDialog({
     setError(undefined);
     try {
       const op: FeatureOp = editMode
-        ? { kind: 'updateParams', featureId: featureId!, params: buildParams() }
+        ? {
+          kind: 'updateParams',
+          featureId: featureId!,
+          params: buildParams(),
+          ...(paramsVersion === undefined ? {} : { paramsVersion }),
+          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'moveFace',
@@ -291,7 +329,7 @@ export function MoveFaceDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -314,6 +352,20 @@ export function MoveFaceDialog({
         {error !== undefined && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-move-face-error">
             {error}
+          </p>
+        )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-move-face-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+            data-v2-face-refs={paramsV2.faceRefs?.v2 ?? 0}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : t('partStudio.rpcV2.invalid', { code: v2EditIssue.code, path: v2EditIssue.path }))}
           </p>
         )}
         <section className="part-studio-feature-dialog__entities" data-testid="part-studio-move-face-faces">
@@ -358,6 +410,11 @@ export function MoveFaceDialog({
         {missingOwner && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-move-face-owner-missing">
             {t('partStudio.moveFaceDialog.ownerMissing')}
+          </p>
+        )}
+        {untrustedOwnerKey !== undefined && (
+          <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-move-face-untrusted-body">
+            {`web-v2/untrusted-body @ ${untrustedOwnerKey}`}
           </p>
         )}
         {/* 审计 C6：live 无常驻提示块——逐面只读说明保留为 sr-only 锚点。 */}

@@ -1081,26 +1081,30 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
   it('默认选择工具：useOnshapeSelection(connection, viewport, paused=false)', async () => {
     renderPage();
     await waitFor(() =>
-      expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false),
+      // R2-WEB：第 4 参 = trusted bodyKey 集（bodies 读面未 loaded → undefined）。
+      expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false, undefined),
     );
   });
 
   it('对话框打开 → useOnshapeSelection paused=true（关闭后恢复 false）', async () => {
     renderPage();
-    await waitFor(() => expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false));
+    await waitFor(() => expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false, undefined));
 
     act(() => {
       usePartStudioStore.getState().openFeatureDialog({ mode: 'new', featureType: 'extrude' });
     });
     await waitFor(() =>
-      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, true),
+      // bodies 读面已 loaded：第 4 参为 trusted bodyKey Set（可为空集）。
+      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(
+        FAKE_CONNECTION, FAKE_VIEWPORT, true, expect.any(Set)),
     );
 
     act(() => {
       usePartStudioStore.getState().closeDialog();
     });
     await waitFor(() =>
-      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false),
+      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(
+        FAKE_CONNECTION, FAKE_VIEWPORT, false, expect.any(Set)),
     );
   });
 
@@ -1117,6 +1121,36 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
     await waitFor(() =>
       expect(FAKE_CONNECTION.selectionSet.replace).toHaveBeenCalledWith(['0x15']),
     );
+  });
+
+  it('R2-WEB：非法 v2 body 在生产树管线可见（不再被 displayBodies 预过滤吞掉）', async () => {
+    featureRpc.getFeatureTree.mockResolvedValueOnce([
+      { id: 'f1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0, params: {} },
+    ]);
+    featureRpc.getBodies.mockResolvedValueOnce([
+      {
+        bodyKey: '0x16',
+        name: 'Valid',
+        active: true,
+        authored: true,
+        sourceFeatureId: 'f1',
+      },
+      {
+        bodyKey: '0x17',
+        name: 'Invalid',
+        active: true,
+        authored: true,
+        sourceFeatureId: 'f1',
+        bodyId: '0x17',
+        refVersion: 2,
+      },
+    ]);
+    renderPage();
+    const error = await screen.findByTestId('part-studio-part-v2-error');
+    expect(error.textContent).toContain('rpc-v2/invalid-id');
+    // 合法 body 行仍在；非法 body 行不显示（但错误可见）。
+    expect(screen.getByTestId('tree-row-0x16')).toBeDefined();
+    expect(screen.queryByTestId('tree-row-0x17')).toBeNull();
   });
 
   it('拉伸闭环（页级）：new/extrude 对话框提交 → applyFeatureOp 形状钉死（M6-a T6 草图通道）+ 对话框关闭', async () => {

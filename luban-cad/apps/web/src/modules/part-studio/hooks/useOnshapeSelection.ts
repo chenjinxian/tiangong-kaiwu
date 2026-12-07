@@ -36,9 +36,14 @@ export function useOnshapeSelection(
   connection: BriefcaseConnection | undefined,
   viewport: ScreenViewport | null | undefined,
   paused: boolean,
+  /** R2-WEB：trusted bodyKey 集（undefined=读面不可用，保持 legacy 放行）。 */
+  trustedBodyKeys?: ReadonlySet<string>,
 ): void {
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  // R2-WEB：trusted bodyKey 集只经 ref 取用——body 刷新不重建选择工具。
+  const trustedBodyKeysRef = useRef(trustedBodyKeys);
+  trustedBodyKeysRef.current = trustedBodyKeys;
 
   /**
    * 每次 connection/viewport effect 运行/清理时递增。异步启动在 resolve 时若代数
@@ -100,6 +105,12 @@ export function useOnshapeSelection(
 
     const options: OnshapeSelectOptions = {
       connectionKey: connection.key,
+      // R2-WEB：视口选择与树/对话框/Ribbon 共用同一 trustedBodies 边界；
+      // 读面不可用（undefined）时保持 legacy 放行。
+      isBodyTrusted: (bodyKey) => {
+        const trusted = trustedBodyKeysRef.current;
+        return trusted === undefined || trusted.has(bodyKey);
+      },
       // undo/redo 后 BriefcaseConnection 自动 restartPrimitiveTool：新实例按此
       // 快照恢复 face/edge/vertex 高亮（store 是选择权威，onCleanup 不清它）。
       getSelectionSnapshot: () => usePartStudioStore.getState().canvas.selection,

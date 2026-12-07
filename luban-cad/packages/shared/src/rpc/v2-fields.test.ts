@@ -293,6 +293,15 @@ describe("RPC v2 fields: faceRefsV2 alignment", () => {
     );
   });
 
+  it("qualifies a non-array legacy faces path with the caller path", () => {
+    const result = validateFaceRefsV2Alignment(undefined, [faceRef()], {}, "params");
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics[0]).toMatchObject({
+      code: "rpc-v2/invalid-envelope",
+      path: "params.faces",
+    });
+  });
+
   it("rejects refs outside the caller-supplied expected scope and malformed refs", () => {
     const otherScope: PersistedRefScope = {
       ...scope,

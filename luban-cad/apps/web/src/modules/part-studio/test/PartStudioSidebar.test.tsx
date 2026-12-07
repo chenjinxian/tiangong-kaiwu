@@ -665,6 +665,31 @@ describe('W44 S13：树草图行粘贴到草图中（新鲜读面 + 一次 updat
     expect(toast.briefMessage).toContain('rpc down');
   });
 
+  it('R2-WEB：目标草图非法 v2 读面 → 稳定错误 + 零 applyOp（不按 legacy 下标回退）', async () => {
+    const user = userEvent.setup();
+    copySketchById('source', RECT_ENTITIES, RECT_CONSTRAINTS);
+    const applyOp = vi.fn();
+    const invalid = {
+      ...targetSketch([EXISTING_ENTITY], [EXISTING_CONSTRAINT]),
+      paramsVersion: 2,
+      sketchRevision: 1,
+      regions: [{
+        area: 1,
+        outerEntityIds: [5],
+        regionId: `lbid_${'7'.repeat(32)}`,
+        sketchRevision: 2,
+      }],
+    } as SketchDto;
+    const readSketch = vi.fn().mockResolvedValue(invalid);
+    renderSidebar({ entries: [sketchEntry('target', {})], applyOp, readSketch });
+    await pasteViaTree(user, 'tree-row-target');
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledTimes(1));
+    expect(applyOp).not.toHaveBeenCalled();
+    const toast = lastToast();
+    expect(toast.priority).toBe(10);
+    expect(toast.briefMessage).toContain('web-v2/region-revision-mismatch @ sketch:target');
+  });
+
   it('applyOp 抛错 → 可见 Error toast（不成为未处理拒绝）', async () => {
     const user = userEvent.setup();
     copySketchById('source', RECT_ENTITIES, RECT_CONSTRAINTS);

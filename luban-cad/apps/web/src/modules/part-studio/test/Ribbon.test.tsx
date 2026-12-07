@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   toolsRun: vi.fn(),
+  outputMessage: vi.fn(),
 }));
 
 vi.mock('@itwin/core-frontend', () => ({
@@ -30,12 +31,17 @@ vi.mock('@itwin/core-frontend', () => ({
   // I-2 notifications 呈现桥（PartStudioPage → ViewerNotifications）：
   // ToasterNotificationManager extends NotificationManager——模块加载期即需基类。
   NotificationManager: class { public outputMessage(): void { /* 哑通道桩 */ } },
+  NotifyMessageDetails: class {
+    briefMessage: string;
+    constructor(_priority: number, briefMessage: string) { this.briefMessage = briefMessage; }
+  },
+  OutputMessagePriority: { None: 0, Success: 1, Error: 10, Warning: 11, Info: 12 },
   IModelApp: {
     tools: {
       run: mocks.toolsRun,
     },
     // FeatureDialog 提交成功走 notifications 通道（与保存错误面同款）。
-    notifications: { outputMessage: vi.fn() },
+    notifications: { outputMessage: mocks.outputMessage },
   },
 }));
 
@@ -155,6 +161,34 @@ describe('ribbon 拉伸特例路由（M4-T6 拉伸闭环入口）', () => {
       featureType: 'mirror',
       inputFaces: [face],
     });
+  });
+
+  it('R2-WEB：inputFaces 使用同一 trustedBodies —— 非法 body 面被拒绝并可见报错', async () => {
+    const user = userEvent.setup();
+    const trustedFace = {
+      kind: 'face' as const,
+      id: 'face-ok',
+      topologyId: { nodeId: 1, entityId: 2 },
+      ownerBodyKey: '0x15',
+    };
+    const untrustedFace = {
+      kind: 'face' as const,
+      id: 'face-bad',
+      topologyId: { nodeId: 1, entityId: 3 },
+      ownerBodyKey: '0xBAD',
+    };
+    usePartStudioStore.setState({ canvas: { selection: [trustedFace, untrustedFace], hiddenIds: [] } });
+    render(<Ribbon trustedBodyKeys={new Set(['0x15'])} />);
+    await user.click(screen.getByRole('button', { name: '镜像' }));
+    expect(usePartStudioStore.getState().dialog).toEqual({
+      active: 'feature',
+      mode: 'new',
+      featureType: 'mirror',
+      inputFaces: [trustedFace],
+    });
+    expect(mocks.outputMessage).toHaveBeenCalled();
+    const message = mocks.outputMessage.mock.calls[0]?.[0] as { briefMessage?: string };
+    expect(message.briefMessage).toContain('web-v2/untrusted-body @ 0xBAD');
   });
 
   it('B5：线性阵列（LinearPattern）点击改道 new/pattern 对话框（初值 kind=linear——不经 tools.run 不写激活态）', async () => {

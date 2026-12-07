@@ -19,7 +19,9 @@ const featureRpc = vi.hoisted(() => ({
   resolveEdgeRef: vi.fn(),
 }));
 
-vi.mock('@luban-cad/shared', () => ({
+vi.mock('@luban-cad/shared', async (importOriginal) => ({
+  // R2-WEB：适配层复用 shared canonical validators——保留真实导出，只替换 RPC。
+  ...(await importOriginal<typeof import('@luban-cad/shared')>()),
   LubanFeatureRpcInterface: {
     getClient: () => featureRpc,
   },
@@ -63,6 +65,22 @@ function edgePick(cacheId: number): SubEntityLocationProps {
 
 const REF_A: FilletEdgeRef = { edge: { nodeId: 1, entityId: 2 } };
 const REF_B: FilletEdgeRef = { edge: { nodeId: 1, entityId: 4 } };
+
+/** R2-WEB：canonical EdgeRefV2 fixture（lbid_ + 32 hex；fully pinned scope）。 */
+function edgeRefV2(bodyDigit = '2', edgeDigit = '3'): NonNullable<FilletEdgeRef['edgeRefV2']> {
+  return {
+    kind: 'edge',
+    refVersion: 2,
+    scope: {
+      documentRef: { documentToken: 'doc-token' },
+      workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+      versionRef: { kind: 'pinned', changesetIndex: 4 },
+      configContext: { mode: 'default' },
+    },
+    bodyId: `lbid_${bodyDigit.repeat(32)}`,
+    edgeId: `lbid_${edgeDigit.repeat(32)}`,
+  } as NonNullable<FilletEdgeRef['edgeRefV2']>;
+}
 
 interface CapturedCallbackEntry {
   ref: FilletEdgeRef;
@@ -177,6 +195,25 @@ describe('M6-b T6：resolvePickedEdge 换算管道（mock RPC 隔离）', () => 
     featureRpc.resolveEdgeRef.mockRejectedValue(new Error('连接断开'));
     expect(await tool.callResolve('0x1f', 5)).toBeUndefined();
     expect(callbacks.errors).toEqual(['连接断开']);
+  });
+
+  it('R2-WEB：合法 edgeRefV2 原样透传（读面消费，不改写）', async () => {
+    const v2 = edgeRefV2();
+    const ref: FilletEdgeRef = { edge: { nodeId: 1, entityId: 2 }, edgeRefV2: v2 };
+    const { tool, callbacks } = makeTool();
+    featureRpc.resolveEdgeRef.mockResolvedValue({ ok: true, ref });
+    expect(await tool.callResolve('0x1f', 5)).toEqual(ref);
+    expect(callbacks.errors).toHaveLength(0);
+  });
+
+  it('R2-WEB：非法 edgeRefV2 → 拒绝拾取 + 稳定错误（不静默退回 legacy {edge}）', async () => {
+    const bad = { ...edgeRefV2(), bodyId: '0x1' } as unknown as NonNullable<FilletEdgeRef['edgeRefV2']>;
+    const ref: FilletEdgeRef = { edge: { nodeId: 1, entityId: 2 }, edgeRefV2: bad };
+    const { tool, callbacks } = makeTool();
+    featureRpc.resolveEdgeRef.mockResolvedValue({ ok: true, ref });
+    expect(await tool.callResolve('0x1f', 5)).toBeUndefined();
+    expect(callbacks.errors).toHaveLength(1);
+    expect(callbacks.errors[0]).toContain('rpc-v2/invalid-ref');
   });
 });
 

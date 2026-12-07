@@ -277,6 +277,95 @@ describe('M6-a T5：useSketchSystem', () => {
     await waitFor(() => expect(result.current.projection).toEqual(projection));
   });
 
+  it('R2-WEB：合法 v2 草图读面暴露 revision/designHash/regionId（只读投影）', async () => {
+    resetStore();
+    const regionId = `lbid_${'7'.repeat(32)}`;
+    const v2Sketch: SketchDto = {
+      ...solvedSketch,
+      paramsVersion: 2,
+      sketchRevision: 3,
+      designHash: `sha256:${'a'.repeat(64)}`,
+      regions: [{ area: 1, outerEntityIds: [1], regionId: regionId as never, sketchRevision: 3, paramsVersion: 2 }],
+    };
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
+      getSketch: vi.fn(async () => v2Sketch),
+    } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
+    usePartStudioStore.setState({
+      sketch: { isActive: true, activeSketchId: 'sk-1', activeSketchPlane: null },
+    });
+    const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
+    const { result } = renderSketchSystem(connection, { applyOp: vi.fn() } as never);
+
+    await waitFor(() => expect(result.current.activeSketch).toBeDefined());
+    expect(result.current.v2).toMatchObject({
+      kind: 'v2',
+      paramsVersion: 2,
+      sketchRevision: 3,
+      designHash: `sha256:${'a'.repeat(64)}`,
+    });
+    expect(result.current.v2?.regions).toEqual([{
+      kind: 'v2',
+      regionIndex: 0,
+      regionId,
+      sketchRevision: 3,
+      paramsVersion: 2,
+    }]);
+  });
+
+  it('R2-WEB：非法 v2 草图 → 拒绝读面（activeSketch 清空 + 稳定错误），不回退 legacy', async () => {
+    resetStore();
+    const badSketch: SketchDto = {
+      ...solvedSketch,
+      paramsVersion: 2,
+      sketchRevision: 2,
+      regions: [{ area: 1, outerEntityIds: [1], regionId: `lbid_${'7'.repeat(32)}` as never, sketchRevision: 1 }],
+    };
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
+      getSketch: vi.fn(async () => badSketch),
+    } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
+    usePartStudioStore.setState({
+      sketch: { isActive: true, activeSketchId: 'sk-1', activeSketchPlane: null },
+    });
+    const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
+    const { result } = renderSketchSystem(connection, { applyOp: vi.fn() } as never);
+
+    await waitFor(() => expect(result.current.error).toBeDefined());
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.error).toContain('web-v2/region-revision-mismatch');
+    expect(result.current.v2?.kind).toBe('invalid');
+  });
+
+  it('legacy：getSketch 返回 undefined（草图不存在）仍按无读面处理，不误报 v2 错误', async () => {
+    resetStore();
+    const getSketch = vi.fn(async () => undefined);
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
+      getSketch,
+    } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
+    usePartStudioStore.setState({
+      sketch: { isActive: true, activeSketchId: 'missing', activeSketchPlane: null },
+    });
+    const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
+    const { result } = renderSketchSystem(connection, { applyOp: vi.fn() } as never);
+    await waitFor(() => expect(getSketch).toHaveBeenCalled());
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.v2).toBeUndefined();
+  });
+
+  it('R2-WEB：legacy 草图（无 v2 键）路径不变，v2 投影为 legacy', async () => {
+    stubRpcClient();
+    resetStore();
+    usePartStudioStore.setState({
+      sketch: { isActive: true, activeSketchId: 'sk-1', activeSketchPlane: null },
+    });
+    const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
+    const { result } = renderSketchSystem(connection, { applyOp: vi.fn() } as never);
+    await waitFor(() => expect(result.current.activeSketch).toBeDefined());
+    expect(result.current.v2).toEqual({ kind: 'legacy', regions: [] });
+    expect(result.current.error).toBeUndefined();
+  });
+
   it('F6：scopeMode=A 时 ?model= 仍省略 scope（A 不进入 legacy scoped 读）', async () => {
     stubRpcClient();
     resetStore();

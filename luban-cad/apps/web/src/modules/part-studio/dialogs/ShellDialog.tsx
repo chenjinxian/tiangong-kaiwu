@@ -53,6 +53,11 @@ import {
   useExpressionField,
 } from '../components/ExpressionNumberField.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import {
+  formatRpcV2Issue,
+  readFeatureParamsV2,
+} from '../internal/rpc-v2-readsurface.js';
+import { readTrustedBodies } from '../internal/body-display.js';
 
 export interface ShellDialogProps {
   featureName: string;
@@ -60,6 +65,10 @@ export interface ShellDialogProps {
   featureId?: string;
   /** edit 模式：既有 shell 参数（ShellParams 落库形态，mm）。 */
   initialParams?: unknown;
+  /** R2-WEB：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -129,6 +138,9 @@ export function ShellDialog({
   featureName,
   featureId,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
   applyOp,
   previewOp,
   connection,
@@ -149,6 +161,15 @@ export function ShellDialog({
   const variablesDialogActive = usePartStudioStore((s) => s.variablesDialog.active);
   const stored = React.useMemo(() => readStored(initialParams), [initialParams]);
   const editMode = featureId !== undefined;
+  // R2-WEB：已落库 params 含 v2 面身份 → web 不做 v2 编辑（禁提交，避免 stale
+  // faceRefsV2 转发或静默 strip 后按 v1 改写）；非法 v2 给稳定 code/path。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('shell', initialParams, 'params'),
+    [initialParams],
+  );
+  const v2EditBlocked = editMode && (paramsV2.hasV2 || paramsVersion === 2
+    || paramsDigest !== undefined || paramsIdentityError !== undefined);
+  const v2EditIssue = paramsV2.diagnostics[0];
 
   const liveFaces = React.useMemo<SelectedFace[]>(
     () => selection.flatMap((entry) => {
@@ -219,10 +240,20 @@ export function ShellDialog({
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [dynamicPreview, setDynamicPreview] = React.useState<FeaturePreviewGeometryDto | undefined>(undefined);
 
-  const activeBodies = bodies.filter((body) => body.active !== false && body.authored !== false);
+  // R2-WEB：owner 推导只消费 trustedBodies（与树/选择/Ribbon 同一边界）。
+  const trustedBodies = React.useMemo(() => readTrustedBodies(bodies)?.bodies ?? [], [bodies]);
+  const trustedBodyKeys = React.useMemo(
+    () => new Set(trustedBodies.map((body) => body.bodyKey)),
+    [trustedBodies],
+  );
+  const activeBodies = trustedBodies.filter((body) => body.active !== false && body.authored !== false);
   const ownerKeys = Array.from(new Set(faces.map((face) => face.ownerBodyKey).filter((key) => key !== '')));
   const ownerBodyKey = ownerKeys.length === 1 ? ownerKeys[0] : undefined;
   const ownerBody = ownerBodyKey === undefined ? undefined : activeBodies.find((body) => body.bodyKey === ownerBodyKey);
+  // 读面在场但 owner 不在 trusted 集 → 非法 v2 body，稳定错误 + 禁提交。
+  const untrustedOwnerKey = !editMode && bodies.length > 0
+    ? ownerKeys.find((key) => !trustedBodyKeys.has(key))
+    : undefined;
   const ownerLabel = ownerBody?.name && ownerBody.name.trim() !== ''
     ? ownerBody.name
     : ownerBodyKey;
@@ -258,7 +289,8 @@ export function ShellDialog({
   const crossBody = !editMode && ownerKeys.length > 1;
   const missingOwner = !editMode && faces.length > 0 && ownerKeys.length === 0;
   const submitDisabled = !canEdit || busy || applyOp === undefined || faces.length === 0
-    || !thicknessValid || thicknessExpression.invalid || crossBody || missingOwner;
+    || !thicknessValid || thicknessExpression.invalid || crossBody || missingOwner
+    || untrustedOwnerKey !== undefined || v2EditBlocked;
 
   const signedDistance = thicknessExpressionActive
     ? (expressionSignedDistance ?? Number.NaN)
@@ -316,7 +348,13 @@ export function ShellDialog({
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
       const op: FeatureOp = editMode
-        ? { kind: 'updateParams', featureId: featureId!, params: buildParams() }
+        ? {
+          kind: 'updateParams',
+          featureId: featureId!,
+          params: buildParams(),
+          ...(paramsVersion === undefined ? {} : { paramsVersion }),
+          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'shell',
@@ -337,7 +375,7 @@ export function ShellDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, faces.length, thicknessValid, editMode, featureId, buildParams, ownerBodyKey]);
+  }, [previewOp, submitDisabled, faces.length, thicknessValid, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
     if (submitDisabled || applyOp === undefined) return;
@@ -345,7 +383,13 @@ export function ShellDialog({
     setError(undefined);
     try {
       const op: FeatureOp = editMode
-        ? { kind: 'updateParams', featureId: featureId!, params: buildParams() }
+        ? {
+          kind: 'updateParams',
+          featureId: featureId!,
+          params: buildParams(),
+          ...(paramsVersion === undefined ? {} : { paramsVersion }),
+          ...(paramsVersion === 2 || paramsDigest === undefined ? {} : { paramsDigest }),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'shell',
@@ -369,7 +413,7 @@ export function ShellDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, editMode, featureId, buildParams, ownerBodyKey, paramsVersion, paramsDigest, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -392,6 +436,20 @@ export function ShellDialog({
         {error !== undefined && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-shell-error">
             {error}
+          </p>
+        )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-shell-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+            data-v2-face-refs={paramsV2.faceRefs?.v2 ?? 0}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2Issue(v2EditIssue))}
           </p>
         )}
         {/* live 首行：挖空（未勾选）。零移除面通道 shared 契约未支持（faces min 1）
@@ -448,6 +506,11 @@ export function ShellDialog({
         {missingOwner && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-shell-owner-missing">
             {t('partStudio.shellDialog.ownerMissing')}
+          </p>
+        )}
+        {untrustedOwnerKey !== undefined && (
+          <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-shell-untrusted-body">
+            {`web-v2/untrusted-body @ ${untrustedOwnerKey}`}
           </p>
         )}
         {/* live 数值行：抽壳厚度 + 右对齐 mm + 禁用计算器 + 方向箭头（替换旧

@@ -45,6 +45,7 @@ import type {
 import { FeatureTree } from '../tree/FeatureTree.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
 import { copySketchById, pasteSketchClipboard } from '../internal/sketch-clipboard.js';
+import { readSketchOrThrow } from '../internal/rpc-v2-readsurface.js';
 import { isFeatureNode, isSketchNode, type TreeNode } from '../tree/TreeRow.js';
 import {
   removeVariable, variableWriteBlockI18nKey, variableWriteBlockReason,
@@ -348,6 +349,18 @@ export function PartStudioSidebar({
       }
       if (!sketch || !Array.isArray(sketch.entities) || !Array.isArray(sketch.constraints)) {
         notify(OutputMessagePriority.Error, t('partStudio.sketch.sketchNotFound'));
+        return;
+      }
+      // R2-WEB：粘贴目标草图统一走 v2 读入口；非法 v2 拒收整张读面 → 零写。
+      try {
+        sketch = readSketchOrThrow(sketch, `sketch:${sketchId}`).sketch;
+      } catch (err) {
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.sketch.readSketchFailed', {
+            message: err instanceof Error ? err.message : String(err),
+          }),
+        );
         return;
       }
       // 合并/重映射在 try 内：params 形态异常（null/缺 refs）不得变成未处理拒绝。

@@ -38,6 +38,7 @@ import {
   useExpressionField,
 } from '../components/ExpressionNumberField.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import { readSketchOrThrow } from '../internal/rpc-v2-readsurface.js';
 
 const INCH_MM = 25.4;
 
@@ -229,8 +230,13 @@ export function HoleDialog({
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     LubanFeatureRpcInterface.getClient()
       .getSketch(connectionKey, sketchId, ...scopeArgs)
-      .then((sketch) => {
+      .then((rawSketch) => {
         if (epochRef.current !== epoch) return;
+        // R2-WEB：孔位读面统一走 readSketchOrThrow；非法 v2 草图整张拒收
+        //（抛稳定 code/path → catch 置 pointsError，候选为空 → 零写）。
+        const sketch = rawSketch === undefined
+          ? undefined
+          : readSketchOrThrow(rawSketch, `sketch:${sketchId}`).sketch;
         // Onshape「要放置孔的点」= 草图 point + 曲线顶点（线/弧端点、圆/弧中心）。
         const next: HoleLocationOption[] = [];
         let pointIndex = 0;

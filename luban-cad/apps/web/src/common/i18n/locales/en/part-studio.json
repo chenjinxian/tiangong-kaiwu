@@ -1697,6 +1697,8 @@
     "propertiesVisibility": "Visibility",
     "propertiesVisible": "Visible",
     "propertiesHidden": "Hidden",
+    "propertiesBodyId": "bodyId (v2)",
+    "propertiesPartId": "partId (v2)",
     "close": "Close",
     "defaultGeometry": "Default geometry",
     "hideDatum": "Hide {{name}}",
@@ -1734,6 +1736,17 @@
       "splitPart": "Split",
       "draft": "Draft"
     }
+  },
+  "rpcV2": {
+    "badge": "v2",
+    "mixed": "Mixed identity: {{v2}} v2 rows / {{legacy}} legacy rows (read-only hint)",
+    "invalid": "Invalid v2 identity field ({{code}} @ {{path}}); this v2 read surface was rejected",
+    "writeBlocked": "This feature has an invalid v2 identity field; legacy-id writes are blocked (fail-closed)",
+    "editBlocked": "This feature carries v2 identity fields; v2 editing is not wired on web yet, submission is disabled",
+    "edgeRefsMixed": "Edge identity: v2 {{v2}} / legacy {{legacy}}",
+    "faceRefsMixed": "Face identity: v2 {{v2}} / legacy {{legacy}}",
+    "sketchIdentity": "Sketch revision {{revision}} · designHash {{hash}}",
+    "regionIdentity": "Region {{index}}: {{regionId}}"
   },
   "featureSystem": {
     "notConnected": "iModel not connected",

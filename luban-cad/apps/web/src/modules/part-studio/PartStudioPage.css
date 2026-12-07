@@ -551,6 +551,22 @@
   text-align: center;
 }
 
+/* R2-WEB：草图读面错误横幅（稳定 code/path；不遮挡画布交互）。 */
+.part-studio-canvas__sketch-error {
+  position: absolute;
+  inset-block-start: var(--iui-size-s);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-inline-size: 80%;
+  padding: var(--iui-size-xs) var(--iui-size-s);
+  border-radius: var(--iui-border-radius-1);
+  background: var(--iui-color-background-negative);
+  color: var(--iui-color-text-negative);
+  font-size: var(--iui-font-size-1);
+  pointer-events: none;
+}
+
 /* 下载中骨架（双条呼吸，同树 loading 骨架形态）。 */
 .part-studio-canvas__connection-loading-bar {
   inline-size: 180px;
@@ -2284,6 +2300,34 @@
   color: #6b6b6b;
   font-size: 11px;
   white-space: nowrap;
+}
+
+/* R2-WEB：v1.88 v2 身份徽标（只读显示；title 展示 canonical id/代际）。 */
+.part-studio-tree-row__v2-badge {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding: 0 4px;
+  border: 1px solid var(--iui-color-border);
+  border-radius: var(--iui-border-radius-1);
+  color: #6b6b6b;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.part-studio-tree-row__v2-badge--error {
+  border-color: var(--iui-color-border-negative, var(--iui-color-border));
+  color: var(--iui-color-text-negative, #aa252d);
+}
+
+.part-studio-tree__v2-mixed {
+  margin: 0 var(--iui-size-2xs) var(--iui-size-2xs);
+  padding: 2px var(--iui-size-xs);
+  border-radius: var(--iui-border-radius-1);
+  background: var(--iui-color-background-hover, transparent);
+  color: #6b6b6b;
+  font-size: var(--iui-font-size-0);
+  overflow-wrap: anywhere;
 }
 
 .part-studio-tree-row__visibility {

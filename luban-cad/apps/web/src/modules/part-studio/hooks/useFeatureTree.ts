@@ -25,6 +25,12 @@ import { useTranslation } from 'react-i18next';
 import type { FeatureTreeEntry } from '@luban-cad/shared';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
 import { featureDisplayType } from '../internal/feature-naming.js';
+import {
+  readFeatureTreeEntryIdentity,
+  summarizeFeatureIdentities,
+  type RpcV2Issue,
+  type V2IdentityCounts,
+} from '../internal/rpc-v2-readsurface.js';
 import type { FeatureNode, PartNode } from '../types.js';
 import type { TreeFilterQuery } from '../tree/TreeFilter.js';
 import { matchFeature, matchPart } from '../tree/TreeFilter.js';
@@ -63,6 +69,10 @@ export interface FeatureTreeModel {
   /** 展开/收起折叠（store.tree.expandedNodeIds）。 */
   toggleExpanded: (nodeId: string) => void;
   expandedNodeIds: readonly string[];
+  /** R2-WEB：v1.88 特征身份 v2/legacy 混合版本计数（只读提示）。 */
+  featureIdentityCounts: V2IdentityCounts;
+  /** R2-WEB：非法 v2 特征身份诊断（稳定 code/path；fail-closed 展示）。 */
+  featureIdentityIssues: readonly RpcV2Issue[];
 }
 
 /**
@@ -78,25 +88,26 @@ export function mapFeatureEntries(
   typeLabel: (featureType: string) => string,
 ): FeatureNode[] {
   const perTypeCounter = new Map<string, number>();
-  return [...entries]
-    .sort((a, b) => a.orderKey - b.orderKey)
-    .map((entry) => {
-      const displayType = featureDisplayType(entry);
-      const seq = (perTypeCounter.get(displayType) ?? 0) + 1;
-      perTypeCounter.set(displayType, seq);
-      return {
-        id: entry.id,
-        // v1.70：用户自定义名优先（Onshape 行内重命名）；缺省/空串回退「类型 + 序号」派生。
-        name: entry.name !== undefined && entry.name.trim() !== ''
-          ? entry.name
-          : `${typeLabel(displayType)} ${seq}`,
-        type: entry.featureType,
-        hasError: entry.status !== 0,
-        isSuppressed: entry.suppressed,
-        isHidden: false,
-        params: entry.params,
-      };
-    });
+  const sorted = [...entries].sort((a, b) => a.orderKey - b.orderKey);
+  return sorted.map((entry, index) => {
+    const displayType = featureDisplayType(entry);
+    const seq = (perTypeCounter.get(displayType) ?? 0) + 1;
+    perTypeCounter.set(displayType, seq);
+    return {
+      id: entry.id,
+      // v1.70：用户自定义名优先（Onshape 行内重命名）；缺省/空串回退「类型 + 序号」派生。
+      name: entry.name !== undefined && entry.name.trim() !== ''
+        ? entry.name
+        : `${typeLabel(displayType)} ${seq}`,
+      type: entry.featureType,
+      hasError: entry.status !== 0,
+      isSuppressed: entry.suppressed,
+      isHidden: false,
+      params: entry.params,
+      // R2-WEB：只读 v2 身份投影（显示/诊断）；row id 仍是 legacy entry.id。
+      identity: readFeatureTreeEntryIdentity(entry, `featureTree[${index}]`),
+    };
+  });
 }
 
 export function useFeatureTree({ entries, parts, filter }: UseFeatureTreeOptions = {}): FeatureTreeModel {
@@ -141,6 +152,20 @@ export function useFeatureTree({ entries, parts, filter }: UseFeatureTreeOptions
     return filter ? rows.filter((node) => matchPart(node, filter)) : rows;
   }, [parts, hiddenSet, filter, applyHidden]);
 
+  // R2-WEB：混合版本提示与稳定诊断——按原始条目（过滤不改变版本统计语义）。
+  const featureIdentityCounts = React.useMemo(
+    () => summarizeFeatureIdentities(entries ?? []),
+    [entries],
+  );
+  const featureIdentityIssues = React.useMemo<RpcV2Issue[]>(() => {
+    const issues: RpcV2Issue[] = [];
+    (entries ?? []).forEach((entry, index) => {
+      const identity = readFeatureTreeEntryIdentity(entry, `featureTree[${index}]`);
+      if (identity.kind === 'invalid') issues.push(identity.issue);
+    });
+    return issues;
+  }, [entries]);
+
   return {
     featureRows,
     allFeatureRows,
@@ -151,5 +176,7 @@ export function useFeatureTree({ entries, parts, filter }: UseFeatureTreeOptions
     selectNodes,
     toggleExpanded,
     expandedNodeIds,
+    featureIdentityCounts,
+    featureIdentityIssues,
   };
 }

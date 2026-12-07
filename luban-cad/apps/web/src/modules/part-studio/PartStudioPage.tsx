@@ -167,6 +167,7 @@ import {
   clearCanvasSelection,
   partSelectionsFromTree,
 } from './internal/selection-authority.js';
+import { formatRpcV2Issue, readFeatureTreeEntryIdentity } from './internal/rpc-v2-readsurface.js';
 import { useOnshapeSelection } from './hooks/useOnshapeSelection.js';
 import { useEditingScope } from './hooks/useEditingScope.js';
 import { resolveAutoPushEnabled, useAutoPush } from './hooks/useAutoPush.js';
@@ -194,7 +195,7 @@ import { useDatumVisibility } from './hooks/useDatumVisibility.js';
 import { useUndoRedo } from './hooks/useUndoRedo.js';
 import { usePartStudioStore } from './stores/use-part-studio-store.js';
 import { BODY_PRODUCING_FEATURE_TYPES } from './types.js';
-import { bodiesForDisplay } from './internal/body-display.js';
+import { bodiesForDisplay, readTrustedBodies, trustedBodyKeySet } from './internal/body-display.js';
 import { clearActiveOnshapeHighlight } from './internal/onshape-selection-runtime.js';
 import { fitVisibleContent } from './internal/fit-visible.js';
 import {
@@ -577,11 +578,21 @@ function PartStudioSession({
   const handleEditVariable = React.useCallback((variableId: string) => {
     openVariablesDialog({ active: 'variables', variableId });
   }, [openVariablesDialog]);
+  // R2-WEB：唯一 body 信任边界（同 FeatureTree/选择/对话框/拓扑/Ribbon）。
+  // invalid v2 body 不进入显示/写目标，但诊断由 FeatureTree 从原始读面呈现。
+  const trustedBodiesRead = React.useMemo(
+    () => readTrustedBodies(featureSystem.bodies),
+    [featureSystem.bodies],
+  );
+  const trustedBodyKeys = React.useMemo(
+    () => (featureSystem.bodiesLoaded ? trustedBodyKeySet(featureSystem.bodies) : undefined),
+    [featureSystem.bodies, featureSystem.bodiesLoaded],
+  );
   // ADR-0017 追补：UI 唯一显示 body 集——滤除后端 init 占位 BodySolid（无源、
   // 无几何），空 Part Studio 与 Onshape 一样显示 0 零件、默认基准面可见。
   const displayBodies = React.useMemo(
-    () => bodiesForDisplay(featureSystem.bodies, featureSystem.tree),
-    [featureSystem.bodies, featureSystem.tree],
+    () => bodiesForDisplay(trustedBodiesRead?.bodies ?? [], featureSystem.tree),
+    [trustedBodiesRead, featureSystem.tree],
   );
   // 2026-11-13：consumed body 隐藏源必须取自**未过滤**读面（displayBodies 已滤
   // consumed；从它推导会让 neverDrawn 恒空 = 删除特征后体残留的根因）。
@@ -679,6 +690,7 @@ function PartStudioSession({
     connection ?? undefined,
     viewport,
     sketchActiveForSelection || dialogActiveForSelection,
+    trustedBodyKeys,
   );
 
   // Onshape 零件列表选择（X-03 单一权威）：tree 中的 part 节点 → store.canvas
@@ -828,6 +840,24 @@ function PartStudioSession({
   const editFeatureParams = React.useMemo(() => {
     if (activeDialog.active !== 'feature' || activeDialog.mode !== 'edit') return undefined;
     return featureSystem.tree.find((entry) => entry.id === activeDialog.featureId)?.params;
+  }, [activeDialog, featureSystem.tree]);
+  // R2-WEB：树行 paramsVersion/paramsDigest 进入编辑门/代际声明（v2 envelope →
+  // 对话框禁写；v1 声明随 updateParams 透传，不显示 v2 徽标）。
+  const editFeatureParamsDeclaration = React.useMemo(() => {
+    if (activeDialog.active !== 'feature' || activeDialog.mode !== 'edit') return undefined;
+    const entry = featureSystem.tree.find((candidate) => candidate.id === activeDialog.featureId);
+    if (entry === undefined) return undefined;
+    const identity = readFeatureTreeEntryIdentity(entry, `featureTree:${activeDialog.featureId}`);
+    if (identity.kind === 'invalid')
+      return { identityError: formatRpcV2Issue(identity.issue) };
+    if (identity.kind === 'v2')
+      return {
+        ...(identity.paramsVersion === undefined ? {} : { paramsVersion: identity.paramsVersion }),
+        ...(identity.paramsDigest === undefined ? {} : { paramsDigest: identity.paramsDigest }),
+      };
+    if (identity.kind === 'legacy' && identity.paramsVersion !== undefined)
+      return { paramsVersion: identity.paramsVersion };
+    return undefined;
   }, [activeDialog, featureSystem.tree]);
 
   // Onshape live（2026-11-12）：新建草图对话框打开时，树立即出现高亮「草图 N」
@@ -1490,6 +1520,7 @@ function PartStudioSession({
           {/* 工具 ribbon（os-11 第二行）：撤消/重做 + 特征组 + 命令搜索触发钮。 */}
           <Ribbon
             canEdit={canEdit}
+            trustedBodyKeys={trustedBodyKeys}
             canUndo={undoRedo.canUndo}
             canRedo={undoRedo.canRedo}
             onUndo={handleUndo}
@@ -1513,7 +1544,9 @@ function PartStudioSession({
               // B6 M-A3.2a：读面仅在成功读取后下传（初次失败/未就绪 → 树回退 legacy
               // 物理查询；I1：初次失败也下传 bodiesError → 可见错误条 + 重试，不静默）。
               // I3：viewport 显式下传 → consumed 隐藏随晚到/重建视口重跑。
-              bodies={featureSystem.bodiesLoaded ? displayBodies : undefined}
+              // R2-WEB：原始读面直通（信任过滤在 FeatureTree 内单点执行，
+              // invalid v2 诊断可见；显示行仍由 bodiesForDisplay 过滤占位体）。
+              bodies={featureSystem.bodiesLoaded ? featureSystem.bodies : undefined}
               consumedBodyKeys={consumedBodyKeys}
               bodiesLoading={featureSystem.bodiesLoading}
               bodiesError={featureSystem.bodiesError}
@@ -1562,6 +1595,21 @@ function PartStudioSession({
                 bodiesLoading={featureSystem.bodiesLoading}
                 bodiesError={featureSystem.bodiesError}
                 featureParams={editFeatureParams}
+                featureParamsVersion={
+                  editFeatureParamsDeclaration !== undefined && 'paramsVersion' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.paramsVersion
+                    : undefined
+                }
+                featureParamsDigest={
+                  editFeatureParamsDeclaration !== undefined && 'paramsDigest' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.paramsDigest
+                    : undefined
+                }
+                featureParamsIdentityError={
+                  editFeatureParamsDeclaration !== undefined && 'identityError' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.identityError
+                    : undefined
+                }
                 connectionLoading={connectionLoading}
                 connectionError={canvasErrorMessage}
                 sketchSystem={sketchSystem}
@@ -1658,7 +1706,7 @@ function PartStudioSession({
         }}
       />
       {/* 命令搜索面板：页面级常驻挂载（alt+/ 热键经 store 驱动开合）。 */}
-      <CommandPalette canEdit={canEdit} />
+      <CommandPalette canEdit={canEdit} trustedBodyKeys={trustedBodyKeys} />
     </div>
   );
 }

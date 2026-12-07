@@ -1570,3 +1570,34 @@ describe('PartStudioCanvas S3b re-review：读失败门 / 共享写门 / 单次�
     expect(applyOp).not.toHaveBeenCalled();
   });
 });
+
+// ── R2-WEB：useSketchSystem.error 可见面（稳定 code/path） ────────────────────
+describe('PartStudioCanvas R2-WEB：草图读面错误可见', () => {
+  it('sketchSystem.error → role=alert + data-error 稳定码可见', () => {
+    const system = {
+      activeSketch: undefined,
+      loading: false,
+      error: 'web-v2/region-revision-mismatch @ sketch:sk-1.regions[0].sketchRevision',
+      applyUpdate: vi.fn(),
+      applyConstraintValue: vi.fn(),
+      refresh: vi.fn(),
+    } as unknown as UseSketchSystem;
+    renderCanvas(undefined, { sketchSystem: system });
+    const alert = screen.getByTestId('part-studio-sketch-system-error');
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.getAttribute('data-error')).toContain('web-v2/region-revision-mismatch');
+    expect(alert.textContent).toContain('sketch:sk-1.regions[0].sketchRevision');
+  });
+
+  it('无错误不渲染错误面（缺省路径不变）', () => {
+    const system = {
+      activeSketch: undefined,
+      loading: false,
+      applyUpdate: vi.fn(),
+      applyConstraintValue: vi.fn(),
+      refresh: vi.fn(),
+    } as unknown as UseSketchSystem;
+    renderCanvas(undefined, { sketchSystem: system });
+    expect(screen.queryByTestId('part-studio-sketch-system-error')).toBeNull();
+  });
+});

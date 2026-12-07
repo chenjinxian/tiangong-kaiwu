@@ -170,6 +170,22 @@ describe('MoveFaceDialog', () => {
     }
   });
 
+  it('R2-WEB：非法 v2 body 的 owner 面 → 稳定错误 + 禁提交', () => {
+    const invalidBody = {
+      bodyKey: 'body-bad',
+      name: 'Bad',
+      active: true,
+      authored: true,
+      bodyId: '0x15',
+      refVersion: 2,
+    };
+    mocks.selection = [face('body-bad', 7, 11)];
+    renderDialog({ bodies: [...bodies, invalidBody] });
+    const alert = screen.getByTestId('part-studio-move-face-untrusted-body');
+    expect(alert.textContent).toContain('web-v2/untrusted-body @ body-bad');
+    expect((screen.getByTestId('part-studio-move-face-confirm') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('跨 body 选择 → 明确拒收 + 禁提交', () => {
     mocks.selection = [face('body-1', 7, 11), face('body-2', 8, 12)];
     renderDialog();
@@ -199,6 +215,32 @@ describe('MoveFaceDialog', () => {
         unrelated: 'keep-me',
       },
     });
+  });
+
+  it('R2-WEB：edit 回显含 v2 faceRefsV2 → 禁提交 + 稳定提示（不转发/不 strip）', () => {
+    const { applyOp } = renderDialog({
+      featureId: 'move-face-v2',
+      initialParams: {
+        faces: [{ nodeId: 7, entityId: 11 }],
+        faceRefsV2: [{
+          kind: 'face',
+          refVersion: 2,
+          scope: {
+            documentRef: { documentToken: 'doc-token' },
+            workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+            versionRef: { kind: 'pinned', changesetIndex: 4 },
+            configContext: { mode: 'default' },
+          },
+          bodyId: `lbid_${'2'.repeat(32)}`,
+          faceId: `lbid_${'1'.repeat(32)}`,
+        }],
+        distanceMm: 5,
+      },
+    });
+    const hint = screen.getByTestId('part-studio-move-face-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-face-refs')).toBe('1');
+    expect((screen.getByTestId('part-studio-move-face-confirm') as HTMLButtonElement).disabled).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
   });
 
   it('edit 逐面距离（distancesMm）→ 只读提示 + 禁提交', () => {

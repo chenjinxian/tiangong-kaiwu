@@ -4,7 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { BodyInfo, FeatureTreeEntry } from '@luban-cad/shared';
-import { bodiesForDisplay, treeHasBodyFeature } from '../internal/body-display.js';
+import {
+  bodiesForDisplay,
+  readTrustedBodies,
+  trustedBodyKeySet,
+  treeHasBodyFeature,
+} from '../internal/body-display.js';
 
 const EMPTY_TREE: FeatureTreeEntry[] = [];
 const EXTRUDE_TREE: FeatureTreeEntry[] = [
@@ -45,6 +50,44 @@ describe('bodiesForDisplay', () => {
       body({ active: false, sourceFeatureId: '0x200' }),
       body({ authored: false, sourceFeatureId: '0x200' }),
     ], EXTRUDE_TREE)).toEqual([]);
+  });
+
+  it('readTrustedBodies：唯一信任过滤——非法 v2 body 拒绝并带稳定诊断，legacy/合法 v2 保留', () => {
+    const legacy = body({ bodyKey: '0x400' });
+    const validV2 = body({
+      bodyKey: '0x401',
+      bodyId: `lbid_${'1'.repeat(32)}` as BodyInfo['bodyId'],
+      refVersion: 2,
+    });
+    const invalidV2 = body({
+      bodyKey: '0x402',
+      bodyId: '0x15' as unknown as BodyInfo['bodyId'],
+      refVersion: 2,
+    });
+    const read = readTrustedBodies([legacy, validV2, invalidV2]);
+    expect(read?.bodies).toEqual([legacy, validV2]);
+    expect(read?.issues).toEqual([
+      expect.objectContaining({
+        code: 'rpc-v2/invalid-id',
+        path: 'bodies[2].bodyId',
+      }),
+    ]);
+
+    const keys = trustedBodyKeySet([legacy, validV2, invalidV2]);
+    expect([...keys!]).toEqual(['0x400', '0x401']);
+    expect(readTrustedBodies(undefined)).toBeUndefined();
+    expect(trustedBodyKeySet(undefined)).toBeUndefined();
+  });
+
+  it('bodiesForDisplay 不再二次信任非法 body（单一 trusted 口径）', () => {
+    const invalidV2 = body({
+      bodyKey: '0x403',
+      sourceFeatureId: '0x200',
+      bodyId: '0x15' as unknown as BodyInfo['bodyId'],
+      refVersion: 2,
+    });
+    const trusted = readTrustedBodies([invalidV2])!.bodies;
+    expect(bodiesForDisplay(trusted, EXTRUDE_TREE)).toEqual([]);
   });
 
   it('treeHasBodyFeature 忽略 suppressed', () => {
