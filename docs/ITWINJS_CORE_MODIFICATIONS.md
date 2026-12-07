@@ -334,6 +334,52 @@ X-07 关闭、S-11 关闭或 Gate/Stage 通过。
 
 ---
 
+## 0.9 2026-12-07：X-07 public BRep write/restore 前置握手（最小切片）
+
+**动机**：DOCS-FINAL3 复核登记 X-07 残余——public Element/GeometryPart BRep
+write/restore 在 convert/write 边界尚未前置运行时握手。`EditTxn.insertElement`/
+`updateElement` 可直接把含 `brep` 的 `geom` 或 `opcode=25` 的
+`elementGeometryBuilderParams.entryArray` 交给 native；`GeometricElement3d`/
+`GeometricElement2d`/`GeometryPart` 的 `serialize`/`deserialize` 在
+`convertOrUpdateGeometrySource`/`convertOrUpdateGeometryPart` 前也未校验 loaded
+addon。pre-handshake/漂移 addon 上这些路径可进入 native BRep 处理后才失败或产生
+非稳定错误，与 X-07 其他 public 入口的 fail-closed 语义不一致。
+
+**改动（3 源码 + 1 测试；无 public 签名/wire/ABI/schema/native 变化）**：
+
+| 文件 | 改动 |
+|---|---|
+| `core/backend/src/internal/PSBRepRuntime.ts` | 新增保守 BRep 形状检测 `geometryPropsMayContainBRep` 与入口 `assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props)`：识别 `geom` 中带 `brep` 成员的 entry、`elementGeometryBuilderParams.entryArray` 中 `opcode === ElementGeometryOpcode.BRep (25)` 的 entry，以及 BRep-bearing 数组；`geometryStream` 为 binary（ArrayBuffer/ArrayBufferView/DataView）时跳过（native 原样拷贝，登记残余）。扫描只读 own data descriptor，不调用 accessor；accessor/Proxy/继承成员/稀疏数组/非数组几何值等歧义形状 fail closed（返回 true → 要求握手）。仅当可能含 BRep 时才调用既有 `assertNativePSBRepRuntimeHandshake()`，非 BRep 写入在 pre-handshake addon 上不受影响。 |
+| `core/backend/src/EditTxn.ts` | `insertElement`/`updateElement` 在 `verifyWriteable()` 之后、cache 变更与 native dispatch 的 `try/catch` **之外**调用上述 guard，避免 catch 重写错误消息；失败保持稳定 `blocked-unknown-capability: native PSBRep runtime handshake failed: ...` 且零 native insert/update。 |
+| `core/backend/src/Element.ts` | `GeometricElement3d.serialize/deserialize`、`GeometricElement2d.serialize/deserialize`、`GeometryPart.serialize/deserialize` 在 `convertOrUpdateGeometrySource`/`convertOrUpdateGeometryPart` 调用边界前置同一 guard（deserialize 传入 `props.row`，binary `geometryStream` 跳过）。不改 `IModelDb.saveChanges`、不门控所有 element 写入、不改 core-common builders。 |
+| `core/backend/src/test/ElementGeometryWriteHandshake.test.ts`（新增） | fake platform/DgnDb 覆盖：missing/old/partial/version 3/opCount 37 → `blocked-unknown-capability` 且零 native insert/update/convert；匹配 2/38 → native once；EditTxn insert/update 的 BRep `geom`、BRep builder entry、GeometryPart props；非 BRep `geom`/builder 与 binary `geometryStream` 在 old addon 上仍到 native；accessor/Proxy/继承 geom/稀疏数组/非数组值 fail closed（accessor 不被调用）；Element/GeometryPart serialize/deserialize 的直接 BRep JSON 被阻断、binary `geometryStream` 不阻断。 |
+
+**未改 native**：未触碰 `JsInteropDgnDb.cpp`/`ElementGeometry.cpp`/BRepInterface/
+CapabilityGate，无 ABI/manifest/baseline 变化；未改 `IModelDb.saveChanges`、
+未新增第二套建模 API、未改 wire/RPC 契约。
+
+**验证（2026-12-07 实测）**：`CI=true node common/scripts/install-run-rush.js build
+--to @itwin/core-backend` exit 0；新测试文件 **76 passing**；新增 + 既有 X-07 core
+guards（`ElementGeometryWriteHandshake` + `NonOpBRepEntryHandshake` +
+`BRepGeometryGuard` + `ElementGeometryCacheOperationGuard`）**270 passing**；4 个
+改动文件 `eslint` clean；`CI=true npm run extract-api` exit 0 且
+`common/api`/summary 无 diff（internal 模块导出不进 public report）。定向 standalone
+`EditTxn.test.js` + `GeometryStream.test.js` + `InlineGeometryPartReferences.test.js`
+**76 passing / 6 failing**；将 3 个源码文件临时恢复 HEAD、重建后同组仍为
+**76 passing / 6 failing**（同一 BRep data/transform/disjoint/sew/emboss 既有
+native 基线簇），确认不是本切片回归；未跑真栈。
+
+**残余（X-07 保持 open）**：本 guard 不做 props 快照——Element handler/其他 key
+的 getter 仍可能在 guard 之后、native 读取之前改写同一 `geom`/builder 对象
+（handler mutation / TOCTOU）；进程内 `_nativeDb`/`IModelNative.platform` 旁路
+仍无法由 public API 关闭；binary `geometryStream` 按设计跳过、不检测其中 BRep；
+`BRepData` tag 仍可经 public TS round-trip 降级；发布产物携带/记录新 addon、
+Linux addon、托管 native CI 与真栈负例仍未完成。本次未 commit/push/发布；不宣称
+X-07 关闭、S-11 关闭或 Gate/Stage 通过。回滚：删除 3 个源码文件的 guard 调用与
+`PSBRepRuntime.ts` 检测函数、删除新增测试即可；无 schema/持久化/ABI 变化。
+
+---
+
 ## 1. 修改性质分类
 
 文件数 5 + 1 + 14 = 20；变更行 7,631 + 583 + 2,807 = 11,021（与汇总对账 ✓）。

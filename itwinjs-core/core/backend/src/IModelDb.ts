@@ -3166,6 +3166,12 @@ export abstract class IModelDb extends IModel {
    * @beta
    */
   public inlineGeometryParts(): InlineGeometryPartsResult {
+    // X-07: this native rewrite inlines GeometryPart streams into referencing
+    // elements (and deletes the parts). The affected streams may contain BRep
+    // bodies, and the request does not identify geometry kinds before native
+    // dispatch, so pre-handshake addons fail closed (documented compatibility
+    // residual, same policy as simplifyElementGeometry).
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].inlineGeometryPartReferences();
   }
 

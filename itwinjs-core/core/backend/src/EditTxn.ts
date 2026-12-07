@@ -16,6 +16,7 @@ import type { ChangeElementModelProps, ChangeElementParentProps, IModelDb, Inser
 import type { SettingsContainer } from "./workspace/Settings";
 import { _activeTxn, _cache, _instanceKeyCache, _nativeDb, _verifyChannel } from "./internal/Symbols";
 import { assertIModelCommitAllowed } from "./internal/IModelGuardHooks";
+import { assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep } from "./internal/PSBRepRuntime";
 
 /** Transactions whose polymorphic `saveChanges` was entered by `onClose`. */
 const closingTxns = new WeakSet<EditTxn>();
@@ -227,6 +228,12 @@ export class EditTxn {
    */
   public insertElement(elProps: ElementProps, options?: InsertElementOptions): Id64String {
     this.verifyWriteable();
+    // X-07: BRep-bearing geometry may only reach native when the loaded addon
+    // matches the PSBRep runtime baseline. Placed outside the try/catch so the
+    // stable blocked-unknown-capability error is not rewritten. A binary
+    // geometryStream is opaque (native stores it verbatim), so this write
+    // boundary treats it as possibly BRep-bearing.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(elProps, { binaryGeometryStreamMayContainBRep: true });
     try {
       options ??= {};
       this.iModel.elements[_cache].delete({
@@ -249,6 +256,9 @@ export class EditTxn {
    */
   public updateElement<T extends ElementProps>(elProps: Partial<T>): void {
     this.verifyWriteable();
+    // X-07: see insertElement. Guard before cache mutation and native dispatch;
+    // binary geometryStream is treated as possibly BRep-bearing here too.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(elProps, { binaryGeometryStreamMayContainBRep: true });
     try {
       if (elProps.id) {
         this.iModel.elements[_instanceKeyCache].deleteById(elProps.id);
