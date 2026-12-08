@@ -32,6 +32,7 @@
     "luban-cad/packages/shared/src/modeling/params.ts",
     "luban-cad/packages/shared/src/modeling/pdm.ts",
     "luban-cad/packages/shared/src/modeling/query-engine.ts",
+    "luban-cad/packages/shared/src/modeling/query-resolve.ts",
     "luban-cad/packages/shared/src/modeling/query-v2.ts",
     "luban-cad/packages/shared/src/modeling/query.ts",
     "luban-cad/packages/shared/src/modeling/recipe.ts",
@@ -41,7 +42,7 @@
     "luban-cad/packages/shared/src/modeling/version-gate.ts",
     "luban-cad/packages/shared/src/modeling/workspace.ts"
   ],
-  "sourceHash": "sha256:1715ee45adaad425ddf2b9e97c32c7b7c688e35a51c99a9b90a3c1ff31fd8a47",
+  "sourceHash": "sha256:3adaae24979cb4294c45221aa52123a73f53256ee7ef9617282396a40b0cb1aa",
   "additive": true,
   "scope": "shared-only",
   "authorizes": {

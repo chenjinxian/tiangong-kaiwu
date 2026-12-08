@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-08T01:58:09.076Z",
+  "generatedAt": "2026-12-08T02:31:29.852Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "3a6a9c5dd97b57406121b86cb28fbc8706b8df35",
-    "commitTime": "2026-12-08T09:19:04+08:00",
+    "commit": "6be50fbda4d371e4cca6bc028ee2037ff2dbb5b1",
+    "commitTime": "2026-12-08T10:21:55+08:00",
     "dirty": true,
-    "dirtyEntryCount": 11
+    "dirtyEntryCount": 5
   },
   "shared": {
     "package": "@luban-cad/shared",
@@ -58,6 +58,7 @@
       "luban-cad/packages/shared/src/modeling/params.ts",
       "luban-cad/packages/shared/src/modeling/pdm.ts",
       "luban-cad/packages/shared/src/modeling/query-engine.ts",
+      "luban-cad/packages/shared/src/modeling/query-resolve.ts",
       "luban-cad/packages/shared/src/modeling/query-v2.ts",
       "luban-cad/packages/shared/src/modeling/query.ts",
       "luban-cad/packages/shared/src/modeling/recipe.ts",
@@ -67,8 +68,8 @@
       "luban-cad/packages/shared/src/modeling/version-gate.ts",
       "luban-cad/packages/shared/src/modeling/workspace.ts"
     ],
-    "moduleCount": 33,
-    "sourceHash": "sha256:1715ee45adaad425ddf2b9e97c32c7b7c688e35a51c99a9b90a3c1ff31fd8a47"
+    "moduleCount": 34,
+    "sourceHash": "sha256:3adaae24979cb4294c45221aa52123a73f53256ee7ef9617282396a40b0cb1aa"
   },
   "manifests": {
     "contractFreeze": {
@@ -77,7 +78,7 @@
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
-      "fileSha256": "sha256:db924ad53fec329c18119b11516d7194e112ccd11edee4ab395d25d403a941b5"
+      "fileSha256": "sha256:2e8e9acfecc4ba282c430fbd2ffc8fa8d74fe5015da10cc8924d18aad624f3fe"
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",

@@ -584,6 +584,55 @@ export {
 } from "./query-v2.js";
 
 // =============================================================================
+// query-resolve — Q-7 resolveQuerySpec shared contract (ADR-MAP-17; default-off)
+// =============================================================================
+//
+// Shared DTO/pure-helper slice only. This does NOT add a method to
+// `LubanFeatureRpcInterface`, does not change its `interfaceVersion`, and does
+// not register an MS handler. Every export is read-only/zero-write.
+
+export type {
+  QueryResolveErrorCode,
+  QuerySourceTokenErrorCode,
+  QueryResolveLimitsV2,
+  QueryResolveLimitsAppliedV2,
+  QueryResolveRequestV2,
+  QuerySourceTokenRequestV2,
+  QuerySourceTokenV2,
+  QuerySourceTokenResponseV2,
+  QueryResolveOutcomeV2,
+  QueryResolveBlockedV2,
+  QueryResolveResponseV2,
+  QueryResolveAuthorityV2,
+  QueryResolveValidationV2,
+  QueryResolveAssemblyInputV2,
+  QueryResolveModeV2,
+} from "./query-resolve.js";
+export {
+  QUERY_RESOLVE_REQUEST_VERSION_V2,
+  QUERY_SOURCE_TOKEN_VERSION_V2,
+  QueryResolveContractError,
+  parseQueryResolveLimitsV2,
+  parseQueryResolveLimitsAppliedV2,
+  clampQueryResolveLimitsV2,
+  parseQueryResolveRequestV2,
+  parseQuerySourceTokenRequestV2,
+  parseQuerySourceTokenV2,
+  parseQuerySourceTokenResponseV2,
+  parseQueryResolveOutcomeV2,
+  parseQueryResolveBlockedV2,
+  parseQueryResolveResponseV2,
+  parseQueryResolveAuthorityV2,
+  validateQuerySourceTokenBindingV2,
+  validateQueryResolveRequestBindingV2,
+  validateQueryResolveResponseAgainstRequestV2,
+  assembleQueryResolveResponseV2,
+  queryResolveModeV2,
+  queryResolveRequestHashV2,
+  queryResolveResponseHashV2,
+} from "./query-resolve.js";
+
+// =============================================================================
 // feature — feature/op contract
 // =============================================================================
 

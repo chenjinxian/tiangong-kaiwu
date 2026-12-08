@@ -28,6 +28,7 @@
     "src/modeling/expression-v2.test.ts",
     "src/modeling/query.test.ts",
     "src/modeling/query-v2.test.ts",
+    "src/modeling/query-resolve.test.ts",
     "src/modeling/feature.test.ts",
     "src/modeling/adapters.test.ts",
     "src/modeling/version-gate.test.ts",
