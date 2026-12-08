@@ -164,7 +164,17 @@ Owner 批准（2026-12-08）：
 | Shared vertex identity | **修订 ADR-MAP-05/15/21**：允许跨实体共享/合并顶点身份（persistent owner/lineage），使四线矩形与弧环按持久身份闭合；定义迁移/回滚与 parser/validator 规则。 |
 | 限制 | 仍不得第二设计事实/第二几何存储；region identity 仍由 NamingService 持久；enforce/产品启用仍受默认 off、真栈与 release 门。 |
 
-## 11. 签字
+## 11. D-2026-12-08-05 — Query schema 独立版本线
+
+Owner 批准（2026-12-08）：
+
+| ID | 决定 |
+|---|---|
+| Query schema | **建立独立的 `LubanCADQuery` additive schema 家族**（自版本/import/migration），承载 Query cache/receipt；不再把 Query 类放入 `LubanCAD 1.0.x` 链。原因：1.0.5 已被 SketchOutputRecord envelope 占用（ADR-MAP-22），避免继续碰撞。 |
+| 约束 | QuerySpec 仍是唯一设计事实；compiled refs 仅 cache-only；receipt 仅 digest；服务端唯一写 cache；读路径忽略持久 compiled 并给诊断；不得第二 Query DTO/几何/设计存储。 |
+| 状态 | schema ADR/迁移/回滚/默认 off 由 N-4 实现切片落地；不影响 G0/G1/G2/G3/Stage/release。 |
+
+## 12. 签字
 
 | 项 | 值 |
 |---|---|

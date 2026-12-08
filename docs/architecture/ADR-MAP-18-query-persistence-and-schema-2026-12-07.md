@@ -1,6 +1,9 @@
 # ADR-MAP-18：Query 持久化与 schema（N-4，实现级 ADR）
 
 > 状态：**Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; not frozen/not released.**
+> **Owner D-2026-12-08-05:** Query 使用**独立 `LubanCADQuery` additive schema 家族**；
+> 本文原 `LubanCAD 1.0.5` 暂定引用已废止（1.0.5 已被 SketchOutputRecord 占用，ADR-MAP-22）。
+> 具体类名/版本/import/迁移由 N-4 schema ADR/评审落定。
 > （Owner 兼任 ARB 签核（非独立 ARB）；默认 off 实现获授权；schema/freeze/release 仍为独立门。）
 > （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
 > **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
