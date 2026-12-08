@@ -1,0 +1,65 @@
+# AG1 Sketch v2 RPC/Web 状态（2026-12-08）
+
+状态：**Shared 1.89.0 契约 + 私有 backend handler + Web 只读消费已实现，全部默认 off；
+v2 写 editor/drag/产品启用未做；未真栈、未配对发布；不勾 Gate/Stage。**
+
+## 1. Shared 契约（1.89.0）
+
+- `LubanFeatureRpcInterface.interfaceVersion = 1.89.0`；新增
+  `getSketchDesign(iModelKey, sketchId, partStudioId?)` 与
+  `applySketchEdit(iModelKey, request, sessionId, partStudioId?)`；
+  `FeatureOpResult.ok` 增加 optional `sketch`（revision/designHash/idMap）。
+- Read：`kind:"v2"`（pins + `SketchDefinitionV2`）或 `kind:"unavailable"` 稳定码。
+- Edit：三 base pins（revision/designHash/journalSeq）、有序 create/update/delete
+  entity/constraint/dimension ops、唯一 `opId`、draftKey 引用、1000 ops/256 bindings/
+  4096 fitSpline points/1000 diagnostics 上限、全有或全无结果。
+- strict validators/unknown-key/accessor/symbol 拒绝；designHash 收紧为
+  `sha256:<64hex>`；legacy `getSketch`/`updateSketch`/`insertSketch` 不变。
+- Q-7 `resolveQuerySpec` 与 sketch 同属 1.89.0 版本列车（方法另行落地，不再 bump）。
+- 证据：shared **49 files / 1703 tests**；freeze：RPC `bbdd9641…`、validator
+  `f11adf21…`、modeling `9d0ed436…`；bundle `7a8fbbb6…`（dirty source，release 需
+  clean 重建）。
+
+## 2. 私有 backend handler（默认 off）
+
+- `RPC_SKETCH_V2_MODE=off|shadow|enforce`（默认 off；非法值 fail-closed）。
+  off 不解析/不读 DB；shadow 全流程校验+事务外 solver preview、零写；
+  enforce 提交。
+- `getSketchDesign`：format gate、canonical/element 解析、严格 `SketchDefinitionV2`
+  parse、designHash 重算/比对、CommandJournal head journalSeq；只读零写。
+- `applySketchEdit`：session/ACL/lease、S6 format gate、三 base pins 与 row+head 相等、
+  有序批次、server Naming ID、事务外 solve/materialize、单 EditTxn 写 aspect/markers/
+  journal/Naming、失败零写、idMap + `FeatureOpResult.sketch`。
+- CommandJournal event 与 `sketchDesignEdit` projection 同 seq；X-34 high-water 前进；
+  S-01 output gate 仍生效，output producer 未自动启用。
+- 证据：18/18 新套件；178/178 定向；全量 backend **4100 passed / 1 expected fail /
+  24 skipped**；tsc/eslint clean。
+- 已知映射：shared 缺 disabled/shadow/not-found/ambiguous/solve 专用码时映射到
+  `sketch/not-authorized`/`sketch/not-v2`/`sketch/internal`/`sketch/solver-unavailable`/
+  `sketch/edit-batch-invalid`；vertex idMap draftKey 约定
+  `${createDraftKey}:vertex:<roleJson>`；journal head 为文档级。
+- 未做：`applyFeatureOps` 组结果填 sketch、`createSketchV2`、drag、输出生产者启用。
+
+## 3. Web 只读消费（默认 off）
+
+- `VITE_SKETCH_V2_MODE=off|shadow|enforce`（默认 off；非法值 fail-closed 并显示诊断）。
+  off 零 `getSketchDesign` 调用，legacy 行为不变。
+- shadow/enforce：经 `getSketchDesign` 严格解析 v2 设计，只读摘要面板
+  （revision/designHash/journalSeq/实体/约束计数），无 solved 坐标/按钮/drag。
+- v2 行的 legacy `applyUpdate`/`applyConstraintValue` fail-closed
+  `web-sketch-v2/legacy-write-blocked` 且零写；v2 设计不可用/非法时清空 active sketch，
+  不回退 legacy。
+- Dockerfile ARG/ENV/LABEL + en/zh 文案。
+- 证据：44 新测试；full web **208 files / 3496 passed**；tsc/build/lint/
+  typecheck:e2e PASS。
+- 未做：`applySketchEdit` 完整 editor、idMap 合并、drag/preview、viewport 映射。
+
+## 4. 启用与剩余门
+
+1. 产品启用：backend `RPC_SKETCH_V2_MODE`/web `VITE_SKETCH_V2_MODE` 默认 off；
+   需 release owner/CCB 与真栈证据。
+2. `createSketchV2`、drag/accept-as-driven/inference、applyFeatureOps sketch 结果。
+3. output producer 产品启用（`SKETCH_V2_OUTPUT_MODE`）与真实 solver worker 配额。
+4. Q-7 `resolveQuerySpec` 方法/1.89.0 同批；公共 RPC 暴露/freeze/paired release。
+5. 真栈 e2e（v2 read/edit、错误路径、冷开）、Linux/CI/release/legal。
+6. G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；无 release。
