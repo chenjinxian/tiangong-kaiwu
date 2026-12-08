@@ -1,0 +1,20 @@
+# Briefcase cache. ReadWriteOnce because modeling-server is single-writer in
+# the current architecture; do not scale replicas until external leases and
+# per-session isolation are proven. This is a disposable cache, not the model
+# source of truth (iModel/Hub storage remains authoritative).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: modeling-server-briefcase
+  namespace: luban-system
+  labels:
+    app.kubernetes.io/name: modeling-server
+    app.kubernetes.io/part-of: tiangong-kaiwu
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # Omit storageClassName to use the cluster default; pin it explicitly for a
+  # real deployment. Snapshot/backup policy is a deployment-owner decision.
+  resources:
+    requests:
+      storage: 10Gi

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Part Studio 规格中 needs-review / live-required 项的机器可读清单。这些项在裁决/实测前不得冻结 schema、不得记 full。AG0 交付；完整 122 行 registry 在 AG2 生成。",
+  "sources": [
+    "ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md v1.1 §3.12.23（5 项文档冲突）",
+    "ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md 分散 needs-review/live-required 项",
+    "ONSHAPE-SK-LAYER-SPEC.md v0.6（skConstraint 绑定/ConstraintType/skImage 返回值）"
+  ],
+  "items": [
+    {
+      "id": "NR-001",
+      "area": "PartStudio/sheet_metal_model + sheet_metal_bend",
+      "topic": "Symmetric 端型",
+      "conflict": "正文写可用端型 Blind + Through all；步骤写 Blind only。",
+      "status": "needs-review",
+      "resolutionRequired": "Onshape UI 实测或产品裁决",
+      "blockedFields": ["symmetric", "endBound"],
+      "owner": "TBD",
+      "specRef": "§3.12.23"
+    },
+    {
+      "id": "NR-002",
+      "area": "PartStudio/sheet_metal_bend_relief",
+      "topic": "depth scale 上限",
+      "conflict": "正文上限 5.00；步骤上限 2.00。",
+      "status": "needs-review",
+      "resolutionRequired": "Onshape UI 实测或产品裁决",
+      "blockedFields": ["depthScale"],
+      "owner": "TBD",
+      "specRef": "§3.12.23"
+    },
+    {
+      "id": "NR-003",
+      "area": "PartStudio/sheet_metal_joint",
+      "topic": "K Factor 单位/范围",
+      "conflict": "原文 “-1000 to 1.00” 单位/范围可疑。",
+      "status": "needs-review",
+      "resolutionRequired": "Onshape UI 实测或产品裁决",
+      "blockedFields": ["kFactor"],
+      "owner": "TBD",
+      "specRef": "§3.12.23"
+    },
+    {
+      "id": "NR-004",
+      "area": "Sketch/slot",
+      "topic": "槽尺寸是否链接",
+      "conflict": "“同一（未链接）尺寸”与“改尺寸后所有槽都变化”矛盾。",
+      "status": "needs-review",
+      "resolutionRequired": "Onshape UI 实测或产品裁决",
+      "blockedFields": ["slotWidth", "linkedDimensions"],
+      "owner": "TBD",
+      "specRef": "§3.12.23"
+    },
+    {
+      "id": "NR-005",
+      "area": "Sketch/insert_image",
+      "topic": "支持的图片格式",
+      "conflict": "description 写 PNG/JPEG/BMP；正文含 GIF。",
+      "status": "needs-review",
+      "resolutionRequired": "Onshape UI 实测或产品裁决",
+      "blockedFields": ["imageFormats"],
+      "owner": "TBD",
+      "specRef": "§3.12.23"
+    },
+    {
+      "id": "NR-006",
+      "area": "Sketch/coincident",
+      "topic": "多选重合的配对规则",
+      "conflict": "Onshape UI 的多选“每对实体”具体配对规则（相邻/全组合）未在页面写死。",
+      "status": "needs-review",
+      "resolutionRequired": "live 确认；目标接口先用显式 pairs 表达，避免多选顺序歧义",
+      "blockedFields": ["pairs"],
+      "owner": "TBD",
+      "specRef": "§3.2"
+    },
+    {
+      "id": "NR-007",
+      "area": "PartStudio/extrude",
+      "topic": "Surface/Thin 与 Result(New/Add/Remove/Intersect) 的组合限制",
+      "conflict": "页面未完全写死组合限制。",
+      "status": "live-required",
+      "resolutionRequired": "live 确认；不得用文档猜测冻结组合矩阵",
+      "blockedFields": ["creationType", "operation"],
+      "owner": "TBD",
+      "specRef": "§3.3"
+    },
+    {
+      "id": "NR-008",
+      "area": "skConstraint",
+      "topic": "约束实体绑定参数",
+      "conflict": "SK 规格给出的 skConstraint 签名只有 constraintId/constraintType/length/angle，未给实体绑定参数；绑定被推迟到附录 I.5/§3.5。",
+      "status": "needs-review",
+      "resolutionRequired": "取得附录 I.5 与 §3.5 的 ConstraintType 全集与绑定形态后才能冻结约束 catalog",
+      "blockedFields": ["constraintType", "bindings"],
+      "owner": "TBD",
+      "specRef": "SK §B.1"
+    },
+    {
+      "id": "NR-009",
+      "area": "skConstraint/ConstraintType",
+      "topic": "ConstraintType 全集",
+      "conflict": "SK 规格未枚举 ConstraintType；当前代码的 19 kind 与 Onshape 不是 1:1，缺 normal/curvature/flow/pierce-as-constraint 等。",
+      "status": "needs-review",
+      "resolutionRequired": "以 §3.5.2 全表 16 行手工约束 + 尺寸子族 + continuity G1/G2/G3 为对照清单，逐行给 conformance case",
+      "blockedFields": ["constraintType"],
+      "owner": "TBD",
+      "specRef": "SK §B.1 + Part Studio §3.5.2"
+    },
+    {
+      "id": "NR-010",
+      "area": "skImage",
+      "topic": "skImage 返回值",
+      "conflict": "描述写“return ids of corner points”，返回表却只有 imageId。",
+      "status": "needs-review",
+      "resolutionRequired": "确认返回是否含角点 ID；这影响 SketchVertex 身份模型",
+      "blockedFields": ["imageId", "cornerIds"],
+      "owner": "TBD",
+      "specRef": "SK §A.12"
+    }
+  ],
+  "rules": [
+    "needs-review / live-required 项在裁决/实测前不得冻结对应 schema 字段，不得记 full。",
+    "文档冲突不得用文档猜测；需要 Onshape UI 实测或 Owner 产品裁决并记录证据。",
+    "完整 122 行 registry 在 AG2 生成；本清单是 AG0 的对账输入。"
+  ]
+}

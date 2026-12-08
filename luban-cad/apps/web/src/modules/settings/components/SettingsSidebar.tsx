@@ -4,8 +4,9 @@
  *
  * SettingsSidebar（M2 Task 7）：设置页左导航（对齐 Onshape os-48 分区结构）——
  * 帐户（个人资料/电子邮件/首选项/通知/安全/设备/应用程序/集成/开发者）+
- * 订阅（订阅/支付选项/支付记录）+ 团队（团队）。SideNavigation 承载，
- * 展开态常开（expander 隐藏）；分区标题为非交互 Text，项为 SidenavButton。
+ * 团队（团队）。品牌改造（2026-12）移除订阅/支付分区：产品处于开发阶段，
+ * 全部功能免费。SideNavigation 承载，展开态常开（expander 隐藏）；分区标题为
+ * 非交互 Text，项为 SidenavButton。
  */
 
 import React from 'react';
@@ -21,8 +22,6 @@ import {
   SvgNotification,
   SvgPlugin,
   SvgSettings,
-  SvgStar,
-  SvgStarHollow,
   SvgUser,
 } from '@itwin/itwinui-icons-react';
 import type { SettingsNavSection, SettingsSectionId } from '../types.js';
@@ -38,18 +37,13 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
     ],
   },
   {
-    id: 'subscription',
-    labelKey: 'settings.nav.sections.subscription',
-    items: ['subscription', 'paymentOptions', 'paymentHistory'],
-  },
-  {
     id: 'team',
     labelKey: 'settings.nav.sections.team',
     items: ['team'],
   },
 ];
 
-/** 各项图标（装饰性；订阅组无支付语义的现成图标，取星标族中性承载）。 */
+/** 各项图标（装饰性）。 */
 const SECTION_ICONS: Record<SettingsSectionId, React.JSX.Element> = {
   profile: <SvgUser />,
   email: <SvgEmail />,
@@ -60,9 +54,6 @@ const SECTION_ICONS: Record<SettingsSectionId, React.JSX.Element> = {
   applications: <SvgPlugin />,
   integrations: <SvgLink />,
   developer: <SvgDeveloper />,
-  subscription: <SvgStar />,
-  paymentOptions: <SvgStarHollow />,
-  paymentHistory: <SvgNotification />,
   team: <SvgGroup />,
 };
 

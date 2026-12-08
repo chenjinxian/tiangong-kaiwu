@@ -36,7 +36,7 @@
   normal/pierce/symmetric/curvature/flow、intersection。
 - 外部引用：仅草图→草图投影（ADR-0009 切片 1a）；模型边/面、PROJECTED/PIERCE/
   INTERSECTED/SILHOUETTED 未做。
-- libslvs 原语（私有 `native/slvs/include/slvs.h`）：point/line/cubic/circle/
+- libslvs 原语（私有 native 的 `slvs.h`）：point/line/cubic/circle/
   arc-of-circle；约束含 `SLVS_C_SYMMETRIC*`、tangent、equal 等；**没有** ellipse/
   conic/text 实体，也没有 normal/pierce/curvature/flow 约束。
 

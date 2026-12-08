@@ -15,6 +15,11 @@ import type { ImplicitWriteEnforcement } from "./IModelHost";
 import type { ChangeElementModelProps, ChangeElementParentProps, IModelDb, InsertElementOptions, UpdateModelOptions } from "./IModelDb";
 import type { SettingsContainer } from "./workspace/Settings";
 import { _activeTxn, _cache, _instanceKeyCache, _nativeDb, _verifyChannel } from "./internal/Symbols";
+import { assertIModelCommitAllowed } from "./internal/IModelGuardHooks";
+import { assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep } from "./internal/PSBRepRuntime";
+
+/** Transactions whose polymorphic `saveChanges` was entered by `onClose`. */
+const closingTxns = new WeakSet<EditTxn>();
 
 /** Options for bulk deleting elements from an iModelDb.
  * @beta
@@ -164,8 +169,17 @@ export class EditTxn {
    * @throws IModelError if saving on close fails.
    */
   public onClose(): void {
-    if (!this.iModel.isReadonly && this.iModel[_nativeDb].hasUnsavedChanges())
-      this.saveChanges();
+    if (!this.iModel.isReadonly && this.iModel[_nativeDb].hasUnsavedChanges()) {
+      // The flag is set around the polymorphic call: an override still gets to
+      // run, and the core `saveChanges` it eventually reaches reports
+      // `editTxn.onClose` to the commit guard.
+      closingTxns.add(this);
+      try {
+        this.saveChanges();
+      } finally {
+        closingTxns.delete(this);
+      }
+    }
   }
 
   /** Abandon database changes while keeping this EditTxn active.
@@ -193,6 +207,11 @@ export class EditTxn {
 
     args ??= this.description;
     const saveArgs = typeof args === "string" ? { description: args } : args;
+    assertIModelCommitAllowed(
+      iModel,
+      closingTxns.has(this) ? "editTxn.onClose" : "editTxn.saveChanges",
+      saveArgs.description,
+    );
     const stat = iModel[_nativeDb].saveChanges(JSON.stringify(saveArgs));
     if (DbResult.BE_SQLITE_ERROR_PropagateChangesFailed === stat)
       throw new IModelError(stat, "Could not save changes due to propagation failure.");
@@ -209,6 +228,12 @@ export class EditTxn {
    */
   public insertElement(elProps: ElementProps, options?: InsertElementOptions): Id64String {
     this.verifyWriteable();
+    // X-07: BRep-bearing geometry may only reach native when the loaded addon
+    // matches the PSBRep runtime baseline. Placed outside the try/catch so the
+    // stable blocked-unknown-capability error is not rewritten. A binary
+    // geometryStream is opaque (native stores it verbatim), so this write
+    // boundary treats it as possibly BRep-bearing.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(elProps, { binaryGeometryStreamMayContainBRep: true });
     try {
       options ??= {};
       this.iModel.elements[_cache].delete({
@@ -231,6 +256,9 @@ export class EditTxn {
    */
   public updateElement<T extends ElementProps>(elProps: Partial<T>): void {
     this.verifyWriteable();
+    // X-07: see insertElement. Guard before cache mutation and native dispatch;
+    // binary geometryStream is treated as possibly BRep-bearing here too.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(elProps, { binaryGeometryStreamMayContainBRep: true });
     try {
       if (elProps.id) {
         this.iModel.elements[_instanceKeyCache].deleteById(elProps.id);

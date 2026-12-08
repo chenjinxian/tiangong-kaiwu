@@ -1,5 +1,7 @@
 # AIRR — 草图尺寸表达式与 Part Studio 变量（v1）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/证据记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 标题：草图尺寸表达式 + Part Studio 变量表（Onshape 对标 v1）
 - 日期：2026-11-17
 - Owner：已批准 S1（2026-11-17，按 ADR-0020）；S2/S3 live 证据已采（2026-11-17，
@@ -8,7 +10,7 @@
   `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（shared 1.72.0）；
   UI 对标 AIRR `docs/superpowers/specs/2026-11-15-sketch-feature-ui-parity-audit-airr.md`
 - 预计影响仓：`luban-cad/packages/shared`、`luban-cad/apps/web`；私有
-  `luban-backend/modeling-server`（schema/求值/op/RPC/测试）
+  `<私有 backend 仓>/modeling-server`（schema/求值/op/RPC/测试）
 - 是否需要 ADR：**是**（新 BIS 类 + shared 契约字段 + 新 FeatureOp）
 
 ## 1. 目标与验收
@@ -43,8 +45,8 @@
 | luban-cad/packages/editor | 草图工具基类/编辑生命周期 | `Sketch.*` 工具族、editor 基座 | 第一方 | 不新增（表达式在对话框层，工具不改） |
 | luban-cad/packages/viewer | 草图标注/装饰 | `SketchDimensionsDecoration`、`SketchCurvesDecoration` | viewer dist | 复用（显示值仍由 DTO 投影） |
 | luban-cad/packages/shared | 契约/DTO/求值器 | `SketchConstraintDto`、`FeatureOp`、`LubanFeatureRpcInterface` 1.70.0 → **1.72.0**（S1 1.71 + S3 类型/说明） | shared | 扩展（新字段/新 op/新纯模块） |
-| luban-backend/modeling-server | 草图求解/特征求值/schema/oplog | `SketchWireNormalizer`、`solveSketchChecked`、`FeatureService`、`LubanCadSchema` | 私有仓 | 扩展（表达式的权威求值/变量表元素/新 op） |
-| luban-backend/webhook-agent | 基线/发布 | baseline generator | 私有仓 | 不适用（无新几何格式） |
+| <私有 backend 仓>/modeling-server | 草图求解/特征求值/schema/oplog | `SketchWireNormalizer`、`solveSketchChecked`、`FeatureService`、`LubanCadSchema` | 私有仓 | 扩展（表达式的权威求值/变量表元素/新 op） |
+| <私有 backend 仓>/webhook-agent | 基线/发布 | baseline generator | 私有仓 | 不适用（无新几何格式） |
 | imodel-native | 几何内核 | `SolidKernel.h`/BRep | 独立 | 不适用（求值在 TS 层，数值进内核） |
 | imodelhub-services | iModel 存储/checkpoint | 现有 | GHCR | 不适用 |
 | 官方 clients/BisSchemas | ElementDrivesElement/EC 模式 | 官方 BIS 参考 | 参考 | 复用模式 |
@@ -148,7 +150,7 @@
   变量表不变；回归 `sketch-driven-dimension` + `sketch-dimension-edit` 通过。
 - **web**：全量 **2249/2249**、tsc(src+e2e) 绿（contract additive，无 UI 行为变化）。
 - **运行前提（重要）**：本机 MS 需以源码模式启动（`scripts/start-ms-host.ps1 -Source
-  <luban-backend>\modeling-server`）；`dist-backend` 产物仍是 shared 1.70 的旧后端，
+  <私有 backend 仓>/modeling-server`）；`dist-backend` 产物仍是 shared 1.70 的旧后端，
   与 shared 1.71/web 不匹配。下一次发布必须 shared → backend → web 同批（本次未发布）。
 - **残留**（S2–S3d 已实现并验证，见 §10.1）：`rebuildAll` 提交后失败边界（数据已存、
   返回可见错误）；首次写入 undo 保留空变量元素；损坏变量表修复不可逆；

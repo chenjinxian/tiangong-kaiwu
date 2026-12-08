@@ -199,7 +199,7 @@ describe('buildCanvasMenu 菜单模型（纯函数）', () => {
     expect(items.find((i) => i.id === 'show-dependencies')?.capability).toBe('dependencies');
   });
 
-  it('face 拾取 → 隐藏所属实体/选中所属实体/面外观 gated/删除（cacheId 在场可执行）', () => {
+  it('face 拾取 → 隐藏所属实体/选中所属实体/面外观 gated/删除面恒禁用（blocked-kernel）', () => {
     const menu = buildCanvasMenu([
       { kind: 'face', id: 'face:1:3', ownerBodyKey: '0x18', topologyId: { nodeId: 1, entityId: 3 }, cacheId: 7 },
     ]);
@@ -212,20 +212,29 @@ describe('buildCanvasMenu 菜单模型（纯函数）', () => {
       kind: 'select-owner', bodyKey: '0x18',
     });
     const del = items.find((entry) => entry.id === 'delete')!;
-    expect(del.disabled).toBe(false);
-    expect(del.disabledReasonKey).toBeUndefined();
+    expect(del.labelKey).toBe('partStudio.canvasMenu.deleteFaceBlocked');
+    expect(del.disabled).toBe(true);
+    expect(del.disabledReasonKey).toBe('partStudio.canvasMenu.deleteFaceBlockedReason');
   });
 
-  it('face/edge 无 cacheId（拾取会话已结束）→ 删除禁用并给出重拾原因', () => {
-    for (const kind of ['face', 'edge'] as const) {
-      const items = buildCanvasMenu([
-        { kind, id: `${kind}:1:3`, ownerBodyKey: '0x18' },
-      ]).filter((entry): entry is CanvasMenuItem => entry !== 'separator');
-      expect(items.find((entry) => entry.id === 'delete')).toMatchObject({
-        disabled: true,
-        disabledReasonKey: 'partStudio.canvasMenu.subEntityDeleteStale',
-      });
-    }
+  it('face 无 cacheId 仍以 blocked-kernel 禁用（能力阻塞优先于拾取会话原因）', () => {
+    const items = buildCanvasMenu([
+      { kind: 'face', id: 'face:1:3', ownerBodyKey: '0x18' },
+    ]).filter((entry): entry is CanvasMenuItem => entry !== 'separator');
+    expect(items.find((entry) => entry.id === 'delete')).toMatchObject({
+      disabled: true,
+      disabledReasonKey: 'partStudio.canvasMenu.deleteFaceBlockedReason',
+    });
+  });
+
+  it('edge 无 cacheId（拾取会话已结束）→ 删除禁用并给出重拾原因', () => {
+    const items = buildCanvasMenu([
+      { kind: 'edge', id: 'edge:1:3', ownerBodyKey: '0x18' },
+    ]).filter((entry): entry is CanvasMenuItem => entry !== 'separator');
+    expect(items.find((entry) => entry.id === 'delete')).toMatchObject({
+      disabled: true,
+      disabledReasonKey: 'partStudio.canvasMenu.subEntityDeleteStale',
+    });
   });
 
   it('edge 拾取 → owner 组 + 选择所属实体 + 禁用删除', () => {
@@ -339,6 +348,22 @@ describe('CanvasContextMenu 选中态（按拾取类型重构）', () => {
     });
   });
 
+  it('R2-WEB review2：v2/非法身份特征 → 编辑特征项禁用（可见原因），点击不打开 edit 对话框', () => {
+    setSelection([{ kind: 'feature', id: 'f1', label: 'Extrude 1', featureType: 'extrude' }]);
+    render(
+      <CanvasContextMenu
+        anchor={ANCHOR}
+        onClose={vi.fn()}
+        featureEditBlockedReason={() => 'v2 edit blocked'}
+      />,
+    );
+    const item = screen.getByRole('menuitem', { name: '编辑 Extrude 1…' }) as HTMLButtonElement;
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title')).toBe('v2 edit blocked');
+    fireEvent.click(item);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
   it('feature 拾取：显示依赖项 → gated 引导对话框（依赖项查看（规划中））', async () => {
     const user = userEvent.setup();
     setSelection([{ kind: 'feature', id: 'f1', label: 'Extrude 1', featureType: 'extrude' }]);
@@ -347,22 +372,22 @@ describe('CanvasContextMenu 选中态（按拾取类型重构）', () => {
     expect(screen.getByRole('dialog', { name: '依赖项查看（规划中）' })).toBeDefined();
   });
 
-  it('face 拾取：不出现编辑特征项；删除项禁用、不打开 HITL', async () => {
+  it('face 拾取：不出现编辑特征项；删除面项禁用并明确 blocked-kernel，不打开 HITL', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
     setSelection([{ kind: 'face', id: 'face-1', label: '面 1', ownerBodyKey: '0x18' }]);
     renderMenu(vi.fn(), onDelete);
     const menu = screen.getByRole('menu', { name: '画布菜单' });
     expect(within(menu).queryByRole('menuitem', { name: /编辑 面 1/ })).toBeNull();
-    const del = within(menu).getByRole('menuitem', { name: '删除' }) as HTMLButtonElement;
+    const del = within(menu).getByRole('menuitem', { name: '删除面（blocked-kernel）' }) as HTMLButtonElement;
     expect(del.disabled).toBe(true);
-    expect(del.getAttribute('title')).toBe('拾取会话已结束，请重新拾取面/边');
+    expect(del.getAttribute('title')).toContain('blocked-kernel');
     await user.click(del);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it('face 删除（cacheId 在场）→ HITL 确认 → onDeleteSubEntity（不走 body 删除）', async () => {
+  it('face 删除（cacheId 在场）→ 仍为 blocked-kernel 禁用，零 HITL/零回调', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
     const onDeleteSubEntity = vi.fn();
@@ -371,10 +396,12 @@ describe('CanvasContextMenu 选中态（按拾取类型重构）', () => {
     ];
     setSelection(selection);
     renderMenu(vi.fn(), onDelete, undefined, onDeleteSubEntity);
-    await user.click(screen.getByRole('menuitem', { name: '删除' }));
-    const dialog = screen.getByRole('dialog', { name: '删除 面' });
-    await user.click(within(dialog).getByRole('button', { name: '删除' }));
-    expect(onDeleteSubEntity).toHaveBeenCalledWith(selection);
+    const del = screen.getByRole('menuitem', { name: '删除面（blocked-kernel）' }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    expect(del.getAttribute('title')).toContain('blocked-kernel');
+    await user.click(del);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onDeleteSubEntity).not.toHaveBeenCalled();
     expect(onDelete).not.toHaveBeenCalled();
   });
 

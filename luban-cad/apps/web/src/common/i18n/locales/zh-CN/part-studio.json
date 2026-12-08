@@ -9,7 +9,7 @@
     },
     "copyLink": "复制文档链接",
     "notifications": "通知",
-    "explore": "探索 Onshape",
+    "explore": "探索玄镜CAD",
     "appStore": "应用程序商店",
     "learningCenter": "学习中心",
     "edit": {
@@ -227,6 +227,21 @@
     "errorHint": "请关闭此页签后重新打开文档重试；若持续失败，请检查网络与建模服务状态。",
     "readonlyOpened": "已以只读方式打开此文档：编辑与保存不会生效。请刷新页面以可写方式重新打开。",
     "reload": "刷新页面"
+  },
+  "version": {
+    "open": "打开此版本",
+    "viewing": "查看中",
+    "opening": "正在打开命名版本「{{name}}」…",
+    "identity": "命名版本「{{name}}」 · changeset {{changesetIndex}}",
+    "checkpointReady": "checkpoint {{checkpointIndex}} 就绪",
+    "readonlyBadge": "只读",
+    "connectionStatus": "版本只读：{{name}}",
+    "openFailed": "命名版本打开失败：{{message}}",
+    "checkpointNotReady": "命名版本的 checkpoint 尚未就绪（409），请稍后重试。",
+    "unsavedChangesBlocked": "存在未保存的本地变更，无法打开命名版本；请等待自动保存完成后重试。",
+    "saveInProgress": "自动保存正在上传，请等待完成后再打开命名版本。",
+    "retry": "重试",
+    "returnToLatest": "返回最新版本"
   },
   "tools": {
     "registrationFailed": "工具注册失败: {{message}}",
@@ -1064,7 +1079,8 @@
   },
   "filletPick": {
     "prompt": "点击拾取要圆角的边",
-    "resolveFailed": "边引用解析失败"
+    "resolveFailed": "边引用解析失败",
+    "untrustedBody": "边所属实体 {{bodyKey}} 未通过信任校验；已拒绝拾取"
   },
   "subEntitySelect": {
     "prompt": "拾取面/边/点（Esc 退出）",
@@ -1114,7 +1130,8 @@
   "sketch": {
     "expression": {
       "autocompleteLabel": "变量建议",
-      "invalidAngle": "角度必须在 0° 与 180° 之间"
+      "invalidAngle": "角度必须在 0° 与 180° 之间",
+      "variableType": "变量 #{{name}} 的类型 {{type}} 是旧版只读类型，不能用于数值尺寸；请先迁移为长度、角度或数字。"
     },
     "dragFailed": "草图拖拽提交失败：{{message}}",
     "pasteFailed": "粘贴草图图元失败：{{message}}",
@@ -1283,7 +1300,8 @@
         "polygonDegenerate": "多边形需要非零构造半径和 3–50 条边，未提交",
         "splineDegenerate": "样条端点重合或控制柄退化为零切向，未提交",
         "systemNotReady": "草图系统未就绪，请退出草图模式后重试",
-        "updateFailed": "草图更新失败"
+        "updateFailed": "草图更新失败",
+        "readBlocked": "草图读面不可用；已阻止绘制（{{message}}）"
       },
       "midline": {
         "firstPrompt": "点击放置线段中点",
@@ -1292,7 +1310,17 @@
     },
     "system": {
       "featureSystemNotReady": "特征系统未就绪",
-      "notOpen": "当前没有打开的草图"
+      "notOpen": "当前没有打开的草图",
+      "readBlocked": "草图读面被拒绝或读取失败；草图写入已阻断（fail-closed）",
+      "v2": {
+        "title": "草图 v2 设计（只读）",
+        "summary": "{{entities}} 个实体 · {{constraints}} 个约束 · 修订 {{revision}}",
+        "entityKinds": "实体",
+        "constraintKinds": "约束",
+        "readOnly": "只读：v2 草图写入未启用",
+        "modeInvalid": "VITE_SKETCH_V2_MODE 配置非法，草图 v2 已关闭",
+        "designUnavailable": "草图 v2 设计不可用"
+      }
     },
     "constraint": {
       "prompts": {
@@ -1594,6 +1622,8 @@
     "selectOwner": "选中所属实体",
     "selectOwnerUnavailable": "所属实体不可用",
     "deleteUnsupported": "删除",
+    "deleteFaceBlocked": "删除面（blocked-kernel）",
+    "deleteFaceBlockedReason": "blocked-kernel: 通用删除面缺少可证明的 cap/repair 种子（ADR-MAP-10 S-K3）",
     "subEntityDeleteStale": "拾取会话已结束，请重新拾取面/边",
     "subEntityDeleteSuccess": "面/边已删除",
     "selectFaces": "选择面",
@@ -1657,7 +1687,7 @@
     "menuCopyHere": "复制至此…",
     "menuCreateDrawing": "创建 {{name}} 的工程图…",
     "menuExport": "导出…",
-    "menuPublish": "发布… 升级",
+    "menuPublish": "发布…",
     "menuIsolate": "隔离…",
     "isolateBanner": "已隔离 {{name}}（仅显示该零件）",
     "exitIsolate": "退出隔离",
@@ -1679,6 +1709,8 @@
     "propertiesVisibility": "可见性",
     "propertiesVisible": "可见",
     "propertiesHidden": "隐藏",
+    "propertiesBodyId": "bodyId（v2）",
+    "propertiesPartId": "partId（v2）",
     "close": "关闭",
     "defaultGeometry": "默认几何图元",
     "hideDatum": "隐藏 {{name}}",
@@ -1717,6 +1749,32 @@
       "draft": "拔模"
     }
   },
+  "rpcV2": {
+    "badge": "v2",
+    "mixed": "混合身份：v2 {{v2}} 行 / legacy {{legacy}} 行（只读提示）",
+    "invalid": "v2 身份字段无效（{{code}} @ {{path}}），已拒绝该 v2 读面",
+    "writeBlocked": "该特征含非法 v2 身份字段；已按 fail-closed 禁止按 legacy id 写入",
+    "editBlocked": "该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交",
+    "writeEnforced": "v2 写入已启用：paramsVersion=2 + canonical paramsDigest",
+    "writeShadow": "v2 shadow：仅校验/预览，不提交 v2 写入",
+    "shadowNoWrite": "shadow 模式不写库：已跳过 v2 提交（零写入）",
+    "createBlocked": "该特征类型的 v2 创建尚未支持（需要 canonical v2 拓扑/体引用或后端支持），已禁用提交",
+    "edgeRefsMixed": "边身份：v2 {{v2}} / legacy {{legacy}}",
+    "faceRefsMixed": "面身份：v2 {{v2}} / legacy {{legacy}}",
+    "sketchIdentity": "草图 revision {{revision}} · designHash {{hash}}",
+    "regionIdentity": "面域 {{index}}：{{regionId}}",
+    "issue": {
+      "web-v2/create-unsupported": "该特征类型在 Web 端暂无 v2 创建路径，已禁用提交",
+      "web-v2/topology-refs-unsupported": "该特征需要 canonical v2 拓扑引用，而当前选择读面无法产出，已禁用提交",
+      "web-v2/ref-missing": "所选目标缺少 canonical v2 引用，已禁用提交",
+      "web-v2/ref-invalid": "所选目标携带非法 canonical v2 引用，已禁用提交",
+      "web-v2/ref-kind-unsupported": "所选目标的引用 kind 不受支持，已禁用提交",
+      "web-v2/ref-scope-mismatch": "所选目标不在同一 document/workspace scope，已禁用提交",
+      "web-v2/ref-ambiguous": "无法唯一确定目标体，已禁用提交",
+      "web-v2/ref-set-mixed": "所选目标混合 legacy 与 v2 引用，已禁用提交",
+      "web-v2/body-key-missing": "v2 体引用缺少过渡期 bodyKey，已禁用提交"
+    }
+  },
   "featureSystem": {
     "notConnected": "未连接 iModel",
     "leaseHeldBy": "写租约被 {{holder}} 持有",
@@ -1743,111 +1801,111 @@
   "capabilities": {
     "draft": {
       "title": "拔模（规划中）",
-      "message": "拔模特征已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "拔模特征已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "shell": {
       "title": "抽壳（规划中）",
-      "message": "抽壳特征已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "抽壳特征已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "thread": {
       "title": "外部螺纹（规划中）",
-      "message": "外部螺纹特征已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "外部螺纹特征已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "sheetMetal": {
       "title": "钣金（规划中）",
-      "message": "钣金建模（法兰/折弯/展开等）已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "钣金建模（法兰/折弯/展开等）已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "frames": {
       "title": "框架（规划中）",
-      "message": "框架建模已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "框架建模已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "surfaces": {
       "title": "曲面（规划中）",
-      "message": "曲面建模已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "曲面建模已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "curves": {
       "title": "曲线（规划中）",
-      "message": "3D 曲线工具已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "3D 曲线工具已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "render": {
       "title": "渲染（规划中）",
-      "message": "渲染能力已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "渲染能力已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "drawing": {
       "title": "工程图（规划中）",
-      "message": "工程图能力已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "工程图能力已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "material": {
       "title": "材料（规划中）",
-      "message": "材料库已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "材料库已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "appearance": {
       "title": "外观（规划中）",
-      "message": "外观库已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "外观库已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "notifications": {
       "title": "通知（规划中）",
-      "message": "通知中心已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "通知中心已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "print": {
       "title": "打印（规划中）",
-      "message": "打印能力已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "打印能力已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "assemblyEdit": {
       "title": "装配体编辑（规划中）",
-      "message": "装配体编辑已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "装配体编辑已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "dependencies": {
       "title": "依赖项查看（规划中）",
-      "message": "特征依赖项查看器已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "特征依赖项查看器已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "moveDocument": {
       "title": "移至（规划中）",
-      "message": "将文档移动到其他项目的目录管理已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "将文档移动到其他项目的目录管理已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "restoreWorkspace": {
       "title": "还原已删除的工作区（规划中）",
-      "message": "已删除工作区的还原已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "已删除工作区的还原已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "copyWorkspace": {
       "title": "复制工作区（规划中）",
-      "message": "工作区复制已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "工作区复制已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "updateWorkspace": {
       "title": "更新工作区（规划中）",
-      "message": "工作区更新（同步上游变更）已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "工作区更新（同步上游变更）已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "workspaceProperties": {
       "title": "工作区属性（规划中）",
-      "message": "工作区自定义属性已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "工作区自定义属性已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "insertElement": {
       "title": "插入元素（规划中）",
-      "message": "跨 Part Studio 插入元素已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "跨 Part Studio 插入元素已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "pauseRebuild": {
       "title": "暂停重建（规划中）",
-      "message": "暂停模型重建已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "暂停模型重建已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "featureHistory": {
       "title": "特征历史（规划中）",
-      "message": "特征重生成历史查看已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "特征重生成历史查看已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "curvePattern": {
       "title": "曲线阵列（规划中）",
-      "message": "曲线阵列已在鲁班CAD 路线图中登记，当前版本仅支持实体（PART）级的线性与环形阵列，后续里程碑提供。"
+      "message": "曲线阵列已在玄镜CAD 路线图中登记，当前版本仅支持实体（PART）级的线性与环形阵列，后续里程碑提供。"
     },
     "faceBlend": {
       "title": "面混合（规划中）",
-      "message": "面混合需要曲面间的圆角/混合内核路径，当前版本仅提供等半径实体边圆角；该变体已在鲁班CAD 路线图中登记。"
+      "message": "面混合需要曲面间的圆角/混合内核路径，当前版本仅提供等半径实体边圆角；该变体已在玄镜CAD 路线图中登记。"
     },
     "rib": {
       "title": "筋（规划中）",
-      "message": "筋特征已在鲁班CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
+      "message": "筋特征已在玄镜CAD 路线图中登记，当前版本尚未开放，将在后续里程碑提供。"
     },
     "thicken": {
       "title": "加厚（规划中）",
-      "message": "加厚需要曲面体管道，已在鲁班CAD 路线图中登记，将在后续里程碑开放。"
+      "message": "加厚需要曲面体管道，已在玄镜CAD 路线图中登记，将在后续里程碑开放。"
     },
     "splitPart": {
       "title": "分割（后端已就绪，UI 进行中）",
@@ -1862,8 +1920,8 @@
       "message": "删除体尚未作为特征操作开放；可在支持的零件树右键删除，或等待本能力。"
     },
     "deleteFace": {
-      "title": "删除面（内核阻塞）",
-      "message": "内核删除面子操作当前不返回几何，本能力在内核支持前保持阻塞。"
+      "title": "删除面（不可用：blocked-kernel）",
+      "message": "通用删除面在当前内核能力策略下不可用（blocked-kernel，ADR-MAP-10 S-K3）；在内核提供可证明的 cap/repair 种子前保持关闭。"
     },
     "moveFace": {
       "title": "移动面（后端已就绪，UI 进行中）",
@@ -1875,7 +1933,7 @@
     },
     "wrap": {
       "title": "包覆（规划中）",
-      "message": "包覆需要曲线到曲面的映射与实体包覆管道，已在鲁班CAD 路线图中登记，当前版本尚未开放。"
+      "message": "包覆需要曲线到曲面的映射与实体包覆管道，已在玄镜CAD 路线图中登记，当前版本尚未开放。"
     },
     "decal": {
       "title": "印花（规划中）",
@@ -2366,7 +2424,8 @@
     "worldPlaneGroupHint": "产品专有通道：世界平面 + 平面偏移 + 保留侧；不是 live 图元拾取器。"
   },
   "autosave": {
-    "failed": "自动保存失败：{{message}}"
+    "failed": "自动保存失败：{{message}}",
+    "undoBoundary": "已同步到云端；撤销历史从本次同步后开始。"
   },
   "expression": {
     "errors": {
@@ -2421,6 +2480,8 @@
       "invalidName": "变量名只能包含字母、数字和下划线，且不能以数字开头。",
       "duplicateName": "变量名已存在。",
       "invalidType": "无效的变量类型。",
+      "anyRequiresMigration": "变量类型“任意”（Any）是旧版只读类型，不能新建或写回；请先迁移为长度、角度或数字。",
+      "anyDependency": "值不能引用旧版只读变量（任意/Any）；请先迁移该变量。",
       "descriptionTooLong": "说明不能超过 1024 个字符。",
       "emptyValue": "值不能为空。",
       "commitFailed": "变量保存失败。",

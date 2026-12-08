@@ -28,7 +28,7 @@
 | 项目/仓 | 相关能力 | 现有 API/工具/实现 | 结论 |
 |---|---|---|---|
 | luban-cad/packages/shared | `ChamferParams` | mode/values1/values2 已发布 | 复用，不改 |
-| luban-backend/modeling-server | chamfer 求值 | `evaluateChamferAsync` 支持 mode 0..4 | 复用，不改 |
+| <私有 backend 仓>/modeling-server | chamfer 求值 | `evaluateChamferAsync` 支持 mode 0..4 | 复用，不改 |
 | itwinjs-core/editor | 内核 ChamferMode | `EditorBuiltInIpc` 枚举 | 复用 |
 | apps/web | 边拾取/表单/提交 | 首版 chamfer 通道 | 扩展 |
 
@@ -97,7 +97,7 @@
   - 字段：等距离=「距离」；两个距离=「距离 1」/「距离 2」；
     距离和角度=「距离」/「角度」；
   - 「切向延伸」全模式；「方向覆盖」仅双距离/距离-角度；
-  - 证据：`D:\Github\onshape-parity-data\ui-evidence\chamfer-dialog-20261105\`。
+  - 证据：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\chamfer-dialog-20261105\`。
   LubanCAD 的 i18n 类型名/字段名已按证据对齐（等距离/两个距离/距离和角度，
   距离/距离 1/距离 2/角度）；「方向覆盖」「测量」控件尚未实现。
 - 已知边界：模式 0 Ranges / 1 Length 未暴露；逐边数组 values 未暴露；

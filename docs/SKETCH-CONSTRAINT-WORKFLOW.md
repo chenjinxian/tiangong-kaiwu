@@ -492,7 +492,7 @@ const healed = await parasolid.healBody(body);
 ### 完整的服务端求解流程
 
 ```typescript
-// modeling-server/src/sketch/SketchSolverService.ts
+// 私有 modeling-server 的 SketchSolverService.ts
 
 import { SolveSpaceWASM } from './solvers/SolveSpaceWASM';
 import { SketchDefinition } from '../models/SketchDefinition';

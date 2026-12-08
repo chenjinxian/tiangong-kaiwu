@@ -134,6 +134,22 @@ describe('DraftDialog', () => {
     expect(previewOpArg.targetBodyId).toBe('body-1');
   });
 
+  it('R2-WEB：非法 v2 body 的 owner 面 → 稳定错误 + 禁提交', () => {
+    const invalidBody = {
+      bodyKey: 'body-bad',
+      name: 'Bad',
+      active: true,
+      authored: true,
+      bodyId: '0x15',
+      refVersion: 2,
+    };
+    mocks.selection = [face('body-bad', 7, 11), face('body-bad', 7, 12)];
+    renderDialog({ bodies: [...bodies, invalidBody] });
+    const alert = screen.getByTestId('part-studio-draft-untrusted-body');
+    expect(alert.textContent).toContain('web-v2/untrusted-body @ body-bad');
+    expect((screen.getByTestId('part-studio-draft-confirm') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('跨 body 选择 → 明确拒收 + 禁提交', () => {
     mocks.selection = [face('body-1', 7, 11), face('body-2', 8, 12)];
     renderDialog();
@@ -151,6 +167,37 @@ describe('DraftDialog', () => {
       fireEvent.change(screen.getByTestId('part-studio-draft-angle'), { target: { value } });
       expect(confirm.disabled).toBe(true);
     }
+  });
+
+  it('R2-WEB：edit 回显含 v2 面/中性面身份 → 禁提交 + 稳定提示', () => {
+    const scope = {
+      documentRef: { documentToken: 'doc-token' },
+      workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+      versionRef: { kind: 'pinned', changesetIndex: 4 },
+      configContext: { mode: 'default' },
+    };
+    const { applyOp } = renderDialog({
+      featureId: 'draft-v2',
+      initialParams: {
+        bodyId: 'body-1',
+        faces: [{ nodeId: 7, entityId: 11 }],
+        faceRefsV2: [{
+          kind: 'face', refVersion: 2, scope,
+          bodyId: `lbid_${'2'.repeat(32)}`, faceId: `lbid_${'1'.repeat(32)}`,
+        }],
+        neutralFace: { nodeId: 7, entityId: 12 },
+        neutralFaceRefV2: {
+          kind: 'face', refVersion: 2, scope,
+          bodyId: `lbid_${'2'.repeat(32)}`, faceId: `lbid_${'3'.repeat(32)}`,
+        },
+        pullDirection: 'Y',
+        angleDeg: 10,
+      },
+    });
+    const hint = screen.getByTestId('part-studio-draft-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-face-refs')).toBe('1');
+    expect((screen.getByTestId('part-studio-draft-confirm') as HTMLButtonElement).disabled).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
   });
 
   it('edit 回显 stored 面/中性面/方向/角度/addStep → updateParams 保形', async () => {

@@ -20,6 +20,7 @@ import type { RefObject } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ITwinError } from '@itwin/core-bentley';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import type {
   BodyInfo,
@@ -33,6 +34,7 @@ import type {
 } from '@luban-cad/shared';
 import type { UseSketchSystem } from '../hooks/useSketchSystem.js';
 import { clearSketchClipboard, copySketchById } from '../internal/sketch-clipboard.js';
+import { docVersionDenialMessage } from './doc-version-denial.js';
 
 // M6-a T6：面域读面 RPC 替身（FeatureDialog 拉伸草图通道 getSketch 直调）。
 const featureRpc = vi.hoisted(() => ({
@@ -1123,7 +1125,31 @@ describe('W31-A（2026-11-17）：尺寸菜单驱动/从动切换宿主接线', 
 });
 
 describe('B6 M-A5.2：面/边删除宿主动作', () => {
-  it('cacheId 选择 → HITL 确认 → deleteSelectedSubEntity + 清空选择 + 成功 toast', async () => {
+  it('edge cacheId 选择 → HITL 确认 → deleteSelectedSubEntity + 清空选择 + 成功 toast', async () => {
+    const user = userEvent.setup();
+    const connection = { key: 'k' } as unknown as BriefcaseConnection;
+    renderCanvas(undefined, { connection });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
+    const dialog = screen.getByRole('dialog', { name: '删除 边' });
+    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => expect(subEntityDeleteMock).toHaveBeenCalledWith(connection, expect.any(Array)));
+    await waitFor(() => expect(clearOnshapeSelectionMock).toHaveBeenCalledTimes(1));
+    expect(mocks.outputMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ briefMessage: '面/边已删除' }),
+    );
+  });
+
+  it('face 选择 → 删除面项 disabled 并明确 blocked-kernel，零 HITL/零 deleteSelectedSubEntity/零 toast', async () => {
     const user = userEvent.setup();
     const connection = { key: 'k' } as unknown as BriefcaseConnection;
     renderCanvas(undefined, { connection });
@@ -1135,16 +1161,16 @@ describe('B6 M-A5.2：面/边删除宿主动作', () => {
     fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
       clientX: 60, clientY: 70,
     });
-    const menu = screen.getByRole('menu', { name: '画布菜单' });
-    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
-    const dialog = screen.getByRole('dialog', { name: '删除 面' });
-    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+    const del = screen.getByRole('menuitem', { name: '删除面（blocked-kernel）' }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    expect(del.getAttribute('title')).toContain('blocked-kernel');
+    await user.click(del);
 
-    await waitFor(() => expect(subEntityDeleteMock).toHaveBeenCalledWith(connection, expect.any(Array)));
-    await waitFor(() => expect(clearOnshapeSelectionMock).toHaveBeenCalledTimes(1));
-    expect(mocks.outputMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ briefMessage: '面/边已删除' }),
-    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(subEntityDeleteMock).not.toHaveBeenCalled();
+    expect(mocks.outputMessage).not.toHaveBeenCalled();
+    // 选择保持（未发生任何删除/清空）。
+    expect(usePartStudioStore.getState().canvas.selection).toHaveLength(1);
   });
 
   it('删除失败 → Error toast，保持选择（可重拾），不清空 Onshape 选择', async () => {
@@ -1168,6 +1194,65 @@ describe('B6 M-A5.2：面/边删除宿主动作', () => {
       expect.objectContaining({ briefMessage: expect.stringContaining('内核拒收') }),
     ));
     expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+  });
+
+  it('blocked-kernel 拒绝 → Error toast 保留稳定码，不显示成功，选择保持', async () => {
+    subEntityDeleteMock.mockRejectedValueOnce(ITwinError.create({
+      message: 'blocked-kernel: general delete-face has no proven cap/repair seed (ADR-MAP-10 S-K3)',
+      iTwinErrorId: { scope: 'luban-editor', key: 'blocked-kernel' },
+    }));
+    const user = userEvent.setup();
+    renderCanvas(undefined, { connection: { key: 'k' } as unknown as BriefcaseConnection });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
+    const dialog = screen.getByRole('dialog', { name: '删除 边' });
+    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ briefMessage: expect.stringContaining('blocked-kernel') }),
+    ));
+    const details = mocks.outputMessage.mock.calls.at(-1)?.[0] as { priority: number; briefMessage: string };
+    expect(details.priority).toBe(10); // OutputMessagePriority.Error
+    expect(details.briefMessage).not.toContain('已删除');
+    expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().canvas.selection).toHaveLength(1);
+  });
+
+  it('S6 DOC_VERSION_LEGACY_WRITE_BLOCKED：Error toast 显示稳定码，保持选择，不重试', async () => {
+    const code = 'DOC_VERSION_LEGACY_WRITE_BLOCKED';
+    subEntityDeleteMock.mockRejectedValueOnce(new Error(docVersionDenialMessage(code)));
+    const user = userEvent.setup();
+    renderCanvas(undefined, { connection: { key: 'k' } as unknown as BriefcaseConnection });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '删除' }));
+    const dialog = screen.getByRole('dialog', { name: '删除 边' });
+    await user.click(within(dialog).getByRole('button', { name: '删除' }));
+
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ briefMessage: expect.stringContaining(code) }),
+    ));
+    expect(subEntityDeleteMock).toHaveBeenCalledTimes(1);
+    expect(clearOnshapeSelectionMock).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().canvas.selection).toHaveLength(1);
+    expect(usePartStudioStore.getState().canvas.selection[0]?.id).toBe('edge:2:5');
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(subEntityDeleteMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1483,5 +1568,182 @@ describe('PartStudioCanvas S3b re-review：读失败门 / 共享写门 / 单次�
     fireEvent.click(screen.getByTestId('variables-cancel'));
     expect(usePartStudioStore.getState().variablesDialog.active).toBeNull();
     expect(applyOp).not.toHaveBeenCalled();
+  });
+});
+
+// ── R2-WEB：useSketchSystem.error 可见面（稳定 code/path） ────────────────────
+describe('PartStudioCanvas R2-WEB：草图读面错误可见', () => {
+  it('sketchSystem.error → role=alert + data-error 稳定码可见', () => {
+    const system = {
+      activeSketch: undefined,
+      loading: false,
+      error: 'web-v2/region-revision-mismatch @ sketch:sk-1.regions[0].sketchRevision',
+      applyUpdate: vi.fn(),
+      applyConstraintValue: vi.fn(),
+      refresh: vi.fn(),
+    } as unknown as UseSketchSystem;
+    renderCanvas(undefined, { sketchSystem: system });
+    const alert = screen.getByTestId('part-studio-sketch-system-error');
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.getAttribute('data-error')).toContain('web-v2/region-revision-mismatch');
+    expect(alert.textContent).toContain('sketch:sk-1.regions[0].sketchRevision');
+  });
+
+  it('无错误不渲染错误面（缺省路径不变）', () => {
+    const system = {
+      activeSketch: undefined,
+      loading: false,
+      applyUpdate: vi.fn(),
+      applyConstraintValue: vi.fn(),
+      refresh: vi.fn(),
+    } as unknown as UseSketchSystem;
+    renderCanvas(undefined, { sketchSystem: system });
+    expect(screen.queryByTestId('part-studio-sketch-system-error')).toBeNull();
+  });
+});
+
+// ── R2-WEB（review3）：画布「编辑特征」身份→禁用原因映射直连 ────────────────
+// CanvasContextMenu 单测只验证了注入回调的渲染；本组经真实 PartStudioCanvas
+// 接线（featureEntries → readFeatureTreeEntryIdentity → 原因 → 菜单禁用/title）。
+describe('PartStudioCanvas R2-WEB：画布特征编辑身份→禁用原因直连', () => {
+  const FEATURE_SELECTION = {
+    kind: 'feature' as const,
+    id: 'ex1',
+    label: '拉伸 1',
+    featureType: 'extrude',
+  };
+
+  function openFeatureMenu(entries: readonly FeatureTreeEntry[]): HTMLButtonElement {
+    renderCanvas(undefined, { featureEntries: entries });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([FEATURE_SELECTION]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), { clientX: 40, clientY: 50 });
+    return screen.getByRole('menuitem', { name: '编辑 拉伸 1…' }) as HTMLButtonElement;
+  }
+
+  it('非法 v2 身份行 → 编辑特征项禁用 + writeBlocked 原因，点击不打开对话框', () => {
+    const item = openFeatureMenu([{
+      id: 'ex1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0,
+      params: {}, paramsVersion: 2, paramsDigest: 'deadbeef',
+    }]);
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title'))
+      .toBe('该特征含非法 v2 身份字段；已按 fail-closed 禁止按 legacy id 写入');
+    fireEvent.click(item);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
+  it('paramsVersion:2 行 → 编辑特征项禁用 + editBlocked 原因，点击不打开对话框', () => {
+    const item = openFeatureMenu([{
+      id: 'ex1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0,
+      params: {}, paramsVersion: 2,
+    }]);
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title'))
+      .toBe('该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交');
+    fireEvent.click(item);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
+  it('legacy 行（对照）→ 编辑特征项可用并打开 edit 对话框', async () => {
+    const user = userEvent.setup();
+    const item = openFeatureMenu([treeEntry('ex1', 'extrude', 1)]);
+    expect(item.disabled).toBe(false);
+    await user.click(item);
+    expect(usePartStudioStore.getState().dialog).toMatchObject({
+      active: 'feature',
+      mode: 'edit',
+      featureId: 'ex1',
+    });
+  });
+});
+
+// ── D-2026-12-08-06 / ADR-MAP-21 §10：sketch v2 只读读数宿主接线 ─────────────
+describe('PartStudioCanvas sketch v2 只读读数（default-off）', () => {
+  const SKETCH: SketchDto = {
+    id: 'sk-v2',
+    entities: [],
+    constraints: [],
+    solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+  };
+
+  const V2_SUMMARY = {
+    sketchId: `lbid_${'1'.repeat(32)}`,
+    paramsVersion: 2 as const,
+    sketchRevision: 3,
+    designHash: `sha256:${'a'.repeat(64)}`,
+    journalSeq: 41,
+    entityCount: 2,
+    entitiesByKind: { line: 1, circle: 1 },
+    vertexCount: 3,
+    constraintCount: 1,
+    constraintsByKind: { dimension: 1 },
+    externalRefCount: 0,
+  };
+
+  function sketchSystemWith(overrides: Partial<UseSketchSystem>): UseSketchSystem {
+    return {
+      activeSketch: SKETCH,
+      loading: false,
+      applyUpdate: vi.fn(async () => ({ ok: true })),
+      applyConstraintValue: vi.fn(async () => ({ ok: true })),
+      refresh: vi.fn(async () => undefined),
+      sketchV2Mode: 'off',
+      ...overrides,
+    } as unknown as UseSketchSystem;
+  }
+
+  function renderActiveSketch(system: UseSketchSystem): void {
+    renderCanvas(undefined, { sketchSystem: system });
+    act(() => usePartStudioStore.getState().enterSketch(SKETCH.id));
+  }
+
+  it('off 且无诊断 → 不渲染 v2 读数（legacy 界面零变化）', () => {
+    renderActiveSketch(sketchSystemWith({ sketchV2Mode: 'off' }));
+    expect(screen.queryByTestId('sketch-v2-readout')).toBeNull();
+    expect(screen.queryByTestId('sketch-v2-design-readout')).toBeNull();
+  });
+
+  it('shadow + v2Design → 画布内展示只读实体/约束摘要', () => {
+    renderActiveSketch(sketchSystemWith({
+      sketchV2Mode: 'shadow',
+      v2Design: { design: {} as never, summary: V2_SUMMARY },
+    }));
+    const panel = screen.getByTestId('sketch-v2-design-readout');
+    expect(panel.getAttribute('data-mode')).toBe('shadow');
+    expect(panel.getAttribute('data-entity-count')).toBe('2');
+    expect(panel.getAttribute('data-constraint-count')).toBe('1');
+    expect(panel.getAttribute('data-entities-by-kind')).toBe('circle:1,line:1');
+    expect(screen.queryByTestId('sketch-v2-design-error')).toBeNull();
+  });
+
+  it('非法 flag / 设计不可用 → 画布内可见稳定诊断', () => {
+    renderActiveSketch(sketchSystemWith({
+      sketchV2Mode: 'off',
+      sketchV2ModeIssue: 'web-sketch-v2/invalid-mode @ VITE_SKETCH_V2_MODE',
+    }));
+    expect(screen.getByTestId('sketch-v2-mode-error').textContent)
+      .toContain('web-sketch-v2/invalid-mode');
+  });
+
+  it('非法 flag 不依赖草图模式：未进草图也显示配置诊断（fail-closed 可见）', () => {
+    renderCanvas(undefined, {
+      sketchSystem: sketchSystemWith({
+        activeSketch: undefined,
+        sketchV2ModeIssue: 'web-sketch-v2/invalid-mode @ VITE_SKETCH_V2_MODE',
+      }),
+    });
+    expect(screen.getByTestId('sketch-v2-mode-error').textContent)
+      .toContain('web-sketch-v2/invalid-mode');
+  });
+
+  it('v2 设计不可用 → 错误稳定码可见（无写面）', () => {
+    renderActiveSketch(sketchSystemWith({
+      sketchV2Mode: 'enforce',
+      v2DesignError: 'sketch/not-authorized @ sketchDesign:sk-v2.code',
+    }));
+    const alert = screen.getByTestId('sketch-v2-design-error');
+    expect(alert.getAttribute('data-error')).toBe('sketch/not-authorized @ sketchDesign:sk-v2.code');
   });
 });

@@ -1,0 +1,412 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "<repo>\\luban-cad\\apps\\web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.rpc-v2-write.config.ts"
+    ],
+    "configFile": "<repo>\\luban-cad\\apps\\web\\playwright.rpc-v2-write.config.ts",
+    "rootDir": "<repo>/luban-cad/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "<repo>/docs/architecture/AG1-RPC-V2-TOPOLOGY-E2E-EVIDENCE-2026-12-07/artifacts-enforce",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "setup",
+        "name": "setup",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/auth\\.setup\\.ts/"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "<repo>/docs/architecture/AG1-RPC-V2-TOPOLOGY-E2E-EVIDENCE-2026-12-07/artifacts-enforce",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/rpc-v2-write\\.spec\\.ts$/"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "<repo>\\docs\\architecture\\AG1-RPC-V2-TOPOLOGY-E2E-EVIDENCE-2026-12-07\\enforce.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": {
+      "command": "corepack pnpm@10 exec vite --config vite.workspace-runtime.config.ts --host 127.0.0.1 --port 15310 --strictPort",
+      "url": "http://127.0.0.1:15310",
+      "reuseExistingServer": false,
+      "timeout": 120000,
+      "env": {
+        "VITE_B_MODEL_ENABLED": "true",
+        "VITE_E2E_HOOKS": "true",
+        "VITE_RPC_V2_WRITE_MODE": "enforce",
+        "E2E_HUB_URL": "http://127.0.0.1:15400",
+        "E2E_MS_URL": "http://127.0.0.1:15401",
+        "E2E_AZURITE_ENDPOINT": "http://127.0.0.1:11500"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "auth.setup.ts",
+      "file": "auth.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 1300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "setup",
+              "projectName": "setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 815,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T11:40:26.931Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "17e3fe6f4d9d8bd79c6b-60f085b113a677673906",
+          "file": "auth.setup.ts",
+          "line": 38,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "rpc-v2-write.spec.ts",
+      "file": "rpc-v2-write.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "RPC v2 write enforce (true stack)",
+          "file": "rpc-v2-write.spec.ts",
+          "line": 658,
+          "column": 6,
+          "specs": [
+            {
+              "title": "enforce：v2 extrude 创建/编辑落 ParamsEnvelope + paramsVersion=2 + 单 featureInstance；重开后仍成立",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 1800000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 64915,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[v2-enforce] scope=e3fc634e-9a8f-4f41-a288-de9351df1565 dbKey=<temp>\\tkv2-topo-20261207b\\ms-cache-enforce\\sessions\\1033da9c-8d1b-4c85-b9f0-f15b37a04ca3\\83fbd2d6-7afb-433e-ae64-b1a343bb4263\\2.bim\n"
+                        },
+                        {
+                          "text": "[v2-enforce] featureId=0x2000000000a digest=sha256:3f77f5705ec98bf2464b9d0ff9bbe85fe27fb90218a598a09a5efe860a4b9cea\n"
+                        },
+                        {
+                          "text": "[v2-enforce] BIS after create: paramsVersion=2 params=\"\" envelopes=1 featureInstance=lbid_ecfee404ec470438ac8ea316e93b7321\n"
+                        },
+                        {
+                          "text": "[v2-enforce] tree projection ok: featureInstanceId=lbid_ecfee404ec470438ac8ea316e93b7321\n"
+                        },
+                        {
+                          "text": "[v2-enforce] BIS after update: digest=sha256:1b18ca7fa8883653936bc030ac5ecb77821527382b81443a93d1fda801d12b52 envelopes=1 featureInstance=lbid_ecfee404ec470438ac8ea316e93b7321 (unchanged)\n"
+                        },
+                        {
+                          "text": "[v2-enforce] reopened scope=e3fc634e-9a8f-4f41-a288-de9351df1565\n"
+                        },
+                        {
+                          "text": "[v2-enforce] PASS: create+edit persisted; single envelope/identity after reopen\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T11:40:28.897Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8cccdccf4ec54e8a03c6-3abad0f35c842c57ee22",
+              "file": "rpc-v2-write.spec.ts",
+              "line": 661,
+              "column": 3
+            },
+            {
+              "title": "enforce：v2 拓扑/body 引用负例稳定拒收 RPC_V2_REF_* 且零写",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 1800000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10631,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[v2-topo-neg] scope=b2d154b3-9fa3-4ed0-86be-b1ce8fb06eda dbKey=<temp>\\tkv2-topo-20261207b\\ms-cache-enforce\\sessions\\ab38dd95-11cb-4c9d-af05-7f4656424b0f\\3cb59939-2404-4af7-be09-2169747896a9\\2.bim\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] real-source probe: bodies=1 bodyKey=0x20000000006 bodyRecords=0 getBodies.bodyId=<absent> edgeBindings=0 legacyMappings=0 receipts=1 latestHubChangeset=1\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] wrong document token → RPC_V2_REF_CROSS_DOCUMENT; zero write\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] wrong workspace → RPC_V2_REF_CROSS_WORKSPACE; zero write\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] stale version pin → RPC_V2_REF_STALE; zero write\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] unknown body identity → RPC_V2_REF_MISSING; zero write\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] v2 BodyRef missing bodyKey → RPC_V2_REF_MISSING; zero write\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] v2 BodyRef unknown bodyId → RPC_V2_REF_MISSING; zero write\n"
+                        },
+                        {
+                          "text": "[v2-topo-neg] PASS: all probes rejected with stable RPC_V2_REF_* codes; zero authority writes\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T11:41:33.898Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8cccdccf4ec54e8a03c6-8bc69078f2dda8131d3c",
+              "file": "rpc-v2-write.spec.ts",
+              "line": 765,
+              "column": 3
+            },
+            {
+              "title": "enforce：v2 fillet 携带 canonical edgeRefV2 + bodyKey 被接受并持久化（需真实身份生产者）",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 1800000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "NOT RUN: no honest canonical EdgeRefV2 source on this true stack — no active body NamedRecord and getBodies.bodyId is absent; no active edge TopologyBinding for the body. The backend boundary accepts v2 topology/body refs, but no production writer allocates body/topology identities today: NamingService.allocateTopologyBinding is reached only by the StandaloneDb migration CLI (external topology-id-map evidence), and resolveEdgeRef returns only the legacy {nodeId,entityId} tuple. A synthetic ref would fabricate identity, so this positive scenario is NOT RUN rather than weakened.",
+                      "location": {
+                        "file": "<repo>\\luban-cad\\apps\\web\\e2e\\rpc-v2-write.spec.ts",
+                        "line": 1018,
+                        "column": 12
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 9272,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[v2-topo-pos] scope=ef1209f5-5501-43ca-81e8-d2c5cd746371 dbKey=<temp>\\tkv2-topo-20261207b\\ms-cache-enforce\\sessions\\50fef1eb-8825-45a4-ab2c-578701e75068\\2ed30626-c860-4e89-b04a-b714a55705db\\2.bim\n"
+                        },
+                        {
+                          "text": "[v2-topo-pos] canonical source probe: {\"bodyKey\":\"0x20000000006\",\"bodyId\":null,\"edgeBinding\":null,\"legacyEdge\":null,\"edgeBindingCount\":0,\"bodyRecordCount\":0,\"legacyMappingCount\":0,\"latestHubChangeset\":1,\"reasons\":[\"no active body NamedRecord and getBodies.bodyId is absent\",\"no active edge TopologyBinding for the body\"]}\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T11:41:44.535Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "NOT RUN: no honest canonical EdgeRefV2 source on this true stack — no active body NamedRecord and getBodies.bodyId is absent; no active edge TopologyBinding for the body. The backend boundary accepts v2 topology/body refs, but no production writer allocates body/topology identities today: NamingService.allocateTopologyBinding is reached only by the StandaloneDb migration CLI (external topology-id-map evidence), and resolveEdgeRef returns only the legacy {nodeId,entityId} tuple. A synthetic ref would fabricate identity, so this positive scenario is NOT RUN rather than weakened.",
+                          "location": {
+                            "file": "<repo>\\luban-cad\\apps\\web\\e2e\\rpc-v2-write.spec.ts",
+                            "line": 1018,
+                            "column": 12
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8cccdccf4ec54e8a03c6-4df3b3ea315ead7e2c59",
+              "file": "rpc-v2-write.spec.ts",
+              "line": 955,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "RPC v2 write shadow (true stack, zero write)",
+          "file": "rpc-v2-write.spec.ts",
+          "line": 1138,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shadow：v2 创建/编辑稳定拒收 RPC_V2_WRITE_SHADOW_ONLY；BIS 零写；legacy 写仍工作",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "requires RPC_V2_E2E_MODE=shadow (MS RPC_V2_WRITE_MODE=shadow)",
+                      "location": {
+                        "file": "<repo>\\luban-cad\\apps\\web\\e2e\\rpc-v2-write.spec.ts",
+                        "line": 1139,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T11:41:53.816Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "requires RPC_V2_E2E_MODE=shadow (MS RPC_V2_WRITE_MODE=shadow)",
+                          "location": {
+                            "file": "<repo>\\luban-cad\\apps\\web\\e2e\\rpc-v2-write.spec.ts",
+                            "line": 1139,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8cccdccf4ec54e8a03c6-7dbd0fa62129650aab4b",
+              "file": "rpc-v2-write.spec.ts",
+              "line": 1141,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T11:40:23.701Z",
+    "duration": 90559.784,
+    "expected": 3,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

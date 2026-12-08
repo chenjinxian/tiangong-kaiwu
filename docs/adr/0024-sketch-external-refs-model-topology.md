@@ -1,5 +1,7 @@
 # ADR-0024：草图外部引用增量——模型边/面拓扑引用
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/决策记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 状态：**已接受（2026-11-21，随用户 AIRR 批准）**；**条件性接受**：S0 探针可将
   S4（INTERSECTED / SILHOUETTED）降级为 blocked-design / blocked-kernel，或将 S2
   降级为受限固定点 partial（见 ADR-0025 §2.6）。降级只改变能力状态与切片范围，

@@ -3,6 +3,8 @@
 # 用法: powershell -File scripts/generate-env.ps1 [-Force]
 # 默认合并语义：.env 已存在时保留其中已有键的现值，仅追加模板新增键
 # （存量部署升级用，绝不覆盖已配好的密钥）；-Force 重新生成全部键。
+# N10/D27：LUBAN_SOLVER_PROFILE 模板默认 local-lan；已有显式 single-user 保留。
+# 空串/未知值在生成阶段 fail-closed（本地/LAN 必须显式选择容量档）。
 # ============================================================
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
@@ -32,6 +34,13 @@ $envMap = [ordered]@{
   'AZURE_BLOB_PUBLIC_HOST'   = '127.0.0.1:10500'
   # ---- 宿主服务端口（专用段 53xx/54xx，避开 itwinjs-core 的 3000/3001/5000/8080） ----
   'PORT'                     = '5401'                       # modeling-server 宿主进程
+  # N10/D27 本地/LAN 容量档（显式选择；操作者已有值在合并阶段保留）
+  'LUBAN_SOLVER_PROFILE'     = 'local-lan'
+  # G1 X-20：Stage 1 本地/LAN 把既有 WS 空闲 socket 的会话复验间隔收紧到 5s
+  # （MS 上游缺省 30s）。探针延迟另计；release/云默认不变。操作者已有值保留。
+  'WS_AUTH_REVALIDATE_INTERVAL_MS' = '5000'
+  # G1 #3：公开自助注册默认关闭；账号由管理员 POST /users 创建。
+  'HUB_AUTH_REGISTRATION_MODE' = 'closed'
   'IMODELHUB_URL'            = 'http://localhost:5400'
   'FRONTEND_URL'             = 'http://localhost:5300'
   'MODELING_SERVER_URL'      = 'http://localhost:5401'      # WA 宿主直连调试用
@@ -68,6 +77,21 @@ if (Test-Path .env) {
     }
   }
 }
+
+# N10/D27：本地/LAN 必须显式选择容量档。合并语义保留操作者已有值（如 single-user）；
+# 空串/未知值在生成阶段 fail-closed，避免写出会被 MS 拒绝的 .env。
+$solverProfile = ([string]$envMap['LUBAN_SOLVER_PROFILE']).Trim()
+if ($solverProfile.Length -ge 2) {
+  $first = $solverProfile.Substring(0, 1)
+  $last = $solverProfile.Substring($solverProfile.Length - 1, 1)
+  if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+    $solverProfile = $solverProfile.Substring(1, $solverProfile.Length - 2).Trim()
+  }
+}
+if ($solverProfile.Length -eq 0 -or @('single-user', 'local-lan') -cnotcontains $solverProfile) {
+  throw 'LUBAN_SOLVER_PROFILE 非法：本地/LAN 必须显式选择 single-user 或 local-lan（空串/未知值 fail-closed）。请修正已有 .env 后重跑；删除该键可由模板写回 local-lan。'
+}
+$envMap['LUBAN_SOLVER_PROFILE'] = $solverProfile
 
 $lines = @(('# 由 scripts/generate-env.ps1 ' + $mode + ' 于 ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')), '# 完整变量说明见 .env.example', '')
 foreach ($k in $envMap.Keys) { $lines += "$k=$($envMap[$k])" }

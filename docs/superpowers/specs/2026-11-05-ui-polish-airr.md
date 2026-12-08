@@ -14,7 +14,7 @@
 
 ## 2. Live 证据（2026-11-05，可编辑公开副本）
 
-目录：`D:\Github\onshape-parity-data\ui-evidence\ui-polish-20261105\`
+目录：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\ui-polish-20261105\`
 
 - 工具栏下拉（圆角）：`07-ribbon-dropdown.png` / `.json`；DOM/computed style：
   - 弹层 180px 宽、1px `#ccc`、radius 3、shadow `0 5px 10px rgba(0,0,0,.2)`；
@@ -179,7 +179,7 @@
     `ui-parity.spec.ts` 2 passed（默认 Onshape 模式不回归）。
   - 构建：官方 cube 为独立 lazy chunk（JS 492 kB / gzip 144 kB；CSS 114 kB /
     gzip 15 kB）；默认模式不加载。
-  - 证据：`D:\Github\onshape-parity-data\ui-evidence\itwin-viewcube-20261105\`
+  - 证据：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\itwin-viewcube-20261105\`
     （并排对比、ISO、Top+箭头、原生 64px、自研模式）。实测官方可用但视觉/
     交互面比自研少（无罗盘 15°、三色轴、隐藏面边带、Home、相机菜单）；是否
     改默认/保留 1.5× 等用户看过效果后裁决（后续裁决见 §11）。

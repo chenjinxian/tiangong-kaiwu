@@ -28,7 +28,6 @@
     "importFrom": "从外部来源导入即将推出。即将支持从第三方服务导入文档。",
     "labelTag": "标签功能即将推出。即将支持为文档添加标签，以便分类与筛选。",
     "confirm": "知道了",
-    "upgrade": "订阅升级即将推出。当前版本使用 Free 订阅；升级后可创建、编辑私有数据并邀请团队协作。",
     "learning": "学习中心即将推出。届时可在此浏览示例模型、视频教程和逐步引导。",
     "forum": "论坛即将推出。届时可在此与社区交流建模经验。",
     "help": "帮助文档即将推出。当前版本的操作要点见仓库 README 与 docs/。"
@@ -166,8 +165,7 @@
     },
     "tabs": {
       "members": "成员 ({{count}})",
-      "invite": "邀请成员",
-      "link": "分享链接"
+      "invite": "邀请成员"
     },
     "members": {
       "loading": "加载成员中…",
@@ -199,12 +197,6 @@
       "failed": "添加成员失败，请重试",
       "hint": "该成员将立即获得文档访问权限（本 hub 不发送邮件通知）。",
       "rolesLoadFailed": "角色列表加载失败"
-    },
-    "link": {
-      "label": "分享链接",
-      "copy": "复制链接",
-      "copied": "已复制",
-      "hint": "仅拥有文档访问权限的用户可打开此链接"
     },
     "b": {
       "secured": "此文档已启用访问控制：仅下列授权用户可访问（iTwin owner/Admin/Editor 仍可绕过）。",
@@ -318,22 +310,15 @@
   },
   "sidebar": {
     "label": "文档导航",
-    "explore": "探索鲁班CAD",
+    "explore": "探索玄镜CAD",
     "labels": "标签",
     "trash": "垃圾桶",
     "notImplemented": "该能力尚未实现",
-    "freePlan": "订阅: Free",
-    "tryPro": "试用 Professional",
-    "plansPricing": "Plans and pricing"
-  },
-  "planBanner": {
-    "message": "您的 Free 订阅仅允许编辑公开数据。试用鲁班CAD Professional 以创建、编辑私有数据并与您的团队共享这些数据。",
-    "cta": "试用 Professional"
+    "developmentNote": "开发阶段 · 全部功能免费"
   },
   "onboarding": {
-    "title": "欢迎使用鲁班CAD",
-    "upgrade": "立即升级",
-    "exploreTitle": "探索鲁班CAD",
+    "title": "欢迎使用玄镜CAD",
+    "exploreTitle": "探索玄镜CAD",
     "exploreDesc": "深入了解并与示例模型、视频或逐步引导互动。",
     "learning": "学习中心",
     "forum": "论坛",
@@ -350,7 +335,7 @@
     "title": "由我所有"
   },
   "footer": {
-    "copyright": "© 2013–2026 鲁班CAD",
+    "copyright": "版权所有 © 云基智慧工程股份有限公司",
     "terms": "条款和隐私"
   },
   "header": {

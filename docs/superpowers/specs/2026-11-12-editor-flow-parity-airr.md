@@ -4,7 +4,7 @@
 - 日期：2026-11-12
 - Owner：LubanCAD 平台（待签字）
 - 关联需求：用户 2026-11-12 “最高优先级任务”，7 条流程 + 缺失特征族
-- 预计影响仓：`luban-cad`（web/viewer/shared）、私有 `luban-backend`（modeling-server/webhook-agent）；不改 imodel-native/hub 契约
+- 预计影响仓：`luban-cad`（web/viewer/shared）、私有 `luban-backend`（modeling-server、webhook-agent）；不改 imodel-native/hub 契约
 - 是否需要 ADR：是（`docs/adr/0017-editor-flow-parity-defaults.md`）
 
 ---
@@ -52,8 +52,8 @@
 | luban-cad/packages/shared | 跨仓契约、FeatureOp、PartStudioInfo | `LubanFeatureRpcInterface` 1.68.0 | shared | 扩展（新增 render-defaults 仅 additive） |
 | luban-cad/packages/editor | 标准编辑基座/草图工具 | editor-common/backend/frontend | 第一方 | 复用 |
 | luban-cad/apps/web | 编辑器壳、页签、草图/特征对话框、保存/版本 UI | PartStudioPage/Tabs、SketchDialog、FeatureDialog、dock/rail | web | 扩展/改造 |
-| luban-backend/modeling-server | FeatureOp、PartStudioRegistry、类别创建、Named Version 前端调用 | `FeatureService.ts`、`LubanCadSchema.ts` | 私有 | 扩展（类别外观/（可选）默认视图写入） |
-| luban-backend/webhook-agent | baseline 生成 | `baseline-generator.ts` | 私有 | 扩展（规范显示样式/类别/视图） |
+| <私有 backend 仓>/modeling-server | FeatureOp、PartStudioRegistry、类别创建、Named Version 前端调用 | `FeatureService.ts`、`LubanCadSchema.ts` | 私有 | 扩展（类别外观/（可选）默认视图写入） |
+| <私有 backend 仓>/webhook-agent | baseline 生成 | `baseline-generator.ts` | 私有 | 扩展（规范显示样式/类别/视图） |
 | imodelhub-services | iModel 创建/Named Version/changesets | 官方风格 REST | 仓外 | 复用（不改 DTO） |
 | imodel-native | 无 | — | — | 不适用 |
 | DanQing/参考 | 无 | — | — | 不适用 |
@@ -150,7 +150,7 @@
   为唯一常量源；webhook-agent 新建 baseline 的 `DisplayStyle3d 'default'`
   （背景 `0xffffff`、AO 开、边色/线宽、光照）与 `SpatialCategory` 外观
   （零件灰 `rgbToTbgr({83,102,116}) = 7628371`）落库；`LubanBodySolid` 类别同色。
-  验证工具 `webhook-agent/tools/verify-baseline-defaults.ts` 读回 .bim 断言 PASS，
+  验证工具 `verify-baseline-defaults.ts` 读回 .bim 断言 PASS，
   `SpatialViewDefinition` code=`default`。
 - Stage B：`applyViewStateRenderBaseline`/`applyViewStateBackground` 在
   `ScreenViewport.create`/`addViewport` 之前应用；`.part-studio-viewport` 加

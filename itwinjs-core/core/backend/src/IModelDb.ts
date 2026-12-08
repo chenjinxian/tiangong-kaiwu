@@ -9,13 +9,14 @@
 import * as fs from "fs";
 import { join } from "path";
 import * as touch from "touch";
+import { isProxy } from "util/types";
 import { IModelJsNative, SchemaWriteStatus } from "@bentley/imodeljs-native";
 import {
   AccessToken, assert, BeEvent, BentleyStatus, ChangeSetStatus, DbChangeStage, DbConflictCause, DbConflictResolution, DbOpcode, DbResult,
-  Guid, GuidString, Id64, Id64Arg, Id64Array, Id64Set, Id64String, IModelStatus, JsonUtils, Logger, LogLevel, LRUMap, OpenMode
+  Guid, GuidString, Id64, Id64Arg, Id64Array, Id64Set, Id64String, IModelStatus, ITwinError, JsonUtils, Logger, LogLevel, LRUMap, OpenMode
 } from "@itwin/core-bentley";
 import {
-  AxisAlignedBox3d, Base64EncodedString, BRepGeometryCreate, BriefcaseConnectionProps, BriefcaseId, BriefcaseIdValue, CategorySelectorProps, ChangesetHealthStats, ChangesetIdWithIndex, ChangesetIndexAndId, Code,
+  AxisAlignedBox3d, Base64EncodedString, BREP_GEOMETRY_OPERATION_POLICY, BRepGeometryCreate, BRepGeometryOperation, BriefcaseConnectionProps, BriefcaseId, BriefcaseIdValue, CategorySelectorProps, ChangesetHealthStats, ChangesetIdWithIndex, ChangesetIndexAndId, Code,
   CodeProps, CreateEmptySnapshotIModelProps, CreateEmptyStandaloneIModelProps, CreateSnapshotIModelProps, DbQueryRequest, DisplayStyleProps,
   DomainOptions, EcefLocation, ECJsNames, ECSchemaProps, ECSqlReader, EditTxnError, ElementAspectProps, ElementGeometryCacheOperationRequestProps, ElementGeometryCacheRequestProps, ElementGeometryCacheResponseProps, ElementGeometryRequest, ElementGraphicsRequestProps, ElementLoadProps, ElementProps, EntityMetaData, EntityProps, EntityQueryParams, FilePropertyProps,
   FontMap, GeoCoordinatesRequestProps, GeoCoordinatesResponseProps, GeometryContainmentRequestProps, GeometryContainmentResponseProps, IModel,
@@ -66,6 +67,9 @@ import { SettingsImpl } from "./internal/workspace/SettingsImpl";
 import { DbMergeChangesetConflictArgs } from "./internal/ChangesetConflictArgs";
 import { LockControl } from "./LockControl";
 import { IModelNative } from "./internal/NativePlatform";
+import {
+  assertNativePSBRepRuntimeHandshake, PSBREP_BASELINE_INTERFACE_VERSION, PSBREP_BASELINE_OPERATION_NAMES,
+} from "./internal/PSBRepRuntime";
 import type { BlobContainer } from "./BlobContainerService";
 import { createNoOpLockControl } from "./internal/NoLocks";
 import { createNoOpReservations } from "./internal/NoReservations";
@@ -81,10 +85,428 @@ import { ECSqlRowExecutor, releaseECSqlStatement } from "./ECSqlRowExecutor";
 import { IntegrityCheckKey, IntegrityCheckResult, integrityCheckTypeMap, performQuickIntegrityCheck, performSpecificIntegrityCheck } from "./internal/IntegrityCheck";
 import { ECSqlSyncReader, SynchronousQueryOptions } from "./ECSqlSyncReader";
 import { SynchronousChannel } from "./SynchronousChannel";
+import { assertIModelCommitAllowed, runIModelRead } from "./internal/IModelGuardHooks";
 
 // spell:ignore fontid fontmap
 
 const loggerCategory: string = BackendLoggerCategory.IModelDb;
+
+/** Stable blocked-capability codes thrown at public core boundaries (ADR-MAP-10). */
+type CoreBlockedCapability = "blocked-license" | "blocked-kernel" | "blocked-unknown-capability";
+
+function throwCoreBlockedCapability(key: CoreBlockedCapability, message: string): never {
+  ITwinError.throwError({
+    iTwinErrorId: { scope: "luban-core-common", key },
+    message: message.startsWith(`${key}: `) ? message : `${key}: ${message}`,
+  });
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (null === value || "object" !== typeof value || Array.isArray(value))
+    return false;
+  const proto = Object.getPrototypeOf(value);
+  return null === proto || Object.prototype === proto;
+}
+
+// ---------------------------------------------------------------------------
+// N3-REVIEW2 P2 (N3D): one-shot plain-data snapshots for native geometry
+// requests. The capability guards used to read `op`/`subEntities` from the
+// caller's object and then hand that same object to native. An accessor or
+// Proxy could return one value to the guard and another to native (TOCTOU).
+// Every public request is now deep-copied into fresh plain data before the
+// guard runs; the guard and the native call consume only that snapshot.
+// ---------------------------------------------------------------------------
+
+/** Top-level keys of the native `elementGeometryCacheOperation` request contract. */
+const ELEMENT_GEOMETRY_CACHE_OPERATION_REQUEST_KEYS: ReadonlySet<string> = new Set(["id", "op", "params", "onGeometry"]);
+/** Top-level keys of the native `createBRepGeometry` request contract. */
+const BREP_GEOMETRY_CREATE_REQUEST_KEYS: ReadonlySet<string> = new Set(["operation", "entryArray", "onResult", "separateDisjoint", "parameters"]);
+/** Top-level keys of the native `processGeometryStream` (`elementGeometryRequest`) request contract. */
+const ELEMENT_GEOMETRY_REQUEST_KEYS: ReadonlySet<string> = new Set([
+  "elementId", "onGeometry", "skipBReps", "replaceBReps", "chordTol", "angleTol", "maxEdgeLength", "minBRepFeatureSize",
+]);
+/** Callback-valued API hooks that are carried by reference, not copied as data. */
+const NATIVE_GEOMETRY_CALLBACK_KEYS: ReadonlySet<string> = new Set(["onGeometry", "onResult"]);
+
+function throwInvalidNativeGeometryRequest(method: string, detail: string): never {
+  throwCoreBlockedCapability("blocked-unknown-capability", `${method} request rejected before native dispatch: ${detail}`);
+}
+
+/** Maximum object/array nesting accepted by the native geometry snapshot. */
+const MAX_NATIVE_GEOMETRY_SNAPSHOT_DEPTH = 64;
+
+interface NativeGeometrySnapshotState {
+  readonly method: string;
+  /** Objects on the current recursion path (not all visited nodes), for cycle detection. */
+  readonly visited: Set<object>;
+}
+
+/**
+ * Read a safety-critical request field via its own descriptor. Inherited
+ * properties (including Object.prototype accessors) are never a valid source,
+ * and accessors are rejected without being invoked.
+ */
+function readOwnDataProperty(record: Record<string, unknown>, key: string, method: string, path: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(record, key);
+  if (undefined === descriptor)
+    throwInvalidNativeGeometryRequest(method, `${path} must be an own data property`);
+  if (undefined !== descriptor.get || undefined !== descriptor.set)
+    throwInvalidNativeGeometryRequest(method, `${path} must be a data property (accessor rejected)`);
+  if (!descriptor.enumerable)
+    throwInvalidNativeGeometryRequest(method, `${path} must be an enumerable data property`);
+  return descriptor.value;
+}
+
+function describeNativeGeometryError(err: unknown): string {
+  return err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+}
+
+/** Safe rendering for an untrusted value in an error message (null-proto objects have no toString). */
+function describeNativeGeometryValue(value: unknown): string {
+  if (null === value || "object" !== typeof value)
+    return String(value);
+  return Array.isArray(value) ? "array" : "object";
+}
+
+function throwCycleOrDepth(method: string, path: string, detail: string): never {
+  throwInvalidNativeGeometryRequest(method, `${path} ${detail}`);
+}
+
+/**
+ * Copy one request value into fresh ordinary data, reading every property
+ * descriptor at most once and never invoking getters/setters.
+ *
+ * Accepted: null/undefined/string/number/boolean, dense arrays, plain objects,
+ * Uint8Array/Buffer payloads (copied), and API callbacks at contract callback
+ * keys. Plain-object snapshots always have a null prototype, so neither the
+ * guard nor native can observe inherited Object.prototype accessors.
+ * Rejected: Proxy, accessor, symbol/bigint, sparse/custom-property arrays,
+ * cyclic/over-deep graphs, non-plain objects, unreadable typed arrays, and
+ * functions outside contract callback positions.
+ */
+function snapshotNativeGeometryValue(value: unknown, key: string, path: string, state: NativeGeometrySnapshotState, depth: number): unknown {
+  if (null === value || "string" === typeof value || "number" === typeof value || "boolean" === typeof value || "undefined" === typeof value)
+    return value;
+
+  if ("symbol" === typeof value || "bigint" === typeof value)
+    throwInvalidNativeGeometryRequest(state.method, `${path} must be ordinary data (got ${typeof value})`);
+
+  if ("object" === typeof value && depth > MAX_NATIVE_GEOMETRY_SNAPSHOT_DEPTH)
+    throwCycleOrDepth(state.method, path, `exceeds the maximum nesting depth (${MAX_NATIVE_GEOMETRY_SNAPSHOT_DEPTH})`);
+
+  if (isProxy(value))
+    throwInvalidNativeGeometryRequest(state.method, `${path} must not be a Proxy`);
+
+  if ("function" === typeof value) {
+    if (NATIVE_GEOMETRY_CALLBACK_KEYS.has(key))
+      return value;
+    throwInvalidNativeGeometryRequest(state.method, `${path} must not be a function`);
+  }
+
+  // Geometry entry payloads are the one non-plain data carrier in the native
+  // contract. Copy the bytes so later caller mutation cannot change what the
+  // guard accepted. A detached ArrayBuffer makes the copy throw a native
+  // TypeError; convert it into the stable blocked code at this boundary.
+  if (value instanceof Uint8Array) {
+    try {
+      return new Uint8Array(value);
+    } catch (err) {
+      throwInvalidNativeGeometryRequest(state.method, `${path} Uint8Array payload could not be copied (${describeNativeGeometryError(err)})`);
+    }
+  }
+
+  if (Array.isArray(value)) {
+    if (state.visited.has(value))
+      throwCycleOrDepth(state.method, path, "contains a cycle");
+    state.visited.add(value);
+    try {
+      // Read length from the array's own non-configurable data property, then
+      // copy only own enumerable data descriptors. defineProperty (not push or
+      // assignment) keeps an inherited Array.prototype indexed accessor from
+      // observing or supplying the copied entries.
+      const length = value.length;
+      const clonedArray: unknown[] = [];
+      for (let i = 0; i < length; i++) {
+        const childKey = `${i}`;
+        const descriptor = Object.getOwnPropertyDescriptor(value, childKey);
+        if (undefined === descriptor)
+          throwInvalidNativeGeometryRequest(state.method, `${path}[${i}] is a hole (sparse arrays are not supported)`);
+        if (undefined !== descriptor.get || undefined !== descriptor.set)
+          throwInvalidNativeGeometryRequest(state.method, `${path}[${i}] must be a data property (accessor rejected)`);
+        if (!descriptor.enumerable)
+          throwInvalidNativeGeometryRequest(state.method, `${path}[${i}] must be an enumerable data property`);
+
+        Object.defineProperty(clonedArray, childKey, {
+          value: snapshotNativeGeometryValue(descriptor.value, childKey, `${path}[${i}]`, state, depth + 1),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
+
+      // Index loop, not for...of: iterating the Reflect.ownKeys result through
+      // Array.prototype[Symbol.iterator] would re-open the prototype-pollution
+      // surface this snapshot is meant to close.
+      const arrayKeys = Reflect.ownKeys(value);
+      // eslint-disable-next-line @typescript-eslint/prefer-for-of -- Index loop avoids Array.prototype[Symbol.iterator], which may be prototype-polluted.
+      for (let k = 0; k < arrayKeys.length; k++) {
+        const extraKey = arrayKeys[k];
+        if ("length" === extraKey)
+          continue;
+        if ("string" !== typeof extraKey || !/^(?:0|[1-9][0-9]*)$/.test(extraKey))
+          throwInvalidNativeGeometryRequest(state.method, `${path} must be a dense array without custom properties`);
+      }
+      return clonedArray;
+    } finally {
+      state.visited.delete(value);
+    }
+  }
+
+  if (!isPlainRecord(value))
+    throwInvalidNativeGeometryRequest(state.method, `${path} must be a plain object`);
+
+  if (state.visited.has(value))
+    throwCycleOrDepth(state.method, path, "contains a cycle");
+  state.visited.add(value);
+  try {
+    // Always null-prototype: an ordinary Object.prototype-backed clone would
+    // re-expose inherited accessors to the guard and to native.
+    const clone = Object.create(null) as Record<string, unknown>;
+    const ownKeys = Reflect.ownKeys(value);
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of -- Index loop avoids Array.prototype[Symbol.iterator], which may be prototype-polluted.
+    for (let k = 0; k < ownKeys.length; k++) {
+      const childKey = ownKeys[k];
+      if ("string" !== typeof childKey)
+        throwInvalidNativeGeometryRequest(state.method, `${path} must not have symbol keys`);
+
+      const descriptor = Object.getOwnPropertyDescriptor(value, childKey);
+      if (undefined === descriptor)
+        throwInvalidNativeGeometryRequest(state.method, `${path}.${childKey} could not be snapshotted`);
+      if (undefined !== descriptor.get || undefined !== descriptor.set)
+        throwInvalidNativeGeometryRequest(state.method, `${path}.${childKey} must be a data property (accessor rejected)`);
+      if (!descriptor.enumerable)
+        throwInvalidNativeGeometryRequest(state.method, `${path}.${childKey} must be an enumerable data property`);
+
+      // defineProperty on a null-prototype object so a "__proto__" own key
+      // stays an own data key instead of mutating the clone's prototype.
+      Object.defineProperty(clone, childKey, {
+        value: snapshotNativeGeometryValue(descriptor.value, childKey, `${path}.${childKey}`, state, depth + 1),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return clone;
+  } finally {
+    state.visited.delete(value);
+  }
+}
+
+/**
+ * Validate the exact top-level request contract and return a detached snapshot.
+ * Unknown request-level keys are rejected so an alias (e.g. `operation` supplied
+ * alongside `op`) cannot carry different semantics than the guarded contract.
+ */
+function snapshotNativeGeometryRequest<T>(request: unknown, allowedKeys: ReadonlySet<string>, method: string): T {
+  if (isProxy(request))
+    throwInvalidNativeGeometryRequest(method, "request must not be a Proxy");
+  if (!isPlainRecord(request))
+    throwInvalidNativeGeometryRequest(method, "request must be a plain object");
+
+  const state: NativeGeometrySnapshotState = { method, visited: new Set<object>() };
+  state.visited.add(request);
+  try {
+    const clone = Object.create(null) as Record<string, unknown>;
+    const requestKeys = Reflect.ownKeys(request);
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of -- Index loop avoids Array.prototype[Symbol.iterator], which may be prototype-polluted.
+    for (let k = 0; k < requestKeys.length; k++) {
+      const key = requestKeys[k];
+      if ("string" !== typeof key)
+        throwInvalidNativeGeometryRequest(method, "request must not have symbol keys");
+      if (!allowedKeys.has(key))
+        throwInvalidNativeGeometryRequest(method, `unexpected request key "${key}"`);
+
+      const descriptor = Object.getOwnPropertyDescriptor(request, key);
+      if (undefined === descriptor)
+        throwInvalidNativeGeometryRequest(method, `request.${key} could not be snapshotted`);
+      if (undefined !== descriptor.get || undefined !== descriptor.set)
+        throwInvalidNativeGeometryRequest(method, `request.${key} must be a data property (accessor rejected)`);
+      if (!descriptor.enumerable)
+        throwInvalidNativeGeometryRequest(method, `request.${key} must be an enumerable data property`);
+
+      Object.defineProperty(clone, key, {
+        value: snapshotNativeGeometryValue(descriptor.value, key, `request.${key}`, state, 1),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return clone as T;
+  } finally {
+    state.visited.delete(request);
+  }
+}
+
+/**
+ * N7-FIX P1-1 / N7-FIX2: only an own enumerable data property
+ * `skipBReps === true` may bypass the runtime handshake for
+ * `IModelDb.elementGeometryRequest`. Native `ProcessGeometryStream` skips
+ * ParasolidBRep entries before any BRep work in that case.
+ *
+ * The caller's request is snapshotted before this guard runs, so both this
+ * check and native consume the same detached ordinary data. Accessors,
+ * Proxies, inherited values and caller mutation during native callback
+ * dispatch can no longer make the guard and native disagree (TOCTOU): those
+ * are rejected by the snapshot, and the snapshot's `skipBReps` is immutable
+ * from the caller's point of view for the duration of the native call.
+ */
+function isExplicitSkipBReps(requestProps: ElementGeometryRequest): boolean {
+  if (null === requestProps || "object" !== typeof requestProps || isProxy(requestProps))
+    return false;
+
+  const descriptor = Object.getOwnPropertyDescriptor(requestProps, "skipBReps");
+  return undefined !== descriptor && undefined === descriptor.get && undefined === descriptor.set
+    && true === descriptor.enumerable && true === descriptor.value;
+}
+
+const PSBREP_OP_THICKEN_SHEETS = 16;
+const PSBREP_OP_DELETE_SUB_ENTITY = 22;
+const PSBREP_SUB_ENTITY_TYPE_FACE = 0;
+const PSBREP_SUB_ENTITY_TYPE_EDGE = 1;
+
+type EdgeOnlyDeleteClassification =
+  | { readonly allowed: true }
+  | { readonly allowed: false; readonly code: "blocked-kernel" | "blocked-unknown-capability"; readonly reason: string };
+
+/**
+ * Strict edge-only whitelist for PSBRep op 22 (DeleteSubEntity). Face is
+ * `blocked-kernel`; every malformed/ambiguous shape is
+ * `blocked-unknown-capability`. Only `{ type: Edge, id: non-negative integer,
+ * index?: non-negative integer }` records are accepted.
+ */
+function classifyEdgeOnlyDeleteParams(params: unknown): EdgeOnlyDeleteClassification {
+  const invalid = (reason: string): EdgeOnlyDeleteClassification => ({ allowed: false, code: "blocked-unknown-capability", reason });
+  if (!isPlainRecord(params))
+    return invalid("DeleteSubEntity params must be an object with subEntities");
+
+  const paramKeys = Object.keys(params);
+  // eslint-disable-next-line @typescript-eslint/prefer-for-of -- Index loop avoids Array.prototype[Symbol.iterator], which may be prototype-polluted.
+  for (let k = 0; k < paramKeys.length; k++) {
+    if ("subEntities" !== paramKeys[k])
+      return invalid(`DeleteSubEntity params contain unexpected key "${paramKeys[k]}"`);
+  }
+
+  // Safety-critical fields must be own enumerable data properties. Inherited
+  // Object.prototype accessors (e.g. a planted `subEntities`) are never read.
+  const subEntitiesDescriptor = Object.getOwnPropertyDescriptor(params, "subEntities");
+  if (undefined === subEntitiesDescriptor || undefined !== subEntitiesDescriptor.get || undefined !== subEntitiesDescriptor.set || !subEntitiesDescriptor.enumerable)
+    return invalid("DeleteSubEntity params must have an own enumerable subEntities data property");
+  const subEntities = subEntitiesDescriptor.value;
+  if (undefined === subEntities)
+    return invalid("DeleteSubEntity params are missing subEntities");
+
+  const list = Array.isArray(subEntities) ? subEntities : [subEntities];
+  if (0 === list.length)
+    return invalid("DeleteSubEntity requires at least one edge sub-entity");
+
+  // A face anywhere in the request is the more specific signal: block it as
+  // blocked-kernel even if another entry is malformed.
+  // eslint-disable-next-line @typescript-eslint/prefer-for-of -- Index loop avoids Array.prototype[Symbol.iterator], which may be prototype-polluted.
+  for (let j = 0; j < list.length; j++) {
+    const entry = list[j];
+    if (!isPlainRecord(entry))
+      continue;
+    const typeDescriptor = Object.getOwnPropertyDescriptor(entry, "type");
+    if (undefined !== typeDescriptor && undefined === typeDescriptor.get && undefined === typeDescriptor.set && typeDescriptor.enumerable) {
+      const type = typeDescriptor.value;
+      if ("number" === typeof type && Number.isInteger(type) && PSBREP_SUB_ENTITY_TYPE_FACE === type)
+        return { allowed: false, code: "blocked-kernel", reason: "subEntities contains a face" };
+    }
+  }
+
+  for (let i = 0; i < list.length; i++) {
+    const entry = list[i];
+    if (!isPlainRecord(entry))
+      return invalid(`subEntities[${i}] must be a plain object`);
+
+    const typeDescriptor = Object.getOwnPropertyDescriptor(entry, "type");
+    if (undefined === typeDescriptor || undefined !== typeDescriptor.get || undefined !== typeDescriptor.set || !typeDescriptor.enumerable)
+      return invalid(`subEntities[${i}].type must be an own enumerable data property`);
+    const type = typeDescriptor.value;
+    if ("number" !== typeof type || !Number.isInteger(type))
+      return invalid(`subEntities[${i}].type must be an integer`);
+    if (PSBREP_SUB_ENTITY_TYPE_FACE === type)
+      return { allowed: false, code: "blocked-kernel", reason: `subEntities[${i}] is a face` };
+    if (PSBREP_SUB_ENTITY_TYPE_EDGE !== type)
+      return invalid(`subEntities[${i}].type ${describeNativeGeometryValue(type)} is not an edge`);
+
+    const idDescriptor = Object.getOwnPropertyDescriptor(entry, "id");
+    if (undefined === idDescriptor || undefined !== idDescriptor.get || undefined !== idDescriptor.set || !idDescriptor.enumerable)
+      return invalid(`subEntities[${i}].id must be an own enumerable data property`);
+    const id = idDescriptor.value;
+    if ("number" !== typeof id || !Number.isInteger(id) || 0 > id)
+      return invalid(`subEntities[${i}].id must be a non-negative integer`);
+
+    let index: unknown;
+    const indexDescriptor = Object.getOwnPropertyDescriptor(entry, "index");
+    if (undefined !== indexDescriptor) {
+      if (undefined !== indexDescriptor.get || undefined !== indexDescriptor.set || !indexDescriptor.enumerable)
+        return invalid(`subEntities[${i}].index must be an own enumerable data property when supplied`);
+      index = indexDescriptor.value;
+    }
+    if (undefined !== index && ("number" !== typeof index || !Number.isInteger(index) || 0 > index))
+      return invalid(`subEntities[${i}].index must be a non-negative integer when supplied`);
+
+    const entryKeys = Object.keys(entry);
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of -- Index loop avoids Array.prototype[Symbol.iterator], which may be prototype-polluted.
+    for (let k = 0; k < entryKeys.length; k++) {
+      const key = entryKeys[k];
+      if ("type" !== key && "id" !== key && "index" !== key)
+        return invalid(`subEntities[${i}] contains unexpected key "${key}"`);
+    }
+  }
+
+  return { allowed: true };
+}
+
+/**
+ * Fail closed before native dispatch for the public @beta
+ * `IModelDb.elementGeometryCacheOperation`. Mirrors the `createBRepGeometry`
+ * capability gate:
+ * - op 16 (ThickenSheets) is `blocked-license`;
+ * - op 22 (DeleteSubEntity) is an edge-only strict whitelist;
+ * - numeric ops outside the checked-in PSBRep baseline are
+ *   `blocked-unknown-capability`.
+ * The checked-in baseline is defense in depth; the caller additionally
+ * verifies the loaded addon through the native runtime handshake (X-07).
+ */
+function assertElementGeometryCacheOperationAllowed(requestProps: ElementGeometryCacheOperationRequestProps): void {
+  if (!isPlainRecord(requestProps))
+    throwCoreBlockedCapability("blocked-unknown-capability", "elementGeometryCacheOperation request must be an object");
+
+  // `op` and `params` are safety-critical: only an own enumerable data
+  // property is accepted, never an inherited Object.prototype accessor.
+  const op = readOwnDataProperty(requestProps, "op", "elementGeometryCacheOperation", "request.op");
+  const operationName = "number" === typeof op && Number.isInteger(op) && 0 <= op && op < PSBREP_BASELINE_OPERATION_NAMES.length
+    ? PSBREP_BASELINE_OPERATION_NAMES[op]
+    : undefined;
+  if (undefined === operationName) {
+    throwCoreBlockedCapability("blocked-unknown-capability",
+      `elementGeometryCacheOperation op ${describeNativeGeometryValue(op)} is not in the checked-in PSBRep operation baseline (interfaceVersion ${PSBREP_BASELINE_INTERFACE_VERSION}, ${PSBREP_BASELINE_OPERATION_NAMES.length} ops)`);
+  }
+
+  if (PSBREP_OP_THICKEN_SHEETS === op) {
+    throwCoreBlockedCapability("blocked-license",
+      "ThickenSheet is outside the licensed Modeler+Polyhedra scope (ADR-MAP-10)");
+  }
+
+  if (PSBREP_OP_DELETE_SUB_ENTITY === op) {
+    const params = readOwnDataProperty(requestProps, "params", "elementGeometryCacheOperation", "request.params");
+    const classification = classifyEdgeOnlyDeleteParams(params);
+    if (!classification.allowed)
+      throwCoreBlockedCapability(classification.code, `elementGeometryCacheOperation DeleteSubEntity rejected: ${classification.reason} (ADR-MAP-10 S-K3)`);
+  }
+}
 
 /**
  * Internal write surface used to preserve legacy implicit-transaction mutators while callers migrate to explicit [[EditTxn]] scopes.
@@ -685,6 +1107,7 @@ export abstract class IModelDb extends IModel {
     // Ideally, nobody outside of core-backend would be calling it, but somebody important is.
     // Make closeIModel available so their code doesn't break.
     (this[_nativeDb] as any).closeIModel = () => {
+      assertIModelCommitAllowed(this, "imodelDb.closeIModel", "close maintenance");
       if (!this.isReadonly)
         this[_nativeDb].saveChanges(); // preserve old behavior of closeIModel that was removed when renamed to closeFile
 
@@ -985,21 +1408,23 @@ export abstract class IModelDb extends IModel {
    */
   // eslint-disable-next-line @typescript-eslint/no-deprecated
   public withPreparedStatement<T>(ecsql: string, callback: (stmt: ECSqlStatement) => T, logErrors = true): T {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const stmt = this._statementCache.findAndRemove(ecsql) ?? this.prepareStatement(ecsql, logErrors);
-    const release = () => this._statementCache.addOrDispose(stmt);
-    try {
-      const val = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "ecsql.withPreparedStatement", () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const stmt = this._statementCache.findAndRemove(ecsql) ?? this.prepareStatement(ecsql, logErrors);
+      const release = () => this._statementCache.addOrDispose(stmt);
+      try {
+        const val = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /**
@@ -1016,21 +1441,23 @@ export abstract class IModelDb extends IModel {
    */
   // eslint-disable-next-line @typescript-eslint/no-deprecated
   public withStatement<T>(ecsql: string, callback: (stmt: ECSqlStatement) => T, logErrors = true): T {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const stmt = this.prepareStatement(ecsql, logErrors);
-    const release = () => stmt[Symbol.dispose]();
-    try {
-      const val = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "ecsql.withStatement", () => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const stmt = this.prepareStatement(ecsql, logErrors);
+      const release = () => stmt[Symbol.dispose]();
+      try {
+        const val = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
   /** Creates a reader for asynchronous ECSQL query execution.
    * Execution starts when the reader is consumed using asynchronous iteration or awaited calls to `step()` or `toArray()`.
@@ -1052,7 +1479,8 @@ export abstract class IModelDb extends IModel {
 
     const executor = {
       execute: async (request: DbQueryRequest) => {
-        return ConcurrentQuery.executeQueryRequest(this[_nativeDb], request);
+        return runIModelRead(this, "ecsql.createQueryReader",
+          () => ConcurrentQuery.executeQueryRequest(this[_nativeDb], request));
       },
     };
     return new ECSqlReader(executor, ecsql, params, config);
@@ -1076,29 +1504,31 @@ export abstract class IModelDb extends IModel {
    * @beta
    * */
   public withQueryReader<T>(ecsql: string, callback: (reader: ECSqlSyncReader) => T, params?: QueryBinder, config?: SynchronousQueryOptions): T {
-    if (!this[_nativeDb].isOpen())
-      throw new IModelError(DbResult.BE_SQLITE_ERROR_NOTOPEN, "db not open");
+    return runIModelRead(this, "ecsql.withQueryReader", () => {
+      if (!this[_nativeDb].isOpen())
+        throw new IModelError(DbResult.BE_SQLITE_ERROR_NOTOPEN, "db not open");
 
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const stmt = this._statementCache.findAndRemove(ecsql) ?? new ECSqlStatement();
-    const executor = new ECSqlRowExecutor(this, stmt, loggerCategory);
-    const release = () => {
-      executor[Symbol.dispose]();
-      releaseECSqlStatement(stmt, this._statementCache, loggerCategory, executor.canCacheStatement);
-    };
-    try {
-      const reader = new ECSqlSyncReader(executor, ecsql, params, config);
-      const val = callback(reader);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const stmt = this._statementCache.findAndRemove(ecsql) ?? new ECSqlStatement();
+      const executor = new ECSqlRowExecutor(this, stmt, loggerCategory);
+      const release = () => {
+        executor[Symbol.dispose]();
+        releaseECSqlStatement(stmt, this._statementCache, loggerCategory, executor.canCacheStatement);
+      };
+      try {
+        const reader = new ECSqlSyncReader(executor, ecsql, params, config);
+        const val = callback(reader);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /**
@@ -1115,20 +1545,22 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public withPreparedSqliteStatement<T>(sql: string, callback: (stmt: SqliteStatement) => T, logErrors = true): T {
-    const stmt = this._sqliteStatementCache.findAndRemove(sql) ?? this.prepareSqliteStatement(sql, logErrors);
-    const release = () => this._sqliteStatementCache.addOrDispose(stmt);
-    try {
-      const val: T = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "sql.withPreparedSqliteStatement", () => {
+      const stmt = this._sqliteStatementCache.findAndRemove(sql) ?? this.prepareSqliteStatement(sql, logErrors);
+      const release = () => this._sqliteStatementCache.addOrDispose(stmt);
+      try {
+        const val: T = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /**
@@ -1142,20 +1574,22 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public withSqliteStatement<T>(sql: string, callback: (stmt: SqliteStatement) => T, logErrors = true): T {
-    const stmt = this.prepareSqliteStatement(sql, logErrors);
-    const release = () => stmt[Symbol.dispose]();
-    try {
-      const val: T = callback(stmt);
-      if (val instanceof Promise) {
-        val.then(release, release);
-      } else {
+    return runIModelRead(this, "sql.withSqliteStatement", () => {
+      const stmt = this.prepareSqliteStatement(sql, logErrors);
+      const release = () => stmt[Symbol.dispose]();
+      try {
+        const val: T = callback(stmt);
+        if (val instanceof Promise) {
+          val.then(release, release);
+        } else {
+          release();
+        }
+        return val;
+      } catch (err: any) {
         release();
+        throw err;
       }
-      return val;
-    } catch (err: any) {
-      release();
-      throw err;
-    }
+    });
   }
 
   /** Prepare an SQL statement.
@@ -1369,6 +1803,7 @@ export abstract class IModelDb extends IModel {
    */
   public performCheckpoint() {
     if (!this.isReadonly) {
+      assertIModelCommitAllowed(this, "imodelDb.performCheckpoint", "checkpoint");
       this[_nativeDb].saveChanges();
       this.clearCaches();
       this[_nativeDb].concurrentQueryShutdown();
@@ -2292,6 +2727,11 @@ export abstract class IModelDb extends IModel {
 
   /** @internal */
   public async requestSnap(sessionId: string, props: SnapRequestProps): Promise<SnapResponseProps> {
+    // N7-FIX3 / X-07: snaps can resolve against BRep faces and edges through
+    // the native BRepGeometryAdmin. The request does not expose the target's
+    // geometry kinds, so a pre-handshake addon cannot be distinguished before
+    // native dispatch; fail closed even for 2D-only snaps (documented residual).
+    assertNativePSBRepRuntimeHandshake();
     let request = this._snaps.get(sessionId);
     if (undefined === request) {
       request = new IModelNative.platform.SnapRequest();
@@ -2319,11 +2759,22 @@ export abstract class IModelDb extends IModel {
 
   /** Get the clip containment status for the supplied elements. */
   public async getGeometryContainment(props: GeometryContainmentRequestProps): Promise<GeometryContainmentResponseProps> {
+    // N7-FIX3 / X-07: containment evaluates element geometry, including BRep
+    // bodies, through native. Candidate ids do not identify geometry kinds
+    // before dispatch, so pre-handshake addons fail closed (documented residual).
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].getGeometryContainment(JsonUtils.toObject(props));
   }
 
   /** Get the mass properties for the supplied elements. */
   public async getMassProperties(props: MassPropertiesRequestProps): Promise<MassPropertiesResponseProps> {
+    // N7-FIX P1-1: native mass properties can measure BRep bodies through the
+    // BRepGeometryAdmin. The request identifies elements, not geometry kinds,
+    // so a 2D-only candidate cannot be distinguished from a BRep one before
+    // native dispatch. Pre-handshake addons therefore fail closed here even
+    // for 2D requests; this deliberate compatibility restriction is part of
+    // the X-07 residual and is covered by tests.
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].getMassProperties(JsonUtils.toObject(props));
   }
 
@@ -2382,6 +2833,10 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public exportGraphics(exportProps: ExportGraphicsOptions): DbResult {
+    // N7-FIX3 / X-07: export faceting can read BRep bodies through native. The
+    // element ids do not identify geometry kinds before dispatch, so
+    // pre-handshake addons fail closed (documented residual).
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].exportGraphics(exportProps);
   }
 
@@ -2421,6 +2876,8 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public async exportGraphicsAsync(exportProps: ExportGraphicsOptions): Promise<void> {
+    // N7-FIX3 / X-07: same BRep faceting path as exportGraphics.
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].exportGraphicsAsync(exportProps);
   }
 
@@ -2437,6 +2894,9 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public exportPartGraphics(exportProps: ExportPartGraphicsOptions): DbResult {
+    // N7-FIX3 / X-07: geometry parts may contain BRep bodies; fail closed
+    // before native when the loaded addon does not match the PSBRep baseline.
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].exportPartGraphics(exportProps);
   }
 
@@ -2455,6 +2915,8 @@ export abstract class IModelDb extends IModel {
    * @public
    */
   public async exportPartGraphicsAsync(exportProps: ExportPartGraphicsOptions): Promise<void> {
+    // N7-FIX3 / X-07: same BRep faceting path as exportPartGraphics.
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].exportPartGraphicsAsync(exportProps);
   }
 
@@ -2463,7 +2925,22 @@ export abstract class IModelDb extends IModel {
    * @beta
    */
   public elementGeometryRequest(requestProps: ElementGeometryRequest): IModelStatus {
-    return this[_nativeDb].processGeometryStream(requestProps);
+    // N7-FIX P1-1: with skipBReps=true native skips ParasolidBRep entries
+    // before any BRep work (explicit non-BRep path); every other path returns
+    // raw BRep data or facets it (replaceBReps) and must verify the loaded
+    // addon first. Only an own enumerable data property may opt out.
+    // N7-FIX2: snapshot once before the guard. Native reads elementId, invokes
+    // onGeometry, and then reads skipBReps/replaceBReps; handing it the caller
+    // object let an elementId/onGeometry accessor or the callback flip
+    // skipBReps after the guard had trusted it (TOCTOU). The guard and native
+    // now consume only the detached snapshot, so accessor/Proxy/unknown-key
+    // requests fail closed before native and callback-time mutation cannot
+    // move native onto the BRep path.
+    const request = snapshotNativeGeometryRequest<ElementGeometryRequest>(
+      requestProps, ELEMENT_GEOMETRY_REQUEST_KEYS, "elementGeometryRequest");
+    if (!isExplicitSkipBReps(request))
+      assertNativePSBRepRuntimeHandshake();
+    return this[_nativeDb].processGeometryStream(request);
   }
 
   /** Request the creation of a backend geometry cache for the specified geometric element.
@@ -2471,6 +2948,9 @@ export abstract class IModelDb extends IModel {
    * @beta
    */
   public async updateElementGeometryCache(requestProps: ElementGeometryCacheRequestProps): Promise<ElementGeometryCacheResponseProps> {
+    // N7-FIX P1-1: native Populate delegates straight to the BRepGeometryAdmin,
+    // so this entry always needs the loaded addon's PSBRep identity handshake.
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].updateElementGeometryCache(requestProps);
   }
 
@@ -2479,7 +2959,17 @@ export abstract class IModelDb extends IModel {
  * @beta
  */
   public elementGeometryCacheOperation(requestProps: ElementGeometryCacheOperationRequestProps): BentleyStatus {
-    return this[_nativeDb].elementGeometryCacheOperation(requestProps);
+    // 2026-12-06 N3C P0-1: this is a public @beta API; the capability gate
+    // lives here (not only in an editor wrapper) so every caller fails closed
+    // before the native kernel sees op 16, a face delete, a malformed edge
+    // delete or an op outside the checked-in PSBRep baseline.
+    // N3D: snapshot once before the guard; both guard and native use only the
+    // snapshot so accessor/Proxy reads cannot disagree (TOCTOU).
+    const request = snapshotNativeGeometryRequest<ElementGeometryCacheOperationRequestProps>(
+      requestProps, ELEMENT_GEOMETRY_CACHE_OPERATION_REQUEST_KEYS, "elementGeometryCacheOperation");
+    assertElementGeometryCacheOperationAllowed(request);
+    assertNativePSBRepRuntimeHandshake();
+    return this[_nativeDb].elementGeometryCacheOperation(request);
   }
 
   /** Create brep geometry for inclusion in an element's geometry stream.
@@ -2488,13 +2978,56 @@ export abstract class IModelDb extends IModel {
    * @alpha
    */
   public createBRepGeometry(createProps: BRepGeometryCreate): IModelStatus {
-    return this[_nativeDb].createBRepGeometry(createProps);
+    // Native-gate handoff 2026-12-06 (S-11): fail closed at the public API,
+    // before the native kernel call. Numeric operation 6 is the removed
+    // Thicken op (outside licensed Modeler+Polyhedra scope); numeric wire
+    // callers can bypass the enum, so it is guarded explicitly.
+    // N3D: same one-shot snapshot discipline as elementGeometryCacheOperation.
+    const request = snapshotNativeGeometryRequest<BRepGeometryCreate>(
+      createProps, BREP_GEOMETRY_CREATE_REQUEST_KEYS, "createBRepGeometry");
+    // `operation` is safety-critical: read only its own enumerable data
+    // property, and require an integer so the enum/policy lookups below cannot
+    // coerce an untrusted object into a property key.
+    const operationValue = readOwnDataProperty(request as unknown as Record<string, unknown>,
+      "operation", "createBRepGeometry", "request.operation");
+    if ("number" !== typeof operationValue || !Number.isInteger(operationValue))
+      throwCoreBlockedCapability("blocked-unknown-capability",
+        `BRepGeometryOperation ${describeNativeGeometryValue(operationValue)} must be an integer`);
+    const operation = operationValue;
+    if (6 === operation)
+      ITwinError.throwError({
+        iTwinErrorId: { scope: "luban-core-common", key: "blocked-license" },
+        message: "blocked-license: ThickenSheet is outside the licensed Modeler+Polyhedra scope (ADR-MAP-10)",
+      });
+
+    const operationName = (BRepGeometryOperation as Record<number, string | undefined>)[operation];
+    const capability = undefined === operationName
+      ? undefined
+      : (BREP_GEOMETRY_OPERATION_POLICY as Record<string, string | undefined>)[operationName];
+    if (undefined === capability)
+      ITwinError.throwError({
+        iTwinErrorId: { scope: "luban-core-common", key: "blocked-unknown-capability" },
+        message: `blocked-unknown-capability: BRepGeometryOperation ${operation} is not classified by BREP_GEOMETRY_OPERATION_POLICY`,
+      });
+    if ("allowed" !== capability)
+      ITwinError.throwError({
+        iTwinErrorId: { scope: "luban-core-common", key: capability },
+        message: `${capability}: BRepGeometryOperation ${operation} is blocked by ADR-MAP-10`,
+      });
+
+    assertNativePSBRepRuntimeHandshake();
+    return this[_nativeDb].createBRepGeometry(request);
   }
 
   /** Generate graphics for an element or geometry stream.
    * @see [readElementGraphics]($frontend) to convert the result to a [RenderGraphic]($frontend) for display.
    */
   public async generateElementGraphics(request: ElementGraphicsRequestProps): Promise<Uint8Array | undefined> {
+    // N7-FIX P1-1: native graphics generation can facet BRep geometry through
+    // the BRepGeometryAdmin. The request does not expose the element's geometry
+    // kinds, so 2D-only requests cannot be distinguished before native
+    // dispatch; pre-handshake addons fail closed (documented X-07 residual).
+    assertNativePSBRepRuntimeHandshake();
     return generateElementGraphics(request, this);
   }
 
@@ -2617,6 +3150,12 @@ export abstract class IModelDb extends IModel {
    * @beta
    */
   public simplifyElementGeometry(args: SimplifyElementGeometryArgs): IModelStatus {
+    // N7-FIX3 / X-07: `convertBReps` faceting enters the native BRep admin. The
+    // native method is not documented to skip BRep entries when the flag is
+    // false/undefined, so this cannot be proven BRep-free before dispatch;
+    // pre-handshake addons fail closed even for convertBReps:false (documented
+    // compatibility residual).
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].simplifyElementGeometry(args);
   }
 
@@ -2627,6 +3166,12 @@ export abstract class IModelDb extends IModel {
    * @beta
    */
   public inlineGeometryParts(): InlineGeometryPartsResult {
+    // X-07: this native rewrite inlines GeometryPart streams into referencing
+    // elements (and deletes the parts). The affected streams may contain BRep
+    // bodies, and the request does not identify geometry kinds before native
+    // dispatch, so pre-handshake addons fail closed (documented compatibility
+    // residual, same policy as simplifyElementGeometry).
+    assertNativePSBRepRuntimeHandshake();
     return this[_nativeDb].inlineGeometryPartReferences();
   }
 
@@ -2688,6 +3233,12 @@ export namespace IModelDb {
      * @see getModelProps
      */
     public tryGetModelProps<T extends ModelProps>(id: Id64String): T | undefined {
+      // The barrier is outside the private helper's try/catch so a barrier
+      // denial is never converted into "model not found".
+      return runIModelRead(this._iModel, "models.tryGetModelProps", () => this._tryGetModelProps<T>(id));
+    }
+
+    private _tryGetModelProps<T extends ModelProps>(id: Id64String): T | undefined {
       try {
         if (IModelHost.configuration?.disableThinnedNativeInstanceWorkflow) {
           return this._iModel[_nativeDb].getModel({ id }) as T;
@@ -2968,6 +3519,12 @@ export namespace IModelDb {
      * @see getElementProps
      */
     public tryGetElementProps<T extends ElementProps>(props: Id64String | GuidString | Code | ElementLoadProps): T | undefined {
+      // The barrier is outside the private helper's try/catch so a barrier
+      // denial is never converted into "element not found".
+      return runIModelRead(this._iModel, "elements.tryGetElementProps", () => this._tryGetElementProps<T>(props));
+    }
+
+    private _tryGetElementProps<T extends ElementProps>(props: Id64String | GuidString | Code | ElementLoadProps): T | undefined {
       if (typeof props === "string") {
         props = Id64.isId64(props) ? { id: props } : { federationGuid: props };
       } else if (props instanceof Code) {
@@ -3051,6 +3608,12 @@ export namespace IModelDb {
      * @throws IModelError if the code is invalid
      */
     public queryElementIdByCode(code: Required<CodeProps>): Id64String | undefined {
+      // The barrier is outside the private helper's try/catch so a barrier
+      // denial is never converted into "code not found".
+      return runIModelRead(this._iModel, "elements.queryElementIdByCode", () => this._queryElementIdByCode(code));
+    }
+
+    private _queryElementIdByCode(code: Required<CodeProps>): Id64String | undefined {
       if (Id64.isInvalid(code.spec))
         throw new IModelError(IModelStatus.InvalidCodeSpec, "Invalid CodeSpec");
 
@@ -3749,6 +4312,11 @@ export namespace IModelDb {
 
     /** @internal */
     public async requestTileContent(treeId: string, tileId: string): Promise<IModelJsNative.TileContent> {
+      // N7-FIX3 / X-07: this is the native tile *generation* path; native may
+      // facet BRep geometry while producing the tile. `getTileContent` below
+      // only retrieves previously generated bytes and does not enter the
+      // BRep admin, so it is intentionally not gated.
+      assertNativePSBRepRuntimeHandshake();
       return new Promise<IModelJsNative.TileContent>((resolve, reject) => {
         this.pollTileContent(resolve, reject, treeId, tileId);
       });
@@ -3756,6 +4324,8 @@ export namespace IModelDb {
 
     /** @internal */
     public async getTileContent(treeId: string, tileId: string): Promise<Uint8Array> {
+      // Retrieves an already-generated tile blob; this does not start native
+      // tile generation and cannot enter the BRep admin (see requestTileContent).
       const ret = await new Promise<IModelJsNative.ErrorStatusOrResult<any, Uint8Array>>((resolve) => {
         this._iModel[_nativeDb].getTileContent(treeId, tileId, resolve);
       });
@@ -4835,6 +5405,11 @@ export class SnapshotDb extends IModelDb {
 
   /** @internal */
   public override beforeClose(): void {
+    assertIModelCommitAllowed(
+      this,
+      "snapshot.beforeClose",
+      this._createClassViewsOnClose ? "create class views" : "close maintenance",
+    );
     super.beforeClose();
 
     if (this._restartDefaultTxnTimer)
@@ -4880,8 +5455,14 @@ export class StandaloneDb extends BriefcaseDb {
    * Called during close of the StandaloneDb. It will delete any pending txns.
   */
   protected override beforeClose(): void {
+    const hasLocalChanges = !this.isReadonly && this.txns.hasLocalChanges;
+    assertIModelCommitAllowed(
+      this,
+      "standalone.beforeClose",
+      hasLocalChanges ? "save local txns" : "close maintenance",
+    );
     super.beforeClose();
-    if (this.isReadonly || !this.txns.hasLocalChanges)
+    if (!hasLocalChanges)
       return;
 
     const nativeDb = this[_nativeDb];

@@ -51,6 +51,36 @@ export interface RequestNewBriefcaseArg extends TokenArg, RequestNewBriefcasePro
 }
 
 /**
+ * Fork extension (Luban Stage 0b / S6): inbound changeset gate invoked after
+ * changeset download and before any native apply or local-txn reversal.
+ *
+ * Throwing aborts the pull/merge before it mutates the briefcase. The product
+ * uses this to run the document-version probe against the exact changeset
+ * target resolved by core, eliminating the TOCTOU window of a pre-push probe.
+ *
+ * @internal
+ */
+export interface IncomingChangesetGateInfo {
+  /** The iModel whose changesets were downloaded. */
+  readonly iModelId: string;
+  /** Downloaded changesets in application order (ascending, or descending for a reverse pull). */
+  readonly changesets: readonly ChangesetFileProps[];
+  /** The changeset the briefcase would reach (last applied). */
+  readonly targetChangeset: ChangesetFileProps;
+  /** True when pulling backwards to an older changeset. */
+  readonly reverse: boolean;
+}
+/**
+ * Fork extension (Luban Stage 0b / S6): callback signature for the inbound
+ * changeset gate. Receives [[IncomingChangesetGateInfo]] describing the exact
+ * changeset target fixed by core; throwing aborts the pull/merge before it
+ * mutates the briefcase.
+ *
+ * @internal
+ */
+export type IncomingChangesetGate = (info: IncomingChangesetGateInfo) => Promise<void>;
+
+/**
  * Parameters for pushing changesets to iModelHub
  * @public
  */
@@ -73,6 +103,13 @@ export interface PushChangesArgs extends TokenArg {
   pushRetryCount?: number;
   /** The delay to wait between retry attempts on failed pushes. Default is 3 seconds. */
   pushRetryDelay?: BeDuration;
+  /**
+   * Fork extension (Luban Stage 0b): awaitable gate after merge-pull download and
+   * before any native apply. Throw to abort the push before inbound changesets
+   * mutate the briefcase.
+   * @internal
+   */
+  beforeApplyChangesets?: IncomingChangesetGate;
   /**
    *  (unused)
    * @deprecated in 5.1.8 - might be removed in next major version. Not used by BriefcaseManager. Caller should remove this flag.
@@ -98,6 +135,13 @@ export type PullChangesArgs = ToChangesetArgs & {
    * @note return non-zero from this function to abort the download.
    */
   onProgress?: ProgressFunction;
+  /**
+   * Fork extension (Luban Stage 0b): awaitable gate after changeset download and
+   * before any native apply. Throw to abort the pull before it mutates the
+   * briefcase.
+   * @internal
+   */
+  beforeApplyChangesets?: IncomingChangesetGate;
   /**
    *  (unused)
    * @deprecated in 5.1.8 - might be removed in next major version. Not used by BriefcaseManager. Caller should remove this flag.
@@ -619,6 +663,26 @@ export class BriefcaseManager {
 
     if (reverse)
       changesets.reverse();
+
+    // Fork extension (Luban Stage 0b): awaitable inbound gate after download and
+    // before any local-txn reversal/native apply. Throwing aborts with the
+    // briefcase unchanged (download-only). The target is the exact changeset
+    // core would apply, so callers cannot be raced by a re-resolved latest.
+    if (arg.beforeApplyChangesets !== undefined) {
+      const targetChangeset = changesets[changesets.length - 1];
+      try {
+        await arg.beforeApplyChangesets({
+          iModelId: db.iModelId,
+          changesets,
+          targetChangeset,
+          reverse,
+        });
+      } catch (err) {
+        if (isPullMerge)
+          briefcaseDb.txns.rebaser.notifyPullMergeEnd(briefcaseDb.changeset);
+        throw err;
+      }
+    }
 
     if (isPullMerge && briefcaseDb.txns.hasPendingTxns && !briefcaseDb.txns.hasPendingSchemaChanges && !IModelHost.configuration?.disableRestorePointOnPullMerge) {
       Logger.logInfo(loggerCategory, `Creating restore point ${this.PULL_MERGE_RESTORE_POINT_NAME}`);

@@ -38,7 +38,7 @@ cd luban-cad/apps/web && corepack pnpm@10 dev
 裸探针驱动的公共形态（借 apps/web 的 @playwright/test 驱动）：
 
 ```js
-const requireFromWeb = createRequire('D:/Github/tiangong-kaiwu/luban-cad/apps/web/package.json');
+const requireFromWeb = createRequire('<公开仓根>/luban-cad/apps/web/package.json');
 const { chromium } = requireFromWeb('@playwright/test');
 // … getSession() → page.addInitScript 注入 sessionStorage 'luban-next-auth' → page.goto(:5300/documents/<itwinId>/<imodelId>)
 ```

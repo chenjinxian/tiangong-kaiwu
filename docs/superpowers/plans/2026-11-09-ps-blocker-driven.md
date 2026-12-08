@@ -248,7 +248,7 @@ deleteBodies 等。每项独立 ADR；没有真实示例直接受益前不先做
 # shared
 cd luban-cad/packages/shared && corepack pnpm@10 test && corepack pnpm@10 build
 # backend
-cd <private luban-backend>/modeling-server && corepack pnpm@10 test
+cd <私有 backend 仓>/modeling-server && corepack pnpm@10 test
 # web
 cd luban-cad/apps/web && corepack pnpm@10 test && corepack pnpm@10 exec tsc --noEmit
 # 真栈（示例/能力）
@@ -276,7 +276,7 @@ powershell -File scripts/release-gate.ps1 -ExpectedSha256 <asset> -AllowStoreFal
   的两条查询分别选中 region 2 与 region 4（并集），旧“最大面积”只选 region 2，
   少 5,277 mm³。
 - **实现**：shared `sketch/imprint-region.ts` 单一实现（line/arc/circle 边侧、孔边界、
-  同侧歧义诚实回退）；公共 `run.ts` 与后端 `test/ScenarioReplay.ts` 同时接入；
+  同侧歧义诚实回退）；公共 `run.ts` 与后端 `ScenarioReplay.ts` 同时接入；
   converter 先解码 qCompressed 再取符号。无 RPC 载荷/`interfaceVersion` 变更。
 - **证据**：shared **180/180**；backend `ScenarioReplayParity` **7/7**；
   First Part 真栈 **357,566.084 vs 357,568.177（0.0006%）2 passed**；

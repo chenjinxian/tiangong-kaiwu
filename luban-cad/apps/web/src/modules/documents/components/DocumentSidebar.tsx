@@ -121,14 +121,9 @@ export function DocumentSidebar({
         </button>
       </nav>
 
+      {/* 开发阶段说明（品牌改造）：全部功能免费；不得出现订阅/升级/定价入口。 */}
       <div className="documents-sidebar__footer">
-        <span className="documents-sidebar__plan">{t('documents.sidebar.freePlan')}</span>
-        <button type="button" className="documents-sidebar__pro" onClick={() => onGatedAction('upgrade')}>
-          {t('documents.sidebar.tryPro')}
-        </button>
-        <button type="button" className="documents-sidebar__pricing" onClick={() => onGatedAction('upgrade')}>
-          {t('documents.sidebar.plansPricing')}
-        </button>
+        <span className="documents-sidebar__development">{t('documents.sidebar.developmentNote')}</span>
       </div>
     </div>
   );

@@ -38,6 +38,7 @@ import {
 } from '@itwin/itwinui-react';
 import { SvgCheckmark } from '@itwin/itwinui-icons-react';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { ItwinsClient } from '@clients/itwins/ItwinsClient.js';
 import { ImodelsClient } from '@clients/imodels/ImodelsClient.js';
 import { ShareDocumentDialog, type DocumentMode, type DocumentSummary } from '@modules/documents';
@@ -160,7 +161,7 @@ export function PartStudioTopBar({
             aria-label={t('common.app.name')}
             onClick={() => navigate('/documents')}
           >
-            <span className="part-studio-logo-mark" aria-hidden="true">鲁</span>
+            <BrandMark size={24} />
             <span className="part-studio-brand__name">{t('common.app.name')}</span>
           </button>
           <DocumentMenuBar
@@ -300,7 +301,7 @@ export function PartStudioTopBar({
       </header>
       {/* 共享对话框（T7；P2.4 B/A 分流）：B 文档 = iModel 级权限（成员/邀请，
           无链接分享；canManageShare=imodels_manage fail-closed）；A = iTwin
-          成员/邀请/链接三页签（旧行为不变）。 */}
+          成员/邀请两页签（无链接分享，旧成员行为不变）。 */}
       <ShareDocumentDialog
         doc={shareDoc}
         imodelId={mode === 'B' ? iModelId : undefined}

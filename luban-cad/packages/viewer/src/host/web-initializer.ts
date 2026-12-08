@@ -131,15 +131,33 @@ async function doStartViewer(options: StartViewerOptions): Promise<void> {
     // eslint-disable-next-line no-console
     console.log(`[WebInitializer] iModelHub URL: ${hubUrl}`);
 
-    const socketUrl = LocalhostIpcApp.buildUrlForSocket(new URL(backendUrl));
+    // HTTPS 部署修复（P1-P2-T3b，2026-11-27）：上游
+    // `LocalhostIpcApp.buildUrlForSocket` 无条件设置 `url.protocol = "ws"`
+    // （itwinjs-core core/frontend/src/LocalhostIpcApp.ts:87，面向本机测试
+    // 应用）。HTTPS 部署下页面 origin 是 https://，浏览器会把 ws:// 当成
+    // 混合内容/被 TLS 代理拒绝（nginx：400 plain HTTP request sent to HTTPS
+    // port），viewer 永远连不上。此处按 base 协议最小修正：http → ws 保持
+    // 上游语义，https → wss；不修改 itwinjs-core。path 语义仍由上游 builder
+    // 生成（base path + `/ipc`），token 仍只走 cookie。
+    const socketBaseUrl = new URL(backendUrl);
+    const socketUrl = LocalhostIpcApp.buildUrlForSocket(socketBaseUrl);
+    if (socketBaseUrl.protocol === 'https:') {
+      socketUrl.protocol = 'wss:';
+    }
     // WS 握手 token：动态提供者优先（这里取一次初值；之后的 RPC/tile 请求由
     // authorizationClient 每次重取，token 过期可经 AuthSession 单飞刷新）。
     const socketToken = getAccessToken ? await getAccessToken() : accessToken;
-    if (socketToken) {
-      socketUrl.searchParams.set('token', socketToken);
+    if (socketToken && typeof document !== 'undefined') {
+      // Same-origin cookie is sent on the WS upgrade; the token never enters the
+      // URL/console/nginx access log. MS/BFF extractTokenFromCookie accepts this
+      // shape ({accessToken} or {tokens:{accessToken}}).
+      const value = encodeURIComponent(JSON.stringify({ accessToken: socketToken }));
+      const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `luban_cad_auth=${value}; Path=/; SameSite=Lax${secure}`;
     }
+    // 只记录 origin/path；token 不得进入 console/日志。
     // eslint-disable-next-line no-console
-    console.log(`[WebInitializer] IPC WebSocket URL: ${socketUrl.toString()}`);
+    console.log(`[WebInitializer] IPC WebSocket: ${socketUrl.origin}${socketUrl.pathname}`);
 
     // Create iModel client for hub access
     const iModelClient = new IModelsClient({

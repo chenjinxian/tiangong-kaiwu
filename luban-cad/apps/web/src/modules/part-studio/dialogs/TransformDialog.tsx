@@ -40,11 +40,29 @@ import type {
 } from '@luban-cad/shared';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { readFeatureParamsV2 } from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2CreateWrite,
+  planRpcV2Preview,
+  planRpcV2Write,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 export interface TransformDialogProps {
   featureName: string;
   featureId?: string;
   initialParams?: unknown;
+  /** R1-FIX：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   connection?: BriefcaseConnection | null;
@@ -151,6 +169,11 @@ export function TransformDialog({
   featureName,
   featureId,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
+  featureInstanceId,
+  refVersion,
   applyOp,
   previewOp,
   connection,
@@ -163,6 +186,40 @@ export function TransformDialog({
   const { t } = useTranslation();
   const stored = React.useMemo(() => readStored(initialParams), [initialParams]);
   const editMode = featureId !== undefined;
+  // R1-FIX：树行 params 代际 v2/非法身份 → web 不做 v2 编辑（禁提交/禁预览；
+  // 非法身份给稳定 code/path；v1 声明随 updateParams 透传）。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('transform', initialParams, 'params'),
+    [initialParams],
+  );
+  // R2-WEB-WRITE：transform params 无 v2 面/边字段；行级 v2 身份 + 合法
+  // stored 参数即可安全生成 v2 载荷。
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: true,
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
+  // R2-WEB-WRITE-CREATE：transform 未列入后端 v2 insertFeature allowlist →
+  // shadow/enforce 下创建 fail-closed；off 的 v1 创建逐字不变。
+  const createGate = React.useMemo(
+    () => (editMode
+      ? undefined
+      : evaluateRpcV2CreateGate({ mode: currentRpcV2WriteMode(), featureType: 'transform' })),
+    [editMode],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
   const activeBodies = React.useMemo(
     () => bodies.filter((body) => body.active !== false && body.authored !== false),
     [bodies],
@@ -224,7 +281,7 @@ export function TransformDialog({
     : mode === 'rotate'
       ? angleValid && axisValid
       : scaleValid && !nonUniform && uniform;
-  const submitDisabled = busy || !canEdit || applyOp === undefined || combined
+  const submitDisabled = busy || !canEdit || applyOp === undefined || combined || v2EditBlocked || createBlocked
     || noBodies || targetMissing || (editMode ? false : activeBodies.length > 1 && targetBodyKey === undefined)
     || !modeValid;
 
@@ -264,8 +321,20 @@ export function TransformDialog({
     const timer = window.setTimeout(() => {
       const params = buildParams();
       if (params === undefined) return;
+      const previewPlan = editMode && featureId !== undefined
+        ? planRpcV2Preview(v2Gate, params, { paramsVersion, paramsDigest }, 'transform')
+        : undefined;
+      if (previewPlan?.kind === 'no-write') {
+        setDynamicPreview(undefined);
+        return;
+      }
       const op: FeatureOp = editMode && featureId !== undefined
-        ? { kind: 'updateParams', featureId, params: params as FeatureParams }
+        ? {
+          kind: 'updateParams',
+          featureId,
+          params: params as FeatureParams,
+          ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2' ? previewPlan.declaration : {}),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'transform',
@@ -286,22 +355,48 @@ export function TransformDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, editMode, featureId, buildParams, targetBodyKey]);
+  }, [previewOp, submitDisabled, editMode, featureId, buildParams, targetBodyKey, paramsVersion, paramsDigest, v2Gate]);
 
   const confirm = React.useCallback(async (): Promise<void> => {
+    // R2-WEB-WRITE-CREATE：blocked 创建 → 稳定诊断、零 applyOp（命令出口兜底）。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
     if (submitDisabled || applyOp === undefined) return;
     const params = buildParams();
     if (params === undefined) return;
+    if (v2Gate.kind === 'v2-shadow') {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
+      const writePlan = editMode && featureId !== undefined
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, 'transform')
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, 'transform')
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const op: FeatureOp = editMode && featureId !== undefined
-        ? { kind: 'updateParams', featureId, params: params as FeatureParams }
+        ? {
+          kind: 'updateParams',
+          featureId,
+          params: params as FeatureParams,
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
+        }
         : {
           kind: 'insertFeature',
           featureType: 'transform',
           params: params as FeatureParams,
           ...(targetBodyKey !== undefined ? { targetBodyId: targetBodyKey } : {}),
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         };
       const result = await applyOp(op);
       if (!result.ok) {
@@ -320,7 +415,7 @@ export function TransformDialog({
     } finally {
       setBusy(false);
     }
-  }, [submitDisabled, applyOp, buildParams, editMode, featureId, targetBodyKey, t, featureName, onConfirm]);
+  }, [submitDisabled, applyOp, buildParams, editMode, featureId, targetBodyKey, paramsVersion, paramsDigest, v2Gate, createGate, createBlocked, createIssue, t, featureName, onConfirm]);
 
   // 2026-11-13：画布右键菜单前置「确认 / 取消」→ 与本对话框 ✓/✗ 同源命令。
   useDialogCommandHandler({ onConfirm: () => void confirm(), onCancel: () => onCancel?.(), confirmLabel: featureName });
@@ -362,6 +457,21 @@ export function TransformDialog({
             {error}
           </p>
         )}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-transform-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2WriteIssue(v2EditIssue))}
+          </p>
+        )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-transform-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-transform-v2-create-hint" />
         {combined && (
           <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-transform-combined">
             {t('partStudio.transformDialog.combinedHint')}

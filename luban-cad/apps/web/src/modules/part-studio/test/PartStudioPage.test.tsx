@@ -257,6 +257,7 @@ import { viewerNotifications } from '@app/providers/ViewerNotifications.js';
 // M4-T8：超时用例需在 mock 对象上改写 initialized（importOriginal 摊平的
 // 同一实例——vi.mock 工厂与测试文件共享模块图）。
 import { IModelApp } from '@itwin/core-frontend';
+import { docVersionDenialMessage } from './doc-version-denial.js';
 
 // B-model P2.4：默认夹具 = B 项目（marker data.luban.modelMode='B'）——编辑链
 // 仅在 B 文档开放（A 旧文档只读）；A 专用用例经 renderAPage 覆写标记。
@@ -540,6 +541,9 @@ beforeEach(() => {
   FAKE_CONNECTION.txns.isUndoPossible.mockResolvedValue(false);
   FAKE_CONNECTION.txns.isRedoPossible.mockResolvedValue(false);
   FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(false);
+  // G-H3 安全前置：flush-before-open 用例会改写 pushChanges/hasPendingTxns
+  // （clearAllMocks 不清实现）——每例复位，防实现渗漏到后续用例。
+  FAKE_CONNECTION.pushChanges.mockResolvedValue({ id: 'cs-new', index: 3 });
   // viewer mock 桩：连接就绪 + viewport 就位（M4-T2 接线断言的数据面）。
   viewerMocks.useBriefcaseConnection.mockReturnValue({
     connection: FAKE_CONNECTION,
@@ -1077,26 +1081,30 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
   it('默认选择工具：useOnshapeSelection(connection, viewport, paused=false)', async () => {
     renderPage();
     await waitFor(() =>
-      expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false),
+      // R2-WEB：第 4 参 = trusted bodyKey 集（bodies 读面未 loaded → undefined）。
+      expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false, undefined),
     );
   });
 
   it('对话框打开 → useOnshapeSelection paused=true（关闭后恢复 false）', async () => {
     renderPage();
-    await waitFor(() => expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false));
+    await waitFor(() => expect(onshapeSelectionMock).toHaveBeenCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false, undefined));
 
     act(() => {
       usePartStudioStore.getState().openFeatureDialog({ mode: 'new', featureType: 'extrude' });
     });
     await waitFor(() =>
-      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, true),
+      // bodies 读面已 loaded：第 4 参为 trusted bodyKey Set（可为空集）。
+      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(
+        FAKE_CONNECTION, FAKE_VIEWPORT, true, expect.any(Set)),
     );
 
     act(() => {
       usePartStudioStore.getState().closeDialog();
     });
     await waitFor(() =>
-      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(FAKE_CONNECTION, FAKE_VIEWPORT, false),
+      expect(onshapeSelectionMock).toHaveBeenLastCalledWith(
+        FAKE_CONNECTION, FAKE_VIEWPORT, false, expect.any(Set)),
     );
   });
 
@@ -1113,6 +1121,36 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
     await waitFor(() =>
       expect(FAKE_CONNECTION.selectionSet.replace).toHaveBeenCalledWith(['0x15']),
     );
+  });
+
+  it('R2-WEB：非法 v2 body 在生产树管线可见（不再被 displayBodies 预过滤吞掉）', async () => {
+    featureRpc.getFeatureTree.mockResolvedValueOnce([
+      { id: 'f1', featureType: 'extrude', orderKey: 1, suppressed: false, status: 0, params: {} },
+    ]);
+    featureRpc.getBodies.mockResolvedValueOnce([
+      {
+        bodyKey: '0x16',
+        name: 'Valid',
+        active: true,
+        authored: true,
+        sourceFeatureId: 'f1',
+      },
+      {
+        bodyKey: '0x17',
+        name: 'Invalid',
+        active: true,
+        authored: true,
+        sourceFeatureId: 'f1',
+        bodyId: '0x17',
+        refVersion: 2,
+      },
+    ]);
+    renderPage();
+    const error = await screen.findByTestId('part-studio-part-v2-error');
+    expect(error.textContent).toContain('rpc-v2/invalid-id');
+    // 合法 body 行仍在；非法 body 行不显示（但错误可见）。
+    expect(screen.getByTestId('tree-row-0x16')).toBeDefined();
+    expect(screen.queryByTestId('tree-row-0x17')).toBeNull();
   });
 
   it('拉伸闭环（页级）：new/extrude 对话框提交 → applyFeatureOp 形状钉死（M6-a T6 草图通道）+ 对话框关闭', async () => {
@@ -1201,6 +1239,67 @@ describe('M4-T7 版本历史真面板接线（dock 数据源 + 推送对话框�
       vi.unstubAllEnvs();
     }
   });
+
+  it('C3：autosave push 清掉 undo 栈 → 显示一次 undo 边界（不宣称保留 undo）', async () => {
+    vi.stubEnv('VITE_EDITOR_AUTOSAVE', '1');
+    vi.useFakeTimers();
+    try {
+      let undo = true;
+      FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(true);
+      FAKE_CONNECTION.txns.isUndoPossible.mockImplementation(async () => undo);
+      FAKE_CONNECTION.pushChanges.mockImplementation(async () => {
+        undo = false;
+        return { id: 'cs-boundary', index: 4 };
+      });
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.queryByTestId('part-studio-undo-boundary')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_100);
+      });
+      expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalled();
+      const boundary = screen.getByTestId('part-studio-undo-boundary');
+      expect(boundary.textContent).toContain('撤销历史从本次同步后开始');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  }, 10_000);
+
+  it('S6：自动保存收到 DOC_VERSION_* 拒绝 → 稳定码到 toast/状态，且不自动重试', async () => {
+    vi.stubEnv('VITE_EDITOR_AUTOSAVE', '1');
+    vi.useFakeTimers();
+    try {
+      const code = 'DOC_VERSION_LEGACY_WRITE_BLOCKED';
+      const message = docVersionDenialMessage(code);
+      FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(true);
+      FAKE_CONNECTION.pushChanges.mockRejectedValue(new Error(message));
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_100);
+      });
+      expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalledTimes(1);
+      const status = screen.getByTestId('part-studio-autosave-state');
+      expect(status.getAttribute('data-state')).toBe('error');
+      expect(status.getAttribute('data-error-code')).toBe(code);
+      const messages = coreFrontendMocks.outputMessage.mock.calls
+        .map(([details]) => (details as { briefMessage: string }).briefMessage);
+      expect(messages.some((brief) => brief.includes(code))).toBe(true);
+      // 终止：越过 retry + debounce 窗口也不再自动推送。
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  }, 10_000);
 
   it('ADR-0017 Stage F：dock 无保存/推送钮；自动保存状态节点在场（Onshape 语义）', async () => {
     const user = userEvent.setup();
@@ -2104,5 +2203,431 @@ describe('B-model P2.5：active scope 视口过滤', () => {
       expect(screen.getByTestId('location-probe').textContent).toContain('?model=ps-2'),
     );
     await waitFor(() => expect(toolAdmin.startDefaultTool).toHaveBeenCalled());
+  });
+});
+
+// ── G-H3：Named Version 会话内只读打开（AIRR-2026-11-30-VERSION-READONLY-UI）──
+// 浏览器入口在历史面板 NV 行；点击以 `{namedVersionId}` 目标重开只读版本连接
+//（viewer `downloadVersionBriefcase`），版本身份/只读语义与权限/A/相位只读分线；
+// 写门关闭；409 CheckpointNotReady 可重试且不回退 head；404/未支持 fail-closed。
+describe('G-H3 命名版本只读打开（版本入口/身份/写门/409/404/head 回归）', () => {
+  // 只读版本连接（视图层只看 isReadonly；txns/selectionSet 与共享桩同源）。
+  const VERSION_CONNECTION = { ...FAKE_CONNECTION, isReadonly: true };
+  const VERSION_OPEN_RESULT = {
+    fileName: '/cache/itwin-1/im-1/versions/nv-1/cs-2.bim',
+    briefcaseId: 0,
+    changeset: { id: 'cs-2', index: 2 },
+    requested: { namedVersionId: 'nv-1' },
+    target: { changesetId: 'cs-2', changesetIndex: 2, namedVersionId: 'nv-1' },
+    checkpoint: { changesetId: 'cs-1', changesetIndex: 1 },
+    readonly: true as const,
+  };
+  const NAMED_VERSIONS = [{ id: 'nv-1', name: 'V1', description: '', changesetId: 'cs-2' }];
+
+  function headResult() {
+    return {
+      connection: FAKE_CONNECTION,
+      isLoading: false,
+      error: null as Error | null,
+      version: null,
+      retry: vi.fn(),
+      saveChanges: vi.fn().mockResolvedValue(undefined),
+      pushChanges: vi.fn().mockResolvedValue(undefined),
+      pullChanges: vi.fn().mockResolvedValue(undefined),
+    };
+  }
+
+  function versionResult(overrides: Record<string, unknown> = {}) {
+    return {
+      connection: VERSION_CONNECTION,
+      isLoading: false,
+      error: null as Error | null,
+      version: VERSION_OPEN_RESULT,
+      retry: vi.fn(),
+      saveChanges: vi.fn().mockResolvedValue(undefined),
+      pushChanges: vi.fn().mockResolvedValue(undefined),
+      pullChanges: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+  }
+
+  /** 打开历史面板并点第一行 NV 的「打开此版本」。 */
+  async function openFirstNamedVersion(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+    await user.click(screen.getByTestId('part-studio-panel-rail-history'));
+    const dock = screen.getByTestId('part-studio-dock');
+    const named = await within(dock).findByTestId('part-studio-named-versions');
+    const openButton = within(named).getAllByTestId('part-studio-open-named-version')[0] as HTMLButtonElement;
+    await waitFor(() => expect(openButton.disabled).toBe(false));
+    await user.click(openButton);
+  }
+
+  it('点击打开 → versionTarget+readonly 重开；身份/只读/写门正确且不复用权限只读文案', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    const head = headResult();
+    const version = versionResult();
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: unknown } | null) =>
+        options?.versionTarget ? version : head,
+    );
+    await renderReadyPage();
+    await openFirstNamedVersion(user);
+
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith({
+        iTwinId: 'itwin-1',
+        iModelId: 'im-1',
+        readonly: true,
+        versionTarget: { namedVersionId: 'nv-1' },
+      }),
+    );
+
+    const banner = await screen.findByTestId('part-studio-version-banner');
+    expect(banner.getAttribute('data-version-state')).toBe('ready');
+    expect(banner.getAttribute('data-version-id')).toBe('nv-1');
+    expect(within(banner).getByTestId('part-studio-version-identity').textContent).toContain('V1');
+    expect(within(banner).getByTestId('part-studio-version-identity').textContent).toContain('changeset 2');
+    expect(within(banner).getByTestId('part-studio-version-checkpoint').textContent).toContain('checkpoint 1');
+    expect(within(banner).getByTestId('part-studio-version-readonly').textContent).toContain('只读');
+    // 有意版本只读 ≠ 权限只读/相位漂移：不得出现「刷新以可写重开」。
+    expect(screen.queryByTestId('part-studio-readonly-reopen')).toBeNull();
+    expect(screen.queryByTestId('part-studio-readonly-banner')).toBeNull();
+    // 版本只读连接状态独立信号。
+    expect(screen.getByTestId('part-studio-status-version-readonly').textContent).toContain('V1');
+    // 写门：保存版本/undo/redo/特征提交全关（连接未换前也由 versionReadonly 兜底）。
+    expect((screen.getByTestId('part-studio-panel-rail-create-version') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('part-studio-ribbon-undo') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('part-studio-ribbon-redo') as HTMLButtonElement).disabled).toBe(true);
+    act(() => {
+      usePartStudioStore.getState().openFeatureDialog({ mode: 'new', featureType: 'extrude' });
+    });
+    const dialog = await screen.findByTestId('part-studio-feature-dialog');
+    expect(within(dialog).getByTestId('part-studio-feature-dialog-readonly-hint')).toBeDefined();
+    expect((within(dialog).getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(featureRpc.applyFeatureOp).not.toHaveBeenCalled();
+  });
+
+  it('待推送变更：flush 成功（push 落定）后才切版本；push 在途入口禁用', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    let pending = true;
+    let resolvePush!: (value: { id: string; index: number }) => void;
+    const pushGate = new Promise<{ id: string; index: number }>((resolve) => {
+      resolvePush = resolve;
+    });
+    FAKE_CONNECTION.txns.hasPendingTxns.mockImplementation(async () => pending);
+    FAKE_CONNECTION.pushChanges.mockImplementation(() => pushGate);
+    const head = headResult();
+    const version = versionResult();
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: unknown } | null) =>
+        options?.versionTarget ? version : head,
+    );
+    await renderReadyPage();
+
+    await user.click(screen.getByTestId('part-studio-panel-rail-history'));
+    const named = await within(screen.getByTestId('part-studio-dock'))
+      .findByTestId('part-studio-named-versions');
+    const openButton = within(named).getAllByTestId('part-studio-open-named-version')[0] as HTMLButtonElement;
+    await waitFor(() => expect(openButton.disabled).toBe(false));
+    await user.click(openButton);
+
+    // flush 已发起：push 在途 → 入口禁用；切换尚未发生（不得先切后推）。
+    await waitFor(() => expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        (within(screen.getByTestId('part-studio-dock'))
+          .getAllByTestId('part-studio-open-named-version')[0] as HTMLButtonElement).disabled,
+      ).toBe(true),
+    );
+    expect(viewerMocks.useBriefcaseConnection).not.toHaveBeenCalledWith(
+      expect.objectContaining({ versionTarget: expect.anything() }),
+    );
+    expect(screen.queryByTestId('part-studio-version-banner')).toBeNull();
+
+    // push 落定且 pending 清零 → 才切版本。
+    pending = false;
+    await act(async () => {
+      resolvePush({ id: 'cs-new', index: 3 });
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ versionTarget: { namedVersionId: 'nv-1' } }),
+      ),
+    );
+    expect(await screen.findByTestId('part-studio-version-banner')).toBeDefined();
+  });
+
+  it('flush 失败（上传失败但本地已落盘，pending 转 false）：仍不切版本、错误可见、head 目标不变', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    // 真栈语义：pushChanges 先本地落盘再上传；上传失败时 hasPendingTxns 可能
+    // 已转 false——必须靠本次 onError 失败信号兜底，不能只看 pending。
+    let pending = true;
+    FAKE_CONNECTION.txns.hasPendingTxns.mockImplementation(async () => pending);
+    FAKE_CONNECTION.pushChanges.mockImplementation(async () => {
+      pending = false;
+      throw new Error('hub push failed');
+    });
+    const head = headResult();
+    const version = versionResult();
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: unknown } | null) =>
+        options?.versionTarget ? version : head,
+    );
+    await renderReadyPage();
+    await openFirstNamedVersion(user);
+
+    // 自动保存失败 toast + 版本切换阻断 toast（均为用户可见错误）。
+    await waitFor(() => {
+      const messages = coreFrontendMocks.outputMessage.mock.calls
+        .map(([details]) => (details as { briefMessage: string }).briefMessage);
+      expect(messages.some((message) => message.includes('未保存的本地变更'))).toBe(true);
+    });
+    // 未切版本：目标仍是 head（last call 无 versionTarget），无版本横幅。
+    expect(viewerMocks.useBriefcaseConnection).not.toHaveBeenCalledWith(
+      expect.objectContaining({ versionTarget: expect.anything() }),
+    );
+    expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith({
+      iTwinId: 'itwin-1',
+      iModelId: 'im-1',
+      readonly: false,
+    });
+    expect(screen.queryByTestId('part-studio-version-banner')).toBeNull();
+    // 失败态（autoPush.state='error'）入口保持可用：再次点击会重试 flush。
+    const dock = screen.getByTestId('part-studio-dock');
+    const retryOpen = within(dock).getAllByTestId('part-studio-open-named-version')[0] as HTMLButtonElement;
+    expect(retryOpen.disabled).toBe(false);
+
+    // 上次上传失败且 pending 已 false：flush 不会真正推送（无法证明补传），
+    // 仍必须拒绝切换（不得把本地未上传改动丢在 head briefcase 里）。
+    const blockedCount = coreFrontendMocks.outputMessage.mock.calls.length;
+    await user.click(retryOpen);
+    await waitFor(() =>
+      expect(coreFrontendMocks.outputMessage.mock.calls.length).toBeGreaterThan(blockedCount),
+    );
+    expect(viewerMocks.useBriefcaseConnection).not.toHaveBeenCalledWith(
+      expect.objectContaining({ versionTarget: expect.anything() }),
+    );
+    expect(FAKE_CONNECTION.pushChanges).toHaveBeenCalledTimes(1);
+  });
+
+  it('无 head 连接（打开失败态）：直接切换版本，不因 pending 阻塞、不 push', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    const failedHead = {
+      connection: null,
+      isLoading: false,
+      error: new Error('head download failed'),
+      version: null,
+      retry: vi.fn(),
+      saveChanges: vi.fn().mockResolvedValue(undefined),
+      pushChanges: vi.fn().mockResolvedValue(undefined),
+      pullChanges: vi.fn().mockResolvedValue(undefined),
+    };
+    const version = versionResult();
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: unknown } | null) =>
+        options?.versionTarget ? version : failedHead,
+    );
+    renderPage();
+    await user.click(screen.getByTestId('part-studio-panel-rail-history'));
+    const named = await within(screen.getByTestId('part-studio-dock'))
+      .findByTestId('part-studio-named-versions');
+    const openButton = within(named).getAllByTestId('part-studio-open-named-version')[0] as HTMLButtonElement;
+    await waitFor(() => expect(openButton.disabled).toBe(false));
+
+    // 即使 txns 谎报 pending（异常态），无 head 连接也无编辑可丢：不得阻塞/推送。
+    FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(true);
+    await user.click(openButton);
+
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ versionTarget: { namedVersionId: 'nv-1' } }),
+      ),
+    );
+    expect(FAKE_CONNECTION.pushChanges).not.toHaveBeenCalled();
+  });
+
+  it('版本→版本：不尝试 flush/不被 pending 阻塞，直接切目标', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue([
+      ...NAMED_VERSIONS,
+      { id: 'nv-2', name: 'V2', description: '', changesetId: 'cs-3' },
+    ]);
+    const version1 = versionResult();
+    const version2 = versionResult({
+      version: {
+        ...VERSION_OPEN_RESULT,
+        fileName: '/cache/itwin-1/im-1/versions/nv-2/cs-3.bim',
+        changeset: { id: 'cs-3', index: 3 },
+        requested: { namedVersionId: 'nv-2' },
+        target: { changesetId: 'cs-3', changesetIndex: 3, namedVersionId: 'nv-2' },
+      },
+    });
+    const head = headResult();
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: { namedVersionId?: string } } | null) => {
+        const id = options?.versionTarget?.namedVersionId;
+        if (id === 'nv-2') return version2;
+        if (id) return version1;
+        return head;
+      },
+    );
+    await renderReadyPage();
+    await openFirstNamedVersion(user);
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ versionTarget: { namedVersionId: 'nv-1' } }),
+      ),
+    );
+
+    // 版本模式内即使存在 pending 信号，也不得 flush/阻塞（当前连接不是 head）。
+    FAKE_CONNECTION.txns.hasPendingTxns.mockResolvedValue(true);
+    const buttons = within(screen.getByTestId('part-studio-dock'))
+      .getAllByTestId('part-studio-open-named-version') as HTMLButtonElement[];
+    const nextButton = buttons.find((button) => !button.disabled);
+    expect(nextButton).toBeDefined();
+    await user.click(nextButton!);
+
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ versionTarget: { namedVersionId: 'nv-2' } }),
+      ),
+    );
+    expect(FAKE_CONNECTION.pushChanges).not.toHaveBeenCalled();
+  });
+
+  it('409 CheckpointNotReady：可重试横幅（同目标重试），不回退 head、无通用错误面', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    const head = headResult();
+    const retry = vi.fn();
+    const failed = versionResult({
+      connection: null,
+      version: null,
+      retry,
+      error: Object.assign(new Error('checkpoint for named version nv-1 is not ready'), {
+        code: 'CheckpointNotReady',
+        statusCode: 409,
+      }),
+    });
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: unknown } | null) =>
+        options?.versionTarget ? failed : head,
+    );
+    await renderReadyPage();
+    await openFirstNamedVersion(user);
+
+    const banner = await screen.findByTestId('part-studio-version-banner');
+    await waitFor(() => expect(banner.getAttribute('data-version-state')).toBe('error'));
+    expect(banner.getAttribute('data-version-retryable')).toBe('true');
+    expect(within(banner).getByTestId('part-studio-version-error').textContent).toContain('checkpoint');
+    // 版本失败不落到通用「文档打开失败 + 刷新页面」错误面（不回退 head 语义）。
+    expect(within(screen.getByTestId('part-studio-canvas')).queryByTestId('part-studio-connection-error')).toBeNull();
+    // 失败期间写门仍关。
+    expect((screen.getByTestId('part-studio-panel-rail-create-version') as HTMLButtonElement).disabled).toBe(true);
+
+    await user.click(within(banner).getByTestId('part-studio-version-retry'));
+    expect(retry).toHaveBeenCalledTimes(1);
+    // 重试不改变目标（仍版本目标；绝不以 head options 重开）。
+    expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith(
+      expect.objectContaining({ versionTarget: { namedVersionId: 'nv-1' }, readonly: true }),
+    );
+
+    // 退出：显式回 latest-head（权限 editable → readonly:false），版本横幅消失。
+    await user.click(within(banner).getByTestId('part-studio-version-exit'));
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith({
+        iTwinId: 'itwin-1',
+        iModelId: 'im-1',
+        readonly: false,
+      }),
+    );
+    expect(screen.queryByTestId('part-studio-version-banner')).toBeNull();
+    expect(screen.queryByTestId('part-studio-readonly-reopen')).toBeNull();
+  });
+
+  it('404/未支持：fail-closed（无重试钮；只可显式返回最新版本）', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    const head = headResult();
+    const failed = versionResult({
+      connection: null,
+      version: null,
+      error: Object.assign(new Error('named version not found'), { statusCode: 404 }),
+    });
+    viewerMocks.useBriefcaseConnection.mockImplementation(
+      (options: { versionTarget?: unknown } | null) =>
+        options?.versionTarget ? failed : head,
+    );
+    await renderReadyPage();
+    await openFirstNamedVersion(user);
+
+    const banner = await screen.findByTestId('part-studio-version-banner');
+    await waitFor(() => expect(banner.getAttribute('data-version-state')).toBe('error'));
+    expect(banner.getAttribute('data-version-retryable')).toBeNull();
+    expect(within(banner).queryByTestId('part-studio-version-retry')).toBeNull();
+    expect(within(banner).getByTestId('part-studio-version-error').textContent).toContain('named version not found');
+    // 未回退 head：连接目标仍是版本（last call 带 versionTarget）。
+    expect(viewerMocks.useBriefcaseConnection).toHaveBeenLastCalledWith(
+      expect.objectContaining({ versionTarget: { namedVersionId: 'nv-1' } }),
+    );
+    // 只提供显式退出。
+    expect(within(banner).getByTestId('part-studio-version-exit')).toBeDefined();
+  });
+
+  it('连接切换在途（briefcase isLoading）：版本动作禁用（防并发重开）', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    viewerMocks.useBriefcaseConnection.mockReturnValue({
+      connection: null,
+      isLoading: true,
+      error: null,
+      version: null,
+      retry: vi.fn(),
+      saveChanges: vi.fn().mockResolvedValue(undefined),
+      pushChanges: vi.fn().mockResolvedValue(undefined),
+      pullChanges: vi.fn().mockResolvedValue(undefined),
+    });
+    renderPage();
+    await user.click(screen.getByTestId('part-studio-panel-rail-history'));
+    const named = await within(screen.getByTestId('part-studio-dock'))
+      .findByTestId('part-studio-named-versions');
+    const openButton = within(named).getByTestId('part-studio-open-named-version') as HTMLButtonElement;
+    expect(openButton.disabled).toBe(true);
+  });
+
+  it('A 旧文档：版本动作禁用（不开放未验证的版本打开组合）', async () => {
+    const user = userEvent.setup();
+    mocks.imodelsListNamedVersions.mockResolvedValue(NAMED_VERSIONS);
+    renderAPage();
+    await user.click(screen.getByTestId('part-studio-panel-rail-history'));
+    const named = await within(screen.getByTestId('part-studio-dock'))
+      .findByTestId('part-studio-named-versions');
+    const openButton = within(named).getByTestId('part-studio-open-named-version') as HTMLButtonElement;
+    expect(openButton.disabled).toBe(true);
+    await user.click(openButton);
+    expect(viewerMocks.useBriefcaseConnection).not.toHaveBeenCalledWith(
+      expect.objectContaining({ versionTarget: expect.anything() }),
+    );
+    expect(screen.queryByTestId('part-studio-version-banner')).toBeNull();
+  });
+
+  it('latest-head 回归：默认无版本目标、无版本横幅/状态信号', async () => {
+    renderPage();
+    await waitFor(() =>
+      expect(viewerMocks.useBriefcaseConnection).toHaveBeenCalledWith({
+        iTwinId: 'itwin-1',
+        iModelId: 'im-1',
+        readonly: false,
+      }),
+    );
+    expect(viewerMocks.useBriefcaseConnection).not.toHaveBeenCalledWith(
+      expect.objectContaining({ versionTarget: expect.anything() }),
+    );
+    expect(screen.queryByTestId('part-studio-version-banner')).toBeNull();
+    expect(screen.queryByTestId('part-studio-status-version-readonly')).toBeNull();
   });
 });

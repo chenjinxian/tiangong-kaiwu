@@ -735,6 +735,37 @@ describe('SketchValuePopup 表达式（ADR-0020 S2）', () => {
     expect(closed).toHaveBeenCalledTimes(1);
   });
 
+  // B1-PARAMS-FIX2 P1-1：Any 只读变量不得进入尺寸数值通道（直接/传递）。
+  it('引用 Any（含依赖链）：错误提示、✓ 禁用、不提交', () => {
+    const anyVariables = [
+      ...EXPRESSION_VARIABLES,
+      { id: 'v2', name: 'anything', expression: '42', type: 'any' as const },
+      { id: 'v3', name: 'mid', expression: '#anything * 2', type: 'length' as const },
+    ];
+    const system = fakeSystem();
+    render(<SketchValuePopup sketchSystem={system} variables={anyVariables} />);
+    act(() => {
+      sketchToolEvents.emit('dimensionCandidate', {
+        kind: 'length',
+        refs: [7],
+        entityIds: [7],
+        anchor: { x: 140, y: 120 },
+      });
+    });
+    for (const text of ['#anything + 1', '#mid + 1']) {
+      const input = screen.getByTestId('sketch-value-input') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: text } });
+      const confirm = screen.getByTestId('sketch-value-confirm') as HTMLButtonElement;
+      expect(confirm.disabled, text).toBe(true);
+      expect(input.getAttribute('data-error'), text).toBe('true');
+      expect(screen.getByTestId('sketch-value-error').textContent, text).toContain('旧版只读');
+      fireEvent.click(confirm);
+    }
+    expect(system.applyUpdate).not.toHaveBeenCalled();
+    expect(system.applyConstraintValue).not.toHaveBeenCalled();
+    expect(screen.getByTestId('sketch-value-popup')).toBeDefined();
+  });
+
   it('角度紧凑宽度：159 → 半宽 79.5（放置中心规则保持），无展开器/状态键', () => {
     expect(centerValuePopupPosition({ x: 735, y: 281 }, 159)).toEqual({ left: 655.5, top: 250 });
     render(<SketchValuePopup sketchSystem={fakeSystem()} />);

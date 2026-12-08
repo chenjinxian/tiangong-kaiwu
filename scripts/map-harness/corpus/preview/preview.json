@@ -1,0 +1,87 @@
+{
+  "suite": "preview",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "preview-parity",
+      "kind": "preview-parity",
+      "given": "A feature command is validated into a plan, previewed, and then accepted with the preview receipt.",
+      "when": "The commit path recomputes the plan and compares it with the previewed plan digest.",
+      "then": "Preview and commit share the same plan digest, params, references, and config; commit applies exactly the previewed ops once.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-parity-mismatch",
+      "kind": "preview-parity",
+      "given": "The plan recomputed at commit time differs from the previewed plan, for example after a config or parameter change, or a consumer re-plans independently.",
+      "when": "Commit is requested with the older preview receipt.",
+      "then": "Commit is rejected with a plan-mismatch diagnostic and zero document writes.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-zero-write",
+      "kind": "zero-write",
+      "given": "A preview runs and is then cancelled before any accept.",
+      "when": "The preview result and cancel are inspected against document revision, journal sequence, OpLog, undo stack, collaboration events, and native transaction count.",
+      "then": "Preview writes no document transaction, journal entry, OpLog row, undo item, collaboration event, or native state, and cancel leaves the same state.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-zero-write-leak",
+      "kind": "zero-write",
+      "given": "A preview implementation attempts to reuse the commit path and mutate the document or journal while still in preview mode.",
+      "when": "The preview zero-write guard executes.",
+      "then": "The mutation is rejected before any write, the document and journal are unchanged, and no ghost undo group or collaboration event is created.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-fault-persist",
+      "kind": "fault-persist",
+      "given": "An operation in the plan faults during evaluation after a valid last-healthy output exists.",
+      "when": "Preview reports the fault, a commit of the same faulted plan is attempted, and the plan is previewed again.",
+      "then": "The fault record persists with failed revision, diagnostics, and lastHealthyOutputRevision; commit of the faulted plan is blocked with zero writes, and the fault remains visible on retry rather than being cleared.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-ok-masks-fault",
+      "kind": "fault-persist",
+      "given": "A candidate command receipt claims status committed or ok while one of its child operation receipts is failed or faulted.",
+      "when": "The receipt is validated before being surfaced as success.",
+      "then": "The receipt is rejected as ok-masks-fault, the fault remains failed, and no model write is permitted.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-partial-savepoint",
+      "kind": "partial-validity",
+      "given": "An op explicitly commits its per-op savepoint as partial, with diagnostics and a faulted/partial marker.",
+      "when": "The partial result is persisted and a downstream consumer requests the output.",
+      "then": "The partial result is stored only as explicitly marked partial/faulted, is not reported as valid, and downstream consumption is blocked.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "preview-partial-as-valid",
+      "kind": "partial-validity",
+      "given": "An operation returns partial without an explicit savepoint commit, and the caller attempts to commit it as a valid plan output.",
+      "when": "Commit validates the plan result.",
+      "then": "Commit fails closed as partial-not-valid with zero model writes and no unmarked partial geometry.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    }
+  ]
+}

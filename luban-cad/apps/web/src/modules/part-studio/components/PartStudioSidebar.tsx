@@ -45,6 +45,16 @@ import type {
 import { FeatureTree } from '../tree/FeatureTree.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
 import { copySketchById, pasteSketchClipboard } from '../internal/sketch-clipboard.js';
+import {
+  formatRpcV2Issue,
+  readFeatureTreeEntryIdentity,
+  readSketchIdentity,
+  readSketchOrThrow,
+} from '../internal/rpc-v2-readsurface.js';
+import {
+  pasteSketchTargetGate,
+  pasteSketchTargetGateIssue,
+} from '../internal/sketch-paste-target.js';
 import { isFeatureNode, isSketchNode, type TreeNode } from '../tree/TreeRow.js';
 import {
   removeVariable, variableWriteBlockI18nKey, variableWriteBlockReason,
@@ -283,8 +293,38 @@ export function PartStudioSidebar({
   const handleCopySketch = React.useCallback(
     (sketchId: string) => {
       const entry = entries?.find((candidate) => candidate.id === sketchId);
+      // R1（review2）：树行 params 必须经 v2 读面消费——非法 v2 行身份/草图
+      // params（revision/region 等）→ fail-closed，绝不把拒绝的读面复制进
+      // 会话剪贴板（粘贴会把这些图元写进模型）。
+      if (entry === undefined) {
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.sketch.copySketchFailed', { message: t('partStudio.tree.unsupported') }),
+        );
+        return;
+      }
+      const entryIdentity = readFeatureTreeEntryIdentity(entry, `featureTree:${sketchId}`);
+      if (entryIdentity.kind === 'invalid') {
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.sketch.copySketchFailed', { message: formatRpcV2Issue(entryIdentity.issue) }),
+        );
+        return;
+      }
+      const sketchIdentity = readSketchIdentity(entry.params, `sketch:${sketchId}.params`);
+      if (sketchIdentity.kind === 'invalid') {
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.sketch.copySketchFailed', {
+            message: sketchIdentity.issue === undefined
+              ? 'rpc-v2/invalid-envelope'
+              : formatRpcV2Issue(sketchIdentity.issue),
+          }),
+        );
+        return;
+      }
       try {
-        const params = entry?.params as { entities?: unknown; constraints?: unknown } | undefined;
+        const params = entry.params as { entities?: unknown; constraints?: unknown } | undefined;
         if (!params || !Array.isArray(params.entities) || !Array.isArray(params.constraints)) {
           notify(
             OutputMessagePriority.Error,
@@ -319,6 +359,24 @@ export function PartStudioSidebar({
   const handlePasteSketch = React.useCallback(
     async (sketchId: string) => {
       if (!canEdit) return;
+      // R3（review3）：先过目标树行 v2 写门（菜单同门禁用；此处防御性拒收
+      // 程序化/陈旧路径）。命中即稳定诊断 + 零读面/零 updateSketch。
+      const targetGate = pasteSketchTargetGate(
+        entries?.find((candidate) => candidate.id === sketchId),
+      );
+      if (targetGate !== undefined) {
+        const gateIssue = pasteSketchTargetGateIssue(targetGate);
+        const reason = gateIssue !== undefined
+          ? formatRpcV2Issue(gateIssue)
+          : targetGate.kind === 'missing'
+            ? t('partStudio.tree.unsupported')
+            : t('partStudio.rpcV2.editBlocked');
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.sketch.pasteSketchFailed', { message: reason }),
+        );
+        return;
+      }
       if (!applyOp) {
         console.warn(`[part-studio] 粘贴到草图 ${sketchId}（applyOp 未接线）`);
         return;
@@ -348,6 +406,30 @@ export function PartStudioSidebar({
       }
       if (!sketch || !Array.isArray(sketch.entities) || !Array.isArray(sketch.constraints)) {
         notify(OutputMessagePriority.Error, t('partStudio.sketch.sketchNotFound'));
+        return;
+      }
+      // R2-WEB：粘贴目标草图统一走 v2 读入口；非法 v2 拒收整张读面 → 零写。
+      try {
+        const targetRead = readSketchOrThrow(sketch, `sketch:${sketchId}`);
+        sketch = targetRead.sketch;
+        // R3（review3）：树行可能落后于后端——新鲜读面声明 paramsVersion:2
+        // 时同样按 v2 编辑门 fail-closed（legacy updateSketch 不得改写 v2 代际）。
+        if (targetRead.identity.paramsVersion === 2) {
+          notify(
+            OutputMessagePriority.Error,
+            t('partStudio.sketch.pasteSketchFailed', {
+              message: t('partStudio.rpcV2.editBlocked'),
+            }),
+          );
+          return;
+        }
+      } catch (err) {
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.sketch.readSketchFailed', {
+            message: err instanceof Error ? err.message : String(err),
+          }),
+        );
         return;
       }
       // 合并/重映射在 try 内：params 形态异常（null/缺 refs）不得变成未处理拒绝。
@@ -385,7 +467,7 @@ export function PartStudioSidebar({
         );
       }
     },
-    [applyOp, canEdit, connection?.key, notify, partStudioId, readSketch, scopeMode, t],
+    [applyOp, canEdit, connection?.key, entries, notify, partStudioId, readSketch, scopeMode, t],
   );
 
   /**

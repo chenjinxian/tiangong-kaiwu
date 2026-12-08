@@ -2,10 +2,10 @@
  * Copyright (c) LubanCAD. All rights reserved.
  * Licensed under the MIT License.
  *
- * 设置页 e2e（M5-T5，会话注入零登录）：左导航三分区结构（帐户九项/订阅三项/
- * 团队一项，os-48）+ 首选项深色开关（联动 documentElement[data-theme] 与
- * localStorage）+ 占位分区诚实呈现。选择器第一来源 SettingsPage 族组件
- * testid + i18n 中文可访问名。
+ * 设置页 e2e（M5-T5，会话注入零登录）：左导航两分区结构（帐户九项/团队一项，
+ * os-48；品牌改造后订阅/支付分区移除——开发阶段全部功能免费）+ 首选项深色
+ * 开关（联动 documentElement[data-theme] 与 localStorage）+ 占位分区诚实呈现。
+ * 选择器第一来源 SettingsPage 族组件 testid + i18n 中文可访问名。
  */
 
 import { expect, test } from '@playwright/test';
@@ -17,18 +17,23 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('左导航分区结构与默认个人资料面板', async ({ page }) => {
-  // 三分区标题（分区标题与订阅/团队项同名——经标题类名作用域防双命中）
+  // 两分区标题（分区标题与团队项同名——经标题类名作用域防双命中）
   const sidebar = page.getByTestId('settings-sidebar');
   await expect(sidebar).toBeVisible();
   const sectionTitles = sidebar.locator('.settings-sidebar__section-title');
-  await expect(sectionTitles).toHaveCount(3);
+  await expect(sectionTitles).toHaveCount(2);
   await expect(sectionTitles.filter({ hasText: '帐户' })).toBeVisible();
-  await expect(sectionTitles.filter({ hasText: '订阅' })).toBeVisible();
   await expect(sectionTitles.filter({ hasText: '团队' })).toBeVisible();
 
-  // 帐户九项在场（os-48 导航结构完整）
-  for (const item of ['个人资料', '电子邮件', '首选项', '通知', '安全', '设备', '应用程序', '集成', '开发者']) {
+  // 十项在场（帐户九项 + 团队一项；无订阅/支付项）
+  for (const item of [
+    '个人资料', '电子邮件', '首选项', '通知', '安全',
+    '设备', '应用程序', '集成', '开发者', '团队',
+  ]) {
     await expect(sidebar.getByRole('button', { name: item })).toBeVisible();
+  }
+  for (const removed of ['订阅', '支付选项', '支付记录']) {
+    await expect(sidebar.getByRole('button', { name: removed })).toHaveCount(0);
   }
 
   // 默认面板=个人资料（真实内容：标题 + 头像区）

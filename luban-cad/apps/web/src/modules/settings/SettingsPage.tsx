@@ -3,12 +3,14 @@
  * Licensed under the MIT License.
  *
  * SettingsPage（M2 Task 7）：/settings 设置页（对齐 Onshape os-48 账户设置页）——
- * - 顶栏：LC 品牌（回 /documents）+ HeaderBreadcrumbs（返回「文档」→ 当前「设置」）
- *   + 主题切换 + 用户菜单（我的帐户/深色模式/退出登录，os-03）；
- * - 左栏（SettingsSidebar）：帐户九项 + 订阅三项 + 团队一项的分区导航；
+ * - 顶栏：品牌标 + 产品名（回 /documents）+ HeaderBreadcrumbs（返回「文档」→
+ *   当前「设置」）+ 主题切换 + 用户菜单（我的帐户/深色模式/退出登录，os-03）；
+ * - 左栏（SettingsSidebar）：帐户九项 + 团队一项的分区导航（品牌改造后
+ *   订阅/支付分区移除——开发阶段全部功能免费）；
  * - 主区：选中分区面板——个人资料（SettingsProfilePanel）/ 首选项
  *   （SettingsPreferencesPanel）为真实内容，其余分区渲染「即将推出」
  *   占位（NonIdealState，导航结构完整对齐 os-48）。
+ * - 页脚：公司版权行（BrandCopyright）。
  */
 
 import React from 'react';
@@ -35,6 +37,8 @@ import {
   SvgSun,
 } from '@itwin/itwinui-icons-react';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandCopyright } from '@common/components/BrandCopyright.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { useTheme } from '@app/providers/ThemeContext.js';
 import type { SettingsSectionId } from './types.js';
 import { SettingsSidebar } from './components/SettingsSidebar.js';
@@ -77,7 +81,7 @@ export function SettingsPage(): React.JSX.Element {
         className="settings-header"
         appLogo={
           <HeaderLogo
-            logo={<div className="settings-logo-mark">LC</div>}
+            logo={<BrandMark size={24} />}
             onClick={() => navigate('/documents')}
           >
             {t('common.app.name')}
@@ -145,6 +149,10 @@ export function SettingsPage(): React.JSX.Element {
           {renderPanel()}
         </main>
       </Flex>
+
+      <footer className="settings-footer">
+        <BrandCopyright />
+      </footer>
     </div>
   );
 }

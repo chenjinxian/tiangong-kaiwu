@@ -5,6 +5,7 @@
 export * from "./EditorIpc";
 export * from "./EditorBuiltInIpc";
 export * from "./AuthoredBodyGuard";
+export * from "./BlockedCapabilities";
 
 /** @docs-package-description
  * The editor-common package contains common functionality for editing iModels.

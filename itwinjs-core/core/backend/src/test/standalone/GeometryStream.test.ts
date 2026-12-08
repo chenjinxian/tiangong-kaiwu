@@ -2925,39 +2925,34 @@ describe("BRepGeometry", () => {
     }
   });
 
-  it("thicken surfaces test", async () => {
+  it("thicken surfaces test (blocked-license before native)", async () => {
     const builder = new ElementGeometry.Builder();
     builder.appendGeometryQuery(Loop.createPolygon([Point3d.create(0, 0, 0), Point3d.create(0, 5, 0), Point3d.create(5, 5, 0), Point3d.create(5, 0, 0), Point3d.create(0, 0, 0)]));
 
-    const onResult: BRepGeometryFunction = (info: BRepGeometryInfo): void => {
-      assert.isTrue(undefined !== info.entryArray && 1 === info.entryArray.length && ElementGeometryOpcode.BRep === info.entryArray[0].opcode);
+    let onResultCalled = false;
+    const onResult: BRepGeometryFunction = (_info: BRepGeometryInfo): void => {
+      onResultCalled = true;
     };
 
-    const createProps: BRepGeometryCreate = {
-      operation: BRepGeometryOperation.Thicken,
+    // Numeric 6 is the removed Thicken op; enum/API callers cannot name it, but
+    // legacy wire callers can still pass the number.
+    const createProps = {
+      operation: 6 as unknown as BRepGeometryOperation,
       entryArray: builder.entries,
       onResult,
       parameters: { frontDistance: 0.25 },
-    };
-    try {
-      assert(IModelStatus.Success === imodel.createBRepGeometry(createProps));
-    } catch (error: any) {
-      assert(false, error.message);
-    }
+    } as unknown as BRepGeometryCreate;
 
-    createProps.parameters = { backDistance: 0.25 };
+    let threw = false;
     try {
-      assert(IModelStatus.Success === imodel.createBRepGeometry(createProps));
+      imodel.createBRepGeometry(createProps);
     } catch (error: any) {
-      assert(false, error.message);
+      threw = true;
+      assert.strictEqual(error?.iTwinErrorId?.key, "blocked-license");
+      assert.isTrue(String(error?.message).startsWith("blocked-license: "));
     }
-
-    createProps.parameters = { frontDistance: 0.1, backDistance: 0.1 };
-    try {
-      assert(IModelStatus.Success === imodel.createBRepGeometry(createProps));
-    } catch (error: any) {
-      assert(false, error.message);
-    }
+    assert.isTrue(threw, "numeric operation 6 must throw blocked-license");
+    assert.isFalse(onResultCalled, "no geometry may be produced");
   });
 
   it("offset surfaces test", async () => {

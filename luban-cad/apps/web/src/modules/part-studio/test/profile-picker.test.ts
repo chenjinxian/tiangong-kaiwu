@@ -139,4 +139,50 @@ describe('特征对话框面域视口拾取（Onshape live）', () => {
     expect(pickProfileAt(viewport, [legacySketch], { x: 400, y: 200 })).toBeUndefined();
     expect(profilePickPoints(viewport, [legacySketch])).toEqual([]);
   });
+
+  it('R2-WEB：v2 面域拾取携带只读 regionId/sketchRevision', () => {
+    const regionId = `lbid_${'7'.repeat(32)}`;
+    const v2Sketch: ProfileSketch = {
+      ...sketch,
+      sketchRevision: 3,
+      regions: [{
+        ...sketch.regions[0]!,
+        regionId: regionId as never,
+        sketchRevision: 3,
+        paramsVersion: 2,
+      }],
+    };
+    const point = { x: 1 * 20 + 300, y: -1 * 20 + 300 };
+    expect(pickProfileAt(viewport, [v2Sketch], point)).toEqual({
+      sketchId: 'sk-1',
+      regionIndex: 0,
+      regionId,
+      regionSketchRevision: 3,
+    });
+    expect(profilePickPoints(viewport, [v2Sketch])[0]).toMatchObject({
+      sketchId: 'sk-1',
+      regionIndex: 0,
+      regionId,
+      regionSketchRevision: 3,
+    });
+  });
+
+  it('R2-WEB：非法/失配 v2 面域不可拾取（不按面积下标静默回退）', () => {
+    const point = { x: 1 * 20 + 300, y: -1 * 20 + 300 };
+    const badId: ProfileSketch = {
+      ...sketch,
+      sketchRevision: 3,
+      regions: [{ ...sketch.regions[0]!, regionId: 'region-0' as never, sketchRevision: 3 }],
+    };
+    expect(pickProfileAt(viewport, [badId], point)).toBeUndefined();
+    expect(profilePickPoints(viewport, [badId])).toEqual([]);
+
+    const staleRevision: ProfileSketch = {
+      ...sketch,
+      sketchRevision: 3,
+      regions: [{ ...sketch.regions[0]!, regionId: `lbid_${'7'.repeat(32)}` as never, sketchRevision: 2 }],
+    };
+    expect(pickProfileAt(viewport, [staleRevision], point)).toBeUndefined();
+    expect(profilePickPoints(viewport, [staleRevision])).toEqual([]);
+  });
 });

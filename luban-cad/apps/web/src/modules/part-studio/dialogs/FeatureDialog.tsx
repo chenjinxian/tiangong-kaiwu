@@ -247,6 +247,7 @@ import type {
   BooleanBodiesParams,
   ExtrudeVertexRef,
   FeatureMirrorParams,
+  BodyRef,
   FeatureOp,
   FeatureOpResult,
   FeatureParams,
@@ -271,7 +272,36 @@ import { filletEdgeRefKey } from '../tools/modeling/fillet-edge-ref.js';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { FeatureProfilePicker } from '../components/FeatureProfilePicker.js';
 import type { ProfilePick, ProfileSketch } from '../internal/profile-picker.js';
+import {
+  formatRpcV2Issue,
+  readFeatureParamsV2,
+  readFilletEdgeRefIdentity,
+  readSketchIdentity,
+  readSketchOrThrow,
+  RpcV2ReadError,
+  summarizeRegionIdentities,
+  type SketchIdentityView,
+} from '../internal/rpc-v2-readsurface.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
+import { readTrustedBodies, trustedBodyKeySet } from '../internal/body-display.js';
+import {
+  canonicalBodyTargetRef,
+  canonicalBodyTargetRefs,
+  canonicalEdgeTargetRefs,
+  currentRpcV2WriteMode,
+  firstWriteSeedEdgeTargets,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  payloadUnsafeIssue,
+  planRpcV2CreatePreview,
+  planRpcV2CreateWrite,
+  planRpcV2Preview,
+  planRpcV2Write,
+  type RpcV2CreateTopologyPlan,
+  topologyTargetsUnavailableIssue,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 import {
   buildExtrudePreview,
   buildRevolvePreview,
@@ -471,6 +501,19 @@ export interface FeatureDialogProps {
    * updateParams 接线时必须原样保留该键（本版 edit 提交仍禁用）。
    */
   initialParams?: unknown;
+  /**
+   * R2-WEB：特征树行的 params 代际声明（`FeatureTreeEntry.paramsVersion/
+   * paramsDigest`）。`paramsVersion:2` 是 ParamsEnvelope v2 → web 未接线 v2 写，
+   * 编辑门禁写；`paramsVersion:1` 只作为 updateParams 的代际声明透传（不显示
+   * v2 徽标、不升 v2）。
+   */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  /** 非法 v2 特征身份稳定错误（`code @ path`）；非空 → 编辑门禁写。 */
+  paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   /**
    * ADR-0020 S4b：Part Studio 变量表（Session `usePartStudioVariables` 单点持有，
    * 经 PartStudioCanvas 直通）——拉伸深度字段的 `#` 补全与本地求值预校验。
@@ -700,6 +743,11 @@ export function FeatureDialog({
   bodiesError,
   initialFaces,
   initialParams,
+  paramsVersion,
+  paramsDigest,
+  paramsIdentityError,
+  featureInstanceId,
+  refVersion,
   variables,
   variablesLoading = false,
   variablesError,
@@ -725,6 +773,22 @@ export function FeatureDialog({
     if (mode !== 'edit' || typeof initialParams !== 'object' || initialParams === null) return undefined;
     return initialParams as Record<string, unknown>;
   }, [mode, initialParams]);
+  // R2-WEB：已落库 params 上的 v1.88 v2 字段只读校验。v2 在场（含非法）时
+  // web 尚未接线 v2 编辑——禁提交，避免 stale v2 转发或静默 strip 成 v1 写。
+  const paramsV2 = React.useMemo(
+    () => (mode === 'edit'
+      ? readFeatureParamsV2(featureType, initialParams, 'params')
+      : { hasV2: false, diagnostics: [] as const }),
+    [mode, featureType, initialParams],
+  );
+  // R2-WEB-WRITE：三态 v2 写门（off=旧禁写；shadow=校验/预览零写；enforce=v2 写）。
+  // payloadSafe 在下方按通道计算（边/合并范围等 v2 引用能否保真）。
+  const v2WriteRow = mode === 'edit'
+    && (paramsVersion === 2 || paramsDigest !== undefined || paramsV2.hasV2);
+  // R2-WEB-WRITE-TOPOLOGY：创建路径在 shadow/enforce 下也要把选择数据里的
+  // canonical v2 refs（edgeRefV2 / BodyRef v2）写进载荷；off 逐字保持 legacy。
+  // 是否真正放行由 createGate 决定（refs 缺失/混排/无法 canonical 化即禁写）。
+  const v2CreateRefsActive = mode === 'new' && currentRpcV2WriteMode() !== 'off';
   const editParamsSupported = mode === 'edit' && EDITABLE_EDIT_FEATURE_TYPES.has(featureType ?? '');
   // 真编辑（宿主接了 applyOp）才锁结构键；壳期 edit 纯回调语义保持可交互。
   const structuralLocked = mode === 'edit' && applyOp !== undefined;
@@ -820,6 +884,12 @@ export function FeatureDialog({
     return typeof face.nodeId === 'number' && typeof face.entityId === 'number'
       ? { nodeId: face.nodeId, entityId: face.entityId }
       : undefined;
+  }, [mode, editParams]);
+  // R2-WEB-WRITE：upToSurface 的落库 faceRefV2 只在 faceRef 未变时保真；终止
+  // 条件改走其它模式时与 legacy endFaceRef 一并清除（避免 stale v2 绑定）。
+  const storedEndFaceRefV2 = React.useMemo<unknown>(() => {
+    if (mode !== 'edit') return undefined;
+    return (editParams as { endFaceRefV2?: unknown } | undefined)?.endFaceRefV2;
   }, [mode, editParams]);
   const upToSurfaceFaceRef = storedEndFaceRef
     ?? (upToFaceSnapshot.length === 1 ? upToFaceSnapshot[0]!.topologyId : undefined);
@@ -1185,9 +1255,22 @@ export function FeatureDialog({
   const newBodyVisible = mode === 'edit' && (featureType === 'extrude' || featureType === 'revolve');
   // active authored body（consumed/orphan 不作写目标；服务端 getBodies 亦只回 authored）。
   const activeBodies = React.useMemo(
-    () => (bodies ?? EMPTY_BODIES).filter((body) => body.active && body.authored !== false),
+    () => (readTrustedBodies(bodies ?? EMPTY_BODIES)?.bodies ?? [])
+      .filter((body) => body.active && body.authored !== false),
     [bodies],
   );
+  // R2-WEB-WRITE / R2-WEB-WRITE-TOPOLOGY：v2 行编辑与 shadow/enforce 创建时，
+  // BodyRef 经唯一 helper 携带 trusted body 的 canonical bodyId（bodyKey 仅
+  // 过渡期定位句柄）；off/legacy 路径逐字不变（helper 失败时保持 legacy →
+  // 创建/编辑门以稳定码禁写，绝不合成 bodyId）。
+  const v2BodyRef = React.useCallback((bodyKey: string): BodyRef => {
+    if (!v2WriteRow && !v2CreateRefsActive) return { bodyKey };
+    const result = canonicalBodyTargetRef(bodyKey, activeBodies);
+    return result.ok ? result.value : { bodyKey };
+  }, [activeBodies, v2WriteRow, v2CreateRefsActive]);
+  // R2-WEB（review2 P1）：边拾取工具的信任谓词（undefined=读面不可用 →
+  // legacy 放行；读面在场时非法 v2 body 永不成为 fillet 写目标）。
+  const pickTrustedBodyKeys = React.useMemo(() => trustedBodyKeySet(bodies), [bodies]);
   // I2：**所有**可提交的 insertFeature 通道都需要 target 能力——后端 planInsert 对
   // 每个非 newBody insert 在 N>1 时同口径要求 targetBodyId（fillet/chamfer/shell 等
   // 依附型特征也不例外，只是它们不产新体）。newBody 唯一的例外（新体由本 op 创建）。
@@ -1203,41 +1286,133 @@ export function FeatureDialog({
   // 即使 refKey（边自身 id）碰撞也不会互相覆盖；跨体即混合错误，绝不错体提交。
   const [filletPicks, setFilletPicks] = React.useState<Array<{ ref: FilletEdgeRef; ownerElementId: string }>>(() => {
     // 编辑既有 fillet：回显落库边集（params.edges 即 FilletEdgeRef[]）。
+    // R2-WEB：保留只读 bodyKey/edgeRefV2 供显示与校验；写载荷仍只发 legacy
+    // `{ edge }`（web 不是 v2 writer，下方 buildParams 显式窄化）。
     if (mode !== 'edit' || !Array.isArray(editParams?.edges)) return [];
     return (editParams.edges as unknown[]).flatMap((item) => {
       const edge = (item as { edge?: unknown } | null)?.edge;
       if (!edge || typeof edge !== 'object') return [];
-      return [{ ref: { edge: edge as FilletEdgeRef['edge'] }, ownerElementId: '' }];
+      const source = item as { bodyKey?: unknown; edgeRefV2?: unknown };
+      return [{
+        ref: {
+          edge: edge as FilletEdgeRef['edge'],
+          ...(typeof source.bodyKey === 'string' ? { bodyKey: source.bodyKey } : {}),
+          ...(source.edgeRefV2 === undefined
+            ? {}
+            : { edgeRefV2: source.edgeRefV2 as FilletEdgeRef['edgeRefV2'] }),
+        },
+        ownerElementId: '',
+      }];
     });
   });
   const filletEdges = React.useMemo(() => filletPicks.map((pick) => pick.ref), [filletPicks]);
+  // R2-WEB-WRITE / R2-WEB-WRITE-TOPOLOGY：边 ref 序列化。
+  // - off/legacy 路径逐字保持旧载荷 `{edge}`（不携带 bodyKey/edgeRefV2）；
+  // - 编辑 v2 行与 shadow/enforce 创建保真 canonical `edgeRefV2`（bodyKey 来自
+  //   落库 ref 或本次拾取的 owner body；它是过渡期定位句柄，不是身份）。
+  const serializeFilletEdge = React.useCallback((
+    ref: FilletEdgeRef,
+    ownerElementId?: string,
+  ): FilletEdgeRef => {
+    if (!v2WriteRow && !v2CreateRefsActive) return { edge: ref.edge };
+    const bodyKey = ref.bodyKey !== undefined && ref.bodyKey !== ''
+      ? ref.bodyKey
+      : (ownerElementId !== undefined && ownerElementId !== '' ? ownerElementId : undefined);
+    return {
+      edge: ref.edge,
+      ...(bodyKey === undefined ? {} : { bodyKey }),
+      ...(ref.edgeRefV2 === undefined ? {} : { edgeRefV2: ref.edgeRefV2 }),
+    };
+  }, [v2WriteRow, v2CreateRefsActive]);
+  /** 保留 v2 身份的原始序列化（含缺少 edgeRefV2 的 legacy 条目）。 */
+  const rawSerializedFilletEdges = React.useMemo(
+    () => filletPicks.map((pick) => serializeFilletEdge(pick.ref, pick.ownerElementId)),
+    [filletPicks, serializeFilletEdge],
+  );
+  // 整体 canonical 化条件：
+  // - 创建 shadow/enforce：必须整体 v2（否则创建门以 ref-missing/mixed 禁写）；
+  // - v2 行编辑：只要落库或本次输出出现 v2，就必须整体 v2（防混排）。
+  const storedEdgeRefsHaveV2 = paramsV2.edgeRefs !== undefined && paramsV2.edgeRefs.v2 > 0;
+  const rawEdgesHaveV2 = rawSerializedFilletEdges.some((edge) => edge.edgeRefV2 !== undefined);
+  const editEdgeSetRequiresV2 = mode === 'edit' && v2WriteRow
+    && (storedEdgeRefsHaveV2 || rawEdgesHaveV2);
+  const edgeTargetsRequireCanonical = edgePickChannel
+    && (v2CreateRefsActive || editEdgeSetRequiresV2);
+  const edgeTargetPlan = React.useMemo(
+    () => (edgeTargetsRequireCanonical
+      ? canonicalEdgeTargetRefs(rawSerializedFilletEdges, { path: 'params.edges' })
+      : undefined),
+    [edgeTargetsRequireCanonical, rawSerializedFilletEdges],
+  );
+  // OD-IP-3 first-write seed gate (creation only): when the selection carries
+  // no canonical refs yet, the backend producer may allocate them inside the
+  // FeatureOp transaction. The seed payload (legacy edge + owning bodyKey)
+  // stays explicit; no ID is synthesized on the client.
+  const edgeSeedPlan = React.useMemo(
+    () => (mode === 'new' && v2CreateRefsActive && edgeTargetPlan?.ok === false
+      && edgeTargetPlan.issue.code === 'web-v2/ref-missing'
+      ? firstWriteSeedEdgeTargets(rawSerializedFilletEdges, 'params.edges')
+      : undefined),
+    [mode, v2CreateRefsActive, edgeTargetPlan, rawSerializedFilletEdges],
+  );
+  const edgeSeedReady = edgeSeedPlan?.ok === true;
+  /** 实际进入载荷的边集：canonical 通过时使用 canonical 副本；首写 seed
+   *  （或门禁已禁写）保留 legacy 种子原样，后端在同事务分配身份。 */
+  const serializedFilletEdges: FilletEdgeRef[] = edgeTargetPlan?.ok === true
+    ? [...edgeTargetPlan.value]
+    : rawSerializedFilletEdges;
+  // R2-WEB：边 v2 只读投影（chips 显示/混合提示）；不参与写载荷。
+  const edgeIdentityViews = React.useMemo(
+    () => filletPicks.map((pick, index) => readFilletEdgeRefIdentity(pick.ref, `edges[${index}]`)),
+    [filletPicks],
+  );
+  const edgeIdentityCounts = React.useMemo(() => {
+    let v2 = 0;
+    let legacy = 0;
+    let invalid = 0;
+    for (const identity of edgeIdentityViews) {
+      if (identity.kind === 'v2') v2 += 1;
+      else if (identity.kind === 'legacy') legacy += 1;
+      else invalid += 1;
+    }
+    return { v2, legacy, invalid, mixed: v2 > 0 && legacy > 0 };
+  }, [edgeIdentityViews]);
   const activeBodyKeys = React.useMemo(
     () => new Set(activeBodies.map((body) => body.bodyKey)),
     [activeBodies],
   );
-  const filletOwnerIds = React.useMemo(
-    () => filletPicks.map((pick) => pick.ownerElementId),
+  // 编辑既有 fillet 时落库边集无 ownerElementId（''）——不可据此推断 body；
+  // 只有**本次新拾**的边携带 owner（拾取工具回调）。R2-WEB（review2 P1）：
+  // 新建与编辑都按 trusted body 集复验新拾 owner（编辑模式此前完全未校验，
+  // 非法 v2 body 的边可随 updateParams 写入）；空 owner 的历史边不参与校验。
+  const filletPickedOwnerIds = React.useMemo(
+    () => filletPicks
+      .map((pick) => pick.ownerElementId)
+      .filter((owner) => owner !== ''),
     [filletPicks],
   );
-  // 编辑既有 fillet 时边集来自落库 params（无 ownerElementId），updateParams
-  // 沿用特征原有 body 关联，不做新建时的跨体 target 推导。
-  const filletOwnersValidated = mode === 'new' && edgePickChannel && bodies !== undefined && filletEdges.length > 0;
-  const filletMissingOwner = filletOwnersValidated
-    ? filletOwnerIds.find((owner) => owner === undefined || !activeBodyKeys.has(owner))
+  const filletOwnersValidated = edgePickChannel && bodies !== undefined
+    && (mode === 'new' ? filletEdges.length > 0 : filletPickedOwnerIds.length > 0);
+  const filletUntrustedOwner = filletOwnersValidated
+    ? filletPickedOwnerIds.find((owner) => !activeBodyKeys.has(owner))
     : undefined;
   const filletDistinctOwners = React.useMemo(
-    () => [...new Set(filletOwnerIds.filter((owner): owner is string => owner !== undefined))],
-    [filletOwnerIds],
+    () => [...new Set(filletPickedOwnerIds)],
+    [filletPickedOwnerIds],
   );
-  const filletMixedOwners = filletOwnersValidated && filletDistinctOwners.length > 1;
+  // 跨体 target 推导仅新建模式（updateParams 不携带 targetBodyId；编辑时新拾
+  // 边允许跨体——后端按特征原有 body 关联校验）。
+  const filletMixedOwners = filletOwnersValidated && mode === 'new'
+    && filletDistinctOwners.length > 1;
   const filletDerivedTargetBodyId =
-    filletOwnersValidated && !filletMissingOwner && !filletMixedOwners && filletDistinctOwners.length === 1
+    filletOwnersValidated && mode === 'new' && filletUntrustedOwner === undefined
+      && !filletMixedOwners && filletDistinctOwners.length === 1
       ? filletDistinctOwners[0]
       : undefined;
   const filletTargetError = !filletOwnersValidated
     ? undefined
-    : filletMissingOwner !== undefined
-      ? t('partStudio.featureDialog.filletOwnerInvalid', { bodyKey: filletMissingOwner ?? '?' })
+    : filletUntrustedOwner !== undefined
+      ? t('partStudio.featureDialog.filletOwnerInvalid', { bodyKey: filletUntrustedOwner })
       : filletMixedOwners
         ? t('partStudio.featureDialog.filletMixedBodies')
         : undefined;
@@ -1246,7 +1421,8 @@ export function FeatureDialog({
     : activeBodies.find((body) => body.bodyKey === filletDerivedTargetBodyId);
   // N>1 时 fillet 必须发自动推导的 target；N≤1 保持 legacy（不发 target）。
   const filletAutomaticTargetId =
-    edgePickChannel && bodies !== undefined && activeBodies.length > 1 && filletTargetError === undefined
+    mode === 'new' && edgePickChannel && bodies !== undefined && activeBodies.length > 1
+      && filletTargetError === undefined
       ? filletDerivedTargetBodyId
       : undefined;
   // shell：owner 通道未接线 → 一律禁提交（gated；不落默认 target）。chamfer 已接边拾取。
@@ -1272,7 +1448,7 @@ export function FeatureDialog({
   // v1.19 mergeScope（Onshape「合并范围 Part 1」）：ADD 时显式携带合并目标。
   // 单 body 自动 Part 1；N>1 取显式目标选择；new/remove 无合并目标。
   const mergeScopeBodies = nativeOperation === 'add' && effectiveTargetBodyKey !== ''
-    ? [{ bodyKey: effectiveTargetBodyKey }]
+    ? [v2BodyRef(effectiveTargetBodyKey)]
     : undefined;
   // 2026-11-15 live（extrude 合并范围）：单 body 可直接解析；多 body 必须显式
   // 目标（targetBodyKey——目标下拉的默认首项不算显式选择）。解析不到 → 字段留空
@@ -1282,8 +1458,42 @@ export function FeatureDialog({
     : undefined;
   const mergeScopeBody = activeBodies.length === 1 ? activeBodies[0] : explicitTargetBody;
   const extrudeMergeScopeBodies = nativeOperation === 'add' && !mergeAll && mergeScopeBody !== undefined
-    ? [{ bodyKey: mergeScopeBody.bodyKey }]
+    ? [v2BodyRef(mergeScopeBody.bodyKey)]
     : undefined;
+  // R2-WEB-WRITE：stored mergeScope 含 v2 BodyRef 时，编辑后的 mergeScope 必须
+  // 每个 ref 仍携带 bodyId（或「全部合并」显式删除旧键）；body 读面缺 v2 身份
+  // → 稳定诊断禁写，绝不把 v2 作用域静默降级为 legacy。
+  const mergeScopeV2Source = paramsV2.mergeScope !== undefined && paramsV2.mergeScope.v2 > 0;
+  const outputMergeScopeForSafety = featureType === 'extrude'
+    ? (mergeAll ? undefined : extrudeMergeScopeBodies)
+    : mergeScopeBodies;
+  const mergeScopeV2Safe = !mergeScopeV2Source || mergeAll
+    || outputMergeScopeForSafety === undefined
+    || outputMergeScopeForSafety.every((ref) => ref.bodyId !== undefined);
+  // R2-WEB-WRITE-TOPOLOGY：stored/输出边集含 v2 时必须整体 canonical（helper
+  // 的稳定诊断为 payloadIssue，优先于 mergeScope 的通用诊断）。OD-IP-3 创建
+  // 首写 seed 集（legacy edge + bodyKey，无 canonical）不再视为 payload 错误。
+  const edgePayloadIssue = edgeTargetPlan?.ok === false && !edgeSeedReady
+    ? edgeTargetPlan.issue
+    : undefined;
+  const v2PayloadSafe = mergeScopeV2Safe && edgePayloadIssue === undefined;
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode: mode === 'edit',
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: v2PayloadSafe,
+      payloadIssue: edgePayloadIssue ?? payloadUnsafeIssue('params.mergeScope'),
+    }),
+    [mode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2, v2PayloadSafe, edgePayloadIssue],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
   // 读面刷新中：N 未知 → insert 提交挂起（不得发无 target 的 regular insert）。
   const bodiesPending = insertTargetChannel && bodiesLoading === true;
   // I1：读面不可用（初次失败且未在刷新）→ target 无从确定，insert 提交禁用 + 可见提示。
@@ -1319,6 +1529,8 @@ export function FeatureDialog({
   const [regions, setRegions] = React.useState<SketchRegionDto[] | undefined>(undefined);
   const [regionsLoading, setRegionsLoading] = React.useState(false);
   const [regionsError, setRegionsError] = React.useState<string | undefined>(undefined);
+  // R2-WEB：getSketch 的只读 v2 投影（revision/designHash/regionId）；非法即拒收。
+  const [sketchV2, setSketchV2] = React.useState<SketchIdentityView | undefined>(undefined);
   // M6-b T4（revolve 通道）：getSketch.entities 原样留存（与 regions 同一
   // 响应落定，无独立读取窗）；undefined=未选草图/读取中。
   const [sketchEntities, setSketchEntities] = React.useState<SketchEntityDto[] | undefined>(undefined);
@@ -1376,6 +1588,12 @@ export function FeatureDialog({
       ? { nodeId: face.nodeId, entityId: face.entityId }
       : undefined;
   }, [mode, editParams]);
+  // R2-WEB-WRITE：mirror 编辑以完整新载荷重建；落库 faceRefV2 必须随未变的
+  // faceRef 原样保真（当前 UI 无换面通道，edit=只读回显）。
+  const storedMirrorFaceRefV2 = React.useMemo<MirrorParams['faceRefV2']>(() => {
+    if (mode !== 'edit') return undefined;
+    return (editParams as { faceRefV2?: MirrorParams['faceRefV2'] } | undefined)?.faceRefV2;
+  }, [mode, editParams]);
   const mirrorFaceRef = mode === 'edit'
     ? storedMirrorFaceRef
     : initialMirrorFaces.length === 1 ? initialMirrorFaces[0]!.topologyId : undefined;
@@ -1431,6 +1649,50 @@ export function FeatureDialog({
   const displayFeatureName = mode === 'edit' || !featureNameForType || submittedForName === undefined
     ? featureName
     : featureNameForType(submittedForName);
+  // R2-WEB-WRITE-CREATE：创建路径三态门（off=v1 逐字不变；shadow=校验/预览零写；
+  // enforce=安全类型携带 paramsVersion:2 + canonical digest，身份由后端分配）。
+  // 实际提交类型与 submittedFeatureType 同源（featureMirror 覆盖 / boolean 映射）。
+  const createGateFeatureType = mirrorChannel && mirrorScope === 'feature'
+    ? 'featureMirror'
+    : effectiveFeatureType;
+  // R2-WEB-WRITE-TOPOLOGY：创建目标 refs 的 canonical 能力（唯一 helper 产出）。
+  // - fillet/chamfer：本次拾取的边集；任一边缺 canonical edgeRefV2 → blocked；
+  // - shell：当前 web 面选择读面不产 canonical FaceRefV2 → 诚实 blocked；
+  // - extrude/revolve：mergeScope 若进入载荷，每个 BodyRef 必须 v2（bodyKey 非空）；
+  // - 其余（无拓扑/体引用）：not-required。
+  const createTopologyPlan = React.useMemo<RpcV2CreateTopologyPlan>(() => {
+    if (mode !== 'new' || currentRpcV2WriteMode() === 'off') return { kind: 'not-required' };
+    if (edgePickChannel) {
+      if (edgeTargetPlan?.ok === true || edgeSeedReady) return { kind: 'ready' };
+      return {
+        kind: 'blocked',
+        issue: edgeTargetPlan?.ok === false
+          ? (edgeSeedPlan?.ok === false ? edgeSeedPlan.issue : edgeTargetPlan.issue)
+          : topologyTargetsUnavailableIssue(featureType ?? 'fillet'),
+      };
+    }
+    if (createGateFeatureType === 'shell')
+      return { kind: 'blocked', issue: topologyTargetsUnavailableIssue('shell') };
+    if (createGateFeatureType === 'extrude' || createGateFeatureType === 'revolve') {
+      if (outputMergeScopeForSafety === undefined) return { kind: 'not-required' };
+      const result = canonicalBodyTargetRefs(outputMergeScopeForSafety, 'params.mergeScope');
+      return result.ok ? { kind: 'ready' } : { kind: 'blocked', issue: result.issue };
+    }
+    return { kind: 'not-required' };
+  }, [mode, edgePickChannel, edgeTargetPlan, edgeSeedPlan, edgeSeedReady, createGateFeatureType, featureType, outputMergeScopeForSafety]);
+  const createGate = React.useMemo(
+    () => (mode === 'new'
+      ? evaluateRpcV2CreateGate({
+        mode: currentRpcV2WriteMode(),
+        featureType: createGateFeatureType,
+        topology: createTopologyPlan,
+      })
+      : undefined),
+    [mode, createGateFeatureType, createTopologyPlan],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
+  const createShadow = createGate?.kind === 'v2-shadow';
   // v1.49（ADR-0007 切片 6）：居中线性阵列——落库 count 是总实例数 2N−1，
   // 编辑回显换算回每侧 N（脏/偶数原样显示，交给提交校验诚实拒收）。
   const patternStoredCentered = editParams?.centered === true;
@@ -1803,6 +2065,9 @@ export function FeatureDialog({
         const { startFilletEdgePick } = await import('../tools/modeling/FilletEdgePickTool.js');
         tool = await startFilletEdgePick({
           connectionKey,
+          ...(pickTrustedBodyKeys === undefined
+            ? {}
+            : { isTrustedElement: (elementId: string) => pickTrustedBodyKeys.has(elementId) }),
           onEdgeAdded: (ref, ownerElementId) => {
             // Critical 1：owner=拾取元素 id（=getBodies.bodyKey）；去重键含 owner，
             // 跨体同 refKey 不折叠（否则会丢失混合体错误、造成错体 target）。
@@ -1840,7 +2105,7 @@ export function FeatureDialog({
         tool.suspendPicking();
       }
     })();
-  }, [connectionKey, chamferModeUnsupported, handlePickingSuspended, handlePickingResumed, handlePickingEnded]);
+  }, [connectionKey, chamferModeUnsupported, handlePickingSuspended, handlePickingResumed, handlePickingEnded, pickTrustedBodyKeys]);
 
   // 卸载守卫：对话框关闭/确认成功才真正销毁拾取工具（清除已选边高亮）。
   React.useEffect(() => {
@@ -1870,6 +2135,7 @@ export function FeatureDialog({
       setSketchEntities(undefined);
       setSketchPlane(undefined);
       setSelectedRegions([]); // M6-c T3：多选集随身份清空（不跨草图残留）
+      setSketchV2(undefined);
       setRegionsLoading(false);
       setRegionsError(undefined);
       return;
@@ -1879,6 +2145,7 @@ export function FeatureDialog({
       setSketchEntities(undefined);
       setSketchPlane(undefined);
       setSelectedRegions([]);
+      setSketchV2(undefined);
       setRegionsLoading(false);
       setRegionsError(t('partStudio.featureDialog.regionUnreadable'));
       return;
@@ -1891,6 +2158,30 @@ export function FeatureDialog({
       .then(
         (sketch) => {
           if (regionsEpochRef.current !== epoch) return; // 迟写丢弃（身份已切换）
+          // legacy：草图不存在 = 无面域（不是 v2 非法），保持既有空态。
+          if (sketch === undefined) {
+            setRegions([]);
+            setSketchEntities([]);
+            setSketchPlane(undefined);
+            setSelectedRegions([]);
+            setSketchV2(undefined);
+            setRegionsError(undefined);
+            setRegionsLoading(false);
+            return;
+          }
+          // R2-WEB：v2 字段在场但非法 → 拒绝整张草图读面（面域/坐标/轴都不消费），
+          // 不按面积下标静默回退；稳定错误经既有 regionsError 呈现并禁提交。
+          const identity = readSketchIdentity(sketch, `sketch:${selectedSketchId}`);
+          setSketchV2(identity);
+          if (identity.kind === 'invalid') {
+            setRegions([]);
+            setSketchEntities([]);
+            setSketchPlane(undefined);
+            setSelectedRegions([]);
+            setRegionsError(identity.issue === undefined ? 'rpc-v2/invalid-envelope' : formatRpcV2Issue(identity.issue));
+            setRegionsLoading(false);
+            return;
+          }
           setRegions(sketch?.regions ?? []); // regions 缺省（旧后端不下发）=无面域，禁提交
           setSketchEntities(sketch?.entities ?? []); // M6-b T4：revolve 轴候选源（同响应落定）
           setSketchPlane(sketch?.plane); // 实时预览：平面缺省=XY@z=0 契约语义
@@ -1912,6 +2203,7 @@ export function FeatureDialog({
           setSketchEntities([]);
           setSketchPlane(undefined);
           setSelectedRegions([]);
+          setSketchV2(undefined);
           setRegionsError(err instanceof Error ? err.message : String(err));
           setRegionsLoading(false);
         },
@@ -1955,14 +2247,26 @@ export function FeatureDialog({
         try {
           const dto = await client.getSketch(connectionKey, sketch.id, ...scopeArgs);
           if (epoch !== vertexEpochRef.current) return;
+          // R2-WEB：upToVertex 候选草图统一走 v2 读入口；非法 v2 → 整次候选
+          // fail-closed（清空候选 + 稳定错误），不按 legacy 实体下标回退。
+          const readSketch = dto === undefined
+            ? undefined
+            : readSketchOrThrow(dto, `sketch:${sketch.id}`).sketch;
           collected.push(...vertexCandidatesFromSketch(
             sketch.id,
             sketch.label,
-            dto?.entities ?? [],
+            readSketch?.entities ?? [],
             (entityId, kind, part) => labelFor(kind, part, entityId),
           ));
-        } catch {
-          // 单草图读取失败：跳过该草图候选（其余照常；不伪造）。
+        } catch (err) {
+          if (err instanceof RpcV2ReadError) {
+            if (epoch !== vertexEpochRef.current) return;
+            setVertexOptions([]);
+            setError(err.message);
+            setVertexOptionsLoading(false);
+            return;
+          }
+          // 单草图读取失败（非 v2）：跳过该草图候选（其余照常；不伪造）。
         }
       }
       if (epoch !== vertexEpochRef.current) return;
@@ -2275,6 +2579,7 @@ export function FeatureDialog({
   // W42 S11：存量倒角 mode 0/1/4（及未知）为诚实只读——✓/成品一律禁用，
   // 关闭出口只留取消。
   const submitDisabled = submitting || editReadOnly || !canEdit || chamferModeUnsupported
+    || v2EditBlocked || createBlocked
     || !sketchReady || !filletReady
     || !draftReady || !thinThicknessValid || !endOffsetValid || expressionFieldsInvalid
     || !loftReady || !sweepReady || booleanUpstreamMissing || mirrorUpstreamMissing
@@ -2317,6 +2622,13 @@ export function FeatureDialog({
       setBackendPreview(undefined);
       return;
     }
+    // R2-WEB：v2 编辑门在场时不得发影子预览——预览载荷同样会 strip/转发 v2。
+    // R2-WEB-WRITE-CREATE：创建门 blocked（不支持类型/需要 v2 拓扑引用）时
+    // 同样不出影子预览，避免对不可创建的载荷做伪预览。
+    if (v2EditBlocked || createBlocked) {
+      setBackendPreview(undefined);
+      return;
+    }
     let previewParams: FeatureParams | undefined;
     let previewFeatureType: 'fillet' | 'chamfer' | 'loft' | 'sweep' | 'mirror' | 'featureMirror' | 'pattern' | 'booleanBodies' | undefined;
     if (edgePickChannel) {
@@ -2349,7 +2661,7 @@ export function FeatureDialog({
         setBackendPreview(undefined);
         return;
       }
-      const edges = filletEdges.map((edge) => ({ edge: edge.edge }));
+      const edges = serializedFilletEdges;
       const storedExtra = mode === 'edit' ? (editParams ?? {}) : {};
       if (chamferChannel) {
         const chamferPreviewParams = {
@@ -2426,7 +2738,13 @@ export function FeatureDialog({
         return;
       } else {
         previewParams = (mirrorPlaneChoice === 'FACE'
-          ? { faceRef: mirrorFaceRef, keepOriginal: true }
+          ? {
+              faceRef: mirrorFaceRef,
+              ...(v2WriteRow && storedMirrorFaceRefV2 !== undefined
+                ? { faceRefV2: storedMirrorFaceRefV2 }
+                : {}),
+              keepOriginal: true,
+            }
           : { plane: mirrorPlaneChoice, keepOriginal: true }) as FeatureParams;
         if (mirrorOperation !== 'unite') {
           (previewParams as { operation?: string }).operation = mirrorOperation;
@@ -2501,12 +2819,39 @@ export function FeatureDialog({
         : undefined;
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
+      // R2-WEB-WRITE / R2-WEB-WRITE-TOPOLOGY：shadow 允许 v2 影子预览（声明带
+      // 新载荷 canonical digest）；enforce 同提交声明；legacy 逐字不变。
+      // 创建路径同样经创建 plan（shadow 提交仍零写，仅预览可用）。
+      const previewPlan = mode === 'edit' && featureId !== undefined
+        ? planRpcV2Preview(
+            v2Gate,
+            previewParams,
+            { paramsVersion, paramsDigest },
+            previewFeatureType,
+          )
+        : createGate !== undefined
+          ? planRpcV2CreatePreview(createGate, previewParams, previewFeatureType)
+          : undefined;
+      if (previewPlan?.kind === 'no-write') {
+        setBackendPreview(undefined);
+        return;
+      }
       const op: FeatureOp = mode === 'edit' && featureId !== undefined
-        ? { kind: 'updateParams', featureId, params: previewParams as FeatureParams }
+        ? {
+          kind: 'updateParams',
+          featureId,
+          params: previewParams as FeatureParams,
+          ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2'
+            ? previewPlan.declaration
+            : {}),
+        }
         : {
             kind: 'insertFeature',
             featureType: previewFeatureType as Exclude<typeof previewFeatureType, undefined>,
             params: previewParams as FeatureParams,
+            ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2'
+              ? previewPlan.declaration
+              : {}),
             ...(previewTargetBodyId !== undefined ? { targetBodyId: previewTargetBodyId } : {}),
           };
       void previewOp(op).then(
@@ -2523,7 +2868,7 @@ export function FeatureDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [edgePickChannel, chamferChannel, chamferModeUnsupported, chamferVariant, chamferDistance2, chamferAngleDeg,
+  }, [v2EditBlocked, createBlocked, edgePickChannel, chamferChannel, chamferModeUnsupported, chamferVariant, chamferDistance2, chamferAngleDeg,
     loftChannel, loftReady, loftSectionIds, loftSketchIds, addLoftSection, removeLoftSection, setLoftSection,
     sweepChannel, sweepReady, sweepProfileSketchId, sweepPathSketchId,
     mirrorChannel, mirrorScope, mirrorSourceFeatureId, mirrorFeatureReady,
@@ -2541,10 +2886,11 @@ export function FeatureDialog({
     booleanBodiesChannel, booleanBodiesReady, booleanEffectiveTargetKey,
     booleanEffectiveToolKeys, booleanOperation, booleanKeepTools,
     targetSelectorVisible, effectiveTargetBodyKey,
-    previewOp, filletEdges, radius, radiusField, chamferChannel, chamferVariant, chamferDistance2,
+    previewOp, filletEdges, serializedFilletEdges, radius, radiusField, chamferChannel, chamferVariant, chamferDistance2,
     chamferAngleDeg, chamferValue1Number, chamferValue1Valid, chamferValue2Number,
     chamferValue2Valid, chamferValue1ExpressionSource, chamferValue2ExpressionSource,
-    propagateSmooth, filletAutomaticTargetId, mode, featureId, editParams]);
+    propagateSmooth, filletAutomaticTargetId, mode, featureId, editParams, paramsVersion, paramsDigest,
+    v2Gate, v2WriteRow, createGate, storedMirrorFaceRefV2]);
 
   // 快速拾取：画布选择集 → chips（按 id 去重；label 缺省回退 id）。
   const handleFastPick = React.useCallback(() => {
@@ -2584,6 +2930,29 @@ export function FeatureDialog({
    * closeDialog）；失败/校验不过 → 就地 Alert，对话框不关闭。
    */
   const handleConfirm = React.useCallback(() => {
+    // R2-WEB P0：v2 编辑门必须位于**所有确认出口**（✓、字段 Enter/onEnter、
+    // useDialogCommandHandler 画布右键确认）的第一道守卫——否则 fillet/chamfer/
+    // mirror 会静默 strip v2、extrude/revolve 会转发 stale v2。命中即稳定错误、
+    // 零 applyOp/零写，绝不继续构造载荷。
+    if (v2EditBlocked) {
+      setError(paramsIdentityError ?? (v2EditIssue === undefined
+        ? t('partStudio.rpcV2.editBlocked')
+        : t('partStudio.rpcV2.invalid', { code: v2EditIssue.code, path: v2EditIssue.path })));
+      return;
+    }
+    // R2-WEB-WRITE-CREATE：创建门 blocked（不支持类型/需要 v2 拓扑引用）必须
+    // 位于所有确认出口（✓/Enter/右键命令）的第一道守卫——稳定诊断、零 applyOp。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
+    // shadow：v2 校验/预览可用，但提交为显式 no-op（稳定诊断、零 applyOp）。
+    if (v2Gate.kind === 'v2-shadow' || createShadow) {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     if (submitting || !canEdit) return; // 禁重入 + 只读写门禁（B2：readonly 不进租约环）
     if (editReadOnly) return; // 结构键不可变类型只读（✓ 已禁用，防御兜底）
     // W42 S11：存量倒角 mode 0/1/4（及未知）只读——绝不把 values 重映射成
@@ -3008,7 +3377,13 @@ export function FeatureDialog({
                       planeLine: mirrorPlaneLineForWorldPlane(mirrorPlaneChoice as 'XY' | 'YZ' | 'XZ'),
                     }
                   : mirrorPlaneChoice === 'FACE'
-                    ? { faceRef: mirrorFaceRef!, keepOriginal: true }
+                    ? {
+                        faceRef: mirrorFaceRef!,
+                        ...(v2WriteRow && storedMirrorFaceRefV2 !== undefined
+                          ? { faceRefV2: storedMirrorFaceRefV2 }
+                          : {}),
+                        keepOriginal: true,
+                      }
                     : { plane: mirrorPlaneChoice, keepOriginal: true }),
                 ...(mirrorScope === 'body' && mirrorOperation !== 'unite'
                   ? { operation: mirrorOperation }
@@ -3035,7 +3410,7 @@ export function FeatureDialog({
                 // 距离-角度用 mode=3（values2 为弧度）。
                 mode: chamferVariant === 'distanceAngle' ? 3 : 2,
                 propagateSmooth,
-                edges: filletEdges.map((edge) => ({ edge: edge.edge })),
+                edges: serializedFilletEdges,
                 values1: parsedRadius,
                 values2: parsedChamferValue2,
                 // ADR-0020 S7：表达式设计意图（纯数值不携带本键；等距离由
@@ -3055,7 +3430,7 @@ export function FeatureDialog({
                   ? { radiusExpression: parsedRadiusExpression }
                   : {}),
                 propagateSmooth,
-                edges: filletEdges.map((edge) => ({ edge: edge.edge })),
+                edges: serializedFilletEdges,
               }
             : revolveChannel
             ? {
@@ -3216,15 +3591,28 @@ export function FeatureDialog({
             if (effectiveEndBound === 'throughAll') {
               editable.endBound = 'throughAll';
               delete editable.endFaceRef;
+              delete editable.endFaceRefV2;
             } else if (effectiveEndBound === 'upToSurface' && upToSurfaceFaceRef !== undefined) {
               editable.endBound = 'upToSurface';
               editable.endFaceRef = upToSurfaceFaceRef;
+              // R2-WEB-WRITE：faceRef 未变（edit=只读回显）→ 保真落库 faceRefV2；
+              // 否则不得伪造/转发 stale v2。
+              if (v2WriteRow && storedEndFaceRefV2 !== undefined
+                && storedEndFaceRef !== undefined
+                && storedEndFaceRef.nodeId === upToSurfaceFaceRef.nodeId
+                && storedEndFaceRef.entityId === upToSurfaceFaceRef.entityId) {
+                editable.endFaceRefV2 = storedEndFaceRefV2;
+              } else {
+                delete editable.endFaceRefV2;
+              }
             } else if (effectiveEndBound === 'upToNext') {
               editable.endBound = 'upToNext';
               delete editable.endFaceRef;
+              delete editable.endFaceRefV2;
             } else {
               delete editable.endBound;
               delete editable.endFaceRef;
+              delete editable.endFaceRefV2;
             }
             // v1.54：偏移键随 upToSurface + 复选状态可编辑；关闭/换终止条件即删除旧键。
             if (effectiveEndBound === 'upToSurface' && endOffsetEnabled) {
@@ -3311,12 +3699,30 @@ export function FeatureDialog({
           }
         }
       }
+      // R2-WEB-WRITE / R2-WEB-WRITE-CREATE：声明唯一构造口径——
+      // 编辑 enforce 与创建 enforce 都对新载荷重算 canonical digest；legacy v1
+      // 逐字不变；shadow 已在 handleConfirm 入口 no-op。创建不可携带身份
+      // （featureInstanceId）——由后端分配。
+      const writePlan = mode === 'edit' && featureId !== undefined
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, submittedFeatureType)
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, submittedFeatureType)
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setSubmitting(false);
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
+      const paramsDeclaration = writePlan?.kind === 'legacy' || writePlan?.kind === 'v2'
+        ? writePlan.declaration
+        : undefined;
       const op: FeatureOp = mode === 'edit'
-        ? { kind: 'updateParams', featureId: featureId!, params }
+        ? { kind: 'updateParams', featureId: featureId!, params, ...(paramsDeclaration ?? {}) }
         : {
             kind: 'insertFeature',
             featureType: submittedFeatureType!,
             params,
+            ...(paramsDeclaration ?? {}),
             // B6 M-A3.2a：N>1 的显式目标 body 在 op 层（不在 params）；N≤1/newBody
             // 缺省不发（legacy/全局链尾语义由后端裁决）。Critical 1：fillet 的值=
             // 拾取边父体（filletAutomaticTargetId），不是任何默认值。
@@ -3344,6 +3750,17 @@ export function FeatureDialog({
       }
     })();
   }, [
+    v2EditBlocked,
+    v2EditIssue,
+    v2Gate,
+    createGate,
+    createBlocked,
+    createIssue,
+    createShadow,
+    paramsIdentityError,
+    paramsVersion,
+    paramsDigest,
+    t,
     submitting,
     canEdit,
     editReadOnly,
@@ -3404,6 +3821,7 @@ export function FeatureDialog({
     filletChannel,
     filletReady,
     filletEdges,
+    serializedFilletEdges,
     radius,
     chamferVariant,
     chamferDistance2,
@@ -3508,11 +3926,23 @@ export function FeatureDialog({
       label: selectedSketch.label,
       plane: sketchPlane,
       regions,
+      ...(sketchV2?.kind === 'v2' && sketchV2.sketchRevision !== undefined
+        ? { sketchRevision: sketchV2.sketchRevision }
+        : {}),
     }];
-  }, [selectedSketch, regions, sketchPlane]);
+  }, [selectedSketch, regions, sketchPlane, sketchV2]);
   const selectedProfilePicks = React.useMemo<ProfilePick[]>(
     () => selectedRegions.map((regionIndex) => ({ sketchId: selectedSketchId, regionIndex })),
     [selectedRegions, selectedSketchId],
+  );
+  // R2-WEB：面域 v2 身份投影（只读；选择/载荷仍是 regions 下标）。
+  const regionIdentityByIndex = React.useMemo(
+    () => new Map((sketchV2?.regions ?? []).map((identity) => [identity.regionIndex, identity])),
+    [sketchV2],
+  );
+  const regionIdentityCounts = React.useMemo(
+    () => (regions === undefined ? undefined : summarizeRegionIdentities(regions)),
+    [regions],
   );
   const handleToggleProfile = React.useCallback((pick: ProfilePick) => {
     if (pick.sketchId !== selectedSketchId) return; // 单草图活动通道（多草图拾取待扩展）
@@ -4024,6 +4454,25 @@ export function FeatureDialog({
             {t('partStudio.featureDialog.readonlyHint')}
           </p>
         )}
+
+        {/* R2-WEB：编辑回显 params 含 v2 身份字段 → v2 编辑未接线，禁提交。
+            非法 v2 给稳定 code/path；合法 v2 给「未接线」诚实提示（不静默 strip）。 */}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-feature-dialog-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-error-path={v2EditIssue?.path}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2WriteIssue(v2EditIssue))}
+          </p>
+        )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-feature-dialog-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-feature-dialog-v2-create-hint" />
 
         {/* W42 S11：存量倒角 mode 0/1/4（及未知）无编辑通道的可见诚实横幅。
             常规编辑路径紧贴倒角类型行（参数区）；仅在通道整体未渲染（壳期无
@@ -5038,14 +5487,27 @@ export function FeatureDialog({
                       className="part-studio-feature-dialog__chips"
                       data-testid="part-studio-feature-dialog-edge-chips"
                     >
-                      {filletPicks.map((pick, index) => (
+                      {filletPicks.map((pick, index) => {
+                        const edgeIdentity = edgeIdentityViews[index];
+                        return (
                         <li
                           key={`${pick.ownerElementId}:${filletEdgeRefKey(pick.ref)}`}
                           className="part-studio-feature-dialog__chip"
+                          data-edge-ref-v2={edgeIdentity?.kind === 'v2' ? edgeIdentity.edgeId : undefined}
+                          data-edge-ref-body-id={edgeIdentity?.kind === 'v2' ? edgeIdentity.bodyId : undefined}
                         >
                           <span className="part-studio-feature-dialog__chip-label">
                             {t('partStudio.featureDialog.edgeChip', { index: index + 1 })}
                           </span>
+                          {edgeIdentity?.kind === 'v2' && (
+                            <span
+                              className="part-studio-tree-row__v2-badge"
+                              data-testid={`feature-dialog-edge-v2-${index}`}
+                              title={`${edgeIdentity.bodyId} · ${edgeIdentity.edgeId}`}
+                            >
+                              {t('partStudio.rpcV2.badge')}
+                            </span>
+                          )}
                           <button
                             type="button"
                             aria-label={t('partStudio.featureDialog.removeEdge', { index: index + 1 })}
@@ -5058,8 +5520,23 @@ export function FeatureDialog({
                             <SvgClose />
                           </button>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
+                    {edgeIdentityCounts.mixed && (
+                      <p
+                        role="note"
+                        className="part-studio-feature-dialog__hint"
+                        data-testid="part-studio-feature-dialog-edge-v2-mixed"
+                        data-v2-count={edgeIdentityCounts.v2}
+                        data-legacy-count={edgeIdentityCounts.legacy}
+                      >
+                        {t('partStudio.rpcV2.edgeRefsMixed', {
+                          v2: edgeIdentityCounts.v2,
+                          legacy: edgeIdentityCounts.legacy,
+                        })}
+                      </p>
+                    )}
                     {edgePickTrigger}
                   </div>
                 )}
@@ -5089,8 +5566,10 @@ export function FeatureDialog({
             )}
 
             {/* Critical 1：fillet 的 target 按拾取边父体自动确定（只读显示）；跨体/
-                孤儿/消费态 owner → 显式错误 + 禁提交，绝不回落默认 body。 */}
-            {bodies !== undefined && activeBodies.length > 1 && (
+                孤儿/消费态 owner → 显式错误 + 禁提交，绝不回落默认 body。
+                R2-WEB（review2 P1）：非法 v2/未信任 owner 即使 N≤1 也必须显示
+                可见原因（不因单 body 把错误行藏掉）。 */}
+            {bodies !== undefined && (activeBodies.length > 1 || filletTargetError !== undefined) && (
               filletTargetError !== undefined ? (
                 <p
                   role="alert"
@@ -6480,14 +6959,20 @@ export function FeatureDialog({
                 </label>
                 {selectedRegions.length > 0 ? (
                   <ul className="part-studio-feature-dialog__chips">
-                    {selectedRegions.map((index) => (
+                    {selectedRegions.map((index) => {
+                      const regionIdentity = regionIdentityByIndex.get(index);
+                      return (
                       <li key={`profile-${index}`}>
                         <button
                           type="button"
                           className="part-studio-feature-dialog__profile-chip"
                           data-region-index={index}
+                          data-region-id={regionIdentity?.kind === 'v2' ? regionIdentity.regionId : undefined}
+                          data-region-sketch-revision={regionIdentity?.kind === 'v2' && regionIdentity.sketchRevision !== undefined ? String(regionIdentity.sketchRevision) : undefined}
                           disabled={submitting}
-                          title={t('partStudio.featureDialog.removeProfileHint')}
+                          title={regionIdentity?.kind === 'v2'
+                            ? t('partStudio.rpcV2.regionIdentity', { index, regionId: regionIdentity.regionId })
+                            : t('partStudio.featureDialog.removeProfileHint')}
                           onClick={() => handleRemoveProfileChip(index)}
                         >
                           <span>{t('partStudio.featureDialog.profileChip', {
@@ -6496,7 +6981,8 @@ export function FeatureDialog({
                           <span aria-hidden="true"> ×</span>
                         </button>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 ) : (
                   <span
@@ -6507,6 +6993,36 @@ export function FeatureDialog({
                   </span>
                 )}
               </div>
+
+              {/* R2-WEB：草图/面域 v2 只读身份（revision/designHash/regionId）。 */}
+              {sketchV2?.kind === 'v2' && (
+                <p
+                  role="note"
+                  className="part-studio-feature-dialog__hint"
+                  data-testid="part-studio-feature-dialog-region-v2"
+                  data-sketch-revision={sketchV2.sketchRevision === undefined ? undefined : String(sketchV2.sketchRevision)}
+                  data-design-hash={sketchV2.designHash}
+                >
+                  {t('partStudio.rpcV2.sketchIdentity', {
+                    revision: sketchV2.sketchRevision ?? '—',
+                    hash: sketchV2.designHash ?? '—',
+                  })}
+                </p>
+              )}
+              {regionIdentityCounts?.mixed === true && (
+                <p
+                  role="note"
+                  className="part-studio-feature-dialog__hint"
+                  data-testid="part-studio-feature-dialog-region-v2-mixed"
+                  data-v2-count={regionIdentityCounts.v2}
+                  data-legacy-count={regionIdentityCounts.legacy}
+                >
+                  {t('partStudio.rpcV2.mixed', {
+                    v2: regionIdentityCounts.v2,
+                    legacy: regionIdentityCounts.legacy,
+                  })}
+                </p>
+              )}
 
               {/* 旋转轴下拉（M6-b T4 revolve 通道；M6-c T5 判型命名）：Onshape
                   live（2026-11-15 feature-revolve-empty）= 白色 26px 边框字段，

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@itwin/itwinui-react';
 import { AuthFormField, AuthPageShell, useAuthForm } from '@modules/authentication';
 import { AuthSession } from '@clients/auth/AuthSession.js';
+import { BrandMark } from '@common/components/BrandMark.js';
 import { env } from '@config/env.js';
 import './ForgotPasswordRoute.css';
 
@@ -96,7 +97,10 @@ export function ForgotPasswordRoute(): React.JSX.Element {
   return (
     <AuthPageShell hero={<ForgotPasswordHero />}>
       <div className="forgot" data-testid="forgot-password-route">
-        <div className="forgot__logo" aria-hidden="true">{t('common.app.name')}</div>
+        <div className="forgot__logo">
+          <BrandMark size={28} />
+          <span>{t('common.app.name')}</span>
+        </div>
         <h1 className="forgot__title">{t('auth.forgot.title')}</h1>
         <p className="forgot__subtitle">{t('auth.forgot.subtitle')}</p>
         {sent ? (

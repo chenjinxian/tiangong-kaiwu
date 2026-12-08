@@ -42,15 +42,26 @@ function ruleBlock(css: string, selector: string): string {
   return match[1] ?? '';
 }
 
-describe('M4-T8 T3-①：logo 渐变令牌化（token guard）', () => {
-  it('logo 渐变走 --lx-brand-gradient 令牌；组件层规则无裸色值；令牌在皮肤层钉值', () => {
-    const block = ruleBlock(partStudioCss, '.part-studio-logo-mark');
-    expect(block).toContain('var(--lx-brand-gradient)');
-    // token guard：logo 规则体禁裸色值（渐变深端 #0055aa 已令牌化）。
+// 品牌改造（2026-12）：旧文字方块 logo（`.part-studio-logo-mark` 的
+// --lx-brand-gradient 渐变块）已被 BrandMark 组件替代；原 token guard 改为
+// 「旧规则不得回归 + 品牌标资源/共享规则在场」守卫。皮肤层令牌本体不动。
+describe('品牌改造：旧文字 logo 规则移除（BrandMark 替代）', () => {
+  it('Part Studio 不再定义旧文字 logo 方块/渐变规则', () => {
+    expect(partStudioCss).not.toContain('.part-studio-logo-mark');
+  });
+
+  it('BrandMark 指向 /brand/xuanjing-mark.svg；.lx-brand-mark 共享规则无裸色值', () => {
+    const brandMarkTsx = readFileSync(
+      resolve(__dirname, '../../common/components/BrandMark.tsx'),
+      'utf8',
+    );
+    expect(brandMarkTsx).toContain('/brand/xuanjing-mark.svg');
+    const globalCss = readFileSync(resolve(__dirname, '../global.css'), 'utf8');
+    const block = ruleBlock(globalCss, '.lx-brand-mark');
+    expect(block).toContain('display: block');
+    expect(block).toContain('border-radius');
+    expect(block).toContain('flex-shrink: 0');
     expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    // 令牌本体在皮肤层（唯一允许裸色值取样的地方）钉值。
-    expect(css).toMatch(/--lx-brand-gradient:\s*linear-gradient/);
-    expect(css).toMatch(/--lx-accent-deep:\s*#[0-9a-fA-F]{6}/);
   });
 });
 

@@ -7,7 +7,7 @@
 //  4) 工具条：分区标题计数 + 排序菜单 + 网格/列表切换 + 刷新；
 //  5) 表格视图列（名称/所有者/角色/创建时间/更新时间）与行；
 //  6) 行选择 → 详情侧栏锚点（InformationPanel）；
-//  7) 行菜单 → 共享对话框（成员/邀请成员/分享链接 三页签）+ 删除确认对话框；
+//  7) 行菜单 → 共享对话框（成员/邀请成员 两页签，无链接分享）+ 删除确认对话框；
 //  8) 行菜单「打开」→ /documents/:iTwinId 路由跳转。
 //
 // 数据面：mock useDocuments（P2.1 出口契约 {documents, projects,
@@ -199,13 +199,31 @@ describe('DocumentsPage 结构（/documents 中心页）', () => {
   it('顶栏：品牌 + 居中搜索框 + 用户菜单（我的帐户/深色模式/退出登录，os-03）', async () => {
     const user = userEvent.setup();
     renderPage();
-    expect(screen.getByText('鲁班CAD')).toBeDefined();
+    expect(screen.getByText('玄镜CAD')).toBeDefined();
     expect(screen.getByRole('searchbox')).toBeDefined();
     await user.click(screen.getByRole('button', { name: '用户菜单' }));
     const menu = await screen.findByRole('menu');
     for (const label of ['我的帐户', '深色模式', '退出登录']) {
       expect(within(menu).getByRole('menuitem', { name: label })).toBeDefined();
     }
+  });
+
+  it('开发阶段：侧栏显示「全部功能免费」，不渲染订阅/升级/定价 UI', () => {
+    renderPage();
+    expect(screen.getByText('开发阶段 · 全部功能免费')).toBeDefined();
+    for (const paidCopy of [
+      '试用 Professional',
+      '立即升级',
+      'Plans and pricing',
+      '订阅: Free',
+    ]) {
+      expect(screen.queryByText(paidCopy)).toBeNull();
+    }
+    expect(screen.queryByText(/Free 订阅/)).toBeNull();
+    expect(screen.queryByText(/Professional/)).toBeNull();
+    // 升级入口按钮/横幅不得在场（能力引导对话框只服务真实未实现能力）。
+    expect(document.querySelector('.documents-plan-banner')).toBeNull();
+    expect(document.querySelector('.documents-welcome__upgrade')).toBeNull();
   });
 
   it('用户菜单「退出登录」→ AuthSession.logout() + 整页导航 /login（不保留旧 WS 身份）', async () => {
@@ -278,7 +296,7 @@ describe('DocumentsPage 结构（/documents 中心页）', () => {
     expect(screen.getByText('暂无描述')).toBeDefined();
   });
 
-  it('行菜单 → 共享对话框（成员/邀请成员/分享链接 三页签）', async () => {
+  it('行菜单 → 共享对话框（成员/邀请成员 两页签，无链接分享）', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getAllByRole('button', { name: '更多操作' })[0]!);
@@ -287,7 +305,8 @@ describe('DocumentsPage 结构（/documents 中心页）', () => {
     expect(await screen.findByText('分享文档')).toBeDefined();
     expect(screen.getByRole('tab', { name: '成员 (0)' })).toBeDefined();
     expect(screen.getByRole('tab', { name: '邀请成员' })).toBeDefined();
-    expect(screen.getByRole('tab', { name: '分享链接' })).toBeDefined();
+    expect(screen.queryByRole('tab', { name: '分享链接' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '复制链接' })).toBeNull();
   });
 
   it('行菜单 → 删除确认对话框（HITL 危险操作）', async () => {

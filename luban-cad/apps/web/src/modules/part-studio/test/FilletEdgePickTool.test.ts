@@ -19,7 +19,9 @@ const featureRpc = vi.hoisted(() => ({
   resolveEdgeRef: vi.fn(),
 }));
 
-vi.mock('@luban-cad/shared', () => ({
+vi.mock('@luban-cad/shared', async (importOriginal) => ({
+  // R2-WEB：适配层复用 shared canonical validators——保留真实导出，只替换 RPC。
+  ...(await importOriginal<typeof import('@luban-cad/shared')>()),
   LubanFeatureRpcInterface: {
     getClient: () => featureRpc,
   },
@@ -29,6 +31,7 @@ import { SubEntityType } from '@itwin/editor-common';
 import type { SubEntityLocationProps } from '@itwin/editor-common';
 import type { FilletEdgeRef } from '@luban-cad/shared';
 import { FilletEdgePickTool } from '../tools/modeling/FilletEdgePickTool.js';
+import type { FilletEdgePickToolOptions } from '../tools/modeling/FilletEdgePickTool.js';
 import { filletEdgeRefKey } from '../tools/modeling/fillet-edge-ref.js';
 
 /** 子类拓宽 protected 的测试触达口（TS 合法收窄面）。 */
@@ -64,6 +67,22 @@ function edgePick(cacheId: number): SubEntityLocationProps {
 const REF_A: FilletEdgeRef = { edge: { nodeId: 1, entityId: 2 } };
 const REF_B: FilletEdgeRef = { edge: { nodeId: 1, entityId: 4 } };
 
+/** R2-WEB：canonical EdgeRefV2 fixture（lbid_ + 32 hex；fully pinned scope）。 */
+function edgeRefV2(bodyDigit = '2', edgeDigit = '3'): NonNullable<FilletEdgeRef['edgeRefV2']> {
+  return {
+    kind: 'edge',
+    refVersion: 2,
+    scope: {
+      documentRef: { documentToken: 'doc-token' },
+      workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+      versionRef: { kind: 'pinned', changesetIndex: 4 },
+      configContext: { mode: 'default' },
+    },
+    bodyId: `lbid_${bodyDigit.repeat(32)}`,
+    edgeId: `lbid_${edgeDigit.repeat(32)}`,
+  } as NonNullable<FilletEdgeRef['edgeRefV2']>;
+}
+
 interface CapturedCallbackEntry {
   ref: FilletEdgeRef;
   ownerElementId: string;
@@ -76,7 +95,10 @@ interface CapturedCallbacks {
   ended: number;
 }
 
-function makeTool(impl?: (elementId: string, subEntityId: number) => Promise<{ ok: boolean; ref?: FilletEdgeRef; error?: string }>): {
+function makeTool(
+  impl?: (elementId: string, subEntityId: number) => Promise<{ ok: boolean; ref?: FilletEdgeRef; error?: string }>,
+  extraOptions: Partial<FilletEdgePickToolOptions> = {},
+): {
   tool: TestablePickTool;
   callbacks: CapturedCallbacks;
 } {
@@ -92,6 +114,7 @@ function makeTool(impl?: (elementId: string, subEntityId: number) => Promise<{ o
     onEnded: () => {
       callbacks.ended += 1;
     },
+    ...extraOptions,
   });
   return { tool, callbacks };
 }
@@ -178,6 +201,25 @@ describe('M6-b T6：resolvePickedEdge 换算管道（mock RPC 隔离）', () => 
     expect(await tool.callResolve('0x1f', 5)).toBeUndefined();
     expect(callbacks.errors).toEqual(['连接断开']);
   });
+
+  it('R2-WEB：合法 edgeRefV2 原样透传（读面消费，不改写）', async () => {
+    const v2 = edgeRefV2();
+    const ref: FilletEdgeRef = { edge: { nodeId: 1, entityId: 2 }, edgeRefV2: v2 };
+    const { tool, callbacks } = makeTool();
+    featureRpc.resolveEdgeRef.mockResolvedValue({ ok: true, ref });
+    expect(await tool.callResolve('0x1f', 5)).toEqual(ref);
+    expect(callbacks.errors).toHaveLength(0);
+  });
+
+  it('R2-WEB：非法 edgeRefV2 → 拒绝拾取 + 稳定错误（不静默退回 legacy {edge}）', async () => {
+    const bad = { ...edgeRefV2(), bodyId: '0x1' } as unknown as NonNullable<FilletEdgeRef['edgeRefV2']>;
+    const ref: FilletEdgeRef = { edge: { nodeId: 1, entityId: 2 }, edgeRefV2: bad };
+    const { tool, callbacks } = makeTool();
+    featureRpc.resolveEdgeRef.mockResolvedValue({ ok: true, ref });
+    expect(await tool.callResolve('0x1f', 5)).toBeUndefined();
+    expect(callbacks.errors).toHaveLength(1);
+    expect(callbacks.errors[0]).toContain('rpc-v2/invalid-ref');
+  });
 });
 
 describe('M6-b T6：add/remove 回调映射（cache id → ref 反查）', () => {
@@ -230,5 +272,35 @@ describe('M6-b T6：add/remove 回调映射（cache id → ref 反查）', () =>
     expect(callbacks.added).toHaveLength(2);
     await tool.callRemove('0x1f'); // 基座 chooseNextHit 的 pop-last 形态
     expect(callbacks.removed).toEqual([{ ref: REF_A, ownerElementId: '0x1f' }]);
+  });
+});
+
+// ── R2-WEB（review2 P1）：body 信任谓词 ─────────────────────────────────────
+describe('R2-WEB review2：isTrustedElement 信任谓词', () => {
+  it('未信任 owner → 不解析 RPC、不落高亮/不回调 onEdgeAdded，稳定诊断', async () => {
+    const { tool, callbacks } = makeTool(undefined, {
+      isTrustedElement: (elementId) => elementId === '0x15',
+    });
+    await tool.callAdd('0x18', edgePick(5));
+    expect(featureRpc.resolveEdgeRef).not.toHaveBeenCalled();
+    expect(callbacks.added).toHaveLength(0);
+    expect(callbacks.errors).toHaveLength(1);
+    expect(callbacks.errors[0]).toContain('0x18');
+  });
+
+  it('信任 owner 正常拾取（合法路径不变）', async () => {
+    const { tool, callbacks } = makeTool(undefined, {
+      isTrustedElement: (elementId) => elementId === '0x15',
+    });
+    await tool.callAdd('0x15', edgePick(5));
+    expect(featureRpc.resolveEdgeRef).toHaveBeenCalledWith('model-key', '0x15', 5);
+    expect(callbacks.added).toEqual([{ ref: REF_A, ownerElementId: '0x15' }]);
+    expect(callbacks.errors).toHaveLength(0);
+  });
+
+  it('缺省不传谓词 → legacy 放行（既有行为不变）', async () => {
+    const { tool, callbacks } = makeTool();
+    await tool.callAdd('0x18', edgePick(5));
+    expect(callbacks.added).toEqual([{ ref: REF_A, ownerElementId: '0x18' }]);
   });
 });

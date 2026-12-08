@@ -65,7 +65,11 @@ vi.mock('@itwin/core-frontend', () => ({
 }));
 
 import { usePartStudioStore } from '../index.js';
-import { PartStudioSidebar, sketchReadScopeArgs } from '../components/PartStudioSidebar.js';
+import {
+  PartStudioSidebar,
+  sketchReadScopeArgs,
+} from '../components/PartStudioSidebar.js';
+import { pasteSketchTargetGate } from '../internal/sketch-paste-target.js';
 import {
   clearSketchClipboard,
   copySketchById,
@@ -547,6 +551,41 @@ describe('W41 S10：树草图行复制草图（会话剪贴板）', () => {
     expect(toast.priority).toBe(10);
     expect(toast.briefMessage).toContain('复制草图失败');
   });
+
+  // ── R1-FIX（review2）：复制草图必须经 v2 读面，非法 v2 fail-closed ────────
+  it('非法 v2 行身份 → 不复制（可见 Error toast，剪贴板不变）', async () => {
+    const user = userEvent.setup();
+    renderSidebar({
+      entries: [{
+        ...sketchEntry('bad-identity', { entities: RECT_ENTITIES, constraints: RECT_CONSTRAINTS }),
+        paramsVersion: 2,
+        paramsDigest: 'deadbeef',
+      }],
+    });
+    await copyViaTree(user, 'tree-row-bad-identity');
+    expect(hasSketchClipboard()).toBe(false);
+    const toast = lastToast();
+    expect(toast.priority).toBe(10);
+    expect(toast.briefMessage).toContain('复制草图失败');
+  });
+
+  it('草图 params 的 v2 字段非法（revision）→ 不复制（稳定 code/path）', async () => {
+    const user = userEvent.setup();
+    renderSidebar({
+      entries: [sketchEntry('bad-params', {
+        entities: RECT_ENTITIES,
+        constraints: RECT_CONSTRAINTS,
+        paramsVersion: 2,
+        sketchRevision: -1,
+      })],
+    });
+    await copyViaTree(user, 'tree-row-bad-params');
+    expect(hasSketchClipboard()).toBe(false);
+    const toast = lastToast();
+    expect(toast.priority).toBe(10);
+    expect(toast.briefMessage).toContain('rpc-v2/invalid-sketch-revision');
+  });
+
 });
 
 // ── W44 S13（Onshape live 2026-11-19 probe w46b）：树草图行「粘贴到草图中」──
@@ -663,6 +702,128 @@ describe('W44 S13：树草图行粘贴到草图中（新鲜读面 + 一次 updat
     expect(toast.priority).toBe(10);
     expect(toast.briefMessage).toContain('读取草图失败');
     expect(toast.briefMessage).toContain('rpc down');
+  });
+
+  it('R2-WEB：目标草图非法 v2 读面 → 稳定错误 + 零 applyOp（不按 legacy 下标回退）', async () => {
+    const user = userEvent.setup();
+    copySketchById('source', RECT_ENTITIES, RECT_CONSTRAINTS);
+    const applyOp = vi.fn();
+    const invalid = {
+      ...targetSketch([EXISTING_ENTITY], [EXISTING_CONSTRAINT]),
+      paramsVersion: 2,
+      sketchRevision: 1,
+      regions: [{
+        area: 1,
+        outerEntityIds: [5],
+        regionId: `lbid_${'7'.repeat(32)}`,
+        sketchRevision: 2,
+      }],
+    } as SketchDto;
+    const readSketch = vi.fn().mockResolvedValue(invalid);
+    renderSidebar({ entries: [sketchEntry('target', {})], applyOp, readSketch });
+    await pasteViaTree(user, 'tree-row-target');
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledTimes(1));
+    expect(applyOp).not.toHaveBeenCalled();
+    const toast = lastToast();
+    expect(toast.priority).toBe(10);
+    expect(toast.briefMessage).toContain('web-v2/region-revision-mismatch @ sketch:target');
+  });
+
+  // ── R3（review3）：粘贴目标行的 params v2/非法身份写门 ──────────────────
+  it('R3：目标树行 sketch params 为 paramsVersion:2 → 菜单禁用（零读面/零 updateSketch）', () => {
+    copySketchById('source', RECT_ENTITIES, RECT_CONSTRAINTS);
+    const applyOp = vi.fn();
+    const readSketch = vi.fn();
+    renderSidebar({
+      entries: [sketchEntry('target', {
+        entities: [EXISTING_ENTITY],
+        constraints: [EXISTING_CONSTRAINT],
+        paramsVersion: 2,
+      })],
+      applyOp,
+      readSketch,
+    });
+    fireEvent.contextMenu(screen.getByTestId('tree-row-target'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const paste = within(menu).getByTestId('tree-menu-paste-sketch') as HTMLButtonElement;
+    expect(paste.disabled).toBe(true);
+    expect(paste.getAttribute('title'))
+      .toBe('该特征含 v2 身份字段，但当前模式禁用 v2 写入，已禁用提交');
+    fireEvent.click(paste);
+    expect(readSketch).not.toHaveBeenCalled();
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(mocks.outputMessage).not.toHaveBeenCalled();
+  });
+
+  it('R3：目标树行 sketch params 非法 v2 → 菜单禁用（稳定 code/path title），零读面/零 updateSketch', () => {
+    copySketchById('source', RECT_ENTITIES, RECT_CONSTRAINTS);
+    const applyOp = vi.fn();
+    const readSketch = vi.fn();
+    renderSidebar({
+      entries: [sketchEntry('target', {
+        entities: [EXISTING_ENTITY],
+        constraints: [EXISTING_CONSTRAINT],
+        paramsVersion: 2,
+        sketchRevision: -1,
+      })],
+      applyOp,
+      readSketch,
+    });
+    fireEvent.contextMenu(screen.getByTestId('tree-row-target'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const paste = within(menu).getByTestId('tree-menu-paste-sketch') as HTMLButtonElement;
+    expect(paste.disabled).toBe(true);
+    expect(paste.getAttribute('title'))
+      .toBe('rpc-v2/invalid-sketch-revision @ sketch:target.params.sketchRevision');
+    fireEvent.click(paste);
+    expect(readSketch).not.toHaveBeenCalled();
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R3：新鲜读面 paramsVersion:2（树行仍是 legacy）→ v2 编辑门禁写，零 updateSketch', async () => {
+    const user = userEvent.setup();
+    copySketchById('source', RECT_ENTITIES, RECT_CONSTRAINTS);
+    const applyOp = vi.fn();
+    const readSketch = vi.fn().mockResolvedValue({
+      ...targetSketch([EXISTING_ENTITY], [EXISTING_CONSTRAINT]),
+      paramsVersion: 2,
+    } as SketchDto);
+    renderSidebar({ entries: [sketchEntry('target', {})], applyOp, readSketch });
+    await pasteViaTree(user, 'tree-row-target');
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledTimes(1));
+    expect(readSketch).toHaveBeenCalledWith('target');
+    expect(applyOp).not.toHaveBeenCalled();
+    const toast = lastToast();
+    expect(toast.priority).toBe(10);
+    expect(toast.briefMessage).toContain('粘贴到草图失败');
+    expect(toast.briefMessage).toContain('v2 身份字段');
+  });
+
+  it('R3：pasteSketchTargetGate 目标行判定（缺行/非法+v2 身份/非法+v2 草图/legacy 放行）', () => {
+    const identityV2: FeatureTreeEntry = {
+      ...sketchEntry('v2', { entities: [], constraints: [] }),
+      paramsVersion: 2,
+    };
+    expect(pasteSketchTargetGate(undefined)).toEqual({ kind: 'missing' });
+    expect(pasteSketchTargetGate(identityV2)).toEqual({ kind: 'identity-v2' });
+    const invalidIdentity: FeatureTreeEntry = { ...identityV2, paramsDigest: 'deadbeef' };
+    const invalidIdentityGate = pasteSketchTargetGate(invalidIdentity);
+    expect(invalidIdentityGate?.kind).toBe('identity-invalid');
+    if (invalidIdentityGate?.kind === 'identity-invalid')
+      expect(invalidIdentityGate.issue.code).toBeTruthy();
+    const invalidSketch = sketchEntry('bad', {
+      entities: [], constraints: [], paramsVersion: 2, sketchRevision: -1,
+    });
+    const invalidSketchGate = pasteSketchTargetGate(invalidSketch);
+    expect(invalidSketchGate?.kind).toBe('sketch-invalid');
+    if (invalidSketchGate?.kind === 'sketch-invalid') {
+      expect(invalidSketchGate.issue.code).toBe('rpc-v2/invalid-sketch-revision');
+      expect(invalidSketchGate.issue.path).toBe('sketch:bad.params.sketchRevision');
+    }
+    const sketchParamsV2 = sketchEntry('skparams', { entities: [], constraints: [], paramsVersion: 2 });
+    const entryLevelLegacy: FeatureTreeEntry = { ...sketchParamsV2, paramsVersion: undefined };
+    expect(pasteSketchTargetGate(entryLevelLegacy)).toEqual({ kind: 'sketch-v2' });
+    expect(pasteSketchTargetGate(sketchEntry('legacy', { entities: [], constraints: [] }))).toBeUndefined();
   });
 
   it('applyOp 抛错 → 可见 Error toast（不成为未处理拒绝）', async () => {

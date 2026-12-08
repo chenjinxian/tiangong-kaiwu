@@ -93,7 +93,7 @@
   transform/shell**；该示例仍登记 blocked-capability，不宣称绿。
 - **真栈环境（2026-11-07）**：上午 hub :5400 挂起 + docker daemon 无响应
   （Modern Standby WSL wedge；重启 Windows 后恢复）。**恢复后 MS 需以源码模式启动**
-  （`start-ms-host.ps1 -Source D:/Github/luban-backend/modeling-server -Detach`，
+  （`start-ms-host.ps1 -Source <私有 backend 仓>/modeling-server -Detach`，
   产物 1.32 不支持 1.35+ 契约）。hub 限流 100 req/15min；scenario-file 大批量
   回放会触发 429（实测 retryAfter=119s），批次之间需留窗口、按 PS 串行跑。
 - **当前前沿（2026-11-07 21:20）**：批次 12/13 有效绿（Links 多 body scope
@@ -175,7 +175,7 @@
         （shared 1.42，deleteFace/replaceFace 已登记 blocked-kernel）；rib 待做；
      6. draft（native taper 未暴露，独立 spike）。
 - **离线回放探针（2026-11-07，backend StandaloneDb；hub 恢复前的替代证据）**：
-  扩展 `test/ScenarioReplay.ts` 支持 featurePattern/featureMirror + imprintFace 多查询
+  扩展 `ScenarioReplay.ts` 支持 featurePattern/featureMirror + imprintFace 多查询
   面域解析后，对 geometryComplete 场景逐个探测（临时 probe，结果已登记后删除）：
   - Drive Sleeve（8509862e）与 Update Drawing（b8905f4f）：树/单 body 正确，但
     Extrude 1/2/3 264448.7→688721.7→790461.9 mm³、Extrude 4 remove 零去材；
@@ -382,7 +382,7 @@
     count 6/360°/(0,0)+Z → **1800−48π ≈ 1649.204 mm³**，`FeaturePatternFlow`
     **5/5**。真栈回放待 hub 恢复（本轮 :5400 无响应、docker daemon 挂起）。
     **离线真实链回放已做（backend StandaloneDb，2026-11-07）**：扩展
-    `test/ScenarioReplay.ts` 支持 featurePattern/featureMirror + imprintFace 多查询
+    `ScenarioReplay.ts` 支持 featurePattern/featureMirror + imprintFace 多查询
     面域解析；`DriveSleeveScenarioReplay.test.ts` **known-red**——Extrude 1/2/3
     264448.7→688721.7→790461.9 mm³，Extrude 4(remove) 零去材；孔方向按质心推断
     （负侧→backward）后 Hole 1 正常去材，最终 **774611.7 vs 1175024.3（−34.08%）**。
@@ -1099,7 +1099,7 @@
   - [ ] 解锁 mirror 剩余、circularPattern 26、linearPattern 7。
 - [~] **T6 Sketch external refs + missing relations**
   - [x] **point-on-line coincident（v1.31，2026-11-06）**：`SLVS_C_PT_LINE_DISTANCE=0`
-    等价形态；SolverTypes/Normalizer/SlvsSolver/converter 全链；`src/sketch` 46/46；
+    等价形态；SolverTypes/Normalizer/SlvsSolver/converter 全链；MS 的 sketch 模块 46/46；
     后端回放 31/31；全量重转后该缺口 247→3 条。
   - [x] **单点 H/V（点+原点）映射（2026-11-06）**：converter 旧实现无差别剥离
     HORIZONTAL/VERTICAL 的 origin 引用，导致 143 条“单点形态”被误判未映射；现仅
@@ -1898,7 +1898,7 @@
   旧实现按“−1 环外/+1 环内 + 最大面积”选面。First Part Extrude 2 的两条查询应选
   region 2 ∪ region 4，旧实现只选 region 2，少 5,277 mm³。
 - **实现**：shared `sketch/imprint-region.ts`（line/arc/circle、孔边界、同侧歧义
-  回退）+ 公共 `run.ts` + 后端 `test/ScenarioReplay.ts`；converter 解码 qCompressed
+  回退）+ 公共 `run.ts` + 后端 `ScenarioReplay.ts`；converter 解码 qCompressed
   后取符号。无 RPC/`interfaceVersion` 变更（shared 180/180）。
 - **证据**：First Part 真栈 **357566.084 vs 357568.177（0.0006%）2 passed**，
   原 `test.fail` 移除；Alignment **8915.890 vs 8915.860**；WARNING LABEL

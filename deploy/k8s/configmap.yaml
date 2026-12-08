@@ -1,0 +1,36 @@
+# Non-secret runtime configuration for the experimental Linux modeling-server.
+# Secrets live in a separate Secret (see secret.example.yaml); do not put keys,
+# passwords or account keys in this ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: modeling-server-config
+  namespace: luban-system
+  labels:
+    app.kubernetes.io/name: modeling-server
+    app.kubernetes.io/part-of: tiangong-kaiwu
+data:
+  NODE_ENV: "production"
+  PORT: "4001"
+  BRIEFCASE_CACHE_LOCATION: "/data/briefcase-cache"
+  # Solver process model: worker + required containment (fail-closed when the
+  # addons are missing or containment cannot be established).
+  LUBAN_SOLVER_MODE: "worker"
+  LUBAN_SOLVER_CONTAINMENT: "required"
+  # Service DNS names are placeholders; align with the deployed Hub/Azurite
+  # Services and the release decision for MS topology.
+  IMODELHUB_URL: "http://imodelhub:4000"
+  AZURITE_HOST: "azurite:10000"
+  AZURITE_ACCOUNT_NAME: "devstoreaccount1"
+  AZURE_BLOB_ENDPOINT: "http://azurite:10000/devstoreaccount1"
+  # Browser-facing host used when rewriting Hub presigned URLs. For an edge
+  # deployment this must be the public storage origin, not the in-cluster name.
+  AZURE_BLOB_PUBLIC_HOST: "127.0.0.1:10500"
+  TILE_CACHE_STORAGE: "azurite"
+  # Session/write safety defaults: do not relax these for a single-replica
+  # experimental deployment without an explicit rollback decision.
+  SESSION_ISOLATION_MODE: "enforce"
+  EDITOR_OWNERSHIP_MODE: "enforce"
+  DIRECT_EDIT_GUARD_MODE: "enforce"
+  OPLOG_AUTHOR_FILTER: "enforce"
+  LOG_LEVEL: "info"

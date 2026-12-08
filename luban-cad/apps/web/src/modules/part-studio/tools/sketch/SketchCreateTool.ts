@@ -267,10 +267,27 @@ export abstract class SketchCreateTool extends PrimitiveTool {
       return;
     }
 
+    // R2-WEB（review2 P1）：活动草图读面被拒绝/读取失败/尚未成功落位时禁止
+    // 创建——空 base 的 wholesale updateSketch 会以单条草稿覆盖整张草图。
+    // 零写 + 稳定错误；工具保持存活（读面恢复后可直接重画）。
+    const base = sketchSystem.activeSketch;
+    if (base === undefined || sketchSystem.readBlockedReason !== undefined) {
+      this._nextId = idBase;
+      this._notify(
+        i18next.t('partStudio.sketch.create.toasts.readBlocked', {
+          message: sketchSystem.readBlockedReason ?? '',
+        }),
+        OutputMessagePriority.Error,
+      );
+      this._publishFeedback();
+      this._provideToolAssistance();
+      this._outputStagePrompt();
+      return;
+    }
+
     // 乐观提交（整体覆写语义）：既有实体/约束原样在前，草稿追加在后（M3-b 同构）。
     // v1.19 自动重合：新端点落在既有端点坐标上 → 补结构化 coincident（Onshape
     // 推断吸附同构；Tutorial 2 [14][16][18][45][46] 来源）。容差见模块头。
-    const base = sketchSystem.activeSketch;
     const welds = autoWeldConstraints(draftWithConstruction.entities, base?.entities ?? [], base?.constraints ?? [], {
       startConstraintId: this._nextId,
     });
@@ -1303,7 +1320,9 @@ export class SketchArc3PointTool extends SketchCreateTool {
   /**
    * 三点定圆（局部 z=0 面内）：起点/终点/弧上点 → center/radius/startAngle/sweepAngle。
    * startAngle=圆心→起点向量相对局部 x 轴的方位角（atan2，弧度制）；
-   * sweepAngle=经弧上点方向的正向扫角（createCircularStartMiddleEnd 恒归一 [0,2π)）。
+   * sweepAngle=经弧上点方向的**有符号**扫角（正=逆时针、负=顺时针）——
+   * createCircularStartMiddleEnd 的 sweep 恒正，方向由弧平面法线决定；草图局部
+   * 坐标系固定 +z 逆时针，法线为 -z 时必须翻转符号，否则弧落到镜像的另一侧。
    */
   private _arcFrom3Points(
     start: SketchPoint2,
@@ -1318,11 +1337,14 @@ export class SketchArc3PointTool extends SketchCreateTool {
     const curve = Arc3d.createCircularStartMiddleEnd(pts[0], pts[1], pts[2]);
     if (!(curve instanceof Arc3d)) return undefined; // 共线 → LineString3d 退化
     const vector0 = curve.vector0; // 圆心→起点（构造保证 sweep 起点=pointA=start）
+    const vector90 = curve.vector90; // 圆弧参数系 y 轴（与 vector0 一起定法线手性）
+    // 法线 z 分量符号=局部 +z 视角下的扫向：-z 表示顺时针，DTO 记为负扫角。
+    const normalZ = vector0.x * vector90.y - vector0.y * vector90.x;
     return {
       center: { x: curve.center.x, y: curve.center.y },
       radius: vector0.magnitude(),
       startAngle: Math.atan2(vector0.y, vector0.x),
-      sweepAngle: curve.sweep.sweepRadians,
+      sweepAngle: normalZ < 0 ? -curve.sweep.sweepRadians : curve.sweep.sweepRadians,
     };
   }
 }

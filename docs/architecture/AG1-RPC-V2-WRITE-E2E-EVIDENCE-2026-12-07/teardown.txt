@@ -1,0 +1,23 @@
+RPC v2 write true-stack e2e — isolated-stack teardown evidence (2026-12-07)
+
+Project: tkv2-20261207a (isolated; not the live release project)
+
+Teardown command:
+  docker compose -p tkv2-20261207a -f docker-compose.yml \
+    -f scripts/bench/isolated-compose.override.yml \
+    -f <temp>/tkv2-20261207a/isolated-images.override.yml down -v
+
+Observed result:
+  - isolated containers removed; docker ps -a filter name=tkv2-20261207a = 0
+  - isolated named volumes removed; docker volume ls filter = 0
+  - isolated network tkv2-20261207a_stack removed; docker network ls filter = 0
+  - host ports 15310/15400/15401/15402/11500: LISTENING sockets = 0
+  - both host modeling-server processes stopped (enforce PID 45608 before the
+    shadow run; shadow PID 43364 before teardown)
+  - live stack untouched: 9 containers (tiangong-kaiwu-release-* + luban-bff)
+    still Up 2 days (healthy)
+  - Playwright auth session file restored to its pre-run bytes by the checked-in
+    runner; no isolated-stack token was left behind
+  - temp MS caches/logs and local compose override removed from %TEMP%
+
+No commit, push, staging or release was performed.

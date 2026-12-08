@@ -50,5 +50,7 @@ playwright-report/
 *.png
 !src/**/*.png
 !public/**/*.png
+# 应用静态资源（apps/web/public/brand/*.png 等品牌图标需可跟踪）
+!apps/web/public/**/*.png
 # 视觉钉版基线（apps/web visual.spec.ts，M5-T6 起 git 跟踪）
 !apps/web/e2e/__screenshots__/*.png

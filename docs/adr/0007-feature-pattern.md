@@ -157,7 +157,7 @@ pattern 的源特征 + 轴线段落到产品特征行，而不是伪造 PART pat
   该用例覆盖“孔特征作为 pattern 源”的 remove delta 旋转阵列，与 Drive Sleeve
   语义同构。`FeaturePatternFlow` **5/5**。
 - **离线真实链回放（2026-11-07，backend StandaloneDb）**：扩展
-  `test/ScenarioReplay.ts` 支持 featurePattern/featureMirror + 与公共 runner 同口径的
+  `ScenarioReplay.ts` 支持 featurePattern/featureMirror + 与公共 runner 同口径的
   imprintFace 多查询面域解析（已解析面域照用、未解析查询写日志），新增
   `DriveSleeveScenarioReplay.test.ts`。结果 **known-red**：逐段体积
   Extrude 1 **264448.7** → +Extrude 2 **688721.7** → +Extrude 3 **790461.9** mm³；

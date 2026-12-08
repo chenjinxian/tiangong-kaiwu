@@ -7,12 +7,13 @@
  */
 
 
-import { BentleyStatus, CompressedId64Set, DbResult, Id64, Id64Arg, Id64String, IModelStatus } from "@itwin/core-bentley";
+import { BentleyStatus, CompressedId64Set, DbResult, Id64, Id64Arg, Id64String, IModelStatus, ITwinError } from "@itwin/core-bentley";
 import { Matrix3d, Matrix3dProps, Point3d, Range3d, Range3dProps, Transform, TransformProps, Vector3d, XYZProps, YawPitchRollAngles } from "@itwin/core-geometry";
 import { _nativeDb, GeometricElement, GeometricElement3d, IModelDb } from "@itwin/core-backend";
 import { BRepEntity, BRepGeometryInfo, BRepGeometryOperation, ColorDefProps, DynamicGraphicsRequest3dProps, EcefLocationProps, ElementGeometry, ElementGeometryBuilderParams, ElementGeometryDataEntry, ElementGeometryFunction, ElementGeometryInfo, ElementGeometryOpcode, ElementGeometryRequest, FilePropertyProps, GeometricElement3dProps, GeometricElementProps, GeometryPartProps, IModelError, Placement3dProps } from "@itwin/core-common";
-import { AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, TransformSubEntityProps } from "@itwin/editor-common";
+import { AMBIGUOUS_TOPOLOGY_ID_CODE, AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BLOCKED_CAPABILITY_MESSAGES, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, classifyDeleteSubEntitiesParams, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, parseEdgeOnlyDeleteSubEntities, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, throwBlockedCapability, TopologyIdProps, TopologyIdQuery, TopologyIdQueryOptions, TopologyIdResolution, TransformSubEntityProps } from "@itwin/editor-common";
 import { EditCommand } from "./EditCommand";
+import { assertOperationTypeMatchesBaseline, assertPSBRepRuntimeHandshakeMatchesBaseline } from "./NativeInterfaceContract";
 
 // ---------------------------------------------------------------------------
 // Luban CAD D7 直改守卫挂钩（fork 修改，登记于 docs/ITWINJS_CORE_MODIFICATIONS.md §5）：
@@ -561,17 +562,18 @@ interface PointInsideRequestProps {
   onResult: PointInsideFunction;
 }
 
-/** @alpha */
-export interface TopologyIdProps {
-  /** Node (body) identifier of the persistent topology id */
-  nodeId: number;
-  /** Entity (face) identifier within the node */
-  entityId: number;
-}
+// TopologyIdProps moved to @itwin/editor-common (shared by the IPC contract);
+// re-exported here so existing `@itwin/editor-backend` imports keep working.
+export type { TopologyIdProps } from "@itwin/editor-common";
 
 interface SubEntityIdsResponseProps {
   /** Cache sub-entity ids of the matching sub-entities, decimal strings directly usable as SubEntityProps.id */
   subEntityIds: string[];
+  /** Native total match count before the strict cardinality check (op32/33/36).
+   * Optional for compatibility with older native binaries that predate cardinality metadata. */
+  matchCount?: number;
+  /** Native cardinality echo of the request (op32/33/36). Optional for older native binaries. */
+  cardinality?: "unique" | "any";
 }
 
 interface TopologyIdsResponseProps {
@@ -601,6 +603,12 @@ interface FacesFromIdRequestProps {
   nodeId: number;
   /** Entity identifier of the face to query */
   entityId: number;
+  /**
+   * Opt into multi-carrier set semantics (`Cardinality::Any`). Absent/false is the
+   * native strict default (`Cardinality::Unique`): >1 carrier fails closed with
+   * `ambiguous-topology-id`.
+   */
+  allowMultiple?: boolean;
   /** Callback for result */
   onResult: SubEntityIdsFunction;
 }
@@ -608,6 +616,8 @@ interface FacesFromIdRequestProps {
 interface EdgesFromIdRequestProps {
   /** The two adjacent faces identifying the edge (exactly 2 entries, order-insensitive) */
   faceIds: TopologyIdProps[];
+  /** Opt into multi-carrier set semantics; absent/false is strict `Cardinality::Unique`. */
+  allowMultiple?: boolean;
   /** Callback for result */
   onResult: SubEntityIdsFunction;
 }
@@ -617,9 +627,17 @@ interface EdgesFromOwnIdRequestProps {
   nodeId: number;
   /** Entity identifier of the edge to query (the edge's OWN id, as returned by topologyIdFromSubEntity for an edge) */
   entityId: number;
+  /** Opt into multi-carrier set semantics; absent/false is strict `Cardinality::Unique`. */
+  allowMultiple?: boolean;
   /** Callback for result */
   onResult: SubEntityIdsFunction;
 }
+
+/** Params common to the persistent topology id lookup ops, without their result callback. */
+type TopologyIdLookupParams =
+  | Omit<FacesFromIdRequestProps, "onResult">
+  | Omit<EdgesFromIdRequestProps, "onResult">
+  | Omit<EdgesFromOwnIdRequestProps, "onResult">;
 
 interface AllTopologyIdsRequestProps {
   /** Callback for result */
@@ -631,7 +649,13 @@ interface ValidateBodyRequestProps {
   onResult: ValidateBodyFunction;
 }
 
-enum OperationType {
+/** PSBRep operation numbers consumed by `SolidModelingCommand`.
+ * This enum mirrors the native `PSBRepOperation` value set
+ * (native interfaceVersion 2, 38 ops); `NativeInterfaceContract` checks the
+ * alignment before the first native dispatch.
+ * @alpha
+ */
+export enum OperationType {
   GeometrySummary = 0,
   SubEntityGeometry = 1,
   SubEntityParameterRange = 2,
@@ -672,6 +696,89 @@ enum OperationType {
   TaperFaces = 37,
 }
 
+/** Public capability classification of one PSBRep operation. @alpha */
+export type OperationCapability =
+  | "allowed"
+  | "blocked-license"
+  | "edge-only";
+
+/**
+ * Exhaustive capability policy for every `OperationType`. The mapped type makes
+ * a new enum member a compile-time error until it is classified. Unknown numeric
+ * ops are rejected at runtime with `blocked-unknown-capability`.
+ * @alpha
+ */
+/* eslint-disable @typescript-eslint/naming-convention -- keys mirror the native PSBRep enum member names */
+export const OPERATION_CAPABILITY_POLICY: { readonly [K in keyof typeof OperationType]: OperationCapability } = {
+  GeometrySummary: "allowed",
+  SubEntityGeometry: "allowed",
+  SubEntityParameterRange: "allowed",
+  SubEntityEvaluate: "allowed",
+  SubEntityQuery: "allowed",
+  BodyQuery: "allowed",
+  BodySubEntities: "allowed",
+  ConnectedSubEntity: "allowed",
+  LocateSubEntity: "allowed",
+  LocateFace: "allowed",
+  ClosestSubEntity: "allowed",
+  ClosestFace: "allowed",
+  ClosestPoint: "allowed",
+  PointInside: "allowed",
+  BooleanOp: "allowed",
+  SewSheets: "allowed",
+  ThickenSheets: "blocked-license",
+  OffsetFaces: "allowed",
+  OffsetEdges: "allowed",
+  HollowFaces: "allowed",
+  SweepFaces: "allowed",
+  SpinFaces: "allowed",
+  DeleteSubEntity: "edge-only",
+  TransformSubEntity: "allowed",
+  Blend: "allowed",
+  Chamfer: "allowed",
+  Cut: "allowed",
+  Emboss: "allowed",
+  Imprint: "allowed",
+  SweepPath: "allowed",
+  Loft: "allowed",
+  TopologyIdFromSubEntity: "allowed",
+  FacesFromId: "allowed",
+  EdgesFromId: "allowed",
+  AllTopologyIds: "allowed",
+  ValidateBody: "allowed",
+  EdgesFromOwnId: "allowed",
+  TaperFaces: "allowed",
+};
+/* eslint-enable @typescript-eslint/naming-convention */
+
+function throwDeleteSubEntitiesBlocked(code: "blocked-kernel" | "blocked-unknown-capability"): never {
+  throwBlockedCapability(code, "blocked-kernel" === code
+    ? BLOCKED_CAPABILITY_MESSAGES.deleteFace
+    : BLOCKED_CAPABILITY_MESSAGES.deleteSubEntitiesNotEdgeOnly);
+}
+
+/**
+ * Reject a dispatch before it reaches native: unknown op numbers fail closed,
+ * blocked-license ops are refused, and DeleteSubEntity is an edge-only strict
+ * whitelist (a face is `blocked-kernel`; malformed/unknown shapes are
+ * `blocked-unknown-capability`).
+ */
+function assertOperationDispatchAllowed(op: number, params?: unknown): void {
+  const operationName = (OperationType as Record<number, string | undefined>)[op];
+  const policy = undefined === operationName
+    ? undefined
+    : (OPERATION_CAPABILITY_POLICY as Record<string, OperationCapability | undefined>)[operationName];
+  if (undefined === policy)
+    throwBlockedCapability("blocked-unknown-capability", `unknown PSBRep operation ${op}`);
+  if ("blocked-license" === policy)
+    throwBlockedCapability("blocked-license", BLOCKED_CAPABILITY_MESSAGES.thickenSheet);
+  if ("edge-only" === policy) {
+    const blocked = classifyDeleteSubEntitiesParams(params);
+    if (undefined !== blocked)
+      throwDeleteSubEntitiesBlocked(blocked);
+  }
+}
+
 interface ElementGeometryCacheOperationRequestProps {
   /** Target element id, tool element ids can be supplied by parameters... */
   id: Id64String;
@@ -687,9 +794,45 @@ interface ElementGeometryCacheOperationRequestProps {
 export class SolidModelingCommand extends BasicManipulationCommand implements SolidModelingCommandIpc {
   public static override commandId = editorBuiltInCmdIds.cmdSolidModeling;
 
-  public override async onStart() { return SolidModelingCommand.commandId; }
+  /** The loaded native addon's PSBRep identity was verified for this command instance. */
+  private _nativeRuntimeHandshakeVerified = false;
+
+  /** Runtime PSBRep handshake (X-07): checked on startup and again before the
+   * first native dispatch if `onStart` has not run (Agent/IPC direct calls). */
+  private assertNativeRuntimeHandshake(): void {
+    if (this._nativeRuntimeHandshakeVerified)
+      return;
+
+    assertPSBRepRuntimeHandshakeMatchesBaseline();
+    this._nativeRuntimeHandshakeVerified = true;
+  }
+
+  public override async onStart() {
+    // Startup fail-closed: the backend session cannot drive a solid-modeling
+    // command whose public op enum no longer matches the native interface.
+    assertOperationTypeMatchesBaseline(OperationType);
+    // X-07: the loaded addon must expose and agree with the checked-in PSBRep
+    // interface identity; missing/mismatched runtime => zero native ops.
+    this.assertNativeRuntimeHandshake();
+    return SolidModelingCommand.commandId;
+  }
+
+  /** First native boundary of a session: verify the public op enum still matches
+   * the native interface baseline before any geometry-cache work. */
+  private elementGeometryCacheOperation(props: ElementGeometryCacheOperationRequestProps): BentleyStatus {
+    assertOperationTypeMatchesBaseline(OperationType);
+    assertOperationDispatchAllowed(props.op, props.params);
+    // X-07: runtime handshake before the first native geometry dispatch.
+    this.assertNativeRuntimeHandshake();
+    // Defense in depth (N3C P0-1): dispatch through the public core method so
+    // its checked-in PSBRep baseline/capability gate also covers editor calls.
+    return this.iModel.elementGeometryCacheOperation(props);
+  }
 
   private async updateElementGeometryCache(props: ElementGeometryCacheRequestProps): Promise<ElementGeometryCacheResponseProps> {
+    assertOperationTypeMatchesBaseline(OperationType);
+    // X-07: geometry-cache population is native work too; handshake first.
+    this.assertNativeRuntimeHandshake();
     return this.iModel[_nativeDb].updateElementGeometryCache(props);
   }
 
@@ -736,7 +879,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: GeometrySummaryRequestProps = { onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.GeometrySummary, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -747,7 +890,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: SubEntityGeometryRequestProps = { subEntity, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityGeometry, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -806,7 +949,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: SubEntityParameterRangeRequestProps = { subEntity, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityParameterRange, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -818,7 +961,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: SubEntityEvaluateRequestProps = { subEntity, uParam, vParam, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityEvaluate, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -830,7 +973,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: QuerySubEntityRequestProps = { subEntity, query, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.SubEntityQuery, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -866,7 +1009,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: QueryBodyRequestProps = { index, query, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.BodyQuery, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -898,7 +1041,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: BodySubEntitiesRequestProps = { type, firstOnly, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.BodySubEntities, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -910,7 +1053,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
 
     const params: ConnectedSubEntityRequestProps = { subEntity, type, options, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ConnectedSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -921,7 +1064,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: LocateSubEntityRequestProps = { point, direction, options, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.LocateSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -932,7 +1075,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: LocateFaceRequestProps = { subEntity, point, direction, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.LocateFace, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -943,7 +1086,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ClosestSubEntityRequestProps = { point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ClosestSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -954,7 +1097,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ClosestSubEntityRequestProps = { point, direction, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ClosestFace, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -965,7 +1108,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ClosestPointRequestProps = { subEntity, point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ClosestPoint, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -976,7 +1119,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: PointInsideRequestProps = { point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.PointInside, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1068,10 +1211,10 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
 
     props.onGeometry = onGeometry;
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    const status = this.elementGeometryCacheOperation(props);
 
     if (undefined === accepted)
-      return undefined;
+      throw new IModelError(DbResult.BE_SQLITE_ERROR, `element-geometry-operation-failed: operation ${props.op} produced no geometry (status=${status})`);
 
     return this.getElementGeometryResults(props.id, accepted, opts, tools);
   }
@@ -1088,9 +1231,11 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     return this.doElementGeometryOperation(props, opts, undefined === opts.insertProps ? params.tools : undefined);
   }
 
-  public async thickenSheets(id: Id64String, params: ThickenSheetProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ThickenSheets, params };
-    return this.doElementGeometryOperation(props, opts);
+  /** ThickenSheet is outside the licensed Modeler+Polyhedra scope (ADR-MAP-10).
+   * The IPC method stays for a stable Agent/IPC error, but it must never reach
+   * the native op or start a transaction. */
+  public async thickenSheets(_id: Id64String, _params: ThickenSheetProps, _opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
+    throwBlockedCapability("blocked-license", BLOCKED_CAPABILITY_MESSAGES.thickenSheet);
   }
 
   public async cutSolid(id: Id64String, params: CutProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
@@ -1157,8 +1302,20 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     return this.doElementGeometryOperation(props, opts);
   }
 
+  /** Delete edges (legal kernel path) via an edge-only strict whitelist.
+   * Anything else — a face (`blocked-kernel`), or a malformed/unknown shape
+   * (`blocked-unknown-capability`) — is rejected before native dispatch and
+   * before any transaction (ADR-MAP-10 S-K3, N3C P1-1). */
   public async deleteSubEntities(id: Id64String, params: DeleteSubEntityProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined> {
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.DeleteSubEntity, params };
+    const parsed = parseEdgeOnlyDeleteSubEntities(params);
+    if (!parsed.allowed)
+      throwDeleteSubEntitiesBlocked(parsed.code);
+
+    const props: ElementGeometryCacheOperationRequestProps = {
+      id,
+      op: OperationType.DeleteSubEntity,
+      params: { subEntities: parsed.subEntities },
+    };
     return this.doElementGeometryOperation(props, opts);
   }
 
@@ -1194,55 +1351,161 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: TopologyIdFromSubEntityRequestProps = { subEntityId, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.TopologyIdFromSubEntity, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
+  }
+
+  /** Dispatch one op32/33/36 lookup and return the native result callback payload (if any).
+   * Native returns ERROR without invoking the callback for both "missing" and
+   * (strict) "ambiguous" ids; [[lookupTopologyIds]] classifies that case with an
+   * explicit Any probe instead of silently reporting "missing". */
+  private dispatchTopologyIdLookup(
+    id: Id64String,
+    op: OperationType.FacesFromId | OperationType.EdgesFromId | OperationType.EdgesFromOwnId,
+    lookupParams: TopologyIdLookupParams,
+    allowMultiple: boolean,
+  ): SubEntityIdsResponseProps | undefined {
+    let accepted: SubEntityIdsResponseProps | undefined;
+    const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
+      accepted = info;
+    };
+    const params: FacesFromIdRequestProps | EdgesFromIdRequestProps | EdgesFromOwnIdRequestProps = {
+      ...lookupParams,
+      allowMultiple,
+      onResult,
+    };
+    const props: ElementGeometryCacheOperationRequestProps = { id, op, params };
+    this.elementGeometryCacheOperation(props);
+    return accepted;
+  }
+
+  private toTopologyIdResolution(info: SubEntityIdsResponseProps, allowMultiple: boolean): TopologyIdResolution {
+    const subEntityIds = Array.isArray(info.subEntityIds) ? [...info.subEntityIds] : [];
+    if (0 === subEntityIds.length)
+      return { status: "missing" };
+    return {
+      status: "resolved",
+      match: {
+        subEntityIds,
+        matchCount: undefined !== info.matchCount ? info.matchCount : subEntityIds.length,
+        cardinality: undefined !== info.cardinality ? info.cardinality : (allowMultiple ? "any" : "unique"),
+      },
+    };
+  }
+
+  /**
+   * Strict/Any topology id lookup with exact missing-vs-ambiguous classification.
+   *
+   * Native op32/33/36 fail closed (ERROR, no result callback) for both a
+   * missing id and a strict `Cardinality::Unique` lookup that matched >1
+   * carrier, and the process-visible native capability code is not exposed to
+   * JS. After a failed strict dispatch this re-probes once with
+   * `Cardinality::Any`:
+   * - >1 carrier → explicit `ambiguous` result (never silently reported as
+   *   missing and never returned as a split set);
+   * - 0 carriers → `missing`;
+   * - exactly 1 carrier → `resolved` (strict would normally have succeeded).
+   */
+  private lookupTopologyIds(
+    id: Id64String,
+    op: OperationType.FacesFromId | OperationType.EdgesFromId | OperationType.EdgesFromOwnId,
+    lookupParams: TopologyIdLookupParams,
+    allowMultiple: boolean,
+  ): TopologyIdResolution {
+    const first = this.dispatchTopologyIdLookup(id, op, lookupParams, allowMultiple);
+    if (undefined !== first)
+      return this.toTopologyIdResolution(first, allowMultiple);
+    if (allowMultiple)
+      return { status: "missing" };
+
+    const probe = this.dispatchTopologyIdLookup(id, op, lookupParams, true);
+    if (undefined === probe)
+      return { status: "missing" };
+    const probed = this.toTopologyIdResolution(probe, true);
+    if ("resolved" === probed.status && probed.match.subEntityIds.length > 1)
+      return { status: "ambiguous", matchCount: probed.match.matchCount };
+    return probed;
+  }
+
+  /** Translate a resolution for the convenience wrappers: strict ambiguity is a
+   * stable structured error, missing remains the ordinary `undefined` answer. */
+  private unwrapTopologyIds(resolution: TopologyIdResolution, label: string): string[] | undefined {
+    if ("resolved" === resolution.status)
+      return resolution.match.subEntityIds;
+    if ("ambiguous" === resolution.status) {
+      ITwinError.throwError({
+        iTwinErrorId: { scope: "luban-editor", key: AMBIGUOUS_TOPOLOGY_ID_CODE },
+        message: `${AMBIGUOUS_TOPOLOGY_ID_CODE}: ${label} resolves to ${resolution.matchCount} carriers under strict Unique resolution; pass allowMultiple:true only for set-semantics consumers`,
+      });
+    }
+    return undefined;
   }
 
   /** Query the cache sub-entity ids of the face identified by the supplied persistent topology id.
+   *
+   * Strict (`Cardinality::Unique`) by default; a FaceId split into multiple
+   * pieces rejects with the stable `ambiguous-topology-id` code. Set-semantics
+   * consumers (shell/face sets) pass `{ allowMultiple: true }` to receive the
+   * full split set.
    * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no face matched.
-   * Returns more than one id when the face has been split into multiple pieces.
    */
-  public async facesFromId(id: Id64String, nodeId: number, entityId: number): Promise<string[] | undefined> {
-    let accepted: string[] | undefined;
-    const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
-      accepted = info.subEntityIds;
-    };
-    const params: FacesFromIdRequestProps = { nodeId, entityId, onResult };
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.FacesFromId, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
-    return accepted;
+  public async facesFromId(id: Id64String, nodeId: number, entityId: number, options?: TopologyIdQueryOptions): Promise<string[] | undefined> {
+    const resolution = this.lookupTopologyIds(id, OperationType.FacesFromId, { nodeId, entityId }, options?.allowMultiple === true);
+    return this.unwrapTopologyIds(resolution, `face (n${nodeId},e${entityId})`);
   }
 
   /** Query the cache sub-entity ids of the edge shared by two adjacent faces.
+   *
+   * Strict (`Cardinality::Unique`) by default. Pass `{ allowMultiple: true }`
+   * for set semantics when a split edge's pieces are all intended.
    * @param faceIds The persistent topology ids of the two adjacent faces (exactly 2 entries, order-insensitive).
    * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no edge was found.
    */
-  public async edgesFromId(id: Id64String, faceIds: TopologyIdProps[]): Promise<string[] | undefined> {
-    let accepted: string[] | undefined;
-    const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
-      accepted = info.subEntityIds;
-    };
-    const params: EdgesFromIdRequestProps = { faceIds, onResult };
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.EdgesFromId, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
-    return accepted;
+  public async edgesFromId(id: Id64String, faceIds: TopologyIdProps[], options?: TopologyIdQueryOptions): Promise<string[] | undefined> {
+    const resolution = this.lookupTopologyIds(id, OperationType.EdgesFromId, { faceIds }, options?.allowMultiple === true);
+    return this.unwrapTopologyIds(resolution, `edge of faces ${JSON.stringify(faceIds)}`);
   }
 
   /** Query the cache sub-entity ids of the edge carrying the supplied persistent edge id (M6-d T1, op 36).
    * The edge id is the edge's OWN id — as returned by topologyIdFromSubEntity for an edge sub-entity —
    * NOT the adjacent-face-pair EdgeId consumed by edgesFromId. A split edge's pieces all carry the same
    * own id, so all pieces are returned (set semantics).
+   *
+   * Because this wrapper's documented contract is the full split-piece set, it
+   * defaults to `allowMultiple: true` (the backward-compatible behavior observed
+   * before native made Unique the default). Pass `{ allowMultiple: false }` for
+   * a strict single-carrier lookup; a split set then rejects with
+   * `ambiguous-topology-id`.
    * @returns Decimal string ids directly usable as SubEntityProps.id, or undefined if no edge matched.
    */
-  public async edgesFromOwnId(id: Id64String, nodeId: number, entityId: number): Promise<string[] | undefined> {
-    let accepted: string[] | undefined;
-    const onResult: SubEntityIdsFunction = (info: SubEntityIdsResponseProps): void => {
-      accepted = info.subEntityIds;
-    };
-    const params: EdgesFromOwnIdRequestProps = { nodeId, entityId, onResult };
-    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.EdgesFromOwnId, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
-    return accepted;
+  public async edgesFromOwnId(id: Id64String, nodeId: number, entityId: number, options?: TopologyIdQueryOptions): Promise<string[] | undefined> {
+    const allowMultiple = options?.allowMultiple !== false;
+    const resolution = this.lookupTopologyIds(id, OperationType.EdgesFromOwnId, { nodeId, entityId }, allowMultiple);
+    return this.unwrapTopologyIds(resolution, `edge own id (n${nodeId},e${entityId})`);
+  }
+
+  /** Query a persistent topology id (op32/33/36) with the native
+   * `matchCount`/`cardinality` metadata. Strict by default; pass
+   * `{ allowMultiple: true }` for multi-carrier set semantics. Unlike the
+   * convenience wrappers this does not throw on a strict ambiguous lookup — it
+   * returns `{ status: "ambiguous", matchCount }` for the caller to classify. */
+  public async resolveTopologyIds(id: Id64String, query: TopologyIdQuery, options?: TopologyIdQueryOptions): Promise<TopologyIdResolution> {
+    const allowMultiple = options?.allowMultiple === true;
+    switch (query.kind) {
+      case "face":
+        return this.lookupTopologyIds(id, OperationType.FacesFromId, { nodeId: query.nodeId, entityId: query.entityId }, allowMultiple);
+      case "edgeOwn":
+        return this.lookupTopologyIds(id, OperationType.EdgesFromOwnId, { nodeId: query.nodeId, entityId: query.entityId }, allowMultiple);
+      case "edgePair": {
+        if (!Array.isArray(query.faceIds) || 2 !== query.faceIds.length)
+          throw new IModelError(DbResult.BE_SQLITE_ERROR,
+            `resolveTopologyIds: edgePair requires exactly 2 faceIds (got ${Array.isArray(query.faceIds) ? query.faceIds.length : "non-array"})`);
+        return this.lookupTopologyIds(id, OperationType.EdgesFromId, { faceIds: query.faceIds }, allowMultiple);
+      }
+      default:
+        throw new IModelError(DbResult.BE_SQLITE_ERROR,
+          `resolveTopologyIds: unknown query kind ${String((query as { kind?: unknown }).kind)}`);
+    }
   }
 
   /** Enumerate the persistent topology ids of all faces of the element (one entry per face, traversal order).
@@ -1255,7 +1518,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: AllTopologyIdsRequestProps = { onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.AllTopologyIds, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 
@@ -1269,7 +1532,7 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: ValidateBodyRequestProps = { onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.ValidateBody, params };
-    this.iModel[_nativeDb].elementGeometryCacheOperation(props);
+    this.elementGeometryCacheOperation(props);
     return accepted;
   }
 }

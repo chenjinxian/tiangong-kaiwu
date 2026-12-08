@@ -15,6 +15,7 @@ import {
   VARIABLES_DIALOG_WIDTH,
   VariablesDialog,
 } from '../components/VariablesDialog.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 const VARIABLES: VariableDto[] = [
   { id: 'v1', name: 'width', expression: '10', type: 'length' },
@@ -55,7 +56,8 @@ describe('VariablesDialog：变量命令/树编辑变体', () => {
     expect(screen.getByTestId('variables-type-length').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByTestId('variables-type-angle')).toBeDefined();
     expect(screen.getByTestId('variables-type-number')).toBeDefined();
-    expect(screen.getByTestId('variables-type-any')).toBeDefined();
+    // P1-R1：Any 是 legacy 只读类型，web 不再提供新建入口。
+    expect(screen.queryByTestId('variables-type-any')).toBeNull();
   });
 
   it('名称实时更新标题；类型切换更新单位后缀', () => {
@@ -147,6 +149,83 @@ describe('VariablesDialog：变量命令/树编辑变体', () => {
     await waitFor(() => expect(screen.getByTestId('variables-error').textContent).toBe('后端拒收'));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('variables-dialog')).toBeDefined();
+  });
+
+  // S6 Stage 0b：变量整表写经 FeatureOp.updateVariables 的 DOC_VERSION_* 拒绝。
+  // 稳定码必须就地可见；对话框保留草稿、不关闭、不自动重试。
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：updateVariables 返回 %s → 就地错误显示稳定码、草稿保留、不关闭、不重试',
+    async (code) => {
+      const onCommit = vi.fn(async () => ({ ok: false, error: docVersionDenialMessage(code) }));
+      const onClose = vi.fn();
+      render(
+        <VariablesDialog
+          variant="variables"
+          variables={VARIABLES}
+          initialName="depth"
+          initialValueText="5"
+          onCommit={onCommit}
+          onClose={onClose}
+        />,
+      );
+      const nameInput = screen.getByTestId('variables-name-input') as HTMLInputElement;
+      fireEvent.click(screen.getByTestId('variables-confirm'));
+
+      await waitFor(() => expect(screen.getByTestId('variables-error').textContent).toContain(code));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId('variables-dialog')).toBeDefined();
+      expect(nameInput.value).toBe('depth');
+      expect(onCommit).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(onCommit).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('编辑 legacy Any：无 Any 选项、✓ 禁用并提示迁移；显式选择类型后可提交', async () => {
+    const anyVariables: VariableDto[] = [
+      ...VARIABLES,
+      { id: 'v3', name: 'anything', expression: '42', type: 'any' },
+    ];
+    const { onCommit } = renderDialog({ variables: anyVariables, variableId: 'v3' });
+
+    expect(screen.queryByTestId('variables-type-any')).toBeNull();
+    const confirm = screen.getByTestId('variables-confirm') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(screen.getByTestId('variables-error').textContent).toContain('旧版只读');
+    fireEvent.click(confirm);
+    expect(onCommit).not.toHaveBeenCalled();
+
+    // 显式迁移为明确类型后才可写回（不是静默改类型）。
+    fireEvent.click(screen.getByTestId('variables-type-length'));
+    await waitFor(() => expect(confirm.disabled).toBe(false));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1));
+    const [dto] = onCommit.mock.calls[0] as unknown as [VariableDto, VariableDto[]];
+    expect(dto).toMatchObject({ id: 'v3', name: 'anything', type: 'length' });
+  });
+
+  // B1-PARAMS-FIX2 P1-2：值预览/提交都不得把 Any 当作数值。
+  it('新建数值变量引用 Any：✓ 禁用、就地错误、预览不求值、不提交', () => {
+    const anyVariables: VariableDto[] = [
+      ...VARIABLES,
+      { id: 'v3', name: 'anything', expression: '42', type: 'any' },
+      { id: 'v4', name: 'mid', expression: '#anything * 2', type: 'length' },
+    ];
+    const { onCommit } = renderDialog({ variables: anyVariables });
+    change(screen.getByTestId('variables-name-input'), 'depth');
+    const value = screen.getByTestId('variables-value-input') as HTMLInputElement;
+    fireEvent.focus(value);
+    change(value, '#mid + 1');
+    fireEvent.blur(value);
+    // 依赖 Any → 不显示求值数，保留表达式原文。
+    expect(value.value).toBe('#mid + 1');
+    expect(screen.getByTestId('variables-dialog-title').textContent).toBe('#depth = #mid + 1');
+    const confirm = screen.getByTestId('variables-confirm') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(screen.getByTestId('variables-value-input').getAttribute('data-error')).toBe('true');
+    expect(screen.getByTestId('variables-error').textContent).toContain('旧版只读');
+    fireEvent.click(confirm);
+    expect(onCommit).not.toHaveBeenCalled();
   });
 
   it('canEdit=false：✓ 禁用、字段只读；取消仍可关闭', () => {

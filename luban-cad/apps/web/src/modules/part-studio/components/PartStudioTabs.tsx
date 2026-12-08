@@ -72,6 +72,8 @@ export interface PartStudioTabsProps {
   briefcaseError?: string | null;
   /** viewport 创建失败消息（T2 评审：useViewport error 出口——phase 可仍 ready）。 */
   viewportError?: string | null;
+  /** G-H3：命名版本只读视图名（与权限/A/相位只读分线的状态栏信号）；null=head。 */
+  versionReadonlyName?: string | null;
   /** 适应视图（页签条左操作组；viewport-actions.fitView 的宿主出口）。 */
   onFitView?: () => void;
 }
@@ -108,6 +110,7 @@ export function PartStudioTabs({
   briefcaseLoading = false,
   briefcaseError = null,
   viewportError = null,
+  versionReadonlyName = null,
 }: PartStudioTabsProps): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -399,6 +402,17 @@ export function PartStudioTabs({
       >
         {t(connectionKey(connection, briefcaseLoading, briefcaseError, viewportError))}
       </span>
+      {/* G-H3：版本只读状态独立信号——不与权限只读/A 只读/相位漂移共用文案键。 */}
+      {versionReadonlyName && (
+        <span
+          className="part-studio-visually-hidden"
+          data-testid="part-studio-status-version-readonly"
+          data-version-readonly="true"
+          aria-live="polite"
+        >
+          {t('partStudio.version.connectionStatus', { name: versionReadonlyName })}
+        </span>
+      )}
 
       {/* 页签管理器（os-33）：alt+~+t 开合；列 Part Studio（A=单页签）。 */}
       <TabManagerDialog

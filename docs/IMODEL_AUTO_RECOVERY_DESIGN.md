@@ -4,13 +4,13 @@
 
 ### 现有恢复机制
 
-1. **webhook-agent RecoveryChecker** (`webhook-agent/src/main.ts`)
+1. **webhook-agent RecoveryChecker** (私有 webhook-agent 的 `main.ts`)
    - 每 5 分钟检查一次未初始化的 iModel
    - 查询 `notInitialized` 和 `initializationFailed` 状态的 iModel
    - 通过合成 webhook 事件触发 baseline 生成
    - 防重复处理机制（2 分钟冷却期）
 
-2. **imodelhub-services BaselineCompensationJob** (`src/imodels/jobs/baseline-compensation.job.ts`)
+2. **imodelhub-services BaselineCompensationJob** (`baseline-compensation.job.ts`)
    - 每 2 分钟运行一次
    - 查找 `initialized` 状态但 `fileSize=0` 的孤儿 iModel
    - 重新触发 `iModelCreated` webhook 事件

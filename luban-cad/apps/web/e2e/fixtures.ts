@@ -16,9 +16,9 @@
  */
 
 export const TEST_USER = {
-  email: 'test@example.com',
-  password: 'Test123!@#',
-  name: 'Test User',
+  email: process.env.E2E_TEST_USER_EMAIL ?? 'test@example.com',
+  password: process.env.E2E_TEST_USER_PASSWORD ?? 'Test123!@#',
+  name: process.env.E2E_TEST_USER_NAME ?? 'Test User',
 };
 
 /** A 旧文档（未标记）种子——只读语义，勿用作编辑规格。 */
@@ -36,7 +36,7 @@ export const A_FIXTURE_IMODEL_NAME = 'E2E A Geometry';
 /** P2.8 夹具：B 半图（B 标记项目；def-only scope → recovery/damaged 面）。 */
 export const B_HALF_GRAPH_PROJECT_NAME = 'E2E B 半图夹具';
 export const B_HALF_GRAPH_IMODEL_NAME = 'E2E B Half Graph';
-/** 夹具 .bim 相对 apps/web 的目录（由 backend scripts/generate-e2e-fixtures.ts 生成并提交）。 */
+/** 夹具 .bim 相对 apps/web 的目录（由私有 backend 仓的夹具生成器（仓外）生成并提交）。 */
 export const FIXTURE_DIR = 'e2e/imodel-fixtures';
 
 /**

@@ -23,13 +23,15 @@
 //  - 同页双会话（StrictMode 双挂载）readonly 下 applyOp 即返——不进租约获取
 //    等待环、会话间零租约竞争（B2 aria-busy 40-65s 现场的 hook 级回归钉）。
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { BodyInfo, FeatureOp, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult } from '@luban-cad/shared';
+import { computeParamsDigest } from '@luban-cad/shared';
+import type { BodyInfo, FeatureOp, FeatureOpGroupResult, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult } from '@luban-cad/shared';
 import { FEATURE_OP_TIMEOUT_MS, useFeatureSystem } from '../hooks/useFeatureSystem.js';
 import { useEditorSession } from '../hooks/useEditorSession.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 // ---------------------------------------------------------------------------
 // LubanFeatureRpcInterface.getClient() 可编程替身（本版子集五方法；M-A3.2a 增 getBodies）
@@ -50,6 +52,10 @@ const fakeClient = vi.hoisted(() => {
     // 返回型宽化到契约联合（旧源 as const 字面量型在 mockResolvedValueOnce 改写
     // 拒收分支时与 strict tsc 相抵——web build 门含 tsc --noEmit 全量测）。
     applyFeatureOp: vi.fn(async (_key: string, _op: FeatureOp, _sessionId: string): Promise<FeatureOpResult> => ({ ok: true, featureId: 'f2' })),
+    applyFeatureOps: vi.fn(async (_key: string, ops: FeatureOp[], _sessionId: string): Promise<FeatureOpGroupResult> => ({
+      ok: true,
+      results: ops.map(() => ({ ok: true as const, featureId: 'f2' })),
+    })),
     previewFeatureOp: vi.fn(async (_key: string, _op: FeatureOp, _sessionId: string): Promise<PreviewResult> => ({
       ok: true,
       affected: [],
@@ -66,7 +72,8 @@ const fakeClient = vi.hoisted(() => {
   };
 });
 
-vi.mock('@luban-cad/shared', () => ({
+vi.mock('@luban-cad/shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@luban-cad/shared')>()),
   LubanFeatureRpcInterface: {
     getClient: () => fakeClient,
   },
@@ -204,6 +211,28 @@ describe('useFeatureSystem（旧 useFeatureSystem.ts 子集移植）', () => {
       expect.any(String),
       'ps-1',
     );
+  });
+
+  it('v1.86 applyOps：多 FeatureOp 同通道转发并携带 scope，成功后刷新', async () => {
+    const connection = createMockConnection();
+    const { result } = renderFeatureSystem(connection, undefined, '/documents/twin-1/im-1?model=ps-1');
+    await waitFor(() => expect(result.current.bodiesLoaded).toBe(true));
+    const ops: FeatureOp[] = [
+      { kind: 'deleteFeature', featureId: 'f1' },
+      { kind: 'deleteFeature', featureId: 'f2' },
+    ];
+    let group: FeatureOpGroupResult | undefined;
+    await act(async () => {
+      group = await result.current.applyOps(ops);
+    });
+    expect(group?.ok).toBe(true);
+    expect(fakeClient.applyFeatureOps).toHaveBeenCalledWith(
+      'test-model.bim',
+      ops,
+      expect.any(String),
+      'ps-1',
+    );
+    expect(fakeClient.applyFeatureOps.mock.calls.at(-1)).toHaveLength(4);
   });
 
   it('F6：scopeMode=A 时即使 URL 带 ?model= 也恒省略 scope（A 不进入 legacy scoped 读）', async () => {
@@ -849,5 +878,353 @@ describe('useFeatureSystem（旧 useFeatureSystem.ts 子集移植）', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// S6 Stage 0b：DOC_VERSION_* 写拒绝（FeatureRpc 服务端 gate 的稳定码契约）。
+// 前端语义：错误结果原样透出（不吞码）、零本地树/params 变更、零自动刷新/
+// 自动重试；写事务未发生，因此也不会触发自动保存。
+// ---------------------------------------------------------------------------
+describe('S6 DOC_VERSION 写拒绝（FeatureOp）', () => {
+  // 本 describe 在文件级 beforeEach 的作用域之外：独立复位替身调用史/实现。
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useRealTimers();
+  });
+
+  async function renderIdleFeatureSystem() {
+    const connection = createMockConnection();
+    const rendered = renderFeatureSystem(connection);
+    await waitFor(() => expect(rendered.result.current.bodiesLoaded).toBe(true));
+    return rendered;
+  }
+
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'applyOp(insertFeature) 返回 %s → 稳定码透出、树/body 读面不变、零刷新零重试',
+    async (code) => {
+      const { result } = await renderIdleFeatureSystem();
+      const treeBefore = result.current.tree;
+      const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+      const bodyFetches = fakeClient.getBodies.mock.calls.length;
+      fakeClient.applyFeatureOp.mockResolvedValueOnce({ ok: false, error: code });
+
+      let applyResult: FeatureOpResult | undefined;
+      await act(async () => {
+        applyResult = await result.current.applyOp({
+          kind: 'insertFeature',
+          featureType: 'extrude',
+          params: { profile: [], distance: 10 },
+        });
+      });
+
+      expect(applyResult).toEqual({ ok: false, error: code });
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+      // 等一个宏任务窗口：任何自动重试/补偿刷新都会在此暴露。
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(result.current.tree).toEqual(treeBefore);
+      expect(result.current.bodies).toEqual(fakeClient.makeBodies());
+      expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+      expect(fakeClient.getBodies.mock.calls.length).toBe(bodyFetches);
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('applyOp(updateParams) 返回 DOC_VERSION_MISMATCH → 稳定码透出且零刷新', async () => {
+    const { result } = await renderIdleFeatureSystem();
+    const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+    fakeClient.applyFeatureOp.mockResolvedValueOnce({
+      ok: false,
+      error: 'DOC_VERSION_MISMATCH',
+    });
+
+    let applyResult: FeatureOpResult | undefined;
+    await act(async () => {
+      applyResult = await result.current.applyOp({
+        kind: 'updateParams',
+        featureId: 'f1',
+        params: { profile: [], distance: 20 },
+      });
+    });
+
+    expect(applyResult).toEqual({ ok: false, error: 'DOC_VERSION_MISMATCH' });
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+  });
+
+  it('RPC 异常拒绝（transport reject）→ 稳定码上抛、树不变、零刷新零重试', async () => {
+    const { result } = await renderIdleFeatureSystem();
+    const treeBefore = result.current.tree;
+    const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+    const code = 'DOC_VERSION_UNSUPPORTED' as const;
+    fakeClient.applyFeatureOp.mockRejectedValueOnce(new Error(docVersionDenialMessage(code)));
+
+    let caught: unknown;
+    await act(async () => {
+      try {
+        await result.current.applyOp({ kind: 'deleteFeature', featureId: 'f1' });
+      } catch (err) {
+        caught = err;
+      }
+    });
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toContain(code);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+    expect(result.current.tree).toEqual(treeBefore);
+    expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+  });
+
+  it('拒绝后 60s 观察窗：无二次 dispatch、无补偿刷新（自动保存无提交源）', async () => {
+    const connection = createMockConnection();
+    vi.useFakeTimers();
+    try {
+      const { result } = renderFeatureSystem(connection);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      fakeClient.applyFeatureOp.mockResolvedValueOnce({
+        ok: false,
+        error: 'DOC_VERSION_LEGACY_WRITE_BLOCKED',
+      });
+
+      let applyResult: FeatureOpResult | undefined;
+      await act(async () => {
+        const pending = result.current
+          .applyOp({ kind: 'deleteFeature', featureId: 'f1' })
+          .then((value) => {
+            applyResult = value;
+          });
+        await vi.advanceTimersByTimeAsync(0);
+        await pending;
+      });
+      expect(applyResult).toEqual({ ok: false, error: 'DOC_VERSION_LEGACY_WRITE_BLOCKED' });
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+
+      const treeFetches = fakeClient.getFeatureTree.mock.calls.length;
+      const bodyFetches = fakeClient.getBodies.mock.calls.length;
+      // 越过 15s 特征超时、10s 租约续期与 20s 自动保存防抖窗口。
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+      expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeFetches);
+      expect(fakeClient.getBodies.mock.calls.length).toBe(bodyFetches);
+      expect(fakeClient.releaseWriteLease).not.toHaveBeenCalled(); // 会话仍存活（无卸载/中止）
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// ── R2-WEB-WRITE：中央写门（off/shadow 在 RPC 前拒收 v2；enforce 放行）────
+describe('R2-WEB-WRITE：useFeatureSystem v2 写/预览中央门', () => {
+  const edgeRefV2 = {
+    kind: 'edge',
+    refVersion: 2,
+    scope: {
+      documentRef: { documentToken: 'doc-token' },
+      workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+      versionRef: { kind: 'pinned', changesetIndex: 4 },
+      configContext: { mode: 'default' },
+    },
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    edgeId: `lbid_${'3'.repeat(32)}`,
+  };
+  const v2Update: FeatureOp = {
+    kind: 'updateParams',
+    featureId: 'f1',
+    params: {
+      radius: 2,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    } as never,
+    paramsVersion: 2,
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.useRealTimers();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  async function renderReady() {
+    const connection = createMockConnection();
+    const rendered = renderFeatureSystem(connection);
+    await waitFor(() => expect(rendered.result.current.bodiesLoaded).toBe(true));
+    return rendered;
+  }
+
+  it('off：v2 applyOp 在 RPC/租约前拒收（稳定码）', async () => {
+    const { result } = await renderReady();
+    let outcome: FeatureOpResult | undefined;
+    await act(async () => {
+      outcome = await result.current.applyOp(v2Update);
+    });
+    expect(outcome?.ok).toBe(false);
+    expect(outcome?.ok === false ? outcome.error : '').toContain('web-v2/write-mode-off');
+    expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
+  });
+
+  it('shadow：v2 applyOp 零派发（web-v2/shadow-no-write）', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const { result } = await renderReady();
+    let outcome: FeatureOpResult | undefined;
+    await act(async () => {
+      outcome = await result.current.applyOp(v2Update);
+    });
+    expect(outcome?.ok).toBe(false);
+    expect(outcome?.ok === false ? outcome.error : '').toContain('web-v2/shadow-no-write');
+    expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce：v2 applyOp 放行并派发', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { result } = await renderReady();
+    await act(async () => {
+      await result.current.applyOp(v2Update);
+    });
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    expect(fakeClient.applyFeatureOp.mock.calls[0]![1]).toEqual(v2Update);
+  });
+
+  it('shadow：applyOps 组提交任一 v2 成员 → 整组零派发', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const { result } = await renderReady();
+    let outcome: FeatureOpGroupResult | undefined;
+    await act(async () => {
+      outcome = await result.current.applyOps([
+        { kind: 'deleteFeature', featureId: 'f1' },
+        v2Update,
+      ]);
+    });
+    expect(outcome?.ok).toBe(false);
+    expect(outcome?.ok === false ? outcome.error : '').toContain('web-v2/shadow-no-write');
+    expect(fakeClient.applyFeatureOps).not.toHaveBeenCalled();
+  });
+
+  it('预览：off 拒收 v2；shadow 允许影子求值（不写）', async () => {
+    const off = await renderReady();
+    let offResult: PreviewResult | undefined;
+    await act(async () => {
+      offResult = await off.result.current.previewOp(v2Update);
+    });
+    expect(offResult?.ok).toBe(false);
+    expect(fakeClient.previewFeatureOp).not.toHaveBeenCalled();
+
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const shadow = await renderReady();
+    await act(async () => {
+      await shadow.result.current.previewOp(v2Update);
+    });
+    expect(fakeClient.previewFeatureOp).toHaveBeenCalledTimes(1);
+  });
+
+  // ── R2-WEB-WRITE-CREATE：创建门（off legacy / shadow 零写 / enforce v2）──
+  const extrudeParams = { sketchId: 'sk-1', regions: [0], profile: [], distance: 12 };
+  const v2Create = {
+    kind: 'insertFeature',
+    featureType: 'extrude',
+    params: extrudeParams,
+    paramsVersion: 2,
+    paramsDigest: computeParamsDigest(extrudeParams),
+  } as FeatureOp;
+
+  it('off：legacy 创建放行并派发（v1 不变）', async () => {
+    const { result } = await renderReady();
+    const legacyCreate = {
+      kind: 'insertFeature',
+      featureType: 'extrude',
+      params: extrudeParams,
+    } as FeatureOp;
+    await act(async () => {
+      await result.current.applyOp(legacyCreate);
+    });
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    expect(fakeClient.applyFeatureOp.mock.calls[0]![1]).toEqual(legacyCreate);
+  });
+
+  it('shadow：安全类型 v2 创建零派发（web-v2/shadow-no-write）', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const { result } = await renderReady();
+    let outcome: FeatureOpResult | undefined;
+    await act(async () => {
+      outcome = await result.current.applyOp(v2Create);
+    });
+    expect(outcome?.ok).toBe(false);
+    expect(outcome?.ok === false ? outcome.error : '').toContain('web-v2/shadow-no-write');
+    expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce：安全类型 + canonical digest 创建放行并派发', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { result } = await renderReady();
+    await act(async () => {
+      await result.current.applyOp(v2Create);
+    });
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    expect(fakeClient.applyFeatureOp.mock.calls[0]![1]).toEqual(v2Create);
+  });
+
+  it('enforce：fillet 创建 + canonical edgeRefV2 + digest 放行并派发', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { result } = await renderReady();
+    const filletParams = {
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    };
+    const filletCreate = {
+      kind: 'insertFeature',
+      featureType: 'fillet',
+      params: filletParams,
+      paramsVersion: 2,
+      paramsDigest: computeParamsDigest(filletParams),
+    } as FeatureOp;
+    await act(async () => {
+      await result.current.applyOp(filletCreate);
+    });
+    expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+    expect(fakeClient.applyFeatureOp.mock.calls[0]![1]).toEqual(filletCreate);
+  });
+
+  it('enforce：安全类型缺 v2 声明 → payload-unsafe，零派发', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { result } = await renderReady();
+    const legacyCreate = {
+      kind: 'insertFeature',
+      featureType: 'extrude',
+      params: extrudeParams,
+    } as FeatureOp;
+    let outcome: FeatureOpResult | undefined;
+    await act(async () => {
+      outcome = await result.current.applyOp(legacyCreate);
+    });
+    expect(outcome?.ok === false ? outcome.error : '').toContain('web-v2/payload-unsafe');
+    expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce：fillet 创建 legacy-only edges 无 bodyKey → body-key-missing，零派发', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const { result } = await renderReady();
+    const filletCreate = {
+      kind: 'insertFeature',
+      featureType: 'fillet',
+      params: { radius: 2, edges: [{ edge: { nodeId: 1, entityId: 2 } }] },
+    } as FeatureOp;
+    let outcome: FeatureOpResult | undefined;
+    await act(async () => {
+      outcome = await result.current.applyOp(filletCreate);
+    });
+    expect(outcome?.ok === false ? outcome.error : '').toContain('web-v2/body-key-missing');
+    expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
   });
 });

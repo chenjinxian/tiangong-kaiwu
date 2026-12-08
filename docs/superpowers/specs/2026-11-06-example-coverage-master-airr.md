@@ -133,5 +133,5 @@
 
 ## 10. 批准记录
 
-- 用户 2026-11-06 审批总计划（`C:\Users\24389\.claude\plans\gleaming-prancing-riddle.md`）。
+- 用户 2026-11-06 审批总计划（`仓外 owner 审批计划`）。
 - 本 AIRR 与总计划同源；新增 FeatureOp/schema 仍须独立 ADR 与 shared 版本 bump。

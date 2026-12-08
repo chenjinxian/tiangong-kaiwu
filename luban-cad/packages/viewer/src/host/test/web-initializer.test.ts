@@ -27,7 +27,18 @@ const { startupMock, initializeClientMock, webRpcMocks } = vi.hoisted(() => {
 vi.mock('@itwin/core-frontend', () => ({
   IModelApp: { initialized: false, accuSnap: { enableSnap: vi.fn(), enableLocate: vi.fn() } },
   IpcApp: { isValid: false },
-  LocalhostIpcApp: { startup: startupMock, buildUrlForSocket: (u: URL) => u },
+  LocalhostIpcApp: {
+    startup: startupMock,
+    // 模拟上游真实实现（core/frontend/src/LocalhostIpcApp.ts:87）：无条件
+    // `url.protocol = "ws"` 并追加 `/ipc`。web-initializer 负责在 https 下改回
+    // wss（HTTPS 部署修复），两协议都必须由本 mock 验证。
+    buildUrlForSocket: (base: URL, path = 'ipc') => {
+      const url = new URL(base);
+      url.protocol = 'ws';
+      url.pathname = [...url.pathname.split('/'), path].filter((v) => v).join('/');
+      return url;
+    },
+  },
   // M6-a T5：SketchAccuSnap 的基类桩（class extends 在模块加载期求值——
   // 缺桩则 web-initializer 的静态 import 链 TypeError）。
   AccuSnap: class {},
@@ -65,12 +76,12 @@ describe('startViewer（移植自 WebInitializer）', () => {
     (core.IModelApp as unknown as { initialized: boolean }).initialized = false;
   });
 
-  it('组装 socketUrl 并注入 token', async () => {
+  it('组装 socketUrl 且 token 不进 URL', async () => {
     await startViewer({ backendUrl: 'http://localhost:5401', hubUrl: 'http://localhost:5400', accessToken: 'jwt-x' });
     expect(startupMock).toHaveBeenCalledTimes(1);
     const arg = startupMock.mock.calls[0][0];
     expect(String(arg.localhostIpcApp.socketUrl)).toContain('localhost:5401');
-    expect(String(arg.localhostIpcApp.socketUrl)).toContain('token=jwt-x');
+    expect(String(arg.localhostIpcApp.socketUrl)).not.toContain('token=');
     expect(arg.iModelApp.publicPath).toBe('/');
     expect(arg.iModelApp.authorizationClient).toBeDefined();
     // 2026-11-02 Onshape 渲染对齐：禁止为每个 polyface 面片生成边线
@@ -79,7 +90,84 @@ describe('startViewer（移植自 WebInitializer）', () => {
     expect(arg.iModelApp.tileAdmin.tileStorage).toBeDefined();
   });
 
-  it('P2.8：getAccessToken 动态提供者——WS 用初值，RPC 每次取新值（过期刷新）', async () => {
+  it('HTTPS 部署：https backend → wss://…/ipc（上游 builder 硬编码 ws 的修正）', async () => {
+    await startViewer({ backendUrl: 'https://host:15443', hubUrl: 'https://host:15443' });
+    const arg = startupMock.mock.calls[0][0];
+    expect(String(arg.localhostIpcApp.socketUrl)).toBe('wss://host:15443/ipc');
+    // 不回归：token 仍不进入 URL。
+    expect(String(arg.localhostIpcApp.socketUrl)).not.toContain('token=');
+  });
+
+  it('HTTP 保持 ws://…/ipc（上游语义不变）', async () => {
+    await startViewer({ backendUrl: 'http://host:5401', hubUrl: 'http://host:5401' });
+    const arg = startupMock.mock.calls[0][0];
+    expect(String(arg.localhostIpcApp.socketUrl)).toBe('ws://host:5401/ipc');
+  });
+
+  it('HTTPS 保留 base path 语义：https://host:15443/api → wss://host:15443/api/ipc', async () => {
+    await startViewer({ backendUrl: 'https://host:15443/api', hubUrl: 'https://host:15443' });
+    const arg = startupMock.mock.calls[0][0];
+    expect(String(arg.localhostIpcApp.socketUrl)).toBe('wss://host:15443/api/ipc');
+  });
+
+  it('token 只进 Secure SameSite cookie 与 authorizationClient，不进 URL/console', async () => {
+    const logs: string[] = [];
+    const logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      logs.push(args.map(String).join(' '));
+    });
+    const cookies: string[] = [];
+    vi.stubGlobal('document', {
+      get cookie() {
+        return cookies.join('; ');
+      },
+      set cookie(value: string) {
+        cookies.push(value);
+      },
+    });
+    vi.stubGlobal('location', { protocol: 'https:' });
+    try {
+      await startViewer({ backendUrl: 'https://host:15443', hubUrl: 'https://host:15443', accessToken: 'jwt-secret' });
+      const arg = startupMock.mock.calls[0][0];
+      const socketUrl = String(arg.localhostIpcApp.socketUrl);
+      expect(socketUrl).toBe('wss://host:15443/ipc');
+      expect(socketUrl).not.toContain('jwt-secret');
+      expect(logs.join('\n')).toContain('wss://host:15443/ipc');
+      expect(logs.join('\n')).not.toContain('jwt-secret');
+      // cookie 是设计内的 transport-only 通道：Path=/; SameSite=Lax; Secure（https）。
+      expect(cookies).toHaveLength(1);
+      expect(cookies[0]).toContain('luban_cad_auth=');
+      expect(cookies[0]).toContain('Path=/; SameSite=Lax; Secure');
+      // authorizationClient 仍能取到 token（RPC/tile 请求头用）。
+      expect(await arg.iModelApp.authorizationClient.getAccessToken()).toBe('jwt-secret');
+      expect(arg.iModelApp.authorizationClient).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+      logSpy.mockRestore();
+    }
+  });
+
+  it('HTTP 下 auth cookie 不带 Secure（不回归）', async () => {
+    const cookies: string[] = [];
+    vi.stubGlobal('document', {
+      get cookie() {
+        return cookies.join('; ');
+      },
+      set cookie(value: string) {
+        cookies.push(value);
+      },
+    });
+    vi.stubGlobal('location', { protocol: 'http:' });
+    try {
+      await startViewer({ backendUrl: 'http://host:5401', hubUrl: 'http://host:5401', accessToken: 'jwt-secret' });
+      expect(cookies).toHaveLength(1);
+      expect(cookies[0]).toContain('luban_cad_auth=');
+      expect(cookies[0]).not.toContain('Secure');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('P2.8：getAccessToken 动态提供者——RPC 每次取新值（过期刷新）且 token 不进 URL', async () => {
     let token = 'jwt-1';
     const provider = vi.fn(async () => token);
     await startViewer({
@@ -88,7 +176,7 @@ describe('startViewer（移植自 WebInitializer）', () => {
       getAccessToken: provider,
     });
     const arg = startupMock.mock.calls[0][0];
-    expect(String(arg.localhostIpcApp.socketUrl)).toContain('token=jwt-1');
+    expect(String(arg.localhostIpcApp.socketUrl)).not.toContain('token=');
     expect(await arg.iModelApp.authorizationClient.getAccessToken()).toBe('jwt-1');
     token = 'jwt-2';
     expect(await arg.iModelApp.authorizationClient.getAccessToken()).toBe('jwt-2');

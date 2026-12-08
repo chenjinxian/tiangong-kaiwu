@@ -1,0 +1,87 @@
+{
+  "suite": "refs",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "refs-version-pin",
+      "kind": "version-pin",
+      "given": "A cross-document reference carries a complete RefScope with an exact version and changeset, and its target exists at that pinned version but was removed from a later version.",
+      "when": "The reference is resolved.",
+      "then": "It resolves exactly at the pinned version, the RefScope round-trips complete, and no head or latest version is read.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-version-pin-head-fallback",
+      "kind": "version-pin",
+      "given": "A reference omits an exact version or names head/latest, and its target exists only at the current head.",
+      "when": "The reference is resolved.",
+      "then": "Resolution fails closed as stale/head-fallback-required and never returns the head target.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-config-pin",
+      "kind": "config-pin",
+      "given": "The same configured reference is resolved under two pinned ConfigContexts that select different list options for one property.",
+      "when": "Both resolutions and their compiled reference digests are compared.",
+      "then": "Each config resolves to its own target, compiled references are per-config with distinct digests, and the RefScope carries the config definition version and normalized selection.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-config-pin-cross-config",
+      "kind": "config-pin",
+      "given": "Compiled references or a resolution digest produced under config A are reused while resolving under config B.",
+      "when": "The compiled reference is validated against the requested ConfigContext.",
+      "then": "The reuse is rejected as a cross-config stale result and never falls back to default/base configuration.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-occurrence-scope",
+      "kind": "occurrence",
+      "given": "Two assembly occurrences reference the same PartId under different occurrence paths and scopes.",
+      "when": "Occurrence-scoped references are resolved and Where Used is queried for the part.",
+      "then": "Each occurrence resolves distinctly by OccurrencePath plus RefScope, and Where Used reports both occurrences without merging them into the document-level part.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-occurrence-missing-scope",
+      "kind": "occurrence",
+      "given": "An occurrence reference omits OccurrencePath, or its path matches multiple occurrences, and a document-level part with the same PartId exists.",
+      "when": "The occurrence reference is resolved.",
+      "then": "Resolution fails closed as missing/ambiguous occurrence scope and never falls back to the document-level part.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-delete-unreferenced",
+      "kind": "delete-protection",
+      "given": "An object has no version-pinned reference and no occurrence usage.",
+      "when": "It is deleted.",
+      "then": "Deletion is allowed, the object ID is tombstoned and not reused, and the deletion is appended to an append-only ledger.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "refs-delete-protected-ref",
+      "kind": "delete-protection",
+      "given": "An object is targeted by a version-pinned cross-document reference or an assembly occurrence.",
+      "when": "Deletion is requested without cascade cleanup.",
+      "then": "Deletion is rejected reject-if-referenced with the complete referring list, zero mutation, and no orphaned reference.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    }
+  ]
+}

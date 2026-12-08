@@ -12,6 +12,10 @@ import type {
   SketchPlaneDto,
   VariableType,
 } from '@luban-cad/shared';
+import type {
+  BodyIdentityView,
+  FeatureIdentityView,
+} from './internal/rpc-v2-readsurface.js';
 
 /**
  * body 产出型特征（B6 M-A3.2a 单一真源）：这些特征的 insert 在 N>1 authored active
@@ -69,12 +73,19 @@ export interface CanvasSelection {
   featureType?: string;
   /** face/edge/vertex 必填：所属 BodySolid 元素 id（=getBodies.bodyKey）。 */
   ownerBodyKey?: string;
+  /**
+   * R2-WEB：kind=part 时 BodyInfo 的只读 v2 身份（bodyId/partId）。
+   * 仅显示元数据；selectionSet 投影与 undo 仍只认 `id`（legacy bodyKey）。
+   */
+  bodyId?: string;
+  partId?: string;
   /** face/edge 持久拓扑 id（edge=ref.edge；face=resolveFaceRef.ref）；vertex 无持久契约。 */
   topologyId?: LubanTopologyId;
   /**
    * face/edge 会话级 cache id（仅拾取工具活跃期间有效；工具退出即失效）。
-   * 面/边删除通道用它调用 solidModelingIpc.deleteSubEntities；缺失时删除项
-   * 禁用（须重新拾取），不得把它当作持久标识）。
+   * edge 删除菜单以它的在场作为可执行前提；**face 删除是 blocked-kernel**
+   *（N3B / ADR-MAP-10 S-K3），即使 cacheId 在场也不得进入删除通道。不得把它
+   * 当作持久标识。
    */
   cacheId?: number;
   /** kind=sketchEntity：所属草图特征 id（updateSketch 寻址）。 */
@@ -110,6 +121,12 @@ export interface FeatureNode {
    * （草图放大/视图垂直于）读 plane+entities；不参与筛选/命名。
    */
   params?: unknown;
+  /**
+   * R2-WEB（v1.88）：只读 v2 身份投影（featureInstanceId/refVersion/
+   * paramsVersion/paramsDigest）。仅显示/诊断/写入门禁用；不是第二事实源，
+   * 选择与 FeatureOp 仍用 `id`/`stableId` legacy 定位。
+   */
+  identity?: FeatureIdentityView;
 }
 
 /** 零件条目（双段树零件段视图模型；注入口径同 FeatureNode）。 */
@@ -120,6 +137,16 @@ export interface PartNode {
   hasError?: boolean;
   /** W1.5b：逐 body 体积（mm³，质量属性读面；缺省=未读取/不可用，不显示）。 */
   volumeMm3?: number;
+  /**
+   * R2-WEB（v1.88）：BodyInfo.bodyId/partId 的只读显示投影。
+   * 选择/视口/删除目标仍用 bodyKey（legacy 定位句柄）。**真实行为**：合法的
+   * bodyId/partId 会随 `partSelectionsFromTree` 派生的 part 选择作为只读元数据
+   * 进入 store.canvas.selection（`canvasSelectionKey` 参与等值判定），但**不进入**
+   * selectionSet 投影、undo 载荷或任何写操作的寻址，不构成第二事实源。
+   */
+  bodyId?: string;
+  partId?: string;
+  identity?: BodyIdentityView;
 }
 
 /** 双段树活动段（os-11 左栏：特征列表 / 零件列表）。 */

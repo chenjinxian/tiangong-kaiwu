@@ -1,0 +1,87 @@
+{
+  "suite": "security",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "security-authorized-write",
+      "kind": "authz",
+      "given": "An authenticated user holds doc.write on the document and presents a valid session, lease epoch/fence, and base revision.",
+      "when": "A non-destructive command is submitted, then retried once with the same idempotency key and payload.",
+      "then": "The server derives the actor from the session, commits one group with one audit record, and the retry returns the original receipt without a new journal sequence or duplicate write.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-authz-negative",
+      "kind": "authz",
+      "given": "A user with only doc.read, or a caller claiming a privileged actor string in the payload, attempts a model write.",
+      "when": "The command is authorized against the document ACL.",
+      "then": "The write is rejected with a stable authorization error, zero model/journal/undo writes, and a denial audit entry; no fake success is returned.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-audit-attribution",
+      "kind": "audit",
+      "given": "A modeling server commits a command on behalf of a real user, with actor attribution taken from the server-side session context.",
+      "when": "The append-only audit chain is written and verified.",
+      "then": "The audit records the real user plus the acting service, sequence numbers are monotonic, the hash chain verifies, and client-supplied actor claims never become the audit actor.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-audit-tamper",
+      "kind": "audit",
+      "given": "A caller attempts to update or delete an audit row, or an audit append fails while a command is being committed.",
+      "when": "The audit store and chain verification are exercised.",
+      "then": "Mutation is refused as append-only, tampering is detected by chain verification, and an audit append failure fails the command closed with zero model writes.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-quota",
+      "kind": "quota",
+      "given": "A tenant/document quota has remaining capacity for a write.",
+      "when": "A non-destructive command with declared cost is committed.",
+      "then": "The write commits once and quota usage increments deterministically by the declared cost.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-quota-exceeded",
+      "kind": "quota",
+      "given": "A write would exceed the tenant/document quota.",
+      "when": "The command is admitted and quota is checked before mutation.",
+      "then": "The command is rejected with a stable quota error, zero model/journal/undo writes, unchanged usage, and no partial or fake success.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-hitl",
+      "kind": "hitl",
+      "given": "An authorized agent requests a destructive operation and follows preview, explicit confirm, then submit.",
+      "when": "The confirmation is bound to the plan digest and payload, consumed once, and audited.",
+      "then": "Exactly one committed group is produced with the confirmation recorded in audit; reusing the same confirmation for another command is rejected with zero writes.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "security-agent-no-hitl",
+      "kind": "hitl",
+      "given": "An authorized agent submits a destructive write without preview-confirm HITL.",
+      "when": "The command is validated.",
+      "then": "The command is rejected as HITL-required with zero model/journal/undo writes and a denial audit; it is never silently executed or reported as success.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    }
+  ]
+}

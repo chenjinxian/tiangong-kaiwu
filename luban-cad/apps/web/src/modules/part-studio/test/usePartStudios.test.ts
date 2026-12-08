@@ -17,6 +17,7 @@ import {
   REGISTRY_LEASE_ACQUIRE_BUDGET_MS,
   usePartStudios,
 } from '../hooks/usePartStudios.js';
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 const rpc = vi.hoisted(() => ({
   listPartStudios: vi.fn(async (_key: string): Promise<PartStudioInfo[]> => []),
@@ -284,4 +285,63 @@ describe('usePartStudios 写方法（共享会话/租约）', () => {
     // 写后 refresh 已重取服务端权威列表。
     await waitFor(() => expect(rpc.listPartStudios.mock.calls.length).toBeGreaterThanOrEqual(2));
   });
+});
+
+// ---------------------------------------------------------------------------
+// S6 Stage 0b：PartStudio 注册表写入口的 DOC_VERSION_* 拒绝（RPC throw 语义，
+// 与 FeatureOp 的 {ok:false,error} 不同）。前端要求：稳定码随异常上抛给 UI、
+// 本地列表不增量、不触发写后 list 刷新、不自动重试。
+// ---------------------------------------------------------------------------
+describe('S6 DOC_VERSION 写拒绝（Part Studio 注册表）', () => {
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'create 拒绝 %s → 稳定码上抛、本地列表不变、零 list 刷新零重试',
+    async (code) => {
+      const session = makeSession();
+      rpc.listPartStudios.mockResolvedValue(STUDIOS);
+      rpc.createPartStudio.mockRejectedValue(new Error(docVersionDenialMessage(code)));
+      const { result } = renderHook(() => usePartStudios('itwin-1', 'im-1', session));
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+      const idsBefore = result.current.studios.map((studio) => studio.id);
+      const listCalls = rpc.listPartStudios.mock.calls.length;
+
+      await act(async () => {
+        await expect(result.current.create('Part Studio 9')).rejects.toThrow(code);
+      });
+
+      expect(rpc.createPartStudio).toHaveBeenCalledTimes(1);
+      expect(session.acquire).toHaveBeenCalledTimes(1);
+      expect(result.current.studios.map((studio) => studio.id)).toEqual(idsBefore);
+      // 写后收口 invalidateAndRefresh 只在成功路径：拒绝不得触发 list 重取。
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(rpc.listPartStudios.mock.calls.length).toBe(listCalls);
+      expect(rpc.createPartStudio).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'rename 拒绝 %s → 稳定码上抛、本地名称不变、零 list 刷新零重试',
+    async (code) => {
+      const session = makeSession();
+      rpc.listPartStudios.mockResolvedValue(STUDIOS);
+      rpc.renamePartStudio.mockRejectedValue(new Error(docVersionDenialMessage(code)));
+      const { result } = renderHook(() => usePartStudios('itwin-1', 'im-1', session));
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+      const namesBefore = result.current.studios.map((studio) => studio.name);
+      const listCalls = rpc.listPartStudios.mock.calls.length;
+
+      await act(async () => {
+        await expect(result.current.rename('ps-1', '新名')).rejects.toThrow(code);
+      });
+
+      expect(rpc.renamePartStudio).toHaveBeenCalledTimes(1);
+      expect(result.current.studios.map((studio) => studio.name)).toEqual(namesBefore);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(rpc.listPartStudios.mock.calls.length).toBe(listCalls);
+      expect(rpc.renamePartStudio).toHaveBeenCalledTimes(1);
+    },
+  );
 });

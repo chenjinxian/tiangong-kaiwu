@@ -238,6 +238,26 @@
  * **TS 源码级不兼容**（单形态 interface → 判别联合），消费者同批窄化；JSON/运行时 additive。
  * S1 仅 bodyEdge 走 externalRefs 通道；bodyFace/PIERCE/INTERSECTED/SILHOUETTED 在 op 边界
  * `projection-unsupported`（S2+/S4 条件性，未实现前不提供假入口）。
+ * v1.88（ADR-MAP-16 DRAFT，R1；additive optional v2 字段，不新增/不改方法）：
+ * 现有 DTO 增加可选 v2 字段，供逐步接线的 backend/web 表达 canonical v2 身份：
+ *  - `FeatureTreeEntry.featureInstanceId?/refVersion?/paramsVersion?/paramsDigest?`；
+ *  - `FeatureOp.insertFeature/updateParams.paramsVersion?/paramsDigest?`（写者声明）；
+ *  - `BodyRef/BodyInfo.bodyId?/partId?/refVersion?`；
+ *  - `SketchDto.paramsVersion?/sketchRevision?/designHash?`、
+ *    `SketchSummaryDto.paramsVersion?/sketchRevision?`、
+ *    `SketchRegionDto.regionId?/signature?/sketchRevision?/paramsVersion?`；
+ *  - 拓扑 v2 引用 `edgeRefV2`/`faceRefV2`/`faceRefsV2`/`neutralFaceRefV2`
+ *    （canonical `EdgeRefV2`/`FaceRefV2`，ID-only + fully-pinned scope）。
+ * 旧字段逐字保留（dual-read）；缺省=旧载荷。v1.88 时点**未新增 `resolveQuerySpec`**
+ * （Q-7 未批；v1.89 由 ADR-MAP-17 Q7-A 追加，见下）、
+ * 不改 `LubanRpcInterface` 1.1.0 / IPC 1.1.0、不做第二套 DTO。
+ * 版本握手语义按 iTwin `RpcInterface.isVersionCompatible(backend, frontend)`（同 major、
+ * backend minor >= frontend minor）：**1.87 backend 不能服务 1.88 web**；但
+ * **1.88 backend 可以服务 1.87 web**（旧客户端）。因此握手不能拦截“新 backend 向旧 web
+ * 下发 v2 载荷”，backend 接线时必须增加应用层显式版本能力门/等值 pin（R2 门，本切片
+ * 未实现、不宣称已保护）。backend 消费 v2 字段前必须调用 shared
+ * `src/rpc/v2-fields.ts` 的 `validate*V2Fields` 入口（canonical ID/refVersion/
+ * paramsVersion/digest 配对、faceRefsV2 对齐）；shared → backend → web 仍须同批发布。
  * 消费方：modeling-server FeatureRpcImpl（服务端）、web part-studio（树/对话框）。
  * v1.86（ADR-2026-12-04-loft-sweep-new-body，Phase 1 loft）：`LoftParams.operation?`——
  * `"new" | "add" | "remove"`，缺省 `"add"`（旧载荷逐字兼容）。`"new"`=放样体写入新建的独立
@@ -253,10 +273,49 @@
  * 草图面域沿草图平面法向的直线路径拉伸并绕 **草图平面原点轴** 扭转（op29 `SweepPath`
  * 承载度制 `twistAngleDeg`）；`combine` 缺省 **`"new"`**（首体独立，add/remove 须有上游）。
  * 仅 additive：旧类型/旧载荷逐字不变。
+ * v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off，公共方法默认关闭）：
+ * 新增 additive **`getSketchDesign`**（严格 v2 设计读面）与 **`applySketchEdit`**
+ * （有序 all-or-nothing 编辑批次 + base pins + service 分配 ID/idMap）；`FeatureOpResult.ok`
+ * 增 optional `sketch`（sketchRevision/designHash/idMap）。DTO 只用 shared 既有
+ * `SketchDefinitionV2`/`SketchEntityGeometry`/`SketchConstraint` 语义，不复制设计 DTO；
+ * 不新增第二草图写 API、不提供 drag、不接受 solved/region/externalRefs 变更。
+ * legacy `getSketch`/`updateSketch` 逐字不变。Q-7 `resolveQuerySpec` 与本批同属
+ * **1.89.0 版本列车**（ADR-MAP-17 Q7-A；2026-12-08 追加）：唯一 additive 只读方法，
+ * 复用 `modeling/query-resolve.ts` DTO/严格 parser，不二次 bump、无 MS handler、
+ * 默认 off；方法面落地不等于接线/冻结/发布。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
 } from "@itwin/core-common";
+import type {
+  BodyId,
+  FeatureInstanceId,
+  PartId,
+  RegionId,
+  SketchEntityId,
+  SketchId,
+  SketchVertexId,
+  StableId,
+} from "../modeling/identity.js";
+import type { EdgeRefV2, FaceRefV2 } from "../modeling/identity-v2.js";
+import type { Quantity } from "../modeling/params.js";
+import type {
+  QueryResolveRequestV2,
+  QueryResolveResponseV2,
+} from "../modeling/query-resolve.js";
+import type {
+  ManualConstraintKind,
+  SketchBindingSide,
+  SketchConstraintId,
+  SketchContinuity,
+  SketchDefinitionV2,
+  SketchDiagnostic,
+  SketchDimensionConstraint,
+  SketchEntityClass,
+  SketchEntityGeometry,
+  SketchRevision,
+  SketchVertexRole,
+} from "../modeling/sketch-ir.js";
 
 /** 特征类型（M1：拉伸 + 布尔；M3-a 增 fillet；RW2-T6 增 chamfer；RW2-T7 增 shell；M6-b T2 增 revolve；
  * B2 v1.11 增 loft；B3 v1.12 增 sweep；B4 v1.13 增 mirror；B5 v1.14 增 pattern；
@@ -399,6 +458,10 @@ export interface ExtrudeParams {
    * 仅 `endBound="upToSurface"` 合法；每次求值周期由后端重新解析为世界平面（不落库），
    * 面移动/上游重建后重建即重算。非平面/非平行/多面片/失效引用诚实 status=1。 */
   endFaceRef?: LubanTopologyId;
+  /** v1.88（ADR-MAP-16）：upToSurface 目标面的 v2 身份（canonical `FaceRefV2`：
+   *  ID-only + fully-pinned scope）。与 `endFaceRef` 双读；v2 在场时服务端不得回退
+   *  legacy 元组（失效 fail-closed）。仅 `endBound="upToSurface"` 合法。 */
+  endFaceRefV2?: FaceRefV2;
   /** v1.60（ADR-0005 Phase 7）：upToVertex 的目标顶点（草图实体顶点/点实体）。
    * 仅 `endBound="upToVertex"` 合法；后端按该顶点世界坐标在拉伸方向上的投影
    * 动态求深度（草图改参后重建即重算）。目标顶点可在另一张草图；不支持
@@ -483,7 +546,15 @@ export interface ExtrudeParams {
  * 元素 id 在冷重开/原生 undo/redo 下稳定；硬删除后不复用（生命周期走软删除保 id）。
  * 本版只作为契约形状（body boolean/显式 bodyRef 输入在后续里程碑接线）。
  */
-export interface BodyRef { bodyKey: string }
+export interface BodyRef {
+  bodyKey: string;
+  /** v1.88（ADR-MAP-16）：v2 持久 body 身份（canonical `BodyId`）。
+   *  `refVersion:2` 时 `bodyId` 是权威身份；`bodyKey` 只作过渡期 legacy 定位句柄，
+   *  不得再当持久身份。缺省两者 = 旧载荷，逐字兼容。 */
+  bodyId?: BodyId;
+  /** v1.88：v2 身份判别；与 `bodyId` 成对出现（服务端校验）。 */
+  refVersion?: 2;
+}
 
 /**
  * body 读面（B6 M-A3.1 v1.15，`getBodies` 条目）：
@@ -504,6 +575,12 @@ export interface MassPropertiesDto {
 }
 export interface BodyInfo {
   bodyKey: string;
+  /** v1.88（ADR-MAP-16）：v2 持久 body 身份；缺省=旧后端/旧文档（legacy bodyKey 读面）。 */
+  bodyId?: BodyId;
+  /** v1.88：v2 零件身份（composite part 也用它；`PartRef` ≠ `BodyRef`）。 */
+  partId?: PartId;
+  /** v1.88：v2 身份判别；与 `bodyId` 成对出现。 */
+  refVersion?: 2;
   name?: string;
   active: boolean;
   sourceFeatureId?: string;
@@ -763,6 +840,10 @@ export interface MirrorParams {
   plane?: "XY" | "YZ" | "XZ";
   planeLine?: MirrorPlaneLine;
   faceRef?: LubanTopologyId;
+  /** v1.88（ADR-MAP-16）：镜像平面的 v2 面身份（canonical `FaceRefV2`）。与
+   *  plane/planeLine/faceRef 同属「恰一」来源；`faceRefV2` 在场时不得同时给 legacy
+   *  `faceRef`（服务端拒收，不静默优先级）。 */
+  faceRefV2?: FaceRefV2;
   keepOriginal: true;
   /** v1.48（ADR-0011 切片 2c）：镜像体与上游体的布尔组合——unite（缺省，加入）/
    * subtract（移除）/ intersect（相交）。「新建」（独立体）需多体输出（ADR-0015），
@@ -1014,7 +1095,11 @@ export interface SplitPartParams {
 export interface DraftParams {
   bodyId: string;
   faces: LubanTopologyId[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。 */
+  faceRefsV2?: FaceRefV2[];
   neutralFace: LubanTopologyId;
+  /** v1.88：中性面的 v2 面身份（canonical `FaceRefV2`）；与 `neutralFace` 双读。 */
+  neutralFaceRefV2?: FaceRefV2;
   pullDirection: "X" | "Y" | "Z";
   angleDeg: number;
   addStep?: boolean;
@@ -1022,6 +1107,9 @@ export interface DraftParams {
 
 export interface MoveFaceParams {
   faces: LubanTopologyId[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。
+   *  与 legacy `faces` 双读；v2 在场时以 v2 为准，长度不匹配/失效 fail-closed。 */
+  faceRefsV2?: FaceRefV2[];
   /** 单一距离广播到全部选中面（与 distancesMm 互斥）。 */
   distanceMm?: number;
   /** v1.46：逐面距离（长度必须等于 faces；与 distanceMm 互斥；各值非零有限）。 */
@@ -1082,6 +1170,9 @@ export interface FaceExtrudeParams {
   bodyId: string;
   /** 面引用；`noOpEvidence`（源已验证零几何变化）时可为空，求值器不解析。 */
   faceRef?: LubanTopologyId;
+  /** v1.88（ADR-MAP-16）：轮廓面的 v2 身份（canonical `FaceRefV2`）。与 `faceRef`
+   *  双读；v2 在场时以 v2 为准，失效 fail-closed。 */
+  faceRefV2?: FaceRefV2;
   operation: "add" | "remove" | "intersect";
   endBound: Extract<ExtrudeEndBound, "blind" | "throughAll">;
   depthMm?: number;
@@ -1121,6 +1212,9 @@ export interface FilletEdgeRef {
   /** v1.65（ADR-0015 B6.1）：多目标 fillet/chamfer 的边归属 bodyKey（getBodies[].bodyKey）。
    *  单目标旧载荷省略；多目标载荷必须逐边给出，禁止按边 id 在多个 body 间猜。 */
   bodyKey?: string;
+  /** v1.88（ADR-MAP-16）：边的 v2 身份（canonical `EdgeRefV2`；ID-only + pinned scope，
+   *  bodyId 已含在其中）。与 `edge` 双读；v2 在场时以 v2 为准，失效 fail-closed。 */
+  edgeRefV2?: EdgeRefV2;
 }
 
 export interface FilletParams {
@@ -1190,6 +1284,9 @@ export interface ShellParams {
    *  - `defaultDistance` 保持必填物化快照；仅 length/number/any 类型变量可用；错误零变更。 */
   defaultDistanceExpression?: string;
   faces: LubanTopologyId[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。
+   *  与 legacy `faces` 双读；v2 在场时以 v2 为准，长度不匹配/失效 fail-closed。 */
+  faceRefsV2?: FaceRefV2[];
   distances: number | number[];
 }
 
@@ -1293,8 +1390,19 @@ export type FeatureOp =
      *  v1.68（ADR-0015 B6.2）：扩展至 throughAll REMOVE extrude / REMOVE hole——
      *  单特征行逐 target 独立求值，任一 target 失败整特征失败（all-or-nothing）。 */
     targetBodyIds?: string[];
+    /** v1.88（ADR-MAP-16）：写者声明的行级 params 代际；缺省=旧载荷（v1 内联）。
+     *  2 = ParamsEnvelope v2；backend 写入时须复验 `paramsDigest`（若提供）。 */
+    paramsVersion?: 1 | 2;
+    /** v1.88：canonical ParamsEnvelope digest（`sha256:<64 lowercase hex>`）。
+     *  仅 `paramsVersion=2` 时合法；缺省=由 backend 计算。 */
+    paramsDigest?: string;
   }
-  | { kind: "updateParams"; featureId: string; params: FeatureParams }
+  | {
+    kind: "updateParams"; featureId: string; params: FeatureParams;
+    /** v1.88（ADR-MAP-16）：同 insertFeature 的 paramsVersion/paramsDigest 写者声明。 */
+    paramsVersion?: 1 | 2;
+    paramsDigest?: string;
+  }
   /** `targetBodyId`（B6 M-A3.2a v1.15）：N>1 模型删除特征的显式目标 body（authored/active；
    * 缺省在 N≤1 走 legacy 路径）。服务端只把它作**门禁令牌**并校验与特征真实 body 边一致；
    * 绝不消费该字段指向的 body（软删除资格只认特征自己的 FeatureDrives 目标）。 */
@@ -1339,6 +1447,28 @@ export interface FeatureTreeEntry {
   /** v1.70：用户自定义特征名（Onshape 行内重命名；缺省=前端按「类型 + 序号」派生）。
    * 存储于特征元素 jsonProperties（`luban.feature.name`），不改 schema/params。 */
   name?: string;
+  /** v1.87/P1：稳定目标 id（跨保存/重开不变）。1.0.3 文档使用显式
+   * `LubanCAD.Feature.stableId`；旧 1.0.2 只读回退 BIS FederationGuid。值为不透明
+   * GUID 字符串。缺省=旧后端或草图行（草图不是 Feature/config 目标）；客户端必须
+   * 回退到 `id`。 */
+  stableId?: string;
+  /** v1.87：active config 生效可见性；缺省=true（旧后端/无 active config 投影）。 */
+  visible?: boolean;
+  /** v1.87：active config 生效后的非保留属性（已过滤 `luban.*`）；缺省=无 active
+   * config 投影（旧后端逐字输出，不暴露原始 jsonProperties）。 */
+  properties?: Record<string, unknown>;
+  /** v1.88（ADR-MAP-16）：v2 持久特征身份（canonical `FeatureInstanceId`）。
+   *  缺省=旧后端/草图行（草图不是 feature target；客户端继续用 `stableId`/`id` 只读回退）。
+   *  **不是** `FeatureTreeEntry.id`/`stableId` 的别名：copy/fork/pattern 后不得复用。 */
+  featureInstanceId?: FeatureInstanceId;
+  /** v1.88：v2 身份判别；与 `featureInstanceId` 成对出现（服务端校验）。
+   *  缺省=legacy 读面。 */
+  refVersion?: 2;
+  /** v1.88：行级 params 代际；缺省=旧内联 v1，2=ParamsEnvelope v2。 */
+  paramsVersion?: 1 | 2;
+  /** v1.88：canonical ParamsEnvelope digest（`sha256:<64 lowercase hex>`）；
+   *  仅 `paramsVersion=2` 时出现，覆盖 `params`。缺省=无 envelope（legacy v1）。 */
+  paramsDigest?: string;
 }
 
 /** v1.70：特征/零件重命名结果（写 RPC 统一形态；失败给服务端原因，不抛裸错误）。 */
@@ -1346,9 +1476,33 @@ export type RenameResult =
   | { ok: true; name: string }
   | { ok: false; error: string };
 
+/**
+ * v1.89（D-2026-12-08-06 / ADR-MAP-21）：sketch 写成功时附加在
+ * `FeatureOpResult.ok` 上的 additive 结果。`sketchRevision` 是 per-sketch 内容
+ * revision（非负整数，opaque）；`designHash` 是 `sha256:<64 lowercase hex>`；
+ * `idMap` 仅在本 op 分配了新身份时出现（draftKey → stableId，draftKey 不持久、
+ * 不跨批次复用）。legacy 结果省略本键，逐字兼容。
+ */
+export interface SketchFeatureOpResultV2 {
+  readonly sketchRevision: SketchRevision;
+  readonly designHash: string;
+  readonly idMap?: readonly SketchEditIdMapEntryV2[];
+}
+
 export type FeatureOpResult =
-  | { ok: true; featureId?: string }
+  | { ok: true; featureId?: string; sketch?: SketchFeatureOpResultV2 }
   | { ok: false; error: string };
+
+/**
+ * C7 operation-group result: all members share one native undo operation.
+ * A failed group is rolled back atomically; `results` preserves per-op
+ * outcomes for diagnostics but `ok=false` means the group did not commit.
+ */
+export interface FeatureOpGroupResult {
+  ok: boolean;
+  results: FeatureOpResult[];
+  error?: string;
+}
 
 /**
  * v1.21：预览几何（新特征影子求值结果）。前端把 `entries` 原样作为
@@ -1545,6 +1699,15 @@ export interface SketchRegionDto {
   holeEntityIds?: number[];
   outerBoundary?: SketchPointDto[];
   holeBoundaries?: SketchPointDto[][];
+  /** v1.88（ADR-MAP-16）：v2 持久 region 身份（canonical `RegionId`）。
+   *  缺省=legacy 读面（area 降序下标 `regionIndex`/`regions` 仍可用）。 */
+  regionId?: RegionId;
+  /** v1.88：region 签名，仅作 ID 命中后的 matcher；不得单独当身份或候选搜索键。 */
+  signature?: string;
+  /** v1.88：本 region 所属草图设计 revision（非负整数）；与 ID 命中后的校验 pin。 */
+  sketchRevision?: number;
+  /** v1.88：region params 代际；缺省=旧文档 v1，2=v2 设计行。 */
+  paramsVersion?: 1 | 2;
 }
 export interface SketchDto {
   id: string;
@@ -1562,8 +1725,23 @@ export interface SketchDto {
   /** v1.85（S1）：外部引用投影状态（可选——旧后端不下发时前端不显示状态）。
    * `status="failed"` 为 fail closed：失败引用曲线不下发、面域不计算。 */
   projection?: SketchProjectionStatusDto;
+  /** v1.88（ADR-MAP-16）：行级 params 代际；缺省=旧内联 v1，2=SketchDefinitionV2 设计行。 */
+  paramsVersion?: 1 | 2;
+  /** v1.88：草图设计 revision（非负整数；opaque，不是 changeset id）。 */
+  sketchRevision?: number;
+  /** v1.88：草图设计 hash（`sha256(canonicalJson(SketchDefinitionV2))`，MS 产出）。
+   *  v1.89 起 shared validator 要求 canonical `^sha256:[0-9a-f]{64}$`；与
+   *  `sketchRevision` 一起做 stale 校验。 */
+  designHash?: string;
 }
-export interface SketchSummaryDto { id: string; entityCount: number; constraintCount: number }
+export interface SketchSummaryDto {
+  id: string;
+  entityCount: number;
+  constraintCount: number;
+  /** v1.88（ADR-MAP-16）：列表读面的 v2 代际/revision；缺省=旧后端。 */
+  paramsVersion?: 1 | 2;
+  sketchRevision?: number;
+}
 
 /** M6-a v1.6：草图平面（世界系米制；缺省=XY@z=0 保持 M3-b 语义）。
  * 草图实体/解算仍在局部 2D（u,v）；特征求值时经本变换到世界系。
@@ -1577,6 +1755,210 @@ export interface SketchPlaneDto {
   sourceFeatureId?: string;
 }
 
+// =============================================================================
+// v1.89: sketch v2 design RPC (D-2026-12-08-06 / ADR-MAP-21)
+// =============================================================================
+
+/**
+ * v1.89：`applySketchEdit` 返回的 draftKey → stableId 映射条目。
+ * `draftKey` 只是客户端/批次内关联名，不是身份、不持久、不跨批次复用；
+ * `stableId` 必须是 canonical `lbid_`（只由服务端 NamingService 在写事务内分配，
+ * 客户端不得铸造）。`kind` 区分实体/顶点/约束三类新身份。
+ */
+export interface SketchEditIdMapEntryV2 {
+  readonly draftKey: string;
+  readonly stableId: StableId;
+  readonly kind: "entity" | "vertex" | "constraint";
+}
+
+/**
+ * v1.89：`getSketchDesign` 无法返回 v2 设计时的稳定错误码（locale-neutral）。
+ * - `sketch/not-v2`：legacy v1 行（legacy `getSketch` 读面不变；本方法不降级返回 v2）；
+ * - `sketch/migration-required`：legacy params 非空但无迁移证据；
+ * - `sketch/format-unavailable`：pre-M3 1.0.4 / schema 格式门不满足；
+ * - `PARAMS_VERSION_UNSUPPORTED`：paramsVersion > 2（不降级、不猜）；
+ * - `sketch/invalid-design`：SketchDesign 缺失/重复/定义严格解析失败/行-aspect 不一致；
+ * - `sketch/not-authorized` / `sketch/internal`：ACL 拒绝 / 服务端内部错误（不泄露细节）。
+ */
+export type SketchDesignReadErrorCode =
+  | "sketch/not-v2"
+  | "sketch/migration-required"
+  | "sketch/format-unavailable"
+  | "PARAMS_VERSION_UNSUPPORTED"
+  | "sketch/invalid-design"
+  | "sketch/not-authorized"
+  | "sketch/internal";
+
+/**
+ * v1.89：v2 设计只读结果。`definition` 直接复用 shared `SketchDefinitionV2`
+ * （唯一设计事实；含名义参数/持久 ID/约束/externalRefs），不是第二套设计 DTO。
+ * `sketchRevision`/`designHash`/`journalSeq` 是 ADR-MAP-09 `CommandJournal` head 的
+ * 只读投影（同一 journal 序列，不是第二 high-water）；`designHash` 为
+ * `sha256:<64 lowercase hex>`。读路径零写、不迁移、不分配 ID、不 rebuild。
+ */
+export interface SketchDesignV2Read {
+  readonly kind: "v2";
+  readonly sketchId: SketchId;
+  readonly paramsVersion: 2;
+  readonly sketchRevision: SketchRevision;
+  readonly designHash: string;
+  readonly journalSeq: number;
+  readonly definition: SketchDefinitionV2;
+}
+
+/** v1.89：`getSketchDesign` 的不可用分支（不含 definition，不返回部分设计）。 */
+export interface SketchDesignReadUnavailable {
+  readonly kind: "unavailable";
+  readonly sketchId: SketchId;
+  readonly code: SketchDesignReadErrorCode;
+  readonly diagnostics?: readonly SketchDiagnostic[];
+}
+
+/** v1.89：`getSketchDesign` 响应（v2 设计或稳定不可用码；legacy 读面仍走 `getSketch`）。 */
+export type SketchDesignReadResultV2 = SketchDesignV2Read | SketchDesignReadUnavailable;
+
+/**
+ * v1.89：编辑批次内的约束绑定目标。
+ * - `entity`/`vertex`/`origin`：既有设计身份的稳定引用（ID-only）；
+ * - `draftEntity`/`draftVertex`：只能引用**同一有序批次中更早**的 `createEntity`
+ *   （服务端解析为已分配的 entityId/vertexId）；draftKey 不持久、不跨批次。
+ * external 绑定不在本切片（externalRefs 只读/空，D-21.3）；solved/region/局部 int
+ * 一律不是合法绑定目标。
+ */
+export type SketchEditBindingRefV2 =
+  | { readonly kind: "entity"; readonly entityId: SketchEntityId }
+  | {
+      readonly kind: "vertex";
+      readonly entityId: SketchEntityId;
+      readonly vertexId: SketchVertexId;
+      /** 创建时结构角色；vertexId 才是权威身份。 */
+      readonly role: SketchVertexRole;
+    }
+  | { readonly kind: "origin" }
+  | { readonly kind: "draftEntity"; readonly draftKey: string }
+  | { readonly kind: "draftVertex"; readonly draftKey: string; readonly role: SketchVertexRole };
+
+export interface SketchEditBindingV2 {
+  readonly ref: SketchEditBindingRefV2;
+  readonly role: string;
+  readonly side?: SketchBindingSide;
+}
+
+/**
+ * v1.89：有序 sketch 编辑 op（ADR-MAP-21 D-21.6 已批准 op 集）。
+ * - `createEntity`：首切片仅 point/line/circle/arc/fitSpline（其余 kind 稳定码零写）；
+ *   `entityClass` 显式，不出现 `class:"reference"`；几何直接复用 shared
+ *   `SketchEntityGeometry`，不接受 solved/region/index/局部 int。
+ * - `updateEntity`：首切片只允许名义几何更新；kind/顶点角色结构变化走 delete+create。
+ * - `createConstraint`：手工约束/尺寸；`dimension` 仅 `constraintKind="dimension"` 合法，
+ *   driving 显式；Tolerance 适用性由 shared 校验。约束 origin 由服务端记为 user，
+ *   projected/imported 约束不在本切片。
+ * - `updateConstraintDimension`：尺寸 nominal 与显式 driving 变更（求解器不得自动翻转）。
+ * - `deleteEntity`：被约束/外部实体映射引用时拒绝（`sketch/entity-in-use`），无隐式级联；
+ *   `deleteConstraint` 显式删除约束。
+ * `opId` 是调用方关联/审计 id（批次内唯一），不是幂等键。
+ */
+export type SketchEditOpV2 =
+  | {
+      readonly kind: "createEntity";
+      readonly opId: string;
+      readonly draftKey: string;
+      readonly entityClass: SketchEntityClass;
+      readonly geometry: SketchEntityGeometry;
+    }
+  | {
+      readonly kind: "updateEntity";
+      readonly opId: string;
+      readonly entityId: SketchEntityId;
+      readonly geometry: SketchEntityGeometry;
+    }
+  | {
+      readonly kind: "deleteEntity";
+      readonly opId: string;
+      readonly entityId: SketchEntityId;
+    }
+  | {
+      readonly kind: "createConstraint";
+      readonly opId: string;
+      readonly draftKey: string;
+      readonly constraintKind: ManualConstraintKind;
+      readonly bindings: readonly SketchEditBindingV2[];
+      readonly dimension?: SketchDimensionConstraint;
+      readonly continuity?: SketchContinuity;
+      readonly groupId?: string;
+    }
+  | {
+      readonly kind: "updateConstraintDimension";
+      readonly opId: string;
+      readonly constraintId: SketchConstraintId;
+      readonly nominal?: Quantity;
+      /** 显式 driving 变更；求解器不得自动翻转。 */
+      readonly driving?: boolean;
+    }
+  | {
+      readonly kind: "deleteConstraint";
+      readonly opId: string;
+      readonly constraintId: SketchConstraintId;
+    };
+
+/**
+ * v1.89：`applySketchEdit` 严格请求。三个 base pin 全部必填，必须同时等于当前行
+ * revision/designHash 与 ADR-MAP-09 `CommandJournal` 的当前 head；任一不匹配 →
+ * `sketch/base-stale` 且零写（旧 base 在 undo 后不得复活）。`ops` 有序、全有或全无；
+ * 批次上限由 shared `SKETCH_EDIT_MAX_OPS_V2` 约束（无 unbounded payload）。
+ */
+export interface SketchEditRequestV2 {
+  readonly requestVersion: 2;
+  readonly sketchId: SketchId;
+  readonly baseRevision: SketchRevision;
+  readonly baseDesignHash: string;
+  readonly baseJournalSeq: number;
+  readonly ops: readonly SketchEditOpV2[];
+}
+
+/** v1.89：`applySketchEdit` 产品级稳定失败码（DTO 语法错误由 shared `rpc-v2/*` 码拒收）。 */
+export type SketchEditErrorCode =
+  | "sketch/invalid-request"
+  | "sketch/not-v2"
+  | "sketch/migration-required"
+  | "sketch/format-unavailable"
+  | "PARAMS_VERSION_UNSUPPORTED"
+  | "sketch/base-stale"
+  | "sketch/edit-batch-invalid"
+  | "sketch/entity-kind-unsupported"
+  | "sketch/entity-in-use"
+  | "sketch/solver-unavailable"
+  | "sketch/output-unavailable"
+  | "sketch/not-authorized"
+  | "sketch/lease-required"
+  | "sketch/internal";
+
+/**
+ * v1.89：成功结果。`idMap` 必填（无新建身份时为空数组）；`sketchRevision`/
+ * `designHash`/`journalSeq` 是本次提交后的新 head 投影。失败分支不得携带
+ * revision/idMap（不得部分成功）；`opIndex`/`opId`/`path` 定位首个失败 op。
+ */
+export interface SketchEditSuccessV2 {
+  readonly ok: true;
+  readonly sketchId: SketchId;
+  readonly sketchRevision: SketchRevision;
+  readonly designHash: string;
+  readonly journalSeq: number;
+  readonly idMap: readonly SketchEditIdMapEntryV2[];
+}
+
+export interface SketchEditFailureV2 {
+  readonly ok: false;
+  readonly error: string;
+  readonly code: SketchEditErrorCode;
+  readonly opIndex?: number;
+  readonly opId?: string;
+  readonly path?: string;
+  readonly diagnostics?: readonly SketchDiagnostic[];
+}
+
+export type SketchEditResultV2 = SketchEditSuccessV2 | SketchEditFailureV2;
+
 export abstract class LubanFeatureRpcInterface extends RpcInterface {
   /**
    * 接口名必须是干净标识符：BentleyCloudRpcProtocol 的 URL 操作路径按 "-" 与 "/"
@@ -1585,7 +1967,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.88.0";
+  public static interfaceVersion = "1.89.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {
@@ -1621,6 +2003,12 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
   public async getFeatureTree(_iModelKey: string, _partStudioId?: string): Promise<FeatureTreeEntry[]> { return this.forward(arguments); }
   /** B-model v1.17：可选 `partStudioId`——缺省=legacy 写路径（含 legacy 写保护：库内有 scoped 分区即拒收）。 */
   public async applyFeatureOp(_iModelKey: string, _op: FeatureOp, _sessionId: string, _partStudioId?: string): Promise<FeatureOpResult> { return this.forward(arguments); }
+  /**
+   * C7 v1.86：把同一用户命令的多个 FeatureOp 作为一个 native operation group 提交。
+   * 一次 undo 回退整组；成员失败整组回滚；空组 no-op；组内不 push。
+   * `results` 为逐项结果（诊断/审计）；`ok=false` 表示整组未提交。
+   */
+  public async applyFeatureOps(_iModelKey: string, _ops: FeatureOp[], _sessionId: string, _partStudioId?: string): Promise<FeatureOpGroupResult> { return this.forward(arguments); }
   public async acquireWriteLease(_iModelKey: string, _sessionId: string, _user?: string): Promise<{ ok: boolean; holder?: string }> { return this.forward(arguments); }
   public async releaseWriteLease(_iModelKey: string, _sessionId: string): Promise<void> { return this.forward(arguments); }
 
@@ -1631,6 +2019,35 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
   public async resolveEdgeRef(_iModelKey: string, _elementId: string, _subEntityId: number): Promise<{ ok: boolean; ref?: FilletEdgeRef; error?: string }> { return this.forward(arguments); }
   /** RW2-T7 v1.5：拾取元素面 → 持久拓扑 id（faceRefs/shell faces 表单值的寻址端点；op31 topologyIdFromSubEntity） */
   public async resolveFaceRef(_iModelKey: string, _elementId: string, _subEntityId: number): Promise<{ ok: boolean; ref?: LubanTopologyId; error?: string }> { return this.forward(arguments); }
+
+  /**
+   * v1.89（ADR-MAP-17 Q7-A；default-off，公共方法默认关闭）：Q-7 QuerySpec 只读解析。
+   *
+   * **只读/零写**：不获取写租约、不写 BIS/EC/`params`/cache/receipt/journal、
+   * 不分配持久 ID、不建 `TopologyBinding`/undo group、不推进 `journalSeq`、
+   * 不物化 artifact、不调用 GeometryService。返回既有 `QueryResolveResponseV2`
+   * （四态 `QueryResolutionV2` 信封或稳定错误码 blocked 信封），不是第二套 Query DTO。
+   *
+   * **严格解析（接收端义务）**：handler 必须用 shared `modeling/query-resolve.ts` 的
+   * `parseQueryResolveRequestV2` / `parseQueryResolveResponseV2` 做 own-data 严格校验
+   * （未知 key/accessor/非 plain/head pin/跨 revision token 等 fail-closed）；本方法
+   * 只声明 RPC 面，不含 handler、resolver 或额度实现。
+   *
+   * **preview/compile**：`request.previewOnly=true` 是零写预检；缺省为 compile 只读解析。
+   * 两者共用同一 resolver/validate/digest 路径；任何结果（含 preview）不得持久化，
+   * commit 必须在 FeatureOp 写事务内重新 parse/resolve。
+   *
+   * **全有或全无**：一个请求只回答一个 QuerySpec；失败态不返回可拼接 partial refs，
+   * `anchorBindings` 仅 `status="resolved"` 时出现。`sessionId` 是认证会话绑定
+   * （须与 `request.sourceToken`/服务端 session 权威一致），不是 `partStudioId`；
+   * canonical scope 为 `request.scope.workspaceRef`（Q7-P1 本切片裁决）。
+   */
+  public async resolveQuerySpec(
+    _iModelKey: string,
+    _request: QueryResolveRequestV2,
+    _sessionId: string,
+  ): Promise<QueryResolveResponseV2> { return this.forward(arguments); }
+
   /** M3-a v1.1：按特征类型取参数表单模型（前端动态渲染） */
   public async getFeatureFormModel(_iModelKey: string): Promise<FeatureFormModel> { return this.forward(arguments); }
 
@@ -1638,6 +2055,24 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
   public async getSketch(_iModelKey: string, _sketchId: string, _partStudioId?: string): Promise<SketchDto | undefined> { return this.forward(arguments); }
   /** M3-b v1.2：列 iModel 内全部草图（摘要读面）；B-model v1.17 可选 `partStudioId`（缺省=legacy 全库读面） */
   public async listSketches(_iModelKey: string, _partStudioId?: string): Promise<SketchSummaryDto[]> { return this.forward(arguments); }
+
+  /**
+   * v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off）：v2 设计只读面。
+   * 返回 `SketchDefinitionV2` + `sketchRevision`/`designHash`/`journalSeq`；
+   * 不可用时返回稳定码（不返回部分设计、不降级 legacy）。零写：不迁移、不分配 ID、
+   * 不 rebuild、不生成 region/output、不写 cache/journal。legacy `getSketch` 不变。
+   * `partStudioId` 为可选 scope 提示（语义同既有读面）；`sessionId` 不适用（只读）。
+   */
+  public async getSketchDesign(_iModelKey: string, _sketchId: string, _partStudioId?: string): Promise<SketchDesignReadResultV2> { return this.forward(arguments); }
+
+  /**
+   * v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off）：有序 sketch v2 编辑批次。
+   * 一次调用 = 一个 EditTxn/undo group：全有或全无；首个 op 失败整批零写并返回
+   * `opIndex`/`opId`/稳定 code。写路径仍须经 FeatureOp/写租约/ACL/事务/审计边界
+   * （`sessionId` 必填且须持写租约）；ID 只由服务端 NamingService 在事务内分配并回传
+   * `idMap`。不提供 drag、不提供第二草图写 API、不写 legacy `updateSketch` 通道。
+   */
+  public async applySketchEdit(_iModelKey: string, _request: SketchEditRequestV2, _sessionId: string, _partStudioId?: string): Promise<SketchEditResultV2> { return this.forward(arguments); }
 
   /** v1.71（ADR-0020）：读当前 Part Studio 变量表（缺省=legacy scope 读面）。纯读，无租约门禁；
    * 变量表元素按需创建，旧库无该元素时返回空数组。 */

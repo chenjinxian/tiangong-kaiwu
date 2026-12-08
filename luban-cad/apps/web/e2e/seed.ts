@@ -43,6 +43,7 @@ import {
   SEED_PAGE_SIZE,
   uniqueMatch,
 } from './helpers';
+import { resolveAzuriteEndpoint, rewritePresignedUrl } from './azuriteEndpoint';
 
 /** 种子项目 + 其下种子 iModel 的 id（A/B 通用；B 另有 scope 由 helpers 派生）。 */
 export interface SeedImodelRef {
@@ -226,7 +227,8 @@ export async function resetBModelSeed(
  * `/baseline/process` 转成 CloudSqlite baseline。用于 A 几何/半图真栈门。
  *
  * 依赖：hub `POST /imodels {creationMode:'fromBaseline', baselineFile.size}` →
- * `baselinefile/upload` presigned PUT（host 重写到宿主 127.0.0.1:10500）→
+ * `baselinefile/upload` presigned PUT（目标 origin 由 E2E_AZURITE_ENDPOINT
+ * 解析；默认本地栈为宿主 127.0.0.1:10500，非默认 Hub 未显式设置时 fail closed）→
  * `baselinefile` 确认 → WA 转换/回读 → 轮询 initialized。
  */
 export async function resetFixtureImodel(
@@ -239,6 +241,9 @@ export async function resetFixtureImodel(
     fixturePath: string;
   },
 ): Promise<SeedImodelRef> {
+  // 上传目标必须在任何 Hub 写操作之前解析：隔离栈漏配 E2E_AZURITE_ENDPOINT
+  // 时立即失败，避免把 baseline 推进默认/live Azurite（见 azuriteEndpoint.ts）。
+  const azuriteEndpoint = resolveAzuriteEndpoint();
   const itwinId = await ensureSeedProject(
     request,
     accessToken,
@@ -294,11 +299,10 @@ export async function resetFixtureImodel(
   expect(initiate.ok(), `夹具 baseline 上传初始化失败：HTTP ${initiate.status()}`).toBeTruthy();
   const uploadInfo = (await initiate.json()) as { uploadUrl: string; filePath: string };
 
-  // hub 的 presigned URL 以容器网络 host 签发（azurite:10000）；宿主 e2e 重写到发布口。
-  const uploadUrl = new URL(uploadInfo.uploadUrl);
-  uploadUrl.protocol = 'http:';
-  uploadUrl.host = '127.0.0.1:10500';
-  const put = await request.put(uploadUrl.toString(), {
+  // hub 的 presigned URL 以容器网络 host 签发（azurite:10000）；只改写
+  // scheme/host/port 到显式解析出的宿主 Azurite，path/query（含 SAS）原样保留。
+  const uploadUrl = rewritePresignedUrl(uploadInfo.uploadUrl, azuriteEndpoint);
+  const put = await request.put(uploadUrl, {
     data: bytes,
     headers: { 'x-ms-blob-type': 'BlockBlob' },
   });
@@ -311,7 +315,23 @@ export async function resetFixtureImodel(
   expect(complete.ok(), `夹具 baseline 确认失败：HTTP ${complete.status()}`).toBeTruthy();
 
   // 原始 .bim → CloudSqlite 由 WA 转换（hub 不再自动触发用户 baseline 转换）。
-  const processed = await request.post('http://localhost:5402/baseline/process', {
+  // G1 B2：WA `/baseline/process` 要求内部 API key；从进程环境或仓库根 .env
+  // 读取，避免把密钥写进测试代码/日志。
+  const internalApiKey =
+    process.env.IMODELHUB_API_KEY ??
+    process.env.AGENT_API_KEY ??
+    (() => {
+      try {
+        const line = readFileSync(resolve(process.cwd(), '../../../.env'), 'utf8')
+          .split(/\r?\n/)
+          .find((entry) => entry.startsWith('IMODELHUB_API_KEY='));
+        return line?.slice('IMODELHUB_API_KEY='.length);
+      } catch {
+        return undefined;
+      }
+    })();
+  const processed = await request.post(`${process.env.E2E_WA_URL ?? 'http://localhost:5402'}/baseline/process`, {
+    headers: internalApiKey ? { 'x-api-key': internalApiKey } : undefined,
     data: {
       iModelId: imodelId,
       iTwinId: itwinId,

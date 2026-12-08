@@ -32,7 +32,9 @@ import { PromiseMemoizer } from "../PromiseMemoizer";
 import { RpcTrace } from "../rpc/tracing";
 import { ViewStateHydrator } from "../ViewStateHydrator";
 import { RpcBriefcaseUtility } from "./RpcBriefcaseUtility";
+import { assertNativePSBRepRuntimeHandshake } from "../internal/PSBRepRuntime";
 import { _nativeDb } from "../internal/Symbols";
+import { runIModelRead } from "../internal/IModelGuardHooks";
 
 interface ViewStateRequestProps {
   accessToken: AccessToken;
@@ -136,7 +138,8 @@ export class IModelReadRpcImpl extends RpcInterface implements IModelReadRpcInte
       Logger.logWarning(BackendLoggerCategory.IModelDb, "usePrimaryConn is only supported on imodel that is opened in read/write mode. The option will be ignored.", request);
       request.usePrimaryConn = false;
     }
-    return ConcurrentQuery.executeQueryRequest(iModelDb[_nativeDb], request);
+    return runIModelRead(iModelDb, "rpc.queryRows",
+      () => ConcurrentQuery.executeQueryRequest(iModelDb[_nativeDb], request));
   }
 
   public async queryBlob(tokenProps: IModelRpcProps, request: DbBlobRequest): Promise<DbBlobResponse> {
@@ -145,7 +148,8 @@ export class IModelReadRpcImpl extends RpcInterface implements IModelReadRpcInte
       Logger.logWarning(BackendLoggerCategory.IModelDb, "usePrimaryConn is only supported on imodel that is opened in read/write mode. The option will be ignored.", request);
       request.usePrimaryConn = false;
     }
-    return ConcurrentQuery.executeBlobRequest(iModelDb[_nativeDb], request);
+    return runIModelRead(iModelDb, "rpc.queryBlob",
+      () => ConcurrentQuery.executeBlobRequest(iModelDb[_nativeDb], request));
   }
 
   public async queryModelRanges(tokenProps: IModelRpcProps, modelIds: Id64String[]): Promise<Range3dProps[]> {
@@ -374,6 +378,10 @@ export class IModelReadRpcImpl extends RpcInterface implements IModelReadRpcInte
 
   public async generateElementMeshes(tokenProps: IModelRpcProps, props: ElementMeshRequestProps): Promise<Uint8Array> {
     const db = await getIModelForRpc(tokenProps);
+    // N7-FIX3 / X-07: element meshes are generated from BRep bodies through
+    // native. There is no public IModelDb wrapper for this RPC-only entry, so
+    // the handshake is enforced here before the direct _nativeDb dispatch.
+    assertNativePSBRepRuntimeHandshake();
     return db[_nativeDb].generateElementMeshes(props);
   }
 

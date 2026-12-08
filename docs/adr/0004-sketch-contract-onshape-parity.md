@@ -68,7 +68,7 @@ Onshape 公开示例的草图大量使用当前 shared 1.21.0 未表达的能力
   `SLVS_C_PT_ON_CIRCLE`（ptA=point，entityA=circle，wrkpl=工作平面）。
   `SolverTypes.ts` 的 coincident 形状校验同步接受 `point+circle`/`circle+point`。
   这是 **SolverTypes 冻结契约的变更**（hash 更新，见
-  `luban-backend/docs/architecture/interface-freeze.json`），但 shared DTO 形状不变；
+  私有 backend 仓的文档（`interface-freeze.json`）），但 shared DTO 形状不变；
   必须有双跑求解器语料覆盖。line+整圆 tangent 未实现，仍按 arc 拆分或后续扩展。
 - projected/pierce/mirror 的方程涉及外部几何/对称约束，**不在第一个版本落地**：
   先只接受 DTO 并标记 `blocked-capability`，避免半实现导致错误几何。
@@ -157,7 +157,7 @@ Onshape 公开示例的草图大量使用当前 shared 1.21.0 未表达的能力
   的 `COINCIDENT` 常把点吸附到线上（curvSegment 端点 + line）。求解器无独立
   PT_ON_LINE，按 SolveSpace 的等价形态 `SLVS_C_PT_LINE_DISTANCE(valA=0)` 实现；
   `SolverTypes` 形态校验、`SketchWireNormalizer` 归一化、`SlvsSolver` 的构造与
-  初值满足判定、converter 全链同步。验证：`src/sketch` **46/46**（新增
+  初值满足判定、converter 全链同步。验证：MS 的 sketch 模块 **46/46**（新增
   point+line solver/normalizer 两例）；后端回放
   `Tutorial2Fixture/Tutorial2IosReplay/BasicDrawingReplay/PostmanReplay/
   ScenarioReplayCorpus/ScenarioFilletReplay/SketchFlow/SketchOps` **31/31**。

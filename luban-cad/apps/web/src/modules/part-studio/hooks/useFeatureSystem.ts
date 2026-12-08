@@ -72,10 +72,13 @@ import type { BriefcaseConnection } from '@itwin/core-frontend';
 import {
   type BodyInfo,
   type FeatureOp,
+  type FeatureOpGroupResult,
   type FeatureOpResult,
   type FeatureTreeEntry,
   type PreviewResult,
   type RenameResult,
+  type SketchEditRequestV2,
+  type SketchEditResultV2,
   LubanFeatureRpcInterface,
 } from '@luban-cad/shared';
 import type { DocumentMode } from '@modules/documents';
@@ -86,6 +89,12 @@ import {
   type EditorSession,
 } from './useEditorSession.js';
 import { FEATURE_OP_TIMEOUT_MS, withOpTimeout } from './feature-rpc.js';
+import {
+  currentRpcV2WriteMode,
+  formatRpcV2WriteIssue,
+  guardRpcV2PreviewOp,
+  guardRpcV2WriteOp,
+} from '../internal/rpc-v2-write-gate.js';
 
 // 超时常量/包装为 P2.4 抽出的共享件；此处转出保持既有测试与消费方的导入面。
 export { FEATURE_OP_TIMEOUT_MS };
@@ -124,6 +133,11 @@ export interface UseFeatureSystem {
   /** 成功后自动 refresh；失败仅返回错误结果不刷新 */
   applyOp(op: FeatureOp): Promise<FeatureOpResult>;
   /**
+   * C7 v1.86：同一用户命令的多个 FeatureOp 作为一个 native undo group 提交。
+   * 与 applyOp 共用租约/只读门/超时/刷新通道；组内不 push。
+   */
+  applyOps(ops: FeatureOp[]): Promise<FeatureOpGroupResult>;
+  /**
    * v1.21：预览 op（不落库）。fillet 首切片返回后端影子求值的真实几何
    * （`PreviewResult.preview`），前端经 TileRpc requestElementGraphics 显示。
    * 短租约预算（2s）——预览是交互态，不因陈旧租约卡 UI；失败只影响预览。
@@ -135,6 +149,14 @@ export interface UseFeatureSystem {
    */
   renameFeature(featureId: string, name: string): Promise<RenameResult>;
   renameBody(bodyId: string, name: string): Promise<RenameResult>;
+  /**
+   * v1.89（D-2026-12-08-06 / ADR-MAP-21 §10；default-off）：有序 sketch v2
+   * 编辑批次的传输入口。与 applyOp 共用只读门/写租约/超时通道；一次调用=
+   * 一个批次（全有或全无由后端保证）。本方法**不**刷新树/body 读面——v2 设计
+   * 读面刷新归 useSketchSystem。默认关闭由后端 flag 与 web editor gate 双层控制；
+   * 不提供 drag，不写 legacy updateSketch。
+   */
+  applySketchEdit(request: SketchEditRequestV2): Promise<SketchEditResultV2>;
 }
 
 export function useFeatureSystem(
@@ -272,6 +294,11 @@ export function useFeatureSystem(
     if (connection?.isReadonly) {
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection') };
     }
+    // R2-WEB-WRITE 中央写门（双保险）：off/shadow 下任何 v2 声明/params 标记在
+    // RPC 之前拒收；shadow 绝不派发 v2 写。enforce 放行（后端 flag 仍须 enforce）。
+    const v2WriteIssue = guardRpcV2WriteOp(op, currentRpcV2WriteMode());
+    if (v2WriteIssue !== undefined)
+      return { ok: false, error: formatRpcV2WriteIssue(v2WriteIssue) };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     // 租约自愈（旧源同款纪律，见文件头注）：有限重试直至陈旧租约自然过期。
@@ -295,11 +322,47 @@ export function useFeatureSystem(
     return result;
   }, [connectionKey, connection, refresh, partStudioId, session, sessionId]);
 
+  const applyOps = useCallback(async (ops: FeatureOp[]): Promise<FeatureOpGroupResult> => {
+    if (!connectionKey) return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), results: [] };
+    if (connection?.isReadonly)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), results: [] };
+    // R2-WEB-WRITE：组提交同门（任一成员 v2 在 off/shadow 下整组拒收）。
+    const mode = currentRpcV2WriteMode();
+    for (const op of ops) {
+      const issue = guardRpcV2WriteOp(op, mode);
+      if (issue !== undefined)
+        return { ok: false, error: formatRpcV2WriteIssue(issue), results: [] };
+    }
+    const client = LubanFeatureRpcInterface.getClient();
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const lease = await session.acquire({
+      budgetMs: LEASE_OP_ACQUIRE_BUDGET_MS,
+      retryMs: LEASE_OP_ACQUIRE_RETRY_MS,
+    });
+    if (!lease.ok) {
+      return {
+        ok: false,
+        error: lease.holder
+          ? i18next.t('partStudio.featureSystem.leaseHeldBy', { holder: lease.holder })
+          : i18next.t('partStudio.featureSystem.leaseAcquireFailed'),
+        results: [],
+      };
+    }
+    const result = await withOpTimeout(client.applyFeatureOps(connectionKey, ops, sessionId, ...scopeArgs));
+    if (result.ok) await refresh();
+    return result;
+  }, [connectionKey, connection, refresh, partStudioId, session, sessionId]);
+
   const previewOp = useCallback(async (op: FeatureOp): Promise<PreviewResult> => {
     if (!connectionKey)
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), affected: [] };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), affected: [] };
+    // R2-WEB-WRITE：off 下 v2 预览同样拒收（既有全禁语义）；shadow/enforce 允许
+    // 影子求值（不落库/不进 OpLog）。
+    const v2PreviewIssue = guardRpcV2PreviewOp(op, currentRpcV2WriteMode());
+    if (v2PreviewIssue !== undefined)
+      return { ok: false, error: formatRpcV2WriteIssue(v2PreviewIssue), affected: [] };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     // 预览是交互态：短预算，拿不到租约就静默不出预览（提交仍有完整 35s 自愈预算）。
@@ -349,6 +412,44 @@ export function useFeatureSystem(
     [renameNode],
   );
 
+  /**
+   * v1.89（D-2026-12-08-06 / ADR-MAP-21 §10；default-off）：sketch v2 批次传输。
+   * 与 applyOp 同一只读门/写租约/超时口径；不刷新树/body（草图设计读面刷新
+   * 归 useSketchSystem）。失败以 shared `SketchEditResultV2` 稳定码返回，不抛。
+   */
+  const applySketchEdit = useCallback(async (
+    request: SketchEditRequestV2,
+  ): Promise<SketchEditResultV2> => {
+    if (!connectionKey)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
+    if (connection?.isReadonly)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    const client = LubanFeatureRpcInterface.getClient();
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const lease = await session.acquire({
+      budgetMs: LEASE_OP_ACQUIRE_BUDGET_MS,
+      retryMs: LEASE_OP_ACQUIRE_RETRY_MS,
+    });
+    if (!lease.ok) {
+      return {
+        ok: false,
+        error: lease.holder
+          ? i18next.t('partStudio.featureSystem.leaseHeldBy', { holder: lease.holder })
+          : i18next.t('partStudio.featureSystem.leaseAcquireFailed'),
+        code: 'sketch/lease-required',
+      };
+    }
+    try {
+      return await withOpTimeout(client.applySketchEdit(connectionKey, request, sessionId, ...scopeArgs));
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        code: 'sketch/internal',
+      };
+    }
+  }, [connectionKey, connection, partStudioId, session, sessionId]);
+
   return {
     tree,
     loading,
@@ -360,8 +461,10 @@ export function useFeatureSystem(
     leaseOk,
     refresh,
     applyOp,
+    applyOps,
     previewOp,
     renameFeature,
     renameBody,
+    applySketchEdit,
   };
 }

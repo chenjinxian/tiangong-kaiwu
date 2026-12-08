@@ -37,6 +37,26 @@ export interface StoredAuth {
   user: AuthUser;
 }
 
+/**
+ * Same-origin WS auth cookie. The viewer must not put the access token in the
+ * WebSocket URL (it would leak into nginx/APM logs and browser history); MS/BFF
+ * already accept this cookie shape. JS-set cookie is not HttpOnly by design
+ * (the browser client owns the session), but it removes the URL/log surface.
+ */
+const AUTH_COOKIE_NAME = 'luban_cad_auth';
+
+function writeAuthCookie(accessToken?: string): void {
+  if (typeof document === 'undefined')
+    return;
+  if (!accessToken) {
+    document.cookie = `${AUTH_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax`;
+    return;
+  }
+  const value = encodeURIComponent(JSON.stringify({ accessToken }));
+  const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${AUTH_COOKIE_NAME}=${value}; Path=/; SameSite=Lax${secure}`;
+}
+
 /** hub 登录/刷新响应的 user 段：`{id,email,name}` 为主形态，
  * 兼容旧后端 firstName/lastName/photo 拼装（移植自 convertUser）。 */
 interface BackendUser {
@@ -120,10 +140,12 @@ export class AuthSession {
 
   public static storeAuth(auth: StoredAuth): void {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
+    writeAuthCookie(auth.accessToken);
   }
 
   public static clearAuth(): void {
     sessionStorage.removeItem(SESSION_KEY);
+    writeAuthCookie();
   }
 
   // ---- API ----
@@ -139,11 +161,20 @@ export class AuthSession {
     });
 
     if (!response.ok) {
-      const body = await response.json().catch(() => ({})) as { message?: string };
+      const body = await response.json().catch(() => ({})) as {
+        message?: string;
+        errors?: Record<string, string>;
+      };
+      const accountError = body.errors?.account;
+      const i18nKey = accountError === 'inactive'
+        ? 'common.errors.accountInactive'
+        : accountError?.startsWith('accountLocked')
+          ? 'common.errors.accountLocked'
+          : 'common.errors.loginFailed';
       throw new ApiClientError({
         status: response.status,
         code: 'AUTH_LOGIN_FAILED',
-        i18nKey: 'common.errors.loginFailed',
+        i18nKey,
         message: body.message ?? `Login failed (status ${response.status})`,
         retryAfterSeconds: AuthSession.parseRetryAfter(response),
       });
@@ -164,10 +195,10 @@ export class AuthSession {
    * （端点对齐旧应用 client.ts register）。错误语义同 login：非 2xx 抛
    * ApiClientError，429 取 Retry-After-auth 头透出 retryAfterSeconds。
    * 成功（2xx，**不解析 body**——真实后端注册成功返回 204 No Content 空体，
-   * 空体 `.json()` 会抛 SyntaxError）后直接转 login(email, password) 落会话，
-   * 返回类型与 login 同（注册即登录，跳转 /documents 后姿态一致；
-   * 「先注册后登录」两段式对齐旧应用 client.ts:250-272）。 */
-  public static async register(email: string, password: string, firstName: string, lastName: string): Promise<AuthUser> {
+   * 空体 `.json()` 会抛 SyntaxError）只代表创建了**待确认**账号：hub 将自助
+   * 注册用户置为 inactive 并发确认邮件，确认前登录会被 422 拒绝（G1 B1.1）。
+   * 因此这里不再自动 login；调用方呈现「查收邮件/待确认」态。 */
+  public static async register(email: string, password: string, firstName: string, lastName: string): Promise<void> {
     const response = await fetch(`${env.hubUrl}/auth/email/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -185,8 +216,7 @@ export class AuthSession {
       });
     }
 
-    // 注册成功即登录（旧应用姿态）；204 空体无 token 可落，会话由 login 段建立。
-    return AuthSession.login(email, password);
+    // 204 空体无 token 可落；账号仍待邮箱确认，不得建立会话。
   }
 
   /** 登出：`POST ${hubUrl}/auth/logout`，头 `Authorization: Bearer <accessToken>`
@@ -234,6 +264,31 @@ export class AuthSession {
         i18nKey: 'common.errors.forgotPasswordFailed',
         message: body.message ?? `Forgot password failed (status ${response.status})`,
         retryAfterSeconds: AuthSession.parseRetryAfter(response),
+      });
+    }
+  }
+
+  /**
+   * 邮箱确认：`POST ${hubUrl}/auth/email/confirm`（换邮箱时
+   * `/auth/email/confirm/new`）`{hash}`。hash 来自注册/换邮箱邮件里的
+   * `/confirm-email?hash=...` 链接。成功 204 无体；失败保持 ApiClientError
+   * 语义（422 过期/非法 hash、404 用户不存在）。
+   */
+  public static async confirmEmail(hash: string, options?: { newEmail?: boolean }): Promise<void> {
+    const endpoint = options?.newEmail ? '/auth/email/confirm/new' : '/auth/email/confirm';
+    const response = await fetch(`${env.hubUrl}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hash }),
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({})) as { message?: string };
+      throw new ApiClientError({
+        status: response.status,
+        code: 'AUTH_CONFIRM_EMAIL_FAILED',
+        i18nKey: 'common.errors.confirmEmailFailed',
+        message: body.message ?? `Email confirmation failed (status ${response.status})`,
       });
     }
   }

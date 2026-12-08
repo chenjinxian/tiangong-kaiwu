@@ -386,6 +386,9 @@ export interface AppendTextAnnotationGeometryArgs {
     wantDebugGeometry?: boolean;
 }
 
+// @internal
+export function assertIModelCommitAllowed(iModel: IModelDb, operation: IModelCommitOperation, description?: string): void;
+
 // @public @preview
 export abstract class AuxCoordSystem extends DefinitionElement {
     constructor(props: AuxCoordSystemProps, iModel: IModelDb);
@@ -3930,6 +3933,12 @@ export interface GetAvailableCoordinateReferenceSystemsArgs {
 // @beta
 export function getAvailableCRSUnits(): string[];
 
+// @internal
+export function getIModelCommitGuard(): IModelCommitGuard | undefined;
+
+// @internal
+export function getIModelReadBarrier(): IModelReadBarrier | undefined;
+
 // @beta
 export interface GetResolvedSettingDefOptions {
     readonly preserveExtends?: boolean;
@@ -4067,6 +4076,29 @@ export interface ImageSourceFromImageBufferArgs {
     jpegQuality?: number;
     targetFormat?: ImageSourceFormat.Png | ImageSourceFormat.Jpeg;
 }
+
+// @internal
+export interface IModelCommitContext {
+    // (undocumented)
+    readonly description?: string;
+    // (undocumented)
+    readonly iModel: IModelDb;
+    // (undocumented)
+    readonly iModelKey: string;
+    // (undocumented)
+    readonly internal: boolean;
+    // (undocumented)
+    readonly operation: IModelCommitOperation;
+}
+
+// @internal
+export interface IModelCommitGuard {
+    // (undocumented)
+    beforeCommit(context: IModelCommitContext): void;
+}
+
+// @internal
+export type IModelCommitOperation = "editTxn.saveChanges" | "editTxn.onClose" | "imodelDb.closeIModel" | "standalone.beforeClose" | "snapshot.beforeClose" | "imodelDb.performCheckpoint" | "internal.schemaSync";
 
 // @public
 export abstract class IModelDb extends IModel {
@@ -4728,8 +4760,38 @@ export class IModelNative {
     static get platform(): typeof IModelJsNative;
 }
 
+// @internal
+export interface IModelReadBarrier {
+    // (undocumented)
+    runRead<T>(context: IModelReadContext, fn: () => T): T | Promise<T>;
+}
+
+// @internal
+export interface IModelReadContext {
+    // (undocumented)
+    readonly iModel: IModelDb;
+    // (undocumented)
+    readonly iModelKey: string;
+    // (undocumented)
+    readonly operation: IModelReadOperation;
+}
+
+// @internal
+export type IModelReadOperation = "ecsql.withPreparedStatement" | "ecsql.withStatement" | "ecsql.withQueryReader" | "ecsql.createQueryReader" | "sql.withPreparedSqliteStatement" | "sql.withSqliteStatement" | "elements.tryGetElementProps" | "elements.queryElementIdByCode" | "models.tryGetModelProps" | "rpc.queryRows" | "rpc.queryBlob";
+
 // @beta
 export type ImplicitWriteEnforcement = "allow" | "log" | "throw";
+
+// @internal
+export type IncomingChangesetGate = (info: IncomingChangesetGateInfo) => Promise<void>;
+
+// @internal
+export interface IncomingChangesetGateInfo {
+    readonly changesets: readonly ChangesetFileProps[];
+    readonly iModelId: string;
+    readonly reverse: boolean;
+    readonly targetChangeset: ChangesetFileProps;
+}
 
 // @public @preview
 export abstract class InformationContentElement extends Element_2 {
@@ -5981,14 +6043,38 @@ export namespace PropertyStore {
     export type PropertyType = string | number | boolean | Uint8Array | SettingsContainer;
 }
 
+// @internal
+export interface PSBRepRuntimeHandshakeNativeApi {
+    // (undocumented)
+    readonly getPSBRepInterfaceVersion?: (() => unknown) | undefined;
+    // (undocumented)
+    readonly getPSBRepOperationCount?: (() => unknown) | undefined;
+    // (undocumented)
+    readonly isPSBRepCompatible?: ((peerVersion: number) => unknown) | undefined;
+}
+
+// @internal
+export type PSBRepRuntimeHandshakeResult = {
+    readonly ok: true;
+    readonly interfaceVersion: number;
+    readonly operationCount: number;
+} | {
+    readonly ok: false;
+    readonly reason: string;
+    readonly missingApi: boolean;
+};
+
 // @public
 export type PullChangesArgs = ToChangesetArgs & {
     onProgress?: ProgressFunction;
+    beforeApplyChangesets?: IncomingChangesetGate;
     noFastForward?: true;
 };
 
 // @public
 export interface PushChangesArgs extends TokenArg {
+    // @internal
+    beforeApplyChangesets?: IncomingChangesetGate;
     description: string;
     mergeRetryCount?: number;
     mergeRetryDelay?: BeDuration;
@@ -6313,6 +6399,12 @@ export class RpcTrace {
     static runWithSpan<T>(activity: RpcActivity, fn: () => Promise<T>): Promise<T>;
 }
 
+// @internal
+export function runIModelRead<T>(iModel: IModelDb, operation: IModelReadOperation, fn: () => T): T;
+
+// @internal (undocumented)
+export function runIModelRead<T>(iModel: IModelDb, operation: IModelReadOperation, fn: () => Promise<T>): Promise<T>;
+
 // @beta
 export class RunLayout {
     // (undocumented)
@@ -6556,6 +6648,12 @@ export class SectionDrawingModel extends DrawingModel {
     // (undocumented)
     static get className(): string;
 }
+
+// @internal
+export function setIModelCommitGuard(guard: IModelCommitGuard | undefined): void;
+
+// @internal
+export function setIModelReadBarrier(barrier: IModelReadBarrier | undefined): void;
 
 // @internal
 export function setMaxEntitiesPerEvent(max: number): number;
@@ -7807,6 +7905,9 @@ export interface TokenArg {
     readonly accessToken?: AccessToken;
 }
 
+// @internal
+export function tryGetNativePlatform(): typeof IModelJsNative | undefined;
+
 // @public @preview
 export interface TxnChangedEntities {
     readonly deletes: EntityIdAndClassIdIterable;
@@ -8029,6 +8130,9 @@ export class V2CheckpointManager {
     // (undocumented)
     static getFolder(): LocalDirName;
 }
+
+// @internal
+export function validatePSBRepRuntimeHandshake(native: unknown, expectedInterfaceVersion: number, expectedOperationCount: number): PSBRepRuntimeHandshakeResult;
 
 // @public @preview
 export interface ValidationError {
@@ -8652,6 +8756,9 @@ export function withEditTxn<T>(iModel: IModelDb, fn: (txn: EditTxn) => Promise<T
 
 // @beta
 export function withEditTxn<T>(iModel: IModelDb, saveArgs: string | SaveChangesArgs, fn: (txn: EditTxn) => Promise<T>): Promise<T>;
+
+// @internal
+export function withInternalIModelCommit<T>(fn: () => T): T;
 
 // @beta
 export interface Workspace {

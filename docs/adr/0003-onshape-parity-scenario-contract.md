@@ -109,7 +109,7 @@ UI 证据。直接把 Onshape 原始响应塞进 e2e 会导致：场景不可读
 
 ## 增量记录（2026-11-07，离线回放与 featurePattern/featureMirror）
 
-- 私有 backend `test/ScenarioReplay.ts` 扩展：支持 `featurePattern`（linear/circular，
+- 私有 backend `ScenarioReplay.ts` 扩展：支持 `featurePattern`（linear/circular，
   单 active body）与 `featureMirror`（单源 + planeLine）；imprintFace 多查询改为与
   公共 runner 同口径的面域解析（按 imprint 侧向选材料面域，已解析照用、未解析写
   log、全未解析才回退 region 0），不再无条件 region 0。

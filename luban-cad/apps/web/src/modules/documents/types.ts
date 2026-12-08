@@ -57,7 +57,6 @@ export type GatedCreateAction =
   | 'importFile'
   | 'importFrom'
   | 'labelTag'
-  | 'upgrade'
   | 'learning'
   | 'forum'
   | 'help';

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luban-cad.example/schemas/part-studio-interface-registry.schema.json",
+  "title": "PartStudioInterfaceRegistry",
+  "description": "Onshape Part Studio 目标接口 registry（MAP WP-06A）。AG0 只冻结本 schema 与对账计划；完整 122 行在 AG2 生成。这是目标接口目录，不是实现状态。",
+  "type": "object",
+  "required": ["schemaVersion", "source", "reconciliation", "interfaces"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "registryVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "description": "Additive semantic version of the 122-row interface catalogue (ADR-MAP-20 §5.3). Evidence-only changes do not bump it. Kept optional in schemaVersion 1 for backward compatibility; the Feature Manifest generator requires it."
+    },
+    "source": {
+      "type": "object",
+      "required": ["spec", "specVersion", "pageCount", "semanticCount", "nonConceptCount"],
+      "additionalProperties": false,
+      "properties": {
+        "spec": { "type": "string", "const": "ONSHAPE-PART-STUDIO-INTERFACE-SPEC" },
+        "specVersion": { "type": "string" },
+        "pageCount": { "type": "integer", "const": 158 },
+        "semanticCount": { "type": "integer", "const": 150 },
+        "nonConceptCount": { "type": "integer", "const": 122 }
+      }
+    },
+    "reconciliation": {
+      "type": "object",
+      "description": "158/150/122 与 56+81+16=153 的口径对账；在去重依据写清前不得冻结接口数。",
+      "required": ["subdomainSum", "status", "dedupRules"],
+      "additionalProperties": false,
+      "properties": {
+        "subdomainSum": { "type": "integer", "const": 153 },
+        "status": { "type": "string", "enum": ["unreconciled", "reconciled"] },
+        "dedupRules": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "description": "AG2 生成完整 122 行；AG0 允许为子集/空，但每行必须符合 interface 定义。",
+      "items": { "$ref": "#/$defs/interface" }
+    }
+  },
+  "$defs": {
+    "interface": {
+      "type": "object",
+      "required": [
+        "interfaceId", "family", "name", "availability",
+        "evidenceStatus", "paramsVersion", "acceptance", "migration"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "interfaceId": {
+          "type": "string",
+          "description": "Onshape 页面路径，稳定 ID，如 PartStudio/extrude 或 Sketch/arc。",
+          "pattern": "^(PartStudio|Sketch|Assembly|Drawing)/[a-z0-9_\\-]+$"
+        },
+        "family": { "type": "string", "enum": ["S1", "S2", "F1", "F2", "F3", "X"] },
+        "name": { "type": "string" },
+        "variant": { "type": "string", "description": "同一语义接口的模式/变体（如 arc 的三点/同心）。无则省略。" },
+        "availability": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["Sketch", "PartStudio", "Assembly", "Drawing"] },
+          "minItems": 1
+        },
+        "onshapeSemantics": { "type": "string", "description": "工具做什么（原文要点）。" },
+        "targetDto": { "type": "string", "description": "目标 DTO 名（如 ExtrudeTarget）。" },
+        "paramsVersion": { "type": "integer", "minimum": 0, "description": "0 = 占位，未冻结。" },
+        "definitionVersion": { "type": "integer", "minimum": 0 },
+        "ports": { "type": "array", "items": { "type": "string" }, "description": "占位；由 WP-07 决定。" },
+        "fieldMetadata": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/field" }
+        },
+        "evidenceStatus": {
+          "type": "string",
+          "enum": ["doc-explicit", "doc-implied", "live-required", "needs-review"],
+          "description": "needs-review/live-required 不得冻结、不得记 full。"
+        },
+        "defaultsEvidence": { "type": "string", "description": "默认值来源（文档/live UI 证据位置）。" },
+        "acceptance": {
+          "type": "object",
+          "required": ["normal", "boundary", "failure"],
+          "additionalProperties": false,
+          "properties": {
+            "normal": { "type": "array", "items": { "type": "string" } },
+            "boundary": { "type": "array", "items": { "type": "string" } },
+            "failure": { "type": "array", "items": { "type": "string" } },
+            "realStackRef": { "type": "string", "description": "T3 真实栈/对拍证据位置；needs-review 不得填。" }
+          }
+        },
+        "migration": {
+          "type": "object",
+          "required": ["fromLegacy"],
+          "additionalProperties": false,
+          "properties": {
+            "fromLegacy": { "type": "string", "description": "旧实现/旧字段来源；无则 none。" },
+            "notes": { "type": "string" }
+          }
+        },
+        "contractHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "ADR-MAP-20 §5.3 per-row semantic contract hash (luban-registry-row-contract/v1). Evidence/realStackRef are excluded. Recomputed and verified by scripts/generate-feature-manifest.mjs."
+        },
+        "blockedFields": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional fields blocked by an unresolved needs-review item; enters registryRootHash."
+        },
+        "migrationTargets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional migration target identifiers; enters registryRootHash."
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["name", "inputKind", "valueKind"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "inputKind": { "type": "string", "enum": ["selection", "keyboard", "toggle", "list"] },
+        "valueKind": {
+          "type": "string",
+          "enum": ["number", "expression", "quantity", "boolean", "enum", "string", "reference", "query", "array", "tolerance"]
+        },
+        "unit": { "type": "string", "description": "length/angle/number/...（无量纲可省）。" },
+        "selectionFilter": { "type": "array", "items": { "type": "string" } },
+        "min": { "type": "integer", "minimum": 0 },
+        "max": { "type": ["integer", "null"], "minimum": 1 },
+        "ordered": { "type": "boolean", "description": "顺序敏感输入（Loft/Boundary/pattern seed/path）必须 true。" },
+        "propagation": { "type": "array", "items": { "type": "string" } },
+        "default": { "description": "默认值；来源须与 defaultsEvidence 一致。" },
+        "conditional": { "type": "string", "description": "条件必填/条件可见表达式（如 endBound==BLIND）。" },
+        "mutex": { "type": "array", "items": { "type": "string" }, "description": "互斥字段名。" },
+        "tolerance": { "type": "boolean", "description": "是否携带共享 Tolerance DTO。" }
+      }
+    }
+  }
+}

@@ -1,13 +1,18 @@
-# 公开仓最小 CI（2026-11-01，任务 5）
+# 公开仓最小 CI（2026-11-01，任务 5；G1 J1.2/J1.3a 扩展）
 #
-# 覆盖：itwinjs-core 必要依赖构建 → luban-cad workspace 基座构建 → 单测 →
-# tsc/lint。**不覆盖**：真栈 e2e（需 docker 栈 + MS + 浏览器，归 verify-stack /
-# 发布 checklist）、发布镜像 e2e。
+# 覆盖：itwinjs-core 必要依赖构建 → luban-cad workspace 基座构建 → 契约冻结门 →
+# release hygiene（镜像 pin/构建脚本/契约/manifest/默认密钥，ci 模式）→
+# web 生产 build → 单测（先跑 test-script/测试文件覆盖门，防止 filter 静默
+# exit 0）→ tsc/lint；独立的 BFF typecheck/单测；运维脚本
+# `node:test`；MAP harness 结构 + registry/page-map 结构（阻断）与对账目标
+# （非阻断、显式 UNRECONCILED、报告可审计）。**不覆盖**：真栈 e2e（需 docker 栈 + MS + 浏览器，归 verify-stack /
+# 发布 checklist）、发布镜像 e2e、backend 全量、native ctest（需 self-hosted）。
 #
 # 关键约束：luban-cad 的 @itwin/* 以 link: 直连 itwinjs-core 源码目录，fresh
 # checkout 必须先 Rush install + build 出 lib/，否则 pnpm install 后 tsc 找不到
-# 类型（见根 CLAUDE.md）。这里只构建 web 单测所需的 core-frontend 闭包；
-# core-backend / native 不在此 job（后端私有仓 CI 另行处理）。
+# 类型（见根 CLAUDE.md）。这里构建 web 生产 build / 单测所需的 core-frontend
+# 闭包，以及 @itwin/editor-backend 构建/单测所需的 core-backend TypeScript 闭包；
+# native ctest 与后端全量仍不在此 job（后端私有仓 CI 另行处理）。
 name: CI (public)
 
 on:
@@ -16,12 +21,46 @@ on:
     paths:
       - 'luban-cad/**'
       - 'itwinjs-core/**'
+      - 'services/bff/**'
+      - 'scripts/**'
+      - 'deploy/**'
+      - 'docker-compose*.yml'
+      - 'docs/architecture/contract-freeze.json'
+      - 'docs/architecture/modeling-contract-freeze.json'
+      - 'docs/architecture/rpc-validator-freeze.json'
+      - 'docs/architecture/release-manifest.schema.json'
+      - 'docs/contracts/**'
+      - 'docs/parity/capability-ledger.json'
+      - 'docs/parity/part-studio-interface-registry.schema.json'
+      - 'docs/parity/part-studio-interface-registry.json'
+      - 'docs/parity/part-studio-interface-page-map.json'
+      - 'docs/parity/part-studio-interface-needs-review.json'
+      - 'docs/parity/validate-registry.mjs'
+      - 'docs/research/onshape-help-analysis/data/topics.json'
+      - '.env.example'
       - '.github/workflows/ci.yml'
   push:
     branches: [main]
     paths:
       - 'luban-cad/**'
       - 'itwinjs-core/**'
+      - 'services/bff/**'
+      - 'scripts/**'
+      - 'deploy/**'
+      - 'docker-compose*.yml'
+      - 'docs/architecture/contract-freeze.json'
+      - 'docs/architecture/modeling-contract-freeze.json'
+      - 'docs/architecture/rpc-validator-freeze.json'
+      - 'docs/architecture/release-manifest.schema.json'
+      - 'docs/contracts/**'
+      - 'docs/parity/capability-ledger.json'
+      - 'docs/parity/part-studio-interface-registry.schema.json'
+      - 'docs/parity/part-studio-interface-registry.json'
+      - 'docs/parity/part-studio-interface-page-map.json'
+      - 'docs/parity/part-studio-interface-needs-review.json'
+      - 'docs/parity/validate-registry.mjs'
+      - 'docs/research/onshape-help-analysis/data/topics.json'
+      - '.env.example'
       - '.github/workflows/ci.yml'
 
 concurrency:
@@ -53,11 +92,15 @@ jobs:
           CI: 'true'
         run: node common/scripts/install-run-rush.js install --bypass-policy
 
-      - name: Rush build core-frontend closure
+      - name: Rush build core-backend + core-frontend closures
+        # core-backend lib/ (types + runtime EditTxn) is required by the
+        # first-party @itwin/editor-backend build and unit tests. This is a
+        # TypeScript build only; native ctest and the private backend suite are
+        # not run here.
         working-directory: itwinjs-core
         env:
           CI: 'true'
-        run: node common/scripts/install-run-rush.js build --to @itwin/core-frontend
+        run: node common/scripts/install-run-rush.js build --to @itwin/core-backend --to @itwin/core-frontend
 
       - name: Install luban-cad workspace
         working-directory: luban-cad
@@ -65,13 +108,79 @@ jobs:
           CI: 'true'
         run: corepack pnpm@10 install --frozen-lockfile
 
+      - name: Contract freeze (J1.2)
+        # Reads public shared sources with the workspace TypeScript install.
+        # Fails when interfaceVersion or the exported surface drifted without
+        # docs/architecture/contract-freeze.json being updated in the same PR.
+        run: node scripts/check-contract-freeze.mjs
+
+      - name: Modeling contract freeze (B-09a)
+        # Additive shared modeling surface; independent of the RPC freeze and
+        # does not authorize RPC/backend/release changes.
+        run: node scripts/check-modeling-freeze.mjs
+
+      - name: RPC validator freeze (X-31)
+        # Full-module token freeze for shared/src/rpc/v2-fields.ts: the RPC
+        # interface freeze covers exported declarations only, so validator
+        # bodies need their own gate. Independent of contract-freeze.json and
+        # the contract bundle.
+        run: node scripts/check-rpc-validator-freeze.mjs
+
+      - name: Contract bundle (T1-A)
+        # Recomputes shared semver, Feature/legacy RPC versions + hashes, IPC
+        # version/channel, modeling hash and capability/schema manifest hashes.
+        # Fails closed on drift, missing fields and unknown higher versions.
+        run: node scripts/check-contract-bundle.mjs --mode ci
+
+      - name: Ops script tests
+        run: |
+          node --test scripts/check-contract-freeze.test.mjs
+          node --test scripts/check-modeling-freeze.test.mjs
+          node --test scripts/check-rpc-validator-freeze.test.mjs
+          node --test scripts/check-contract-bundle.test.mjs
+          node --test scripts/release-manifest.test.mjs
+          node --test scripts/test/release-evidence.test.mjs
+          node --test scripts/e2e-baseline.test.mjs
+          node --test scripts/test/check-release-hygiene.test.mjs
+          node --test scripts/test/release-script-tags.test.mjs
+          node --test scripts/test/release-images.test.mjs
+          node --test scripts/test/release-edge.test.mjs
+          node --test scripts/test/release-storage.test.mjs
+          node --test scripts/test/wa-queue-backup.test.mjs
+          node --test scripts/test/solver-profile-wiring.test.mjs
+          node --test scripts/test/check-ci-test-coverage.test.mjs
+          node --test scripts/dr/pitr-core.test.mjs scripts/dr/drill-core.test.mjs scripts/dr/production-drills.test.mjs
+          node --test scripts/bench/lib/args.test.mjs scripts/bench/lib/env.test.mjs scripts/bench/lib/manifest.test.mjs scripts/bench/lib/report.test.mjs scripts/bench/lib/stats.test.mjs
+
+      - name: Release hygiene (J3.3)
+        # local/ci mode applies the recorded dev waivers; release-gate.ps1
+        # runs the same checker with --mode release, which ignores waivers,
+        # requires dist-backend + release-manifest.json/native provenance, and
+        # re-hashes artifact digests.
+        run: node scripts/check-release-hygiene.mjs --mode ci --format markdown
+
       - name: Build first-party packages
         working-directory: luban-cad
         run: |
           corepack pnpm@10 --filter @luban-cad/shared build
           corepack pnpm@10 --filter @itwin/editor-common build
+          corepack pnpm@10 --filter @itwin/editor-backend build
           corepack pnpm@10 --filter @itwin/editor-frontend build
           corepack pnpm@10 --filter @luban-cad/viewer build
+
+      - name: Web production build (J1.3a)
+        working-directory: luban-cad
+        env:
+          CI: 'true'
+        run: corepack pnpm@10 --filter @luban-cad/web build
+
+      - name: CI test coverage guard (T1-Z)
+        # `pnpm --filter <pkg> test` can exit 0 when a package has no `test`
+        # script (or no discoverable test files), so a green filter chain alone
+        # does not prove unit tests ran. Fail closed on missing test scripts,
+        # missing test files, or package name/path drift. @itwin/editor-common
+        # is explicitly allowlisted (type/contract-only package).
+        run: node scripts/check-ci-test-coverage.mjs
 
       - name: Unit tests
         working-directory: luban-cad
@@ -79,6 +188,7 @@ jobs:
           CI: 'true'
         run: |
           corepack pnpm@10 --filter @luban-cad/shared test
+          corepack pnpm@10 --filter @itwin/editor-backend test
           corepack pnpm@10 --filter @itwin/editor-frontend test
           corepack pnpm@10 --filter @luban-cad/viewer test
           corepack pnpm@10 --filter @luban-cad/web test
@@ -91,3 +201,211 @@ jobs:
           corepack pnpm@10 --filter @luban-cad/viewer lint
           corepack pnpm@10 --filter @luban-cad/web exec tsc --noEmit
           corepack pnpm@10 --filter @luban-cad/web lint
+
+  map-parity:
+    name: MAP harness / registry structure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Reference harness structure + all synthetic slices. --skip-registry is
+      # deliberate: the registry/page-map validator runs as its own blocking
+      # step below, so its output is not buried in the 25-step harness summary
+      # and the same check is not executed twice.
+      - name: MAP harness structure + reference slices
+        run: node scripts/map-harness/run-all.mjs --skip-registry
+
+      # Structural gate: registry schema, needs-review cross-references,
+      # page-map references, and the required 153/122 count formulas. Fails
+      # closed; always prints MAP RECONCILIATION: UNRECONCILED|RECONCILED.
+      - name: MAP registry/page-map structure (fail-closed)
+        run: node docs/parity/validate-registry.mjs
+
+      - name: MAP parity tests (node:test)
+        run: node --test scripts/test/map-parity.test.mjs
+
+  map-reconciliation:
+    name: MAP reconciliation target (non-blocking; expected UNRECONCILED)
+    # The catalogue is still unreconciled (158/150/28 evidence gaps owned by
+    # the spec/architecture owners). Keep the target gate visible and auditable
+    # without pretending it passes: this job is expected to fail, the uploaded
+    # report records UNRECONCILED, and the workflow is not blocked.
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Target gate --expect 122 (fails closed while UNRECONCILED)
+        run: node docs/parity/validate-registry.mjs --expect 122 --report-out map-reconciliation.json
+
+      - name: Upload reconciliation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-reconciliation-report
+          path: map-reconciliation.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  bff:
+    name: BFF typecheck / tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Enable corepack / pnpm 10
+        run: |
+          corepack enable
+          corepack prepare pnpm@10 --activate
+
+      - name: Install BFF dependencies
+        working-directory: services/bff
+        env:
+          CI: 'true'
+        run: corepack pnpm@10 install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: services/bff
+        run: corepack pnpm@10 run typecheck
+
+      - name: Unit tests
+        working-directory: services/bff
+        env:
+          CI: 'true'
+        run: corepack pnpm@10 test
+
+  deploy-scaffolds:
+    name: Compose profile / K8s manifests (syntax)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Dummy, schema-valid values only. They exist so `docker compose config`
+      # can interpolate the `${VAR:?}` guards; nothing is started or pulled.
+      - name: Validate compose default and container profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f .env' EXIT
+          cat > .env <<'EOF'
+          IMODELHUB_ADMIN_EMAIL=ci-smoke@example.invalid
+          IMODELHUB_ADMIN_PASSWORD=ci-smoke-admin-password-0001
+          BACKEND_API_KEY=ci-smoke-backend-api-key-000000000001
+          IMODELHUB_API_KEY=ci-smoke-imodelhub-api-key-000000000001
+          CSRF_SECRET=ci-smoke-csrf-secret-0000000000000001
+          WEBHOOK_SECRET=ci-smoke-webhook-secret-00000000000001
+          AUTH_JWT_SECRET=ci-smoke-jwt-secret-00000000000000001
+          AUTH_REFRESH_SECRET=ci-smoke-refresh-secret-0000000000001
+          AUTH_FORGOT_SECRET=ci-smoke-forgot-secret-0000000000000001
+          AUTH_CONFIRM_EMAIL_SECRET=ci-smoke-confirm-secret-000000000001
+          LUBAN_SOLVER_PROFILE=local-lan
+          EOF
+
+          # Default dev flow must not silently gain the Linux MS service.
+          docker compose config --quiet
+          if docker compose config --services | grep -qx 'modeling-server'; then
+            echo 'default compose must not include modeling-server' >&2
+            exit 1
+          fi
+
+          # Opt-in profile must render and include the service.
+          docker compose --profile container config --quiet
+          docker compose --profile container config --services | grep -qx 'modeling-server'
+
+          # Security posture is load-bearing; assert it in the rendered model.
+          rendered="$(docker compose --profile container config)"
+          for needle in 'read_only: true' 'no-new-privileges:true' 'cap_drop:' 'pids_limit:' 'mem_limit:'; do
+            grep -qF "$needle" <<<"$rendered" || {
+              echo "rendered modeling-server missing: $needle" >&2
+              exit 1
+            }
+          done
+          grep -qF 'LUBAN_SOLVER_CONTAINMENT: required' <<<"$rendered"
+          grep -qF "solver.state==='available'" <<<"$rendered"
+
+          # N10/D27: local/LAN must explicitly select the capacity profile; the
+          # image-baked gate/cloud defaults (pool 1 / global 64 / age 30s /
+          # guard 15s / solve 30s) are not acceptable for this stack.
+          grep -qF 'LUBAN_SOLVER_PROFILE: local-lan' <<<"$rendered"
+          default_profile="$(sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' <<<"$rendered" | head -n1)"
+          test "$default_profile" = 'local-lan'
+          node scripts/check-solver-profile.mjs --value "$default_profile"
+
+          # An explicit operator value must pass through unchanged.
+          override="$(LUBAN_SOLVER_PROFILE=single-user docker compose --profile container config)"
+          override_profile="$(sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' <<<"$override" | head -n1)"
+          test "$override_profile" = 'single-user'
+
+          # The deployment checker fails closed on a missing profile (the MS
+          # keeps its gate/cloud defaults when the variable is unset).
+          if env -u LUBAN_SOLVER_PROFILE node scripts/check-solver-profile.mjs >/dev/null 2>&1; then
+            echo 'missing LUBAN_SOLVER_PROFILE must fail deployment validation' >&2
+            exit 1
+          fi
+
+          # An explicit empty value must pass through unchanged (not be masked
+          # as local-lan) and be rejected by the deployment checker; the MS
+          # itself also fails closed before admitting work.
+          empty_profile="$(LUBAN_SOLVER_PROFILE= docker compose --profile container config | sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' | head -n1 | sed 's/^"\(.*\)"$/\1/')"
+          test -z "$empty_profile"
+          if node scripts/check-solver-profile.mjs --value "$empty_profile" >/dev/null 2>&1; then
+            echo 'empty LUBAN_SOLVER_PROFILE must fail deployment validation' >&2
+            exit 1
+          fi
+
+          # Unknown values must pass through and be rejected by the checker.
+          unknown_profile="$(LUBAN_SOLVER_PROFILE=unknown-profile docker compose --profile container config | sed -n 's/^ *LUBAN_SOLVER_PROFILE: *//p' | head -n1)"
+          test "$unknown_profile" = 'unknown-profile'
+          if node scripts/check-solver-profile.mjs --value "$unknown_profile" >/dev/null 2>&1; then
+            echo 'unknown LUBAN_SOLVER_PROFILE must fail deployment validation' >&2
+            exit 1
+          fi
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.0
+
+      - name: Render kustomize and assert security posture
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="$(kubectl kustomize deploy/k8s)"
+          test -n "$manifest"
+          for needle in \
+            'kind: Deployment' \
+            'readOnlyRootFilesystem: true' \
+            'allowPrivilegeEscalation: false' \
+            'type: RuntimeDefault' \
+            'runAsNonRoot: true' \
+            'REPLACE_WITH_64_HEX_IMAGE_DIGEST' \
+            'LUBAN_SOLVER_MODE' \
+            'LUBAN_SOLVER_CONTAINMENT' \
+            "solver.state==='available'" \
+            'claimName: modeling-server-briefcase'; do
+            grep -qF "$needle" <<<"$manifest" || {
+              echo "rendered k8s manifest missing: $needle" >&2
+              exit 1
+            }
+          done
+          # Never auto-apply. This job is offline syntax validation only.
+          if grep -qE '^[[:space:]]*kubectl apply' .github/workflows/ci.yml; then
+            echo 'CI must not apply manifests' >&2
+            exit 1
+          fi

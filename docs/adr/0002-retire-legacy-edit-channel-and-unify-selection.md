@@ -3,7 +3,7 @@
 - 状态：接受（2026-11-04）
 - 决策者：平台/编辑器架构 owner
 - 关联：`docs/DEVELOPMENT-RULES.md` P0-05/P0-06/P0-07/P1-01；`docs/architecture/EXCEPTIONS.md` X-01/X-02/X-03；`docs/superpowers/specs/2026-11-04-debt-cleanup-x01-x03-airr.md`
-- 影响仓：`luban-cad/packages/{shared,editor,viewer}`、`luban-cad/apps/web`、`luban-backend/modeling-server`
+- 影响仓：`luban-cad/packages/{shared,editor,viewer}`、`luban-cad/apps/web`、`<私有 backend 仓>/modeling-server`
 
 ## 背景
 

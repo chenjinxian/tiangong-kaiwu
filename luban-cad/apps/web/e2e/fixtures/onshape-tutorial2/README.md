@@ -1,7 +1,7 @@
 # Onshape Tutorial 2「Build a Part」fixture
 
 Committed, machine-readable fixture for the perfect-replication work described in
-`C:\Users\24389\.claude\plans\adaptive-exploring-hoare.md`.
+the owner's external planning document (not stored in this repository).
 
 ## Source
 

@@ -10,6 +10,13 @@
 #   4) powershell -File scripts/verify-stack.ps1    # 全栈验收（Step E 报告 web 镜像陈旧态）
 #   入口 http://localhost:5301/（nginx 宿主 :5301 / 容器内 :80 单入口）
 #
+# [opt-in] Linux MS 容器形态（--profile container）不改变上述默认流程：
+#   docker compose --profile container up -d modeling-server
+#   镜像由私有 backend 仓的构建工具本地生成（默认 tag luban-ms-linux:dev），
+#   不推送、不发布。全栈切到容器 MS 需在根 .env 显式改 MS_UPSTREAM /
+#   BFF_MS_UPSTREAM / WA_MODELING_SERVER_URL（见 modeling-server 服务注记与
+#   docs/operations/LINUX-MS-CONTAINER.md）。GPL/N7 stop-ship 结论不变。
+#
 # 【tile 云缓存（2026-10-11）】MS 默认把生成的 tiles 上传 Azurite（容器名=iModelId，
 #   浏览器经 /azurite 同源代理直取）；关闭法：MS 环境 TILE_CACHE_STORAGE=local 后重启。
 #   细节见 docs/Architecture.md「Tile 云缓存」节。
@@ -23,6 +30,9 @@
 #   imodelhub / webhook-agent 为 GHCR 预构建镜像（镜像构建属私有仓
 #   luban-backend 的事务，不进本仓）；本 compose 的 build: 仅 bff 与 web
 #   （web=M5-T9 切换冲刺起本仓构建 web，上下文=仓库根）。
+#   2026-12-01 N8：新增**可选** modeling-server Linux 容器服务（profile
+#   `container`）。默认 `docker compose up` 不启动它，宿主进程裁决不变；
+#   该镜像是实验形态且链接 GPLv3 libslvs，禁止推送/分发（N7 stop-ship）。
 #
 # 【原生依赖范围注记 —— spec §4.4 / module-governance 2026-10-11】
 #   本地原生二进制替换**仅属宿主 Windows 开发机**，由 rush postInstall hook 自动接线
@@ -30,8 +40,9 @@
 #   web / nginx）刻意停留官方 npm 包——Windows 本地编译的原生库与产物不可入 Linux 镜像；
 #   宿主 MS 是唯一消费本地构建的进程。
 #
-# 服务清单（compose 内 9 个 = 计划 6 服务 + HUB 运行时必需的 redis/maildev + BFF（RW1-T3）；
-#           MS 是宿主进程，不占 compose 服务位）：
+# 服务清单（compose 内 9 个默认服务 = 计划 6 服务 + HUB 运行时必需的 redis/maildev
+#           + BFF（RW1-T3）；MS 默认是宿主进程，不占 compose 服务位；另有 1 个
+#           profile=container 的可选 modeling-server 服务）：
 #   postgres / redis / maildev / azurite   基础设施（redis、maildev 为
 #                                          HUB API 启动依赖，属最小集合）
 #   imodelhub                              本地 iModel 管理平台 :5400（GHCR 镜像，容器内 4000）
@@ -40,7 +51,8 @@
 #   web                                    前端静态 :3000（仅栈内；本仓 build=web，
 #                                          M5-T9 切换冲刺起接管）
 #   nginx                                  统一入口 :5301（容器内 80）
-#   modeling-server                        宿主 :5401（start-ms-host.ps1 拉起，非 compose 服务）
+#   modeling-server                        宿主 :5401（start-ms-host.ps1 拉起，默认非 compose 服务）
+#                                          [opt-in] profile=container 时容器内 4001，宿主回环 :5401
 #
 # env 单源：仓库根 .env（compose 自动读取插值 + 服务级 env_file）。
 #   共享密钥映射（HUB 名 ← 根 .env 名）：
@@ -91,28 +103,34 @@ services:
     networks: [stack]
 
   maildev:
-    # HUB 的 SMTP 出口（内网栈内自足；无需对外暴露）
+    # HUB 的 SMTP 出口（内网栈内自足）。只绑定回环：e2e 需要读取注册确认邮件
+    # 完成账号激活（B1.1 注册默认 inactive），Maildev 的 HTTP API/UI 在 1080；
+    # 不对外暴露，仅供本机测试进程访问。
     image: maildev/maildev:latest
+    ports:
+      - "127.0.0.1:${MAIL_CLIENT_PORT:-1080}:1080"
     restart: unless-stopped
     networks: [stack]
 
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite
-    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
+    # --location /data 必填：镜像 WORKDIR 是 /opt/azurite，不指定时数据写容器层，
+    # 命名卷挂载形同虚设（2026-11-22 迁移演练实证：/data 为空、容器重建即丢 blob）。
+    command: azurite --location /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
     environment:
       AZURITE_ACCOUNT_NAME: devstoreaccount1
       # 与根 .env 同源注入（缺省 Azurite well-known key）
       AZURITE_ACCOUNT_KEY: ${AZURITE_ACCOUNT_KEY:-Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==}
-      AZURITE_CORS_ALLOWED_ORIGINS: "*"
+      AZURITE_CORS_ALLOWED_ORIGINS: "http://localhost:5300,http://localhost:5301"
       AZURITE_CORS_ALLOWED_METHODS: "GET,PUT,POST,DELETE,OPTIONS,HEAD"
       AZURITE_CORS_ALLOWED_HEADERS: "*"
       AZURITE_CORS_MAX_AGE_SECONDS: "86400"
     ports:
-      # 宿主发布 10500-10502（容器内仍 10000-10002）；供宿主 MS（briefcase/baseline
-      # 下载）、FE 直连调试使用。专用段避免与 itwinjs-core/其他本地工具冲突。
-      - "0.0.0.0:10500:10000"
-      - "0.0.0.0:10501:10001"
-      - "0.0.0.0:10502:10002"
+      # 宿主回环发布 10500-10502（容器内仍 10000-10002）；供宿主 MS（briefcase/baseline
+      # 下载）、FE 本地调试使用。禁止 0.0.0.0 暴露对象存储。
+      - "127.0.0.1:10500:10000"
+      - "127.0.0.1:10501:10001"
+      - "127.0.0.1:10502:10002"
     volumes:
       - azurite-data:/data
     healthcheck:
@@ -128,7 +146,7 @@ services:
   # imodelhub-services（HUB，宿主 :5400 / 容器内 :4000）—— GHCR 预构建镜像（构建在私有仓 luban-backend）
   # ------------------------------------------------------------
   imodelhub:
-    image: ghcr.io/chenjinxian/imodelhub-public:latest
+    image: ghcr.io/chenjinxian/imodelhub-public:${LUBAN_RELEASE_TAG:-backend-20261129b}
     ports:
       # 仅回环发布（2026-10-27 审计 P2-02 配套）：宿主 MS/verify-stack 仍可
       # localhost:5400 直连；nginx 走容器网络 imodelhub:4000（见 HUB_UPSTREAM）。
@@ -177,6 +195,13 @@ services:
       AZURE_ACCOUNT_NAME: devstoreaccount1
       AZURE_ACCOUNT_KEY: ${AZURITE_ACCOUNT_KEY:-Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==}
       AZURE_CONTAINER_NAME: imodelhub
+      # B3：显式钉死驱动与容器内 endpoint，避免镜像烘焙 .env 的
+      # STORAGE_BASE_URL=localhost:10000 在容器内生效。本地栈使用 Azurite
+      # 公开开发 key，因此显式声明 dev waiver；managed-storage 部署不得设置。
+      BLOB_DRIVER: azure
+      FILE_DRIVER: local
+      STORAGE_BASE_URL: http://azurite:10000/devstoreaccount1
+      ALLOW_DEV_STORAGE_IN_PRODUCTION: "true"
       # ---- 共享密钥映射（根 .env 单源；environment 优先于镜像内 .env）----
       AGENT_API_KEY: ${IMODELHUB_API_KEY:?IMODELHUB_API_KEY missing in root .env (run scripts/generate-env.ps1)}
       # ApiKeyGuard（/imodels/admin/* 等管理端点）直读 INTERNAL_API_KEY；
@@ -192,12 +217,20 @@ services:
       # 旧默认 3650d；HUB 应用侧生产启动闸（>90d 拒启，audit P1#2/#5 防御纵深）
       # 也要求该值就位。存量 refresh 令牌随值变化失效，重新登录即可。
       AUTH_REFRESH_TOKEN_EXPIRES_IN: ${AUTH_REFRESH_TOKEN_EXPIRES_IN:-30d}
+      # G1 #3: public self-registration policy. Default closed for local/LAN
+      # Stage 1; admins provision via POST /users. `allowlist` uses the
+      # comma-separated domains below. Invalid values fail Hub startup.
+      AUTH_REGISTRATION_MODE: ${HUB_AUTH_REGISTRATION_MODE:-closed}
+      AUTH_REGISTRATION_ALLOWED_EMAIL_DOMAINS: ${HUB_AUTH_REGISTRATION_ALLOWED_EMAIL_DOMAINS:-}
       WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SECRET:?WEBHOOK_SECRET missing in root .env}
       # Webhook seed 自 P1#31 起为显式开关；栈内用容器名回调（容器内 4002，非宿主 5402）。
       # WEB_AGENT_URL 同时供 baseline/process 调用。
       WEB_AGENT_URL: http://webhook-agent:4002
       WEBHOOK_SEED_CALLBACK_URL: http://webhook-agent:4002/webhook/events
       SEED_ADMIN_PASSWORD: ${IMODELHUB_ADMIN_PASSWORD:?IMODELHUB_ADMIN_PASSWORD missing in root .env (run scripts/generate-env.ps1)}
+    volumes:
+      # FILE_DRIVER=local 的持久落盘（否则容器重建丢失上传文件）
+      - hub-files:/usr/src/app/files
     depends_on:
       postgres:
         condition: service_healthy
@@ -224,9 +257,10 @@ services:
   # webhook-agent（宿主 :5402 / 容器内 :4002）—— GHCR 预构建镜像（构建在私有仓 luban-backend）
   # ------------------------------------------------------------
   webhook-agent:
-    image: ghcr.io/chenjinxian/luban-webhook-agent-public:latest
+    image: ghcr.io/chenjinxian/luban-webhook-agent-public:${LUBAN_RELEASE_TAG:-backend-20261129b}
     ports:
-      - "0.0.0.0:5402:4002"
+      # 仅宿主回环；WA 管理/基线端点不得直接暴露到局域网/公网。
+      - "127.0.0.1:5402:4002"
     env_file:
       - .env
     environment:
@@ -239,6 +273,9 @@ services:
       # verify-stack 的轮询窗口约 300s，默认间隔恰好卡边界造成偶发超时）
       RECOVERY_CHECK_INTERVAL_MINUTES: "1"
       AZURITE_HOST: azurite:10000
+    volumes:
+      # forward-queue.json 必须跨容器重建存活（at-least-once 转发）
+      - wa-data:/build/luban-backend/webhook-agent/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -252,6 +289,84 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    restart: unless-stopped
+    networks: [stack]
+
+  # ------------------------------------------------------------
+  # modeling-server Linux 容器形态（opt-in；默认宿主进程不变）
+  #
+  # 启用（实验/本地验证）：
+  #   使用私有 backend 仓的镜像构建工具构建本地 tag（公开仓不记录私有脚本路径）
+  #   docker compose --profile container up -d modeling-server
+  # 全栈切到容器 MS 时在根 .env 显式设置：
+  #   MS_UPSTREAM=modeling-server:4001
+  #   BFF_MS_UPSTREAM=http://modeling-server:4001
+  #   WA_MODELING_SERVER_URL=http://modeling-server:4001
+  #
+  # 安全姿态：非 root（uid/gid 1000，镜像 USER node）、tini PID1（镜像
+  # ENTRYPOINT，不要再加 init:true）、只读根文件系统 + tmpfs /tmp、cap_drop
+  # ALL、no-new-privileges、pids/memory/cpu 上限、求解 worker + containment
+  # required、healthcheck 同时要求 /health 200 与 solver.state=available。
+  # 不设置 depends_on：单独启动本服务即可跑求解 smoke；MS 对 Hub 是惰性连接。
+  #
+  # 镜像不推送、不作为发布物；libslvs GPLv3 N7 stop-ship 不变。
+  # 内存配额仍不是逐求解器配额（job_object 只做进程组 containment）。
+  # ------------------------------------------------------------
+  modeling-server:
+    profiles: ["container"]
+    image: ${LUBAN_MS_IMAGE:-luban-ms-linux:dev}
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: ${MS_PIDS_LIMIT:-512}
+    mem_limit: ${MS_MEMORY_LIMIT:-4g}
+    cpus: ${MS_CPUS:-2}
+    env_file:
+      - ${MS_ENV_FILE:-.env}
+    environment:
+      NODE_ENV: production
+      PORT: "4001"
+      BRIEFCASE_CACHE_LOCATION: /data/briefcase-cache
+      LUBAN_SOLVER_MODE: worker
+      LUBAN_SOLVER_CONTAINMENT: required
+      # N10/D27（2026-12-02）：本地/LAN 容量档。generate-env 默认写 local-lan；
+      # 这里再用单项默认（`${VAR-default}`，非 `:-`）保证未生成 .env 时也显式选择
+      # local-lan，而不是静默沿用生产云默认；操作者显式 single-user 原样保留。
+      # 空串/未知值不被 compose 掩盖，原样传给 MS 由其 fail-closed。
+      # 该档只选择容量阈值，不授予租户身份：tenantId 仍须由 Hub 签发/校验的 active
+      # session 或单独配置的服务端 allowlisted 映射提供（本仓不提供默认租户映射）。
+      LUBAN_SOLVER_PROFILE: "${LUBAN_SOLVER_PROFILE-local-lan}"
+      # G1 X-20（Stage 1 本地/LAN）：既有 WS 空闲 socket 的 Hub 会话复验
+      # 间隔缺省收紧到 5s（MS 上游缺省 30s；探针延迟另计）。显式 .env/shell
+      # 值优先；该键同时被宿主 start-ms-host.ps1 读取。
+      WS_AUTH_REVALIDATE_INTERVAL_MS: ${WS_AUTH_REVALIDATE_INTERVAL_MS:-5000}
+      # 根 .env 的 localhost/10500 只对宿主进程有效；容器形态走服务名。
+      IMODELHUB_URL: ${MS_IMODELHUB_URL:-http://imodelhub:4000}
+      AZURITE_HOST: ${MS_AZURITE_HOST:-azurite:10000}
+      AZURITE_ACCOUNT_NAME: ${AZURITE_ACCOUNT_NAME:-devstoreaccount1}
+      AZURE_BLOB_ENDPOINT: ${MS_AZURE_BLOB_ENDPOINT:-http://azurite:10000/devstoreaccount1}
+      AZURE_BLOB_PUBLIC_HOST: ${MS_AZURE_BLOB_PUBLIC_HOST:-127.0.0.1:10500}
+    ports:
+      # 仅宿主回环，保持 verify-stack Step A 的 :5401 口径；容器内仍 4001。
+      - "127.0.0.1:${MS_PORT:-5401}:4001"
+    volumes:
+      # 只挂 briefcase 缓存；其余运行状态在只读根/tmpfs 内。
+      - ms-briefcase-cache:/data/briefcase-cache
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4001/health').then(async r=>{if(!r.ok)process.exit(1);const b=await r.json();process.exit(b&&b.status==='healthy'&&b.solver&&b.solver.state==='available'?0:1)}).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 30s
     restart: unless-stopped
     networks: [stack]
 
@@ -270,11 +385,13 @@ services:
   #   （verify-stack Step E 比对镜像 revision 标签/Created 与源提交，陈旧打 WARN）。
   # ------------------------------------------------------------
   web:
-    # 公开 web 镜像（2026-11-06）：纯静态前端，外部体验者无需本机 Rush/pnpm
+    # 公开 web 镜像（2026-11-25）：纯静态前端，外部体验者无需本机 Rush/pnpm
     # 构建 itwinjs-core（全新克隆没有 lib/，本地 build 会失败）。image + build
     # 并存：外部用 pull_policy=missing 拉公开镜像；开发者改源后仍跑
     # scripts/rebuild-web.ps1（compose build 会覆盖本地同名 tag）。
-    image: ghcr.io/chenjinxian/luban-web-public:${LUBAN_WEB_TAG:-latest}
+    # tag 必须与 modeling-server 产物同代（LUBAN_RELEASE_TAG，fetch-backend 写入）；
+    # verify-stack Step G 会核对 web/MS Feature RPC 契约。
+    image: ghcr.io/chenjinxian/luban-web-public:${LUBAN_RELEASE_TAG:-backend-20261129b}
     pull_policy: missing
     build:
       context: .
@@ -307,9 +424,10 @@ services:
   # /ws /ipc 永不经 BFF（WS 长连接直连 MS）。
   # ------------------------------------------------------------
   bff:
-    # 公开 BFF 镜像（2026-11-06）：外部体验者零本地构建；开发者仍可用
-    # docker compose build bff 覆盖本地同名 tag。
-    image: ghcr.io/chenjinxian/luban-bff-public:latest
+    # 公开 BFF 镜像（2026-11-25）：外部体验者零本地构建；开发者仍可用
+    # docker compose build bff 覆盖本地同名 tag。与其它公开镜像共用
+    # LUBAN_RELEASE_TAG，避免与后端产物代际漂移。
+    image: ghcr.io/chenjinxian/luban-bff-public:${LUBAN_RELEASE_TAG:-backend-20261129b}
     pull_policy: missing
     build: ./services/bff
     container_name: luban-bff
@@ -328,7 +446,10 @@ services:
       ALLOWED_ORIGINS: ${BFF_ALLOWED_ORIGINS:-http://localhost:5300,http://localhost:5301}
       RATE_LIMIT_MAX: ${BFF_RATE_LIMIT_MAX:-100}
       RATE_LIMIT_WINDOW_MS: ${BFF_RATE_LIMIT_WINDOW_MS:-900000}
-      AUTH_CACHE_TTL_MS: ${BFF_AUTH_CACHE_TTL_MS:-60000}
+      # G1 B1.2c: positive token cache is disabled by default (0). A deployment
+      # may opt in with BFF_AUTH_TOKEN_CACHE_TTL_MS > 0 (reopens a revocation
+      # window up to that TTL). The old AUTH_CACHE_TTL_MS key is no longer read.
+      AUTH_TOKEN_CACHE_TTL_MS: ${BFF_AUTH_TOKEN_CACHE_TTL_MS:-0}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -392,6 +513,10 @@ volumes:
   pgdata:
   redis-data:
   azurite-data:
+  hub-files:
+  wa-data:
+  # 仅 profile=container 的 modeling-server 使用；默认栈不创建/不挂载。
+  ms-briefcase-cache:
 
 networks:
   stack:

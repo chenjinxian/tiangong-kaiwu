@@ -4,7 +4,9 @@
 *--------------------------------------------------------------------------------------------*/
 
 export { IModelJsNative, NativeCloudSqlite, NativeLoggerCategory } from "@bentley/imodeljs-native";
-export { IModelNative } from "./NativePlatform";
+export { IModelNative, tryGetNativePlatform, validatePSBRepRuntimeHandshake } from "./NativePlatform";
+export type { PSBRepRuntimeHandshakeNativeApi, PSBRepRuntimeHandshakeResult } from "./NativePlatform";
 export {
   _nativeDb,
 } from "./Symbols";
+export * from "./IModelGuardHooks";

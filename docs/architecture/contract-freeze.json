@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "description": "Frozen @luban-cad/shared cross-repo RPC contract surface (G1 J1.2). Update only with a version bump and paired backend/web release.",
+  "hashAlgorithm": "sha256",
+  "hashNormalization": "typescript-exported-declarations-token-stream/v1",
+  "contracts": [
+    {
+      "id": "@luban-cad/shared:LubanFeatureRpcInterface",
+      "package": "@luban-cad/shared",
+      "interfaceName": "LubanFeatureRpcInterface",
+      "source": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts",
+      "interfaceVersion": "1.89.0",
+      "sourceHash": "sha256:64103460179180000fd5dde8b07688da2789fc8a3b42bbce3800b0e9b38ce5ea",
+      "note": "Cross-repo Feature RPC: FeatureOp/FeatureParams/LubanFeatureType/DTOs and the RPC class surface."
+    },
+    {
+      "id": "@luban-cad/shared:LubanRpcInterface",
+      "package": "@luban-cad/shared",
+      "interfaceName": "LubanRpcInterface",
+      "source": "luban-cad/packages/shared/src/rpc/LubanRpcInterface.ts",
+      "interfaceVersion": "1.1.0",
+      "sourceHash": "sha256:f0992a0c79edd71f75c6e1359fe6e79d4ec45dcd47b0ea2148e4ad1ca0981e80",
+      "note": "Legacy/adjacent public RPC surface (non-edit paths); frozen for the same paired-release discipline."
+    }
+  ]
+}

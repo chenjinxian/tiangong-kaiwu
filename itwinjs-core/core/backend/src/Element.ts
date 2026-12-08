@@ -18,6 +18,7 @@ import { ClipVector, LowAndHighXYZProps, Range3d, Transform, YawPitchRollAngles 
 import { CustomHandledProperty, DeserializeEntityArgs, ECSqlRow, Entity } from "./Entity";
 import { EditTxn } from "./EditTxn";
 import { IModelDb, InsertElementOptions } from "./IModelDb";
+import { assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep } from "./internal/PSBRepRuntime";
 import { IModelElementCloneContext } from "./IModelElementCloneContext";
 import { DefinitionModel, DrawingModel, PhysicalModel, SectionDrawingModel } from "./Model";
 import { SubjectOwnsProjectInformationRecord, SubjectOwnsSubjects } from "./NavigationRelationship";
@@ -898,6 +899,10 @@ export abstract class GeometricElement3d extends GeometricElement {
     }
 
     if (instance.geometryStream) {
+      // X-07: a JSON geometry stream with BRep entries must not reach the
+      // native converter on a pre-handshake addon. Binary streams are copied
+      // raw and are intentionally skipped by the scanner.
+      assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props.row);
       const source = props.iModel[_nativeDb].convertOrUpdateGeometrySource({
         is2d: false,
         geom: instance.geometryStream as Uint8Array,
@@ -956,6 +961,9 @@ export abstract class GeometricElement3d extends GeometricElement {
       assignPlacement(props.placement);
     }
 
+    // X-07: BRep-bearing geom/builder payloads require the loaded addon to
+    // match the PSBRep runtime baseline before native conversion.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props);
     if (props.elementGeometryBuilderParams) {
       const source = iModel[_nativeDb].convertOrUpdateGeometrySource({
         builder: props.elementGeometryBuilderParams,
@@ -1081,6 +1089,8 @@ export abstract class GeometricElement2d extends GeometricElement {
     }
 
     if (instance.geometryStream) {
+      // X-07: see GeometricElement3d.deserialize.
+      assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props.row);
       const source = props.iModel[_nativeDb].convertOrUpdateGeometrySource({
         is2d: true,
         geom: instance.geometryStream,
@@ -1137,6 +1147,8 @@ export abstract class GeometricElement2d extends GeometricElement {
       assignPlacement(props.placement);
     }
 
+    // X-07: see GeometricElement3d.serialize.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props);
     if (props.elementGeometryBuilderParams) {
       const source = iModel[_nativeDb].convertOrUpdateGeometrySource({
         builder: props.elementGeometryBuilderParams,
@@ -2289,6 +2301,9 @@ export class GeometryPart extends DefinitionElement {
     }
 
     if (instance.geometryStream) {
+      // X-07: a JSON geometry stream with BRep entries must not reach the
+      // native part converter on a pre-handshake addon.
+      assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props.row);
       elProps.geom = props.iModel[_nativeDb].convertOrUpdateGeometryPart({
         geom: instance.geometryStream as Uint8Array,
         is2d: false,
@@ -2307,6 +2322,9 @@ export class GeometryPart extends DefinitionElement {
   public static override serialize(props: GeometryPartProps, iModel: IModelDb): ECSqlRow {
     const inst = super.serialize(props, iModel);
 
+    // X-07: BRep-bearing part geometry requires the loaded addon to match the
+    // PSBRep runtime baseline before native conversion.
+    assertNativePSBRepRuntimeHandshakeIfGeometryMayContainBRep(props);
     if (undefined !== props.geom) {
       const source = inst.geometryStream = iModel[_nativeDb].convertOrUpdateGeometryPart({
         geom: props.geom,

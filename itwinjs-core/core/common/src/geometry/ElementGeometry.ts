@@ -210,8 +210,6 @@ export enum BRepGeometryOperation {
   Cut = 4,
   /** Create a pad or pocket in the target (first entry) using a planar region (second entry) */
   Emboss = 5,
-  /** Create a solid from a surface by offsetting using the specified forward and backward distances */
-  Thicken = 6,
   /** Create a shelled solid by offsetting all faces by the supplied distance */
   Hollow = 7,
   /** Create a solid or surface by sweeping a planar profile (first entry) along a path (second entry) */
@@ -224,6 +222,36 @@ export enum BRepGeometryOperation {
   Offset = 11,
 }
 
+/** Public capability classification of one [[BRepGeometryOperation]].
+ * @alpha
+ */
+export type BRepGeometryCapability = "allowed" | "blocked-license" | "blocked-kernel";
+
+/**
+ * Exhaustive capability policy for every [[BRepGeometryOperation]].
+ *
+ * The mapped type makes a new enum member a compile-time error until it is
+ * classified. Legacy wire callers can still pass the removed numeric Thicken
+ * value (6); `IModelDb.createBRepGeometry` rejects it with `blocked-license`
+ * before native dispatch.
+ * @alpha
+ */
+/* eslint-disable @typescript-eslint/naming-convention -- keys mirror the public BRepGeometryOperation member names */
+export const BREP_GEOMETRY_OPERATION_POLICY: { readonly [K in keyof typeof BRepGeometryOperation]: BRepGeometryCapability } = {
+  Unite: "allowed",
+  Subtract: "allowed",
+  Intersect: "allowed",
+  Sew: "allowed",
+  Cut: "allowed",
+  Emboss: "allowed",
+  Hollow: "allowed",
+  Sweep: "allowed",
+  Loft: "allowed",
+  Round: "allowed",
+  Offset: "allowed",
+};
+/* eslint-enable @typescript-eslint/naming-convention */
+
 /** Parameters for [[BRepGeometryOperation.Cut]]
  * @alpha
  */
@@ -232,16 +260,6 @@ export interface BRepCutProps {
   distance?: number;
   /** Optional cut direction; in direction of profile normal if not specified */
   bothDirections?: boolean;
-}
-
-/** Parameters for [[BRepGeometryOperation.Thicken]]
- * @alpha
- */
-export interface BRepThickenProps {
-  /** Offset to apply in surface normal direction; at least one of frontDistance or backDistance must be specified */
-  frontDistance?: number;
-  /** Offset to apply in reverse surface normal direction */
-  backDistance?: number;
 }
 
 /** Parameters for [[BRepGeometryOperation.Hollow]]
@@ -323,7 +341,7 @@ export interface BRepGeometryCreate {
   /** Whether disjoint results should be returned as multiple entries or a single disjoint body */
   separateDisjoint?: boolean;
   /** Options and parameters for this operation */
-  parameters?: BRepCutProps | BRepThickenProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps | BRepSweepProps;
+  parameters?: BRepCutProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps | BRepSweepProps;
 }
 
 /** Information provided to [[BRepGeometryFunction]].

@@ -192,7 +192,7 @@
 - **MS 版本必须与 workspace shared 匹配**：Docker/WSL 重启后不要用陈旧
   `dist-backend`（实测 backend 1.64.0 对 workspace shared 1.68.0 会报
   `Part Studio 列表加载失败：Backend version ... does not match frontend`）；
-  用 `start-ms-host.ps1 -Source D:\Github\luban-backend\modeling-server -Detach`
+  用 `start-ms-host.ps1 -Source <私有 backend 仓>/modeling-server -Detach`
   源码模式启动。Vite dev server 必须带 `VITE_E2E_HOOKS=true`（Playwright
   的 webServer 会注入；手工 `pnpm dev` 会缺 `window.__lubanE2E`，报
   “E2E hook 不可用”）。

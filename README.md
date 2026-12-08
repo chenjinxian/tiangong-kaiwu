@@ -1,28 +1,28 @@
-<h1 align="center">天工开物 · 鲁班CAD</h1>
+<h1 align="center">天工开物 · 玄镜CAD</h1>
 
-<p align="center"><strong>说出要什么，鲁班给你真形。</strong><br/>
+<p align="center"><img src="luban-cad/apps/web/public/brand/company/yunji-logo.png" alt="云基智慧" height="44"/></p>
+
+<p align="center"><strong>说出要什么，玄镜给你真形。</strong><br/>
 面向工业制造的 AI + CAD 云端参数化设计平台 · 真实 BRep · 可撤销事务 · 真实示例复刻</p>
 
 <p align="center">
-  <a href="luban-cad/apps/web/public/showcase/tutorial2-demo-1080p.webm">
-    <img src="luban-cad/apps/web/public/showcase/demo-preview.gif" alt="鲁班CAD 动图预览：文档中心、草图、拉伸、圆角与孔" width="100%"/>
+  <a href="luban-cad/apps/web/public/showcase">
+    <img src="luban-cad/apps/web/public/showcase/hero-tutorial2.webp" alt="玄镜CAD 参数化建模实机截图" width="100%"/>
   </a>
 </p>
 
 <p align="center">
-  <strong>▶ <a href="luban-cad/apps/web/public/showcase/tutorial2-demo-1080p.webm">观看完整宣传片</a></strong>
-  （1080p · 01:21 · 真实鼠标轨迹；上方动图自动循环）&nbsp;·&nbsp;
-  <a href="luban-cad/apps/web/public/showcase">4K 实机截图</a>
+  <strong>云原生 AI + CAD · 真实 BRep · 可撤销事务 · 真实示例复刻</strong>&nbsp;·&nbsp;
+  <a href="luban-cad/apps/web/public/showcase">实机截图</a>
 </p>
 
-> **产品介绍页**：本地栈入口 `http://localhost:5301/`，前端 dev 为 `http://localhost:5300/`；主页即完整宣传片与能力展示（`/showcase` 同内容），无需登录。
-> 宣传片完整版在产品主页 `/` 内嵌播放。GitHub README 不支持内嵌仓库内的视频文件，因此 README 使用自动循环的动图预览，点击可打开完整 1080p 视频。
+> **产品介绍页**：本地栈入口 `http://localhost:5301/`，前端 dev 为 `http://localhost:5300/`；主页为实机截图与能力展示（`/showcase` 同内容），无需登录。
 
 ---
 
-## 鲁班CAD 是什么
+## 玄镜CAD 是什么
 
-鲁班CAD 是**生成式 CAD**：面向工业制造，把设计意图变成由 **真形（TrueForm）几何内核**产出的、
+玄镜CAD 是**生成式 CAD**：面向工业制造，把设计意图变成由 **真形（TrueForm）几何内核**产出的、
 可用于制造的 **真实 BRep 实体**，而不是通用文生 3D 的 Mesh。
 
 产品底座是 vendored **iTwin.js / iModel / BIS**：模型、特征树、草图、参数、选择、事务与变更历史
@@ -90,7 +90,7 @@ corepack pnpm@10 exec playwright test e2e/examples/verify-imodels.spec.ts
    ▼
 nginx ─┬─ /api /ws /ipc → modeling-server :5401（Briefcase / FeatureOp / 真形几何内核）
        ├─ /auth /itwins /imodels → iModelHub :5400（用户 / 项目 / 模型 / changeset / 权限）
-       ├─ /azurite → Azurite :10500（baseline / changeset / tile / 缩略图）
+       ├─ /azurite/.../tiles/* → Azurite :10500（仅 tile；非 tile 404；release edge 不变）
        └─ / → web（静态）
 ```
 
@@ -123,17 +123,29 @@ cd tiangong-kaiwu
 powershell -NoProfile -File scripts/quickstart.ps1
 ```
 
-一键完成：生成 `.env`（随机密钥）→ 匿名下载 modeling-server 产物（SHA256 校验）+ 4 个 GHCR 公开镜像（web / bff / imodelhub / webhook-agent）→ 启动容器栈与宿主后端 → 全栈验收 → 打开 **http://localhost:5301**。
+一键完成：生成 `.env`（随机密钥）→ 匿名下载 modeling-server 产物（SHA256 校验）+ 4 个同代 GHCR 公开镜像（web / bff / imodelhub / webhook-agent，统一 `LUBAN_RELEASE_TAG`）→ 启动容器栈与宿主后端 → 全栈验收 → 打开 **http://localhost:5301**。
+
+首次使用：在登录页注册。若页面提示查收邮件，打开栈内邮件箱 **http://localhost:1080**（Maildev）点击确认链接，再回产品页登录；旧版公开镜像可能注册后直接登录。本地栈不会向真实邮箱发信，Maildev 只展示发给本机测试邮箱的邮件。
+
+> 当前 quickstart 默认获取 **`backend-20261129b`（本地体验预览，W7.1 native）**：
+> web 以 B-model 开启构建，新用户可完成注册/登录 → 新建文档 → 新建 iModel →
+> Part Studio → 草图/拉伸/撤销重做。该预览未提供 SBOM/签名/attestation/
+> release-manifest，未宣称 G0/G1 工业 Gate 通过；详情与镜像 digest 见
+> [`docs/RELEASE-backend-20261129b.md`](docs/RELEASE-backend-20261129b.md)。
 
 等价的 5 步手动流程：
 
 ```powershell
 powershell -File scripts/generate-env.ps1     # 生成根 .env（幂等）
-powershell -File scripts/fetch-backend.ps1    # 公开 Release 产物 + GHCR 公开镜像
+powershell -File scripts/fetch-backend.ps1    # 公开 Release 产物 + 同代 GHCR 镜像
 docker compose up -d                          # hub / web / nginx / 基础设施
 powershell -File scripts/start-ms-host.ps1 -Detach
-powershell -File scripts/verify-stack.ps1     # 全栈验收
+powershell -File scripts/verify-stack.ps1     # 全栈验收（含 web/MS 契约兼容）
 ```
+
+`fetch-backend.ps1` 会把 Release tag 写入 `.env` 的 `LUBAN_RELEASE_TAG`；compose 的
+四个公开镜像与 modeling-server 产物使用同一 tag，避免 web 镜像与后端契约各自
+浮动到 `latest`。发布新 backend 时必须用同一 tag 推送四个镜像（见发布清单）。
 
 停止：`docker compose down` + `powershell -File scripts/stop-ms-host.ps1`。首次下载约 5–30 分钟（支持断点续传）、磁盘约 6–8 GB。当前不支持 Linux/macOS/Apple Silicon（modeling-server 是 Windows 原生宿主进程）。完整说明、升级与故障排查见 [`docs/Deployment-Guide.md`](docs/Deployment-Guide.md) 与 [`docs/README.md`](docs/README.md)。
 
@@ -157,14 +169,20 @@ corepack pnpm@10 run lint
 corepack pnpm@10 exec playwright test e2e/documents.spec.ts e2e/part-studio.spec.ts
 ```
 
-- 当前基线：`apps/web` **1389/1389** 单测；tsc/lint 绿；viewer 127、shared 159。
+> **源码 dev 的契约约束**：本仓源码的 Feature RPC 契约可能新于最新公开
+> backend release。直接 `pnpm dev`/`rebuild-web.ps1` 得到的新前端不能与旧产物
+> 混用；`fetch-backend.ps1 -RebuildWeb` 会在契约不一致时拒绝执行（
+> `-AllowContractSkew` 仅用于显式开发者覆盖）。外部体验请走 quickstart 的
+> 同代公开镜像；需要新前端时必须同时提供匹配的 backend 产物。
+
+- 当前基线：`apps/web` **2781/2781** 单测；tsc/lint 绿；viewer 127、shared 159。
 - iTwin.js fork 改动须登记 `docs/ITWINJS_CORE_MODIFICATIONS.md`，并按 Rush 重建下游产物。
 - 后端源码在私有仓，本仓只消费 GHCR 镜像与 GitHub Releases 产物；不提交私有源码/密钥/native 证据。
 
 ## 文档与参与
 
 - [产品介绍页实现与 UI 对齐记录](docs/UI-ONSHAPE-PARITY-2026-11-02.md)
-- [架构](docs/Architecture.md) · [路线图](docs/ROADMAP.md) · [开发规则](docs/DEVELOPMENT-RULES.md)
+- [架构](docs/Architecture.md) · [路线图](docs/ROADMAP.md) · [团队执行方案](docs/architecture/TEAM-EXECUTION-PLAN-2026-11-25.md) · [开发规则](docs/DEVELOPMENT-RULES.md)
 - [文档总索引](docs/README.md) · [已删除文档历史](docs/HISTORY.md)
 - 相关公开项目：[DanQing](https://github.com/chenjinxian/DanQing)（纯客户端图形引擎）、[DanQing-Data](https://github.com/chenjinxian/DanQing-Data)（演示数据）、[Releases](https://github.com/chenjinxian/tiangong-kaiwu/releases)
 - 欢迎 Issue / PR；界面变化请附截图或录屏。私有后端、真形内核、绳墨求解器不在本仓展开。

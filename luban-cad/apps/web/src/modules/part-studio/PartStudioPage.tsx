@@ -132,19 +132,19 @@ import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Button, Dialog, Text } from '@itwin/itwinui-react';
+import { Badge, Button, Dialog, Text } from '@itwin/itwinui-react';
 import {
   ensureEditTools,
   fitViewToModelRanges,
   useBriefcaseConnection,
   useViewport,
 } from '@luban-cad/viewer';
-import type { PartStudioInfo } from '@luban-cad/shared';
+import { LubanFeatureRpcInterface, type PartStudioInfo } from '@luban-cad/shared';
 import { IModelApp, NotifyMessageDetails, OutputMessagePriority } from '@itwin/core-frontend';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import { AuthSession } from '@clients/auth/AuthSession.js';
 import { ItwinsClient } from '@clients/itwins/ItwinsClient.js';
-import { ImodelsClient } from '@clients/imodels/ImodelsClient.js';
+import { ImodelsClient, type NamedVersion } from '@clients/imodels/ImodelsClient.js';
 import { isBModelItwin } from '@clients/itwins/types.js';
 import type { DocumentMode } from '@modules/documents';
 import { useWorkspaceRef } from '@common/workspace/use-workspace-ref.js';
@@ -167,6 +167,7 @@ import {
   clearCanvasSelection,
   partSelectionsFromTree,
 } from './internal/selection-authority.js';
+import { formatRpcV2Issue, readFeatureTreeEntryIdentity } from './internal/rpc-v2-readsurface.js';
 import { useOnshapeSelection } from './hooks/useOnshapeSelection.js';
 import { useEditingScope } from './hooks/useEditingScope.js';
 import { resolveAutoPushEnabled, useAutoPush } from './hooks/useAutoPush.js';
@@ -194,9 +195,15 @@ import { useDatumVisibility } from './hooks/useDatumVisibility.js';
 import { useUndoRedo } from './hooks/useUndoRedo.js';
 import { usePartStudioStore } from './stores/use-part-studio-store.js';
 import { BODY_PRODUCING_FEATURE_TYPES } from './types.js';
-import { bodiesForDisplay } from './internal/body-display.js';
+import { bodiesForDisplay, readTrustedBodies, trustedBodyKeySet } from './internal/body-display.js';
 import { clearActiveOnshapeHighlight } from './internal/onshape-selection-runtime.js';
 import { fitVisibleContent } from './internal/fit-visible.js';
+import {
+  toVersionReadonlyError,
+  versionTargetFor,
+  type VersionReadonlyRequest,
+  type VersionReadonlyView,
+} from './internal/version-readonly.js';
 import './PartStudioPage.css';
 
 export function PartStudioPage(): React.JSX.Element {
@@ -208,6 +215,16 @@ export function PartStudioPage(): React.JSX.Element {
   // 权限门（M5-T3 真实判定收编 M4 中期口径）：可编辑 = !viewOnly ∧ 权限
   // editable（viewOnly=store 仅查看切片；权限=iModel 级我的权限查询）。
   const viewOnly = usePartStudioStore((s) => s.viewOnly.isActive);
+  // G-H3：Named Version 会话内只读打开（无版本 URL/typed tab——首切片）。
+  // 选中即把连接目标切到 `{namedVersionId}`；退出即回 latest-head（仍受权限
+  // 只读/A 只读约束）。版本身份只在本页 state，刷新即回 head（诚实语义）。
+  const [openVersion, setOpenVersion] = React.useState<VersionReadonlyRequest | null>(null);
+  const versionReadonly = openVersion !== null;
+  // 文档切换不得把旧文档的 NV id 带进新 iModel（否则 404）；离开页面由路由卸载。
+  React.useEffect(() => {
+    setOpenVersion(null);
+  }, [iTwinId, iModelId]);
+  const versionTarget = versionTargetFor(openVersion);
   const permissions = usePermissions({ iTwinId: iTwinId ?? null, iModelId: iModelId ?? null });
   // P2.4 F2：分享管理门=iTwin RBAC（服务端 grant/revoke/setSecured 只认它）；
   // 重命名门=iModel 权限（PATCH /imodels/:id 的 IMODELS_MANAGE）。两个门源
@@ -247,12 +264,16 @@ export function PartStudioPage(): React.JSX.Element {
   // effect 依赖，保守只读打开会在 marker 稍后成功时留下不可升级的只读连接
   // （UI 可编辑但所有写必败）。待 mode 已知后再首开；R1 的兜底见下方
   // readonlyBlocked（权限/连接相位漂移时阻塞写 UI 并提示刷新）。
+  // versionTarget 存在时 viewer 走 `downloadVersionBriefcase` 并强制只读；
+  // 缺省字段不出现（latest-head 调用形状逐字节不变）。对象每次渲染新建但
+  // viewer 以内容键判定重开——同版本重渲染不重建连接。
   const briefcase = useBriefcaseConnection(
     iTwinId && iModelId && !permissions.isLoading && mode !== undefined
       ? {
           iTwinId,
           iModelId,
-          readonly: viewOnly || permissions.mode === 'readonly' || mode !== 'B',
+          readonly: versionReadonly || viewOnly || permissions.mode === 'readonly' || mode !== 'B',
+          ...(versionTarget ? { versionTarget } : {}),
         }
       : null,
   );
@@ -263,11 +284,19 @@ export function PartStudioPage(): React.JSX.Element {
   // 首开只读的连接（权限/模式相位漂移）绝不按可写对待：不取租约、不开写 UI、
   // 不自动 create；下方阻塞横幅提示刷新。
   const connectionReadonly = briefcase.connection?.isReadonly === true;
+  // G-H3：版本只读是主动语义——即使版本连接尚在下载（connection=null，相位上
+  // 看似可写），也不得短暂开放写会话/写 UI；绝不把版本误当 head 可写会话。
   const writableSession =
-    mode === 'B' && !viewOnly && permissions.mode === 'editable' && !connectionReadonly;
+    !versionReadonly &&
+    mode === 'B' &&
+    !viewOnly &&
+    permissions.mode === 'editable' &&
+    !connectionReadonly;
   /** R1：上下文应可写但连接以只读打开（首开定读写、readonly 不参与重开）——
-   *  唯一出口是整页刷新；期间所有写面收口并显示阻塞提示（不撒谎）。 */
+   *  唯一出口是整页刷新；期间所有写面收口并显示阻塞提示（不撒谎）。
+   *  G-H3：版本只读不是相位漂移——不得误报「刷新以可写重开」。 */
   const readonlyBlocked =
+    !versionReadonly &&
     mode === 'B' &&
     !viewOnly &&
     permissions.mode === 'editable' &&
@@ -330,6 +359,31 @@ export function PartStudioPage(): React.JSX.Element {
     !permissions.error &&
     permissions.permissions.includes('imodels_manage');
 
+  // G-H3 版本视图（呈现面）：resolved=downloadVersionBriefcase 的不可变身份；
+  // error=打开失败（409 可重试 vs 404/未支持 fail-closed）；两者皆无=打开中。
+  const versionView: VersionReadonlyView | null = openVersion
+    ? {
+        request: openVersion,
+        resolved: briefcase.version ?? null,
+        isLoading: briefcase.isLoading,
+        error: briefcase.error ? toVersionReadonlyError(briefcase.error) : null,
+      }
+    : null;
+  // 版本入口启用条件（诚实门）：仅 B 文档、权限/模式已落定、无连接切换在途。
+  // A 旧文档不提供版本打开（A 只读语义已由 legacy 路径承载，避免未验证组合）；
+  // 版本打开失败（isLoading=false）时仍允许改选其它版本。
+  const canOpenNamedVersion =
+    mode === 'B' && !permissions.isLoading && !briefcase.isLoading;
+  const handleOpenNamedVersion = React.useCallback((version: NamedVersion): void => {
+    setOpenVersion({ namedVersionId: version.id, name: version.name });
+  }, []);
+  const handleExitVersion = React.useCallback((): void => {
+    setOpenVersion(null);
+  }, []);
+  const handleRetryVersionOpen = React.useCallback((): void => {
+    briefcase.retry();
+  }, [briefcase.retry]);
+
   return (
     <PartStudioSession
       iTwinId={iTwinId ?? ''}
@@ -341,6 +395,11 @@ export function PartStudioPage(): React.JSX.Element {
       canManageShare={canManageShare}
       canManageDocument={canManageDocument}
       readonlyBlocked={readonlyBlocked}
+      versionView={versionView}
+      canOpenNamedVersion={canOpenNamedVersion}
+      onOpenNamedVersion={handleOpenNamedVersion}
+      onRetryVersionOpen={handleRetryVersionOpen}
+      onExitVersion={handleExitVersion}
       connection={briefcase.connection}
       connectionLoading={briefcase.isLoading}
       connectionError={briefcase.error}
@@ -378,6 +437,16 @@ interface PartStudioSessionProps {
   canManageDocument: boolean;
   /** R1：上下文可写但连接以只读打开（首开定读写）——写面收口 + 刷新提示。 */
   readonlyBlocked: boolean;
+  /** G-H3：会话内 Named Version 只读视图；null=latest-head。 */
+  versionView: VersionReadonlyView | null;
+  /** 版本入口启用条件（B 文档 ∧ 权限/模式落定 ∧ 无连接切换在途）。 */
+  canOpenNamedVersion: boolean;
+  /** 打开命名版本（会话内只读；无版本 URL）。 */
+  onOpenNamedVersion: (version: NamedVersion) => void;
+  /** 重试版本打开（409 CheckpointNotReady；同目标，不回退 head）。 */
+  onRetryVersionOpen: () => void;
+  /** 退出版本视图，回到 latest-head（仍受权限/A 只读约束）。 */
+  onExitVersion: () => void;
   connection: BriefcaseConnection | null;
   /** briefcase 打开中（M5-T2 isLoading 消费：画布骨架 + 状态栏「正在打开文档…」）。 */
   connectionLoading: boolean;
@@ -412,6 +481,11 @@ function PartStudioSession({
   canManageShare,
   canManageDocument,
   readonlyBlocked,
+  versionView,
+  canOpenNamedVersion,
+  onOpenNamedVersion,
+  onRetryVersionOpen,
+  onExitVersion,
   connection,
   connectionLoading,
   connectionError,
@@ -504,11 +578,21 @@ function PartStudioSession({
   const handleEditVariable = React.useCallback((variableId: string) => {
     openVariablesDialog({ active: 'variables', variableId });
   }, [openVariablesDialog]);
+  // R2-WEB：唯一 body 信任边界（同 FeatureTree/选择/对话框/拓扑/Ribbon）。
+  // invalid v2 body 不进入显示/写目标，但诊断由 FeatureTree 从原始读面呈现。
+  const trustedBodiesRead = React.useMemo(
+    () => readTrustedBodies(featureSystem.bodies),
+    [featureSystem.bodies],
+  );
+  const trustedBodyKeys = React.useMemo(
+    () => (featureSystem.bodiesLoaded ? trustedBodyKeySet(featureSystem.bodies) : undefined),
+    [featureSystem.bodies, featureSystem.bodiesLoaded],
+  );
   // ADR-0017 追补：UI 唯一显示 body 集——滤除后端 init 占位 BodySolid（无源、
   // 无几何），空 Part Studio 与 Onshape 一样显示 0 零件、默认基准面可见。
   const displayBodies = React.useMemo(
-    () => bodiesForDisplay(featureSystem.bodies, featureSystem.tree),
-    [featureSystem.bodies, featureSystem.tree],
+    () => bodiesForDisplay(trustedBodiesRead?.bodies ?? [], featureSystem.tree),
+    [trustedBodiesRead, featureSystem.tree],
   );
   // 2026-11-13：consumed body 隐藏源必须取自**未过滤**读面（displayBodies 已滤
   // consumed；从它推导会让 neverDrawn 恒空 = 删除特征后体残留的根因）。
@@ -606,6 +690,7 @@ function PartStudioSession({
     connection ?? undefined,
     viewport,
     sketchActiveForSelection || dialogActiveForSelection,
+    trustedBodyKeys,
   );
 
   // Onshape 零件列表选择（X-03 单一权威）：tree 中的 part 节点 → store.canvas
@@ -756,6 +841,26 @@ function PartStudioSession({
     if (activeDialog.active !== 'feature' || activeDialog.mode !== 'edit') return undefined;
     return featureSystem.tree.find((entry) => entry.id === activeDialog.featureId)?.params;
   }, [activeDialog, featureSystem.tree]);
+  // R2-WEB：树行 paramsVersion/paramsDigest 进入编辑门/代际声明（v2 envelope →
+  // 对话框禁写；v1 声明随 updateParams 透传，不显示 v2 徽标）。
+  const editFeatureParamsDeclaration = React.useMemo(() => {
+    if (activeDialog.active !== 'feature' || activeDialog.mode !== 'edit') return undefined;
+    const entry = featureSystem.tree.find((candidate) => candidate.id === activeDialog.featureId);
+    if (entry === undefined) return undefined;
+    const identity = readFeatureTreeEntryIdentity(entry, `featureTree:${activeDialog.featureId}`);
+    if (identity.kind === 'invalid')
+      return { identityError: formatRpcV2Issue(identity.issue) };
+    if (identity.kind === 'v2')
+      return {
+        ...(identity.paramsVersion === undefined ? {} : { paramsVersion: identity.paramsVersion }),
+        ...(identity.paramsDigest === undefined ? {} : { paramsDigest: identity.paramsDigest }),
+        ...(identity.featureInstanceId === undefined ? {} : { featureInstanceId: identity.featureInstanceId }),
+        ...(identity.refVersion === undefined ? {} : { refVersion: identity.refVersion }),
+      };
+    if (identity.kind === 'legacy' && identity.paramsVersion !== undefined)
+      return { paramsVersion: identity.paramsVersion };
+    return undefined;
+  }, [activeDialog, featureSystem.tree]);
 
   // Onshape live（2026-11-12）：新建草图对话框打开时，树立即出现高亮「草图 N」
   // 行（✓ 前即存在；✗ 关闭即消失）。✓ 后进入草图编辑态（真实行接管）即隐藏；
@@ -790,12 +895,20 @@ function PartStudioSession({
   // 保存/推送入口；「创建版本…」确认前先 flush（见下方对话框 onConfirm）。
   // 环境开关必须参与总门（`VITE_EDITOR_AUTOSAVE=0` 可关闭自动保存；
   // 见 resolveAutoPushEnabled 注记——裸 canEdit 会覆盖 hook 的环境缺省）。
+  // `autoPushFailureRef`：本次「打开版本」前的 flush 是否失败——推送失败后
+  // hasPendingTxns 可能已 false（本地已落盘但未上传），单看 pending 不足以
+  // 阻止切走；失败也必须拒绝切换。
+  const autoPushFailureRef = React.useRef(false);
+  const [undoBoundaryNotice, setUndoBoundaryNotice] = React.useState(false);
+  React.useEffect(() => setUndoBoundaryNotice(false), [connection]);
   const autoPush = useAutoPush(connection ?? undefined, undoRedo.hasUnsavedChanges, {
     enabled: resolveAutoPushEnabled(canEdit, readonlyBlocked),
+    onUndoBoundary: () => setUndoBoundaryNotice(true),
     onPushed: () => {
       void queryClient.invalidateQueries({ queryKey: ['part-studio', 'changesets', iModelId] });
     },
     onError: (message) => {
+      autoPushFailureRef.current = true;
       IModelApp.notifications.outputMessage(
         new NotifyMessageDetails(
           OutputMessagePriority.Error,
@@ -804,6 +917,74 @@ function PartStudioSession({
       );
     },
   });
+
+  // G-H3 安全前置：切版本会关闭 head 连接，而自动保存可能仍在 20s 防抖/重试窗口
+  // ——直接切换可能丢掉尚未推送的本地编辑。打开版本前强制 flush 并用真实
+  // `txns.hasPendingTxns()` 复检：只要仍有 pending 就拒绝切换（可见错误提示，
+  // 不静默丢编辑，也不回落 head）。版本模式/无 head 连接没有待推送的 head 编辑，
+  // 直接切换（且绝不尝试 flush）。`pushing` 期间入口禁用（见下方 canOpenVersionNow）。
+  const versionOpenInFlightRef = React.useRef(false);
+  const canOpenVersionNow = canOpenNamedVersion && autoPush.state !== 'pushing';
+  const handleOpenNamedVersionSafe = React.useCallback((version: NamedVersion): void => {
+    if (versionOpenInFlightRef.current) return;
+    // 版本→版本（当前连接是只读版本 briefcase）或 head 打开失败（无连接）：
+    // 不存在可丢的本地 head 编辑，跳过 flush 直接切换（要求 3）。
+    if (versionView || !connection) {
+      onOpenNamedVersion(version);
+      return;
+    }
+    const notifyBlocked = (reason: 'pushing' | 'pending'): void => {
+      IModelApp.notifications.outputMessage(
+        new NotifyMessageDetails(
+          OutputMessagePriority.Error,
+          t(reason === 'pushing'
+            ? 'partStudio.version.saveInProgress'
+            : 'partStudio.version.unsavedChangesBlocked'),
+        ),
+      );
+    };
+    // 自动保存推送在途：切走会关闭 head（可能中断上传）——拒绝并提示稍后重试。
+    if (autoPush.isPushing()) {
+      notifyBlocked('pushing');
+      return;
+    }
+    versionOpenInFlightRef.current = true;
+    const headConnection = connection;
+    // 进入本次切换前的自动保存失败态：若 flush 没有真正推送（pending 已 false，
+    // flush 返回 false），无法证明上次失败的上传已被补上——不得切走。
+    const hadPriorAutoPushError = autoPush.state === 'error';
+    // 本次切换窗口内的自动保存失败（onError 置位）：即使 hasPendingTxns 已 false
+    //（本地已落盘但上传失败），也不得切走。
+    autoPushFailureRef.current = false;
+    void (async () => {
+      try {
+        // flush 失败经 autoPush.onError 已可见；成功后仍以 txns 真实状态复检
+        //（覆盖推送失败/推送期间又产生新编辑/并发推送等竞态）。
+        const flushed = await autoPush.flush();
+        let pending = true;
+        try {
+          pending = await headConnection.txns.hasPendingTxns();
+        } catch {
+          pending = true; // 状态查询失败按「有 pending」处理：fail-closed 不切走
+        }
+        if (autoPush.isPushing()) {
+          notifyBlocked('pushing');
+          return;
+        }
+        if (pending || autoPushFailureRef.current || (hadPriorAutoPushError && !flushed)) {
+          notifyBlocked('pending');
+          return;
+        }
+        onOpenNamedVersion(version);
+      } catch (err) {
+        // flush 理论上不抛（内部兜底），此处防未来改动：仍不得丢编辑切走。
+        notifyBlocked('pending');
+        console.warn('[PartStudioPage] flush before version open failed:', err);
+      } finally {
+        versionOpenInFlightRef.current = false;
+      }
+    })();
+  }, [autoPush, connection, onOpenNamedVersion, t, versionView]);
 
   // e2e/legacy helper 的显式描述推送桥（自动保存描述恒「自动保存」；老 spec 用
   // 自定义 description 断言 hub changeset）。仅在有未推送变更时推，绝不造空 changeset。
@@ -816,18 +997,49 @@ function PartStudioSession({
       await conn.pushChanges(description);
       return true;
     });
+    // E2E 写面必须走页面自己的 /ipc WS 会话：C2 起客户端 sessionId 不授权，
+    // 页面持有写租约；测试若用独立 HTTP RPC 借租约会被服务端正确拒绝。
+    // 该桥仅在 VITE_E2E_HOOKS=true 时暴露，生产包不注册。
+    const callFeatureRpc = async (method: string, args: unknown[]): Promise<unknown> => {
+      const client = LubanFeatureRpcInterface.getClient() as unknown as
+        Record<string, (...a: unknown[]) => Promise<unknown>>;
+      const fn = client[method];
+      if (typeof fn !== 'function') throw new Error(`unknown feature RPC method: ${method}`);
+      // 所有特征 RPC 首参都是 iModelKey；以当前连接键为准，e2e 跨 reload 的
+      // 旧 ctx.dbKey（前一会话文件已回收）不再导致 404。
+      const call = connection ? [connection.key, ...args.slice(1)] : args;
+      const result = await fn.apply(client, call);
+      // 写面成功后刷新页面树/草图派生态（等价 UI applyOp 的收尾）；否则随后
+      // 打开的对话框看不到 helper 刚写入的 sketch/extrude。
+      const isWrite = method === 'applyFeatureOp'
+        || method === 'applyFeatureOps'
+        || method === 'createPartStudio'
+        || method === 'renamePartStudio'
+        || method === 'deletePartStudio'
+        || method === 'renameFeature'
+        || method === 'renameBody';
+      if (isWrite && (result as { ok?: boolean } | undefined)?.ok !== false) {
+        await featureSystem.refresh().catch(() => undefined);
+      }
+      return result;
+    };
+    type E2EAppHook = {
+      flushAutoPush?: typeof flushAutoPush;
+      callFeatureRpc?: typeof callFeatureRpc;
+    };
     if (import.meta.env.VITE_E2E_HOOKS === 'true') {
-      const host = window as unknown as {
-        __lubanE2EApp?: { flushAutoPush?: typeof flushAutoPush };
-      };
-      host.__lubanE2EApp = { ...host.__lubanE2EApp, flushAutoPush };
+      const host = window as unknown as { __lubanE2EApp?: E2EAppHook };
+      host.__lubanE2EApp = { ...host.__lubanE2EApp, flushAutoPush, callFeatureRpc };
     }
     return () => {
       dispose();
-      const host = window as unknown as { __lubanE2EApp?: { flushAutoPush?: typeof flushAutoPush } };
-      if (host.__lubanE2EApp) delete host.__lubanE2EApp.flushAutoPush;
+      const host = window as unknown as { __lubanE2EApp?: E2EAppHook };
+      if (host.__lubanE2EApp) {
+        delete host.__lubanE2EApp.flushAutoPush;
+        delete host.__lubanE2EApp.callFeatureRpc;
+      }
     };
-  }, [connection]);
+  }, [connection, featureSystem.refresh]);
 
   // 连接相位呈现（M5-T2）：briefcase 下载中/失败两态此前零消费——连接失败时
   // 状态栏走 useViewport ready 相位显示「已连接」、画布永不出图（M4 终审
@@ -841,7 +1053,12 @@ function PartStudioSession({
   // 画布错误面合流（T2 评审 Important）：viewport 创建失败是同族子类——useViewport
   // 只 setError 不翻相位（phase 可仍 ready，此前残存「已连接+黑屏」），与
   // briefcase 失败同面呈现，briefcase 优先（与状态栏序一致：上游失败因优先）。
-  const canvasErrorMessage = connectionErrorMessage ?? viewportError;
+  // G-H3：版本打开失败归版本横幅（409 可重试/404 fail-closed），不得落到
+  // 通用「文档打开失败 + 刷新页面」面——那会把主动版本只读误报成可写重开路径；
+  // viewport 自身失败仍照常呈现。
+  const canvasErrorMessage = versionView
+    ? viewportError
+    : (connectionErrorMessage ?? viewportError);
 
   // 顶栏三回调 canEdit 门（T4 评审 Minor-1 的 M5-T3 收编）：与键盘保存同口径
   //——viewOnly ∨ 权限只读下三钮点击不触发（连接虽可写打开，编辑面已整体收口）。
@@ -1057,10 +1274,20 @@ function PartStudioSession({
         className="part-studio-visually-hidden"
         data-testid="part-studio-autosave-state"
         data-state={autoPush.state}
+        data-error-code={autoPush.errorCode}
         aria-live="polite"
       >
         {autoPush.state}
       </span>
+      {undoBoundaryNotice && (
+        <div
+          role="status"
+          className="part-studio-scope-banner"
+          data-testid="part-studio-undo-boundary"
+        >
+          {t('partStudio.autosave.undoBoundary')}
+        </div>
+      )}
       <PartStudioTopBar
         iTwinId={iTwinId}
         iModelId={iModelId}
@@ -1076,6 +1303,78 @@ function PartStudioSession({
           data-testid="part-studio-readonly-banner"
         >
           {t('partStudio.aMode.banner')}
+        </div>
+      )}
+      {/* G-H3：版本只读横幅——意图只读（主动打开 NV）与权限只读/A 只读/相位漂移
+          分线：显示 NV 名/changeset/checkpoint 身份 + 只读 badge；409 可重试，
+          404/未支持 fail-closed 且只提供「返回最新版本」，绝不静默回退 head。 */}
+      {versionView && (
+        <div
+          role={versionView.error ? 'alert' : 'status'}
+          className={`part-studio-scope-banner${versionView.error ? ' part-studio-scope-banner--error' : ''}`}
+          data-testid="part-studio-version-banner"
+          data-version-id={versionView.request.namedVersionId}
+          data-version-state={
+            versionView.error ? 'error' : (versionView.resolved ? 'ready' : 'opening')
+          }
+          data-version-retryable={versionView.error?.retryable ? 'true' : undefined}
+        >
+          {versionView.error ? (
+            <>
+              <span data-testid="part-studio-version-error">
+                {versionView.error.retryable
+                  ? t('partStudio.version.checkpointNotReady')
+                  : t('partStudio.version.openFailed', { message: versionView.error.message })}
+              </span>
+              {versionView.error.retryable && (
+                <span className="part-studio-scope-banner__list">
+                  {versionView.error.message}
+                </span>
+              )}
+              {versionView.error.retryable && (
+                <button
+                  type="button"
+                  className="part-studio-scope-banner__action"
+                  data-testid="part-studio-version-retry"
+                  onClick={onRetryVersionOpen}
+                >
+                  {t('partStudio.version.retry')}
+                </button>
+              )}
+            </>
+          ) : versionView.resolved ? (
+            <>
+              <span data-testid="part-studio-version-readonly">
+                <Badge backgroundColor="neutral">{t('partStudio.version.readonlyBadge')}</Badge>
+              </span>
+              <span data-testid="part-studio-version-identity">
+                {t('partStudio.version.identity', {
+                  name: versionView.request.name,
+                  changesetIndex: versionView.resolved.target.changesetIndex,
+                })}
+                {' · '}
+                <span data-testid="part-studio-version-checkpoint">
+                  <Badge backgroundColor="positive">
+                    {t('partStudio.version.checkpointReady', {
+                      checkpointIndex: versionView.resolved.checkpoint.changesetIndex,
+                    })}
+                  </Badge>
+                </span>
+              </span>
+            </>
+          ) : (
+            <span data-testid="part-studio-version-opening">
+              {t('partStudio.version.opening', { name: versionView.request.name })}
+            </span>
+          )}
+          <button
+            type="button"
+            className="part-studio-scope-banner__action"
+            data-testid="part-studio-version-exit"
+            onClick={onExitVersion}
+          >
+            {t('partStudio.version.returnToLatest')}
+          </button>
         </div>
       )}
       {/* R2：active-scope 物理模型查询失败——非阻断提示条（连接/文档本身正常，
@@ -1223,6 +1522,7 @@ function PartStudioSession({
           {/* 工具 ribbon（os-11 第二行）：撤消/重做 + 特征组 + 命令搜索触发钮。 */}
           <Ribbon
             canEdit={canEdit}
+            trustedBodyKeys={trustedBodyKeys}
             canUndo={undoRedo.canUndo}
             canRedo={undoRedo.canRedo}
             onUndo={handleUndo}
@@ -1246,7 +1546,9 @@ function PartStudioSession({
               // B6 M-A3.2a：读面仅在成功读取后下传（初次失败/未就绪 → 树回退 legacy
               // 物理查询；I1：初次失败也下传 bodiesError → 可见错误条 + 重试，不静默）。
               // I3：viewport 显式下传 → consumed 隐藏随晚到/重建视口重跑。
-              bodies={featureSystem.bodiesLoaded ? displayBodies : undefined}
+              // R2-WEB：原始读面直通（信任过滤在 FeatureTree 内单点执行，
+              // invalid v2 诊断可见；显示行仍由 bodiesForDisplay 过滤占位体）。
+              bodies={featureSystem.bodiesLoaded ? featureSystem.bodies : undefined}
               consumedBodyKeys={consumedBodyKeys}
               bodiesLoading={featureSystem.bodiesLoading}
               bodiesError={featureSystem.bodiesError}
@@ -1295,6 +1597,31 @@ function PartStudioSession({
                 bodiesLoading={featureSystem.bodiesLoading}
                 bodiesError={featureSystem.bodiesError}
                 featureParams={editFeatureParams}
+                featureParamsVersion={
+                  editFeatureParamsDeclaration !== undefined && 'paramsVersion' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.paramsVersion
+                    : undefined
+                }
+                featureParamsDigest={
+                  editFeatureParamsDeclaration !== undefined && 'paramsDigest' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.paramsDigest
+                    : undefined
+                }
+                featureParamsIdentityError={
+                  editFeatureParamsDeclaration !== undefined && 'identityError' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.identityError
+                    : undefined
+                }
+                featureInstanceId={
+                  editFeatureParamsDeclaration !== undefined && 'featureInstanceId' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.featureInstanceId
+                    : undefined
+                }
+                featureRefVersion={
+                  editFeatureParamsDeclaration !== undefined && 'refVersion' in editFeatureParamsDeclaration
+                    ? editFeatureParamsDeclaration.refVersion
+                    : undefined
+                }
                 connectionLoading={connectionLoading}
                 connectionError={canvasErrorMessage}
                 sketchSystem={sketchSystem}
@@ -1314,6 +1641,10 @@ function PartStudioSession({
                 sketches={sketchOptions}
                 bodyColors={bodyColors}
                 onBodyColorChange={handleBodyColorChange}
+                activeVersionId={versionView?.request.namedVersionId ?? null}
+                // 推送在途禁用（pending/error 保持可用，点击触发 flush/重试）。
+                canOpenNamedVersion={canOpenVersionNow}
+                onOpenNamedVersion={handleOpenNamedVersionSafe}
               />
             </div>
           </div>
@@ -1337,6 +1668,8 @@ function PartStudioSession({
             briefcaseLoading={connectionLoading}
             briefcaseError={connectionErrorMessage}
             viewportError={viewportError}
+            // 只在版本连接真正就位后发“版本只读”状态信号（打开中/失败不谎报）。
+            versionReadonlyName={versionView?.resolved ? versionView.request.name : null}
             onFitView={fitVisible}
           />
         </div>
@@ -1385,7 +1718,7 @@ function PartStudioSession({
         }}
       />
       {/* 命令搜索面板：页面级常驻挂载（alt+/ 热键经 store 驱动开合）。 */}
-      <CommandPalette canEdit={canEdit} />
+      <CommandPalette canEdit={canEdit} trustedBodyKeys={trustedBodyKeys} />
     </div>
   );
 }

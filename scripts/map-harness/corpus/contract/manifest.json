@@ -1,0 +1,77 @@
+{
+  "suite": "contract",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "contract-manifest-hash",
+      "kind": "contract-manifest-hash",
+      "given": "A registry manifest has semantic interface fields, evidence metadata, and a declared contractHash.",
+      "when": "The canonical semantic hash is recomputed and compared by a peer handshake.",
+      "then": "The hash is deterministic and evidence/realStack metadata is excluded; semantic changes alter the hash; equal hashes handshake and mismatches are rejected.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "contract-migration-n-1",
+      "kind": "contract-migration",
+      "given": "A v1 interface manifest with paramsVersion 1 is migrated to the N-1 target paramsVersion 2.",
+      "when": "Migration is planned with dry-run and then explicitly applied.",
+      "then": "Dry-run verifies and writes nothing; apply renames/adds declared fields with validated defaults, bumps versions, and the migrated manifest hashes and validates.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "contract-unknown-high-version",
+      "kind": "contract-version-gate",
+      "counterpartOf": [
+        "contract-manifest-hash",
+        "contract-migration-rollback",
+        "contract-recipe-pin"
+      ],
+      "given": "A manifest, interface, migration target, or recipe step declares a version newer than the reader supports.",
+      "when": "The versioned strict reader validates it.",
+      "then": "It fails closed with unknownHighVersion or unknownOpVersion and produces no normalized output or successful handshake.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "contract-strip-unknown-key",
+      "kind": "contract-strict-schema",
+      "counterpartOf": [
+        "contract-manifest-hash",
+        "contract-migration-n-1",
+        "contract-recipe-pin"
+      ],
+      "given": "A manifest or recipe contains an unknown key at a declared-strict object level.",
+      "when": "The strict validator processes it.",
+      "then": "Validation fails with an unknownKey path error; the unknown key is not stripped or silently accepted, and the source object is unchanged.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "contract-migration-rollback",
+      "kind": "contract-migration",
+      "given": "An N-1 migration was applied and its pre-migration snapshot was recorded.",
+      "when": "Rollback is requested explicitly, or an in-place schema downgrade is attempted.",
+      "then": "Explicit rollback restores the byte-identical source manifest and digest without mutating the migrated copy; silent schema downgrade is rejected.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "contract-recipe-pin",
+      "kind": "contract-recipe-pin",
+      "given": "A recipe pins registered op versions and contract hashes and references prior step outputs.",
+      "when": "The registry later publishes new op versions, or an unknown op/version/dependency is supplied.",
+      "then": "Compiled recipe plans and pins do not change without an explicit versioned update; unknown op/version/dependency fails closed.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    }
+  ]
+}

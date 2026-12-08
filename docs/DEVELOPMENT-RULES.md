@@ -8,7 +8,7 @@
   - AIRR 模板：[`architecture/AIRR-TEMPLATE.md`](./architecture/AIRR-TEMPLATE.md)
   - 规范来源表：[`architecture/CANONICAL-SOURCES.md`](./architecture/CANONICAL-SOURCES.md)
   - 例外登记：[`architecture/EXCEPTIONS.md`](./architecture/EXCEPTIONS.md)
-  - 后端/原生逐文件证据（私有）：`luban-backend/docs/architecture/backend-native-interface-evidence-2026-11-04.md`
+  - 后端/原生逐文件证据（私有）：私有 backend 仓（仓外；路径不写入公开仓）
 
 ---
 
@@ -224,6 +224,7 @@
 | CI 门禁 | typecheck/lint/unit/contract/native ctest/真栈/视觉 | 每次 PR/发布 |
 | 例外登记 | P0/P1 例外与债务 | 持续，季度审计 |
 | 架构审计 | fork diff、canonical 版本、许可/SBOM、文档/基线漂移 | 季度 |
+| 团队执行方案 | P1/P2/P3 分工、先研究后开工、契约变更板；不替代 Gate/AIRR/ADR | 持续（[TEAM-EXECUTION-PLAN-2026-11-25.md](./architecture/TEAM-EXECUTION-PLAN-2026-11-25.md)） |
 
 ---
 
@@ -248,8 +249,8 @@
 
 - 根 `CLAUDE.md`：仓库布局、构建/测试命令、上游同步；规则冲突以本文件为准。
 - `luban-cad/CLAUDE.md`：产品/工具领域细则；规则冲突以本文件为准。
-- `luban-backend/CONTRIBUTING.md`：私有仓分支/PR/发布流程；规则冲突以本文件为准。
-- `imodel-native/CONTRIBUTING.md`：native 构建/ctest/上游同步细则；规则冲突以本文件为准。
+- 私有 backend 仓（`luban-backend`）的 CONTRIBUTING：分支/PR/发布流程；规则冲突以本文件为准。
+- 私有 native 仓（`imodel-native`）的 CONTRIBUTING：native 构建/ctest/上游同步细则；规则冲突以本文件为准。
 
 ---
 

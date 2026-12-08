@@ -1,6 +1,46 @@
 {
   "schemaVersion": 1,
   "overrides": {
+    "ui.deleteFace": {
+      "status": "blocked-kernel",
+      "scopeNote": "UI 入口 gated；face 删除无已证明的 cap/repair 内核路径；public core/editor/web 全链 fail-closed（face=blocked-kernel；edge-only 删除保留）。native 运行时握手仍 X-07，真栈 e2e / native ctest 未跑。",
+      "missing": [
+        "face delete 的内核 cap/repair 能力与证据（blocked-kernel）",
+        "native 运行时握手 X-07",
+        "真栈 e2e / native ctest 未跑"
+      ],
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:110",
+      "backendRef": "luban-cad/packages/editor/common/src/BlockedCapabilities.ts; luban-cad/packages/editor/backend/src/EditBuiltInCommand.ts",
+      "kernelRef": "docs/architecture/PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md",
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/canvas/subentity-delete.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/subentity-delete.test.ts",
+        "luban-cad/packages/editor/common/src/BlockedCapabilities.ts",
+        "itwinjs-core/core/backend/src/test/ElementGeometryCacheOperationGuard.test.ts"
+      ],
+      "wave": "W4",
+      "lastUpdated": "2026-12-06"
+    },
+    "ui.thicken": {
+      "status": "blocked-license",
+      "scopeNote": "UI 入口 gated；Thicken/ThickenSheet 在 public core/editor/web 入口均 fail-closed（blocked-license）；不使用未授权 ACIS InterOp/ThickenSheet 路径。native 运行时握手仍 X-07，真栈 e2e / native ctest 未跑。",
+      "missing": [
+        "ACIS/Legal 许可范围（blocked-license）",
+        "native 运行时握手 X-07",
+        "真栈 e2e / native ctest 未跑"
+      ],
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:57",
+      "backendRef": "luban-cad/packages/editor/common/src/BlockedCapabilities.ts; luban-cad/packages/editor/backend/src/EditBuiltInCommand.ts",
+      "kernelRef": "docs/architecture/PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md",
+      "evidence": [
+        "luban-cad/packages/editor/frontend/src/SolidModelingTools.ts",
+        "luban-cad/packages/editor/common/src/BlockedCapabilities.ts",
+        "itwinjs-core/core/backend/src/test/BRepGeometryGuard.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/capabilities.test.ts"
+      ],
+      "wave": "W4",
+      "lastUpdated": "2026-12-06"
+    },
     "ui.sketchPierce": {
       "status": "partial",
       "scopeNote": "UI「穿透」约束工具已接（S2 UI 2026-11-21）：ribbon 约束飞菜单「穿透」/ shift+g 两步拾取——草图点只接受持久非投影 point 实体（原点与显式点同坐标时改选显式点），模型边复用 Use 只读通道（readBrepEdgeHandles + resolveEdgeRef + withExclusiveBrepCommand），仅 line/arc part=\"curve\"、屏幕最邻近 HIT_CURVE_PX；提交 externalRefs kind=\"pierce\"/entityIds: []/localEntityId 经既有 updateSketch（无新 RPC/契约），成功后保持激活。非法选择/不支持边用 live 通用提示「一些图元无法使用。」；成功 glyph 未采 live → 仅阶段提示 pill（无假对话框）。真栈 sketch-pierce-ui.spec.ts 与 sketch-pierce.spec.ts 通过。",

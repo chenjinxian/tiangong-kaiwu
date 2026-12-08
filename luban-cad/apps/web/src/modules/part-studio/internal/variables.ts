@@ -24,6 +24,7 @@ import {
   type VariableDto,
   type VariableType,
 } from '@luban-cad/shared';
+import { findAnyVariableDependency } from './any-variable-dependency.js';
 import { isNumericDimensionText } from './sketch-dimension-expression.js';
 import { formatDimensionPopupValue } from './sketch-dimension-value.js';
 
@@ -47,8 +48,12 @@ export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: st
 /** 变量对话框两种变体：命令/树编辑 与 尺寸字段内联创建。 */
 export type VariableDialogVariant = 'variables' | 'inline-create';
 
-/** live 变量对话框四类型（顺序即 UI 行序）。 */
-export const VARIABLE_TYPES: readonly VariableType[] = ['length', 'angle', 'number', 'any'];
+/**
+ * Web 可写变量类型（顺序即 UI 行序）。P1-R1：`any` 是 legacy 只读类型
+ * （shared `any-readonly` 投影），不再出现在新建/写回选项中；旧 Any 行仍可
+ * 只读展示，编辑时必须由用户显式迁移为 length/angle/number。
+ */
+export const VARIABLE_TYPES: readonly VariableType[] = ['length', 'angle', 'number'];
 
 /**
  * 尺寸字段 → 内联创建面板请求（S3b D7）：name=token、valueText=尺寸当前值
@@ -127,11 +132,16 @@ export function evaluatedVariableValues(
  * 注意：求值上下文用**完整既有表**（含被编辑变量的旧值）——其它变量可能依赖
  * 该变量，若为了防自引用而剔除旧定义，依赖变量的值也会一起丢失。自引用/循环
  * 由 `validateVariableDraft` 的「提议整表」校验拦截，展示层不用它做门禁。
+ *
+ * B1-PARAMS-FIX2 P1-2：任何直接/传递 Any 引用 → undefined（预览不显示数值）。
+ * 解析/提交门禁由 `validateVariableDraft` 同步拒绝。
  */
 export function evaluateVariableExpression(
   expression: string,
   existing: readonly VariableDto[],
 ): number | undefined {
+  if (findAnyVariableDependency(expression, existing) !== undefined)
+    return undefined;
   let values: ReadonlyMap<string, number> | undefined;
   if (existing.length > 0) {
     const table = evaluateVariableTable(existing.map((variable) => ({
@@ -303,6 +313,9 @@ export function validateVariableDraft(
   if (existing.some((variable) => variable.id !== draft.id && variable.name === name))
     return { ok: false, field: 'name', message: 'partStudio.variables.errors.duplicateName' };
 
+  // P1-R1：Any 禁止新建/写回；编辑 legacy Any 必须显式迁移为明确类型。
+  if (draft.type === 'any')
+    return { ok: false, field: 'type', message: 'partStudio.variables.errors.anyRequiresMigration' };
   if (!VARIABLE_TYPES.includes(draft.type))
     return { ok: false, field: 'type', message: 'partStudio.variables.errors.invalidType' };
 
@@ -319,11 +332,24 @@ export function validateVariableDraft(
   // 依赖该变量的其它变量仍按新定义解析（不会因剔除旧定义而整体误报）。
   const reusingId = draft.id !== undefined && existing.some((variable) => variable.id === draft.id);
   const proposed = existing.map((variable) => (variable.id === draft.id
-    ? { name, expression }
-    : { name: variable.name, expression: variable.expression }));
+    ? { name, expression, type: draft.type }
+    : { name: variable.name, expression: variable.expression, type: variable.type ?? 'length' }));
   if (!reusingId)
-    proposed.push({ name, expression });
-  const table = evaluateVariableTable(proposed);
+    proposed.push({ name, expression, type: draft.type });
+  // B1-PARAMS-FIX2 P1-2：新值直接/传递引用 legacy Any → 稳定错误键拒绝；
+  // 在 `evaluateVariableTable` 之前返回（Any 不得被 legacy 求值成 number）。
+  const anyDependency = findAnyVariableDependency(expression, proposed);
+  if (anyDependency !== undefined) {
+    return {
+      ok: false,
+      field: 'value',
+      message: 'partStudio.variables.errors.anyDependency',
+    };
+  }
+  const table = evaluateVariableTable(proposed.map(({ name: variableName, expression: variableExpression }) => ({
+    name: variableName,
+    expression: variableExpression,
+  })));
   if (!table.ok)
     return { ok: false, field: 'value', failure: table };
 

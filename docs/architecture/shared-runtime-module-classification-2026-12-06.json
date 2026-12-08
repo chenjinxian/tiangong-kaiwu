@@ -1,0 +1,1505 @@
+{
+  "schemaVersion": 1,
+  "kind": "shared-runtime-module-classification",
+  "date": "2026-12-06",
+  "task": "T1-AH",
+  "status": "planning-only; not approval, not implementation authorization, not executed",
+  "decision": {
+    "id": "D-06",
+    "option": "A",
+    "ownerApproved": true,
+    "approvalDate": "2026-12-06",
+    "approvalSource": "docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md",
+    "implementationAuthorized": false,
+    "note": "D-06 A selects shared contract-only plus a private modeling-reference oracle and a real RPC/backend conformance gate. This classification is a migration planning input; it does not move code, change packages/CI/ADRs, or authorize implementation."
+  },
+  "sourceSnapshot": {
+    "repository": "tiangong-kaiwu",
+    "branch": "stage0b-gate-only-20261202",
+    "commit": "d7066073620edd6bf2d7eec0d96ff71325115d2a",
+    "worktreeDirty": true,
+    "note": "Measured on a dirty worktree; counts are a 2026-12-06 snapshot, not a frozen baseline."
+  },
+  "integrationSnapshot": {
+    "date": "2026-12-06",
+    "note": "INT rerun after T1-AH. The 29-module classification/measuredStats below remain the T1-AH planning snapshot; the 2 newer modules (`history-storage-mapping`, `output-revision`) are not classified here.",
+    "sharedTestFiles": 43,
+    "sharedTests": 1363,
+    "modelingModules": 31,
+    "modelingTestFiles": 31,
+    "modelingTests": 1018,
+    "freezeSourceHash": "sha256:5d96a8ce5d1601666e44654c46c988040519d8e982fd1ecccbe0d7b6e1881682",
+    "freezeManifestSha256": "22f173cde2cca455a37a07ca4c67193c3d1031eaaef072112784777d24d7c623",
+    "contractBundleSha256": "11b3cb594854d33fc6cb889d3a3346ee93c25d518884de48c1647a2ca5dd0438",
+    "bundleSourceDirty": true,
+    "lineCountsRemeasured": false
+  },
+  "classificationPolicy": {
+    "contract": "Types/DTOs, schemas, validators, canonical serialization, hashes, stable error codes, pure parsers/algebra, and pure projections with no state, IO, clock/randomness or runtime coordination.",
+    "runtime": "Stateful allocators/ledgers, evaluators, executors, planners, journals, kernels, caches, and state-transition simulators. Moves to packages/modeling-reference.",
+    "mixed": "Contains both a contract subset that stays in shared and a runtime subset that moves to reference. The split must be symbol-level and must not create a shared -> reference import edge.",
+    "dependencyRules": [
+      "shared -> modeling-reference: forbidden",
+      "shared -> private backend/native/fs/net/child_process: forbidden",
+      "modeling-reference -> shared contract: allowed",
+      "modeling-reference -> iTwin backend/frontend, BIS, briefcase, kernel, native: forbidden",
+      "production (web/viewer/editor/backend) -> modeling-reference: forbidden",
+      "scripts/map-harness -> modeling-reference: allowed; map-harness must not keep a second service implementation"
+    ],
+    "allowedSharedKinds": [
+      "types",
+      "validators",
+      "parsers",
+      "hashes",
+      "error codes",
+      "pure algebra",
+      "pure projections",
+      "registry/manifest data",
+      "version gates"
+    ],
+    "forbiddenSharedKinds": [
+      "allocators/ledgers",
+      "evaluators/executors",
+      "planners/state machines",
+      "journals/undo coordinators",
+      "caches",
+      "clock/random/IO/persistence",
+      "host/BIS/briefcase dependencies"
+    ]
+  },
+  "measuredStats": {
+    "modules": 29,
+    "barrelFiles": 1,
+    "sourceFiles": 30,
+    "sourceLinesExcludingTestsAndBarrel": 73559,
+    "barrelLines": 667,
+    "sourceLinesIncludingBarrel": 74226,
+    "testLines": 31789,
+    "totalLines": 106015,
+    "testFiles": 29,
+    "tests": 958,
+    "contractModules": 14,
+    "mixedModules": 11,
+    "runtimeModules": 4,
+    "contractLines": 30058,
+    "mixedLines": 32212,
+    "runtimeLines": 11289,
+    "contractTests": 525,
+    "mixedTests": 302,
+    "runtimeTests": 131,
+    "freeze": {
+      "contractVersion": "modeling-contract/1",
+      "sourceHash": "sha256:e074bd0b431284f955e93d9635a5a29f3d8435d3c92415ffa47f84cdc28609fc",
+      "moduleCount": 29,
+      "checkCommand": "node scripts/check-modeling-freeze.mjs",
+      "result": "OK (2026-12-06, exit 0)"
+    },
+    "harness": {
+      "libFiles": 24,
+      "libLines": 24098,
+      "semanticCandidateFiles": 23,
+      "semanticCandidateLines": 23693,
+      "harnessSupportLines": 405,
+      "runAllCommand": "node scripts/map-harness/run-all.mjs --skip-registry",
+      "runAllResult": "24/24 steps passed (registry separately; docs record 25/25 full run)"
+    },
+    "productionImportScan": {
+      "sourceFilesImportingShared": 214,
+      "runtimeSymbolReferencesInProduction": 0,
+      "scope": [
+        "luban-cad/apps/web/src",
+        "luban-cad/packages/editor/*/src",
+        "luban-cad/packages/viewer/src"
+      ],
+      "caveat": "Private backend is outside this repository and was not scanned; verify its import graph before removing shared runtime exports.",
+      "typeOnlyImportStatementsInWeb": 166,
+      "singleLineValueImportStatementsInWeb": 17,
+      "note": "Web import-kind counts are single-line grep counts; multiline import blocks are not fully counted. The runtime-symbol scan is the load-bearing check."
+    }
+  },
+  "summary": {
+    "modules": 29,
+    "contract": 14,
+    "mixed": 11,
+    "runtime": 4,
+    "targetShared": 14,
+    "targetReference": 4,
+    "targetSplit": 11,
+    "barrel": "split",
+    "openDecisionItems": [
+      "P2-M1 sketch-ir runtime-adjacent algorithms",
+      "P2-M2 gs-protocol state-transition simulators",
+      "P2-M3 mate/assembly allocator and insertion helpers vs boundary table disposition",
+      "P2-P1 private backend import verification"
+    ]
+  },
+  "modules": [
+    {
+      "id": "identity",
+      "path": "luban-cad/packages/shared/src/modeling/identity.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 1542,
+      "testFile": "luban-cad/packages/shared/src/modeling/identity.test.ts",
+      "testCount": 39,
+      "risk": "low",
+      "sharedSurface": [
+        "opaque StableId/DocumentToken and 14-kind PersistentRef contract",
+        "RefScope parsers and strict validation",
+        "four-state resolution constructors",
+        "legacy classification and cardinality/allocation checks"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Pure contract and validation. MS remains the sole ID allocator; no ledger/allocation code here.",
+      "acceptance": [
+        "shared unit identity.test.ts/39 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "params",
+      "path": "luban-cad/packages/shared/src/modeling/params.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 2340,
+      "testFile": "luban-cad/packages/shared/src/modeling/params.test.ts",
+      "testCount": 20,
+      "risk": "low",
+      "sharedSurface": [
+        "Dimension/Unit/Quantity/ParamValue/Tolerance contract",
+        "unit registry and pure quantity algebra",
+        "field specs and validators",
+        "stable digest helpers"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Pure contract and validation; no variable-history evaluation (that is param-eval/reference).",
+      "acceptance": [
+        "shared unit params.test.ts/20 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "expression-v2",
+      "path": "luban-cad/packages/shared/src/modeling/expression-v2.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 2052,
+      "testFile": "luban-cad/packages/shared/src/modeling/expression-v2.test.ts",
+      "testCount": 81,
+      "risk": "low",
+      "sharedSurface": [
+        "unit-aware expression AST/parser",
+        "pure expression evaluator with explicit variable bindings",
+        "source/canonical hashes"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [],
+        "external": [],
+        "outsideModeling": [
+          "../expressions/expression-evaluator.js"
+        ]
+      },
+      "runtimeIndicators": [],
+      "notes": "D-06 A whitelist explicitly allows pure parsing/evaluation with no stateful variable scope. Variable-history orchestration is param-eval and moves to reference.",
+      "acceptance": [
+        "shared unit expression-v2.test.ts/81 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "query",
+      "path": "luban-cad/packages/shared/src/modeling/query.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 2144,
+      "testFile": "luban-cad/packages/shared/src/modeling/query.test.ts",
+      "testCount": 31,
+      "risk": "low",
+      "sharedSurface": [
+        "QuerySpec/SelectionSpec contract and parsers",
+        "canonical query hashing",
+        "anchor binding and cardinality validation"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Pure contract. QueryEngine evaluation is separate and moves to reference.",
+      "acceptance": [
+        "shared unit query.test.ts/31 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "feature",
+      "path": "luban-cad/packages/shared/src/modeling/feature.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 1624,
+      "testFile": "luban-cad/packages/shared/src/modeling/feature.test.ts",
+      "testCount": 27,
+      "risk": "low",
+      "sharedSurface": [
+        "FeatureDefinition/FeatureInstance/OpDefinition/OpResult contract",
+        "pure validators and registry keys"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "query",
+          "identity"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "No evaluator, plan execution or recipe sandbox.",
+      "acceptance": [
+        "shared unit feature.test.ts/27 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "adapters",
+      "path": "luban-cad/packages/shared/src/modeling/adapters.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 1148,
+      "testFile": "luban-cad/packages/shared/src/modeling/adapters.test.ts",
+      "testCount": 27,
+      "risk": "low",
+      "sharedSurface": [
+        "lossless-or-fail-closed identity/query/params/expression conversions",
+        "persisted-expression evaluation adapter"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "expression-v2",
+          "identity",
+          "params",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "The single explicit cross-contract conversion surface; pure and stateless.",
+      "acceptance": [
+        "shared unit adapters.test.ts/27 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "version-gate",
+      "path": "luban-cad/packages/shared/src/modeling/version-gate.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 1422,
+      "testFile": "luban-cad/packages/shared/src/modeling/version-gate.test.ts",
+      "testCount": 37,
+      "risk": "low",
+      "sharedSurface": [
+        "version envelopes and capability negotiation",
+        "pure read/write gates",
+        "unknown-key preservation"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Pure gate helpers; no persistence or RPC.",
+      "acceptance": [
+        "shared unit version-gate.test.ts/37 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "sketch-ir",
+      "path": "luban-cad/packages/shared/src/modeling/sketch-ir.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 4882,
+      "testFile": "luban-cad/packages/shared/src/modeling/sketch-ir.test.ts",
+      "testCount": 45,
+      "risk": "medium",
+      "sharedSurface": [
+        "13 entity kinds, constraint catalog, bindings and SketchDefinition IR",
+        "solve-result/output contract types and validators",
+        "canonical sketch hashes",
+        "pure profile/binding helpers"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "params"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "pure deterministic algorithms only; no stateful coordinator"
+      ],
+      "notes": "Boundary doc keeps sketch-ir in shared as the IR contract. Profile classification, solve-result creation and output derivation are runtime-adjacent pure algorithms; P2-M1 must decide whether to split them to reference together. Until then: no new evaluation logic may be added to shared.",
+      "acceptance": [
+        "shared unit sketch-ir.test.ts/45 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "metadata",
+      "path": "luban-cad/packages/shared/src/modeling/metadata.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 3235,
+      "testFile": "luban-cad/packages/shared/src/modeling/metadata.test.ts",
+      "testCount": 34,
+      "risk": "low",
+      "sharedSurface": [
+        "part properties/material/appearance/drawing/PMI/artifact contract",
+        "pure display/BOM/drawing projections",
+        "gold-path source validation"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "mate",
+          "params"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Pure read-model/projection helpers; no service, storage or renderer.",
+      "acceptance": [
+        "shared unit metadata.test.ts/34 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "agent",
+      "path": "luban-cad/packages/shared/src/modeling/agent.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 2693,
+      "testFile": "luban-cad/packages/shared/src/modeling/agent.test.ts",
+      "testCount": 35,
+      "risk": "low",
+      "sharedSurface": [
+        "agent tool descriptor/registry contract",
+        "actor/HITL/batch receipt validation",
+        "agent recipe authoring validation"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "security",
+          "feature",
+          "recipe",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Immutable registry snapshots; no runtime agent or MCP server.",
+      "acceptance": [
+        "shared unit agent.test.ts/35 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "assembly",
+      "path": "luban-cad/packages/shared/src/modeling/assembly.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 2666,
+      "testFile": "luban-cad/packages/shared/src/modeling/assembly.test.ts",
+      "testCount": 21,
+      "risk": "medium",
+      "sharedSurface": [
+        "assembly occurrence/read-model contract types",
+        "buildAssemblyDocumentReadModel",
+        "buildAssemblyBom",
+        "consumeAssemblyBom",
+        "BOM validity/parse helpers"
+      ],
+      "referenceSurface": [
+        "insertAssemblyPartOccurrence",
+        "insertAssemblySubassemblyOccurrence",
+        "AssemblyOccurrenceInsertContext (references AssemblyIdentityAllocator)"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "config",
+          "identity",
+          "mate",
+          "metadata",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "insertion helpers require the stateful AssemblyIdentityAllocator and delegate to mate.insertAssemblyOccurrence"
+      ],
+      "notes": "Read-model projections stay shared. The insertion helpers depend on the stateful mate allocator, so they move to reference together with it; otherwise assembly -> mate would become a shared -> reference edge. This refines the boundary table, which marked assembly shared.",
+      "acceptance": [
+        "shared assembly read-model tests pass",
+        "modeling-reference assembly insertion tests pass",
+        "metadata tests/34 pass unchanged",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "history-contract",
+      "path": "luban-cad/packages/shared/src/modeling/history-contract.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 2086,
+      "testFile": "luban-cad/packages/shared/src/modeling/history-contract.test.ts",
+      "testCount": 40,
+      "risk": "low",
+      "sharedSurface": [
+        "canonical HistoryRow/OutputRef/FeatureInstancePath contract",
+        "five-state history validators",
+        "reorder and output pin helpers"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "feature",
+          "identity",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Canonical contract that feature-executor and direct-edit must converge on; no evaluator.",
+      "acceptance": [
+        "shared unit history-contract.test.ts/40 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "params-envelope",
+      "path": "luban-cad/packages/shared/src/modeling/params-envelope.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 850,
+      "testFile": "luban-cad/packages/shared/src/modeling/params-envelope.test.ts",
+      "testCount": 13,
+      "risk": "low",
+      "sharedSurface": [
+        "ParamsEnvelope v2 and paramsDigest contract",
+        "FeatureOp -> FeatureInstance/HistoryRow projection"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "feature",
+          "history-contract",
+          "identity",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Pure adapter contract; RPC type is unchanged.",
+      "acceptance": [
+        "shared unit params-envelope.test.ts/13 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "reference-target",
+      "path": "luban-cad/packages/shared/src/modeling/reference-target.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 1233,
+      "testFile": "luban-cad/packages/shared/src/modeling/reference-target.test.ts",
+      "testCount": 19,
+      "risk": "medium",
+      "sharedSurface": [
+        "explicit PersistentRef | OutputRef tagged boundary",
+        "strict ref/scope parsing",
+        "read-only mate/metadata/GS/interop/query output-ref adapters"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "history-contract",
+          "feature",
+          "mate",
+          "gs-protocol",
+          "interop",
+          "query",
+          "adapters"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "F-01/F-02 approved 2026-12-06 (owner-acting ARB; not format-frozen/not implemented); revision codec is caller-supplied. Adapters are pure and must not become a second identity namespace.",
+      "acceptance": [
+        "shared unit reference-target.test.ts/19 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "workspace",
+      "path": "luban-cad/packages/shared/src/modeling/workspace.ts",
+      "category": "contract",
+      "target": "shared",
+      "split": false,
+      "migrationPhase": "none",
+      "lineCount": 2807,
+      "testFile": "luban-cad/packages/shared/src/modeling/workspace.test.ts",
+      "testCount": 77,
+      "risk": "low",
+      "sharedSurface": [
+        "typed workspace/tab/route contract",
+        "selection ref/domain contract and adapters",
+        "legacy CanvasSelection read-only adapter"
+      ],
+      "referenceSurface": [],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "mate",
+          "query",
+          "reference-target"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [],
+      "notes": "Descriptor/adapters only; no session host/viewport/store/RPC/BIS.",
+      "acceptance": [
+        "shared unit workspace.test.ts/77 remains green",
+        "shared export scan contains no runtime coordinator/allocator/planner",
+        "no shared -> modeling-reference/backend/native import edge"
+      ]
+    },
+    {
+      "id": "naming-service",
+      "path": "luban-cad/packages/shared/src/modeling/naming-service.ts",
+      "category": "runtime",
+      "target": "reference",
+      "split": false,
+      "migrationPhase": "phase-3",
+      "lineCount": 3928,
+      "testFile": "luban-cad/packages/shared/src/modeling/naming-service.test.ts",
+      "testCount": 18,
+      "risk": "medium",
+      "sharedSurface": [],
+      "referenceSurface": [
+        "NamingService",
+        "InMemoryNamingLedger",
+        "NamingRuntimeError",
+        "allocate/resolve/delete/split/merge/copy/fork/import/undo/preflight"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful class NamingService",
+        "mutable InMemoryNamingLedger",
+        "ID minting and ledger high-water state"
+      ],
+      "notes": "No shared module imports naming-service. MS remains the production allocator; this is an oracle only. Do not let the reference ledger become a production dependency.",
+      "acceptance": [
+        "modeling-reference naming-service tests/18 pass",
+        "shared export scan has no NamingService/InMemoryNamingLedger",
+        "production dependency graph has no modeling-reference edge"
+      ]
+    },
+    {
+      "id": "query-engine",
+      "path": "luban-cad/packages/shared/src/modeling/query-engine.ts",
+      "category": "runtime",
+      "target": "reference",
+      "split": false,
+      "migrationPhase": "phase-3",
+      "lineCount": 2496,
+      "testFile": "luban-cad/packages/shared/src/modeling/query-engine.test.ts",
+      "testCount": 43,
+      "risk": "medium",
+      "sharedSurface": [],
+      "referenceSurface": [
+        "QueryEngine",
+        "GeometryContext evaluation",
+        "ordered selection evaluation"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful evaluator class QueryEngine",
+        "QuerySpec execution over synthetic GeometryContext"
+      ],
+      "notes": "No shared module imports query-engine. QuerySpec contract remains shared; evaluation moves to the oracle.",
+      "acceptance": [
+        "modeling-reference query-engine tests/43 pass",
+        "shared export scan has no QueryEngine",
+        "no production import"
+      ]
+    },
+    {
+      "id": "feature-executor",
+      "path": "luban-cad/packages/shared/src/modeling/feature-executor.ts",
+      "category": "runtime",
+      "target": "reference",
+      "split": false,
+      "migrationPhase": "phase-3",
+      "lineCount": 3074,
+      "testFile": "luban-cad/packages/shared/src/modeling/feature-executor.test.ts",
+      "testCount": 30,
+      "risk": "high",
+      "sharedSurface": [],
+      "referenceSurface": [
+        "OrderedHistoryModel",
+        "OrderedHistoryEvaluator",
+        "FeatureExecutorError",
+        "ordered-history planning/evaluation/ports/dirty closure/preview-commit"
+      ],
+      "extractToShared": [
+        "DIRECT_EDIT_CHANNEL",
+        "DIRECT_EDIT_IPCS",
+        "DirectEditIpc",
+        "HistoryDirectEditRef",
+        "HistoryInputBinding",
+        "HistoryRowInit"
+      ],
+      "dependencies": {
+        "internal": [
+          "feature",
+          "query",
+          "history-contract"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful OrderedHistoryModel/OrderedHistoryEvaluator",
+        "dirty closure and evaluation state",
+        "synthetic op execution"
+      ],
+      "notes": "direct-edit.ts currently imports runtime constants/types from this module. Phase 3 must extract those symbols into a shared contract module (history-contract or a new direct-edit-contract) before moving the evaluator. No production write path may import the reference evaluator.",
+      "acceptance": [
+        "modeling-reference feature-executor tests/30 pass",
+        "direct-edit shared contract tests/14 still pass after extraction",
+        "shared export scan has no OrderedHistoryModel/Evaluator",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "param-eval",
+      "path": "luban-cad/packages/shared/src/modeling/param-eval.ts",
+      "category": "runtime",
+      "target": "reference",
+      "split": false,
+      "migrationPhase": "phase-3",
+      "lineCount": 1791,
+      "testFile": "luban-cad/packages/shared/src/modeling/param-eval.test.ts",
+      "testCount": 40,
+      "risk": "medium",
+      "sharedSurface": [],
+      "referenceSurface": [
+        "evaluateParamVariable(s)",
+        "evaluateParamValue",
+        "evaluateParamField",
+        "variable-history/cache-key orchestration"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "adapters",
+          "expression-v2",
+          "params"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "variable-history visibility and evaluation orchestration",
+        "evaluation cache key construction"
+      ],
+      "notes": "No shared module imports param-eval. Keep pure expression evaluation in expression-v2/shared; variable-history semantics move to reference.",
+      "acceptance": [
+        "modeling-reference param-eval tests/40 pass",
+        "shared export scan has no evaluateParamVariables",
+        "no production import"
+      ]
+    },
+    {
+      "id": "config",
+      "path": "luban-cad/packages/shared/src/modeling/config.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 4148,
+      "testFile": "luban-cad/packages/shared/src/modeling/config.test.ts",
+      "testCount": 53,
+      "risk": "high",
+      "sharedSurface": [
+        "ConfigDefinition/ConfigContext/rule/visibility types and constants",
+        "validateConfigVersionRef",
+        "configVersionKey",
+        "configRuleTargetKey",
+        "validateConfigDefinition",
+        "isConfiguredConfigDefinition",
+        "configDefinitionDigest",
+        "makeConfigContext",
+        "validateConfigContextShape",
+        "configSelectedValuesDigest",
+        "configContextDigest",
+        "selectedConfigScalarValue",
+        "configCacheKey"
+      ],
+      "referenceSurface": [
+        "applyConfigRules",
+        "resolveConfigVisibility",
+        "resolveConfigInputPropagations",
+        "ConfigCache",
+        "makeConfigCommandEnvelope",
+        "executeConfigCommand",
+        "writebackWithConfig",
+        "resolveConfiguredReference",
+        "reuseCompiledConfigResolution",
+        "projectConfigTree",
+        "projectConfigBom",
+        "preflightConfigOverlayRemoval",
+        "planConfigOverlayCleanup"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "params",
+          "query",
+          "identity"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful ConfigCache",
+        "rule application/visibility/input propagation orchestration",
+        "config command/writeback/overlay planning"
+      ],
+      "notes": "projectConfigTree/projectConfigBom call applyConfigRules and therefore move with it; assembly only consumes config contract helpers and stays shared. Cache/ref/tree/BOM keys remain contract hashes.",
+      "acceptance": [
+        "shared config contract tests pass (validators/digests/context only)",
+        "modeling-reference config runtime tests pass",
+        "assembly tests/21 pass unchanged",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "interop",
+      "path": "luban-cad/packages/shared/src/modeling/interop.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 3663,
+      "testFile": "luban-cad/packages/shared/src/modeling/interop.test.ts",
+      "testCount": 19,
+      "risk": "high",
+      "sharedSurface": [
+        "interop constants/types/error codes",
+        "interopDigestOf",
+        "assertSpiNeutral",
+        "validateTranslationBoundary",
+        "assertTranslationBoundary",
+        "validateTranslateResult",
+        "validateImportOutputProvenance",
+        "validateGeneratedIdentity",
+        "validateMaterializedOutputs",
+        "evaluateBrepQuery",
+        "validateImportUndoAtomicity",
+        "assertImportEvaluationGate",
+        "validateInteropOutputRef",
+        "validateSnapshotContext",
+        "validateArtifactProvenance",
+        "platformIdPrefix"
+      ],
+      "referenceSurface": [
+        "IoRegistry",
+        "createTranslatorBackend",
+        "ImportExportJob",
+        "InteropJobPlane",
+        "PlatformIdAllocator",
+        "ImportFeatureService",
+        "OutputRevisionStore",
+        "ExportService"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "registry state",
+        "job state machine/audit log",
+        "import/export service state",
+        "platform ID allocator and revision store"
+      ],
+      "notes": "reference-target imports only interop contract types; keep the contract subset stable. Synthetic-* formats remain test-only; STEP stays blocked-license.",
+      "acceptance": [
+        "shared interop contract tests pass",
+        "modeling-reference interop runtime tests pass",
+        "reference-target tests/19 pass",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "security",
+      "path": "luban-cad/packages/shared/src/modeling/security.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 2627,
+      "testFile": "luban-cad/packages/shared/src/modeling/security.test.ts",
+      "testCount": 45,
+      "risk": "high",
+      "sharedSurface": [
+        "security actions/capabilities/ACL/audit/HITL types and constants",
+        "validateAuthorizationBoundary",
+        "deriveActor",
+        "hasPermission",
+        "requiredCapabilityForAction",
+        "requiredPermissionForAction",
+        "checkWriteLease",
+        "evaluateQuota",
+        "evaluateRateLimit",
+        "computePlanDigest",
+        "hashSecurityPayload",
+        "requiresHitl",
+        "appendAuditEntry",
+        "verifyAuditChain",
+        "checkAuditStoreOperation",
+        "validateReceipt"
+      ],
+      "referenceSurface": [
+        "SecurityKernel",
+        "createSecurityKernel",
+        "admission/preview/confirm/submit state"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful SecurityKernel",
+        "in-memory audit chain, confirmations, quotas and receipts"
+      ],
+      "notes": "Agent imports the pure security contract functions; keep those shared. The kernel is only a reference admission model, never a production PDP/PEP.",
+      "acceptance": [
+        "shared security contract tests pass",
+        "modeling-reference security kernel tests pass",
+        "agent tests/35 pass unchanged",
+        "no production import"
+      ]
+    },
+    {
+      "id": "recipe",
+      "path": "luban-cad/packages/shared/src/modeling/recipe.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 1736,
+      "testFile": "luban-cad/packages/shared/src/modeling/recipe.test.ts",
+      "testCount": 17,
+      "risk": "medium",
+      "sharedSurface": [
+        "RecipeDefinition/RecipeValue/step contract",
+        "computeOpContractHash",
+        "assertRecipeSandboxData",
+        "parseRecipeValue",
+        "computeRecipeHash",
+        "isRecipeRevoked",
+        "parseRecipeDefinition",
+        "assertRecipeAdmissible",
+        "computeRecipePlanDigest"
+      ],
+      "referenceSurface": [
+        "compileRecipe",
+        "updateRecipePins"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "feature",
+          "mate",
+          "params",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "recipe compiler and pin update planning"
+      ],
+      "notes": "Agent recipe authoring consumes the shared declaration/hash/admission contract only. Compiled plans are data; the future single evaluator executes them.",
+      "acceptance": [
+        "shared recipe contract tests pass",
+        "modeling-reference recipe compiler tests pass",
+        "agent recipe tests pass",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "command",
+      "path": "luban-cad/packages/shared/src/modeling/command.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 2667,
+      "testFile": "luban-cad/packages/shared/src/modeling/command.test.ts",
+      "testCount": 18,
+      "risk": "high",
+      "sharedSurface": [
+        "CommandEnvelope/Receipt/Journal/Undo/Changeset types",
+        "sessionToken",
+        "journalTopology",
+        "compareJournalTokens"
+      ],
+      "referenceSurface": [
+        "createCommandJournal",
+        "createCommandSession",
+        "journalSnapshot",
+        "changesetSnapshot",
+        "modelSnapshot",
+        "sessionSnapshot",
+        "submitCommand",
+        "previewCommand",
+        "cancelCommand",
+        "appendInternalJournal",
+        "promoteInternalToUserStack",
+        "undoCommand",
+        "redoCommand",
+        "undoGroupCommand",
+        "listUndoStack",
+        "pushSession",
+        "forwardRevert",
+        "mutateChangeset",
+        "submitAgentBatch",
+        "handoffWriteLease"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "gs-protocol",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "mutable journal/session maps",
+        "idempotency/undo/changeset coordinators"
+      ],
+      "notes": "Types are contract; all journal/session/undo coordination moves. No other shared module imports command.",
+      "acceptance": [
+        "shared command contract tests pass",
+        "modeling-reference command journal/undo tests pass",
+        "no production import"
+      ]
+    },
+    {
+      "id": "collaboration",
+      "path": "luban-cad/packages/shared/src/modeling/collaboration.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 2938,
+      "testFile": "luban-cad/packages/shared/src/modeling/collaboration.test.ts",
+      "testCount": 20,
+      "risk": "high",
+      "sharedSurface": [
+        "session/lease/presence/comment/audit event types and permissions",
+        "sessionIpcChannelId",
+        "sessionUndoOwnerKey",
+        "isolationOfSession",
+        "isPositionalAnchorKey",
+        "validateCommentAnchor"
+      ],
+      "referenceSurface": [
+        "CollaborationKernel",
+        "createCollaborationKernel",
+        "lease/presence/comment/reservation state machine"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "gs-protocol",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful CollaborationKernel",
+        "in-memory lease/journal/presence/comment state"
+      ],
+      "notes": "Presence/comments remain behind Owner decision D1-4/WP-23. No shared module imports collaboration.",
+      "acceptance": [
+        "shared collaboration contract tests pass",
+        "modeling-reference collaboration kernel tests pass",
+        "no production import"
+      ]
+    },
+    {
+      "id": "pdm",
+      "path": "luban-cad/packages/shared/src/modeling/pdm.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 3018,
+      "testFile": "luban-cad/packages/shared/src/modeling/pdm.test.ts",
+      "testCount": 30,
+      "risk": "high",
+      "sharedSurface": [
+        "changeset/checkpoint/named-version/restore/fork/where-used types and constants",
+        "isSupportedPdmSchemaVersion",
+        "PdmContractError",
+        "computeChangesetChecksum",
+        "verifyChangesetChain",
+        "computeCheckpointContentChecksum",
+        "validateCheckpointLocator",
+        "isCheckpointLocator",
+        "verifyCheckpointReadback",
+        "verifyPdmHistory",
+        "validateIdRemap",
+        "validateWhereUsedReference"
+      ],
+      "referenceSurface": [
+        "createChangesetHistory",
+        "appendChangeset",
+        "registerCheckpoint",
+        "registerNamedVersion",
+        "resolvePinnedVersion",
+        "planSchemaMigration",
+        "planRestore",
+        "planDuplicateOrFork",
+        "planDuplicate",
+        "planForkWithHistory",
+        "findWhereUsed",
+        "planDeleteObject"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "version/restore/duplicate/fork planners",
+        "history state-machine helpers"
+      ],
+      "notes": "Checksums and verification remain contract. Planners return plain data, but they are runtime semantics and must not be frozen into shared. No shared module imports pdm.",
+      "acceptance": [
+        "shared pdm contract/verification tests pass",
+        "modeling-reference pdm planner tests pass",
+        "no production import"
+      ]
+    },
+    {
+      "id": "direct-edit",
+      "path": "luban-cad/packages/shared/src/modeling/direct-edit.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 1386,
+      "testFile": "luban-cad/packages/shared/src/modeling/direct-edit.test.ts",
+      "testCount": 14,
+      "risk": "medium",
+      "sharedSurface": [
+        "DirectEditRecord/UndoGroup/Invocation/Receipt contract",
+        "validateDirectEditRecord",
+        "isDestructiveDirectEditKind",
+        "directEditResultDigest",
+        "toFeatureHistoryRow"
+      ],
+      "referenceSurface": [
+        "DirectEditHistory",
+        "commit/undo entity-ledger model"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "feature",
+          "feature-executor",
+          "identity",
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful DirectEditHistory with entity Map and undo stack"
+      ],
+      "notes": "Depends on feature-executor constants/types; extract them to shared first. The shared contract must not import the reference evaluator.",
+      "acceptance": [
+        "shared direct-edit contract tests pass",
+        "modeling-reference direct-edit history tests pass",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "mate",
+      "path": "luban-cad/packages/shared/src/modeling/mate.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 4551,
+      "testFile": "luban-cad/packages/shared/src/modeling/mate.test.ts",
+      "testCount": 22,
+      "risk": "high",
+      "sharedSurface": [
+        "mate/connector/occurrence/solver-neutral contract types and catalog",
+        "parse/validate mate connector, relation, assembly snapshot",
+        "makeOccurrencePath",
+        "occurrencePathKey",
+        "createOccurrenceRef",
+        "parseOccurrenceRef",
+        "computeMateDofBudget",
+        "validateMateSolveRequest",
+        "SKETCH_SOLVER_2D_CONTRACT"
+      ],
+      "referenceSurface": [
+        "AssemblyIdentityAllocator",
+        "insertAssemblyOccurrence",
+        "planIdentityRemap",
+        "planInPlaceRestore",
+        "planDerivedMergeMap",
+        "createMateAssemblySnapshot"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "identity",
+          "query",
+          "params"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "stateful AssemblyIdentityAllocator with counter Map",
+        "occurrence/identity planners",
+        "assembly snapshot construction"
+      ],
+      "notes": "Boundary table marks mate shared for contract/validation; the stateful allocator and planners are a runtime subset and move. Solver request builders (toSolverMate/buildMateSolveRequest) are pure and stay shared pending the 3D solver ADR; revisit in P2-M3.",
+      "acceptance": [
+        "shared mate contract tests pass",
+        "modeling-reference mate allocator/planner tests pass",
+        "metadata/assembly/workspace tests pass unchanged",
+        "no shared -> reference import"
+      ]
+    },
+    {
+      "id": "gs-protocol",
+      "path": "luban-cad/packages/shared/src/modeling/gs-protocol.ts",
+      "category": "mixed",
+      "target": "split",
+      "split": true,
+      "migrationPhase": "phase-3",
+      "lineCount": 2812,
+      "testFile": "luban-cad/packages/shared/src/modeling/gs-protocol.test.ts",
+      "testCount": 43,
+      "risk": "medium",
+      "sharedSurface": [
+        "source token/EvalRequest/ArtifactManifest/writeback/read contract types",
+        "parsers and canonical hashes",
+        "compareSourceTokens",
+        "evaluateGsOutputValidity",
+        "parseEvalRequest",
+        "verifyEvalRequest",
+        "collectQueryHashes",
+        "computeGsQueryResolutionDigest"
+      ],
+      "referenceSurface": [
+        "applyWriteback",
+        "materializeDirtyPorts",
+        "readConsistent"
+      ],
+      "extractToShared": [],
+      "dependencies": {
+        "internal": [
+          "query"
+        ],
+        "external": [],
+        "outsideModeling": []
+      },
+      "runtimeIndicators": [
+        "pure state-transition simulators: session -> nextSession, dirty-port materialization, MVCC/recheck read"
+      ],
+      "notes": "Boundary table marks gs-protocol shared. These three functions execute GS/MS state-transition semantics and are split in Phase 3; if Owner/ARB prefers the table disposition, keep them as pure contract but freeze them and do not add runtime behavior.",
+      "acceptance": [
+        "shared gs protocol tests pass",
+        "modeling-reference gs runtime tests pass",
+        "command/collaboration contract tests pass",
+        "no shared -> reference import"
+      ]
+    }
+  ],
+  "barrel": {
+    "id": "index",
+    "path": "luban-cad/packages/shared/src/modeling/index.ts",
+    "category": "mixed",
+    "target": "split",
+    "split": true,
+    "migrationPhase": "phase-3",
+    "lineCount": 667,
+    "testFile": null,
+    "testCount": 0,
+    "risk": "high",
+    "sharedSurface": [
+      "explicit contract exports only (types, validators, parsers, hashes, error codes)"
+    ],
+    "referenceSurface": [
+      "runtime exports: naming-service, query-engine, feature-executor, param-eval, and runtime subsets of mixed modules"
+    ],
+    "extractToShared": [],
+    "dependencies": {
+      "internal": [
+        "identity",
+        "params",
+        "expression-v2",
+        "query",
+        "feature",
+        "adapters",
+        "version-gate",
+        "sketch-ir",
+        "metadata",
+        "agent",
+        "assembly",
+        "history-contract",
+        "params-envelope",
+        "reference-target",
+        "workspace",
+        "naming-service",
+        "query-engine",
+        "feature-executor",
+        "param-eval",
+        "config",
+        "interop",
+        "security",
+        "recipe",
+        "command",
+        "collaboration",
+        "pdm",
+        "direct-edit",
+        "mate",
+        "gs-protocol"
+      ],
+      "external": [],
+      "outsideModeling": []
+    },
+    "runtimeIndicators": [
+      "root barrel currently export * runtime modules; root shared src/index.ts line 358 re-exports modeling/index.js"
+    ],
+    "notes": "Split into modeling/contracts.ts and a private reference barrel. The shared root barrel must not re-export runtime symbols; the 604-export root surface is measured in AG1-SHARED-CONTRACT-MODULES.",
+    "acceptance": [
+      "shared contract barrel has no runtime symbol",
+      "reference barrel builds and its tests pass",
+      "web/viewer/editor builds pass",
+      "root shared export smoke has no runtime class/factory"
+    ]
+  },
+  "openItems": [
+    {
+      "id": "P2-M1",
+      "item": "sketch-ir profile/solve/output algorithms",
+      "status": "open",
+      "note": "Boundary doc keeps sketch-ir shared; these pure algorithms are runtime-adjacent. Decide split/defer before Phase 3."
+    },
+    {
+      "id": "P2-M2",
+      "item": "gs-protocol applyWriteback/materializeDirtyPorts/readConsistent",
+      "status": "open",
+      "note": "Recommended split to reference; boundary table says shared. Owner/ARB confirm."
+    },
+    {
+      "id": "P2-M3",
+      "item": "mate AssemblyIdentityAllocator/planners and assembly insertion helpers",
+      "status": "open",
+      "note": "Recommended split; boundary table says mate/assembly shared. The stateful allocator cannot stay under D-06 A shared whitelist, and assembly insertion delegates to it, so both move together."
+    },
+    {
+      "id": "P2-P1",
+      "item": "private backend import graph",
+      "status": "static-scan-passed-clean-rerun-pending",
+      "note": "Existing sanitized read-only scan input reports 0 modeling-runtime symbol imports across private backend source/dist/artifact; INT did not re-run it (private repo outside this checkout). Re-run on a clean commit before removing shared root runtime exports; backend must not import modeling-reference."
+    },
+    {
+      "id": "P2-H1",
+      "item": "map-harness semantic lib inventory",
+      "status": "open",
+      "note": "23,693 lines are semantic candidates; 405 lines are harness infrastructure. Phase 0 must classify each lib file before deletion."
+    },
+    {
+      "id": "P2-C1",
+      "item": "corpus expected-value ownership",
+      "status": "open",
+      "note": "Expected values must not be generated from modeling-reference; authoring/review ownership must be named."
+    },
+    {
+      "id": "P2-R1",
+      "item": "real RPC/backend conformance",
+      "status": "not-run",
+      "note": "Requires private backend and real stack; no public evidence in this task."
+    },
+    {
+      "id": "P2-F1",
+      "item": "freeze/manifest split",
+      "status": "open",
+      "note": "check-modeling-freeze currently assumes one shared entry; split into shared-contract and reference manifests."
+    },
+    {
+      "id": "P2-B1",
+      "item": "contract bundle schema bump",
+      "status": "open",
+      "note": "Bundle v1 modeling section mixes contract and runtime; v2 must record shared contract and reference separately."
+    },
+    {
+      "id": "P2-L1",
+      "item": "reference licensing/public distribution",
+      "status": "open",
+      "note": "Reference remains private/unpublished; code is in the public repo. License/distribution posture needs Owner/Legal review."
+    },
+    {
+      "id": "P2-S1",
+      "item": "shared major bump / deprecation window",
+      "status": "open",
+      "note": "Removing root runtime exports is breaking; publish deprecation guidance and a migration window. Public repo scan found 0 runtime imports, but the private backend is unverified."
+    },
+    {
+      "id": "P2-T1",
+      "item": "CI runtime cost",
+      "status": "open",
+      "note": "Reference unit tests can run per PR; real-stack conformance must be nightly/release-gated. Do not replace product evidence with unit/harness PASS."
+    },
+    {
+      "id": "P2-O1",
+      "item": "deviation from SHARED-RUNTIME-BOUNDARY section 6 dispositions",
+      "status": "open",
+      "note": "sketch-ir, gs-protocol, mate and assembly dispositions are refined in this plan; Owner/ARB must confirm in Phase 0. Not effective by default."
+    }
+  ],
+  "selfDescribing": true
+}

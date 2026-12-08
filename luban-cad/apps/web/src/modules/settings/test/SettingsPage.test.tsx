@@ -3,8 +3,9 @@
 // M2 Task 7 失败测试先行（brief Step 1）：SettingsPage 结构完备性——
 //  1) 顶栏：面包屑（返回「文档」+ 当前「设置」，os-48）+ 主题切换钮 + 用户菜单
 //     （我的帐户/深色模式/退出登录，os-03）；
-//  2) 左导航（os-48 分区结构）：帐户（个人资料/电子邮件/首选项/通知/安全/
-//     设备/应用程序/集成/开发者）+ 订阅（订阅/支付选项/支付记录）+ 团队（团队）；
+//  2) 左导航（os-48 分区结构，品牌改造后）：帐户（个人资料/电子邮件/首选项/
+//     通知/安全/设备/应用程序/集成/开发者）+ 团队（团队）；订阅/支付分区已移除
+//     （开发阶段全部功能免费）；
 //  3) 默认面板=个人资料：大头像 + 更改/移除钮 + 表单（名字/姓氏/用户名(论坛名)/
 //     昵称/个人简历）；
 //  4) 首选项面板：深色模式开关（联动 ThemeContext）+ 语言选择（zh-CN/en）；
@@ -65,19 +66,22 @@ describe('SettingsPage 结构（/settings 设置页，os-48）', () => {
     }
   });
 
-  it('左导航：帐户九项 + 订阅三项 + 团队一项，分区标题在场（os-48）', () => {
+  it('左导航：帐户九项 + 团队一项共十项，两分区标题在场（os-48，无订阅/支付）', () => {
     renderPage();
     const sidebar = screen.getByTestId('settings-sidebar');
-    for (const section of ['帐户', '订阅', '团队']) {
-      // 订阅/团队 与同名导航项文案重名——getAllByText 断言在场性即可。
+    for (const section of ['帐户', '团队']) {
+      // 团队 与同名导航项文案重名——getAllByText 断言在场性即可。
       expect(within(sidebar).getAllByText(section).length).toBeGreaterThanOrEqual(1);
     }
     for (const item of [
       '个人资料', '电子邮件', '首选项', '通知', '安全',
       '设备', '应用程序', '集成', '开发者',
-      '订阅', '支付选项', '支付记录', '团队',
+      '团队',
     ]) {
       expect(within(sidebar).getByRole('button', { name: item })).toBeDefined();
+    }
+    for (const removed of ['订阅', '支付选项', '支付记录']) {
+      expect(within(sidebar).queryByRole('button', { name: removed })).toBeNull();
     }
   });
 
@@ -134,5 +138,11 @@ describe('SettingsPage 结构（/settings 设置页，os-48）', () => {
   it('不得渲染原始 i18n 键串（settings.* 裸键回归）', () => {
     renderPage();
     expect(screen.queryByText(/settings\./)).toBeNull();
+  });
+
+  it('页脚显示公司版权行（品牌归属）', () => {
+    renderPage();
+    expect(screen.getByText('版权所有 © 云基智慧工程股份有限公司')).toBeDefined();
+    expect(screen.getByText('玄镜CAD')).toBeDefined();
   });
 });

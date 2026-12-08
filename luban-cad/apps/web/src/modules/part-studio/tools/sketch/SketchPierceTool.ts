@@ -50,6 +50,8 @@ import { pickPierceEdge, resolvePiercePointPick, toPierceHit } from './sketch-pi
 import { buildPierceExternalRefRow, nextExternalRefId } from '../../internal/sketch-use.js';
 import { loadSketchUseBodyCandidates } from '../../internal/sketch-use-candidates.js';
 import type { SketchUseBodyCandidate } from '../../internal/sketch-use-candidates.js';
+import { readTrustedBodies } from '../../internal/body-display.js';
+import { formatRpcV2Issue } from '../../internal/rpc-v2-readsurface.js';
 
 /** 活动草图平面架（store 当前活动草图 plane → 缺省 XY@z=0；与约束工具同源）。 */
 function resolveSketchPlaneFrame(): SketchPlaneFrame {
@@ -233,11 +235,25 @@ export class PierceAddTool extends PrimitiveTool {
   private async _loadEdgeCandidates(): Promise<void> {
     const system = getSketchSystem();
     const connectionKey = system?.connection?.key;
-    const bodies = system?.bodies ?? [];
+    // R2-WEB（review2 P1）：body 信任边界与 Use 覆盖层/树/选择同源——非法 v2
+    // body 绝不进入 BRep 读面，也绝不可能成为草图外部引用的 owner。任一 body
+    // 被拒 → 整次候选读取 fail-closed 并暴露稳定诊断；`_edgesError` 一经设置，
+    // `_pickEdgeAndCommit` 即提前返回，本工具会话内**不会**随 body 刷新自动
+    // 重读恢复（需重启工具），此处注释不得再声称可恢复。
+    const trustedRead = readTrustedBodies(system?.bodies);
+    const bodies = trustedRead?.bodies ?? [];
+    const rejectedBodies = trustedRead?.issues ?? [];
     if (!connectionKey) {
       this._edgesLoading = false;
       this._edges = [];
       this._edgesError = i18next.t('partStudio.sketch.pierce.readEdgesFailed');
+      return;
+    }
+    if (rejectedBodies.length > 0) {
+      this._edgesLoading = false;
+      this._edges = [];
+      this._edgesLoaded = false;
+      this._edgesError = formatRpcV2Issue(rejectedBodies[0]!);
       return;
     }
     // 无 body = 没有可穿透的模型边（不是读取失败）；body 读面晚到时第二步补读。
@@ -263,10 +279,19 @@ export class PierceAddTool extends PrimitiveTool {
       }));
       if (this._disposed)
         return;
-      this._edges = result.candidates.filter((candidate) => candidate.part === 'curve');
+      // 防御纵深：候选 owner 必须仍落在 trusted 集内（读通道若回传未授权 body，
+      // 整批拒绝并可见报错，绝不写入 externalRefs）。
+      const trustedKeys = new Set(bodies.map((body) => body.bodyKey));
+      const curveCandidates = result.candidates.filter((candidate) => candidate.part === 'curve');
+      const rejectedCandidate = curveCandidates.find((candidate) => !trustedKeys.has(candidate.bodyKey));
+      this._edges = rejectedCandidate === undefined
+        ? curveCandidates
+        : [];
       this._edgesLoading = false;
       this._edgesLoaded = true;
-      if (result.errors.includes('read-edges-unavailable'))
+      if (rejectedCandidate !== undefined)
+        this._edgesError = `web-v2/untrusted-body @ ${rejectedCandidate.bodyKey}`;
+      else if (result.errors.includes('read-edges-unavailable'))
         this._edgesError = i18next.t('partStudio.sketch.pierce.readEdgesFailed');
     } catch {
       if (this._disposed)

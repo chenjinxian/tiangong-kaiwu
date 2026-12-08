@@ -121,7 +121,7 @@ export async function showcaseCaption(page: Page, title: string, detail: string,
     if (!root) {
       root = document.createElement('div');
       root.id = 't2-demo-caption';
-      root.innerHTML = '<div class="t2-demo-caption__tag">Tutorial 2 · 鲁班CAD 真实 UI 演示</div>'
+      root.innerHTML = '<div class="t2-demo-caption__tag">Tutorial 2 · 玄镜CAD 真实 UI 演示</div>'
         + '<div class="t2-demo-caption__title"></div><div class="t2-demo-caption__detail"></div>';
       const style = document.createElement('style');
       style.textContent = `

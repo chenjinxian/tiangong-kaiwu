@@ -112,6 +112,32 @@ luban-cad，见下节）；lockfile / rush 配置与上游逐字节一致（合�
 
 - **重拷 web worker 快照**：`cp itwinjs-core/core/frontend/lib/public/scripts/parse-imdl-worker.js luban-cad/apps/web/public/scripts/`（源=`core/frontend/lib/public/scripts/`；worker 与 lib/esm 主包须同轮构建成对，上游同步/rush 重编译后不重拷即版本漂移——`apps/web/Dockerfile` 构建尾有 cmp 字节对齐断言，漂移即构建红；机理见 `luban-cad/apps/web/README.md`「public/scripts」节）。
 
+## core 提交/读钩子检查单（2026-12-05 起，每次同步必办）
+
+N9 R4/R15 在 core-backend 增加了默认 inert 的进程内 commit/read 注册点（详见
+`docs/ITWINJS_CORE_MODIFICATIONS.md` §0.2）。上游同步时按以下清单复核：
+
+1. **保留 hook 调用点**：`EditTxn.saveChanges`（native save 之前、含 `onClose`
+   标志）、`IModelDb` 的 `closeIModel` shim/`performCheckpoint`/`StandaloneDb`/
+   `SnapshotDb.beforeClose`（任何 native save/class-view 写/cache clear 之前）、
+   `withPreparedStatement`/`withStatement`/`withQueryReader`/`withPreparedSqliteStatement`/
+   `withSqliteStatement`/`createQueryReader` 批次、`Elements.tryGetElementProps`/
+   `queryElementIdByCode`、`Models.tryGetModelProps`（屏障必须在既有 try/catch 外）、
+   `IModelReadRpcImpl.queryRows/queryBlob`、`SchemaSync` 两处 `withInternalIModelCommit`。
+   冲突时以 `assertIModelCommitAllowed` / `runIModelRead` / `withInternalIModelCommit`
+   符号检索定位本 fork 块，按上游新结构重放。
+2. **inert 语义**：未安装 guard/barrier 时不得改变任何上游行为；若上游新增了提交/读漏斗，
+   先在本文件登记再决定是否加入 `IModelCommitOperation`/`IModelReadOperation`（只追加，
+   host 策略在私有 `N9CoreModelHooks.ts` 同步消费）。
+3. **API report**：`common/api/core-backend.api.md` 只用 `npm run extract-api`
+   （core/backend）重新生成，不手改；新增 hook 符号保持 `@internal`。
+4. **构建/回归**：`rush build --to @itwin/core-backend` 后跑
+   `mocha --grep "IModelGuardHooks|IModel guard hooks"`（当前 24 例）及受影响
+   EditTxn/SnapshotDb/StandaloneDb/IModelElements/IModelModels/QueryReaders 套件；
+   私有 `modeling-server` 的 `N9CoreModelHooks.db.test.ts` 需随之转绿。
+5. **禁止**：不要为通过上游新路径把 guard/barrier 改成 ambient external-apply 旁路；
+   外部 apply 的提交只允许经宿主的显式 owner scope。
+
 ## 同步记录
 
 ### 2026-10-03（5.14.0-dev.19 → 5.15.x，filter-repo 清史后首次同步）

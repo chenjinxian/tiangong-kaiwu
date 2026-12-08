@@ -3,7 +3,7 @@
 - 状态：Proposed（Owner 待签字）
 - 日期：2026-11-12
 - 关联：AIRR `docs/superpowers/specs/2026-11-12-editor-flow-parity-airr.md`
-- 影响仓：luban-cad（web/viewer/shared）、私有 luban-backend（modeling-server/webhook-agent）
+- 影响仓：luban-cad（web/viewer/shared）、私有 luban-backend（modeling-server、webhook-agent）
 
 ## 1. 背景
 

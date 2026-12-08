@@ -3,7 +3,8 @@
 // （expectTypeOf 断言真正被 tsc 校验）。构建产物仍由 tsconfig.json 生成。
 //
 // 范围说明：当前纳入 Feature RPC 契约测试、表达式求值器测试与 op DSL 测试
-// （opDsl.test.ts 的 `Record<LubanFeatureType, true>` 穷举守卫依赖 tsc 才生效；三者均无既有类型债）。
+// （opDsl.test.ts 的 `Record<LubanFeatureType, true>` 穷举守卫依赖 tsc 才生效；三者均无既有类型债；
+// opDsl 的编译期穷举 + draft 白名单修复后纳入，见 P1-STATUS-2026-11-25.md §2）。
 // 全量 src/**/*.test.ts 暂不可行——其余测试存在本任务之外的既有类型债（缺 @types/node
 // 导致 node:* 无法解析、openapiGenerator.test 引入 rootDir 外的 scripts/ 等），
 // 不在本 spike 修复（见 task-4-report.md「Concerns」）。扩范围时改 include 即可。
@@ -17,8 +18,47 @@
   },
   "include": [
     "src/rpc/LubanFeatureRpcInterface.test.ts",
+    "src/rpc/query-resolve-rpc.test.ts",
+    "src/rpc/sketch-v2-rpc.test.ts",
+    "src/rpc/v2-fields.test.ts",
     "src/expressions/expression-evaluator.test.ts",
-    "src/opDsl.test.ts"
+    "src/LubanIpcInterface.test.ts",
+    "src/opDsl.test.ts",
+    "src/modeling/identity.test.ts",
+    "src/modeling/identity-v2.test.ts",
+    "src/modeling/params.test.ts",
+    "src/modeling/expression-v2.test.ts",
+    "src/modeling/query.test.ts",
+    "src/modeling/query-v2.test.ts",
+    "src/modeling/query-resolve.test.ts",
+    "src/modeling/feature.test.ts",
+    "src/modeling/adapters.test.ts",
+    "src/modeling/version-gate.test.ts",
+    "src/modeling/naming-service.test.ts",
+    "src/modeling/query-engine.test.ts",
+    "src/modeling/param-eval.test.ts",
+    "src/modeling/feature-executor.test.ts",
+    "src/modeling/sketch-ir.test.ts",
+    "src/modeling/sketch-v2.test.ts",
+    "src/modeling/gs-protocol.test.ts",
+    "src/modeling/gs-feature-spi.test.ts",
+    "src/modeling/mate.test.ts",
+    "src/modeling/config.test.ts",
+    "src/modeling/interop.test.ts",
+    "src/modeling/metadata.test.ts",
+    "src/modeling/security.test.ts",
+    "src/modeling/command.test.ts",
+    "src/modeling/recipe.test.ts",
+    "src/modeling/agent.test.ts",
+    "src/modeling/assembly.test.ts",
+    "src/modeling/direct-edit.test.ts",
+    "src/modeling/history-contract.test.ts",
+    "src/modeling/history-storage-mapping.test.ts",
+    "src/modeling/reference-target.test.ts",
+    "src/modeling/params-envelope.test.ts",
+    "src/modeling/collaboration.test.ts",
+    "src/modeling/pdm.test.ts",
+    "src/modeling/workspace.test.ts"
   ],
   "exclude": ["node_modules", "dist", "dist-typecheck"]
 }

@@ -1,0 +1,289 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "<repo>\\luban-cad\\apps\\web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.rpc-v2-write.config.ts"
+    ],
+    "configFile": "<repo>\\luban-cad\\apps\\web\\playwright.rpc-v2-write.config.ts",
+    "rootDir": "<repo>/luban-cad/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "<temp>/rpc-v2-write-enforce-20261207-192633/artifacts-enforce",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "setup",
+        "name": "setup",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/auth\\.setup\\.ts/"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "<temp>/rpc-v2-write-enforce-20261207-192633/artifacts-enforce",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/rpc-v2-write\\.spec\\.ts$/"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "<temp>\\rpc-v2-write-enforce-20261207-192633\\enforce.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": {
+      "command": "corepack pnpm@10 exec vite --config vite.workspace-runtime.config.ts --host 127.0.0.1 --port 15310 --strictPort",
+      "url": "http://127.0.0.1:15310",
+      "reuseExistingServer": false,
+      "timeout": 120000,
+      "env": {
+        "VITE_B_MODEL_ENABLED": "true",
+        "VITE_E2E_HOOKS": "true",
+        "VITE_RPC_V2_WRITE_MODE": "enforce",
+        "E2E_HUB_URL": "http://127.0.0.1:15400",
+        "E2E_MS_URL": "http://127.0.0.1:15401",
+        "E2E_AZURITE_ENDPOINT": "http://127.0.0.1:11500"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "auth.setup.ts",
+      "file": "auth.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 1300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "setup",
+              "projectName": "setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1369,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T11:26:43.913Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "17e3fe6f4d9d8bd79c6b-60f085b113a677673906",
+          "file": "auth.setup.ts",
+          "line": 38,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "rpc-v2-write.spec.ts",
+      "file": "rpc-v2-write.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "RPC v2 write enforce (true stack)",
+          "file": "rpc-v2-write.spec.ts",
+          "line": 305,
+          "column": 6,
+          "specs": [
+            {
+              "title": "enforce：v2 extrude 创建/编辑落 ParamsEnvelope + paramsVersion=2 + 单 featureInstance；重开后仍成立",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 1800000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 18470,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[v2-enforce] scope=10f241f5-215c-4e34-bc18-8af2125826fc dbKey=<temp>\\tkv2-20261207a\\ms-cache-enforce\\sessions\\d3a19f18-da75-480c-9d7b-77ad98dc3957\\4259fef7-44b9-46d0-8cee-7f7931c4a4b5\\2.bim\n"
+                        },
+                        {
+                          "text": "[v2-enforce] featureId=0x2000000000a digest=sha256:3f77f5705ec98bf2464b9d0ff9bbe85fe27fb90218a598a09a5efe860a4b9cea\n"
+                        },
+                        {
+                          "text": "[v2-enforce] BIS after create: paramsVersion=2 params=\"\" envelopes=1 featureInstance=lbid_a4b845688a36d64f9fa2243312ac4ef8\n"
+                        },
+                        {
+                          "text": "[v2-enforce] tree projection ok: featureInstanceId=lbid_a4b845688a36d64f9fa2243312ac4ef8\n"
+                        },
+                        {
+                          "text": "[v2-enforce] BIS after update: digest=sha256:1b18ca7fa8883653936bc030ac5ecb77821527382b81443a93d1fda801d12b52 envelopes=1 featureInstance=lbid_a4b845688a36d64f9fa2243312ac4ef8 (unchanged)\n"
+                        },
+                        {
+                          "text": "[v2-enforce] reopened scope=10f241f5-215c-4e34-bc18-8af2125826fc\n"
+                        },
+                        {
+                          "text": "[v2-enforce] PASS: create+edit persisted; single envelope/identity after reopen\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T11:26:47.690Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8cccdccf4ec54e8a03c6-3abad0f35c842c57ee22",
+              "file": "rpc-v2-write.spec.ts",
+              "line": 308,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "RPC v2 write shadow (true stack, zero write)",
+          "file": "rpc-v2-write.spec.ts",
+          "line": 417,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shadow：v2 创建/编辑稳定拒收 RPC_V2_WRITE_SHADOW_ONLY；BIS 零写；legacy 写仍工作",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "requires RPC_V2_E2E_MODE=shadow (MS RPC_V2_WRITE_MODE=shadow)",
+                      "location": {
+                        "file": "<repo>\\luban-cad\\apps\\web\\e2e\\rpc-v2-write.spec.ts",
+                        "line": 418,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T11:27:06.288Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "requires RPC_V2_E2E_MODE=shadow (MS RPC_V2_WRITE_MODE=shadow)",
+                          "location": {
+                            "file": "<repo>\\luban-cad\\apps\\web\\e2e\\rpc-v2-write.spec.ts",
+                            "line": 418,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "8cccdccf4ec54e8a03c6-7dbd0fa62129650aab4b",
+              "file": "rpc-v2-write.spec.ts",
+              "line": 420,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T11:26:37.027Z",
+    "duration": 29654.561,
+    "expected": 2,
+    "skipped": 1,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

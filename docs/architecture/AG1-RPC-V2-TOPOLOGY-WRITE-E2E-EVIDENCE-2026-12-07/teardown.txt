@@ -1,0 +1,30 @@
+AG1 RPC v2 topology write-time seed e2e — teardown verification (2026-12-07)
+
+Actions after the measured runs
+  - modeling-server host process on :15401 stopped (Stop-Process; pid recorded in
+    <temp>/tkv2-topowrite-20261207c/ms.pid).
+  - `docker compose -p tkv2-topowrite-20261207c -f docker-compose.yml \
+       -f scripts/bench/isolated-compose.override.yml down -v`
+  - Removed: network tkv2-topowrite-20261207c_stack and volumes
+    tkv2-topowrite-20261207c_{pgdata,azurite-data,redis-data,wa-data,hub-files}.
+  - `docker ps -a` filtered by `tkv2-topowrite` → none (no isolated container left).
+
+Live stack non-interference
+  - The live project `tiangong-kaiwu-release` was never recreated, stopped or
+    targeted by any command of this run.
+  - After teardown the live containers still report:
+      tiangong-kaiwu-release-webhook-agent-1  Up 2 days (healthy)
+      tiangong-kaiwu-release-imodelhub-1      Up 2 days (healthy)
+      tiangong-kaiwu-release-web-1            Up 2 days (healthy)
+      tiangong-kaiwu-release-nginx-1          Up 2 days (healthy)
+      tiangong-kaiwu-release-redis-1          Up 2 days (healthy)
+      tiangong-kaiwu-release-postgres-1       Up 2 days (healthy)
+      tiangong-kaiwu-release-azurite-1        Up 2 days (healthy)
+      tiangong-kaiwu-release-maildev-1        Up 2 days (healthy)
+  - Live ports 5400/5401/5402/5301/10500-10502/1080 were never bound by the
+    isolated stack (isolated ports were 15400/15401/15402/15310/11500-11502/11080).
+
+Residuals
+  - The isolated briefcase cache under <temp>/tkv2-topowrite-20261207c/<briefcase-cache> is
+    a disposable local cache; it is not an identity authority and was not pushed.
+  - No release, image push, paired release or Gate/Stage status was changed.

@@ -1,5 +1,7 @@
 # CAD 特征系统 · 决策记录（D1-D8）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/决策记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 日期：2026-09-27（首版框架）/ 2026-09-27（D2/D3/D8 定案，同日第二场会话）
 - 状态：活文档——架构决策的唯一权威登记处。新裁决追加，不删改历史（翻案需显式记录理由）。
 - 关联：设计细节见 `2026-09-27-feature-system-imodel-architecture-design.md`；证据见 `2026-09-27-cad-feature-system-evidence-base.md`；框架原始陈述见 `2026-09-27-cad-foundation-kickoff-prompt.md`（已完成使命）。
@@ -23,7 +25,7 @@
 |---|---|---|
 | TopologyID 协议暴露形态 | **已定案 2026-09-27** | **内嵌式**：创建类 op 沿用门面既有 nodeId 参数；修改类 op 走 Emboss 保标模式（FindNodeIdRange→改→AddNodeIdAttributes）；新增查询 op `FacesFromId(nodeId, entityId)→面集合`。不做独立打标 op |
 | Undo 语义 | **已定案 2026-09-27** | op 即 push（changeset 粒度=op 粒度）；undo/redo 统一走 op 日志反向/正向重放，不依赖 txn 栈（push 后栈清空） |
-| 可行性总裁决 | **已定案 2026-09-27** | **iModel 存储可支撑 Onshape 式参数化特征建模**；需补 X1-X4（见设计文档 §0） |**2026-09-28 追记：X1 spike 通过（M0 达成），最大风险消除——EDE 回调契约承载 BRep 再生实证（`modeling-server/src/feature/spike-x1/X1EdeBrepSpike.test.ts` 5/5 绿）；内核在环路径定为 `IModelDb.createBRepGeometry`；详见 `2026-09-28-cad-full-program-roadmap.md` WS2** |
+| 可行性总裁决 | **已定案 2026-09-27** | **iModel 存储可支撑 Onshape 式参数化特征建模**；需补 X1-X4（见设计文档 §0） |**2026-09-28 追记：X1 spike 通过（M0 达成），最大风险消除——EDE 回调契约承载 BRep 再生实证（私有 modeling-server 的 `X1EdeBrepSpike.test.ts` 5/5 绿）；内核在环路径定为 `IModelDb.createBRepGeometry`；详见 `2026-09-28-cad-full-program-roadmap.md` WS2** |
 
 ## 不可轻易翻案的裁决（用户明示）
 

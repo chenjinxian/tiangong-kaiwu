@@ -15,9 +15,11 @@
 # 用法:
 #   powershell -File scripts/start-ms-host.ps1              # 产物模式，前台 node dist
 #   powershell -File scripts/start-ms-host.ps1 -Detach      # 产物模式，后台 + 日志文件
-#   powershell -File scripts/start-ms-host.ps1 -Mode prod -Source D:\Github\luban-backend\modeling-server
-# 配置: 仓库根 .env（缺失时 scripts/generate-env.ps1 生成；MS 对缺失
-#       密钥自身 fail-fast，本脚本只做前置检查与提示）。
+#   powershell -File scripts/start-ms-host.ps1 -Mode prod -Source <私有 backend 检出>\modeling-server
+# 配置: 仓库根 .env（缺失时先跑 scripts/generate-env.ps1；MS 对缺失密钥自身
+#       fail-fast）。MS config 自身会从 dist 向上查找并加载根 .env
+#       （process.loadEnvFile；已有环境变量优先）；本脚本仍显式校验 N10/D27
+#       LUBAN_SOLVER_PROFILE 并注入子进程环境，缺失/空串/未知值即拒绝启动。
 # ============================================================
 [CmdletBinding()]
 param(
@@ -62,6 +64,54 @@ $MsPort = '5401'
 foreach ($line in Get-Content $EnvFile) {
     if ($line -match '^\s*PORT\s*=\s*(\d+)\s*$') { $MsPort = $Matches[1]; break }
 }
+
+# --- 1.5 N10/D27：本地/LAN 求解容量档（显式选择；缺失/空/未知 fail-closed）---
+# MS config 会从 dist 向上探测根 .env（process.loadEnvFile；已有环境变量优先），
+# 此处显式校验并注入 process env，避免目录布局变化时静默回落到生产云默认。
+$SolverProfile = $null
+foreach ($line in Get-Content $EnvFile) {
+    if ($line -cmatch '^\s*LUBAN_SOLVER_PROFILE\s*=\s*(.*)$') { $SolverProfile = $Matches[1].Trim(); break }
+}
+if ($null -eq $SolverProfile) {
+    Write-Host "根 .env 缺少 LUBAN_SOLVER_PROFILE：本地/LAN 必须显式选择 single-user|local-lan。重跑 scripts/generate-env.ps1（写入 local-lan）或手工补键。" -ForegroundColor Red
+    exit 1
+}
+if ($SolverProfile.Length -ge 2) {
+    $first = $SolverProfile.Substring(0, 1)
+    $last = $SolverProfile.Substring($SolverProfile.Length - 1, 1)
+    if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+        $SolverProfile = $SolverProfile.Substring(1, $SolverProfile.Length - 2).Trim()
+    }
+}
+if ($SolverProfile.Length -eq 0 -or @('single-user', 'local-lan') -cnotcontains $SolverProfile) {
+    Write-Host "LUBAN_SOLVER_PROFILE 非法：只接受 single-user|local-lan（空串/未知值 fail-closed）。" -ForegroundColor Red
+    exit 1
+}
+$env:LUBAN_SOLVER_PROFILE = $SolverProfile
+Write-Host "求解容量档（N10/D27）: $SolverProfile" -ForegroundColor DarkGray
+
+# --- 1.6 G1 X-20：本地/LAN Stage 1 空闲 WS 会话复验间隔 ---
+# MS 上游缺省 30000ms；Stage 1 本地/LAN 缺省收紧到 5000ms（≤5s 目标，探针
+# 延迟另计），允许根 .env 显式覆盖。空串/非法值 fail-closed，避免静默落回
+# 30s 窗口。容器形态由 env_file 读取同一键（generate-env 已写入）。
+$WsRevalidate = '5000'
+foreach ($line in Get-Content $EnvFile) {
+    if ($line -cmatch '^\s*WS_AUTH_REVALIDATE_INTERVAL_MS\s*=\s*(.*)$') { $WsRevalidate = $Matches[1].Trim(); break }
+}
+if ($WsRevalidate.Length -ge 2) {
+    $first = $WsRevalidate.Substring(0, 1)
+    $last = $WsRevalidate.Substring($WsRevalidate.Length - 1, 1)
+    if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+        $WsRevalidate = $WsRevalidate.Substring(1, $WsRevalidate.Length - 2).Trim()
+    }
+}
+$WsRevalidateInt = 0
+if (-not [int]::TryParse($WsRevalidate, [ref]$WsRevalidateInt) -or $WsRevalidateInt -lt 1000 -or $WsRevalidateInt -gt 300000) {
+    Write-Host "WS_AUTH_REVALIDATE_INTERVAL_MS 非法：只接受 1000..300000 的整数（空串/未知值 fail-closed）。" -ForegroundColor Red
+    exit 1
+}
+$env:WS_AUTH_REVALIDATE_INTERVAL_MS = [string]$WsRevalidateInt
+Write-Host "WS 会话复验间隔（G1 X-20）: $WsRevalidateInt ms" -ForegroundColor DarkGray
 
 # --- 2. 启动 ---
 if (-not $Source) {

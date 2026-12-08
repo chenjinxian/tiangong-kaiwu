@@ -1,8 +1,8 @@
 // src/modules/settings/test/settings-structure.test.tsx
 //
 // M2 Task 8 结构断言（brief Step 1）：/settings 关键区域存在性验收——
-//  1) 左导航（settings-sidebar 锚点）：帐户（九项）/ 订阅（三项）/ 团队
-//     （一项）三分区结构（os-48）；
+//  1) 左导航（settings-sidebar 锚点）：帐户（九项）/ 团队（一项）两分区结构
+//     （os-48；品牌改造后订阅/支付分区移除——开发阶段全部功能免费）；
 //  2) 默认个人资料面板（settings-panel 锚点）：头像区（settings-profile-avatar）
 //     + 更改/移除钮 + 五字段表单（名字/姓氏/用户名/昵称/个人简历）；
 //  3) 首选项面板：深色模式开关（联动 ThemeContext）+ 语言选择；
@@ -47,18 +47,21 @@ beforeEach(() => {
 });
 
 describe('SettingsPage 结构断言（M2 Task 8，关键区域存在性）', () => {
-  it('左导航：settings-sidebar 锚点 + 三分区十三项（os-48）', () => {
+  it('左导航：settings-sidebar 锚点 + 两分区十项（os-48，无订阅/支付）', () => {
     renderPage();
     const sidebar = screen.getByTestId('settings-sidebar');
-    for (const section of ['帐户', '订阅', '团队']) {
+    for (const section of ['帐户', '团队']) {
       expect(within(sidebar).getAllByText(section).length).toBeGreaterThanOrEqual(1);
     }
     for (const item of [
       '个人资料', '电子邮件', '首选项', '通知', '安全',
       '设备', '应用程序', '集成', '开发者',
-      '订阅', '支付选项', '支付记录', '团队',
+      '团队',
     ]) {
       expect(within(sidebar).getByRole('button', { name: item })).toBeDefined();
+    }
+    for (const removed of ['订阅', '支付选项', '支付记录']) {
+      expect(within(sidebar).queryByRole('button', { name: removed })).toBeNull();
     }
   });
 

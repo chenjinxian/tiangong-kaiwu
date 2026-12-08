@@ -14,7 +14,8 @@
  * - 选中态按 primary.kind 重构（part/face/edge/feature/vertex）——os-12
  *   可落地子集：编辑特征（M4-T6 起 edit 模式 FeatureDialog 宿主路由）/显示依赖（gated）/隐藏
  *   （store.hiddenIds + viewport 隐藏）/缩放到合适大小/视图垂直于/删除
- *   （HITL 确认）；零件/面附加材料·外观·工程图 gated 项（完整 UI 面：照常
+ *   （body/edge 走 HITL 确认；**face 删除为 blocked-kernel，菜单项恒禁用、
+ *   不打开 HITL**）；零件/面附加材料·外观·工程图 gated 项（完整 UI 面：照常
  *   可点 → 能力引导对话框）；
  * - 每项带左置图标（os-12 V18；M4-T8 D5 收口，aria-hidden 纯装饰）；
  * - 菜单模型=buildCanvasMenu 纯函数（选中态/空白态切换的测试钉点）；
@@ -114,7 +115,7 @@ export interface CanvasMenuItem {
   /** 标签插值名覆写（对话框/草图/工具的具名项；缺省用当前选择名）。 */
   nameOverride?: string;
   action: CanvasMenuAction;
-  /** 模型级禁用（面/边删除暂不支持、owner 不可用等）。 */
+  /** 模型级禁用（face 删除 blocked-kernel、edge 无 cacheId、owner 不可用等）。 */
   disabled?: boolean;
   /** 禁用原因 i18n 键（title 可见提示）。 */
   disabledReasonKey?: string;
@@ -286,11 +287,13 @@ function buildSelectionMenu(
         'separator',
         item('appearance-for-face', 'appearanceForFace', SvgPalette, { kind: 'appearance-for-face' }, false, 'appearance'),
         'separator',
+        // N3B：通用 delete-face 是 blocked-kernel（ADR-MAP-10 S-K3）。即使
+        // 拾取会话仍带 cacheId，也必须保持禁用——能力阻塞优先于拾取原因，
+        // 点击不得打开 HITL。文案/title 明确稳定码。
         {
-          ...item('delete', 'deleteUnsupported', SvgDelete, { kind: 'delete' }, false),
-          disabled: primary.cacheId === undefined,
-          disabledReasonKey: primary.cacheId === undefined
-            ? 'partStudio.canvasMenu.subEntityDeleteStale' : undefined,
+          ...item('delete', 'deleteFaceBlocked', SvgDelete, { kind: 'delete' }, false),
+          disabled: true,
+          disabledReasonKey: 'partStudio.canvasMenu.deleteFaceBlockedReason',
         },
       ];
     }
@@ -366,14 +369,16 @@ export interface CanvasContextMenuProps {
   /**
    * 删除确认提交（HITL 出口；B6 M-A5 T2 起 PartStudioCanvas 接 body 删除）。
    * 守卫注记：画布 body 删除接线当前只处理 `kind='part'` 选择——face/edge/
-   * vertex 选择落进本回调后不产生删除动作。未来面/边删除需各自的 owner 映射
-   *（面→所属体、边→相邻体），不得复用 body 删除通道（F3 终审注记，无行为
-   * 变更）。
+   * vertex 选择落进本回调后不产生删除动作。face 删除是 blocked-kernel，菜单
+   * 项恒禁用、不进入 HITL；edge 删除走 onDeleteSubEntity，不得复用 body 删除
+   * 通道（F3 终审注记）。
    */
   onDelete?: (selection: readonly CanvasSelection[]) => void;
   /**
-   * M-A5.2：面/边删除提交（HITL 确认后）。选择条目需携带会话级 `cacheId`；
-   * 宿主调用 editor 的 `deleteSubEntities` 命令并保存事务。缺省无动作。
+   * M-A5.2 / N3B：**edge** 删除提交（HITL 确认后）。选择条目需携带会话级
+   * `cacheId`；宿主调用 editor 的 `deleteSubEntities` 命令并保存事务。face
+   * 删除为 blocked-kernel（ADR-MAP-10 S-K3），菜单项禁用且本回调不会被 face
+   * 触发。缺省无动作。
    */
   onDeleteSubEntity?: (selection: readonly CanvasSelection[]) => void;
   /**
@@ -398,6 +403,12 @@ export interface CanvasContextMenuProps {
    * 缺省回退模块级 fitView（测试/壳期）。
    */
   onFitView?: () => void;
+  /**
+   * R2-WEB（review2）：特征 v2/非法身份写门——返回非空原因时「编辑特征」
+   * 菜单项禁用（可见 title），点击防御性拒收、不打开 edit 对话框。缺省
+   * undefined=不校验（测试/壳期；生产宿主由 PartStudioCanvas 按树身份注入）。
+   */
+  featureEditBlockedReason?: (featureId: string) => string | undefined;
 }
 
 /** 选中实体显示名（label 缺省回退 id）。 */
@@ -414,6 +425,7 @@ export function CanvasContextMenu({
   canEdit = true,
   connection,
   onFitView,
+  featureEditBlockedReason,
 }: CanvasContextMenuProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const selection = usePartStudioStore((s) => s.canvas.selection);
@@ -518,6 +530,14 @@ export function CanvasContextMenu({
             onClose();
             return;
           }
+          // R2-WEB（review2）：与树/双击同一条 v2/非法身份写门（防御性；
+          // 菜单项渲染时也已禁用，此分支兜底程序化触发路径）。
+          const blockedReason = featureEditBlockedReason?.(picked.id);
+          if (blockedReason !== undefined) {
+            console.warn(`[part-studio] 编辑特征 ${picked.id} 被拒（${blockedReason}）`);
+            onClose();
+            return;
+          }
           runAndClose(() => {
             openFeatureDialog({
               mode: 'edit',
@@ -567,6 +587,13 @@ export function CanvasContextMenu({
           // B6 M-A5 T2：canEdit=false 防御性拒收（菜单项已禁用，此处兜底——
           // HITL 不打开，删除回调不可能发起）。
           if (!canEdit) return;
+          // N3B：face 删除是 blocked-kernel——菜单项恒禁用；此处兜底任何
+          // 程序化/重放路径，绝不打开 HITL、绝不发起删除回调。
+          if (primary?.kind === 'face') {
+            console.warn('[part-studio] blocked-kernel: 面删除入口已关闭（HITL 未打开）');
+            onClose();
+            return;
+          }
           onClose();
           setPendingDelete(true);
           return;
@@ -618,12 +645,17 @@ export function CanvasContextMenu({
       }
     },
     [
-      canEdit, connection, hiddenIds, hideNodes, onClose, onSelectOwner, openDock,
-      primary, runAndClose, selection, setDockTab, openFeatureDialog, showNodes,
+      canEdit, connection, featureEditBlockedReason, hiddenIds, hideNodes, onClose,
+      onSelectOwner, openDock, primary, runAndClose, selection, setDockTab,
+      openFeatureDialog, showNodes,
     ],
   );
 
   const name = primary ? selectionName(primary) : '';
+  // R2-WEB（review2）：选中特征是 v2/非法身份时「编辑特征」禁用 + 可见原因。
+  const primaryFeatureEditBlockedReason = primary?.kind === 'feature'
+    ? featureEditBlockedReason?.(primary.id)
+    : undefined;
 
   // 删除 HITL：预览=目标具名提示；确认 → onDelete + 选择集清空。
   // 注意：anchor 关闭（宿主收合菜单）后对话框仍须独存（CommandPalette 同口径）。
@@ -657,11 +689,17 @@ export function CanvasContextMenu({
               // B6 M-A5 T2：canEdit=false 防御性拒收（HITL 本不应打开；兜底
               // 程序化路径），不发删除回调。
               if (!canEdit) return;
-              if (primary.kind === 'face' || primary.kind === 'edge') {
+              // N3B：face 删除是 blocked-kernel，HITL 本不应打开；即使到达
+              // 确认钮也不得发起删除（零写入/零 native）。
+              if (primary.kind === 'face') {
+                console.warn('[part-studio] blocked-kernel: 面删除确认被拒（未发起删除）');
+                return;
+              }
+              if (primary.kind === 'edge') {
                 if (onDeleteSubEntity) {
                   onDeleteSubEntity(selection);
                 } else {
-                  console.warn(`[part-studio] 删除子实体 ${name}（onDelete 未接线）`);
+                  console.warn(`[part-studio] 删除边 ${name}（onDeleteSubEntity 未接线）`);
                 }
                 // 子实体删除是异步内核操作：成功由 host 清选择；失败保留选择
                 // 供重拾（2026-11-03；此处提前清空会让失败后 store 与工具分裂）。
@@ -711,12 +749,18 @@ export function CanvasContextMenu({
           }
           // B6 M-A5 T2 + M-A5.2：模型级禁用（面/边删除暂不支持、owner 不可用）
           // 与只读删除门合流；可见 title 给出原因。
-          const disabled = entry.disabled === true || (entry.action.kind === 'delete' && !canEdit);
+          const blockedFeatureEdit = entry.action.kind === 'edit-feature'
+            ? primaryFeatureEditBlockedReason
+            : undefined;
+          const disabled = entry.disabled === true || (entry.action.kind === 'delete' && !canEdit)
+            || blockedFeatureEdit !== undefined;
           const reason = entry.disabledReasonKey
             ? t(entry.disabledReasonKey)
-            : disabled && entry.action.kind === 'delete'
-              ? t('partStudio.canvasMenu.readonlyHint')
-              : undefined;
+            : blockedFeatureEdit !== undefined
+              ? blockedFeatureEdit
+              : disabled && entry.action.kind === 'delete'
+                ? t('partStudio.canvasMenu.readonlyHint')
+                : undefined;
           return (
             <button
               key={entry.id}

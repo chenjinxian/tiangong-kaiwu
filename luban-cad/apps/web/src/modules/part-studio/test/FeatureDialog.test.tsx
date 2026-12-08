@@ -50,7 +50,9 @@ import type { JSX } from 'react';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
 
 const mocks = vi.hoisted(() => ({
   toolsRun: vi.fn(),
@@ -87,6 +89,7 @@ const pickMocks = vi.hoisted(() => {
     onPickingSuspended?: () => void;
     onPickingResumed?: () => void;
     onEnded?: () => void;
+    isTrustedElement?: (elementId: string) => boolean;
   }
   return {
     captured: undefined as Captured | undefined,
@@ -168,11 +171,13 @@ vi.mock('@itwin/core-frontend', () => ({
   StandardViewId: { Top: 'sv-top', Front: 'sv-front', Right: 'sv-right', Iso: 'sv-iso' },
 }));
 
+import { computeParamsDigest } from '@luban-cad/shared';
 import type { BodyInfo, FeatureOp, FeatureOpResult, PreviewResult, SketchDto, SketchEntityDto, SketchRegionDto, VariableDto } from '@luban-cad/shared';
 import type { CanvasSelection } from '../index.js';
 import { usePartStudioStore } from '../index.js';
 import type { FeatureDialogEntity, FeatureDialogResult } from '../dialogs/FeatureDialog.js';
 import { classifyAxisLines, decodeVertexRef, encodeVertexRef, FeatureDialog, vertexCandidatesFromSketch } from '../dialogs/FeatureDialog.js';
+import { runDialogCommand } from '../internal/dialog-commands.js';
 
 /** store 复位：canvas/viewOnly 切片回缺省（用例间互不渗漏）。 */
 function resetStore(): void {
@@ -206,6 +211,10 @@ function renderDialog(props: Partial<Parameters<typeof FeatureDialog>[0]> = {}):
   );
   return { onConfirm, onCancel, unmount: () => rendered.unmount() };
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -905,14 +914,31 @@ describe('M4-T6 提交接线（new 模式 → applyOp）', () => {
     const applyOp = makeApplyOp();
     const { user } = await renderReadyDialog(applyOp, { variables: [DEPTH_VARIABLE] });
     const input = screen.getByRole('textbox', { name: '深度' }) as HTMLInputElement;
-    await user.click(input);
-    await user.clear(input);
-    await user.type(input, '#d');
-    const menu = await screen.findByTestId('sketch-expression-autocomplete');
-    await user.click(within(menu).getByText('#depth'));
-    expect(input.value).toBe('#depth');
-    await user.tab();
-    expect(input.value).toBe('5');
+    // 选中补全项会排队一个 rAF 恢复光标；测试捕获该帧，在 Tab 之后手动执行，
+    // 以确定性复现「延迟回调不得把已离开的焦点抢回」。
+    const pendingFrames: FrameRequestCallback[] = [];
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback: FrameRequestCallback) => {
+        pendingFrames.push(callback);
+        return pendingFrames.length;
+      });
+    try {
+      await user.click(input);
+      await user.clear(input);
+      await user.type(input, '#d');
+      const menu = await screen.findByTestId('sketch-expression-autocomplete');
+      await user.click(within(menu).getByText('#depth'));
+      expect(input.value).toBe('#depth');
+      await user.tab();
+      act(() => {
+        pendingFrames.splice(0).forEach((callback) => callback(performance.now()));
+      });
+      expect(document.activeElement).not.toBe(input);
+      expect(input.value).toBe('5');
+    } finally {
+      rafSpy.mockRestore();
+    }
   });
 
   it('S4b 未知 #name + Enter → 内联创建（name=token、值=当前深度）；变量刷新后回填并提交', async () => {
@@ -1139,7 +1165,7 @@ describe('M4-T6 提交接线（new 模式 → applyOp）', () => {
     await user.click(screen.getByRole('button', { name: '确认' }));
     expect(applyOp).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toContain(
-      '变量 #ang 的类型 angle 与深度字段不兼容（需要 length/number/any）',
+      '变量 #ang 的类型 angle 与深度字段不兼容（需要 length/number）',
     );
   });
 
@@ -1795,6 +1821,54 @@ describe('M4-T6 提交接线（new 模式 → applyOp）', () => {
     expect(alert.textContent).toContain('写租约被 other-page 持有');
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  // S6 Stage 0b：DOC_VERSION_* 写拒绝必须到达就地 Alert（稳定码原样），
+  // 对话框保留、不关闭、不自动重试；FeatureOp 事务未发生 → 无树/params 变更。
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：insertFeature 返回 %s → alert 显示稳定码、不 onConfirm、不重试、对话框保留',
+    async (code) => {
+      const applyOp = makeApplyOp(() => ({ ok: false, error: code }));
+      const { user, onConfirm } = await renderReadyDialog(applyOp);
+      await user.click(screen.getByRole('button', { name: '确认' }));
+
+      const alert = screen.getByTestId('part-studio-feature-dialog-error');
+      expect(alert.textContent).toContain(code);
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(screen.getByTestId('part-studio-feature-dialog')).toBeDefined();
+
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(applyOp).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(DOC_VERSION_WRITE_DENIAL_CODES)(
+    'S6：updateParams 返回 %s → 稳定码可见、落库 params 不被本地改写、不 onConfirm、不重试',
+    async (code) => {
+      const initialParams = { ...EDIT_WITH_EXPRESSION };
+      const before = JSON.stringify(initialParams);
+      const applyOp = makeApplyOp(() => ({ ok: false, error: code }));
+      const { user, onConfirm } = await renderReadyDialog(applyOp, {
+        mode: 'edit',
+        featureId: 'f-1',
+        featureName: '拉伸 1',
+        variables: [DEPTH_VARIABLE],
+        initialParams,
+      });
+      await user.click(screen.getByRole('button', { name: '确认' }));
+
+      expect(applyOp.mock.calls[0]?.[0]).toMatchObject({ kind: 'updateParams', featureId: 'f-1' });
+      expect(screen.getByTestId('part-studio-feature-dialog-error').textContent).toContain(code);
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(JSON.stringify(initialParams)).toBe(before);
+
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      });
+      expect(applyOp).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('提交中禁重入：✓/成品 禁用，pending 期间再点不二次 applyOp', async () => {
     let release!: (r: FeatureOpResult) => void;
@@ -4958,6 +5032,180 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     });
   });
 
+  // ── R2-WEB-WRITE-TOPOLOGY：创建路径的 canonical v2 目标 refs ──────────────
+  const WRITE_SCOPE = {
+    documentRef: { documentToken: 'doc-token' },
+    workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+    versionRef: { kind: 'pinned', changesetIndex: 4 },
+    configContext: { mode: 'default' },
+  };
+  const WRITE_EDGE_V2 = {
+    kind: 'edge',
+    refVersion: 2,
+    scope: WRITE_SCOPE,
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    edgeId: `lbid_${'3'.repeat(32)}`,
+  };
+  const EDGE_1_V2 = { ...EDGE_1, edgeRefV2: WRITE_EDGE_V2 };
+
+  async function pickOneEdge(
+    user: ReturnType<typeof userEvent.setup>,
+    ref: { edge: { nodeId: number; entityId: number }; edgeRefV2?: unknown },
+  ): Promise<void> {
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(ref);
+    await screen.findByText('边 1');
+    pickMocks.captured?.onEnded?.();
+    await waitFor(() =>
+      expect(screen.getByTestId('part-studio-feature-dialog-v2-create-hint')).toBeDefined());
+  }
+
+  it('enforce：fillet 创建拾得 canonical edgeRefV2 → paramsVersion:2 + digest + 过渡 bodyKey', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp());
+    await pickOneEdge(user, EDGE_1_V2);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('enforce');
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).toHaveBeenCalledTimes(1);
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.kind).toBe('insertFeature');
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    expect((op.params as { edges: unknown[] }).edges).toEqual([{
+      edge: EDGE_1.edge,
+      bodyKey: '0x15',
+      edgeRefV2: WRITE_EDGE_V2,
+    }]);
+  });
+
+  it('off：fillet 创建即使拾得 edgeRefV2 也逐字保持 legacy 载荷（无 v2 键/声明）', async () => {
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp());
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_1_V2);
+    await screen.findByText('边 1');
+    pickMocks.captured?.onEnded?.();
+    await waitFor(() => expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByTestId('part-studio-feature-dialog-v2-create-hint')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).toHaveBeenCalledTimes(1);
+    expect(applyOp.mock.calls[0]![0]).toEqual({
+      kind: 'insertFeature',
+      featureType: 'fillet',
+      params: { radius: 5, propagateSmooth: true, edges: [{ edge: EDGE_1.edge }] },
+    });
+  });
+
+  it('enforce：chamfer 创建拾得 canonical edgeRefV2 → v2 载荷 + digest', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp(), {
+      featureType: 'chamfer',
+      featureName: '倒角',
+    });
+    await pickOneEdge(user, EDGE_1_V2);
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-create-hint')
+      .getAttribute('data-v2-write-mode')).toBe('enforce');
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).toHaveBeenCalledTimes(1);
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    expect((op.params as { edges: unknown[] }).edges).toEqual([{
+      edge: EDGE_1.edge,
+      bodyKey: '0x15',
+      edgeRefV2: WRITE_EDGE_V2,
+    }]);
+  });
+
+  it('enforce：fillet 创建拾得 legacy-only 边 → 首写 seed 载荷（edge + bodyKey），后端同事务分配', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp());
+    await pickOneEdge(user, EDGE_1);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-error')).toBeNull();
+    const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    await user.click(confirm);
+    expect(applyOp).toHaveBeenCalledTimes(1);
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    // No client-side ID synthesis: the legacy seed + owning bodyKey is sent;
+    // the backend verifies it and allocates one canonical binding.
+    expect((op.params as { edges: unknown[] }).edges).toEqual([{
+      edge: EDGE_1.edge,
+      bodyKey: '0x15',
+    }]);
+  });
+
+  it('enforce：fillet 创建 legacy 与 v2 混排 → web-v2/ref-set-mixed，零 applyOp', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp());
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_1_V2);
+    await screen.findByText('边 1');
+    pickEdge(EDGE_2);
+    await screen.findByText('边 2');
+    pickMocks.captured?.onEnded?.();
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('web-v2/ref-set-mixed');
+    expect(hint.getAttribute('data-v2-error-path')).toBe('params.edges[1].edgeRefV2');
+    const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('shadow：fillet 创建 canonical v2 → 校验可用但提交零写', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp());
+    await pickOneEdge(user, EDGE_1_V2);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('shadow');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-error').textContent).toContain('shadow');
+  });
+
+  it('enforce：v2 行 fillet 编辑新拾 legacy 边 → web-v2/ref-set-mixed，零 applyOp', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp(), {
+      mode: 'edit',
+      featureId: 'f-v2-edit',
+      featureName: '圆角 1',
+      initialParams: {
+        radius: 5,
+        propagateSmooth: true,
+        edges: [EDGE_1_V2],
+      },
+      paramsVersion: 2,
+      paramsDigest: `sha256:${'b'.repeat(64)}`,
+      featureInstanceId: `lbid_${'a'.repeat(32)}`,
+      refVersion: 2,
+    });
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_2);
+    await screen.findByText('边 2');
+    pickMocks.captured?.onEnded?.();
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('web-v2/ref-set-mixed');
+    const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
   it('chamfer 通道复用边拾取：倒角距离 3 → 载荷 mode=2 / values1=3 / values2=3', async () => {
     const user = userEvent.setup();
     const { applyOp } = renderFilletDialog(makeApplyOp(), { featureType: 'chamfer', featureName: '倒角' });
@@ -5330,7 +5578,7 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     await user.type(radius, '#ang*2');
     const error = await screen.findByTestId('expression-field-error');
     expect(error.textContent).toContain('变量 #ang 的类型 angle');
-    expect(error.textContent).toContain('length/number/any');
+    expect(error.textContent).toContain('length/number');
     expect(radius.getAttribute('aria-describedby')).toBe(error.id);
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -5845,7 +6093,7 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     await user.type(distance, '#ang');
     const distanceError = await screen.findByTestId('expression-field-error');
     expect(distanceError.textContent).toContain('变量 #ang 的类型 angle');
-    expect(distanceError.textContent).toContain('length/number/any');
+    expect(distanceError.textContent).toContain('length/number');
     expect(distanceError.textContent).toContain('倒角距离字段');
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
 
@@ -5858,7 +6106,7 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     await user.type(angle, '#w');
     const angleError = await screen.findByTestId('expression-field-error');
     expect(angleError.textContent).toContain('变量 #w 的类型 length');
-    expect(angleError.textContent).toContain('angle/number/any');
+    expect(angleError.textContent).toContain('angle/number');
     expect(angleError.textContent).toContain('倒角角度字段');
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -6267,6 +6515,61 @@ describe('M6-b T6 fillet 通道（对话框驱动边拾取）', () => {
     expect(screen.queryByTestId('part-studio-feature-dialog-add-edge')).toBeNull();
     expect(pickMocks.startFilletEdgePick).not.toHaveBeenCalled();
   });
+
+  // ── R2-WEB（review2 P1）：trusted body 谓词 + 编辑态 owner 复验 ──────────
+  it('启动拾取携带 isTrustedElement（readTrustedBodies 派生）；未信任 body 被拒', async () => {
+    const user = userEvent.setup();
+    renderFilletDialog(makeApplyOp(), { bodies: [FILLET_BODY_1] });
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    expect(pickMocks.captured?.isTrustedElement?.('0x15')).toBe(true);
+    expect(pickMocks.captured?.isTrustedElement?.('0x99')).toBe(false);
+  });
+
+  it('新建 + 单 body：未信任 owner（即使 N≤1）→ 可见 filletTargetError + ✓ 禁用 + 零 op', async () => {
+    const user = userEvent.setup();
+    const { applyOp } = renderFilletDialog(makeApplyOp(), { bodies: [FILLET_BODY_1] });
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_1, '0x99');
+    await screen.findByText('边 1');
+    pickMocks.captured?.onEnded?.();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-fillet-target-error');
+    expect(alert.textContent).toContain('0x99');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('编辑模式 + 单 body：新拾边 owner 未信任 → 复验失败（可见原因 + ✓ 禁用 + 零 updateParams）', async () => {
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="fillet-edit"
+        featureType="fillet"
+        applyOp={applyOp}
+        connectionKey="model-key"
+        bodies={[FILLET_BODY_1]}
+        initialParams={{ radius: 5, propagateSmooth: true, edges: [EDGE_1] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    // 落库边集本身不带 owner（无 ownerElementId）——不误判；新拾边才复验。
+    await user.click(screen.getByTestId('part-studio-feature-dialog-add-edge'));
+    await waitFor(() => expect(pickMocks.captured).toBeDefined());
+    pickEdge(EDGE_2, '0x99');
+    await screen.findByText('边 2');
+    pickMocks.captured?.onEnded?.();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-fillet-target-error');
+    expect(alert.textContent).toContain('0x99');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
 });
 
 // ── B3 禁用钮视觉钉（2026-10-26 全流程演示缺陷）────────────────────────────
@@ -6488,6 +6791,16 @@ describe('B6 M-A3.2a newBody + target body（getBodies 读面消费）', () => {
   const BODY_CONSUMED: BodyInfo = { bodyKey: '0x20', name: 'Body 3', active: false, authored: true };
   const ACTIVE_TWO: BodyInfo[] = [BODY_1, BODY_2];
   const WITH_CONSUMED: BodyInfo[] = [BODY_1, BODY_2, BODY_CONSUMED];
+  // R2-WEB-WRITE-TOPOLOGY：canonical body 身份 fixture（getBodies v2 读面）。
+  const BODY_ID_1 = `lbid_${'2'.repeat(32)}`;
+  const BODY_ID_2 = `lbid_${'5'.repeat(32)}`;
+  const BODY_1_V2: BodyInfo = {
+    ...BODY_1, bodyId: BODY_ID_1 as NonNullable<BodyInfo['bodyId']>, refVersion: 2,
+  };
+  const BODY_2_V2: BodyInfo = {
+    ...BODY_2, bodyId: BODY_ID_2 as NonNullable<BodyInfo['bodyId']>, refVersion: 2,
+  };
+  const ACTIVE_TWO_V2: BodyInfo[] = [BODY_1_V2, BODY_2_V2];
 
   function makeApplyOp() {
     return vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'f-new' }));
@@ -6563,6 +6876,68 @@ describe('B6 M-A3.2a newBody + target body（getBodies 读面消费）', () => {
       targetBodyId: '0x18',
       params: { profile: [], distance: 10, sketchId: 'sk-1', regions: [0], operation: 'add', mergeScope: [{ bodyKey: '0x18' }] },
     });
+  });
+
+  it('off：加入 + body 读面 v2 → mergeScope 逐字保持 legacy（off 字段不变）', async () => {
+    const applyOp = makeApplyOp();
+    const { user } = await renderReadyExtrude(applyOp, { bodies: ACTIVE_TWO_V2 });
+    await user.click(screen.getByRole('tab', { name: '加入' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: '目标实体' }), '0x18');
+    expect(screen.queryByTestId('part-studio-feature-dialog-v2-create-hint')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).toHaveBeenCalledTimes(1);
+    const op = applyOp.mock.calls[0]![0] as Record<string, unknown>;
+    expect('paramsVersion' in op).toBe(false);
+    expect('paramsDigest' in op).toBe(false);
+    expect((op.params as { mergeScope?: unknown }).mergeScope).toEqual([{ bodyKey: '0x18' }]);
+  });
+
+  it('enforce：加入 + canonical body 身份 → mergeScope 携带 BodyRef v2 + 新载荷 digest', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = makeApplyOp();
+    const { user } = await renderReadyExtrude(applyOp, { bodies: ACTIVE_TWO_V2 });
+    await user.click(screen.getByRole('tab', { name: '加入' }));
+    const select = screen.getByRole('combobox', { name: '目标实体' }) as HTMLSelectElement;
+    await user.selectOptions(select, '0x18');
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-create-hint')
+      .getAttribute('data-v2-write-mode')).toBe('enforce');
+    await user.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).toHaveBeenCalledTimes(1);
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    expect((op.params as { mergeScope?: unknown }).mergeScope).toEqual([{
+      bodyKey: '0x18',
+      bodyId: BODY_ID_2,
+      refVersion: 2,
+    }]);
+  });
+
+  it('enforce：加入 + body 读面缺 v2 身份 → web-v2/ref-missing，禁提交零 applyOp', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = makeApplyOp();
+    const { user } = await renderReadyExtrude(applyOp, { bodies: ACTIVE_TWO });
+    await user.click(screen.getByRole('tab', { name: '加入' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: '目标实体' }), '0x18');
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('web-v2/ref-missing');
+    const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('shadow：加入 + body v2 → 创建门 shadow 状态且提交零写', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const applyOp = makeApplyOp();
+    const { user } = await renderReadyExtrude(applyOp, { bodies: ACTIVE_TWO_V2 });
+    await user.click(screen.getByRole('tab', { name: '加入' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: '目标实体' }), '0x18');
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-create-hint')
+      .getAttribute('data-v2-write-mode')).toBe('shadow');
+    fireEvent.click(screen.getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-error').textContent).toContain('shadow');
   });
 
   it('加入 → 目标下拉显示；新建 → 下拉隐藏（新体由本 op 创建）', async () => {
@@ -7151,6 +7526,41 @@ describe('成形到顶点（Stage G1）', () => {
       },
     });
   });
+  it('R2-WEB：upToVertex 候选草图非法 v2 → 稳定错误、无候选、零 applyOp', async () => {
+    featureRpc.getSketch.mockResolvedValue({
+      ...VERTEX_SKETCH,
+      paramsVersion: 2,
+      sketchRevision: 1,
+      regions: [{
+        area: 10,
+        outerEntityIds: [11],
+        regionId: `lbid_${'7'.repeat(32)}`,
+        sketchRevision: 2,
+      }],
+    });
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="new"
+        featureType="extrude"
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: '拉伸 1' });
+    await user.click(within(dialog).getByRole('tab', { name: '加入' }));
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: '终止条件' }), 'upToVertex');
+    await waitFor(() => expect(
+      screen.getByTestId('part-studio-feature-dialog-error').textContent,
+    ).toContain('web-v2/region-revision-mismatch @ sketch:sk-1'));
+    const vertexSelect = within(dialog).getByRole('combobox', { name: '目标顶点' }) as HTMLSelectElement;
+    expect(vertexSelect.options).toHaveLength(1); // 仅占位项
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认' }));
+    expect(applyOp).not.toHaveBeenCalled();
+  });
 });
 
 describe('fillet 行序（ADR-0017 Stage E 追补）', () => {
@@ -7286,5 +7696,566 @@ describe('fillet 行序（ADR-0017 Stage E 追补）', () => {
     const angleRow = screen.getByRole('textbox', { name: '角度' }).closest('section')!;
     expect(angleRow.textContent).not.toContain('mm');
     expect(within(angleRow).getByTestId('part-studio-feature-dialog-chamfer-angle-state')).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R2-WEB：v1.88 optional v2 字段的只读消费与 fail-closed 编辑门。
+// ---------------------------------------------------------------------------
+describe('R2-WEB：FeatureDialog v2 编辑门与面域身份', () => {
+  const scope = {
+    documentRef: { documentToken: 'doc-token' },
+    workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+    versionRef: { kind: 'pinned', changesetIndex: 4 },
+    configContext: { mode: 'default' },
+  };
+  const edgeRefV2 = {
+    kind: 'edge',
+    refVersion: 2,
+    scope,
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    edgeId: `lbid_${'3'.repeat(32)}`,
+  };
+  const faceRefV2 = (faceDigit: string) => ({
+    kind: 'face',
+    refVersion: 2,
+    scope,
+    bodyId: `lbid_${'2'.repeat(32)}`,
+    faceId: `lbid_${faceDigit.repeat(32)}`,
+  });
+
+  function renderEdit(
+    initialParams: Record<string, unknown>,
+    featureType: Parameters<typeof FeatureDialog>[0]['featureType'] = 'fillet',
+  ) {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-v2"
+        featureType={featureType}
+        applyOp={applyOp}
+        initialParams={initialParams}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    return { applyOp };
+  }
+
+  it('edit 回显合法 edgeRefV2 → 禁提交 + 只读提示（不转发、不静默 strip）', () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    });
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBeNull();
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('edit 回显非法 edgeRefV2 → 稳定错误码 + 禁提交', () => {
+    renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{
+        edge: { nodeId: 1, entityId: 2 },
+        edgeRefV2: { ...edgeRefV2, bodyId: '0x1' },
+      }],
+    });
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('rpc-v2/invalid-ref');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('edit 回显 v2 面身份（mirror faceRefV2）→ 禁提交 + 稳定提示', () => {
+    renderEdit({
+      operation: 'add',
+      faceRef: { nodeId: 1, entityId: 2 },
+      faceRefV2: faceRefV2('1'),
+    }, 'mirror');
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-edit-hint')).toBeDefined();
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('getSketch v2：面域 chip 携带只读 regionId，草图 revision/designHash 可见', async () => {
+    const regionId = `lbid_${'7'.repeat(32)}`;
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      paramsVersion: 2,
+      sketchRevision: 3,
+      designHash: `sha256:${'a'.repeat(64)}`,
+      regions: [{ area: 1, outerEntityIds: [1], regionId, sketchRevision: 3, paramsVersion: 2 }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-extrude"
+        featureType="extrude"
+        applyOp={vi.fn(async (): Promise<FeatureOpResult> => ({ ok: true }))}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{ distance: 10, sketchId: 'sk-1', regions: [0] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const hint = await screen.findByTestId('part-studio-feature-dialog-region-v2');
+    expect(hint.getAttribute('data-sketch-revision')).toBe('3');
+    expect(hint.getAttribute('data-design-hash')).toBe(`sha256:${'a'.repeat(64)}`);
+    const chip = screen.getByTestId('part-studio-feature-dialog-profile-field')
+      .querySelector('[data-region-index="0"]');
+    expect(chip?.getAttribute('data-region-id')).toBe(regionId);
+    expect(chip?.getAttribute('data-region-sketch-revision')).toBe('3');
+  });
+
+  it('P0：合法 v2 edit → Enter 走同一守卫（零 applyOp、零 strip 转发）', async () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('textbox', { name: '半径' }));
+    await user.keyboard('{Enter}');
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-error').textContent)
+      .toContain('v2');
+  });
+
+  it('P0：合法 v2 edit → 画布右键确认命令（runDialogCommand）同样零 applyOp', async () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+    });
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('part-studio-feature-dialog-error')).toBeDefined();
+  });
+
+  it('P0：非法 v2 edit → Enter/命令均稳定错误、零 applyOp', async () => {
+    const { applyOp } = renderEdit({
+      radius: 2,
+      propagateSmooth: false,
+      edges: [{
+        edge: { nodeId: 1, entityId: 2 },
+        edgeRefV2: { ...edgeRefV2, bodyId: '0x1' },
+      }],
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('textbox', { name: '半径' }));
+    await user.keyboard('{Enter}');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-error').textContent)
+      .toContain('rpc-v2/invalid-ref');
+  });
+
+  it('P0：extrude edit 携带 stale endFaceRefV2 → 确认出口零 applyOp（不转发 stale v2）', async () => {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      regions: [{ area: 1, outerEntityIds: [1, 2, 3] }],
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-extrude"
+        featureType="extrude"
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{
+          distance: 10,
+          sketchId: 'sk-1',
+          regions: [0],
+          endBound: 'upToSurface',
+          endFaceRef: { nodeId: 1, entityId: 2 },
+          endFaceRefV2: faceRefV2('1'),
+          endOffsetMm: 1,
+        }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    await screen.findByText('草图 1 的面');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-error');
+    expect(alert.textContent).toContain('v2');
+  });
+
+  it('P1：合法 mergeScope BodyRef v2 → 只读显示目标体 + 禁写（不 strip）', () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-merge-display"
+        featureType="extrude"
+        applyOp={applyOp}
+        bodies={[{
+          bodyKey: '0x15',
+          name: 'Base',
+          active: true,
+          authored: true,
+        }]}
+        initialParams={{
+          distance: 10,
+          sketchId: 'sk-1',
+          regions: [0],
+          operation: 'add',
+          mergeScope: [{ bodyKey: '0x15', bodyId: `lbid_${'2'.repeat(32)}`, refVersion: 2 }],
+        }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('part-studio-feature-dialog-merge-scope-hint').textContent)
+      .toBe('Base');
+    expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('P0：mergeScope BodyRef v2 edit → 禁写且不 strip 成 legacy 转发', () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-merge"
+        featureType="extrude"
+        applyOp={applyOp}
+        initialParams={{
+          distance: 10,
+          sketchId: 'sk-1',
+          regions: [0],
+          operation: 'add',
+          mergeScope: [{ bodyKey: '0x15', bodyId: `lbid_${'2'.repeat(32)}`, refVersion: 2 }],
+        }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-edit-hint')).toBeDefined();
+  });
+
+  function renderExtrudeEditDeclaration(
+    applyOp: (op: FeatureOp) => Promise<FeatureOpResult>,
+    paramsVersion: 1 | 2 | undefined,
+    paramsDigest?: string,
+  ): void {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      regions: [{ area: 1, outerEntityIds: [1, 2, 3] }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-decl"
+        featureType="extrude"
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{ distance: 10, sketchId: 'sk-1', regions: [0] }}
+        paramsVersion={paramsVersion}
+        paramsDigest={paramsDigest}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+  }
+
+  it('paramsVersion:1 行编辑 → updateParams 携带代际声明 1（不升 v2）', async () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    renderExtrudeEditDeclaration(applyOp, 1);
+    await screen.findByText('草图 1 的面');
+    expect(runDialogCommand('confirm')).toBe(true);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toMatchObject({
+      kind: 'updateParams',
+      featureId: 'f-decl',
+      paramsVersion: 1,
+    });
+    expect(applyOp.mock.calls[0]![0]).not.toHaveProperty('paramsDigest');
+  });
+
+  it('非法 v2 身份（paramsIdentityError）→ 编辑门禁写 + 稳定错误', () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-bad-identity"
+        featureType="fillet"
+        applyOp={applyOp}
+        paramsIdentityError="rpc-v2/invalid-id @ featureTree[0].featureInstanceId"
+        initialParams={{ radius: 2, propagateSmooth: false, edges: [{ edge: { nodeId: 1, entityId: 2 } }] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('role')).toBe('alert');
+    expect(hint.getAttribute('data-v2-identity-error'))
+      .toBe('rpc-v2/invalid-id @ featureTree[0].featureInstanceId');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('paramsVersion:2 行编辑 → v2 编辑门禁写（零 applyOp + 稳定提示）', async () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    renderExtrudeEditDeclaration(applyOp, 2, `sha256:${'a'.repeat(64)}`);
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect((await screen.findByTestId('part-studio-feature-dialog-error')).textContent)
+      .toContain('v2');
+  });
+
+  it('getSketch 非法 v2 面域 → 拒绝读面（稳定错误 + 无 chip）', async () => {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConflictIds: [], conflictingRank: [] },
+      paramsVersion: 2,
+      sketchRevision: 2,
+      regions: [{ area: 1, outerEntityIds: [1], regionId: `lbid_${'7'.repeat(32)}`, sketchRevision: 1 }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="edit"
+        featureId="f-v2-extrude"
+        featureType="extrude"
+        applyOp={vi.fn(async (): Promise<FeatureOpResult> => ({ ok: true }))}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        initialParams={{ distance: 10, sketchId: 'sk-1', regions: [0] }}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('web-v2/region-revision-mismatch');
+    expect(screen.queryByTestId('part-studio-feature-dialog-region-v2')).toBeNull();
+  });
+
+  // ── R2-WEB-WRITE：三态开关下的首个 v2 写路径（enforce/shadow）────────────
+  const v2IdentityProps = {
+    paramsVersion: 2 as const,
+    paramsDigest: `sha256:${'b'.repeat(64)}`,
+    featureInstanceId: `lbid_${'a'.repeat(32)}`,
+    refVersion: 2 as const,
+  };
+
+  it('enforce：fillet 合法 v2 身份 → edgeRefV2 保真 + 新载荷 canonical digest', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-v2-enforce"
+        featureType="fillet"
+        applyOp={applyOp}
+        initialParams={{
+          radius: 2,
+          propagateSmooth: false,
+          edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+        }}
+        {...v2IdentityProps}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('part-studio-feature-dialog-v2-write-hint')
+      .getAttribute('data-v2-write-mode')).toBe('enforce');
+    expect(runDialogCommand('confirm')).toBe(true);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'updateParams' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    const edges = (op.params as { edges?: Array<{ edgeRefV2?: unknown }> }).edges;
+    expect(edges?.[0]?.edgeRefV2).toEqual(edgeRefV2);
+  });
+
+  it('shadow：fillet 合法 v2 身份 → 提交显式 no-op（零 applyOp）+ shadow 状态', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-v2-shadow"
+        featureType="fillet"
+        applyOp={applyOp}
+        initialParams={{
+          radius: 2,
+          propagateSmooth: false,
+          edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+        }}
+        {...v2IdentityProps}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-write-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('shadow');
+    expect(hint.textContent).toContain('shadow');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    const alert = await screen.findByTestId('part-studio-feature-dialog-error');
+    expect(alert.textContent).toContain('shadow');
+  });
+
+  it('enforce：缺 featureInstanceId → web-v2/identity-missing 且零 applyOp', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    render(
+      <FeatureDialog
+        featureName="圆角 1"
+        mode="edit"
+        featureId="f-v2-no-identity"
+        featureType="fillet"
+        applyOp={applyOp}
+        initialParams={{
+          radius: 2,
+          propagateSmooth: false,
+          edges: [{ edge: { nodeId: 1, entityId: 2 }, edgeRefV2 }],
+        }}
+        paramsVersion={2}
+        paramsDigest={v2IdentityProps.paramsDigest}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('web-v2/identity-missing');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect((await screen.findByTestId('part-studio-feature-dialog-error')).textContent)
+      .toContain('featureInstanceId');
+  });
+});
+
+// ── R2-WEB-WRITE-CREATE：创建路径三态（off=v1 / shadow=零写 / enforce=v2 声明）──
+describe('R2-WEB-WRITE-CREATE：FeatureDialog 创建路径', () => {
+  beforeEach(() => {
+    featureRpc.getSketch.mockReset();
+  });
+
+  async function renderReadyCreate(
+    featureType: 'extrude' | 'revolve' | 'fillet' | 'booleanAdd',
+    applyOp: (op: FeatureOp) => Promise<FeatureOpResult>,
+  ): Promise<void> {
+    featureRpc.getSketch.mockResolvedValue({
+      id: 'sk-1',
+      entities: [
+        { kind: 'line', id: 1, p1: { x: 0, y: 0 }, p2: { x: 10, y: 0 } },
+      ],
+      constraints: [],
+      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+      regions: [{ area: 1, outerEntityIds: [1, 2, 3] }],
+    });
+    render(
+      <FeatureDialog
+        featureName="拉伸 1"
+        mode="new"
+        featureType={featureType}
+        applyOp={applyOp}
+        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        connectionKey="model-key"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    await screen.findByTestId(featureType === 'fillet'
+      ? 'part-studio-feature-dialog-edge-query'
+      : 'part-studio-feature-dialog-profile-field');
+  }
+
+  it('off：创建载荷逐字 legacy（无 paramsVersion/paramsDigest/身份）', async () => {
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    await renderReadyCreate('extrude', applyOp);
+    expect(screen.queryByTestId('part-studio-feature-dialog-v2-create-hint')).toBeNull();
+    expect(runDialogCommand('confirm')).toBe(true);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Record<string, unknown>;
+    expect(op.kind).toBe('insertFeature');
+    expect(op.featureType).toBe('extrude');
+    expect('paramsVersion' in op).toBe(false);
+    expect('paramsDigest' in op).toBe(false);
+    expect('featureInstanceId' in op).toBe(false);
+  });
+
+  it('enforce：insertFeature 携带 paramsVersion:2 + 载荷 canonical digest，身份由后端分配', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    await renderReadyCreate('extrude', applyOp);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('enforce');
+    expect(hint.getAttribute('data-v2-params-version')).toBe('2');
+    expect(runDialogCommand('confirm')).toBe(true);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.kind).toBe('insertFeature');
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    expect('featureInstanceId' in (op as unknown as Record<string, unknown>)).toBe(false);
+  });
+
+  it('shadow：校验/预览可用但提交显式 no-op（零 applyOp）+ 可见 shadow 状态', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'shadow');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    await renderReadyCreate('extrude', applyOp);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-write-mode')).toBe('shadow');
+    expect(hint.textContent).toContain('shadow');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('part-studio-feature-dialog-error').textContent)
+      .toContain('shadow'));
+  });
+
+  it('enforce：fillet 创建未拾边 → web-v2/ref-missing，零 applyOp', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    await renderReadyCreate('fillet', applyOp);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('web-v2/ref-missing');
+    expect(hint.getAttribute('data-v2-error-path')).toBe('params.edges');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect((await screen.findByTestId('part-studio-feature-dialog-error')).textContent)
+      .toContain('web-v2/ref-missing');
+  });
+
+  it('enforce：未支持 payload 类型（booleanAdd）→ create-unsupported，零 applyOp', async () => {
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    await renderReadyCreate('booleanAdd', applyOp);
+    const hint = screen.getByTestId('part-studio-feature-dialog-v2-create-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('web-v2/create-unsupported');
+    expect(runDialogCommand('confirm')).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
   });
 });

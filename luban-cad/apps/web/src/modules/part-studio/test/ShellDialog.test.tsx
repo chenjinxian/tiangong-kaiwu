@@ -124,6 +124,22 @@ describe('ShellDialog', () => {
     });
   });
 
+  it('R2-WEB：非法 v2 body 的 owner 面 → 稳定错误 + 禁提交（trustedBodies 门）', () => {
+    const invalidBody = {
+      bodyKey: 'body-bad',
+      name: 'Bad',
+      active: true,
+      authored: true,
+      bodyId: '0x15',
+      refVersion: 2,
+    };
+    mocks.selection = [face('body-bad', 7, 11)];
+    renderDialog({ bodies: [...bodies, invalidBody] });
+    const alert = screen.getByTestId('part-studio-shell-untrusted-body');
+    expect(alert.textContent).toContain('web-v2/untrusted-body @ body-bad');
+    expect((screen.getByTestId('part-studio-shell-confirm') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('跨 body 选择：显式 alert + 禁提交', () => {
     mocks.selection = [face('body-1', 7, 11), face('body-2', 8, 12)];
     renderDialog();
@@ -277,5 +293,88 @@ describe('ShellDialog', () => {
         distances: 0,
       },
     });
+  });
+
+  it('R2-WEB：树行 paramsVersion:1 → updateParams 携带代际声明 1', async () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feat-shell',
+      paramsVersion: 1,
+      initialParams: {
+        defaultDistance: -1.5,
+        faces: [{ nodeId: 3, entityId: 4 }],
+        distances: 0,
+      },
+    });
+    fireEvent.click(screen.getByTestId('part-studio-shell-confirm'));
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toMatchObject({
+      kind: 'updateParams',
+      featureId: 'feat-shell',
+      paramsVersion: 1,
+    });
+  });
+
+  it('R2-WEB：树行 paramsVersion:2 → 编辑门禁写 + 稳定提示', () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feat-shell',
+      paramsVersion: 2,
+      paramsDigest: `sha256:${'a'.repeat(64)}`,
+      initialParams: {
+        defaultDistance: -1.5,
+        faces: [{ nodeId: 3, entityId: 4 }],
+        distances: 0,
+      },
+    });
+    const hint = screen.getByTestId('part-studio-shell-v2-edit-hint');
+    expect(hint.textContent).toContain('v2');
+    const confirm = screen.getByTestId('part-studio-shell-confirm') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R2-WEB：edit 回显含 v2 faceRefsV2 → 禁提交 + 诚实提示（不转发/不 strip）', async () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feat-shell',
+      initialParams: {
+        defaultDistance: -1.5,
+        faces: [{ nodeId: 3, entityId: 4 }],
+        faceRefsV2: [{
+          kind: 'face',
+          refVersion: 2,
+          scope: {
+            documentRef: { documentToken: 'doc-token' },
+            workspaceRef: { workspaceId: 'ps-1', kind: 'partStudio' },
+            versionRef: { kind: 'pinned', changesetIndex: 4 },
+            configContext: { mode: 'default' },
+          },
+          bodyId: `lbid_${'2'.repeat(32)}`,
+          faceId: `lbid_${'1'.repeat(32)}`,
+        }],
+        distances: 0,
+      },
+    });
+    const hint = screen.getByTestId('part-studio-shell-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-face-refs')).toBe('1');
+    const confirm = screen.getByTestId('part-studio-shell-confirm') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('R2-WEB：edit 含非法 v2 faceRefsV2 → 稳定错误码 + 禁提交', () => {
+    const { applyOp } = renderDialog({
+      featureId: 'feat-shell',
+      initialParams: {
+        defaultDistance: -1.5,
+        faces: [{ nodeId: 3, entityId: 4 }],
+        faceRefsV2: [{ kind: 'face', refVersion: 2 }],
+        distances: 0,
+      },
+    });
+    const hint = screen.getByTestId('part-studio-shell-v2-edit-hint');
+    expect(hint.getAttribute('data-v2-error')).toBe('rpc-v2/invalid-ref');
+    expect((screen.getByTestId('part-studio-shell-confirm') as HTMLButtonElement).disabled).toBe(true);
+    expect(applyOp).not.toHaveBeenCalled();
   });
 });

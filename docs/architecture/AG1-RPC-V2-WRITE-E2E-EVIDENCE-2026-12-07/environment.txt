@@ -1,0 +1,90 @@
+RPC v2 write true-stack e2e — exact isolated environment (2026-12-07)
+
+Isolation
+  compose project : tkv2-20261207a (separate containers/network/volumes)
+  base compose    : docker-compose.yml
+  overlays        : scripts/bench/isolated-compose.override.yml
+                    %TEMP%\tkv2-20261207a\isolated-images.override.yml (local-only, not checked in)
+  live stack      : untouched (project tiangong-kaiwu-release-*; not restarted)
+
+Host ports (isolated)
+  imodelhub       : 127.0.0.1:15400
+  modeling-server : 127.0.0.1:15401 (host process; one mode at a time)
+  webhook-agent   : 127.0.0.1:15402
+  azurite         : 127.0.0.1:11500 (blob), 11501/11502 (queue/table)
+  maildev         : 127.0.0.1:11080
+  Vite dev server : 127.0.0.1:15310 (started and stopped by the Playwright config;
+                    never :5300, reuseExistingServer=false)
+
+Images
+  imodelhub       : ghcr.io/chenjinxian/imodelhub-public:backend-20261129b
+                    (DB schema was initialized once by bench-ba98c27 on a fresh
+                    Postgres volume, because the release image's fresh-DB
+                    canonical bootstrap fails with
+                    CheckpointForeignKeys2026102922000 "no unique constraint
+                    matching given keys for referenced table changesets";
+                    the run itself was served by the release image. See doc.)
+  webhook-agent   : ghcr.io/chenjinxian/luban-webhook-agent-public:backend-20261129b
+  postgres        : postgres:17-alpine (isolated named volume)
+  azurite         : mcr.microsoft.com/azure-storage/azurite (isolated named volume)
+  redis/maildev   : redis:7-alpine / maildev/maildev:latest (isolated)
+
+Modeling-server (source build from private repo D:\<workspace>\luban-backend\modeling-server;
+`corepack pnpm@10 run build` => tsc, exit 0)
+  PORT=15401
+  IMODELHUB_URL=http://127.0.0.1:15400
+  FRONTEND_URL=http://127.0.0.1:15310 (enforce) / http://127.0.0.1:15311 (not used in final web port)
+  ALLOWED_ORIGINS=http://127.0.0.1:15310,http://127.0.0.1:15311
+  AZURITE_HOST=127.0.0.1:11500
+  AZURE_BLOB_ENDPOINT=http://azurite:10000/devstoreaccount1   (HUB signing host; required for
+                    HostRewritingAzureStorage to rewrite presigned changeset uploads)
+  AZURE_BLOB_PUBLIC_HOST=127.0.0.1:11500
+  BRIEFCASE_CACHE_LOCATION=<temp>\tkv2-20261207a\ms-cache-enforce | ms-cache-shadow
+  NAMING_V2_ENABLED=true
+  RPC_V2_WRITE_MODE=enforce (enforce run) | shadow (shadow run)
+  RPC_V2_FIELDS_MODE=enforce (read projection oracle)
+  LUBAN_SOLVER_MODE=in-process (isolated executability only; not a production posture)
+  LUBAN_SOLVER_PROFILE=single-user
+  LUBAN_SOLVER_TENANT_MAP=<isolated-admin-email>=tenant-tkv2
+  LOG_LEVEL=info
+  health: {"status":"healthy","solver":{"mode":"in-process","state":"available"}}
+
+Web (Vite dev, per Playwright config)
+  VITE_B_MODEL_ENABLED=true
+  VITE_E2E_HOOKS=true
+  VITE_RPC_V2_WRITE_MODE=enforce (enforce run) | shadow (shadow run)
+  E2E_HUB_URL=http://127.0.0.1:15400
+  E2E_MS_URL=http://127.0.0.1:15401
+  E2E_AZURITE_ENDPOINT=http://127.0.0.1:11500
+  E2E_TEST_USER_EMAIL/PASSWORD: isolated Hub admin resolved from root .env (not printed)
+  E2E_SKIP_SEED_RESET=1 (auth.setup logs in only; the spec resets the B seed itself)
+
+Seed data
+  project : "E2E B 项目" (data.luban={modelMode:'B',schemaVersion:1})
+  iModel  : "E2E B Seed" (empty baseline; Part Studio 1 created on first open)
+  Both are created/reset by the spec through isolated Hub REST.
+
+Run commands (PowerShell, repo root)
+  # enforce
+  $env:E2E_HUB_URL='http://127.0.0.1:15400'
+  $env:E2E_MS_URL='http://127.0.0.1:15401'
+  $env:E2E_AZURITE_ENDPOINT='http://127.0.0.1:11500'
+  $env:E2E_WA_URL='http://127.0.0.1:15402'
+  powershell -NoProfile -File scripts/e2e-rpc-v2-write.ps1 -Mode enforce
+
+  # shadow (MS restarted with RPC_V2_WRITE_MODE=shadow on the same isolated ports)
+  powershell -NoProfile -File scripts/e2e-rpc-v2-write.ps1 -Mode shadow
+
+Final enforce-run push/reopen (modeling-server log, see ms-push-reopen.log)
+  iModel 4259fef7-44b9-46d0-8cee-7f7931c4a4b5
+  19:27:01 pushChanges called: description="rpc-v2-write enforce push before reopen"
+  19:27:02 pushChanges completed: changeset 69f3ca471beb7308e7231596f5e6b41da18f98f6 (index 2)
+  19:27:05 reopen downloaded changeset {"id":"69f3ca47...","index":2,
+           "parentId":"a077df86...","description":"rpc-v2-write enforce push before reopen"}
+  Isolated Hub log completed both changesets:
+           PATCH /imodels/4259fef7.../changesets/a077df86.../complete  200 (init)
+           PATCH /imodels/4259fef7.../changesets/69f3ca47.../complete  200 (enforce push)
+  (The iModel was later deleted by the shadow run's B-seed reset; the log
+   excerpts above are the retained evidence.)
+
+No tokens, passwords, private repo paths or native build evidence are included in this file.

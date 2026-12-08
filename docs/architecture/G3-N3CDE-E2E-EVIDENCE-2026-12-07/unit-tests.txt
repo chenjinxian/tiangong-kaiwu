@@ -1,0 +1,24 @@
+G3 unit-layer evidence for the browser/IPC NOT COVERED cells (2026-12-07)
+
+Command 1 (request snapshot / accessor / Proxy / unknown op guards):
+  cd itwinjs-core/core/backend
+  npx mocha --no-config lib/cjs/test/BRepGeometryGuard.test.js \
+    lib/cjs/test/ElementGeometryCacheOperationGuard.test.js \
+    lib/cjs/test/NonOpBRepEntryHandshake.test.js
+Result: 194 passing (exit 0)
+Covered examples: elementId/onGeometry/replaceBReps accessors rejected without
+invocation and without native dispatch; skipBReps accessor, Proxy request,
+non-enumerable skipBReps and unknown request key rejected; old/partial/
+non-number/throwing/version-3/opCount-37 handshake all blocked with zero native;
+real 2/38 addon reaches the covered non-op entries exactly once.
+
+Command 2 (real native addon + SnapshotDb non-op entries):
+  cd itwinjs-core/core/backend
+  npx mocha --no-config lib/cjs/test/standalone/NonOpBRepEntryHandshake.test.js
+Result: 2 passing (exit 0)
+Covered: getMassProperties, elementGeometryRequest, updateElementGeometryCache
+and generateElementGraphics reach the real addon on the 2/38 build; the same
+four entries fail closed against a pre-handshake platform.
+
+These unit results are NOT a substitute for the real-stack cells listed as
+NOT COVERED in PUBLIC-BLOCKED-CAPABILITY-GATE-2026-12-06.md §3.2.

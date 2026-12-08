@@ -31,12 +31,28 @@ import { useWorkspaceRef } from '../../../common/workspace/use-workspace-ref.js'
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
 import { numericTextOr, readStoredExpression } from '../internal/feature-expression-field.js';
+import { expressionModeForModelingFields } from '../internal/modeling-feature-flags.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
 import {
   ExpressionNumberField,
   useExpressionField,
 } from '../components/ExpressionNumberField.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import {
+  readFeatureParamsV2,
+  readSketchOrThrow,
+} from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2CreateGate,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+  planRpcV2CreatePreview,
+  planRpcV2CreateWrite,
+  planRpcV2Preview,
+  planRpcV2Write,
+} from '../internal/rpc-v2-write-gate.js';
+import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 const INCH_MM = 25.4;
 
@@ -62,6 +78,13 @@ export interface HoleDialogProps {
   featureId?: string;
   /** edit 模式：既有 hole 参数回显（HoleParams 落库形态，mm 数值）。 */
   initialParams?: unknown;
+  /** R1-FIX：树行 params 代际声明/非法身份（v2 → 编辑门禁写）。 */
+  paramsVersion?: 1 | 2;
+  paramsDigest?: string;
+  paramsIdentityError?: string;
+  /** R2-WEB-WRITE：树行 v2 持久身份（enforce 下 v2 写的前置）。 */
+  featureInstanceId?: string;
+  refVersion?: 2;
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /** 改参/插入预览（后端影子求值几何 → TileRpc 动态图形；失败静默无预览）。 */
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
@@ -128,7 +151,9 @@ function numberText(value: number): string {
 }
 
 export function HoleDialog({
-  featureName, featureId, initialParams, applyOp, previewOp, connection, viewport,
+  featureName, featureId, initialParams, paramsVersion, paramsDigest, paramsIdentityError,
+  featureInstanceId, refVersion,
+  applyOp, previewOp, connection, viewport,
   connectionKey, sketches = [], bodies = [], canEdit = true,
   variables, variablesLoading = false, variablesError, variablesReady = true, onCreateVariable,
   onConfirm, onCancel,
@@ -137,6 +162,43 @@ export function HoleDialog({
   const partStudioId = useWorkspaceRef()?.modelId;
   const variablesDialogActive = usePartStudioStore((s) => s.variablesDialog.active);
   const initial = React.useMemo(() => readInitialParams(initialParams), [initialParams]);
+  const editMode = featureId !== undefined;
+  // R1-FIX：已落库 params 含 v2 面/体身份或树行声明 v2 → web 不做 v2 编辑
+  //（禁提交/禁预览，避免 stale 引用转发或静默 strip 后按 v1 改写）；非法
+  // v2 身份给稳定 code/path。
+  const paramsV2 = React.useMemo(
+    () => readFeatureParamsV2('hole', initialParams, 'params'),
+    [initialParams],
+  );
+  // R2-WEB-WRITE：hole params 无 v2 面/边字段（草图点寻址），行级 v2 身份 +
+  // 合法 stored 参数即可安全生成 v2 载荷。
+  const v2Gate = React.useMemo(
+    () => evaluateRpcV2EditGate({
+      mode: currentRpcV2WriteMode(),
+      editMode,
+      paramsVersion,
+      paramsDigest,
+      paramsIdentityError,
+      featureInstanceId,
+      refVersion,
+      paramsV2,
+      payloadSafe: true,
+    }),
+    [editMode, paramsVersion, paramsDigest, paramsIdentityError, featureInstanceId, refVersion, paramsV2],
+  );
+  const v2EditBlocked = v2Gate.kind === 'blocked';
+  const v2EditIssue = v2Gate.kind === 'blocked' ? v2Gate.issue : undefined;
+  // R2-WEB-WRITE-CREATE：hole 创建属后端 v2 insertFeature 安全类型（草图点寻址，
+  // 无 v2 拓扑/体引用）——off=v1 不变；shadow=校验/预览零写；enforce=v2 声明。
+  const createGate = React.useMemo(
+    () => (editMode
+      ? undefined
+      : evaluateRpcV2CreateGate({ mode: currentRpcV2WriteMode(), featureType: 'hole' })),
+    [editMode],
+  );
+  const createBlocked = createGate?.kind === 'blocked';
+  const createIssue = createGate?.kind === 'blocked' ? createGate.issue : undefined;
+  const createShadow = createGate?.kind === 'v2-shadow';
   const [sketchId, setSketchId] = React.useState<string>(() => initial.sketchId ?? sketches[0]?.id ?? '');
   const [options, setOptions] = React.useState<HoleLocationOption[] | undefined>(undefined);
   const [pointsError, setPointsError] = React.useState<string | undefined>(undefined);
@@ -228,8 +290,13 @@ export function HoleDialog({
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     LubanFeatureRpcInterface.getClient()
       .getSketch(connectionKey, sketchId, ...scopeArgs)
-      .then((sketch) => {
+      .then((rawSketch) => {
         if (epochRef.current !== epoch) return;
+        // R2-WEB：孔位读面统一走 readSketchOrThrow；非法 v2 草图整张拒收
+        //（抛稳定 code/path → catch 置 pointsError，候选为空 → 零写）。
+        const sketch = rawSketch === undefined
+          ? undefined
+          : readSketchOrThrow(rawSketch, `sketch:${sketchId}`).sketch;
         // Onshape「要放置孔的点」= 草图 point + 曲线顶点（线/弧端点、圆/弧中心）。
         const next: HoleLocationOption[] = [];
         let pointIndex = 0;
@@ -442,7 +509,7 @@ export function HoleDialog({
     || (Number.isFinite(countersinkDiameterMm) && countersinkDiameterMm > diameterMm
       && Number.isFinite(countersinkAngleDeg) && countersinkAngleDeg > 0 && countersinkAngleDeg < 180);
   const submitDisabled = !canEdit || busy || !applyOp || !sketchId || selected.size === 0
-    || expressionFieldInvalid
+    || expressionFieldInvalid || v2EditBlocked || createBlocked
     || !Number.isFinite(diameterMm) || diameterMm <= 0
     || (endBound === 'blind' && (!Number.isFinite(depthMm) || depthMm <= 0))
     || !counterboreValid || !countersinkValid;
@@ -519,13 +586,30 @@ export function HoleDialog({
     const seq = ++previewSeqRef.current;
     const timer = window.setTimeout(() => {
       const params = buildParams();
+      // R2-WEB-WRITE-CREATE：创建预览同样携带 v2 声明/digest（shadow 影子求值、
+      // 不落库）；blocked 已由 submitDisabled 前置拦截。
+      const previewPlan = featureId !== undefined
+        ? planRpcV2Preview(v2Gate, params, { paramsVersion, paramsDigest }, 'hole')
+        : createGate !== undefined
+          ? planRpcV2CreatePreview(createGate, params, 'hole')
+          : undefined;
+      if (previewPlan?.kind === 'no-write') {
+        setDynamicPreview(undefined);
+        return;
+      }
       const op: FeatureOp = featureId !== undefined
-        ? { kind: 'updateParams', featureId, params }
+        ? {
+            kind: 'updateParams',
+            featureId,
+            params,
+            ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2' ? previewPlan.declaration : {}),
+          }
         : {
             kind: 'insertFeature',
             featureType: 'hole',
             ...(targetBodyId !== '' ? { targetBodyId } : {}),
             params,
+            ...(previewPlan?.kind === 'legacy' || previewPlan?.kind === 'v2' ? previewPlan.declaration : {}),
           };
       void previewOp(op).then(
         (result) => {
@@ -541,22 +625,49 @@ export function HoleDialog({
       window.clearTimeout(timer);
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
-  }, [previewOp, submitDisabled, buildParams, featureId, targetBodyId]);
+  }, [previewOp, submitDisabled, buildParams, featureId, targetBodyId, v2Gate, createGate]);
   const previewOpacity = 0.42 - (Math.max(0, Math.min(100, transparency)) / 100) * 0.36;
 
   const confirm = async (): Promise<void> => {
+    // R2-WEB-WRITE-CREATE：创建门 blocked → 稳定诊断、零 applyOp（攻击面兜底：
+    // 按钮禁用之外的 Enter/命令出口）。
+    if (createBlocked) {
+      setError(createIssue === undefined
+        ? t('partStudio.rpcV2.createBlocked')
+        : formatRpcV2WriteIssue(createIssue));
+      return;
+    }
     if (submitDisabled || !applyOp) return;
+    if (v2Gate.kind === 'v2-shadow' || createShadow) {
+      setError(t('partStudio.rpcV2.shadowNoWrite'));
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
       const params = buildParams();
+      const writePlan = featureId !== undefined
+        ? planRpcV2Write(v2Gate, params, { paramsVersion, paramsDigest }, 'hole')
+        : createGate !== undefined
+          ? planRpcV2CreateWrite(createGate, params, 'hole')
+          : undefined;
+      if (writePlan?.kind === 'no-write') {
+        setError(formatRpcV2WriteIssue(writePlan.issue));
+        return;
+      }
       const result = await applyOp(featureId !== undefined
-        ? { kind: 'updateParams', featureId, params }
+        ? {
+            kind: 'updateParams',
+            featureId,
+            params,
+            ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
+          }
         : {
           kind: 'insertFeature',
           featureType: 'hole',
           ...(targetBodyId !== '' ? { targetBodyId } : {}),
           params,
+          ...(writePlan?.kind === 'legacy' || writePlan?.kind === 'v2' ? writePlan.declaration : {}),
         });
       if (!result.ok) {
         setError(result.error ?? t('partStudio.holeDialog.submitFailed'));
@@ -634,6 +745,21 @@ export function HoleDialog({
       </header>
       <div className="part-studio-feature-dialog__body">
         {error && <p role="alert" className="part-studio-feature-dialog__alert" data-testid="part-studio-hole-dialog-error">{error}</p>}
+        {v2EditBlocked && (
+          <p
+            role={v2EditIssue === undefined && paramsIdentityError === undefined ? 'note' : 'alert'}
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-hole-v2-edit-hint"
+            data-v2-error={v2EditIssue?.code}
+            data-v2-identity-error={paramsIdentityError}
+          >
+            {paramsIdentityError ?? (v2EditIssue === undefined
+              ? t('partStudio.rpcV2.editBlocked')
+              : formatRpcV2WriteIssue(v2EditIssue))}
+          </p>
+        )}
+        <V2WriteDeclarationHint gate={v2Gate} testId="part-studio-hole-v2-write-hint" />
+        <V2CreateDeclarationHint gate={createGate} testId="part-studio-hole-v2-create-hint" />
         <div role="tablist" aria-label={t('partStudio.holeDialog.units')} className="part-studio-feature-dialog__tablist">
           <button type="button" role="tab" aria-selected={unit === 'in'} className={tabClass(unit === 'in')} onClick={() => switchUnit('in')}>
             {t('partStudio.holeDialog.inch')}
@@ -770,6 +896,7 @@ export function HoleDialog({
             expression={diameterField.expression}
             setExpression={diameterField.setExpression}
             kind="length"
+            expressionMode={expressionModeForModelingFields()}
             unitLabel={unitText}
             unitClassName="part-studio-hole-dialog__unit"
             applicable

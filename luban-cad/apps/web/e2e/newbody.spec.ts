@@ -14,7 +14,7 @@
  *     画布菜单出 part 删除项 → 清空 + 收合
  *   → Onshape 统一选择（2026-11-03）：无模式直接拾取面/边/点、空白清除、
  *     跨 body 普通单击替换、Ctrl 多选/再点取消、面 owner 菜单（选中所属/
- *     隐藏/删除）
+ *     隐藏/删除面 disabled blocked-kernel，N3B fail-closed）
  *   → 树删除 UI（B6 M-A5 T2）：newBody 特征行右键「删除」→ 直接删除（Onshape live：无确认框）→
  *     body2 consumed、树一行、几何 hide → 原生 undo → 两体恢复、hide 清除
  *   → 首个 delete 的原生 redo → body2 再消费 → undo 恢复两体基线
@@ -338,7 +338,12 @@ test('真栈：extrude newBody 两体 → eye/选择桥 → 树删除 undo/redo 
   await expect(canvasMenu).toBeVisible();
   await expect(canvasMenu.getByRole('menuitem', { name: '隐藏所属实体', exact: true })).toBeVisible();
   await expect(canvasMenu.getByRole('menuitem', { name: '选中所属实体', exact: true })).toBeVisible();
-  await expect(canvasMenu.getByRole('menuitem', { name: '删除', exact: true })).toBeEnabled();
+  // N3B：面删除是 blocked-kernel（ADR-MAP-10 S-K3），菜单保持可见但禁用，
+  // title 明确稳定码；不得进入 HITL。
+  const blockedFaceDelete = canvasMenu.getByRole('menuitem', { name: '删除面（blocked-kernel）', exact: true });
+  await expect(blockedFaceDelete).toBeVisible();
+  await expect(blockedFaceDelete).toBeDisabled();
+  await expect(blockedFaceDelete).toHaveAttribute('title', /blocked-kernel/);
   await canvasMenu.getByRole('menuitem', { name: '选中所属实体', exact: true }).click();
   await expect(body2Row).toHaveAttribute('aria-current', 'true');
   console.log('[newbody] 面直接拾取 → owner 菜单「选中所属实体」OK');
@@ -561,9 +566,11 @@ test('真栈：extrude newBody 两体 → eye/选择桥 → 树删除 undo/redo 
   await expect(page.getByText('抑制操作失败')).toHaveCount(0);
   console.log('[newbody] fillet 取消抑制 OK');
 
-  // ── M-A5.2 面删除真栈：body1 顶/底面 → HITL → deleteSubEntities + saveChanges ──
-  // body1 是干净盒体（body2 已被 fillet 改造），面删除验证 cacheId → editor
-  // SolidModelingCommand 的直通链；成功路径由 UI 清空选择，失败保持选择可重拾。
+  // ── N3B 面删除 fail-closed：body1 顶/底面 → 菜单项 disabled blocked-kernel ──
+  // 通用 delete-face 在内核能力策略下被 blocked-kernel 拒绝（ADR-MAP-10 S-K3）。
+  // Web 必须在任何 startCommand / geometry cache / native IPC 之前拒绝：
+  // 菜单项保持可见但禁用，title 带稳定码，不打开 HITL、不产生成功/失败删除 toast，
+  // 选择保持可重拾。
   const body1DeleteFacePoints = await projectPoints([
     { x: 1, y: 1, z: 1 }, { x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0.5 },
     { x: 1, y: 0, z: 0.5 }, { x: 2, y: 1, z: 0.5 }, { x: 1, y: 2, z: 0.5 },
@@ -571,30 +578,28 @@ test('真栈：extrude newBody 两体 → eye/选择桥 → 树删除 undo/redo 
   await pickMatching(
     body1DeleteFacePoints,
     (entry) => entry.kind === 'face' && entry.ownerBodyKey === body1!.bodyKey,
-    'body1 面删除拾取',
+    'body1 面删除拾取（blocked-kernel 验证）',
   );
   await page.mouse.click(cx, cy + 120, { button: 'right' });
   await expect(canvasMenu).toBeVisible();
-  await expect(canvasMenu.getByRole('menuitem', { name: '删除', exact: true })).toBeEnabled();
-  await canvasMenu.getByRole('menuitem', { name: '删除', exact: true }).click();
-  const deleteFaceDialog = page.getByRole('dialog', { name: '删除 面' });
-  await expect(deleteFaceDialog).toBeVisible();
-  await deleteFaceDialog.getByRole('button', { name: '删除', exact: true }).click();
-  // 内核边界（私有原生仓 reference）：
-  // 普通盒体单面删除是既定负路径（api_remove_faces 邻面补不拢，Err 115006）；
-  // SUCCESS 需要共面分裂种子。此处验证诚实负路径：错误 toast + 保持面选择。
-  const deleteFailure = page.getByText(/删除失败/);
-  await expect(deleteFailure).toBeVisible({ timeout: 90_000 });
-  expect(await deleteFailure.first().textContent()).toContain('内核拒收');
+  const blockedDelete = canvasMenu.getByRole('menuitem', { name: '删除面（blocked-kernel）', exact: true });
+  await expect(blockedDelete).toBeVisible({ timeout: 10_000 });
+  await expect(blockedDelete).toBeDisabled();
+  await expect(blockedDelete).toHaveAttribute('title', /blocked-kernel/);
+  // 禁用项不可点击（Playwright click 会因 disabled 失败）；此处只断言 HITL
+  // 未出现，且面选择保持——零删除入口、零写入。
+  await expect(page.getByRole('dialog', { name: '删除 面' })).toHaveCount(0);
   expect(
     (await currentSelection()).some(
       (entry) => entry.kind === 'face' && entry.ownerBodyKey === body1!.bodyKey,
     ),
-    '删除失败后应保持面选择（可重拾）',
+    'blocked-kernel 后应保持面选择',
   ).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(canvasMenu).toBeHidden();
   await pickAt({ x: 30, y: 30 });
   await expect.poll(async () => (await currentSelection()).length).toBe(0);
-  console.log('[newbody] M-A5.2 面删除负路径（盒体）→ 内核拒收 + 错误 toast OK');
+  console.log('[newbody] N3B 面删除 blocked-kernel fail-closed（零 HITL/零删除）OK');
 
   expect(consoleErrors, `console error 应为空：\n${consoleErrors.join('\n')}`).toHaveLength(0);
 });

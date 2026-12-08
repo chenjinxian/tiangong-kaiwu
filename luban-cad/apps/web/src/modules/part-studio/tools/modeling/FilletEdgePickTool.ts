@@ -45,6 +45,10 @@ import { LocateSubEntityTool } from '@itwin/editor-frontend';
 import type { SubEntityData } from '@itwin/editor-frontend';
 import i18next from 'i18next';
 import type { FilletEdgeRef } from '@luban-cad/shared';
+import {
+  formatRpcV2Issue,
+  readFilletEdgeRefIdentity,
+} from '../../internal/rpc-v2-readsurface.js';
 import { LubanFeatureRpcInterface } from '@luban-cad/shared';
 
 /** 元素 id（core-bentley Id64String 的字符串别名——web 未直依 core-bentley，取同构别名）。 */
@@ -69,6 +73,13 @@ export interface FilletEdgePickToolOptions {
   onPickingResumed?: () => void;
   /** 拾取会话真正销毁（对话框关闭/宿主 stop）——高亮随之清除。 */
   onEnded?: () => void;
+  /**
+   * R2-WEB（review2 P1）：body 信任谓词（`readTrustedBodies`/`trustedBodyKeySet`
+   * 派生的 bodyKey 集）。缺省 undefined=不校验（壳期/测试/读面不可用的
+   * legacy 放行语义）。谓词拒绝 → 拾取不落高亮、不换 ref、不回调 chips，
+   * 以稳定诊断走 `onError`。
+   */
+  isTrustedElement?: (elementId: ElementId) => boolean;
 }
 
 /**
@@ -245,6 +256,12 @@ export class FilletEdgePickTool extends LocateSubEntityTool {
 
   /** 拾得一条边：高亮先落（拾取反馈不等 RPC），换算成功才回报 chips。 */
   protected override async addSubEntity(id: ElementId, props: SubEntityLocationProps): Promise<void> {
+    // R2-WEB（review2 P1）：非法 v2 body（或被读面拒绝的 owner）不得进入
+    // fillet 写载荷——在落高亮/换 ref 之前拒绝并给稳定诊断。
+    if (this._options.isTrustedElement !== undefined && !this._options.isTrustedElement(id)) {
+      this._options.onError?.(i18next.t('partStudio.filletPick.untrustedBody', { bodyKey: id }));
+      return;
+    }
     await super.addSubEntity(id, props);
     // 已选边橙显（基座把刚拾的边追加到 _acceptedSubEntities 尾部）。
     const accepted = this.getAcceptedSubEntityData(-1);
@@ -318,7 +335,15 @@ export class FilletEdgePickTool extends LocateSubEntityTool {
         elementId,
         subEntityId,
       );
-      if (result.ok && result.ref) return result.ref;
+      if (result.ok && result.ref) {
+        // R2-WEB：edgeRefV2 在场但非法 → 拒绝拾取（不静默退回 legacy {edge}）。
+        const identity = readFilletEdgeRefIdentity(result.ref, 'filletEdgeRef');
+        if (identity.kind === 'invalid') {
+          this._options.onError?.(formatRpcV2Issue(identity.issue));
+          return undefined;
+        }
+        return result.ref;
+      }
       this._options.onError?.(result.error ?? fallbackError);
       return undefined;
     } catch (err) {

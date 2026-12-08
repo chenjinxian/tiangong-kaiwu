@@ -1,9 +1,11 @@
 # CAD 特征系统 · 证据库（可行性分析一手证据汇编）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/证据记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 日期：2026-09-27
 - 用途：支撑「iModel 存储能否支撑 Onshape 式参数化特征建模」裁决的全部一手证据持久化。每条结论带 file:line 或一手来源；推断与「未找到」如实标注。
 - 关联：裁决见 `2026-09-27-cad-feature-system-decision-record.md`；设计见 `2026-09-27-feature-system-imodel-architecture-design.md`。
-- 本地检出锚点：`D:\Github\私有原生仓`（dev/source-build，同步至 upstream 5.14.39）；`D:\Github\FreeCAD`（main@92e2891cb4，26.3.0-dev，含 1.0 element map）；`D:\Github\modeling-app`（kittyCAD 官方检出，含 rust/ KCL 核心）；本仓 `itwinjs-core/`。
+- 本地检出锚点：`私有 native 仓（仓外检出）`（dev/source-build，同步至 upstream 5.14.39）；`仓外 FreeCAD 检出`（main@92e2891cb4，26.3.0-dev，含 1.0 element map）；`仓外 modeling-app 检出`（kittyCAD 官方检出，含 rust/ KCL 核心）；本仓 `itwinjs-core/`。
 
 ---
 
@@ -16,7 +18,7 @@
 - **创建类门面全线带 nodeId 参数**（打标通道现成）。
 - **有效性检查** `HasConsistentTopologyAndGeometry`（=api_check_entity）存在，但仅作持久化前内部守门。
 - **内核回滚 mark**（CreateRollbackMark）存在但未暴露到 JS 协议。
-- ACIS 授权硬事实（`D:\Spatial\ACIS_2025.1.0.1`，spatial_license.h，Customer: Haihe Lab）：仅 **3D ACIS Modeler + Polyhedra**；STEP/tolerant stitch 属 **3D InterOp 未授权**（运行时 Not authorized，产品级门控，与构建配置无关）。→ STEP 读写与 healing 走真形（TrueForm）几何内核自研（writer 先行；reader 必须配 healing）。建模公差恒 SPAresabs=1e-6 不可调。
+- ACIS 授权硬事实（`仓外 ACIS 2025.1.0.1 授权包`，spatial_license.h，Customer: Haihe Lab）：仅 **3D ACIS Modeler + Polyhedra**；STEP/tolerant stitch 属 **3D InterOp 未授权**（运行时 Not authorized，产品级门控，与构建配置无关）。→ STEP 读写与 healing 走真形（TrueForm）几何内核自研（writer 先行；reader 必须配 healing）。建模公差恒 SPAresabs=1e-6 不可调。
 
 ## 2. itwinjs-core 机制证据（2026-09-27 取证，均为一手 file:line）
 
@@ -112,7 +114,7 @@
 
 ## 4. kittyCAD / Onshape 深挖结论（2026-09-27，一手）
 
-**kittyCAD**（D:\Github\modeling-app）：
+**kittyCAD**（仓外 modeling-app 检出）：
 - 状态模型：KCL 文本=唯一状态（KclManager extends File），几何=派生缓存。
 - artifactGraph：引用=语义构件（plane/path/segment/wall/cap/sweep/edgeCut）锚定源码位置 codeRef={range,pathToNode}；引擎 id↔代码双向映射；CI 用生成图做回归。
 - 增量执行三层：TS 层全量重执行（废弃在途）；Rust 层 AST/模块缓存+变更部分检测（execution/cache.rs）；草图模式专用增量（PREV_MEMORY）；引擎协议本身增量。

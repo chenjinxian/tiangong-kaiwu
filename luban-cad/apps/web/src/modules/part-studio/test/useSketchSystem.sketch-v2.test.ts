@@ -1,0 +1,501 @@
+// src/modules/part-studio/test/useSketchSystem.sketch-v2.test.ts
+//
+// Default-off web sketch v2 read-only consumer (D-2026-12-08-06 / ADR-MAP-21 §10):
+// - off: byte-for-byte legacy behavior, zero getSketchDesign RPC;
+// - shadow/enforce: strictly parsed getSketchDesign read surface exposed to the
+//   sketch UI (entities/constraints summary), never a v2 write;
+// - v2 sketches: legacy updateSketch/updateSketchConstraint writes fail closed
+//   with a stable code and zero applyOp;
+// - legacy sketches stay unaffected (including writes);
+// - backend unavailable codes (not-authorized/disabled/format) are surfaced
+//   honestly, with no legacy fallback for a v2 design.
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { LubanFeatureRpcInterface } from '@luban-cad/shared';
+import type {
+  FeatureOp,
+  FeatureOpResult,
+  SketchDto,
+} from '@luban-cad/shared';
+import { useSketchSystem } from '../hooks/useSketchSystem.js';
+import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+
+const cid = (seed: number): string => `lbid_${seed.toString(16).padStart(32, '0')}`;
+
+const sketchId = cid(1);
+const entityId = cid(2);
+const startVertexId = cid(3);
+const endVertexId = cid(4);
+const constraintId = cid(5);
+const featureInstanceId = cid(6);
+const planeId = cid(7);
+const designHash = `sha256:${'a'.repeat(64)}`;
+
+const LEGACY_SKETCH: SketchDto = {
+  id: sketchId,
+  entities: [{ kind: 'point', id: 1, x: 0, y: 0 }],
+  constraints: [],
+  solve: { status: 'underconstrained', dof: 2, failedConstraintIds: [], conflictingRank: [] },
+};
+
+const V2_SKETCH: SketchDto = {
+  ...LEGACY_SKETCH,
+  paramsVersion: 2,
+  sketchRevision: 3,
+  designHash,
+};
+
+const planeFrame = {
+  origin: { x: 0, y: 0, z: 0 },
+  xAxis: { x: 1, y: 0, z: 0 },
+  yAxis: { x: 0, y: 1, z: 0 },
+  normal: { x: 0, y: 0, z: 1 },
+};
+
+function definitionPayload(): Record<string, unknown> {
+  return {
+    sketchId,
+    paramsVersion: 2,
+    plane: {
+      ref: {
+        refVersion: 2,
+        kind: 'plane',
+        scope: {
+          documentRef: { documentToken: 'doc-token-1' },
+          workspaceRef: { workspaceId: 'workspace-1', kind: 'partStudio' },
+          versionRef: { kind: 'pinned', changesetId: 'changeset-1' },
+          configContext: { mode: 'default' },
+        },
+        planeId,
+      },
+      resolvedFrame: planeFrame,
+    },
+    unitSystem: { length: 'mm', angle: 'rad' },
+    entities: [
+      {
+        id: entityId,
+        kind: 'line',
+        class: 'normal',
+        origin: 'user',
+        vertexIds: [startVertexId, endVertexId],
+        geometry: { kind: 'line', start: { x: 0, y: 0 }, end: { x: 10, y: 0 } },
+      },
+    ],
+    vertices: [
+      {
+        id: startVertexId,
+        ownerEntityId: entityId,
+        role: 'start',
+        nominal: { x: 0, y: 0 },
+        nominalSource: 'user',
+      },
+      {
+        id: endVertexId,
+        ownerEntityId: entityId,
+        role: 'end',
+        nominal: { x: 10, y: 0 },
+        nominalSource: 'user',
+      },
+    ],
+    constraints: [
+      {
+        id: constraintId,
+        kind: 'dimension',
+        bindings: [
+          {
+            ref: { kind: 'vertex', entityId, vertexId: startVertexId, role: 'start' },
+            role: 'from',
+          },
+          {
+            ref: { kind: 'vertex', entityId, vertexId: endVertexId, role: 'end' },
+            role: 'to',
+          },
+        ],
+        dimension: {
+          subfamily: 'horizontal',
+          driving: true,
+          nominal: { value: 10, unit: 'mm', dimension: { length: 1 } },
+        },
+        origin: 'user',
+      },
+    ],
+    externalRefs: [],
+    origin: { featureInstanceId },
+  };
+}
+
+function designReadPayload(): Record<string, unknown> {
+  return {
+    kind: 'v2',
+    sketchId,
+    paramsVersion: 2,
+    sketchRevision: 3,
+    designHash,
+    journalSeq: 41,
+    definition: definitionPayload(),
+  };
+}
+
+interface RpcStub {
+  readonly getSketch: ReturnType<typeof vi.fn>;
+  readonly getSketchDesign: ReturnType<typeof vi.fn>;
+  readonly applySketchEdit: ReturnType<typeof vi.fn>;
+}
+
+function stubRpcClient(
+  sketch: SketchDto | undefined,
+  design: unknown = undefined,
+): RpcStub {
+  const stub: RpcStub = {
+    getSketch: vi.fn(async () => sketch),
+    getSketchDesign: vi.fn(async () => design),
+    applySketchEdit: vi.fn(),
+  };
+  vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue(
+    stub as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>,
+  );
+  return stub;
+}
+
+function resetStore(): void {
+  usePartStudioStore.setState({
+    sketch: { isActive: false, activeSketchId: null, activeSketchPlane: null },
+  });
+}
+
+const LEGACY_PATH = '/documents/twin-1/im-1';
+const SCOPED_PATH = '/documents/twin-1/im-1?model=ps-1';
+
+function routerWrapper(path: string) {
+  return ({ children }: { children?: React.ReactNode }): React.JSX.Element =>
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: [path] },
+      React.createElement(
+        Routes,
+        null,
+        React.createElement(Route, {
+          path: '/documents/:iTwinId/:iModelId',
+          element: React.createElement(React.Fragment, null, children),
+        }),
+      ),
+    );
+}
+
+function renderSketchSystem(
+  connection: unknown,
+  fs: Parameters<typeof useSketchSystem>[1],
+  path: string = LEGACY_PATH,
+) {
+  return renderHook(() => useSketchSystem(connection as never, fs, undefined), {
+    wrapper: routerWrapper(path),
+  });
+}
+
+function fakeConnection(): unknown {
+  return {
+    key: 'conn-1',
+    txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } },
+  };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+describe('VITE_SKETCH_V2_MODE=off（缺省）：legacy 逐字不变、零 design RPC', () => {
+  it('off + v2 summary 草图：不调用 getSketchDesign；legacy 写仍可用（现状不变）', async () => {
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
+
+    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
+    expect(result.current.v2Design).toBeUndefined();
+    expect(result.current.sketchV2Mode).toBe('off');
+    expect(result.current.sketchV2ModeIssue).toBeUndefined();
+    expect(result.current.readBlockedReason).toBeUndefined();
+
+    // Off mode keeps the historical write behavior byte-for-byte.
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(opResult?.ok).toBe(true);
+    expect(applyOp).toHaveBeenCalledWith({
+      kind: 'updateSketch',
+      sketchId,
+      entities: V2_SKETCH.entities,
+      constraints: [],
+    });
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('非法 mode 值：fail closed 到 off + 可见稳定诊断；零 design RPC；legacy 写不变', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'banana');
+    resetStore();
+    const rpc = stubRpcClient(LEGACY_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
+
+    expect(result.current.sketchV2Mode).toBe('off');
+    expect(result.current.sketchV2ModeIssue).toContain('web-sketch-v2/invalid-mode');
+    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
+
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
+    });
+    expect(opResult?.ok).toBe(true);
+    expect(applyOp).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', () => {
+  it('严格解析 getSketchDesign → v2Design summary；applyUpdate/applyConstraintValue 零写', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design?.summary.sketchRevision).toBe(3));
+
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId);
+    expect(result.current.sketchV2Mode).toBe('shadow');
+    expect(result.current.v2Design?.summary).toMatchObject({
+      sketchId,
+      paramsVersion: 2,
+      sketchRevision: 3,
+      designHash,
+      journalSeq: 41,
+      entityCount: 1,
+      entitiesByKind: { line: 1 },
+      constraintCount: 1,
+      constraintsByKind: { dimension: 1 },
+      vertexCount: 2,
+      externalRefCount: 0,
+    });
+    expect(result.current.activeSketch?.id).toBe(sketchId);
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
+
+    let updateResult: FeatureOpResult | undefined;
+    await act(async () => {
+      updateResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(updateResult?.ok).toBe(false);
+    expect(updateResult?.ok === false ? updateResult.error : '')
+      .toContain('web-sketch-v2/legacy-write-blocked');
+
+    let constraintResult: FeatureOpResult | undefined;
+    await act(async () => {
+      constraintResult = await result.current.applyConstraintValue(6, 12);
+    });
+    expect(constraintResult?.ok).toBe(false);
+    expect(constraintResult?.ok === false ? constraintResult.error : '')
+      .toContain('web-sketch-v2/legacy-write-blocked');
+
+    // No drag / no v2 write surface: only the read RPC is ever issued.
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('getSketch 无 v2 summary 字段、但 design read 明确 v2 → 仍按 v2 只读并禁 legacy 写', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    // legacy-shaped getSketch summary（无 paramsVersion/sketchRevision/designHash）。
+    const rpc = stubRpcClient(LEGACY_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+
+    expect(result.current.v2?.kind).toBe('legacy');
+    expect(result.current.v2Design?.summary.sketchRevision).toBe(3);
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
+
+    const updateResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
+    expect(updateResult.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('enforce + partStudioId scope：getSketchDesign 携带 scope；v2 写仍不启用', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never, SCOPED_PATH);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId, 'ps-1');
+    expect(result.current.sketchV2Mode).toBe('enforce');
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
+
+    const updateResult = await result.current.applyUpdate([], []);
+    expect(updateResult.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('legacy 草图在 shadow/enforce 下不受影响', () => {
+  it('getSketchDesign 返回 sketch/not-v2 → 不显示 v2 design、无错误、legacy 写仍可用', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    const rpc = stubRpcClient(LEGACY_SKETCH, {
+      kind: 'unavailable',
+      sketchId,
+      code: 'sketch/not-v2',
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
+    await waitFor(() => expect(rpc.getSketchDesign).toHaveBeenCalled());
+
+    expect(result.current.v2Design).toBeUndefined();
+    expect(result.current.v2DesignError).toBeUndefined();
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.readBlockedReason).toBeUndefined();
+
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
+    });
+    expect(opResult?.ok).toBe(true);
+    expect(applyOp).toHaveBeenCalledTimes(1);
+  });
+
+  it('legacy 草图 + backend 不可用码（format-unavailable）→ 诚实诊断可见，但 legacy 写不误伤', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    resetStore();
+    stubRpcClient(LEGACY_SKETCH, {
+      kind: 'unavailable',
+      sketchId,
+      code: 'sketch/format-unavailable',
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
+    await waitFor(() => expect(result.current.v2DesignError).toBeDefined());
+
+    expect(result.current.v2DesignError).toContain('sketch/format-unavailable');
+    expect(result.current.readBlockedReason).toBeUndefined();
+
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
+    });
+    expect(opResult?.ok).toBe(true);
+  });
+});
+
+describe('v2 设计不可用/非法：诚实错误码 + no legacy fallback + 零写', () => {
+  it('sketch/not-authorized：错误码透出、activeSketch 拒绝、legacy 写零派发', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, {
+      kind: 'unavailable',
+      sketchId,
+      code: 'sketch/not-authorized',
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.error).toBeDefined());
+
+    expect(result.current.error).toContain('sketch/not-authorized');
+    expect(result.current.v2DesignError).toContain('sketch/not-authorized');
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.v2Design).toBeUndefined();
+    expect(result.current.readBlockedReason).toContain('sketch/not-authorized');
+
+    let updateResult: FeatureOpResult | undefined;
+    await act(async () => {
+      updateResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(updateResult?.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('严格解析失败（unknown key）：共享 rpc-v2 稳定码可见、零写', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    resetStore();
+    stubRpcClient(V2_SKETCH, {
+      ...designReadPayload(),
+      solved: { entities: [] },
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.error).toBeDefined());
+
+    expect(result.current.error).toContain('rpc-v2/unknown-key');
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.v2Design).toBeUndefined();
+
+    const updateResult = await result.current.applyUpdate([], []);
+    expect(updateResult.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('design RPC 传输失败（backend disabled/unavailable）：稳定 web 码 + 零写', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    const stub = {
+      getSketch: vi.fn(async () => V2_SKETCH),
+      getSketchDesign: vi.fn(async () => {
+        throw new Error('RPC method getSketchDesign is disabled');
+      }),
+      applySketchEdit: vi.fn(),
+    };
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue(
+      stub as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>,
+    );
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.error).toBeDefined());
+
+    expect(result.current.error).toContain('web-sketch-v2/design-read-failed');
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/design-read-failed');
+
+    const updateResult = await result.current.applyUpdate([], []);
+    expect(updateResult.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+});

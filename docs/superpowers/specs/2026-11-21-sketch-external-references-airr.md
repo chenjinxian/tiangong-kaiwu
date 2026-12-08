@@ -1,5 +1,7 @@
 # AIRR — 草图外部引用（模型边/面 → PROJECTED / PIERCE / INTERSECTED / SILHOUETTED）
 
+> **历史文档（2026-12-06 注记）**：本文为历史设计/证据记录，不作为当前规范或实现依据；文中如与已批准 D-01..D-05 冲突的表述（EDE 执行/求值权威、DAG 拓扑序执行、几何回退、TrueForm 唯一内核）不再有效。现行口径见根 `CLAUDE.md`、`docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md` 与 ADR-MAP-01/03/06/08。
+
 - 状态：**已批准（2026-11-21 用户确认）**。批准口径为 AIRR 设计及其 S0→S5 分片（S4
   仍为条件性）；本文件是设计门禁与证据材料，**不是实现、不是绿例**；S0 证据/ADR/probe
   通过前仍不写 S1+ 产品代码（P0-04）。
@@ -16,7 +18,7 @@
     （S4 外部引用列为后续切片）
   - `docs/adr/0024-sketch-external-refs-model-topology.md`（ADR-0009 增量：DTO-2/读路径 B/范围）
   - `docs/adr/0025-solver-fixed-reference-geometry.md`（solver-neutral 固定参考几何）
-- 预计影响仓：`luban-cad/packages/shared`、私有 `luban-backend/modeling-server`、
+- 预计影响仓：`luban-cad/packages/shared`、`<私有 backend 仓>/modeling-server`、
   `luban-cad/apps/web`、`luban-cad/packages/viewer`（仅显示增强）、
   `luban-cad/packages/editor`（复用拾取/拓扑读面，原则上不改）。
 - 是否需要 ADR：**是**。
@@ -608,7 +610,7 @@ interface ProjectionSnapshot {
 | luban-cad/packages/viewer | 草图显示 | `SketchCurvesDecoration`（唯一显示源） | **扩展**（投影样式/失败态；不参与数据事实） |
 | luban-cad/packages/shared | 契约/拓扑 id | `SketchDto`/`SketchEntityDto`/`SketchProjectedMarker`/`SketchProjectionRequest`/`LubanTopologyId`/`BodyInfo` | **扩展**（判别联合 + externalRefs + 状态；版本 bump） |
 | modeling-server（私有） | 草图投影/面域/预求值/拓扑读面 | `SketchProjection`、`SketchRegions`、`FeatureEngine.preEvaluateDirty/rebuildAll/evaluateChainForPreview`、`AsyncFeatureEval`、`EvalCarrier`、`FeatureOutputCache`、`DirectEditGuard` | **扩展**（快照 provider + body refs + 固定参考展开） |
-| modeling-server/sketch（私有） | 求解器 | `SolverTypes`/`SketchWireNormalizer`/`SlvsSolver`（`fixed` point + lockedGroup） | **扩展**（fixed curve semantics；需 ADR） |
+| 私有 modeling-server 的 sketch 模块 | 求解器 | `SolverTypes`/`SketchWireNormalizer`/`SlvsSolver`（`fixed` point + lockedGroup） | **扩展**（fixed curve semantics；需 ADR） |
 | imodel-native / SolidKernel | 面/边/拓扑、面→曲线、面×面交线 | 边/面/顶点读取、平面面转曲线、由面建片体、面-面求交（S0 probe 结论见公共摘要） | **候选复用**（面×平面精确交线需新 wrapper）；**无 silhouette 产品接口** |
 | imodelhub-services | — | — | 不适用 |
 | 官方 clients/BisSchemas | 参考语义 | 官方 editor/几何 API | 参考；不新增并行 REST DTO |

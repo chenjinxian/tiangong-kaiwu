@@ -5,6 +5,12 @@ lib/
 # scripts/parity/lib 是源文件（能力账本生成器），不是构建产物
 !scripts/parity/lib/
 !scripts/parity/lib/**
+# scripts/bench/lib 是冷开基准 harness 源文件，不是构建产物
+!scripts/bench/lib/
+!scripts/bench/lib/**
+# scripts/map-harness/lib 是 MAP 参考模型源文件，不是构建产物
+!scripts/map-harness/lib/
+!scripts/map-harness/lib/**
 coverage/
 *.tsbuildinfo
 *.log
@@ -18,7 +24,15 @@ AzuriteConfig
 # 后端产物解压落点（fetch-backend.ps1）
 dist-backend/
 dist-out/
+# Release profile 生成的镜像 env（digest 来自 release-manifest.json，可重建，不入库）
+/deploy/release/*.env
+# K8s 真实 Secret（secret.example.yaml 只是占位；真实值由 secret store 注入，勿入库）
+/deploy/k8s/secret.yaml
+/deploy/k8s/*.secret.yaml
 test-results/
+# SQLite sidecars created when opening test .bim fixtures/briefcases (transient; never commit)
+*.bim-shm
+*.bim-wal
 # Playwright MCP 浏览器观测产物（快照/日志/截图；证据入私有仓）
 .playwright-mcp/
 # Playwright 认证产物（auth.setup 生成，含实时 token——勿入库）
@@ -32,8 +46,14 @@ docker-compose.override.yml
 
 # rush hook ???????????drift=0 ??? 10-11 ??
 
+# DR drill workspaces (drill-only env/secrets/backups/evidence; never commit)
+.drill/
+
 # Superpowers scratch (ledgers/shots)
 .superpowers/
 
 # Generated demo walkthrough pages/screenshots (regenerate via e2e/examples; not source)
 luban-cad/apps/web/demo-artifacts/
+
+# cold-open benchmark local outputs
+bench-out/

@@ -1,0 +1,20 @@
+# Internal service only. Do not expose modeling-server directly; the release
+# edge (nginx/BFF) is the only authorized public entry point. This manifest is
+# not authorized for deployment (N7/GPL stop-ship).
+apiVersion: v1
+kind: Service
+metadata:
+  name: modeling-server
+  namespace: luban-system
+  labels:
+    app.kubernetes.io/name: modeling-server
+    app.kubernetes.io/part-of: tiangong-kaiwu
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: modeling-server
+  ports:
+    - name: http
+      port: 4001
+      targetPort: http
+      protocol: TCP

@@ -1,0 +1,87 @@
+{
+  "suite": "migration",
+  "schemaVersion": 1,
+  "status": "skeleton",
+  "cases": [
+    {
+      "id": "migration-old-fixture",
+      "kind": "old-fixture",
+      "given": "A legacy Part Studio fixture (schema v1) stores legacy local sketch IDs, area-ranked region indices, flat orderKey values, and an external reference pinned to an exact source version.",
+      "when": "The migration service builds a dry-run plan, verifies the unique ID/ordering mapping, creates a checkpoint, applies the additive migration, and verifies checksums.",
+      "then": "Dry-run performs zero writes, the apply preserves legacy fields under dual-read, the migration journal is append-only and checksum-chained, and verify confirms the target schema without any downgrade.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-old-fixture-ambiguous",
+      "kind": "old-fixture",
+      "given": "A legacy area-rank reference matches two candidate regions that have no persisted region ID and no unique signature.",
+      "when": "The migration mapping plan is constructed.",
+      "then": "The reference stays legacy-unresolved, no feature is silently reselected, and zero migration writes occur.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-restore-matrix",
+      "kind": "restore",
+      "given": "A document has an exact version checkpoint, tombstones, externally pinned references, and one undo group.",
+      "when": "In-place restore, restore-as-copy, and undo are planned, verified, and executed.",
+      "then": "In-place restore and undo preserve IDs and tombstones, restore-as-copy regenerates IDs with an explicit source-to-target mapping and a new DocumentRef, and every restore path has dry-run, verify, and rollback with no head fallback.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-restore-legacy-head",
+      "kind": "restore",
+      "given": "A restore request names legacy head or latest instead of an exact version/checkpoint identifier.",
+      "when": "The restore plan is validated.",
+      "then": "The restore fails closed with zero writes and never resolves the latest head as the restore point.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-apply-verify",
+      "kind": "apply-verify",
+      "given": "A verified migration plan targets a newer schema version and is applied with an idempotency key against a pre-migration checkpoint and append-only journal.",
+      "when": "The same plan is applied twice and the migrated document and journal are verified.",
+      "then": "The second application is idempotent with no duplicate journal entry, verification recomputes matching checksums, and no schema downgrade is recorded.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-schema-downgrade",
+      "kind": "apply-verify",
+      "given": "A migration plan requests a schema version lower than the document's current schema version.",
+      "when": "The plan is validated or applied.",
+      "then": "The plan is rejected before any write, the journal is unchanged, and no schema downgrade is recorded.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-rollback",
+      "kind": "rollback",
+      "given": "A completed migration has a verified pre-migration checkpoint with its document checksum.",
+      "when": "Rollback is planned, verified, and executed.",
+      "then": "The document returns exactly to the pre-migration schema and checksum, IDs match the pre-migration snapshot, and the rollback is appended to the journal.",
+      "expectedOutcome": "exact-target",
+      "negative": false,
+      "status": "skeleton"
+    },
+    {
+      "id": "migration-rollback-unverified-backup",
+      "kind": "rollback",
+      "given": "A rollback is requested from a backup whose checksum is missing or does not match the backup document.",
+      "when": "The rollback plan is validated.",
+      "then": "Rollback fails closed with zero writes and an unverified-backup diagnostic; no partial restore is reported as success.",
+      "expectedOutcome": "fail-closed",
+      "negative": true,
+      "status": "skeleton"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# 鲁班CAD(LubanCAD)
+# 玄镜CAD（Xuanjing CAD）
 
 **天工开物平台的 AI 生成式 CAD 产品** —— *说出要什么,鲁班给你真形。*
 
@@ -27,7 +27,7 @@
 
 ## 组件关系
 
-- 生成几何 → **真形（TrueForm）几何内核**(私有仓 `D:\Github\trueform`,自主研发,终局替换现有 BRep 实现层)
+- 生成几何 → **真形（TrueForm）几何内核**(私有真形仓，仓外；自主研发，终局替换现有 BRep 实现层)
 - 约束求解 → **绳墨(ShengMo)**(私有仓,自主研发)
 - 渲染 → 当前应用使用 **iTwin.js 渲染栈**;公开的 **[丹青(DanQing)](https://github.com/chenjinxian/DanQing)** 是大体量渲染/全平台方向的独立引擎(尚未接入本应用)
 - 数据/事务 → iModel(iModel IO/ECSQL/变更追踪,经 itwinjs-core fork)

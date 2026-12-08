@@ -9,7 +9,7 @@
     },
     "copyLink": "Copy document link",
     "notifications": "Notifications",
-    "explore": "Explore Onshape",
+    "explore": "Explore Xuanjing CAD",
     "appStore": "App store",
     "learningCenter": "Learning center",
     "edit": {
@@ -227,6 +227,21 @@
     "errorHint": "Close this tab and reopen the document to retry; if it keeps failing, check your network and the modeling service.",
     "readonlyOpened": "This document was opened read-only; edits and saves will not take effect. Reload the page to reopen it with write access.",
     "reload": "Reload page"
+  },
+  "version": {
+    "open": "Open this version",
+    "viewing": "Viewing",
+    "opening": "Opening named version \"{{name}}\"…",
+    "identity": "Named version \"{{name}}\" · changeset {{changesetIndex}}",
+    "checkpointReady": "checkpoint {{checkpointIndex}} ready",
+    "readonlyBadge": "Read-only",
+    "connectionStatus": "Version read-only: {{name}}",
+    "openFailed": "Failed to open named version: {{message}}",
+    "checkpointNotReady": "The named version's checkpoint is not ready yet (409). Try again later.",
+    "unsavedChangesBlocked": "Cannot open the named version while local changes are still unsaved. Wait for auto-save to finish and try again.",
+    "saveInProgress": "Auto-save is still uploading. Wait for it to finish before opening the named version.",
+    "retry": "Retry",
+    "returnToLatest": "Return to latest version"
   },
   "tools": {
     "registrationFailed": "Tool registration failed: {{message}}",
@@ -1064,7 +1079,8 @@
   },
   "filletPick": {
     "prompt": "Click edges to fillet in the canvas",
-    "resolveFailed": "Failed to resolve the edge reference"
+    "resolveFailed": "Failed to resolve the edge reference",
+    "untrustedBody": "Edge owner {{bodyKey}} is not a trusted body; pick rejected"
   },
   "subEntitySelect": {
     "prompt": "Pick a face, edge, or vertex (Esc to exit)",
@@ -1114,7 +1130,8 @@
   "sketch": {
     "expression": {
       "autocompleteLabel": "Variable suggestions",
-      "invalidAngle": "The angle must be between 0° and 180°"
+      "invalidAngle": "The angle must be between 0° and 180°",
+      "variableType": "Variable #{{name}} has legacy read-only type {{type}} and cannot be used in a numeric dimension; migrate it to Length, Angle, or Number first."
     },
     "dragFailed": "Sketch drag commit failed: {{message}}",
     "pasteFailed": "Paste sketch entities failed: {{message}}",
@@ -1283,7 +1300,8 @@
         "polygonDegenerate": "Polygon needs a non-zero construction radius and 3-50 sides; not submitted",
         "splineDegenerate": "Spline endpoints coincide or a handle has zero tangent; not submitted",
         "systemNotReady": "Sketch system not ready; exit sketch mode and retry",
-        "updateFailed": "Sketch update failed"
+        "updateFailed": "Sketch update failed",
+        "readBlocked": "Sketch read surface unavailable; drawing is blocked ({{message}})"
       },
       "midline": {
         "firstPrompt": "Click to place the line midpoint",
@@ -1292,7 +1310,17 @@
     },
     "system": {
       "featureSystemNotReady": "Feature system not ready",
-      "notOpen": "No sketch is currently open"
+      "notOpen": "No sketch is currently open",
+      "readBlocked": "The sketch read surface was rejected or failed; sketch writes are blocked (fail-closed)",
+      "v2": {
+        "title": "Sketch v2 design (read-only)",
+        "summary": "{{entities}} entities · {{constraints}} constraints · revision {{revision}}",
+        "entityKinds": "Entities",
+        "constraintKinds": "Constraints",
+        "readOnly": "Read-only: v2 sketch writes are not enabled",
+        "modeInvalid": "VITE_SKETCH_V2_MODE is invalid; sketch v2 is disabled",
+        "designUnavailable": "Sketch v2 design unavailable"
+      }
     },
     "constraint": {
       "prompts": {
@@ -1594,6 +1622,8 @@
     "selectOwner": "Select owner body",
     "selectOwnerUnavailable": "Owner body unavailable",
     "deleteUnsupported": "Delete",
+    "deleteFaceBlocked": "Delete face (blocked-kernel)",
+    "deleteFaceBlockedReason": "blocked-kernel: general delete-face has no proven cap/repair seed (ADR-MAP-10 S-K3)",
     "subEntityDeleteStale": "The pick session has ended; pick the face/edge again",
     "subEntityDeleteSuccess": "Face/edge deleted",
     "selectFaces": "Select faces",
@@ -1657,7 +1687,7 @@
     "menuCopyHere": "Copy to here…",
     "menuCreateDrawing": "Create drawing of {{name}}…",
     "menuExport": "Export…",
-    "menuPublish": "Publish… upgrade",
+    "menuPublish": "Publish…",
     "menuIsolate": "Isolate…",
     "isolateBanner": "Isolated {{name}} (only this part is shown)",
     "exitIsolate": "Exit isolate",
@@ -1679,6 +1709,8 @@
     "propertiesVisibility": "Visibility",
     "propertiesVisible": "Visible",
     "propertiesHidden": "Hidden",
+    "propertiesBodyId": "bodyId (v2)",
+    "propertiesPartId": "partId (v2)",
     "close": "Close",
     "defaultGeometry": "Default geometry",
     "hideDatum": "Hide {{name}}",
@@ -1717,6 +1749,32 @@
       "draft": "Draft"
     }
   },
+  "rpcV2": {
+    "badge": "v2",
+    "mixed": "Mixed identity: {{v2}} v2 rows / {{legacy}} legacy rows (read-only hint)",
+    "invalid": "Invalid v2 identity field ({{code}} @ {{path}}); this v2 read surface was rejected",
+    "writeBlocked": "This feature has an invalid v2 identity field; legacy-id writes are blocked (fail-closed)",
+    "editBlocked": "This feature carries v2 identity fields but v2 writes are disabled in the current mode; submission is disabled",
+    "writeEnforced": "v2 write enabled: paramsVersion=2 + canonical paramsDigest",
+    "writeShadow": "v2 shadow: validation/preview only; no v2 write is dispatched",
+    "shadowNoWrite": "Shadow mode does not persist: v2 submit skipped (zero write)",
+    "createBlocked": "v2 creation is not supported for this feature type yet (it needs canonical v2 topology/body refs or backend support); submission is disabled",
+    "edgeRefsMixed": "Edge identity: v2 {{v2}} / legacy {{legacy}}",
+    "faceRefsMixed": "Face identity: v2 {{v2}} / legacy {{legacy}}",
+    "sketchIdentity": "Sketch revision {{revision}} · designHash {{hash}}",
+    "regionIdentity": "Region {{index}}: {{regionId}}",
+    "issue": {
+      "web-v2/create-unsupported": "This feature type has no v2 creation path on web yet; submission is disabled",
+      "web-v2/topology-refs-unsupported": "This feature needs canonical v2 topology refs that the current selection surface cannot produce; submission is disabled",
+      "web-v2/ref-missing": "A selected target has no canonical v2 reference; submission is disabled",
+      "web-v2/ref-invalid": "A selected target carries an invalid canonical v2 reference; submission is disabled",
+      "web-v2/ref-kind-unsupported": "A selected target has an unsupported reference kind; submission is disabled",
+      "web-v2/ref-scope-mismatch": "Selected targets do not share one document/workspace scope; submission is disabled",
+      "web-v2/ref-ambiguous": "The target body could not be determined unambiguously; submission is disabled",
+      "web-v2/ref-set-mixed": "Selected targets mix legacy and v2 references; submission is disabled",
+      "web-v2/body-key-missing": "A v2 body reference is missing its transitional bodyKey; submission is disabled"
+    }
+  },
   "featureSystem": {
     "notConnected": "iModel not connected",
     "leaseHeldBy": "Write lease is held by {{holder}}",
@@ -1743,111 +1801,111 @@
   "capabilities": {
     "draft": {
       "title": "Draft (on the roadmap)",
-      "message": "Draft features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Draft features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "shell": {
       "title": "Shell (on the roadmap)",
-      "message": "Shell features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Shell features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "thread": {
       "title": "External thread (on the roadmap)",
-      "message": "External thread features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "External thread features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "sheetMetal": {
       "title": "Sheet metal (on the roadmap)",
-      "message": "Sheet metal modeling (flange, bend, flat pattern, etc.) is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Sheet metal modeling (flange, bend, flat pattern, etc.) is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "frames": {
       "title": "Frames (on the roadmap)",
-      "message": "Frame modeling is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Frame modeling is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "surfaces": {
       "title": "Surfaces (on the roadmap)",
-      "message": "Surface modeling is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Surface modeling is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "curves": {
       "title": "Curves (on the roadmap)",
-      "message": "3D curve tools are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "3D curve tools are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "render": {
       "title": "Rendering (on the roadmap)",
-      "message": "Rendering is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Rendering is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "drawing": {
       "title": "Drawings (on the roadmap)",
-      "message": "Drawings are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Drawings are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "material": {
       "title": "Materials (on the roadmap)",
-      "message": "Material libraries are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Material libraries are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "appearance": {
       "title": "Appearances (on the roadmap)",
-      "message": "Appearance libraries are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Appearance libraries are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "notifications": {
       "title": "Notifications (on the roadmap)",
-      "message": "The notification center is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "The notification center is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "print": {
       "title": "Printing (on the roadmap)",
-      "message": "Printing is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Printing is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "assemblyEdit": {
       "title": "Assembly editing (on the roadmap)",
-      "message": "Assembly editing is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Assembly editing is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "dependencies": {
       "title": "Dependency viewer (on the roadmap)",
-      "message": "A feature dependency viewer is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "A feature dependency viewer is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "moveDocument": {
       "title": "Move (on the roadmap)",
-      "message": "Moving a document to another project is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Moving a document to another project is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "restoreWorkspace": {
       "title": "Restore deleted workspace (on the roadmap)",
-      "message": "Restoring deleted workspaces is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Restoring deleted workspaces is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "copyWorkspace": {
       "title": "Copy workspace (on the roadmap)",
-      "message": "Workspace copy is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Workspace copy is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "updateWorkspace": {
       "title": "Update workspace (on the roadmap)",
-      "message": "Workspace update (syncing upstream changes) is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Workspace update (syncing upstream changes) is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "workspaceProperties": {
       "title": "Workspace properties (on the roadmap)",
-      "message": "Custom workspace properties are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Custom workspace properties are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "insertElement": {
       "title": "Insert elements (on the roadmap)",
-      "message": "Inserting elements across Part Studios is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Inserting elements across Part Studios is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "pauseRebuild": {
       "title": "Pause rebuild (on the roadmap)",
-      "message": "Pausing model rebuild is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "Pausing model rebuild is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "featureHistory": {
       "title": "Feature history (on the roadmap)",
-      "message": "A feature regeneration history viewer is on the LubanCAD roadmap and is not available in this version yet."
+      "message": "A feature regeneration history viewer is on the Xuanjing CAD roadmap and is not available in this version yet."
     },
     "curvePattern": {
       "title": "Curve pattern (on the roadmap)",
-      "message": "Curve pattern is on the LubanCAD roadmap. This version supports only PART/body-level linear and circular patterns; curve patterns will follow in a later milestone."
+      "message": "Curve pattern is on the Xuanjing CAD roadmap. This version supports only PART/body-level linear and circular patterns; curve patterns will follow in a later milestone."
     },
     "faceBlend": {
       "title": "Face blend (on the roadmap)",
-      "message": "Face blend requires a surface-to-surface blend kernel path. This version provides only constant-radius solid-edge fillets; face blend is registered on the LubanCAD roadmap."
+      "message": "Face blend requires a surface-to-surface blend kernel path. This version provides only constant-radius solid-edge fillets; face blend is registered on the Xuanjing CAD roadmap."
     },
     "rib": {
       "title": "Rib (on the roadmap)",
-      "message": "Rib features are on the LubanCAD roadmap and are not available in this version yet."
+      "message": "Rib features are on the Xuanjing CAD roadmap and are not available in this version yet."
     },
     "thicken": {
       "title": "Thicken (on the roadmap)",
-      "message": "Thicken requires a surface-body pipeline; it is registered on the LubanCAD roadmap and will be enabled in a later milestone."
+      "message": "Thicken requires a surface-body pipeline; it is registered on the Xuanjing CAD roadmap and will be enabled in a later milestone."
     },
     "splitPart": {
       "title": "Split (backend ready, UI in progress)",
@@ -1862,8 +1920,8 @@
       "message": "Deleting bodies is not yet available as a feature operation; use the part tree context menu where supported, or wait for this capability."
     },
     "deleteFace": {
-      "title": "Delete face (blocked by kernel)",
-      "message": "The kernel delete-face operation currently returns no geometry, so this capability remains blocked until the kernel supports it."
+      "title": "Delete face (unavailable: blocked-kernel)",
+      "message": "General delete-face is unavailable under the current kernel capability policy (blocked-kernel, ADR-MAP-10 S-K3); it stays closed until the kernel provides a proven cap/repair seed."
     },
     "moveFace": {
       "title": "Move face (backend ready, UI in progress)",
@@ -1875,7 +1933,7 @@
     },
     "wrap": {
       "title": "Wrap (planned)",
-      "message": "Wrap requires curve-to-surface mapping and a solid wrap pipeline; it is registered on the LubanCAD roadmap and is not enabled in this version."
+      "message": "Wrap requires curve-to-surface mapping and a solid wrap pipeline; it is registered on the Xuanjing CAD roadmap and is not enabled in this version."
     },
     "decal": {
       "title": "Decal (planned)",
@@ -2366,7 +2424,8 @@
     "worldPlaneGroupHint": "Product-specific channel: world plane + plane offset + side to keep; not a live entity picker."
   },
   "autosave": {
-    "failed": "Auto-save failed: {{message}}"
+    "failed": "Auto-save failed: {{message}}",
+    "undoBoundary": "Synced to cloud; undo history starts after this sync."
   },
   "expression": {
     "errors": {
@@ -2421,6 +2480,8 @@
       "invalidName": "Variable names may contain letters, digits and underscores, and cannot start with a digit.",
       "duplicateName": "A variable with this name already exists.",
       "invalidType": "Invalid variable type.",
+      "anyRequiresMigration": "Any is a legacy read-only variable type and cannot be created or written; migrate it to Length, Angle, or Number first.",
+      "anyDependency": "The value cannot reference a legacy read-only (Any) variable; migrate that variable first.",
       "descriptionTooLong": "Description cannot exceed 1024 characters.",
       "emptyValue": "Value cannot be empty.",
       "commitFailed": "Failed to save the variable.",

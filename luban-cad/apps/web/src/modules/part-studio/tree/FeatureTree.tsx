@@ -62,6 +62,27 @@ import { EmphasizeElements, IModelApp } from '@itwin/core-frontend';
 import type { BriefcaseConnection, ScreenViewport } from '@itwin/core-frontend';
 import type { BodyInfo, FeatureTreeEntry, SketchEntityDto, SketchPlaneDto, VariableDto } from '@luban-cad/shared';
 import {
+  formatRpcV2Issue,
+  readBodyIdentity,
+  readFeatureParamsV2,
+  summarizeBodyIdentities,
+  type RpcV2Issue,
+  type V2IdentityCounts,
+} from '../internal/rpc-v2-readsurface.js';
+import {
+  currentRpcV2WriteMode,
+  evaluateRpcV2EditGate,
+  formatRpcV2WriteIssue,
+} from '../internal/rpc-v2-write-gate.js';
+import {
+  bodiesForDisplay,
+  readTrustedBodies,
+} from '../internal/body-display.js';
+import {
+  pasteSketchTargetGate,
+  pasteSketchTargetGateIssue,
+} from '../internal/sketch-paste-target.js';
+import {
   SvgDelete,
 } from '@itwin/itwinui-icons-react';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
@@ -111,10 +132,12 @@ export interface FeatureTreeProps {
   /** W1.5b：Part Studio scope（质量属性读面）；缺省=legacy 全局 arity。 */
   partStudioId?: string;
   /**
-   * B6 M-A3.2a：body 读面（Session useFeatureSystem.bodies 直通，仅在该连接成功
-   * 读过 getBodies 时下传）。在场时零件段=**authored active body**（名称取
+   * B6 M-A3.2a：body 读面（Session useFeatureSystem.bodies **原始直通**，仅在该
+   * 连接成功读过 getBodies 时下传）。在场时零件段=**authored active body**（名称取
    * BodyInfo.name，缺省「实体 N」）；consumed/orphan 不入树；legacy 物理元素
-   * 全量查询不再发起。undefined=读面不可用 → 回退 legacy 查询（MS<1.15/读面故障，
+   * 全量查询不再发起。R2-WEB：invalid v2 body 在本组件内以 readTrustedBodies
+   * 统一拒绝（行不显示、诊断可见），不再由宿主 displayBodies 预过滤掩盖。
+   * undefined=读面不可用 → 回退 legacy 查询（MS<1.15/读面故障，
    * 发布门禁要求 MS minor ≥ web minor，正常栈不会走此回退）。
    */
   bodies?: readonly BodyInfo[];
@@ -309,16 +332,109 @@ export function activeBodyParts(
   massByBodyKey?: ReadonlyMap<string, { volume: number }>,
 ): PartNode[] {
   return bodies
+    // R2-WEB：v2 字段在场但非法 → 该 body 读面 fail-closed（不按 bodyKey 静默回退）。
+    .filter((body) => readBodyIdentity(body).kind !== 'invalid')
     .filter((body) => body.active && body.authored !== false)
     .map((body, index) => {
       const volume = massByBodyKey?.get(body.bodyKey)?.volume;
+      const identity = readBodyIdentity(body);
       return {
         id: body.bodyKey,
         name: body.name && body.name.trim() !== '' ? body.name : defaultBodyName(index + 1),
         isHidden: false,
         ...(typeof volume === 'number' && Number.isFinite(volume) ? { volumeMm3: volume } : {}),
+        ...(identity.kind === 'v2'
+          ? { bodyId: identity.bodyId, identity, ...(identity.partId === undefined ? {} : { partId: identity.partId }) }
+          : { identity }),
       };
     });
+}
+
+/** R2-WEB：特征行 v2 身份非法时禁止一切按 legacy id 的写入口。 */
+function featureIdentityInvalid(node: FeatureNode): boolean {
+  return node.identity?.kind === 'invalid';
+}
+
+/**
+ * R2-WEB：编辑入口门。非法 v2 身份 → fail-closed；`paramsVersion:2`（ParamsEnvelope
+ * v2）行 web 尚未接线 v2 写 → 同样禁编辑，避免用 legacy UI 把 v2 载荷改写成 v1。
+ * 选择/隐藏不受影响；删除/抑制等不改写 params 的行仍按既有合法性判定。
+ */
+function featureEditBlocked(node: FeatureNode): boolean {
+  return featureIdentityInvalid(node)
+    || (node.identity?.kind === 'v2' && node.identity.paramsVersion === 2);
+}
+
+function featureEditBlockedTitle(node: FeatureNode, t: (key: string) => string): string | undefined {
+  if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
+  if (featureEditBlocked(node)) return t('partStudio.rpcV2.editBlocked');
+  return undefined;
+}
+
+/**
+ * R2-WEB-WRITE：特征对话框入口的**三态**门（off/shadow/enforce）。草图行仍走
+ * 上方严格的 `featureEditBlocked`（legacy updateSketch 永远不写 v2 草图）；
+ * 特征行在 shadow/enforce 下具备完整 v2 身份即可打开对话框（载荷安全由对话框
+ * 再校验并给稳定诊断）。
+ */
+function featureDialogGate(node: FeatureNode) {
+  const identity = node.identity;
+  return evaluateRpcV2EditGate({
+    mode: currentRpcV2WriteMode(),
+    editMode: true,
+    ...(identity?.kind === 'v2' && identity.paramsVersion !== undefined
+      ? { paramsVersion: identity.paramsVersion }
+      : {}),
+    ...(identity?.kind === 'v2' && identity.paramsDigest !== undefined
+      ? { paramsDigest: identity.paramsDigest }
+      : {}),
+    ...(identity?.kind === 'v2' && identity.featureInstanceId !== undefined
+      ? { featureInstanceId: identity.featureInstanceId }
+      : {}),
+    ...(identity?.kind === 'v2' && identity.refVersion !== undefined
+      ? { refVersion: identity.refVersion }
+      : {}),
+    paramsV2: readFeatureParamsV2(node.type, node.params, `feature:${node.id}.params`),
+    payloadSafe: true,
+  });
+}
+
+function featureDialogEditBlocked(node: FeatureNode): boolean {
+  if (featureIdentityInvalid(node)) return true;
+  if (node.type === 'sketch') return featureEditBlocked(node);
+  return featureDialogGate(node).kind === 'blocked';
+}
+
+function featureDialogEditBlockedTitle(
+  node: FeatureNode,
+  t: (key: string) => string,
+): string | undefined {
+  if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
+  if (node.type === 'sketch') return featureEditBlockedTitle(node, t);
+  const gate = featureDialogGate(node);
+  if (gate.kind !== 'blocked') return undefined;
+  if (gate.issue !== undefined) return formatRpcV2WriteIssue(gate.issue);
+  return t('partStudio.rpcV2.editBlocked');
+}
+
+/**
+ * R3（review3）：粘贴目标行的 v2 写门——行身份（`readFeatureTreeEntryIdentity`
+ * 投影）或行内 sketch params（`readSketchIdentity`）任一被判 v2/非法即禁粘贴。
+ * 与 Sidebar handler 共用 `internal/sketch-paste-target.ts` 同一判定。
+ */
+function pasteSketchTargetBlocked(node: FeatureNode): boolean {
+  return pasteSketchTargetGate(node) !== undefined;
+}
+
+function pasteSketchTargetBlockedTitle(
+  node: FeatureNode,
+  t: (key: string) => string,
+): string | undefined {
+  const gate = pasteSketchTargetGate(node);
+  if (gate === undefined) return undefined;
+  const issue = pasteSketchTargetGateIssue(gate);
+  if (gate.kind === 'sketch-invalid' && issue !== undefined) return formatRpcV2Issue(issue);
+  return featureEditBlockedTitle(node, t) ?? t('partStudio.rpcV2.editBlocked');
 }
 
 /**
@@ -422,15 +538,31 @@ export function FeatureTree({
     partStudioId,
     entries,
   );
+  // R2-WEB：唯一 body 信任边界。`bodies` 现在是**原始 getBodies 读面**（PartStudioPage
+  // 直通），invalid v2 在此拒绝并产生可见诊断；显示行再经 bodiesForDisplay 过滤
+  // init 占位/consumed。测试/生产同走此管道，不再被宿主预过滤掩盖错误行。
+  const trustedRead = React.useMemo(() => readTrustedBodies(bodies), [bodies]);
+  const trustedBodies = trustedRead?.bodies;
+  const bodyIdentityCounts = React.useMemo<V2IdentityCounts | undefined>(
+    () => (bodies === undefined ? undefined : summarizeBodyIdentities(bodies)),
+    [bodies],
+  );
+  const bodyIdentityIssues = trustedRead?.issues ?? [];
+  const displayBodies = React.useMemo(
+    () => (trustedBodies === undefined
+      ? undefined
+      : bodiesForDisplay(trustedBodies, entries ?? [], bodyMass.byBodyKey)),
+    [trustedBodies, entries, bodyMass.byBodyKey],
+  );
   const bodyParts = React.useMemo(
-    () => (bodies === undefined
+    () => (displayBodies === undefined
       ? undefined
       : activeBodyParts(
-        bodies,
+        displayBodies,
         (index) => t('partStudio.tree.defaultBodyName', { index }),
         bodyMass.byBodyKey,
       )),
-    [bodies, t, bodyMass.byBodyKey],
+    [displayBodies, t, bodyMass.byBodyKey],
   );
   const legacyPartsEnabled = bodies === undefined && !bodiesLoading;
   // 零件段查询（随特征刷新重跑：entries 引用即 refreshToken）。
@@ -479,13 +611,13 @@ export function FeatureTree({
   const manualHiddenIds = usePartStudioStore((s) => s.canvas.hiddenIds);
   const manualHiddenKey = React.useMemo(() => JSON.stringify(manualHiddenIds), [manualHiddenIds]);
   const downstreamBodyKeys = React.useMemo(() => {
-    if (!sketchActive || !activeSketchId || bodies === undefined)
+    if (!sketchActive || !activeSketchId || trustedBodies === undefined)
       return [];
     const indexById = new Map((entries ?? []).map((entry, index) => [entry.id, index]));
     const sketchIndex = indexById.get(activeSketchId);
     if (sketchIndex === undefined)
       return [];
-    return bodies
+    return trustedBodies
       .filter((body) => {
         // displayBodies 已只含 active authored；源特征在草图之后的产体 → 隐藏。
         if (body.sourceFeatureId === undefined)
@@ -494,7 +626,7 @@ export function FeatureTree({
         return sourceIndex !== undefined && sourceIndex > sketchIndex;
       })
       .map((body) => body.bodyKey);
-  }, [sketchActive, activeSketchId, bodies, entries]);
+  }, [sketchActive, activeSketchId, trustedBodies, entries]);
   const downstreamBodyKey = React.useMemo(() => JSON.stringify(downstreamBodyKeys), [downstreamBodyKeys]);
   React.useEffect(() => {
     if (consumedBodiesKey === null) return; // 读面不可用：不接管 neverDrawn（legacy 回退）
@@ -563,12 +695,12 @@ export function FeatureTree({
     }
   }, [viewport]);
   const zoomTargetForFeature = React.useCallback((node: FeatureNode): readonly string[] => {
-    const direct = deleteTargetBodyIdForFeature(bodies, node.id);
+    const direct = deleteTargetBodyIdForFeature(trustedBodies, node.id);
     if (direct)
       return [direct];
-    const activeBodies = (bodies ?? []).filter((body) => body.active && body.authored !== false);
+    const activeBodies = (trustedBodies ?? []).filter((body) => body.active && body.authored !== false);
     return activeBodies.length === 1 ? [activeBodies[0]!.bodyKey] : [];
-  }, [bodies]);
+  }, [trustedBodies]);
 
   // W46 S16（live w47-04）：草图行「放大选定对象 / 视图垂直于」——草图参数只有
   // plane+entities（无实体几何流），按世界包围盒/法向直接驱动相机；无几何或
@@ -722,6 +854,11 @@ export function FeatureTree({
   const setActiveSketchPlane = usePartStudioStore((s) => s.setActiveSketchPlane);
   const handleEditSketch = React.useCallback(
     (node: TreeNode) => {
+      // R2-WEB（review2 P0）：草图编辑=legacy updateSketch 写通道——v2 身份
+      //（paramsVersion:2）或非法 v2 身份行一律不得进入（双击/右键/特征行
+      // 「编辑 <基础草图>…」三路同门；不把 v2 载荷按 legacy UI 改写）。
+      if (isFeatureNode(node) && featureEditBlocked(node))
+        return;
       const entry = entries?.find((e) => e.id === node.id);
       const plane = (entry?.params as { plane?: SketchPlaneDto } | undefined)?.plane;
       enterSketch(node.id);
@@ -735,10 +872,14 @@ export function FeatureTree({
   // 特征 → 打开 FeatureDialog edit（updateParams 二次编辑）。
   const handleRowDoubleClick = React.useCallback(
     (node: TreeNode) => {
+      // R2-WEB：草图编辑=legacy updateSketch（严格禁 v2）；特征编辑=FeatureDialog
+      // （off 禁 v2；shadow/enforce 下合法 v2 身份可进入，载荷安全由对话框复核）。
       if (isSketchNode(node)) {
+        if (isFeatureNode(node) && featureEditBlocked(node)) return;
         handleEditSketch(node);
         return;
       }
+      if (isFeatureNode(node) && featureDialogEditBlocked(node)) return;
       if (isFeatureNode(node) && onEdit) onEdit(node);
     },
     [handleEditSketch, onEdit],
@@ -747,6 +888,8 @@ export function FeatureTree({
   const handleRename = React.useCallback(
     (node: TreeNode, name: string) => {
       setEditingId(null);
+      if (isFeatureNode(node) && featureIdentityInvalid(node))
+        return;
       if (onRename) {
         onRename(node, name);
       } else {
@@ -771,6 +914,47 @@ export function FeatureTree({
       onToggleVisibility={handleToggleVisibility}
     />
   );
+
+  /**
+   * R2-WEB：v1.88 身份提示（只读）——非法 v2 稳定错误 + v2/legacy 混合提示。
+   * 不是数据源；行选择/写载荷仍走 legacy 句柄。
+   */
+  const renderV2Notices = (
+    prefix: 'part-studio-feature' | 'part-studio-part',
+    counts: V2IdentityCounts | undefined,
+    issues: readonly RpcV2Issue[],
+  ): React.JSX.Element | null => {
+    if ((counts === undefined || (!counts.mixed && counts.invalid === 0)) && issues.length === 0)
+      return null;
+    const first = issues[0];
+    return (
+      <>
+        {first !== undefined && (
+          <li
+            className="part-studio-tree__error"
+            role="alert"
+            data-testid={`${prefix}-v2-error`}
+            data-v2-error={first.code}
+            data-v2-error-path={first.path}
+          >
+            <span className="part-studio-tree__error-text">
+              {t('partStudio.rpcV2.invalid', { code: first.code, path: first.path })}
+            </span>
+          </li>
+        )}
+        {counts?.mixed === true && (
+          <li
+            className="part-studio-tree__v2-mixed"
+            data-testid={`${prefix}-v2-mixed`}
+            data-v2-count={counts.v2}
+            data-legacy-count={counts.legacy}
+          >
+            {t('partStudio.rpcV2.mixed', { v2: counts.v2, legacy: counts.legacy })}
+          </li>
+        )}
+      </>
+    );
+  };
 
   /** 段内态行序：loading 骨架 → 就地错误条 → 行/empty（六态统一出口）。 */
   const renderSectionRows = (options: {
@@ -932,6 +1116,10 @@ export function FeatureTree({
         : model.allFeatureRows.find((row) => row.id === sketchId && row.type === 'sketch');
     })()
     : undefined;
+  // R2-WEB（review2 P0）：基础草图行本身若为 v2/非法身份，菜单项同样禁入
+  //（特征行菜单不得绕过草图编辑写门）。
+  const profileSketchEditBlocked = profileSketchNode !== undefined
+    && featureEditBlocked(profileSketchNode);
 
   return (
     <div className="part-studio-tree" data-testid="part-studio-tree">
@@ -1005,6 +1193,11 @@ export function FeatureTree({
                 {isFeatures
                   ? (
                     <>
+                      {renderV2Notices(
+                        'part-studio-feature',
+                        model.featureIdentityCounts,
+                        model.featureIdentityIssues,
+                      )}
                       {/* Onshape 默认几何图元组：位于用户特征之前；过滤态下隐藏。 */}
                       {filterInput === '' && <DefaultGeometryGroup />}
                       {/* Onshape live：新建草图对话框打开即出现高亮「草图 N」行
@@ -1043,6 +1236,11 @@ export function FeatureTree({
                   )
                   : (
                     <>
+                      {renderV2Notices(
+                        'part-studio-part',
+                        bodyIdentityCounts,
+                        bodyIdentityIssues,
+                      )}
                       {/* I1：读面初次失败的可见错误 + 重试（legacy 回退不再静默）。 */}
                       {bodiesReadFailed && (
                         <li
@@ -1135,7 +1333,10 @@ export function FeatureTree({
             type="button"
             role="menuitem"
             className="part-studio-tree-menu__item"
+            disabled={featureIdentityInvalid(menuNode)}
+            title={featureIdentityInvalid(menuNode) ? t('partStudio.rpcV2.writeBlocked') : undefined}
             onClick={() => {
+              if (featureIdentityInvalid(menuNode)) return;
               setMenu(null);
               setEditingId(menuNode.id);
             }}
@@ -1175,7 +1376,11 @@ export function FeatureTree({
               type="button"
               role="menuitem"
               className="part-studio-tree-menu__item"
+              disabled={featureEditBlocked(menuNode)}
+              title={featureEditBlockedTitle(menuNode, t)}
               onClick={() => {
+                // R2-WEB（review2 P0）：草图编辑菜单与双击同一 fail-closed 门。
+                if (featureEditBlocked(menuNode)) return;
                 setMenu(null);
                 handleEditSketch(menuNode);
               }}
@@ -1188,7 +1393,10 @@ export function FeatureTree({
               type="button"
               role="menuitem"
               className="part-studio-tree-menu__item"
+              disabled={featureDialogEditBlocked(menuNode)}
+              title={featureDialogEditBlockedTitle(menuNode, t)}
               onClick={() => {
+                if (featureDialogEditBlocked(menuNode)) return;
                 setMenu(null);
                 if (onEdit) {
                   onEdit(menuNode);
@@ -1208,7 +1416,12 @@ export function FeatureTree({
               role="menuitem"
               className="part-studio-tree-menu__item"
               data-testid="tree-menu-edit-profile-sketch"
+              disabled={profileSketchEditBlocked}
+              title={profileSketchEditBlocked
+                ? featureEditBlockedTitle(profileSketchNode, t)
+                : undefined}
               onClick={() => {
+                if (profileSketchEditBlocked) return;
                 setMenu(null);
                 handleEditSketch(profileSketchNode);
               }}
@@ -1248,12 +1461,17 @@ export function FeatureTree({
               role="menuitem"
               className="part-studio-tree-menu__item"
               data-testid="tree-menu-paste-sketch"
-              disabled={!canEdit || !hasSketchClipboard()}
-              title={!canEdit
-                ? t('partStudio.tree.readonlyHint')
-                : hasSketchClipboard() ? undefined : t('partStudio.sketch.pasteClipboardEmpty')}
+              disabled={!canEdit || pasteSketchTargetBlocked(menuNode) || !hasSketchClipboard()}
+              title={pasteSketchTargetBlocked(menuNode)
+                ? pasteSketchTargetBlockedTitle(menuNode, t)
+                : !canEdit
+                  ? t('partStudio.tree.readonlyHint')
+                  : hasSketchClipboard() ? undefined : t('partStudio.sketch.pasteClipboardEmpty')}
               onClick={() => {
-                if (!canEdit || !hasSketchClipboard()) return;
+                // R3（review3）：粘贴是 legacy `updateSketch` 写通道——目标行
+                // v2/非法身份（行级声明 + sketch params）一律 fail-closed
+                //（菜单禁用 + 点击拒收）。
+                if (!canEdit || pasteSketchTargetBlocked(menuNode) || !hasSketchClipboard()) return;
                 setMenu(null);
                 if (onPasteSketch) {
                   onPasteSketch(menuNode.id);
@@ -1366,10 +1584,12 @@ export function FeatureTree({
             type="button"
             role="menuitem"
             className="part-studio-tree-menu__item"
-            disabled={!canEdit}
-            title={canEdit ? undefined : t('partStudio.tree.readonlyHint')}
+            disabled={!canEdit || featureIdentityInvalid(menuNode)}
+            title={!canEdit
+              ? t('partStudio.tree.readonlyHint')
+              : featureIdentityInvalid(menuNode) ? t('partStudio.rpcV2.writeBlocked') : undefined}
             onClick={() => {
-              if (!canEdit) return;
+              if (!canEdit || featureIdentityInvalid(menuNode)) return;
               setMenu(null);
               if (onSuppress) {
                 onSuppress(menuNode, !menuNode.isSuppressed);
@@ -1526,17 +1746,19 @@ export function FeatureTree({
               type="button"
               role="menuitem"
               className="part-studio-tree-menu__item part-studio-tree-menu__item--danger"
-              disabled={!canEdit}
-              title={canEdit ? undefined : t('partStudio.tree.readonlyHint')}
+              disabled={!canEdit || featureIdentityInvalid(menuNode)}
+              title={!canEdit
+                ? t('partStudio.tree.readonlyHint')
+                : featureIdentityInvalid(menuNode) ? t('partStudio.rpcV2.writeBlocked') : undefined}
               onClick={() => {
-                if (!canEdit) return;
+                if (!canEdit || featureIdentityInvalid(menuNode)) return;
                 // Onshape live 2026-11-13：特征树删除草图/特征=直接删除（无确认框）；
                 // 删除仍走 deleteSketch/deleteFeature 标准事务，Ctrl+Z 可撤销（P0-10）。
                 setMenu(null);
                 if (onDelete) {
                   // B6 M-A3.2a：第二参=deleteFeature.targetBodyId（getBodies.sourceFeatureId
                   // 反查；无唯一源映射=undefined，N>1 由后端诚实拒收）。
-                  onDelete(menuNode, deleteTargetBodyIdForFeature(bodies, menuNode.id));
+                  onDelete(menuNode, deleteTargetBodyIdForFeature(trustedBodies, menuNode.id));
                 } else {
                   console.warn(`[part-studio] 删除 ${menuNode.name}（onDelete 未接线）`);
                 }
@@ -1739,14 +1961,14 @@ export function FeatureTree({
             role="menuitem"
             className="part-studio-tree-menu__item part-studio-tree-menu__item--danger"
             data-testid="tree-menu-delete-part"
-            disabled={!canEdit || deletePartFeatureId(bodies, entries, menuNode.id) === undefined}
+            disabled={!canEdit || deletePartFeatureId(trustedBodies, entries, menuNode.id) === undefined}
             title={!canEdit
               ? t('partStudio.tree.readonlyHint')
-              : deletePartFeatureId(bodies, entries, menuNode.id) === undefined
+              : deletePartFeatureId(trustedBodies, entries, menuNode.id) === undefined
                 ? t('partStudio.tree.deletePartUnavailable')
                 : undefined}
             onClick={() => {
-              const featureId = deletePartFeatureId(bodies, entries, menuNode.id);
+              const featureId = deletePartFeatureId(trustedBodies, entries, menuNode.id);
               if (!canEdit || featureId === undefined)
                 return;
               setMenu(null);
@@ -1828,6 +2050,19 @@ export function FeatureTree({
                   ? t('partStudio.tree.propertiesHidden')
                   : t('partStudio.tree.propertiesVisible')}
               </dd>
+              {/* R2-WEB：v1.88 BodyInfo.bodyId/partId 只读显示（有则展示）。 */}
+              {propertiesNode.bodyId !== undefined && (
+                <>
+                  <dt>{t('partStudio.tree.propertiesBodyId')}</dt>
+                  <dd data-testid="part-properties-body-id">{propertiesNode.bodyId}</dd>
+                </>
+              )}
+              {propertiesNode.partId !== undefined && (
+                <>
+                  <dt>{t('partStudio.tree.propertiesPartId')}</dt>
+                  <dd data-testid="part-properties-part-id">{propertiesNode.partId}</dd>
+                </>
+              )}
             </dl>
             <div className="part-studio-capability-dialog__actions">
               <button

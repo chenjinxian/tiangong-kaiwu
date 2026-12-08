@@ -16,6 +16,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VariableDto } from '@luban-cad/shared';
 import { formatSketchDimensionValue } from '../internal/sketch-annotations.js';
+import { variableHasAnyDependency } from '../internal/any-variable-dependency.js';
 import { evaluatedVariableValues } from '../internal/variables.js';
 import './SketchDimensionEditor.css';
 
@@ -23,12 +24,20 @@ import './SketchDimensionEditor.css';
 // 本文件保留导出面，既有测试/消费方导入路径不变）。
 export { evaluatedVariableValues } from '../internal/variables.js';
 
-/** 变量名前缀匹配（大小写敏感；query 为空 = 全部既有变量）。 */
+/**
+ * 变量名前缀匹配（大小写敏感；query 为空 = 全部既有变量）。
+ *
+ * B1-PARAMS-FIX2 P2-4：legacy Any 行与依赖 Any 的数值变量**不进入建议**——
+ * 它们永远不是可用的数值输入；`SketchDimensionDialog`/`ExpressionNumberField`
+ * 的键盘导航与 `autocompleteOptionCount` 共用本函数，故不会被选中/插入。
+ */
 export function matchesVariableSuggestions(
   variables: readonly VariableDto[],
   query: string,
 ): VariableDto[] {
-  return variables.filter((variable) => variable.name.startsWith(query));
+  return variables.filter((variable) =>
+    variable.name.startsWith(query)
+    && !variableHasAnyDependency(variable.name, variables));
 }
 
 export interface SketchExpressionAutocompleteProps {

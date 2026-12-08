@@ -124,7 +124,7 @@ insert 等在 failed 27 中占主要部分。
 
 ## 4. 2026-11-05 语料复核（决定下一片）
 
-对 `D:\Github\onshape-parity-data\scenarios` 的 140 个 scenario 直接聚合，得到：
+对 `仓外 parity 数据仓（onshape-parity-data）\scenarios` 的 140 个 scenario 直接聚合，得到：
 
 - `provenance.status`：**complete 3 / blocked-capability 137**；已转换的 feature 类型只有
   `sketch 719、extrude 615、chamfer 104、revolve 84、hole 35` 五种。

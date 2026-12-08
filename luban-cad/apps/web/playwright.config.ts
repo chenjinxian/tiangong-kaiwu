@@ -27,6 +27,11 @@ const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 export default defineConfig({
   testDir: './e2e',
 
+  /* e2e 下 vitest 单测统一命名 *.unit.test.ts（如 azuriteEndpoint.unit.test.ts）；
+   * Playwright 缺省 testMatch 也收 *.test.ts，不排除会把单测当 spec 执行。
+   * 其余历史 *.test.ts（e2e/examples/live/*.test.ts）仍是 Playwright 用例。 */
+  testIgnore: /.*\.unit\.test\.ts/,
+
   /* 编辑器用例含 briefcase 下载 + WebGL 初始化（旧应用预算教训），默认预算放大 */
   timeout: 120_000,
 
@@ -47,6 +52,11 @@ export default defineConfig({
     locale: 'zh-CN',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
+    // Playwright actions default to no timeout (0). A missing/renamed control
+    // then hangs until the whole-test budget, masking a fast, actionable
+    // contract failure and stalling the whole file/chunk. 30s is above the
+    // slowest observed UI action but bounded.
+    actionTimeout: 30_000,
   },
 
   /* 视觉钉版基线（M5-T6，visual.spec.ts）：快照落 e2e/__screenshots__/

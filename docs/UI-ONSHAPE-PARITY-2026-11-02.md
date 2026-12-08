@@ -204,7 +204,7 @@ ViewCube 与相机/渲染菜单、默认几何图元实时可见性、视口渲�
   （origin/normal/xDir）与 `sourceFeatureId`。草图编辑态若来源平面存在，字段
   显示「平面 N」；来源已删除则显示「自定义平面」。平面被草图引用时，改参/删除
   由后端诚实拒收（切片 B1 不改参传播）；视口半透明平面渲染归 B1b。
-  live 证据：`D:\Github\onshape-parity-data\ui-evidence\cplane-dialog-20261105\`。
+  live 证据：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\cplane-dialog-20261105\`。
 - **偏移/自定义平面草图编辑（2026-11-05 修正）**：编辑既有草图时平面字段只读；
   平面若不在世界原点（如 Front 偏移 x=2/4）或非轴对齐且无 `sourceFeatureId`，
   字段显示「自定义平面」而不是空占位；✓ 不再因 plane 为空而禁用——`updateSketch`
@@ -409,15 +409,19 @@ ViewCube 与相机/渲染菜单、默认几何图元实时可见性、视口渲�
   标注测试验证单尺寸按钮依次生成 length 45 / radius 12.5 / distance 25，
   值确认框在标注位置；二次编辑验证拉伸距离 10→20 的 updateParams 落库）、
   `b-model.spec.ts` B 全链 1/1、`ui-parity.spec.ts` 2/2。
-  `sketch-extrude.spec.ts` 仍红（拉伸确认禁用：草图无拉链面域；
-  独立于本轮壳层/预览改动，待后续草图工具链专项处理）。
+  `sketch-extrude.spec.ts` 当时仍红（拉伸确认禁用：草图无拉链面域；
+  独立于本轮壳层/预览改动）。**2026-11-23 更新**：根因为三点圆弧 DTO 丢失
+  弧平面手性（顺时针弧的 sweep 被记为正），弧端点落到镜像侧导致闭环不成域；
+  `SketchCreateTool._arcFrom3Points` 改为按法线符号下发有符号 sweep 后，T8
+  线+弧闭环→单面域→拉伸→撤销/重做全链真栈复跑绿（`sketch-extrude`+
+  `tutorial2-tools` 8/8；单测含新增顺时针弧用例）。
 - 真栈截图：`.superpowers/t2-demo-20261102/ui-evidence/`（渲染/ViewCube 菜单/
   面/边/点高亮/树样式）。
 
 ## 2026-11-05 追加：工具栏下拉 / ViewCube / 图形首选项 / 外观面板
 
 > 本节 **supersede** 上文旧 ViewCube 与右 dock DisplaySettingsPanel 的部分描述。live 证据目录：
-> `D:\Github\onshape-parity-data\ui-evidence\ui-polish-20261105\`（工具栏下拉 07、ViewCube 04/05、
+> `仓外 parity 数据仓（onshape-parity-data）\ui-evidence\ui-polish-20261105\`（工具栏下拉 07、ViewCube 04/05、
 > 图形首选项 09/12、外观面板 11/13）。
 
 ### 工具栏下拉（`ribbon/RibbonDropdown.tsx` + `PartStudioPage.css`）
@@ -561,7 +565,7 @@ Onshape 模式保留为 `?viewcube=onshape` 回退/Onshape 演示用。
 - **代价/边界**：官方 cube 为独立 lazy chunk（JS 492 kB / gzip 144 kB；CSS 114 kB /
   gzip 15 kB），默认加载。官方模式下没有自研的罗盘 15°、三色轴、隐藏面边带、Home
   （菜单已补齐相机/渲染项）；Onshape UI 复刻演示用回退模式。
-- 证据：`D:\Github\onshape-parity-data\ui-evidence\itwin-viewcube-20261105\`
+- 证据：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\itwin-viewcube-20261105\`
   （`00-side-by-side.png`、ISO、Top+箭头、原生 64px、自研回退）。
 
 ## 2026-11-06 全 UI Onshape live 对齐（第一轮）
@@ -571,7 +575,7 @@ Onshape live（Sample Assignment 副本、documents 首页、create 流程、sig
 与 luban-cad 同屏证据，逐区修正。渲染引擎差异（iTwin WebGL vs Onshape）保留，
 UI 布局/密度/字段顺序/文案按 live 对齐。
 
-**证据**：`D:\Github\onshape-parity-data\ui-evidence\ui-full-audit-20261106\`
+**证据**：`仓外 parity 数据仓（onshape-parity-data）\ui-evidence\ui-full-audit-20261106\`
 （Onshape shell 2000×1160@2x、12 个特征对话框、documents/create/sign-in；
 luban-cad 对照截图同目录）。sign-in live：`onshape/pages/signin-live.png`。
 
@@ -658,6 +662,9 @@ luban-cad 对照截图同目录）。sign-in live：`onshape/pages/signin-live.p
 - README 增加产品实景区（4 张能力图 + 视频直链 + 素材目录说明）。
 - 单测：`src/routes/test/ShowcaseRoute.test.tsx` 1/1（4K 图/1080p 视频/能力文案）。
 - 边界：视频无剪辑，包含真实 iModel 打开等待段；宣传页不发起后端请求。
+- **2026-12-07 清理**：按 owner「架构/技术路线定型前不保留 demo 数据」指令，
+  已删除未再引用的 `documents`/`create-document` 截图、`video-poster`、
+  `demo-preview.gif` 与 `tutorial2-demo-1080p.webm`；本段保留为历史素材清单。
 
 ### 全 UI 覆盖矩阵（2026-11-06 复核）
 
