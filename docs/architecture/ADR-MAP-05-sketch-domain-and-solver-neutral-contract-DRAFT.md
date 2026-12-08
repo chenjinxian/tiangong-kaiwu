@@ -12,6 +12,11 @@
 > SketchSolveResult/SketchOutput、拖动会话、DOF 诊断、推断引擎、region 提取、
 > 未来绳墨后端可替换性。
 > 本 ADR 只使用公开、脱敏事实；不包含私有源码、密钥或 native 构建证据。
+>
+> **2026-12-08 修订（D-2026-12-08-04）**：新增跨实体共享/合并顶点身份——
+> additive `sharedOwners`（单一 `SketchVertexId`、lineage owner + per-owner
+> role、canonical 排序）；旧单 owner 设计逐字兼容；不改变本 ADR 既有决策、
+> 签字、Gate 或 Stage。
 
 ---
 
@@ -66,7 +71,9 @@ SketchEntity {
   geometry, exprParams
 }
 SketchVertex {
-  id: SketchVertexId, ownerEntityId, role, positionExpr
+  id: SketchVertexId, ownerEntityId, role, positionExpr,
+  // 2026-12-08 additive（D-2026-12-08-04）：跨实体共享顶点
+  sharedOwners?: Array<{ entityId: SketchEntityId, role: VertexRole }>
 }
 // 约束绑定：实体/曲线/顶点/原点/外部引用都允许；按 kind 声明 cardinality/role/pair
 type SketchBindingRef =
@@ -112,6 +119,40 @@ SketchExternalReference {
   - 因此 `class` 与 `profileEligible` 不互相矛盾：分类是语义，资格是逐 kind
     规则；投影普通几何的来源与资格分开表达。
 
+#### 2.1.1 共享顶点身份（2026-12-08 D-2026-12-08-04 修订）
+
+- **动机**：line/arc 多实体闭环（四线矩形、弧环）要求相邻实体引用**同一个**
+  `SketchVertexId`。此前 schema 只允许 vertex 有一个 `ownerEntityId`，parser
+  拒绝跨实体 ownership，导致只能退化为“坐标接近但 ID 不同”，而按持久身份的
+  profile 规则不会闭合（`sketch/profile-near-miss`）。
+- **单一身份**：顶点身份仍是 `id: SketchVertexId`；不引入 alias/merge 表或
+  第二身份层。`ownerEntityId` 是创建/lineage root owner，`role` 是该 root
+  owner 内的结构角色（start/end/center/...）；`sharedOwners` 是 additive 的
+  其他 co-owner 列表，每项 `{ entityId, role }`，role 是顶点在该实体内的角色。
+- **canonical 形式（parser 强制）**：`sharedOwners` 在场时必须非空、按
+  `entityId` code-unit 严格升序、不得重复、不得包含 `ownerEntityId`；单 owner
+  顶点必须省略该字段（旧行逐字不变，designHash 不变）。
+- **双向一致性**：每个 owner 实体必须在自己的 `entity.vertexIds` 中列出该
+  顶点；`entity.vertexIds` 中每一项也必须指向该实体拥有的顶点（root 或
+  shared）。这个 cross-check 是唯一 ownership 事实的完整性校验，不是第二个
+  事实源；`vertexIds` 的数组顺序不定义 role。
+- **绑定**：约束/持久引用仍以 `(entityId, vertexId, role)` 精确解析；shared
+  vertex 的 role 按 entity 查表，禁止 nearest-point/几何重合回退。重复
+  `(entityId, role)` 顶点分配、未知 owner、非 canonical 顺序、跨实体非法
+  引用均 fail-closed。
+- **闭环**：仍只按 `startVertexId === endVertexId` 判定；共享顶点是让多实体
+  loop 能按身份闭合的唯一方式。坐标接近但 ID 不同仍是 open wire +
+  `sketch/profile-near-miss`，不得自动合并。
+- **合并编辑**：把两个既有单 owner 顶点合并为一个 shared vertex 属于普通
+  all-or-nothing 设计编辑（ADR-MAP-21 `applySketchEdit`），必须一次性重写
+  surviving vertex 的 `sharedOwners`、相关 `entity.vertexIds` 与约束绑定；
+  不是迁移，不自动发生。无法唯一重映射/会产生重复 `(entityId, role)` 时
+  fail-closed。
+- **求解/输出**：求解器中立 IR 可在多个 entity 的 `vertices` 中引用同一
+  `vertexId`（每个 entity 带自己的 role），但它是**一个求解变量**；solved
+  geometry 与 `SketchOutput.vertices` 仍按 vertex identity 每 ID 一行，
+  `entityId/role` 取 lineage owner/role。shared 不是第二几何存储。
+
 ### 2.2 约束 catalog（对照 §3.5.2 全表）
 
 - **手工约束 16 行**：coincident、concentric、curvature、equal、fix、flow、
@@ -150,6 +191,10 @@ SketchExternalReference {
 - **执行边界**：独立原生子系统、owner thread、有界队列、queued cancel +
   soft deadline、Slvs 仅专用 worker 进程（ADR-G2-06）；禁止把 Slvs 装入 MS 或
   通用 GS worker。
+- **共享顶点（2026-12-08 修订）**：IR 可在多个 entity 的 `vertices` 中以同一
+  `SketchVertexId` 引用共享顶点，每处携带该 entity 的 role；solver 变量仍按
+  vertex identity 唯一。binding 校验按 `(entityId, vertexId, role)` 对照该
+  entity 的 role，不做几何/nearest 回退。
 
 ### 2.4 `SketchSolveResult` 与 `SketchOutput`
 
@@ -249,6 +294,13 @@ SketchOutput {
 3. 旧 19 kind 到全表的映射显式登记；不支持项 fail-closed，不伪造等价。
 4. 回滚：保留旧求解器为 legacy 只读；新 IR/交互可灰度切换；迁移期禁止
    冻结 manifest/schema/ports。
+5. **共享顶点修订（D-2026-12-08-04）**：不自动迁移、不自动合并旧顶点；旧
+   单 owner vertex 行逐字保留，canonical JSON/designHash 不变。只有显式
+   merge/join 编辑（ADR-MAP-21 `applySketchEdit`）才写 `sharedOwners`，并须
+   all-or-nothing 重写 `vertexIds`/约束绑定。回滚 shared parser 后，含
+   `sharedOwners` 的新 v2 行必须 fail-closed（未知 key 或非 owner 引用），
+   不得 strip、不得降级成单 owner；未使用 shared 顶点的旧设计不受影响。
+   solved geometry/`SketchOutput` 仍每 vertex ID 一行，不复制几何。
 
 ## 6. 验收（AT-15/16 + 求解器 conformance）
 
@@ -260,6 +312,10 @@ SketchOutput {
 - **求解结果**：DOF/under/over/failed；residual/iterations/solverId/version/
   tolerance/seed/solvedHash/validity；无有效 solve 不消费；`ok:true` 不掩盖
   under/over/failed。
+- **共享顶点**：四线矩形/弧环按同一 `SketchVertexId` 闭合；旧单 owner 设计
+  canonical round-trip 与 designHash pin 不变；重复/非 canonical ownership、
+  跨实体非法引用、数值近重合但 ID 不同均 fail-closed；assembler 不以坐标
+  闭合。
 - **绑定**：创建时持久；重放不 nearest-point 重绑；删除/复用/copy/mirror/
   import/undo/cold-open 0 silent retarget。
 - **拖动**：warm start、欠定稳定不翻转、松开一次 undo、帧内 p95 预算实测。

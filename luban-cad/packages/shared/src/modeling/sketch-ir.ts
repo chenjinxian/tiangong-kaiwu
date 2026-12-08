@@ -380,8 +380,9 @@ export function isSketchEntityClass(value: unknown): value is SketchEntityClass 
 // =============================================================================
 
 /**
- * Structural role of a vertex inside its owning entity. The identity is always
- * `SketchVertexId`; the role never selects a target on its own.
+ * Structural role of a vertex inside one owning entity. A shared vertex has
+ * one role per owner; the identity is always `SketchVertexId`, and the role
+ * never selects a target on its own.
  */
 export type SketchVertexRole =
   | "start"
@@ -425,10 +426,39 @@ export function isSketchVertexRole(value: unknown): value is SketchVertexRole {
  */
 export type SketchNominalSource = "user" | "legacySolvedSnapshot";
 
+/**
+ * Additional co-owner of a shared vertex (D-2026-12-08-04 amendment to
+ * ADR-MAP-05/15/21). `entityId` is one of the entity IDs that list this vertex
+ * in their `vertexIds`; `role` is the structural role of the vertex inside
+ * that entity. The vertex `id` is the single shared identity; there is no
+ * alias/second identity layer.
+ */
+export interface SketchVertexSharedOwner {
+  readonly entityId: SketchEntityId;
+  readonly role: SketchVertexRole;
+}
+
+/**
+ * A sketch vertex. `id` is the identity. In the canonical single-owner form
+ * (existing v2 designs) `ownerEntityId` owns the vertex and `role` is its
+ * structural role in that entity.
+ *
+ * A shared vertex (four-line rectangle corners, arc loops, ...) keeps the same
+ * `id`, stays owned by its lineage/root owner in `ownerEntityId`/`role`, and
+ * adds the other owning entities in `sharedOwners` (each with its own role).
+ * `sharedOwners` is sorted by `entityId` ascending (code-unit), contains no
+ * duplicates, excludes `ownerEntityId`, and is omitted for single-owner
+ * vertices. Every owner must list the vertex in its `entity.vertexIds`, and
+ * every `entity.vertexIds` entry must name a vertex that entity owns; the
+ * parser enforces both directions. Loop closure still requires equal
+ * persistent vertex IDs -- coincident coordinates never close a loop.
+ */
 export interface SketchVertex {
   readonly id: SketchVertexId;
   readonly ownerEntityId: SketchEntityId;
   readonly role: SketchVertexRole;
+  /** Additional co-owners of a shared vertex; absent for single-owner vertices. */
+  readonly sharedOwners?: readonly SketchVertexSharedOwner[];
   /**
    * Design-time vertex position (sketch-local mm). It is a design fact, not a
    * solved coordinate; v2 definitions require it, while legacy/migration
@@ -436,6 +466,42 @@ export interface SketchVertex {
    */
   readonly nominal?: SketchPoint2;
   readonly nominalSource?: SketchNominalSource;
+}
+
+/**
+ * Full owner lineage of a vertex: the lineage/root owner first, then the
+ * additional co-owners in their persisted canonical order. Never derives
+ * ownership from geometry or entity order.
+ */
+export function sketchVertexOwnerEntityIds(
+  vertex: SketchVertex,
+): readonly SketchEntityId[] {
+  return [
+    vertex.ownerEntityId,
+    ...(vertex.sharedOwners ?? []).map((owner) => owner.entityId),
+  ];
+}
+
+/** True when `entityId` is the lineage owner or a shared co-owner. */
+export function sketchVertexOwnsEntity(
+  vertex: SketchVertex,
+  entityId: SketchEntityId,
+): boolean {
+  if (vertex.ownerEntityId === entityId) return true;
+  return (vertex.sharedOwners ?? []).some((owner) => owner.entityId === entityId);
+}
+
+/**
+ * Structural role of the vertex inside `entityId`, or undefined when that
+ * entity is not an owner. Exact ID lookup only; never role fallback or
+ * nearest-point matching.
+ */
+export function sketchVertexRoleForEntity(
+  vertex: SketchVertex,
+  entityId: SketchEntityId,
+): SketchVertexRole | undefined {
+  if (vertex.ownerEntityId === entityId) return vertex.role;
+  return (vertex.sharedOwners ?? []).find((owner) => owner.entityId === entityId)?.role;
 }
 
 // =============================================================================
@@ -646,8 +712,9 @@ export interface SketchEntityBase {
   /**
    * Stable vertex identities owned by this entity. Optional on the v1 legacy
    * read path (old rows never persisted the list). The v2 parser requires it
-   * (possibly empty) and verifies it exactly matches the vertices whose
-   * `ownerEntityId` is this entity; a missing v2 list is never inferred.
+   * (possibly empty) and verifies it exactly matches the vertices this entity
+   * owns -- the `ownerEntityId` lineage owner or a `sharedOwners` co-owner
+   * (D-2026-12-08-04); a missing v2 list is never inferred.
    */
   readonly vertexIds?: readonly SketchVertexId[];
   /** Stable curve identities owned by this entity. */
@@ -1706,8 +1773,14 @@ const SKETCH_VERTEX_V2_KEYS: readonly string[] = Object.freeze([
   "id",
   "ownerEntityId",
   "role",
+  "sharedOwners",
   "nominal",
   "nominalSource",
+]);
+
+const SKETCH_VERTEX_SHARED_OWNER_KEYS: readonly string[] = Object.freeze([
+  "entityId",
+  "role",
 ]);
 
 const SKETCH_DEFINITION_KEYS: readonly string[] = Object.freeze([
@@ -2514,18 +2587,19 @@ function validateBindingRef(
         );
         return false;
       }
-      if (vertex.ownerEntityId !== ref.entityId) {
+      const ownerRole = sketchVertexRoleForEntity(vertex, ref.entityId as SketchEntityId);
+      if (ownerRole === undefined) {
         diagnostics.push(
-          diag("sketch/stale-binding", "vertex binding ownerEntityId does not match the vertex owner", {
+          diag("sketch/stale-binding", "vertex binding entityId is not an owner of the vertex", {
             path: `${path}.entityId`,
             preventedRebind: true,
           }),
         );
         return false;
       }
-      if (!rolesEqual(vertex.role, ref.role)) {
+      if (!rolesEqual(ownerRole, ref.role)) {
         diagnostics.push(
-          diag("sketch/stale-binding", "vertex binding role does not match the creation-time role", {
+          diag("sketch/stale-binding", "vertex binding role does not match the owner-specific role", {
             path: `${path}.role`,
             preventedRebind: true,
           }),
@@ -3084,6 +3158,109 @@ function validateSketchPlane(raw: unknown, diagnostics: SketchDiagnostic[], path
 }
 
 /**
+ * Parse the additive `sharedOwners` list of a shared vertex. Canonical form is
+ * required at both read paths: non-empty, strictly sorted by `entityId`
+ * (code-unit ascending), no duplicate owners and no repeated lineage owner.
+ * `requireCanonicalId` distinguishes the v2 writer gate (canonical `lbid_`)
+ * from the v1 dual-read path (opaque legacy IDs).
+ */
+function parseSharedVertexOwners(
+  raw: unknown,
+  path: string,
+  diagnostics: SketchDiagnostic[],
+  ownerEntityId: string,
+  requireCanonicalId: boolean,
+): SketchVertexSharedOwner[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) {
+    diagnostics.push(
+      diag("sketch/invalid-value", "sharedOwners must be an array when present", {
+        path,
+        details: { reason: "sharedOwnersNotArray" },
+      }),
+    );
+    return undefined;
+  }
+  if (raw.length === 0) {
+    diagnostics.push(
+      diag(
+        "sketch/invalid-value",
+        "sharedOwners must be omitted for a single-owner vertex",
+        { path, details: { reason: "emptySharedOwners" } },
+      ),
+    );
+    return undefined;
+  }
+  const owners: SketchVertexSharedOwner[] = [];
+  const before = diagnostics.length;
+  let previousEntityId: string | undefined;
+  for (const [index, entry] of raw.entries()) {
+    const entryPath = `${path}[${index}]`;
+    if (!isPlainObject(entry)) {
+      diagnostics.push(
+        diag("sketch/invalid-value", "shared owner must be an object", { path: entryPath }),
+      );
+      continue;
+    }
+    rejectUnknownKeys(entry, SKETCH_VERTEX_SHARED_OWNER_KEYS, entryPath, diagnostics);
+    const idOk = requireCanonicalId
+      ? requireCanonicalSketchId(entry.entityId, "shared owner entityId", `${entryPath}.entityId`, diagnostics)
+      : isOpaqueSketchId(entry.entityId);
+    if (!idOk) {
+      if (!requireCanonicalId) {
+        diagnostics.push(
+          diag("sketch/invalid-value", "shared owner requires an opaque entityId", {
+            path: `${entryPath}.entityId`,
+          }),
+        );
+      }
+      continue;
+    }
+    const entityId = entry.entityId as SketchEntityId;
+    if (!isSketchVertexRole(entry.role)) {
+      diagnostics.push(
+        diag("sketch/invalid-value", "shared owner requires a supported role", {
+          path: `${entryPath}.role`,
+        }),
+      );
+      continue;
+    }
+    if (entityId === ownerEntityId) {
+      diagnostics.push(
+        diag(
+          "sketch/invalid-value",
+          "sharedOwners must not repeat the vertex lineage owner",
+          { path: `${entryPath}.entityId`, details: { reason: "lineageOwnerRepeated" } },
+        ),
+      );
+      continue;
+    }
+    if (previousEntityId !== undefined) {
+      const order = compareCodeUnits(previousEntityId, entityId);
+      if (order >= 0) {
+        diagnostics.push(
+          diag(
+            "sketch/invalid-value",
+            "sharedOwners must be strictly sorted by entityId without duplicates",
+            {
+              path: `${entryPath}.entityId`,
+              details: {
+                reason:
+                  order === 0 ? "duplicateSharedOwner" : "nonCanonicalSharedOwnerOrder",
+              },
+            },
+          ),
+        );
+        continue;
+      }
+    }
+    previousEntityId = entityId;
+    owners.push({ entityId, role: entry.role });
+  }
+  return diagnostics.length === before ? owners : undefined;
+}
+
+/**
  * Structural v1/v2 dual-read validator (B-03b). It is **not** the v2 writer
  * gate: v2 writes must use `parseSketchDefinitionV2`, which additionally
  * enforces canonical identities, v2 refs, required vertex design positions and
@@ -3233,26 +3410,45 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
       diagnostics.push(diag("sketch/duplicate-id", `duplicate vertex id ${String(entry.id)}`, { path: `${path}.id` }));
     }
     vertexIds.add(entry.id);
-    const roleKey = `${String(entry.ownerEntityId)}:${sketchCanonicalJson(entry.role)}`;
-    if (vertexRoleKeys.has(roleKey)) {
-      diagnostics.push(
-        diag("sketch/duplicate-id", "duplicate (entityId, role) vertex assignment", {
-          path: `${path}.role`,
-        }),
-      );
+    const sharedOwners = parseSharedVertexOwners(
+      entry.sharedOwners,
+      `${path}.sharedOwners`,
+      diagnostics,
+      String(entry.ownerEntityId),
+      false,
+    );
+    const roleAssignments: { readonly entityId: string; readonly role: SketchVertexRole }[] = [
+      { entityId: String(entry.ownerEntityId), role: entry.role },
+      ...(sharedOwners ?? []),
+    ];
+    for (const [roleIndex, assignment] of roleAssignments.entries()) {
+      const roleKey = `${assignment.entityId}:${sketchCanonicalJson(assignment.role)}`;
+      if (vertexRoleKeys.has(roleKey)) {
+        diagnostics.push(
+          diag("sketch/duplicate-id", "duplicate (entityId, role) vertex assignment", {
+            path: roleIndex === 0 ? `${path}.role` : `${path}.sharedOwners[${roleIndex - 1}].role`,
+          }),
+        );
+      }
+      vertexRoleKeys.add(roleKey);
     }
-    vertexRoleKeys.add(roleKey);
-    if (!entityIds.has(entry.ownerEntityId)) {
-      diagnostics.push(
-        diag("sketch/missing-binding", `vertex owner entity ${String(entry.ownerEntityId)} does not exist`, {
-          path: `${path}.ownerEntityId`,
-        }),
-      );
+    for (const ownerEntityId of [
+      String(entry.ownerEntityId),
+      ...(sharedOwners ?? []).map((owner) => String(owner.entityId)),
+    ]) {
+      if (!entityIds.has(ownerEntityId)) {
+        diagnostics.push(
+          diag("sketch/missing-binding", `vertex owner entity ${ownerEntityId} does not exist`, {
+            path: `${path}.ownerEntityId`,
+          }),
+        );
+      }
     }
     vertices.push({
       id: entry.id as SketchVertexId,
       ownerEntityId: entry.ownerEntityId as SketchEntityId,
       role: entry.role,
+      ...(sharedOwners === undefined ? {} : { sharedOwners }),
       ...(entry.nominal === undefined ? {} : { nominal: entry.nominal as SketchPoint2 }),
       ...(entry.nominalSource === undefined
         ? {}
@@ -3274,7 +3470,7 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
             path: `entities[${index}].vertexIds[${childIndex}]`,
           }),
         );
-      } else if (vertex.ownerEntityId !== entity.id) {
+      } else if (!sketchVertexOwnsEntity(vertex, entity.id)) {
         diagnostics.push(
           diag("sketch/stale-binding", "entity vertexIds references a vertex owned by another entity", {
             path: `entities[${index}].vertexIds[${childIndex}]`,
@@ -3285,13 +3481,15 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
     }
   }
   for (const [index, vertex] of vertices.entries()) {
-    const owner = entityByIdV1.get(vertex.ownerEntityId);
-    if (owner?.vertexIds !== undefined && !owner.vertexIds.includes(vertex.id)) {
-      diagnostics.push(
-        diag("sketch/missing-binding", "vertex is not listed in its owner's vertexIds", {
-          path: `vertices[${index}].id`,
-        }),
-      );
+    for (const ownerEntityId of sketchVertexOwnerEntityIds(vertex)) {
+      const owner = entityByIdV1.get(ownerEntityId);
+      if (owner?.vertexIds !== undefined && !owner.vertexIds.includes(vertex.id)) {
+        diagnostics.push(
+          diag("sketch/missing-binding", "vertex is not listed in its owner's vertexIds", {
+            path: `vertices[${index}].id`,
+          }),
+        );
+      }
     }
   }
 
@@ -3970,24 +4168,45 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
       diagnostics.push(diag("sketch/duplicate-id", `duplicate vertex id ${String(entry.id)}`, { path: `${path}.id` }));
     }
     vertexIds.add(entry.id);
-    const roleKey = `${entry.ownerEntityId}:${sketchCanonicalJson(entry.role)}`;
-    if (vertexRoleKeys.has(roleKey)) {
-      diagnostics.push(
-        diag("sketch/duplicate-id", "duplicate (entityId, role) vertex assignment", { path: `${path}.role` }),
-      );
+    const sharedOwners = parseSharedVertexOwners(
+      entry.sharedOwners,
+      `${path}.sharedOwners`,
+      diagnostics,
+      entry.ownerEntityId,
+      true,
+    );
+    const roleAssignments: { readonly entityId: string; readonly role: SketchVertexRole }[] = [
+      { entityId: entry.ownerEntityId, role: entry.role },
+      ...(sharedOwners ?? []),
+    ];
+    for (const [roleIndex, assignment] of roleAssignments.entries()) {
+      const roleKey = `${assignment.entityId}:${sketchCanonicalJson(assignment.role)}`;
+      if (vertexRoleKeys.has(roleKey)) {
+        diagnostics.push(
+          diag("sketch/duplicate-id", "duplicate (entityId, role) vertex assignment", {
+            path: roleIndex === 0 ? `${path}.role` : `${path}.sharedOwners[${roleIndex - 1}].role`,
+          }),
+        );
+      }
+      vertexRoleKeys.add(roleKey);
     }
-    vertexRoleKeys.add(roleKey);
-    if (!entityIds.has(entry.ownerEntityId)) {
-      diagnostics.push(
-        diag("sketch/missing-binding", `vertex owner entity ${String(entry.ownerEntityId)} does not exist`, {
-          path: `${path}.ownerEntityId`,
-        }),
-      );
+    for (const ownerEntityId of [
+      entry.ownerEntityId,
+      ...(sharedOwners ?? []).map((owner) => owner.entityId),
+    ]) {
+      if (!entityIds.has(ownerEntityId)) {
+        diagnostics.push(
+          diag("sketch/missing-binding", `vertex owner entity ${String(ownerEntityId)} does not exist`, {
+            path: `${path}.ownerEntityId`,
+          }),
+        );
+      }
     }
     vertices.push({
       id: entry.id,
       ownerEntityId: entry.ownerEntityId,
       role: entry.role,
+      ...(sharedOwners === undefined ? {} : { sharedOwners }),
       nominal: entry.nominal,
       ...(entry.nominalSource === undefined
         ? {}
@@ -3998,7 +4217,16 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
   const entityById = new Map(entities.map((entity) => [entity.id, entity]));
   for (const [index, entity] of entities.entries()) {
     if (entity.vertexIds !== undefined) {
+      const seenVertexIds = new Set<string>();
       for (const [childIndex, vertexId] of entity.vertexIds.entries()) {
+        if (seenVertexIds.has(vertexId)) {
+          diagnostics.push(
+            diag("sketch/duplicate-id", "entity vertexIds repeats a vertex", {
+              path: `entities[${index}].vertexIds[${childIndex}]`,
+            }),
+          );
+        }
+        seenVertexIds.add(vertexId);
         const vertex = vertices.find((candidate) => candidate.id === vertexId);
         if (vertex === undefined) {
           diagnostics.push(
@@ -4006,7 +4234,7 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
               path: `entities[${index}].vertexIds[${childIndex}]`,
             }),
           );
-        } else if (vertex.ownerEntityId !== entity.id) {
+        } else if (!sketchVertexOwnsEntity(vertex, entity.id)) {
           diagnostics.push(
             diag("sketch/stale-binding", "entity vertexIds references a vertex owned by another entity", {
               path: `entities[${index}].vertexIds[${childIndex}]`,
@@ -4018,13 +4246,15 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
     }
   }
   for (const [index, vertex] of vertices.entries()) {
-    const owner = entityById.get(vertex.ownerEntityId);
-    if (owner?.vertexIds !== undefined && !owner.vertexIds.includes(vertex.id)) {
-      diagnostics.push(
-        diag("sketch/missing-binding", "vertex is not listed in its owner's vertexIds", {
-          path: `vertices[${index}].id`,
-        }),
-      );
+    for (const ownerEntityId of sketchVertexOwnerEntityIds(vertex)) {
+      const owner = entityById.get(ownerEntityId);
+      if (owner?.vertexIds !== undefined && !owner.vertexIds.includes(vertex.id)) {
+        diagnostics.push(
+          diag("sketch/missing-binding", "vertex is not listed in its owner's vertexIds", {
+            path: `vertices[${index}].id`,
+          }),
+        );
+      }
     }
   }
 
@@ -4962,6 +5192,406 @@ export function classifySketchProfileChains(
   return { ok, loops, wires, diagnostics };
 }
 
+/**
+ * One extractor edge for shared-vertex chain assembly. `boundaryPoints` are
+ * ordered from `startVertexId` to `endVertexId`; connectivity is decided by
+ * the persistent vertex IDs only (coordinates never join or close an edge).
+ */
+export interface SketchProfileEdgeInput {
+  readonly edgeId: CurveId;
+  readonly entityId: SketchEntityId;
+  readonly startVertexId: SketchVertexId;
+  readonly endVertexId: SketchVertexId;
+  readonly boundaryPoints: readonly SketchPoint2[];
+}
+
+export interface SketchProfileAssemblyResult
+  extends SketchProfileChainClassification {
+  /** Assembled chains; directly consumable by `requestSolidSketchProfile`. */
+  readonly chains: readonly SketchProfileChainInput[];
+}
+
+interface NormalizedProfileEdge {
+  readonly edgeId: CurveId;
+  readonly entityId: SketchEntityId;
+  readonly startVertexId: SketchVertexId;
+  readonly endVertexId: SketchVertexId;
+  readonly boundaryPoints: readonly SketchPoint2[];
+}
+
+interface ProfileEdgeIncidence {
+  readonly edgeIndex: number;
+}
+
+function appendOrientedProfilePoints(
+  target: SketchPoint2[],
+  oriented: readonly SketchPoint2[],
+): number | undefined {
+  if (oriented.length === 0) return undefined;
+  let startIndex = 0;
+  let discontinuity: number | undefined;
+  if (target.length > 0) {
+    const previous = target[target.length - 1];
+    if (isSamePoint(previous, oriented[0], CLOSURE_TOLERANCE)) {
+      startIndex = 1;
+    } else {
+      discontinuity = pointsDistance(previous, oriented[0]);
+    }
+  }
+  for (let index = startIndex; index < oriented.length; index++) {
+    target.push({ x: oriented[index].x, y: oriented[index].y });
+  }
+  return discontinuity;
+}
+
+function walkProfileEdgeChain(
+  edges: readonly NormalizedProfileEdge[],
+  incidence: ReadonlyMap<string, readonly ProfileEdgeIncidence[]>,
+  used: Set<number>,
+  startVertexId: SketchVertexId,
+  firstEdgeIndex: number,
+): {
+  readonly chain: SketchProfileChainInput | undefined;
+  readonly endVertexId: SketchVertexId;
+  readonly discontinuity: number | undefined;
+} {
+  const edgeTokens: SketchProfileEdgeToken[] = [];
+  const points: SketchPoint2[] = [];
+  let currentVertexId = startVertexId;
+  let edgeIndex: number | undefined = firstEdgeIndex;
+  let discontinuity: number | undefined;
+  while (edgeIndex !== undefined) {
+    const edge = edges[edgeIndex];
+    const forward = edge.startVertexId === currentVertexId;
+    edgeTokens.push({
+      edgeId: edge.edgeId,
+      entityId: edge.entityId,
+      direction: forward ? 1 : -1,
+    });
+    const oriented = forward
+      ? edge.boundaryPoints
+      : [...edge.boundaryPoints].reverse();
+    const gap = appendOrientedProfilePoints(points, oriented);
+    if (gap !== undefined && discontinuity === undefined) discontinuity = gap;
+    used.add(edgeIndex);
+    currentVertexId = forward ? edge.endVertexId : edge.startVertexId;
+    const candidates = (incidence.get(currentVertexId) ?? []).filter(
+      (entry) => !used.has(entry.edgeIndex),
+    );
+    edgeIndex = candidates.length === 1 ? candidates[0].edgeIndex : undefined;
+  }
+  const chain: SketchProfileChainInput = {
+    edgeTokens,
+    startVertexId,
+    endVertexId: currentVertexId,
+    boundaryPoints: points,
+  };
+  return {
+    chain: discontinuity !== undefined ? undefined : chain,
+    endVertexId: currentVertexId,
+    discontinuity,
+  };
+}
+
+function crossWireNearMissDiagnostics(
+  wires: readonly SketchOpenWire[],
+): SketchDiagnostic[] {
+  const diagnostics: SketchDiagnostic[] = [];
+  const endpoints: {
+    readonly wireIndex: number;
+    readonly vertexId: SketchVertexId;
+    readonly point: SketchPoint2;
+  }[] = [];
+  for (const [wireIndex, wire] of wires.entries()) {
+    if (wire.boundaryPoints.length === 0) continue;
+    endpoints.push({
+      wireIndex,
+      vertexId: wire.startVertexId,
+      point: wire.boundaryPoints[0],
+    });
+    endpoints.push({
+      wireIndex,
+      vertexId: wire.endVertexId,
+      point: wire.boundaryPoints[wire.boundaryPoints.length - 1],
+    });
+  }
+  for (let left = 0; left < endpoints.length; left++) {
+    for (let right = left + 1; right < endpoints.length; right++) {
+      const leftEndpoint = endpoints[left];
+      const rightEndpoint = endpoints[right];
+      if (leftEndpoint.wireIndex === rightEndpoint.wireIndex) continue;
+      if (leftEndpoint.vertexId === rightEndpoint.vertexId) continue;
+      const distance = pointsDistance(leftEndpoint.point, rightEndpoint.point);
+      if (distance > DISPLAY_TOLERANCE) continue;
+      const vertexIds = [leftEndpoint.vertexId, rightEndpoint.vertexId].sort(
+        compareCodeUnits,
+      );
+      diagnostics.push(
+        diag(
+          "sketch/profile-near-miss",
+          "open wire endpoints are visually close but have different persistent vertex identities",
+          {
+            details: {
+              vertexIds,
+              distance,
+              displayTolerance: DISPLAY_TOLERANCE,
+              closedByDisplayTolerance: false,
+              reason: "crossWireVertexIdMismatch",
+            },
+          },
+        ),
+      );
+    }
+  }
+  return diagnostics;
+}
+
+/**
+ * Assemble extractor edges into profile chains by persistent vertex identity
+ * (D-2026-12-08-04). A shared vertex is one ID referenced by multiple edges;
+ * only `startVertexId === endVertexId` closes a chain. Coincident coordinates
+ * with different IDs stay open (`sketch/profile-near-miss`), and vertex degree
+ * above two fails closed with `sketch/profile-branching`.
+ *
+ * Self-closed edges are single-edge loops. Assembly is deterministic: open
+ * chains are seeded by their smallest degree-one vertex, cycles by their
+ * smallest edge id, and edge direction follows the traversal.
+ */
+export function assembleSketchProfileChains(
+  edges: readonly SketchProfileEdgeInput[],
+): SketchProfileAssemblyResult {
+  const fail = (
+    entries: readonly SketchDiagnostic[],
+  ): SketchProfileAssemblyResult => ({
+    ok: false,
+    chains: [],
+    loops: [],
+    wires: [],
+    diagnostics: entries,
+  });
+  if (!Array.isArray(edges)) {
+    return fail([diag("sketch/invalid-value", "profile edges must be an array")]);
+  }
+
+  const diagnostics: SketchDiagnostic[] = [];
+  const normalized: NormalizedProfileEdge[] = [];
+  const seenEdgeIds = new Set<string>();
+  for (const [index, edge] of edges.entries()) {
+    const path = `edges[${index}]`;
+    if (!isPlainObject(edge)) {
+      diagnostics.push(diag("sketch/invalid-value", "profile edge must be an object", { path }));
+      continue;
+    }
+    if (
+      !isOpaqueSketchId(edge.edgeId) ||
+      !isOpaqueSketchId(edge.entityId) ||
+      !isOpaqueSketchId(edge.startVertexId) ||
+      !isOpaqueSketchId(edge.endVertexId)
+    ) {
+      diagnostics.push(
+        diag(
+          "sketch/invalid-value",
+          "profile edge requires opaque edgeId/entityId/startVertexId/endVertexId",
+          { path, details: { reason: "missingEdgeIdentity" } },
+        ),
+      );
+      continue;
+    }
+    if (
+      !Array.isArray(edge.boundaryPoints) ||
+      edge.boundaryPoints.some((point) => !isFinitePoint2(point))
+    ) {
+      diagnostics.push(
+        diag("sketch/invalid-value", "profile edge boundaryPoints must be finite", {
+          path: `${path}.boundaryPoints`,
+        }),
+      );
+      continue;
+    }
+    if (edge.boundaryPoints.length > MAX_PROFILE_BOUNDARY_POINTS) {
+      diagnostics.push(
+        diag(
+          "sketch/profile-intersection-unsupported",
+          "profile edge exceeds the classifier budget",
+          {
+            path: `${path}.boundaryPoints`,
+            details: { count: edge.boundaryPoints.length, limit: MAX_PROFILE_BOUNDARY_POINTS },
+          },
+        ),
+      );
+      continue;
+    }
+    if (seenEdgeIds.has(edge.edgeId)) {
+      diagnostics.push(
+        diag("sketch/duplicate-id", `duplicate profile edge id ${String(edge.edgeId)}`, {
+          path: `${path}.edgeId`,
+        }),
+      );
+      continue;
+    }
+    seenEdgeIds.add(edge.edgeId);
+    normalized.push({
+      edgeId: edge.edgeId as CurveId,
+      entityId: edge.entityId as SketchEntityId,
+      startVertexId: edge.startVertexId as SketchVertexId,
+      endVertexId: edge.endVertexId as SketchVertexId,
+      boundaryPoints: edge.boundaryPoints,
+    });
+  }
+  if (diagnostics.length > 0) return fail(diagnostics);
+
+  const selfLoops = normalized.filter(
+    (edge) => edge.startVertexId === edge.endVertexId,
+  );
+  const openEdges = normalized.filter(
+    (edge) => edge.startVertexId !== edge.endVertexId,
+  );
+  const incidence = new Map<string, ProfileEdgeIncidence[]>();
+  const addIncidence = (vertexId: string, entry: ProfileEdgeIncidence): void => {
+    const entries = incidence.get(vertexId);
+    if (entries === undefined) incidence.set(vertexId, [entry]);
+    else entries.push(entry);
+  };
+  for (const [edgeIndex, edge] of openEdges.entries()) {
+    addIncidence(edge.startVertexId, { edgeIndex });
+    addIncidence(edge.endVertexId, { edgeIndex });
+  }
+
+  // A self-closed edge already contributes degree two at its vertex; sharing
+  // that vertex with any other edge (or another self-loop) is a branch.
+  const selfLoopDegrees = new Map<string, number>();
+  for (const edge of selfLoops) {
+    selfLoopDegrees.set(
+      edge.startVertexId,
+      (selfLoopDegrees.get(edge.startVertexId) ?? 0) + 2,
+    );
+  }
+  for (const [vertexId, count] of selfLoopDegrees) {
+    const degree = count + (incidence.get(vertexId)?.length ?? 0);
+    if (degree > 2) {
+      diagnostics.push(
+        diag("sketch/profile-branching", "profile vertex has more than two incident edges", {
+          details: { vertexId, degree },
+        }),
+      );
+    }
+  }
+  for (const [vertexId, entries] of incidence) {
+    if (entries.length > 2) {
+      diagnostics.push(
+        diag("sketch/profile-branching", "profile vertex has more than two incident edges", {
+          details: { vertexId, degree: entries.length },
+        }),
+      );
+    }
+  }
+  if (diagnostics.length > 0) return fail(diagnostics);
+
+  const chains: SketchProfileChainInput[] = [];
+  const used = new Set<number>();
+
+  const openSeeds = [...incidence.entries()]
+    .filter(([, entries]) => entries.length === 1)
+    .map(([vertexId]) => vertexId)
+    .sort(compareCodeUnits);
+  for (const seedVertexId of openSeeds) {
+    const candidate = (incidence.get(seedVertexId) ?? []).find(
+      (entry) => !used.has(entry.edgeIndex),
+    );
+    if (candidate === undefined) continue;
+    const walked = walkProfileEdgeChain(
+      openEdges,
+      incidence,
+      used,
+      seedVertexId as SketchVertexId,
+      candidate.edgeIndex,
+    );
+    if (walked.discontinuity !== undefined) {
+      diagnostics.push(
+        diag(
+          "sketch/profile-near-miss",
+          "adjacent edge boundary samples do not meet at their shared vertex",
+          {
+            details: {
+              reason: "edgeSampleDiscontinuity",
+              vertexId: walked.endVertexId,
+              distance: walked.discontinuity,
+              closureTolerance: CLOSURE_TOLERANCE,
+              closedByDisplayTolerance: false,
+            },
+          },
+        ),
+      );
+      continue;
+    }
+    if (walked.chain !== undefined) chains.push(walked.chain);
+  }
+
+  const selfLoopChains = [...selfLoops].sort((left, right) =>
+    compareCodeUnits(left.edgeId, right.edgeId));
+  for (const edge of selfLoopChains) {
+    chains.push({
+      edgeTokens: [
+        { edgeId: edge.edgeId, entityId: edge.entityId, direction: 1 },
+      ],
+      startVertexId: edge.startVertexId,
+      endVertexId: edge.endVertexId,
+      boundaryPoints: edge.boundaryPoints.map((point) => ({ x: point.x, y: point.y })),
+    });
+  }
+
+  const cycleSeeds = openEdges
+    .map((edge, edgeIndex) => ({ edge, edgeIndex }))
+    .filter(({ edgeIndex }) => !used.has(edgeIndex))
+    .sort((left, right) => compareCodeUnits(left.edge.edgeId, right.edge.edgeId));
+  for (const { edge, edgeIndex } of cycleSeeds) {
+    if (used.has(edgeIndex)) continue;
+    const startVertexId =
+      compareCodeUnits(edge.startVertexId, edge.endVertexId) <= 0
+        ? edge.startVertexId
+        : edge.endVertexId;
+    const walked = walkProfileEdgeChain(
+      openEdges,
+      incidence,
+      used,
+      startVertexId,
+      edgeIndex,
+    );
+    if (walked.discontinuity !== undefined) {
+      diagnostics.push(
+        diag(
+          "sketch/profile-near-miss",
+          "adjacent edge boundary samples do not meet at their shared vertex",
+          {
+            details: {
+              reason: "edgeSampleDiscontinuity",
+              vertexId: walked.endVertexId,
+              distance: walked.discontinuity,
+              closureTolerance: CLOSURE_TOLERANCE,
+              closedByDisplayTolerance: false,
+            },
+          },
+        ),
+      );
+      continue;
+    }
+    if (walked.chain !== undefined) chains.push(walked.chain);
+  }
+
+  const classification = classifySketchProfileChains(chains);
+  const assemblyDiagnostics = [
+    ...diagnostics,
+    ...crossWireNearMissDiagnostics(classification.wires),
+  ];
+  return {
+    ok: classification.ok && assemblyDiagnostics.length === 0,
+    chains,
+    loops: classification.loops,
+    wires: classification.wires,
+    diagnostics: [...assemblyDiagnostics, ...classification.diagnostics],
+  };
+}
+
 export interface SketchProfileLoopRef {
   readonly role: "outer" | "hole";
   readonly direction: 1 | -1;
@@ -5713,10 +6343,11 @@ export function resolveSketchBinding(
       };
     }
     const vertex = vertexCandidates[0];
-    if (vertex.ownerEntityId !== ref.entityId) {
+    const ownerRole = sketchVertexRoleForEntity(vertex, ref.entityId);
+    if (ownerRole === undefined) {
       return staleBinding("owner-mismatch", String(ref.vertexId), "binding.ref.entityId");
     }
-    if (!rolesEqual(vertex.role, ref.role)) {
+    if (!rolesEqual(ownerRole, ref.role)) {
       return staleBinding("role-mismatch", String(ref.vertexId), "binding.ref.role");
     }
     const entity = world.entities.find((candidate) => candidate.id === ref.entityId);
@@ -7272,9 +7903,14 @@ function findForbiddenToleranceKey(
 
 interface SolverNeutralReferenceContext {
   readonly entityIds: ReadonlySet<string>;
+  /**
+   * Every `(entityId, role)` binding of a vertex. A shared vertex appears once
+   * per owning entity with its owner-specific role; the vertex ID remains the
+   * single solver variable identity.
+   */
   readonly vertices: ReadonlyMap<
     string,
-    { readonly entityId: SketchEntityId; readonly role: SketchVertexRole }
+    readonly { readonly entityId: SketchEntityId; readonly role: SketchVertexRole }[]
   >;
 }
 
@@ -7312,8 +7948,8 @@ function validateSolverNeutralBindings(
       continue;
     }
     if (ref.kind === "vertex" && isOpaqueSketchId(ref.vertexId)) {
-      const vertex = context.vertices.get(ref.vertexId);
-      if (vertex === undefined) {
+      const owners = context.vertices.get(ref.vertexId);
+      if (owners === undefined) {
         diagnostics.push(
           diag("sketch/missing-binding", `IR vertex binding ${String(ref.vertexId)} does not exist`, {
             path: `${bindingPath}.ref.vertexId`,
@@ -7321,16 +7957,17 @@ function validateSolverNeutralBindings(
         );
         continue;
       }
-      if (ref.entityId !== vertex.entityId) {
+      const owner = owners.find((candidate) => candidate.entityId === ref.entityId);
+      if (owner === undefined) {
         diagnostics.push(
-          diag("sketch/stale-binding", "IR vertex binding entityId does not match the IR vertex owner", {
+          diag("sketch/stale-binding", "IR vertex binding entityId is not an owner of the IR vertex", {
             path: `${bindingPath}.ref.entityId`,
             preventedRebind: true,
           }),
         );
-      } else if (!isSketchVertexRole(ref.role) || !rolesEqual(vertex.role, ref.role)) {
+      } else if (!isSketchVertexRole(ref.role) || !rolesEqual(owner.role, ref.role)) {
         diagnostics.push(
-          diag("sketch/stale-binding", "IR vertex binding role does not match the IR vertex role", {
+          diag("sketch/stale-binding", "IR vertex binding role does not match the owner-specific IR role", {
             path: `${bindingPath}.ref.role`,
             preventedRebind: true,
           }),
@@ -7533,16 +8170,21 @@ export function parseSolverNeutralSketchIR(
     }
   }
 
+  const vertexOwners = new Map<
+    string,
+    { readonly entityId: SketchEntityId; readonly role: SketchVertexRole }[]
+  >();
+  for (const entity of entities) {
+    for (const vertex of entity.vertices) {
+      const owners = vertexOwners.get(vertex.id);
+      const owner = { entityId: entity.id, role: vertex.role };
+      if (owners === undefined) vertexOwners.set(vertex.id, [owner]);
+      else owners.push(owner);
+    }
+  }
   const referenceContext: SolverNeutralReferenceContext = {
     entityIds: new Set(entities.map((entity) => entity.id)),
-    vertices: new Map(
-      entities.flatMap((entity) =>
-        entity.vertices.map((vertex) => [
-          vertex.id,
-          { entityId: entity.id, role: vertex.role },
-        ] as const),
-      ),
-    ),
+    vertices: vertexOwners,
   };
 
   const constraints: SolverNeutralSketchConstraint[] = [];

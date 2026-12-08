@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import * as sketchIrModule from "./sketch-ir.js";
 import {
+  assembleSketchProfileChains,
   classifyLegacySketchRef,
   classifySketchProfileChains,
   classifySketchProfileNesting,
@@ -50,6 +51,7 @@ import {
   type SketchOutputRegion,
   type SketchOutputWire,
   type SketchProfileChainInput,
+  type SketchProfileEdgeInput,
   type SketchProfileEdgeToken,
   type SketchProfileLoop,
   type SketchProfileNestingResult,
@@ -638,6 +640,217 @@ describe("profile chain classification", () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Shared-vertex chain assembly (D-2026-12-08-04)
+// ---------------------------------------------------------------------------
+
+function profileEdge(
+  edgeId: string,
+  entityIdValue: string,
+  start: string,
+  end: string,
+  points: readonly { readonly x: number; readonly y: number }[],
+): SketchProfileEdgeInput {
+  return {
+    edgeId: curveId(edgeId),
+    entityId: entityId(entityIdValue),
+    startVertexId: vertexId(start),
+    endVertexId: vertexId(end),
+    boundaryPoints: points,
+  };
+}
+
+const rectangleProfileEdges: readonly SketchProfileEdgeInput[] = [
+  profileEdge("crv_r0", "ent_r0", "vtx_r0", "vtx_r1", [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+  ]),
+  profileEdge("crv_r1", "ent_r1", "vtx_r1", "vtx_r2", [
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+  ]),
+  profileEdge("crv_r2", "ent_r2", "vtx_r2", "vtx_r3", [
+    { x: 10, y: 10 },
+    { x: 0, y: 10 },
+  ]),
+  profileEdge("crv_r3", "ent_r3", "vtx_r3", "vtx_r0", [
+    { x: 0, y: 10 },
+    { x: 0, y: 0 },
+  ]),
+];
+
+describe("shared-vertex profile chain assembly", () => {
+  it("assembles a four-line rectangle into one loop by persistent vertex identity", () => {
+    const assembled = assembleSketchProfileChains(rectangleProfileEdges);
+    expect(assembled.ok).toBe(true);
+    expect(assembled.chains).toHaveLength(1);
+    expect(assembled.wires).toHaveLength(0);
+    expect(assembled.loops).toHaveLength(1);
+    const loop = assembled.loops[0];
+    expect(loop.closed).toBe(true);
+    expect(loop.edgeTokens).toHaveLength(4);
+    expect(new Set(loop.edgeTokens.map((token) => token.edgeId))).toEqual(
+      new Set(["crv_r0", "crv_r1", "crv_r2", "crv_r3"].map((id) => curveId(id))),
+    );
+    expect(loop.area).toBe(100);
+    expect(assembled.chains[0].startVertexId).toBe(assembled.chains[0].endVertexId);
+
+    // The assembled chains are directly consumable by the solid-profile gate.
+    const solid = requestSolidSketchProfile({ chains: assembled.chains });
+    expect(solid.ok).toBe(true);
+    if (!solid.ok) return;
+    expect(solid.regions).toHaveLength(1);
+    expect(solid.extrusionEligible).toBe(true);
+  });
+
+  it("closes the same rectangle when an edge is stored in the reverse direction", () => {
+    const reversed = rectangleProfileEdges.map((edge) =>
+      edge.edgeId === curveId("crv_r3")
+        ? profileEdge("crv_r3", "ent_r3", "vtx_r0", "vtx_r3", [
+            { x: 0, y: 0 },
+            { x: 0, y: 10 },
+          ])
+        : edge,
+    );
+    const assembled = assembleSketchProfileChains(reversed);
+    expect(assembled.ok).toBe(true);
+    expect(assembled.loops).toHaveLength(1);
+    expect(assembled.loops[0].area).toBe(100);
+  });
+
+  it("assembles an arc loop from two arcs sharing both endpoint identities", () => {
+    const arcUpper = profileEdge("crv_arc_up", "ent_arc_up", "vtx_arc_a", "vtx_arc_b", [
+      { x: 0, y: 0 },
+      { x: 2.5, y: 4.330127 },
+      { x: 5, y: 5 },
+      { x: 7.5, y: 4.330127 },
+      { x: 10, y: 0 },
+    ]);
+    const arcLower = profileEdge("crv_arc_lo", "ent_arc_lo", "vtx_arc_b", "vtx_arc_a", [
+      { x: 10, y: 0 },
+      { x: 7.5, y: -4.330127 },
+      { x: 5, y: -5 },
+      { x: 2.5, y: -4.330127 },
+      { x: 0, y: 0 },
+    ]);
+    const assembled = assembleSketchProfileChains([arcUpper, arcLower]);
+    expect(assembled.ok).toBe(true);
+    expect(assembled.loops).toHaveLength(1);
+    expect(assembled.loops[0].edgeTokens).toHaveLength(2);
+    expect(assembled.loops[0].area).toBeGreaterThan(0);
+  });
+
+  it("never joins coincident endpoints with different vertex identities", () => {
+    const first = profileEdge("crv_join_0", "ent_join_0", "vtx_join_0", "vtx_join_1", [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ]);
+    const second = profileEdge("crv_join_1", "ent_join_1", "vtx_join_2", "vtx_join_3", [
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ]);
+    const assembled = assembleSketchProfileChains([first, second]);
+    expect(assembled.loops).toHaveLength(0);
+    expect(assembled.wires).toHaveLength(2);
+    const nearMiss = assembled.diagnostics.find(
+      (entry) => entry.code === "sketch/profile-near-miss",
+    );
+    expect(nearMiss).toBeDefined();
+    expect(nearMiss?.details?.closedByDisplayTolerance).toBe(false);
+
+    // The same geometry with a shared endpoint identity does join.
+    const shared = profileEdge("crv_join_1", "ent_join_1", "vtx_join_1", "vtx_join_3", [
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ]);
+    const joined = assembleSketchProfileChains([first, shared]);
+    expect(joined.wires).toHaveLength(1);
+    expect(joined.wires[0].edgeTokens).toHaveLength(2);
+    expect(joined.wires[0].startVertexId).toBe(vertexId("vtx_join_0"));
+    expect(joined.wires[0].endVertexId).toBe(vertexId("vtx_join_3"));
+  });
+
+  it("rejects branching, duplicate edge identities and malformed edges", () => {
+    const branch = assembleSketchProfileChains([
+      profileEdge("crv_br0", "ent_br0", "vtx_br0", "vtx_br1", [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ]),
+      profileEdge("crv_br1", "ent_br1", "vtx_br1", "vtx_br2", [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ]),
+      profileEdge("crv_br2", "ent_br2", "vtx_br1", "vtx_br3", [
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+      ]),
+    ]);
+    expect(branch.ok).toBe(false);
+    expect(branch.loops).toHaveLength(0);
+    expect(branch.diagnostics.map((entry) => entry.code)).toContain(
+      "sketch/profile-branching",
+    );
+
+    const duplicate = assembleSketchProfileChains([
+      profileEdge("crv_dup", "ent_dup_0", "vtx_dup_0", "vtx_dup_1", [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ]),
+      profileEdge("crv_dup", "ent_dup_1", "vtx_dup_1", "vtx_dup_2", [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ]),
+    ]);
+    expect(duplicate.ok).toBe(false);
+    expect(duplicate.diagnostics.map((entry) => entry.code)).toContain(
+      "sketch/duplicate-id",
+    );
+
+    const malformed = assembleSketchProfileChains([
+      {
+        edgeId: curveId("crv_bad"),
+        entityId: entityId("ent_bad"),
+        startVertexId: vertexId("vtx_bad_0"),
+        endVertexId: vertexId("vtx_bad_1"),
+        boundaryPoints: [{ x: 0, y: 0 }, { x: Number.NaN, y: 0 }],
+      },
+    ]);
+    expect(malformed.ok).toBe(false);
+    expect(malformed.diagnostics.length).toBeGreaterThan(0);
+  });
+
+  it("keeps assembly deterministic under edge input reordering", () => {
+    const forward = assembleSketchProfileChains(rectangleProfileEdges);
+    const reversedInput = assembleSketchProfileChains([...rectangleProfileEdges].reverse());
+    expect(sketchCanonicalJson(reversedInput)).toBe(sketchCanonicalJson(forward));
+  });
+
+  it("treats a self-closed edge as a loop and fails closed when it shares a vertex", () => {
+    const circle = profileEdge("crv_circle", "ent_circle", "vtx_circle", "vtx_circle", [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ]);
+    const assembled = assembleSketchProfileChains([circle]);
+    expect(assembled.ok).toBe(true);
+    expect(assembled.loops).toHaveLength(1);
+    expect(assembled.loops[0].area).toBe(100);
+
+    const branchAtSelfLoop = assembleSketchProfileChains([
+      circle,
+      profileEdge("crv_circle_spoke", "ent_spoke", "vtx_circle", "vtx_spoke", [
+        { x: 0, y: 0 },
+        { x: -5, y: 0 },
+      ]),
+    ]);
+    expect(branchAtSelfLoop.ok).toBe(false);
+    expect(branchAtSelfLoop.diagnostics.map((entry) => entry.code)).toContain(
+      "sketch/profile-branching",
+    );
+  });
+});
+
 describe("text glyph profiles", () => {
   const glyphToken: SketchProfileEdgeToken = {
     edgeId: curveId("crv_glyph_0"),
@@ -1081,6 +1294,59 @@ describe("binding persistence", () => {
       expect(resolution.diagnostics.map((entry) => entry.code)).toContain(
         "sketch/prevented-rebind",
       );
+    }
+  });
+
+  it("resolves a shared vertex for every owner using the owner-specific role", () => {
+    const secondEntity = makeEntity(
+      "line",
+      { kind: "line", start: { x: 0, y: 0 }, end: { x: 0, y: 10 } },
+      { id: "ent_shared_second" },
+    );
+    const thirdEntity = makeEntity(
+      "line",
+      { kind: "line", start: { x: 10, y: 0 }, end: { x: 10, y: 10 } },
+      { id: "ent_shared_third" },
+    );
+    const sharedVertex = {
+      id: vertexId("vtx_shared_corner"),
+      ownerEntityId: lineEntity.id,
+      role: "start" as const,
+      sharedOwners: [{ entityId: secondEntity.id, role: "end" as const }],
+    };
+    const world = {
+      entities: [lineEntity, secondEntity, thirdEntity],
+      vertices: [sharedVertex],
+    };
+
+    const fromSecond = unwrap(
+      createSketchVertexBinding(secondEntity.id, sharedVertex.id, "end"),
+    );
+    const resolved = resolveSketchBinding(fromSecond, world);
+    expect(resolved.status).toBe("resolved");
+    if (resolved.status === "resolved") {
+      expect(resolved.target.kind).toBe("vertex");
+      if (resolved.target.kind === "vertex") {
+        expect(resolved.target.entity.id).toBe(secondEntity.id);
+      }
+    }
+
+    const wrongRole = unwrap(
+      createSketchVertexBinding(secondEntity.id, sharedVertex.id, "start"),
+    );
+    const roleMismatch = resolveSketchBinding(wrongRole, world);
+    expect(roleMismatch.status).toBe("stale");
+    if (roleMismatch.status === "stale") {
+      expect(roleMismatch.reason).toBe("role-mismatch");
+    }
+
+    const notOwner = unwrap(
+      createSketchVertexBinding(thirdEntity.id, sharedVertex.id, "start"),
+    );
+    const ownerMismatch = resolveSketchBinding(notOwner, world);
+    expect(ownerMismatch.status).toBe("stale");
+    if (ownerMismatch.status === "stale") {
+      expect(ownerMismatch.reason).toBe("owner-mismatch");
     }
   });
 

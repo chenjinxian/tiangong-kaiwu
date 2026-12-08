@@ -229,6 +229,11 @@ interface SketchDefinitionV2 {
   `vertices[*].nominalSource?`，默认 `"user"`；仅用于 §4.5 的迁移标注，不是
   solved 字段、不是新身份。若后续 ADR 修订移除该字段，迁移只可保留
   `migration.migrationId` 级标注（更粗），但不得把旧值声称为 authored。
+- **2026-12-08 additive 实现级字段（D-2026-12-08-04）**：
+  `vertices[*].sharedOwners?: Array<{ entityId: SketchEntityId, role: VertexRole }>`；
+  仅用于 §3.6 的跨实体共享顶点身份。单 owner 顶点必须省略；在场时是
+  canonical、parser 严格校验的 co-owner/lineage 记录，不是 solved 字段、
+  不是第二身份层、不是第二几何存储。
 - **设计事实**：名义参数、约束、绑定、引用、分类、表达式意图。
 - **派生**：`SketchSolveResult`、`SketchOutput`（solved positions/curves/regions）、
   solved-cache/artifact；不得反写 `SketchDefinitionV2`。
@@ -263,6 +268,10 @@ interface SketchDefinitionV2 {
 - `designHash = sha256(canonicalJson(SketchDefinitionV2))`，包含 paramsVersion/
   plane/unitSystem/entities/vertices/constraints/externalRefs/migration 元数据；
   **不含** solved artifact、cache、seed artifact。
+- 共享顶点（§3.6）的 `ownerEntityId`/`role` 与 canonical `sharedOwners`
+  （entityId 严格升序 + per-owner role）全部进入 designHash；同一 owner/role
+  语义只能有一种 canonical 数组顺序。旧单 owner 行的 canonical JSON 与
+  designHash 逐字不变。
 - canonical JSON：对象键排序、`undefined` 省略、数组保序、数字有限、无 locale/
   平台相关格式化。
 - params 信封层未知键 `unknownKeyPolicy:"passthrough"`（未来字段不丢）；语义严格
@@ -283,6 +292,34 @@ interface SketchDefinitionV2 {
   无写者门的旧 build 写 v2 文档。
 - `shared` `strict:false` **不得**作为忽略新字段的依据（X-11 必须在 Phase B
   前关闭或书面续期，失效 2026-12-31）。
+
+### 3.6 共享顶点身份（2026-12-08 D-2026-12-08-04 修订）
+
+- **契约**：一个 `SketchVertexId` 可由多个 entity 共同拥有。`ownerEntityId`
+  + `role` 是 lineage/root owner 及其 role；additive `sharedOwners`
+  （`{entityId, role}`，按 entityId code-unit 严格升序、非空、无重复、不含
+  root owner）记录其他 co-owner 及各自 role。单 owner 顶点省略该字段。
+- **parser/validator（v1 dual-read 与 v2 同规则，v2 要求 canonical `lbid_`）**：
+  1. 每个 owner entity 的 `vertexIds` 必须包含该顶点；`vertexIds` 每项必须
+     指向该 entity 拥有的顶点（root 或 co-owner），双向 cross-check；
+  2. `entity.vertexIds` 内重复条目、重复 owner、非 canonical 顺序、空
+     `sharedOwners`、未知 owner、`sharedOwners` 未知键/非法 role 均 fail-closed；
+  3. 全局 `(entityId, role)` 顶点分配唯一；shared vertex 的绑定按
+     `(entityId, vertexId, role)` 对照该 entity 的 role，不做几何/nearest 回退；
+  4. closed-loop 仍只按 `startVertexId === endVertexId`；坐标近重合但 ID
+     不同保持 open + `sketch/profile-near-miss`，assembler 不得按坐标合并。
+- **写入**：只有本修订后的 writer 可写 shared 顶点；修订前的旧 reader/writer
+  build 遇到未知 `sharedOwners` 必须 fail-closed（不得 strip/降级）。新建或 merge/join 编辑
+  必须在同一 `applySketchEdit` 批次内 all-or-nothing 重写 vertex rows、
+  `entity.vertexIds` 与约束绑定；失败零写。merge 是编辑而不是迁移，不自动发生。
+- **迁移**：旧单 owner 设计保持原样、无需迁移，canonical JSON/designHash
+  逐字不变；不自动把几何重合的旧顶点合并成 shared vertex（那会改变设计事实）。
+- **回滚**：回退 shared parser 后，含 `sharedOwners` 的新 v2 行解析失败
+  （未知键/非 owner 引用），下游保持 `sketch/output-unavailable`；旧单 owner
+  设计不受影响。不得通过 strip 新字段“兼容”回滚。
+- **求解/输出**：solver-neutral IR 可在多个 entity 中列同一 vertexId（各带
+  role），但 solver 变量唯一；solved geometry/`SketchOutput.vertices` 每
+  vertex ID 一行（lineage owner/role），不复制几何。
 
 ---
 
@@ -672,8 +709,10 @@ type SketchSolveStatus = "solved" | "underConstrained" | "overConstrained" | "fa
 - **构造排除**：construction 永不产生边/loop/region；仅含构造几何的 profile
   请求 fail-closed（`sketch/construction-excluded`）。
 - **开/闭**：闭环必须由持久顶点身份首尾相等 `startVertex === endVertex` 判定；
-  显示容差/视觉接近不得闭合 loop（`loopNearMiss` 仅诊断）；开线输出 wire；
-  solid profile 默认拒绝开 wire（`sketch/profile-open`）。
+  多实体闭环（四线矩形、弧环）要求相邻实体引用同一 `SketchVertexId`（§3.6
+  shared vertex），由 assembler 按精确 ID 组装，不按坐标配对。显示容差/视觉
+  接近不得闭合 loop（`loopNearMiss` 仅诊断）；开线输出 wire；solid profile
+  默认拒绝开 wire（`sketch/profile-open`）。
 - **自交**：闭环边界精确自交 → `sketch/profile-self-intersect` fail-closed；
   不得选“较大/较小”区域。优先复用 `@itwin/core-geometry` 精确 curve-curve
   相交；不支持的曲线类型 → `sketch/profile-intersection-unsupported`，不得用

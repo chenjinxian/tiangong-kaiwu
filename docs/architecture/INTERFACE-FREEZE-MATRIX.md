@@ -191,6 +191,15 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   `06cb818307…`；release 模式 PASS。R2-BACKEND（私有 backend，StandaloneDb-only，
   默认 off）与 R2-WEB（apps/web 只读消费，v2 编辑禁提交）为局部切片，不改变
   上述冻结/版本门，也未配对发布/真栈。Gate 不变。
+- **2026-12-08 shared-vertex amendment（D-2026-12-08-04；shared-only，工作树未提交）**：
+  modeling freeze 33 modules **`sha256:1715ee45adaa…`**（manifest 文件
+  `db924ad5…`；`sketch-ir.ts` 新增 `sharedOwners`/`SketchVertexSharedOwner`/
+  `assembleSketchProfileChains` 导出面）；contract bundle 文件 SHA-256
+  **`9846443d979b1d98668e3045810c06298bbbf9cba7114f974df8117cba8ca370`**，
+  `source.commit=3a6a9c5d…`、`source.dirty=true`、`dirtyEntryCount=11`；
+  `--mode ci` PASS、release 预期 FAIL（dirty）。**旧 clean bundle `15c234d9…`
+  仍是上一个已 push 时点；本次未 commit/push/release，Gate/Stage 不变。**
+  `contract-freeze.json`/Feature RPC 1.88.0/LubanRpcInterface 1.1.0 未变。
 
 **未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
 `interfaceVersion` 为 **1.88.0**。本矩阵表中的“1.88.0”指 interfaceVersion，不是

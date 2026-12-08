@@ -34,6 +34,9 @@ import {
   type SketchEntity,
   type SketchSolveResult,
   type SketchSolveResultInput,
+  sketchVertexOwnerEntityIds,
+  sketchVertexOwnsEntity,
+  sketchVertexRoleForEntity,
   SOLVER_NEUTRAL_SKETCH_IR_VERSION,
   type SolverNeutralSketchIR,
   validateSketchConstraint,
@@ -320,6 +323,396 @@ describe("SketchDefinitionV2 schema", () => {
     expect(
       failureCodes(parseSketchDefinitionV2({ ...(v2Definition() as object), entities: [referenceClass] })),
     ).toContain("sketch/reference-class-forbidden");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Shared vertex identity (D-2026-12-08-04 amendment to ADR-MAP-05/15/21)
+// ---------------------------------------------------------------------------
+
+const sharedSketchId = cid("a0") as SketchId;
+const sharedLineIds = {
+  l1: cid("a1") as SketchEntityId,
+  l2: cid("a2") as SketchEntityId,
+  l3: cid("a3") as SketchEntityId,
+  l4: cid("a4") as SketchEntityId,
+} as const;
+const sharedConstraintId = cid("a5") as SketchConstraintId;
+const sharedCornerIds = {
+  a: cid("b1") as SketchVertexId,
+  b: cid("b2") as SketchVertexId,
+  c: cid("b3") as SketchVertexId,
+  d: cid("b4") as SketchVertexId,
+} as const;
+
+type MutableRecord = Record<string, unknown>;
+
+interface MutableEntityRecord extends MutableRecord {
+  vertexIds: string[];
+}
+
+interface MutableVertexRecord extends MutableRecord {
+  sharedOwners: unknown[];
+}
+
+interface MutableSharedRectangle {
+  entities: MutableEntityRecord[];
+  vertices: MutableVertexRecord[];
+  constraints: MutableRecord[];
+}
+
+function sharedCorner(
+  id: SketchVertexId,
+  ownerEntityId: SketchEntityId,
+  role: "start" | "end",
+  sharedEntityId: SketchEntityId,
+  sharedRole: "start" | "end",
+  x: number,
+  y: number,
+): MutableRecord {
+  return {
+    id,
+    ownerEntityId,
+    role,
+    sharedOwners: [{ entityId: sharedEntityId, role: sharedRole }],
+    nominal: { x, y },
+    nominalSource: "user",
+  };
+}
+
+function sharedLine(
+  id: SketchEntityId,
+  lineStartVertexId: SketchVertexId,
+  lineEndVertexId: SketchVertexId,
+  start: { readonly x: number; readonly y: number },
+  end: { readonly x: number; readonly y: number },
+): MutableRecord {
+  return {
+    id,
+    kind: "line",
+    class: "normal",
+    origin: "user",
+    vertexIds: [lineStartVertexId, lineEndVertexId],
+    geometry: { kind: "line", start, end },
+  };
+}
+
+/**
+ * Four line entities forming a 10x10 rectangle. Each corner is one vertex
+ * co-owned by the two adjacent lines; closure is by persistent vertex identity,
+ * never by coincident coordinates.
+ */
+function sharedRectangleDefinition(): unknown {
+  return {
+    sketchId: sharedSketchId,
+    paramsVersion: 2,
+    plane: { ref: v2PlaneRef(), resolvedFrame: planeFrame },
+    unitSystem: { length: "mm", angle: "rad" },
+    entities: [
+      sharedLine(sharedLineIds.l1, sharedCornerIds.a, sharedCornerIds.b, { x: 0, y: 0 }, { x: 10, y: 0 }),
+      sharedLine(sharedLineIds.l2, sharedCornerIds.b, sharedCornerIds.c, { x: 10, y: 0 }, { x: 10, y: 10 }),
+      sharedLine(sharedLineIds.l3, sharedCornerIds.c, sharedCornerIds.d, { x: 10, y: 10 }, { x: 0, y: 10 }),
+      sharedLine(sharedLineIds.l4, sharedCornerIds.d, sharedCornerIds.a, { x: 0, y: 10 }, { x: 0, y: 0 }),
+    ],
+    vertices: [
+      sharedCorner(sharedCornerIds.a, sharedLineIds.l1, "start", sharedLineIds.l4, "end", 0, 0),
+      sharedCorner(sharedCornerIds.b, sharedLineIds.l1, "end", sharedLineIds.l2, "start", 10, 0),
+      sharedCorner(sharedCornerIds.c, sharedLineIds.l2, "end", sharedLineIds.l3, "start", 10, 10),
+      sharedCorner(sharedCornerIds.d, sharedLineIds.l3, "end", sharedLineIds.l4, "start", 0, 10),
+    ],
+    constraints: [],
+    externalRefs: [],
+    origin: { featureInstanceId },
+  };
+}
+
+function mutableSharedRectangle(): MutableSharedRectangle {
+  return JSON.parse(JSON.stringify(sharedRectangleDefinition())) as MutableSharedRectangle;
+}
+
+describe("shared vertex identity (D-2026-12-08-04)", () => {
+  it("parses a four-line rectangle whose corners are each owned by two entities", () => {
+    const parsed = unwrap(parseSketchDefinitionV2(sharedRectangleDefinition()));
+    expect(parsed.sketchId).toBe(sharedSketchId);
+    expect(parsed.entities).toHaveLength(4);
+    expect(parsed.vertices).toHaveLength(4);
+
+    const cornerB = parsed.vertices.find((vertex) => vertex.id === sharedCornerIds.b);
+    expect(cornerB).toBeDefined();
+    if (cornerB === undefined) return;
+    expect(sketchVertexOwnerEntityIds(cornerB)).toEqual([
+      sharedLineIds.l1,
+      sharedLineIds.l2,
+    ]);
+    expect(sketchVertexOwnsEntity(cornerB, sharedLineIds.l1)).toBe(true);
+    expect(sketchVertexOwnsEntity(cornerB, sharedLineIds.l2)).toBe(true);
+    expect(sketchVertexOwnsEntity(cornerB, sharedLineIds.l3)).toBe(false);
+    expect(sketchVertexRoleForEntity(cornerB, sharedLineIds.l1)).toBe("end");
+    expect(sketchVertexRoleForEntity(cornerB, sharedLineIds.l2)).toBe("start");
+    expect(sketchVertexRoleForEntity(cornerB, sharedLineIds.l3)).toBeUndefined();
+
+    // Canonical round-trip: cold-open preserves the shared identity and roles.
+    const cold = JSON.parse(sketchCanonicalJson(parsed)) as unknown;
+    const reopened = unwrap(parseSketchDefinitionV2(cold));
+    expect(sketchContentDigest(reopened)).toBe(sketchContentDigest(parsed));
+    expect(reopened.vertices.map((vertex) => vertex.id)).toEqual(
+      parsed.vertices.map((vertex) => vertex.id),
+    );
+  });
+
+  it("parses an arc loop whose endpoints are shared between two arc entities", () => {
+    const upperArcId = cid("c1") as SketchEntityId;
+    const lowerArcId = cid("c2") as SketchEntityId;
+    const rightVertexId = cid("d1") as SketchVertexId;
+    const leftVertexId = cid("d2") as SketchVertexId;
+    const arcDefinition = {
+      sketchId: sharedSketchId,
+      paramsVersion: 2,
+      plane: { ref: v2PlaneRef(), resolvedFrame: planeFrame },
+      unitSystem: { length: "mm", angle: "rad" },
+      entities: [
+        {
+          id: upperArcId,
+          kind: "arc",
+          class: "normal",
+          origin: "user",
+          vertexIds: [rightVertexId, leftVertexId],
+          geometry: {
+            kind: "arc",
+            center: { x: 5, y: 0 },
+            radius: 5,
+            startAngle: 0,
+            endAngle: Math.PI,
+          },
+        },
+        {
+          id: lowerArcId,
+          kind: "arc",
+          class: "normal",
+          origin: "user",
+          vertexIds: [leftVertexId, rightVertexId],
+          geometry: {
+            kind: "arc",
+            center: { x: 5, y: 0 },
+            radius: 5,
+            startAngle: Math.PI,
+            endAngle: 2 * Math.PI,
+          },
+        },
+      ],
+      vertices: [
+        {
+          id: rightVertexId,
+          ownerEntityId: upperArcId,
+          role: "start",
+          sharedOwners: [{ entityId: lowerArcId, role: "end" }],
+          nominal: { x: 10, y: 0 },
+          nominalSource: "user",
+        },
+        {
+          id: leftVertexId,
+          ownerEntityId: upperArcId,
+          role: "end",
+          sharedOwners: [{ entityId: lowerArcId, role: "start" }],
+          nominal: { x: 0, y: 0 },
+          nominalSource: "user",
+        },
+      ],
+      constraints: [],
+      externalRefs: [],
+      origin: { featureInstanceId },
+    };
+    const parsed = unwrap(parseSketchDefinitionV2(arcDefinition));
+    expect(parsed.entities.map((entity) => entity.kind)).toEqual(["arc", "arc"]);
+    const right = parsed.vertices.find((vertex) => vertex.id === rightVertexId);
+    expect(right).toBeDefined();
+    if (right === undefined) return;
+    expect(sketchVertexOwnerEntityIds(right)).toEqual([upperArcId, lowerArcId]);
+    expect(sketchVertexRoleForEntity(right, upperArcId)).toBe("start");
+    expect(sketchVertexRoleForEntity(right, lowerArcId)).toBe("end");
+    expect(sketchContentDigest(unwrap(parseSketchDefinitionV2(JSON.parse(sketchCanonicalJson(parsed)))))).toBe(
+      sketchContentDigest(parsed),
+    );
+  });
+
+  it("keeps legacy single-owner vertex rows byte-identical and design-content-stable", () => {
+    const parsed = unwrap(parseSketchDefinitionV2(v2Definition()));
+    // Golden digest captured before the shared-vertex amendment; old rows must
+    // not grow new fields or change canonical key/value content.
+    expect(sketchContentDigest(parsed)).toBe("dbacfb9ae2a79e0d");
+    for (const vertex of parsed.vertices) {
+      expect(Object.prototype.hasOwnProperty.call(vertex, "sharedOwners")).toBe(false);
+      expect(Object.keys(vertex)).toEqual([
+        "id",
+        "ownerEntityId",
+        "role",
+        "nominal",
+        "nominalSource",
+      ]);
+    }
+  });
+
+  it("resolves bindings from every owner using the owner-specific role", () => {
+    const good = sharedRectangleDefinition() as MutableRecord;
+    good.constraints = [
+      {
+        id: sharedConstraintId,
+        kind: "fix",
+        bindings: [
+          {
+            ref: {
+              kind: "vertex",
+              entityId: sharedLineIds.l2,
+              vertexId: sharedCornerIds.b,
+              role: "start",
+            },
+            role: "point",
+          },
+        ],
+        origin: "user",
+        deletable: true,
+      },
+    ];
+    expect(unwrap(parseSketchDefinitionV2(good)).constraints).toHaveLength(1);
+
+    const wrongRole = sharedRectangleDefinition() as MutableRecord;
+    wrongRole.constraints = [
+      {
+        id: sharedConstraintId,
+        kind: "fix",
+        bindings: [
+          {
+            ref: {
+              kind: "vertex",
+              entityId: sharedLineIds.l2,
+              vertexId: sharedCornerIds.b,
+              role: "end",
+            },
+            role: "point",
+          },
+        ],
+        origin: "user",
+        deletable: true,
+      },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(wrongRole))).toContain(
+      "sketch/stale-binding",
+    );
+
+    const notAnOwner = sharedRectangleDefinition() as MutableRecord;
+    notAnOwner.constraints = [
+      {
+        id: sharedConstraintId,
+        kind: "fix",
+        bindings: [
+          {
+            ref: {
+              kind: "vertex",
+              entityId: sharedLineIds.l3,
+              vertexId: sharedCornerIds.b,
+              role: "start",
+            },
+            role: "point",
+          },
+        ],
+        origin: "user",
+        deletable: true,
+      },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(notAnOwner))).toContain(
+      "sketch/stale-binding",
+    );
+  });
+
+  it("rejects duplicate, non-canonical and ambiguous shared ownership", () => {
+    const emptyOwners = mutableSharedRectangle();
+    emptyOwners.vertices[0].sharedOwners = [];
+    expect(failureCodes(parseSketchDefinitionV2(emptyOwners))).toContain(
+      "sketch/invalid-value",
+    );
+
+    const unsortedOwners = mutableSharedRectangle();
+    unsortedOwners.vertices[0].sharedOwners = [
+      { entityId: sharedLineIds.l4, role: "end" },
+      { entityId: sharedLineIds.l2, role: "start" },
+    ];
+    unsortedOwners.entities[1].vertexIds.push(sharedCornerIds.a);
+    expect(failureCodes(parseSketchDefinitionV2(unsortedOwners))).toContain(
+      "sketch/invalid-value",
+    );
+
+    const duplicateOwner = mutableSharedRectangle();
+    duplicateOwner.vertices[0].sharedOwners = [
+      { entityId: sharedLineIds.l4, role: "end" },
+      { entityId: sharedLineIds.l4, role: "start" },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(duplicateOwner))).toContain(
+      "sketch/invalid-value",
+    );
+
+    const repeatsLineageOwner = mutableSharedRectangle();
+    repeatsLineageOwner.vertices[0].sharedOwners = [
+      { entityId: sharedLineIds.l1, role: "start" },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(repeatsLineageOwner))).toContain(
+      "sketch/invalid-value",
+    );
+
+    const duplicateEntityRole = mutableSharedRectangle();
+    duplicateEntityRole.vertices[2].sharedOwners = [
+      { entityId: sharedLineIds.l1, role: "start" },
+      { entityId: sharedLineIds.l3, role: "start" },
+    ];
+    duplicateEntityRole.entities[0].vertexIds.push(sharedCornerIds.c);
+    expect(failureCodes(parseSketchDefinitionV2(duplicateEntityRole))).toContain(
+      "sketch/duplicate-id",
+    );
+
+    const foreignReference = mutableSharedRectangle();
+    foreignReference.entities[1].vertexIds.push(sharedCornerIds.a);
+    expect(failureCodes(parseSketchDefinitionV2(foreignReference))).toContain(
+      "sketch/stale-binding",
+    );
+
+    const missingOwnerList = mutableSharedRectangle();
+    missingOwnerList.entities[3].vertexIds = [sharedCornerIds.d];
+    expect(failureCodes(parseSketchDefinitionV2(missingOwnerList))).toContain(
+      "sketch/missing-binding",
+    );
+
+    const unknownOwner = mutableSharedRectangle();
+    unknownOwner.vertices[0].sharedOwners = [
+      { entityId: cid("c9"), role: "end" },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(unknownOwner))).toContain(
+      "sketch/missing-binding",
+    );
+
+    const unknownKey = mutableSharedRectangle();
+    unknownKey.vertices[0].sharedOwners = [
+      { entityId: sharedLineIds.l4, role: "end", side: "start" },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(unknownKey))).toContain(
+      "sketch/invalid-envelope",
+    );
+
+    const badRole = mutableSharedRectangle();
+    badRole.vertices[0].sharedOwners = [
+      { entityId: sharedLineIds.l4, role: "corner" },
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(badRole))).toContain(
+      "sketch/invalid-value",
+    );
+
+    const duplicateListEntry = mutableSharedRectangle();
+    duplicateListEntry.entities[0].vertexIds = [
+      sharedCornerIds.a,
+      sharedCornerIds.b,
+      sharedCornerIds.a,
+    ];
+    expect(failureCodes(parseSketchDefinitionV2(duplicateListEntry))).toContain(
+      "sketch/duplicate-id",
+    );
   });
 });
 
@@ -1035,6 +1428,79 @@ describe("SolverNeutralSketchIR", () => {
     expect(ir.tolerances.solverLengthTolerance).toBe(1e-7);
     expect(ir.modelingToleranceDigest).toBe("modeling-tolerance-digest-1");
     expect(unwrap(parseSolverNeutralSketchIR(JSON.parse(JSON.stringify(ir))))).toEqual(ir);
+  });
+
+  it("resolves a shared vertex per owning entity and role", () => {
+    const secondEntityId = cid("a8") as SketchEntityId;
+    const secondEndVertexId = cid("b8") as SketchVertexId;
+    const sharedVertexId = endVertexId;
+    const entities = [
+      {
+        id: entityId,
+        kind: "line",
+        params: { kind: "line", start: { x: 0, y: 0 }, end: { x: 10, y: 0 } },
+        vertices: [
+          { id: startVertexId, role: "start" },
+          { id: sharedVertexId, role: "end" },
+        ],
+        construction: false,
+      },
+      {
+        id: secondEntityId,
+        kind: "line",
+        params: { kind: "line", start: { x: 10, y: 0 }, end: { x: 10, y: 10 } },
+        vertices: [
+          { id: sharedVertexId, role: "start" },
+          { id: secondEndVertexId, role: "end" },
+        ],
+        construction: false,
+      },
+    ];
+    const sharedConstraint = (role: string, owner: string): unknown => ({
+      id: cid("a9"),
+      kind: "fix",
+      bindings: [
+        {
+          ref: { kind: "vertex", entityId: owner, vertexId: sharedVertexId, role },
+          role: "point",
+        },
+      ],
+      origin: "user",
+    });
+
+    expect(
+      unwrap(
+        parseSolverNeutralSketchIR(
+          solverNeutralIR({
+            entities,
+            constraints: [sharedConstraint("start", secondEntityId)],
+          }),
+        ),
+      ).constraints,
+    ).toHaveLength(1);
+
+    // The same vertex ID has a different role inside each owning entity.
+    expect(
+      failureCodes(
+        parseSolverNeutralSketchIR(
+          solverNeutralIR({
+            entities,
+            constraints: [sharedConstraint("end", secondEntityId)],
+          }),
+        ),
+      ),
+    ).toContain("sketch/stale-binding");
+
+    expect(
+      failureCodes(
+        parseSolverNeutralSketchIR(
+          solverNeutralIR({
+            entities,
+            constraints: [sharedConstraint("start", cid("a7"))],
+          }),
+        ),
+      ),
+    ).toContain("sketch/stale-binding");
   });
 
   it("rejects modeling Tolerance, unqualified tolerance fields and backend handles", () => {

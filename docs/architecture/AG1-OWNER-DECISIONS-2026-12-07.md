@@ -154,7 +154,17 @@ Owner 批准（2026-12-08）：
 实现仍须遵守 S-01、单一设计事实、无第二几何存储、只读路径零写、默认 off；具体 schema/
 flag/错误码由实现 ADR/设计验证。
 
-## 10. 签字
+## 10. D-2026-12-08-04 — Output record schema 1.0.5 与共享顶点身份
+
+Owner 批准（2026-12-08）：
+
+| ID | 决定 |
+|---|---|
+| Output record schema | **批准 additive `LubanCAD 1.0.5` 扩展**：`outputRecordVersion`、`solvedHash`、`outputRevision`、版本化 `recordJson`（内嵌 `SketchOutput`、producer/tolerance/unit pins、extraction state）；配套大小上限、unknown-key policy、1.0.4 行迁移/回滚；默认 off 实现，schema ADR 记录。 |
+| Shared vertex identity | **修订 ADR-MAP-05/15/21**：允许跨实体共享/合并顶点身份（persistent owner/lineage），使四线矩形与弧环按持久身份闭合；定义迁移/回滚与 parser/validator 规则。 |
+| 限制 | 仍不得第二设计事实/第二几何存储；region identity 仍由 NamingService 持久；enforce/产品启用仍受默认 off、真栈与 release 门。 |
+
+## 11. 签字
 
 | 项 | 值 |
 |---|---|

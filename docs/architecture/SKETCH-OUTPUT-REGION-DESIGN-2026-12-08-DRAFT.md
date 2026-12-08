@@ -5,6 +5,9 @@
 > 已批准：Naming ledger 持久 RegionId+signature；outputRevision 为 advisory counter，
 > `sketchRevision/designHash/solvedHash/outputHash` 为权威 pins；设计后第二内部事务生成；
 > 首子集 point/line/circle/arc；fatal extraction 无有效输出并 fail-closed。
+> **2026-12-08 追加批准（D-2026-12-08-04）**：additive 1.0.5 output-record
+> （`outputRecordVersion`/`solvedHash`/`outputRevision`/`recordJson` + size/unknown-key/
+> migration/rollback）；修订 ADR-MAP-05/15/21 允许跨实体共享/合并顶点身份。
 > 日期：2026-12-08
 > 范围：v2 草图 `SketchOutput` / Region 的生成时机与事务边界、持久记录模型、
 > region 提取语义与稳定身份、下游消费门、迁移/回滚、测试证据矩阵、备选方案与

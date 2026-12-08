@@ -24,6 +24,10 @@
 >
 > Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；无 release。**
 > 许可项（ACIS/TrueForm/STEP/healing/OCCT/GPL/libslvs）保持 blocked。
+>
+> **2026-12-08 修订（D-2026-12-08-04）**：新增 §D-21.13 共享顶点身份
+> （additive `sharedOwners`；旧单 owner 设计不变；merge 是编辑而非迁移）；
+> 不改变 D-21.1..D-21.12、S-01..S-08、默认 off 或任何 Gate/Stage。
 
 ---
 
@@ -102,6 +106,9 @@ Owner 2026-12-07 追加裁决（`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-1
   不得创建 projected/imported 实体或 external binding。违反 => 稳定码零写。
 - 删除实体：被任何约束/外部实体映射引用时拒绝（`sketch/entity-in-use`）；首切片不提供
   隐式级联。删除约束显式 `deleteConstraint`。
+- **共享顶点（D-2026-12-08-04）**：一个 `SketchVertexId` 可由多个 entity 共用；不得为
+  每个 owner 铸造新 vertex ID，也不得用几何重合代替同一 ID。ownership/role 写入
+  additive `sharedOwners`（§D-21.13）；NamingService 仍只分配该 vertex 的一次身份。
 
 ### D-21.4 内容 revision + 单一 CommandJournal 投影（S-02/RT-02/RT-03/RT-17/RT-27）
 
@@ -262,6 +269,39 @@ Owner 2026-12-07 追加裁决（`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-1
   stored contract，必须纳入待完成的私有 schema 评审。评审前不得宣称“schema 未变”即安全。
 - 若未来需要独立 journal aspect、op sequence 列或 `SketchOutput` 新类，
   必须先有 schema ADR；本切片不预设。
+
+### D-21.13 共享顶点身份（D-2026-12-08-04 修订）
+
+Owner 2026-12-08 批准修订 ADR-MAP-05/15/21：允许跨实体共享/合并顶点身份，使
+四线矩形与弧环按持久身份闭合。本条只落实该批准，不改变 D-21.1..D-21.12、
+S-01..S-08、region/output 门或任何 Gate/Stage。
+
+- **契约**：`SketchVertex.id` 仍是唯一身份；`ownerEntityId`/`role` 是
+  lineage/root owner 与其 role；additive `sharedOwners`
+  （`{entityId, role}`，按 entityId code-unit 严格升序、非空、无重复、不含
+  root owner）记录其他 co-owner；单 owner 顶点必须省略。不得新增 alias 表、
+  第二身份层或按坐标合并。
+- **parser/validator**：v1 dual-read 与 v2 同规则（v2 要求 canonical `lbid_`）；
+  owner ↔ `entity.vertexIds` 双向集合一致；重复 owner/role、非 canonical 顺序、
+  未知 owner、空 `sharedOwners`、跨实体非法引用全部 fail-closed；binding 仍按
+  `(entityId, vertexId, role)` 精确解析，shared vertex 的 role 按 entity 查表。
+- **写入/编辑**：greenfield 第一次引用 shared vertex 时由 NamingService 分配一次
+  `SketchVertexId`；后续实体只追加 co-owner/role，不再分配新 ID。merge/join 是
+  普通 `applySketchEdit` 批次：同一 `EditTxn` 内 all-or-nothing 重写 surviving
+  vertex 的 `sharedOwners`、相关 `entity.vertexIds` 与约束绑定；失败零写；
+  无法唯一重映射或产生重复 `(entityId, role)` 时拒绝。
+- **designHash/canonical**：`ownerEntityId`/`role`/`sharedOwners` 全部进入
+  `sha256(canonicalJson(SketchDefinitionV2))`；`sharedOwners` 只有一种 canonical
+  顺序。旧单 owner 行的 canonical JSON/designHash 逐字不变。
+- **迁移/回滚**：不自动迁移或合并旧顶点；旧设计保持有效。回退 shared parser
+  后，含 `sharedOwners` 的新行必须 fail-closed（未知键/非 owner 引用），不得
+  strip、不得降级；旧设计不受影响；下游保持 `sketch/output-unavailable`。
+- **求解/输出**：IR 可在多个 entity 中列同一 vertexId（各带 role），但 solver
+  变量唯一；solved geometry/`SketchOutput.vertices` 每 vertex ID 一行（lineage
+  owner/role），不复制几何。
+- **测试门**：四线矩形/弧环按 shared ID 闭合；旧单 owner round-trip/designHash
+  不变；重复/非 canonical ownership、跨实体非法引用、近重合不同 ID 均 fail-
+  closed；assembler 不以坐标闭合。默认 off/产品启用仍受既有门约束。
 
 ---
 
