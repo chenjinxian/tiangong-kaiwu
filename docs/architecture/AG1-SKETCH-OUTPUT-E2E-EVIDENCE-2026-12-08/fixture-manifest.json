@@ -1,0 +1,16 @@
+{
+  "outPath": "<temp>\\sketch-v2-output-1.0.5.bim",
+  "scopeId": "sketch-v2-output-e2e-scope-20261208b",
+  "schemaVersion": "1.0.5",
+  "sketchElementId": "0x16",
+  "sketchId": "lbid_8833e523438dbe57ea72b9e9c5ae09a3",
+  "paramsVersion": 2,
+  "sketchRevision": 1,
+  "designHash": "sha256:0bf2eb0668c45beb29071566cb093c72e4315be253e2f79b872c999cda3cca4b",
+  "journalSeq": 1,
+  "entityCount": 0,
+  "rawLegacyParams": "{\"entities\":[],\"constraints\":[],\"plane\":{\"origin\":{\"x\":0,\"y\":0,\"z\":0},\"normal\":{\"x\":0,\"y\":0,\"z\":1},\"xDir\":{\"x\":1,\"y\":0,\"z\":0}}}",
+  "solveStatus": "solved",
+  "outputEligible": true,
+  "generator": "private modeling-server production code: SketchDesignPersistence.createSketchDesign + DurableSketchCommandJournalPort; deterministic empty-design solve double; temporary generator deleted after the run"
+}

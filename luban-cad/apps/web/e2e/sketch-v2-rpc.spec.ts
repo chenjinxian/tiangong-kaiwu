@@ -30,17 +30,24 @@
  * - Web flag probe: VITE_SKETCH_V2_MODE / VITE_SKETCH_V2_EDITOR are asserted
  *   through the checked-in modules and their gates. This covers the client
  *   gate + batch builder + transport, not the React UI click path.
- * - Output/Region (1.0.5) is NOT RUN: the v1.89 `applySketchEdit` RPC is bound
- *   to `SketchDesignPersistence`; `SketchDesignWithOutputService` /
- *   `SketchOutputProducer` have no production call site on this RPC path, so
- *   enabling `SKETCH_V2_OUTPUT_MODE=enforce` cannot produce a record here. The
- *   run asserts zero `SketchOutputRecord` rows and records NOT RUN.
+ * - Output/Region (1.0.5): with `SKETCH_V2_E2E_OUTPUT=enforce` the MS runs
+ *   `RPC_SKETCH_V2_MODE=enforce`, `SKETCH_V2_OUTPUT_MODE=enforce`,
+ *   `SKETCH_V2_SOLVER_MODE=worker` and `SKETCH_OUTPUT_RECORD_V105_ENABLED=true`.
+ *   After every successful `applySketchEdit` design commit the RPC now runs the
+ *   output producer in a second internal transaction; this spec asserts exactly
+ *   one `LubanCAD.SketchOutputRecord` envelope in MS ECSql, its pin mirrors,
+ *   canonical `recordJson`, canonical `lbid_` RegionIds, matching Naming
+ *   `sketchRegion` records, and the pushed+reopened record. When the env is not
+ *   `enforce` the older NOT RUN annotation is kept and zero output rows are
+ *   asserted instead of fabricating one.
  *
  * Run through `scripts/e2e-sketch-v2.ps1` (isolated stack only):
  *   SKETCH_V2_E2E_MODE=enforce
+ *   SKETCH_V2_E2E_OUTPUT=enforce               (new; output record assertions)
  *   E2E_HUB_URL / E2E_MS_URL / E2E_WA_URL / E2E_AZURITE_ENDPOINT at the isolated stack
  *   E2E_SKETCH_V2_FIXTURE=<absolute .bim path>
  *   E2E_SKETCH_V2_SCOPE_ID=<fixture part studio scope id>
+ *   E2E_SKETCH_V2_PROJECT_NAME=<new isolated Hub project name>
  *   optional: E2E_SKETCH_V2_SKETCH_ELEMENT_ID / _SKETCH_ID / _DESIGN_HASH /
  *             _JOURNAL_SEQ / _LEGACY_PARAMS (fixture manifest cross-checks)
  */
@@ -50,6 +57,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   parseSketchDesignReadResultV2,
   parseSketchEditResultV2,
+  sketchCanonicalJson,
   type SketchDesignReadResultV2,
   type SketchDesignV2Read,
   type SketchEditRequestV2,
@@ -64,9 +72,11 @@ import {
   type BSeedEditorContext,
 } from './helpers';
 import { resetFixtureImodel, SEED_RESET_TIMEOUT_MS, type SeedImodelRef } from './seed';
-import { B_SEED_PROJECT_NAME } from './fixtures';
 
 const MODE = process.env.SKETCH_V2_E2E_MODE ?? '';
+const OUTPUT_MODE = process.env.SKETCH_V2_E2E_OUTPUT ?? 'off';
+const OUTPUT_ENFORCE = OUTPUT_MODE === 'enforce';
+const PROJECT_NAME = process.env.E2E_SKETCH_V2_PROJECT_NAME ?? 'E2E Sketch V2 Output 20261208';
 const FIXTURE_PATH = process.env.E2E_SKETCH_V2_FIXTURE ?? '';
 const SCOPE_ID = process.env.E2E_SKETCH_V2_SCOPE_ID ?? '';
 const EXPECTED_SKETCH_ELEMENT_ID = process.env.E2E_SKETCH_V2_SKETCH_ELEMENT_ID;
@@ -192,6 +202,17 @@ interface NamedRecordRow {
 
 interface OutputRecordRow {
   id: string;
+  ownerId?: string;
+  outputRecordVersion?: string;
+  sketchId?: string;
+  sketchRevision?: number;
+  designHash?: string;
+  outputEligible?: boolean | number;
+  outputHash?: string;
+  extractorVersion?: string;
+  solvedHash?: string;
+  outputRevision?: number;
+  recordJson?: string;
 }
 
 interface SketchSqlSnapshot {
@@ -252,7 +273,13 @@ async function readSketchSql(page: Page): Promise<SketchSqlSnapshot> {
         'SELECT ECInstanceId AS id, StableId AS stableId, IdKind AS idKind, OwnerKind AS ownerKind, ' +
           'OwnerKey AS ownerKey, RecordState AS recordState FROM LubanCAD.NamedRecord',
       ),
-      outputRecords: await run('SELECT ECInstanceId AS id FROM LubanCAD.SketchOutputRecord'),
+      outputRecords: await run(
+        'SELECT ECInstanceId AS id, Element.Id AS ownerId, OutputRecordVersion AS outputRecordVersion, ' +
+          'SketchId AS sketchId, SketchRevision AS sketchRevision, DesignHash AS designHash, ' +
+          'OutputEligible AS outputEligible, OutputHash AS outputHash, ExtractorVersion AS extractorVersion, ' +
+          'SolvedHash AS solvedHash, OutputRevision AS outputRevision, RecordJson AS recordJson ' +
+          'FROM LubanCAD.SketchOutputRecord',
+      ),
     } as {
       sketchRows: Array<Record<string, unknown>>;
       designAspects: Array<Record<string, unknown>>;
@@ -284,6 +311,18 @@ function sqlEvidence(snapshot: SketchSqlSnapshot, sketchElementId: string): Reco
     aspectEntities = ['<unparseable>'];
   }
   const heads = parseJournalHeads(snapshot);
+  const outputRow = snapshot.outputRecords[0];
+  let outputRegionIds: string[] = [];
+  try {
+    const record = JSON.parse(String(outputRow?.recordJson ?? '{}')) as {
+      output?: { regions?: Array<{ regionId?: unknown }> };
+    };
+    outputRegionIds = (record.output?.regions ?? [])
+      .map((region) => region.regionId)
+      .filter((id): id is string => typeof id === 'string');
+  } catch {
+    outputRegionIds = ['<unparseable>'];
+  }
   return {
     sketchRow: {
       id: row?.id,
@@ -316,6 +355,21 @@ function sqlEvidence(snapshot: SketchSqlSnapshot, sketchElementId: string): Reco
       recordState: record.recordState,
     })),
     outputRecordCount: snapshot.outputRecords.length,
+    outputRecord: outputRow === undefined
+      ? null
+      : {
+        id: outputRow.id,
+        ownerId: outputRow.ownerId,
+        outputRecordVersion: outputRow.outputRecordVersion,
+        sketchId: outputRow.sketchId,
+        sketchRevision: outputRow.sketchRevision,
+        designHash: outputRow.designHash,
+        outputEligible: outputRow.outputEligible,
+        outputHash: outputRow.outputHash,
+        solvedHash: outputRow.solvedHash,
+        outputRevision: outputRow.outputRevision,
+        regionIds: outputRegionIds,
+      },
   };
 }
 
@@ -386,6 +440,86 @@ function expectJournalSameSeq(snapshot: SketchSqlSnapshot, journalSeq: number): 
   );
 }
 
+interface OutputEnvelopeView {
+  readonly row: OutputRecordRow;
+  readonly record: {
+    readonly sketchId: string;
+    readonly sketchRevision: number;
+    readonly designHash: string;
+    readonly solvedHash: string;
+    readonly outputHash: string;
+    readonly outputRevision: number;
+    readonly outputEligible: boolean;
+    readonly output: {
+      readonly regions: Array<{ readonly regionId: string; readonly signature: string; readonly area: number }>;
+    };
+  };
+  readonly regions: Array<{ readonly regionId: string; readonly signature: string; readonly area: number }>;
+}
+
+/**
+ * Strict 1.0.5 envelope oracle over MS ECSql truth. The record must be exactly
+ * one aspect of the target sketch, mirror its pin columns byte-for-byte into
+ * the canonical `recordJson`, carry canonical `lbid_` RegionIds and have a
+ * persistent Naming `sketchRegion` record for every region.
+ */
+function expectOutputEnvelope(
+  snapshot: SketchSqlSnapshot,
+  sketchElementId: string,
+  expected: {
+    readonly sketchId: string;
+    readonly revision: number;
+    readonly designHash: string;
+    readonly outputRevision?: number;
+  },
+): OutputEnvelopeView {
+  expect(snapshot.outputRecords, '输出生产者启用时每个 v2 草图必须恰有一个 SketchOutputRecord').toHaveLength(1);
+  const row = snapshot.outputRecords[0]!;
+  expect(row.ownerId, 'SketchOutputRecord 必须属于目标 Sketch 元素').toBe(sketchElementId);
+  expect(row.outputRecordVersion, 'outputRecordVersion 必须是 1.0.5 envelope').toBe(
+    'sketch-output-record-v1',
+  );
+  expect(row.sketchId).toBe(expected.sketchId);
+  expect(row.sketchRevision, 'output record revision 必须等于 RPC 返回 revision').toBe(
+    expected.revision,
+  );
+  expect(row.designHash, 'output record designHash 必须等于 RPC 返回 designHash').toBe(
+    expected.designHash,
+  );
+  expect(row.outputHash, 'outputHash 必须是 sha256:<64hex>').toMatch(/^sha256:[0-9a-f]{64}$/);
+  expect(row.solvedHash, 'solvedHash 必须是 sketch-solved-v1:<16hex>').toMatch(
+    /^sketch-solved-v1:[0-9a-f]{16}$/,
+  );
+  expect(row.outputRevision, 'outputRevision 必须为正整数').toBeGreaterThanOrEqual(1);
+  if (expected.outputRevision !== undefined) {
+    expect(row.outputRevision, 'outputRevision 必须按每次输出写递增').toBe(expected.outputRevision);
+  }
+  expect(typeof row.recordJson, 'recordJson payload 必须存在').toBe('string');
+  const record = JSON.parse(String(row.recordJson)) as OutputEnvelopeView['record'];
+  expect(row.recordJson, 'recordJson 必须逐字节 canonical').toBe(sketchCanonicalJson(record));
+  expect(row.outputHash).toBe(record.outputHash);
+  expect(row.solvedHash).toBe(record.solvedHash);
+  expect(row.outputRevision).toBe(record.outputRevision);
+  expect(Boolean(row.outputEligible)).toBe(record.outputEligible);
+  expect(record.sketchId).toBe(expected.sketchId);
+  expect(record.sketchRevision).toBe(expected.revision);
+  expect(record.designHash).toBe(expected.designHash);
+  expect(Array.isArray(record.output.regions), 'recordJson.output.regions 必须是数组').toBe(true);
+  for (const region of record.output.regions) {
+    expect(region.regionId, 'RegionId 必须是 NamingService 的 canonical lbid_').toMatch(
+      /^lbid_[0-9a-f]{32}$/,
+    );
+    expect(region.signature, 'region signature 必须版本化').toMatch(/^sketch-region-signature-v1:/);
+    expect(
+      snapshot.namedRecords.some(
+        (entry) => entry.idKind === 'sketchRegion' && entry.stableId === region.regionId,
+      ),
+      `RegionId ${region.regionId} 必须有持久 Naming sketchRegion 记录`,
+    ).toBe(true);
+  }
+  return { row, record, regions: record.output.regions };
+}
+
 function expectNoWrite(before: SketchSqlSnapshot, after: SketchSqlSnapshot, label: string): void {
   expect(after.sketchRows, `${label}：Sketch 行必须逐字不变`).toEqual(before.sketchRows);
   expect(after.designAspects, `${label}：SketchDesign aspect 必须逐字不变`).toEqual(
@@ -395,8 +529,8 @@ function expectNoWrite(before: SketchSqlSnapshot, after: SketchSqlSnapshot, labe
   expect(after.namedRecords.length, `${label}：不得新增 Naming 记录`).toBe(
     before.namedRecords.length,
   );
-  expect(after.outputRecords.length, `${label}：不得新增 output 记录`).toBe(
-    before.outputRecords.length,
+  expect(after.outputRecords, `${label}：output 记录必须逐字不变`).toEqual(
+    before.outputRecords,
   );
 }
 
@@ -612,7 +746,9 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
 
     // 1) Real fixture through the isolated Hub fromBaseline path.
     const seed: SeedImodelRef = await resetFixtureImodel(request, token, {
-      projectName: B_SEED_PROJECT_NAME,
+      // A NEW isolated Hub project per runner invocation (never the shared
+      // live/other-e2e project); its B marker is written by resetFixtureImodel.
+      projectName: PROJECT_NAME,
       imodelName: FIXTURE_IMODEL_NAME,
       bModel: true,
       fixturePath: FIXTURE_PATH,
@@ -728,7 +864,26 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
       legacyParams,
     });
     expectJournalSameSeq(afterCreate, web.enforce.journalSeq!);
-    expect(afterCreate.outputRecords, 'output producer 未接线：RPC 写后不得出现 SketchOutputRecord').toEqual([]);
+    let createdEnvelope: OutputEnvelopeView | undefined;
+    if (OUTPUT_ENFORCE) {
+      createdEnvelope = expectOutputEnvelope(afterCreate, sketchElementId, {
+        sketchId: design.sketchId,
+        revision: web.enforce.sketchRevision!,
+        designHash: web.enforce.designHash!,
+        outputRevision: 1,
+      });
+      expect(
+        createdEnvelope.regions.length,
+        'line+circle 必须提取出封闭圆区域（RegionId 由 NamingService 持久分配）',
+      ).toBeGreaterThanOrEqual(1);
+      console.log(
+        `[sketch-v2] output create: outputRevision=${createdEnvelope.record.outputRevision} ` +
+          `regions=${createdEnvelope.regions.length} eligible=${createdEnvelope.record.outputEligible} ` +
+          `regionIds=${createdEnvelope.regions.map((region) => region.regionId).join(',')}`,
+      );
+    } else {
+      expect(afterCreate.outputRecords, 'SKETCH_V2_E2E_OUTPUT!=enforce：不得伪造 output 记录').toEqual([]);
+    }
     console.log(`[sketch-v2][ecsql] after-create=${JSON.stringify(sqlEvidence(afterCreate, sketchElementId))}`);
 
     const design2 = await readDesign(page, ctx, sketchElementId, ctx.scopeId);
@@ -789,6 +944,26 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
       designHash: updated.designHash,
       legacyParams,
     });
+    if (OUTPUT_ENFORCE) {
+      const updatedEnvelope = expectOutputEnvelope(afterUpdate, sketchElementId, {
+        sketchId: design.sketchId,
+        revision: updated.sketchRevision,
+        designHash: updated.designHash,
+        outputRevision: 2,
+      });
+      if (createdEnvelope !== undefined) {
+        expect(
+          updatedEnvelope.regions.map((region) => region.regionId),
+          '未变化的圆区域必须复用同一持久 RegionId',
+        ).toEqual(createdEnvelope.regions.map((region) => region.regionId));
+      }
+      console.log(
+        `[sketch-v2] output update: outputRevision=${updatedEnvelope.record.outputRevision} ` +
+          `regions=${updatedEnvelope.regions.length} eligible=${updatedEnvelope.record.outputEligible}`,
+      );
+    } else {
+      expect(afterUpdate.outputRecords, 'output 未启用：update 后不得出现记录').toEqual([]);
+    }
 
     // 6) Delete the circle (third write).
     const deleteRequest: SketchEditRequestV2 = {
@@ -820,6 +995,25 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
       designHash: deleted.designHash,
       legacyParams,
     });
+    let deletedEnvelope: OutputEnvelopeView | undefined;
+    if (OUTPUT_ENFORCE) {
+      deletedEnvelope = expectOutputEnvelope(afterDelete, sketchElementId, {
+        sketchId: design.sketchId,
+        revision: deleted.sketchRevision,
+        designHash: deleted.designHash,
+        outputRevision: 3,
+      });
+      expect(
+        deletedEnvelope.regions,
+        '删除圆后仅剩开放 line：不得伪造封闭 region',
+      ).toHaveLength(0);
+      console.log(
+        `[sketch-v2] output delete: outputRevision=${deletedEnvelope.record.outputRevision} ` +
+          `regions=${deletedEnvelope.regions.length} eligible=${deletedEnvelope.record.outputEligible}`,
+      );
+    } else {
+      expect(afterDelete.outputRecords, 'output 未启用：delete 后不得出现记录').toEqual([]);
+    }
     console.log(`[sketch-v2][ecsql] after-delete=${JSON.stringify(sqlEvidence(afterDelete, sketchElementId))}`);
 
     // 7) Negative probes: stale revision / wrong designHash / wrong scope.
@@ -948,24 +1142,59 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
       designHash: design4.designHash,
       legacyParams,
     });
-    expect(afterReopen.outputRecords, '重开后 output 记录仍必须为零').toEqual([]);
+    if (OUTPUT_ENFORCE) {
+      const reopenedEnvelope = expectOutputEnvelope(afterReopen, sketchElementId, {
+        sketchId: design.sketchId,
+        revision: design4.sketchRevision,
+        designHash: design4.designHash,
+        outputRevision: 3,
+      });
+      expect(reopenedEnvelope.regions, '重开后最后输出仍是无 region 的开放 line').toHaveLength(0);
+      if (deletedEnvelope !== undefined) {
+        expect(reopenedEnvelope.row.id, '重开后 output aspect 身份不变').toBe(deletedEnvelope.row.id);
+        expect(reopenedEnvelope.row.outputHash, '重开后 outputHash 不变').toBe(
+          deletedEnvelope.row.outputHash,
+        );
+        expect(reopenedEnvelope.row.recordJson, '重开后 recordJson 逐字节不变').toBe(
+          deletedEnvelope.row.recordJson,
+        );
+      }
+      console.log(
+        `[sketch-v2] output reopen: outputRevision=${reopenedEnvelope.record.outputRevision} ` +
+          `regions=${reopenedEnvelope.regions.length} outputHash=${reopenedEnvelope.row.outputHash}`,
+      );
+    } else {
+      expect(afterReopen.outputRecords, '重开后 output 记录仍必须为零').toEqual([]);
+    }
     console.log(`[sketch-v2][ecsql] after-reopen=${JSON.stringify(sqlEvidence(afterReopen, sketchElementId))}`);
 
-    // 9) Output/Region 1.0.5 — NOT RUN, recorded honestly.
-    test.info().annotations.push({
-      type: 'NOT RUN',
-      description:
-        'SketchOutputRecord/RegionId on this RPC path: v1.89 applySketchEdit is bound to ' +
-        'SketchDesignPersistence; SketchDesignWithOutputService/SketchOutputProducer have no ' +
-        'production call site, so SKETCH_V2_OUTPUT_MODE=enforce + ' +
-        'SKETCH_OUTPUT_RECORD_V105_ENABLED=true cannot emit a record from the RPC write. ' +
-        'The run asserts zero output rows instead of fabricating one.',
-    });
-    console.log(
-      '[sketch-v2] OUTPUT NOT RUN: no production wiring from applySketchEdit to the 1.0.5 ' +
-        'output producer; zero SketchOutputRecord rows observed',
-    );
+    // 9) Output/Region 1.0.5 — PASS when explicitly enabled, else NOT RUN.
+    if (OUTPUT_ENFORCE) {
+      test.info().annotations.push({
+        type: 'PASS',
+        description:
+          'SketchOutputRecord/RegionId 1.0.5: applySketchEdit ran the output producer after each ' +
+          'committed design edit in a second internal transaction; MS ECSql shows exactly one ' +
+          'canonical envelope per edit with pinned revision/designHash/solvedHash/outputHash, ' +
+          'persistent lbid_ RegionIds and matching Naming sketchRegion records; zero-write ' +
+          'negatives did not change the record, and the pushed/reopened record is byte-identical.',
+      });
+    } else {
+      test.info().annotations.push({
+        type: 'NOT RUN',
+        description:
+          'SketchOutputRecord/RegionId on this RPC path was not asserted because ' +
+          'SKETCH_V2_E2E_OUTPUT was not enforce. The run asserts zero output rows instead of ' +
+          'fabricating one.',
+      });
+      console.log(
+        '[sketch-v2] OUTPUT NOT RUN: SKETCH_V2_E2E_OUTPUT!=enforce; zero SketchOutputRecord rows asserted',
+      );
+    }
 
-    console.log('[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives + reopen');
+    console.log(
+      '[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives + reopen' +
+        (OUTPUT_ENFORCE ? ' + 1.0.5 output/Region ECSql' : ''),
+    );
   });
 });

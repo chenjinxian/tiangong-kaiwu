@@ -1,0 +1,34 @@
+AG1 sketch v2 OUTPUT true-stack e2e — isolated-stack teardown evidence (2026-12-08)
+
+Project: tksk2out-20261208b (isolated; not the live release project)
+
+Teardown steps performed:
+  1. modeling-server host process PID 22668 and its SolverWorkerMain.js child PID 18568
+     were stopped; a later process check found 0 SolverWorkerMain and 0 MS main.js
+     node processes.
+  2. docker compose -p tksk2out-20261208b -f docker-compose.yml \
+       -f <temp>/tksk2out-20261208b/ports.override.yml \
+       -f <temp>/tksk2out-20261208b/bench-init.override.yml down -v
+  3. Isolated host ports probed after teardown.
+
+Observed result:
+  - isolated containers removed; docker ps -a filter name=tksk2out-20261208b = 0
+  - isolated named volumes removed; docker volume ls filter = 0
+  - isolated network tksk2out-20261208b_stack removed; docker network ls filter = 0
+  - host ports 15313/15410/15411/15412/11510/11511/11512/11081:
+    no LISTENING sockets (curl connection code 000)
+  - modeling-server /health on 15411 = no response; no SolverWorkerMain or
+    modeling-server dist/main.js node process remained
+  - live stack untouched: 9 containers (luban-bff + tiangong-kaiwu-release-*)
+    still Up 3 days (healthy); runner snapshot (names/images before == after) = True
+  - Playwright auth session file restored to its pre-run bytes by the checked-in
+    runner; no isolated-stack token was left behind
+  - run-local artifacts directory removed by the runner
+  - run-local compose override files and the temporary fixture generator were
+    removed after the evidence copy; the private repo contains only the intended
+    source/test changes (no commit, push or staging)
+  - public repo contains only the e2e/runner changes and this evidence directory
+    (no commit, push or staging)
+
+No commit, push, staging or release was performed. The live stack was never
+restarted or modified by this run.

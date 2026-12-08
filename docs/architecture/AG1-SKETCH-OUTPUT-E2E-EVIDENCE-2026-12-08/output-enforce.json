@@ -1,0 +1,283 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "<repo>\\luban-cad\\apps\\web\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config",
+      "playwright.sketch-v2.config.ts"
+    ],
+    "configFile": "<repo>\\luban-cad\\apps\\web\\playwright.sketch-v2.config.ts",
+    "rootDir": "<repo>/luban-cad/apps/web/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "<temp>/tksk2out-20261208b/evidence-clean/artifacts-enforce",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "setup",
+        "name": "setup",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/auth\\.setup\\.ts/"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "<temp>/tksk2out-20261208b/evidence-clean/artifacts-enforce",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "<repo>/luban-cad/apps/web/e2e",
+        "testIgnore": [
+          "/.*\\.unit\\.test\\.ts/"
+        ],
+        "testMatch": [
+          "/sketch-v2-rpc\\.spec\\.ts$/"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "<temp>\\tksk2out-20261208b\\evidence-clean\\output-enforce.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": {
+      "command": "corepack pnpm@10 exec vite --config vite.workspace-runtime.config.ts --host 127.0.0.1 --port 15313 --strictPort",
+      "url": "http://127.0.0.1:15313",
+      "reuseExistingServer": false,
+      "timeout": 120000,
+      "env": {
+        "VITE_B_MODEL_ENABLED": "true",
+        "VITE_E2E_HOOKS": "true",
+        "VITE_SKETCH_V2_MODE": "enforce",
+        "VITE_SKETCH_V2_EDITOR": "enforce",
+        "E2E_HUB_URL": "http://127.0.0.1:15410",
+        "E2E_MS_URL": "http://127.0.0.1:15411",
+        "E2E_AZURITE_ENDPOINT": "http://127.0.0.1:11510"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "auth.setup.ts",
+      "file": "auth.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 1300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "setup",
+              "projectName": "setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 833,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-08T09:00:16.242Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "17e3fe6f4d9d8bd79c6b-60f085b113a677673906",
+          "file": "auth.setup.ts",
+          "line": 38,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "sketch-v2-rpc.spec.ts",
+      "file": "sketch-v2-rpc.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Sketch v2 RPC true stack (read + enforce edit + negatives)",
+          "file": "sketch-v2-rpc.spec.ts",
+          "line": 737,
+          "column": 6,
+          "specs": [
+            {
+              "title": "getSketchDesign v2 + applySketchEdit create/update/delete + zero-write negatives",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 2100000,
+                  "annotations": [
+                    {
+                      "type": "PASS",
+                      "description": "SketchOutputRecord/RegionId 1.0.5: applySketchEdit ran the output producer after each committed design edit in a second internal transaction; MS ECSql shows exactly one canonical envelope per edit with pinned revision/designHash/solvedHash/outputHash, persistent lbid_ RegionIds and matching Naming sketchRegion records; zero-write negatives did not change the record, and the pushed/reopened record is byte-identical."
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 50997,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "[sketch-v2] scope=sketch-v2-output-e2e-scope-20261208b dbKey=<temp>\\tksk2out-20261208b\\ms-cache2\\sessions\\fb805186-4083-4b36-9b0e-fca56f89b413\\bff3c8c1-c2db-4212-a424-93c09fa79064\\2.bim imodel=bff3c8c1-c2db-4212-a424-93c09fa79064\n"
+                        },
+                        {
+                          "text": "[sketch-v2] sketch element=0x16\n"
+                        },
+                        {
+                          "text": "[sketch-v2] read v2: id=lbid_8833e523438dbe57ea72b9e9c5ae09a3 rev=1 hash=sha256:0bf2eb0668c45beb29071566cb093c72e4315be253e2f79b872c999cda3cca4b seq=1 entities=0\n"
+                        },
+                        {
+                          "text": "[sketch-v2][ecsql] base={\"sketchRow\":{\"id\":\"0x16\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"paramsVersion\":2,\"sketchRevision\":1,\"designHash\":\"sha256:0bf2eb0668c45beb29071566cb093c72e4315be253e2f79b872c999cda3cca4b\",\"legacyParams\":\"{\\\"entities\\\":[],\\\"constraints\\\":[],\\\"plane\\\":{\\\"origin\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":0},\\\"normal\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":1},\\\"xDir\\\":{\\\"x\\\":1,\\\"y\\\":0,\\\"z\\\":0}}}\",\"legacyParamsSha256\":\"465b465b7930af7703413c7d8eb40036a575fa8f7e80318ad09197e1840b224a\"},\"aspect\":{\"id\":\"0x26\",\"ownerId\":\"0x16\",\"paramsVersion\":2,\"sketchRevision\":1,\"designHash\":\"sha256:0bf2eb0668c45beb29071566cb093c72e4315be253e2f79b872c999cda3cca4b\",\"definitionSketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"definitionEntityIds\":[]},\"journal\":{\"commandJournalSeq\":[1],\"projectionSeq\":[1]},\"namedRecords\":[{\"stableId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"idKind\":\"sketch\",\"ownerKind\":\"sketchElement\",\"recordState\":\"active\"},{\"stableId\":\"lbid_0abbae8f16e6f7d4c973e84d5df8d81c\",\"idKind\":\"plane\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_1c0a21295c7fd7593007962785b3daaa\",\"idKind\":\"featureInstance\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"}],\"outputRecordCount\":0,\"outputRecord\":null}\n"
+                        },
+                        {
+                          "text": "[sketch-v2] web flags: read=enforce editor=enforce\n"
+                        },
+                        {
+                          "text": "[sketch-v2] enforce create ok rev=2 seq=2 idMap=5\n"
+                        },
+                        {
+                          "text": "[sketch-v2] output create: outputRevision=1 regions=1 eligible=false regionIds=lbid_6387dd275f1e05ed968333adafcf53c2\n"
+                        },
+                        {
+                          "text": "[sketch-v2][ecsql] after-create={\"sketchRow\":{\"id\":\"0x16\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"paramsVersion\":2,\"sketchRevision\":2,\"designHash\":\"sha256:92c56a47a41f54a4f9c0ab498975d6e0c8cb05ee50870219722b7aa4f513312e\",\"legacyParams\":\"{\\\"entities\\\":[],\\\"constraints\\\":[],\\\"plane\\\":{\\\"origin\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":0},\\\"normal\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":1},\\\"xDir\\\":{\\\"x\\\":1,\\\"y\\\":0,\\\"z\\\":0}}}\",\"legacyParamsSha256\":\"465b465b7930af7703413c7d8eb40036a575fa8f7e80318ad09197e1840b224a\"},\"aspect\":{\"id\":\"0x26\",\"ownerId\":\"0x16\",\"paramsVersion\":2,\"sketchRevision\":2,\"designHash\":\"sha256:92c56a47a41f54a4f9c0ab498975d6e0c8cb05ee50870219722b7aa4f513312e\",\"definitionSketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"definitionEntityIds\":[\"lbid_3dbfc51bb9b50ca3c11835a984e04493\",\"lbid_938dc64c645ce24b5f2fade2c24ec426\"]},\"journal\":{\"commandJournalSeq\":[1,2],\"projectionSeq\":[1,2]},\"namedRecords\":[{\"stableId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"idKind\":\"sketch\",\"ownerKind\":\"sketchElement\",\"recordState\":\"active\"},{\"stableId\":\"lbid_0abbae8f16e6f7d4c973e84d5df8d81c\",\"idKind\":\"plane\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_1c0a21295c7fd7593007962785b3daaa\",\"idKind\":\"featureInstance\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_3dbfc51bb9b50ca3c11835a984e04493\",\"idKind\":\"sketchEntity\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_812e9dee059dd96cc35fc6cf268cde96\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_7c4b70e70d95a1e1286b5999aa7182d0\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_938dc64c645ce24b5f2fade2c24ec426\",\"idKind\":\"sketchEntity\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_eafb9469f27d36e0d83d38d3f691c6e7\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_6387dd275f1e05ed968333adafcf53c2\",\"idKind\":\"sketchRegion\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"}],\"outputRecordCount\":1,\"outputRecord\":{\"id\":\"0x20000000007\",\"ownerId\":\"0x16\",\"outputRecordVersion\":\"sketch-output-record-v1\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"sketchRevision\":2,\"designHash\":\"sha256:92c56a47a41f54a4f9c0ab498975d6e0c8cb05ee50870219722b7aa4f513312e\",\"outputEligible\":false,\"outputHash\":\"sha256:edb18065b00ba747dfc28e13421e66b854b3fa8df9caf5498bc863ad2db104a4\",\"solvedHash\":\"sketch-solved-v1:2666f53f1f58895e\",\"outputRevision\":1,\"regionIds\":[\"lbid_6387dd275f1e05ed968333adafcf53c2\"]}}\n"
+                        },
+                        {
+                          "text": "[sketch-v2] update ok rev=3 seq=3\n"
+                        },
+                        {
+                          "text": "[sketch-v2] output update: outputRevision=2 regions=1 eligible=false\n"
+                        },
+                        {
+                          "text": "[sketch-v2] delete ok rev=4 seq=4\n"
+                        },
+                        {
+                          "text": "[sketch-v2] output delete: outputRevision=3 regions=0 eligible=false\n"
+                        },
+                        {
+                          "text": "[sketch-v2][ecsql] after-delete={\"sketchRow\":{\"id\":\"0x16\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"paramsVersion\":2,\"sketchRevision\":4,\"designHash\":\"sha256:02def93e9a842a728148f310c15b6a251636c7de0426c8f8a3da5037f3df2797\",\"legacyParams\":\"{\\\"entities\\\":[],\\\"constraints\\\":[],\\\"plane\\\":{\\\"origin\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":0},\\\"normal\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":1},\\\"xDir\\\":{\\\"x\\\":1,\\\"y\\\":0,\\\"z\\\":0}}}\",\"legacyParamsSha256\":\"465b465b7930af7703413c7d8eb40036a575fa8f7e80318ad09197e1840b224a\"},\"aspect\":{\"id\":\"0x26\",\"ownerId\":\"0x16\",\"paramsVersion\":2,\"sketchRevision\":4,\"designHash\":\"sha256:02def93e9a842a728148f310c15b6a251636c7de0426c8f8a3da5037f3df2797\",\"definitionSketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"definitionEntityIds\":[\"lbid_3dbfc51bb9b50ca3c11835a984e04493\"]},\"journal\":{\"commandJournalSeq\":[1,2,3,4],\"projectionSeq\":[1,2,3,4]},\"namedRecords\":[{\"stableId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"idKind\":\"sketch\",\"ownerKind\":\"sketchElement\",\"recordState\":\"active\"},{\"stableId\":\"lbid_0abbae8f16e6f7d4c973e84d5df8d81c\",\"idKind\":\"plane\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_1c0a21295c7fd7593007962785b3daaa\",\"idKind\":\"featureInstance\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_3dbfc51bb9b50ca3c11835a984e04493\",\"idKind\":\"sketchEntity\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_812e9dee059dd96cc35fc6cf268cde96\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_7c4b70e70d95a1e1286b5999aa7182d0\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_938dc64c645ce24b5f2fade2c24ec426\",\"idKind\":\"sketchEntity\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_eafb9469f27d36e0d83d38d3f691c6e7\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_6387dd275f1e05ed968333adafcf53c2\",\"idKind\":\"sketchRegion\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"}],\"outputRecordCount\":1,\"outputRecord\":{\"id\":\"0x20000000009\",\"ownerId\":\"0x16\",\"outputRecordVersion\":\"sketch-output-record-v1\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"sketchRevision\":4,\"designHash\":\"sha256:02def93e9a842a728148f310c15b6a251636c7de0426c8f8a3da5037f3df2797\",\"outputEligible\":false,\"outputHash\":\"sha256:9acd3556852b33f0bd75537c168bba3b69f08d495fcebf9e5bb69bc93ea45e43\",\"solvedHash\":\"sketch-solved-v1:b14625616ce9cf67\",\"outputRevision\":3,\"regionIds\":[]}}\n"
+                        },
+                        {
+                          "text": "[sketch-v2] stale revision rejected: sketch/base-stale; zero write\n"
+                        },
+                        {
+                          "text": "[sketch-v2] wrong designHash rejected: sketch/base-stale; zero write\n"
+                        },
+                        {
+                          "text": "[sketch-v2] cross-scope rejected: sketch/not-v2; zero write\n"
+                        },
+                        {
+                          "text": "[sketch-v2] legacy-scope workspace rejected: sketch/internal; zero write\n"
+                        },
+                        {
+                          "text": "[sketch-v2][hub] changesets=[{\"index\":1,\"id\":\"e9861725338aeb608e38778f5f3d763729a3e3fa\",\"description\":\"sketch-v2 e2e push before reopen\"}]\n"
+                        },
+                        {
+                          "text": "[sketch-v2] reopened scope=sketch-v2-output-e2e-scope-20261208b hubHead=e9861725338aeb608e38778f5f3d763729a3e3fa\n"
+                        },
+                        {
+                          "text": "[sketch-v2] output reopen: outputRevision=3 regions=0 outputHash=sha256:9acd3556852b33f0bd75537c168bba3b69f08d495fcebf9e5bb69bc93ea45e43\n"
+                        },
+                        {
+                          "text": "[sketch-v2][ecsql] after-reopen={\"sketchRow\":{\"id\":\"0x16\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"paramsVersion\":2,\"sketchRevision\":4,\"designHash\":\"sha256:02def93e9a842a728148f310c15b6a251636c7de0426c8f8a3da5037f3df2797\",\"legacyParams\":\"{\\\"entities\\\":[],\\\"constraints\\\":[],\\\"plane\\\":{\\\"origin\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":0},\\\"normal\\\":{\\\"x\\\":0,\\\"y\\\":0,\\\"z\\\":1},\\\"xDir\\\":{\\\"x\\\":1,\\\"y\\\":0,\\\"z\\\":0}}}\",\"legacyParamsSha256\":\"465b465b7930af7703413c7d8eb40036a575fa8f7e80318ad09197e1840b224a\"},\"aspect\":{\"id\":\"0x26\",\"ownerId\":\"0x16\",\"paramsVersion\":2,\"sketchRevision\":4,\"designHash\":\"sha256:02def93e9a842a728148f310c15b6a251636c7de0426c8f8a3da5037f3df2797\",\"definitionSketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"definitionEntityIds\":[\"lbid_3dbfc51bb9b50ca3c11835a984e04493\"]},\"journal\":{\"commandJournalSeq\":[1,2,3,4],\"projectionSeq\":[1,2,3,4]},\"namedRecords\":[{\"stableId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"idKind\":\"sketch\",\"ownerKind\":\"sketchElement\",\"recordState\":\"active\"},{\"stableId\":\"lbid_0abbae8f16e6f7d4c973e84d5df8d81c\",\"idKind\":\"plane\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_1c0a21295c7fd7593007962785b3daaa\",\"idKind\":\"featureInstance\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_3dbfc51bb9b50ca3c11835a984e04493\",\"idKind\":\"sketchEntity\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_812e9dee059dd96cc35fc6cf268cde96\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_7c4b70e70d95a1e1286b5999aa7182d0\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_938dc64c645ce24b5f2fade2c24ec426\",\"idKind\":\"sketchEntity\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"},{\"stableId\":\"lbid_eafb9469f27d36e0d83d38d3f691c6e7\",\"idKind\":\"sketchVertex\",\"ownerKind\":\"sketchEntity\",\"recordState\":\"active\"},{\"stableId\":\"lbid_6387dd275f1e05ed968333adafcf53c2\",\"idKind\":\"sketchRegion\",\"ownerKind\":\"sketch\",\"recordState\":\"active\"}],\"outputRecordCount\":1,\"outputRecord\":{\"id\":\"0x20000000009\",\"ownerId\":\"0x16\",\"outputRecordVersion\":\"sketch-output-record-v1\",\"sketchId\":\"lbid_8833e523438dbe57ea72b9e9c5ae09a3\",\"sketchRevision\":4,\"designHash\":\"sha256:02def93e9a842a728148f310c15b6a251636c7de0426c8f8a3da5037f3df2797\",\"outputEligible\":false,\"outputHash\":\"sha256:9acd3556852b33f0bd75537c168bba3b69f08d495fcebf9e5bb69bc93ea45e43\",\"solvedHash\":\"sketch-solved-v1:b14625616ce9cf67\",\"outputRevision\":3,\"regionIds\":[]}}\n"
+                        },
+                        {
+                          "text": "[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives + reopen + 1.0.5 output/Region ECSql\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-08T09:00:18.301Z",
+                      "annotations": [
+                        {
+                          "type": "PASS",
+                          "description": "SketchOutputRecord/RegionId 1.0.5: applySketchEdit ran the output producer after each committed design edit in a second internal transaction; MS ECSql shows exactly one canonical envelope per edit with pinned revision/designHash/solvedHash/outputHash, persistent lbid_ RegionIds and matching Naming sketchRegion records; zero-write negatives did not change the record, and the pushed/reopened record is byte-identical."
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "6ed4c61fe73f11503952-c7bdecfd7df1d6e4f8bd",
+              "file": "sketch-v2-rpc.spec.ts",
+              "line": 740,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-08T09:00:13.085Z",
+    "duration": 56627,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

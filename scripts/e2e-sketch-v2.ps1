@@ -20,8 +20,16 @@
 #        SKETCH_V2_SOLVER_MODE=worker
 #        SKETCH_OUTPUT_RECORD_V105_ENABLED=true (1.0.5 target; implies naming v2)
 #        NAMING_V2_ENABLED=true
+#        SKETCH_V2_OUTPUT_MODE=enforce          (output producer, 2nd internal txn)
 #      and the fixture document must be a real LubanCAD 1.0.5 v2-sketch iModel
 #      (E2E_SKETCH_V2_FIXTURE) produced by the private backend product code.
+#   4. The run uses a NEW isolated Hub project name by default
+#      (`E2E Sketch V2 Output <stamp>`) and a NEW evidence directory. It never
+#      reuses the live stack or the shared e2e seed project.
+#   5. `-OutputMode enforce` (default) requires the MS flags above and asserts
+#      the SketchOutputRecord/RegionId in ECSql. `-OutputMode off` is a negative
+#      control ONLY for a stack started with SKETCH_V2_OUTPUT_MODE=off; it
+#      asserts zero output records instead.
 #
 # Example (isolated stack):
 #   $env:E2E_HUB_URL          = 'http://127.0.0.1:15400'
@@ -42,7 +50,9 @@
 [CmdletBinding()]
 param(
     [string]$OutDir = '',
-    [int]$WebPort = 15312
+    [int]$WebPort = 15312,
+    [ValidateSet('enforce', 'off')]
+    [string]$OutputMode = 'enforce'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -51,7 +61,7 @@ $WebDir = Join-Path $RepoRoot 'luban-cad\apps\web'
 $SessionFile = Join-Path $WebDir 'playwright\.auth\session.json'
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
-    $OutDir = Join-Path $env:TEMP "sketch-v2-e2e-$Stamp"
+    $OutDir = Join-Path $env:TEMP "sketch-v2-output-e2e-$Stamp"
 }
 $OutDir = [System.IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
@@ -140,9 +150,16 @@ if (-not [string]::IsNullOrWhiteSpace($env:E2E_SKETCH_V2_MANIFEST) -and
 # auth.setup only logs in; the spec resets the fixture iModel itself.
 $env:E2E_SKIP_SEED_RESET = '1'
 $env:SKETCH_V2_E2E_MODE = 'enforce'
+$env:SKETCH_V2_E2E_OUTPUT = $OutputMode
+if ([string]::IsNullOrWhiteSpace($env:E2E_SKETCH_V2_PROJECT_NAME)) {
+    # NEW isolated Hub project for this invocation; resetFixtureImodel writes
+    # the exact B-model marker and deletes only this project's fixture iModel.
+    $env:E2E_SKETCH_V2_PROJECT_NAME = "E2E Sketch V2 Output $Stamp"
+}
 $env:SKETCH_V2_WEB_PORT = [string]$WebPort
-$env:SKETCH_V2_JSON_OUTPUT = Join-Path $OutDir 'enforce.json'
-$env:SKETCH_V2_OUTPUT_DIR = Join-Path $OutDir 'artifacts-enforce'
+$evidenceName = if ($OutputMode -eq 'enforce') { 'output-enforce' } else { 'output-off' }
+$env:SKETCH_V2_JSON_OUTPUT = Join-Path $OutDir "$evidenceName.json"
+$env:SKETCH_V2_OUTPUT_DIR = Join-Path $OutDir "artifacts-$OutputMode"
 
 # --- 1. session file preservation -------------------------------------------
 $sessionBackup = $null
@@ -206,9 +223,23 @@ if (-not (Wait-PortFree -Port $WebPort -TimeoutSeconds 30)) {
     Fail "port $WebPort is still occupied; refusing to start the sketch v2 server"
 }
 
-$rawLog = Join-Path $OutDir 'enforce.raw.log'
-$log = Join-Path $OutDir 'enforce.log'
-Write-Host "=== sketch-v2 e2e (web :$WebPort) ===" -ForegroundColor Cyan
+function Get-DockerSnapshot {
+    $docker = Get-Command docker -ErrorAction SilentlyContinue
+    if ($null -eq $docker) { return @() }
+    try {
+        # Names + image only: uptime/health status strings change every second and
+        # are not evidence of container replacement.
+        return @(& docker ps --format '{{.Names}}|{{.Image}}' 2>$null | Sort-Object)
+    } catch {
+        return @()
+    }
+}
+# Non-interference proof: this runner only starts/stops its own Vite server.
+$dockerBefore = Get-DockerSnapshot
+
+$rawLog = Join-Path $OutDir "$evidenceName.raw.log"
+$log = Join-Path $OutDir "$evidenceName.log"
+Write-Host "=== sketch-v2 e2e output=$OutputMode (web :$WebPort) ===" -ForegroundColor Cyan
 
 Push-Location $WebDir
 try {
@@ -225,10 +256,52 @@ Move-Item -LiteralPath $rawLog -Destination $log -Force
 Protect-Evidence -Path $env:SKETCH_V2_JSON_OUTPUT
 
 # --- 4. cleanup / restore ---------------------------------------------------
-$artifactDir = Join-Path $OutDir 'artifacts-enforce'
+$artifactDir = Join-Path $OutDir "artifacts-$OutputMode"
 if (Test-Path -LiteralPath $artifactDir) {
     Remove-Item -LiteralPath $artifactDir -Recurse -Force
 }
+
+# Runner-level evidence: exact flags, MS health, and Docker non-interference.
+$dockerAfter = Get-DockerSnapshot
+$dockerUnchanged = (($dockerBefore -join "`n") -eq ($dockerAfter -join "`n"))
+$msHealth = 'unavailable'
+try {
+    $msHealth = (Invoke-RestMethod -Uri "$($env:E2E_MS_URL)/health" -TimeoutSec 10 -ErrorAction Stop) |
+        ConvertTo-Json -Compress -Depth 6
+} catch {
+    $msHealth = "unavailable: $($_.Exception.Message)"
+}
+$envPath = Join-Path $OutDir 'runner-environment.txt'
+$teardownPath = Join-Path $OutDir 'teardown.txt'
+Set-Content -LiteralPath $envPath -Encoding utf8 -Value @(
+    "sketch-v2 output e2e runner evidence ($Stamp)",
+    "SKETCH_V2_E2E_MODE=enforce",
+    "SKETCH_V2_E2E_OUTPUT=$OutputMode",
+    "E2E_SKETCH_V2_PROJECT_NAME=$($env:E2E_SKETCH_V2_PROJECT_NAME)",
+    "SKETCH_V2_WEB_PORT=$WebPort",
+    "E2E_MS_URL=$($env:E2E_MS_URL)",
+    "ms-health=$msHealth",
+    "docker-containers-unchanged=$dockerUnchanged",
+    "docker-containers-before=$($dockerBefore.Count)",
+    "docker-containers-after=$($dockerAfter.Count)",
+    "docker-containers=$($dockerAfter -join ';')"
+)
+Set-Content -LiteralPath $teardownPath -Encoding utf8 -Value @(
+    "Runner cleanup (automated):",
+    "  - Playwright webServer Vite process stopped (no reuseExistingServer)",
+    "  - Playwright auth session file restored to its pre-run bytes",
+    "  - run-local artifacts directory removed",
+    "  - Docker container names/images unchanged: $dockerUnchanged",
+    "",
+    "External isolated-stack teardown (operator step; the runner never starts/stops Docker):",
+    "  - stop the isolated modeling-server host process and its SolverWorkerMain child",
+    "  - docker compose -p <isolated-compose-project> ... down -v",
+    "  - verify isolated containers/volumes/networks/ports are gone",
+    "  - verify the live stack containers captured above are still running",
+    "  - project: $($env:E2E_SKETCH_V2_PROJECT_NAME)"
+)
+Protect-Evidence -Path $envPath
+Protect-Evidence -Path $teardownPath
 
 if ($null -ne $sessionBackup) {
     [System.IO.File]::WriteAllBytes($SessionFile, $sessionBackup)

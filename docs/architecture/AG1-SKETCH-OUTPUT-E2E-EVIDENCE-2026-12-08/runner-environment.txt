@@ -1,0 +1,11 @@
+sketch-v2 output e2e runner evidence (20261208-170010)
+SKETCH_V2_E2E_MODE=enforce
+SKETCH_V2_E2E_OUTPUT=enforce
+E2E_SKETCH_V2_PROJECT_NAME=E2E Sketch V2 Output 20261208b
+SKETCH_V2_WEB_PORT=15313
+E2E_MS_URL=http://127.0.0.1:15411
+ms-health={"status":"healthy","timestamp":"2026-12-08T09:01:09.899Z","version":"1.0.0","websocket":{"connectedClients":0,"endpoint":"ws://localhost:15411/ws"},"solver":{"mode":"in-process","started":true,"shutdown":false,"state":"available"}}
+docker-containers-unchanged=True
+docker-containers-before=15
+docker-containers-after=15
+docker-containers=luban-bff|ghcr.io/chenjinxian/luban-bff-public:backend-20261129b;tiangong-kaiwu-release-azurite-1|mcr.microsoft.com/azure-storage/azurite;tiangong-kaiwu-release-imodelhub-1|ghcr.io/chenjinxian/imodelhub-public:backend-20261129b;tiangong-kaiwu-release-maildev-1|maildev/maildev:latest;tiangong-kaiwu-release-nginx-1|b50897d5c7b1;tiangong-kaiwu-release-postgres-1|postgres:17-alpine;tiangong-kaiwu-release-redis-1|redis:7-alpine;tiangong-kaiwu-release-web-1|ghcr.io/chenjinxian/luban-web-public:backend-20261129b;tiangong-kaiwu-release-webhook-agent-1|ghcr.io/chenjinxian/luban-webhook-agent-public:backend-20261129b;tksk2out-20261208b-azurite-1|mcr.microsoft.com/azure-storage/azurite;tksk2out-20261208b-imodelhub-1|ghcr.io/chenjinxian/imodelhub-public:backend-20261129b;tksk2out-20261208b-maildev-1|maildev/maildev:latest;tksk2out-20261208b-postgres-1|postgres:17-alpine;tksk2out-20261208b-redis-1|redis:7-alpine;tksk2out-20261208b-webhook-agent-1|ghcr.io/chenjinxian/luban-webhook-agent-public:backend-20261129b

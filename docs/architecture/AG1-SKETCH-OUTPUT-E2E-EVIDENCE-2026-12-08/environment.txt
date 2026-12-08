@@ -1,0 +1,109 @@
+AG1 sketch v2 RPC/Web OUTPUT true-stack e2e — exact isolated environment (2026-12-08)
+
+Isolation
+  compose project : tksk2out-20261208b (separate containers, network and named volumes)
+  live stack      : untouched (9 containers luban-bff + tiangong-kaiwu-release-* stayed
+                    Up 3 days (healthy); captured before/after the run)
+  host ports      : Hub 15410, modeling-server 15411 (host process), webhook-agent 15412,
+                    Azurite 11510/11511/11512, Maildev 11081, Vite 15313
+  never used      : live 5400/5401/5402/10500/5300/5301
+
+Images
+  imodelhub       : ghcr.io/chenjinxian/imodelhub-public:backend-20261129b
+                    (fresh Postgres volume initialized once with
+                     ghcr.io/chenjinxian/imodelhub-public:bench-ba98c27, then served
+                     by backend-20261129b; same fresh-DB bootstrap workaround as the
+                     2026-12-07 RPC-v2 and 2026-12-08 sketch-v2 read/edit evidence)
+  webhook-agent   : ghcr.io/chenjinxian/luban-webhook-agent-public:backend-20261129b
+  postgres        : postgres:17-alpine (isolated named volume)
+  azurite         : mcr.microsoft.com/azure-storage/azurite (isolated named volume)
+  redis/maildev   : redis:7-alpine / maildev/maildev:latest (isolated)
+  isolated WA     : MODELING_SERVER_URL=http://127.0.0.1:1 (cannot forward into any live MS)
+
+Modeling-server (source build; `corepack pnpm@10 run build` = tsc, exit 0)
+  HEAD            : 0a67bb9af5ba2f4543c2327b0f03900c83773f93
+                    plus the uncommitted output-wiring slice (no commit/push/staging)
+  PORT=15411
+  IMODELHUB_URL=http://127.0.0.1:15410
+  FRONTEND_URL=http://127.0.0.1:15313
+  ALLOWED_ORIGINS=http://127.0.0.1:15313
+  AZURITE_HOST=127.0.0.1:11510
+  AZURE_BLOB_ENDPOINT=http://azurite:10000/devstoreaccount1
+  AZURE_BLOB_PUBLIC_HOST=127.0.0.1:11510
+  BRIEFCASE_CACHE_LOCATION=<temp>/tksk2out-20261208b/ms-cache2
+  LUBAN_COMMAND_JOURNAL_HIGH_WATER_DIR=<temp>/tksk2out-20261208b/ms-high-water-fresh2
+                    (fresh, so the fixture's committed seq 1 bootstraps cleanly)
+  NAMING_V2_ENABLED=true
+  SKETCH_OUTPUT_RECORD_V105_ENABLED=true     (explicit LubanCAD 1.0.5 target)
+  RPC_SKETCH_V2_MODE=enforce
+  SKETCH_V2_SOLVER_MODE=worker
+  SKETCH_V2_OUTPUT_MODE=enforce              (post-commit output producer)
+  RPC_V2_FIELDS_MODE=enforce
+  LUBAN_SOLVER_MODE=in-process
+  LUBAN_SOLVER_PROFILE=single-user
+  LUBAN_SOLVER_TENANT_MAP=admin@example.com=tenant-tksk2out
+  LUBAN_SLVS_NODE=<private-workspace>/modeling-server/native/slvs/build/Release/slvs.node
+  LUBAN_FEATURE_DIAG=1
+  LOG_LEVEL=info
+  health: {"status":"healthy", ... "solver":{"mode":"in-process", ...}}
+  v2 solver worker proof: node dist/sketch/SolverWorkerMain.js PID 18568, child of the
+                    MS `node dist/main.js` PID 22668, alive after the run (see
+                    worker-proof.txt); both stopped during teardown.
+
+Web (Vite dev, per playwright.sketch-v2.config.ts; never reuses :5300)
+  VITE_B_MODEL_ENABLED=true
+  VITE_E2E_HOOKS=true
+  VITE_SKETCH_V2_MODE=enforce
+  VITE_SKETCH_V2_EDITOR=enforce
+  E2E_HUB_URL=http://127.0.0.1:15410
+  E2E_MS_URL=http://127.0.0.1:15411
+  E2E_WA_URL=http://127.0.0.1:15412
+  E2E_AZURITE_ENDPOINT=http://127.0.0.1:11510
+  E2E_SKIP_SEED_RESET=1 (auth.setup logs in only; the spec resets its own fixture)
+  E2E_SKETCH_V2_PROJECT_NAME=E2E Sketch V2 Output 20261208b (new isolated Hub project)
+  E2E_TEST_USER_EMAIL/PASSWORD: isolated Hub admin from the root .env (not printed)
+
+Code state
+  public repo     : HEAD 1e8ce9378842f0da05bb8077e3ece6b5ebc340ea + the uncommitted
+                    e2e/runner/doc changes only (no commit/push/staging)
+  shared          : @luban-cad/shared interfaceVersion 1.89.0 (strict sketch v2 DTOs)
+  private backend : HEAD 0a67bb9a... + uncommitted
+                    FeatureRpcImpl/FeatureRpcImpl.sketchV2.test.ts/SketchV2Rpc.ts/
+                    SketchOutputProducer.ts/SketchOutputMode.ts output-wiring slice
+                    (no commit/push/staging)
+
+Fixture (real LubanCAD 1.0.5 v2-sketch document)
+  file            : <temp>/tksk2out-20261208b/sketch-v2-output-1.0.5.bim
+  sha256          : 3eb5eacaa483db87e887d1ea603754ea55a0b8b899accaf11c0bef49e0e23d79
+  size            : 1,531,904 bytes
+  schema          : LubanCAD 1.0.5
+  scope           : sketch-v2-output-e2e-scope-20261208b
+  sketch element  : 0x16
+  sketchId        : lbid_8833e523438dbe57ea72b9e9c5ae09a3
+  initial revision: 1, designHash
+                    sha256:0bf2eb0668c45beb29071566cb093c72e4315be253e2f79b872c999cda3cca4b
+  initial journal : seq 1 (commandJournal + sketchDesignEdit projection, same seq)
+  legacy params   : empty sketch JSON, byte-identical across all writes
+  generation      : private modeling-server production code only —
+                    SketchDesignPersistence.createSketchDesign +
+                    DurableSketchCommandJournalPort on a 1.0.5 BriefcaseDb, with a
+                    deterministic empty-design solve double for the empty fixture
+                    design (the MS edits/output re-solve used the real worker above);
+                    uploaded through the isolated Hub fromBaseline path. No
+                    client-synthesized design/region IDs.
+
+Run command (PowerShell, repo root)
+  $env:E2E_HUB_URL='http://127.0.0.1:15410'
+  $env:E2E_MS_URL='http://127.0.0.1:15411'
+  $env:E2E_WA_URL='http://127.0.0.1:15412'
+  $env:E2E_AZURITE_ENDPOINT='http://127.0.0.1:11510'
+  $env:E2E_SKETCH_V2_FIXTURE='<temp>/tksk2out-20261208b/sketch-v2-output-1.0.5.bim'
+  $env:E2E_SKETCH_V2_SCOPE_ID='sketch-v2-output-e2e-scope-20261208b'
+  $env:E2E_SKETCH_V2_MANIFEST='<temp>/tksk2out-20261208b/fixture-manifest.json'
+  $env:E2E_SKETCH_V2_PROJECT_NAME='E2E Sketch V2 Output 20261208b'
+  powershell -NoProfile -File scripts/e2e-sketch-v2.ps1 `
+    -OutDir '<temp>/tksk2out-20261208b/evidence-clean' -WebPort 15313 -OutputMode enforce
+
+Result: 2 passed / 0 skipped / 0 unexpected / 0 flaky (56.6 s). See output-enforce.json
+and output-enforce.log. The only WebServer log noise was a Vite proxy
+`read ECONNRESET` after a socket close; the test and every assertion passed.

@@ -141,6 +141,13 @@ the journal seq arrays, the Naming record kinds and the output-record count.
 
 ## 4. Output / Region 1.0.5 — NOT RUN (exact reason)
 
+> **Update (2026-12-08 evening).** This section remains the accurate reason for
+> THIS run. The producer was subsequently wired into `applySketchEdit` (design
+> commit first, output in a second internal transaction; default off) and a new
+> isolated true-stack run asserted the 1.0.5 record/RegionId in MS ECSql:
+> `AG1-SKETCH-OUTPUT-E2E-EVIDENCE-2026-12-08.md`. The earlier NOT RUN status
+> must not be used to describe the newer code.
+
 `SketchOutputRecord`/`RegionId` generation is **NOT RUN** on this path, even
 though the MS ran with `SKETCH_OUTPUT_RECORD_V105_ENABLED=true` (1.0.5 target)
 and `SKETCH_V2_OUTPUT_MODE=enforce`:

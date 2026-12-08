@@ -1,0 +1,7 @@
+Solver worker proof (2026-12-08, isolated run)
+MS host: node dist/main.js PID 22668
+Worker : node dist/sketch/SolverWorkerMain.js PID 18568 (parent 22668)
+Both processes were stopped during teardown; 0 SolverWorkerMain / MS main processes remained.
+The worker was alive after the run (observed before teardown), i.e. v2 design solves and
+the post-commit SketchOutput re-solve used the worker port (SKETCH_V2_SOLVER_MODE=worker),
+not the legacy in-process solver.
