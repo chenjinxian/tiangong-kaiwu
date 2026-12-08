@@ -52,7 +52,15 @@ v2 写 editor/drag/产品启用未做；未真栈、未配对发布；不勾 Gat
 - Dockerfile ARG/ENV/LABEL + en/zh 文案。
 - 证据：44 新测试；full web **208 files / 3496 passed**；tsc/build/lint/
   typecheck:e2e PASS。
-- 未做：`applySketchEdit` 完整 editor、idMap 合并、drag/preview、viewport 映射。
+- **Editor 路径（2026-12-08）**：`VITE_SKETCH_V2_EDITOR=off|shadow|enforce`（默认 off，
+  与只读 flag 独立）；`SketchEditBatchBuilder` 从 live v2 design 固定三 base pins、
+  生成唯一 opId/draftKey、支持六类 entity/constraint/dimension op、shared strict re-validate；
+  shadow 只构建/校验零发送；enforce 发送一次 `applySketchEdit`、严格解析结果、合并 idMap
+  （冲突 fail-closed）并推进 base pins。`useFeatureSystem.applySketchEdit` 复用同一
+  readonly/write-lease/timeout 通道；v2 行绝不走 legacy updateSketch；无 drag/ID 合成。
+  证据：新增 48 测试；定向 v2 83/83；full web 210 files / 3544 passed；tsc/build/lint/
+  typecheck:e2e PASS。
+- 未做：editor 工具与 viewport 的完整映射、drag/preview、`applySketchEdit` 产品启用。
 
 ## 4. 启用与剩余门
 
