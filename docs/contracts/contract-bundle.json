@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-08T03:07:05.793Z",
+  "generatedAt": "2026-12-08T05:00:58.640Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "b8150508dc0f1c0273051225ea3c530480e9015d",
-    "commitTime": "2026-12-08T10:48:55+08:00",
+    "commit": "e2d93fe94e2d3e607fdefc9921dece11ace40d2a",
+    "commitTime": "2026-12-08T12:46:27+08:00",
     "dirty": true,
-    "dirtyEntryCount": 10
+    "dirtyEntryCount": 20
   },
   "shared": {
     "package": "@luban-cad/shared",
@@ -16,8 +16,8 @@
   },
   "rpc": {
     "interface": "LubanFeatureRpcInterface",
-    "version": "1.88.0",
-    "sourceHash": "sha256:b284cad9e25915b3e31d6513786b2515f83242f41d4904ade1417009362a3064",
+    "version": "1.89.0",
+    "sourceHash": "sha256:bbdd96419177496fa9704acab5c3c24e319ab91f479253e445efefaf2dbfaaed",
     "legacy": {
       "interface": "LubanRpcInterface",
       "version": "1.1.0",
@@ -74,16 +74,16 @@
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:e8379fed109d888ce7114a58b3e622c3728969a6a22bdca0b45fe7a4b622f350"
+      "fileSha256": "sha256:497e87687ed9b9f18b299a13fe47905da3690532a52c2010ad2d7e020418842b"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
-      "fileSha256": "sha256:6775101b0f2c243b0d386b96f5b83dad3bd99bc26f04f2e09edc278b7ad07f2a"
+      "fileSha256": "sha256:055c1b76fc3ed6bc81ba36d5777b97e1b17e37986d43038861eadedde7fc425f"
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:7a2e856a731ffc37edcd1711292d776d07eeaf216537fbd1c38f87cecf78f9fd",
-      "declaredSourceHash": "8145bb57f540b770163ce04893a66a9544be27a4c5981c97a425942a6d0d4282",
+      "fileSha256": "sha256:a07e2ca7f25fe3f3b78962816b46aeedff3c32b395b99b555f7fae31bff1bea0",
+      "declaredSourceHash": "70b27449beb71119fa18072c0415f422cda3fbb1fb8131cb73c9cd551e418f6b",
       "counts": {
         "total": 126,
         "byStatus": {
@@ -97,7 +97,7 @@
     },
     "interfaceRegistrySchema": {
       "path": "docs/parity/part-studio-interface-registry.schema.json",
-      "fileSha256": "sha256:7468f5c9cbe68c3a69e6096782052a604c3e649a0aee7c607936a9e34610f696"
+      "fileSha256": "sha256:1e02f916fa4cd05ab1b0d0e620fa01a5582382c2ef5414ea2d56e92b8c8236f3"
     }
   }
 }

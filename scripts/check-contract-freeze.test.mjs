@@ -273,6 +273,6 @@ test('real repository contract matches the committed freeze manifest', () => {
   const check = run([]);
   assert.equal(check.status, 0, check.stderr);
   assert.match(check.stdout, /contract freeze OK/);
-  assert.match(check.stdout, /LubanFeatureRpcInterface 1\.88\.0/);
+  assert.match(check.stdout, /LubanFeatureRpcInterface 1\.89\.0/);
   assert.match(check.stdout, /LubanRpcInterface 1\.1\.0/);
 });

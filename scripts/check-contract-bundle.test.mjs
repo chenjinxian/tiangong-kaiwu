@@ -453,5 +453,5 @@ test('real repository contract bundle matches current sources', () => {
   const checked = runScript(CHECKER, ['--mode', 'ci']);
   assert.equal(checked.status, 0, checked.stderr);
   assert.match(checked.stdout, /contract bundle OK/);
-  assert.match(checked.stdout, /LubanFeatureRpcInterface 1\.88\.0/);
+  assert.match(checked.stdout, /LubanFeatureRpcInterface 1\.89\.0/);
 });

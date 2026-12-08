@@ -36,7 +36,7 @@
 | historyPosition | 必须与 `sourceToken` 属于**同一 pinned revision** 的有序历史位置；token/position 任一不匹配即拒绝。undo/redo/reorder/push/rebase/copy/fork 语义见 §3.3 规则 6。 |
 | token 获取 | MS 通过 **session handshake**（§3.3.1 `QuerySourceTokenRequestV2/ResponseV2`）签发；不新增第二 RPC 方法、不使用合成 token。 |
 | MS/GS | Q-7 只解析 MS 文档锚点；op-local/mixed 返回 `unsupported(op-local-domain)`；GS 不在调用链内、不回调。 |
-| 版本 | `LubanFeatureRpcInterface` additive minor bump，提议 **1.88.0 → 1.89.0**（最终由 CCB 定，本 ADR 不冻结）。 |
+| 版本 | `LubanFeatureRpcInterface` additive minor bump，提议 **1.88.0 → 1.89.0**（最终由 CCB 定，本 ADR 不冻结）。**2026-12-08 列车事实**：1.89.0 已由 sketch v2 公共契约（D-2026-12-08-06 / ADR-MAP-21 §10）先行打开；Q-7 `resolveQuerySpec` 仍是同一 1.89.0 列车内的成员，其方法体/shared 接口声明待本 ADR 的 Q-7 切片落地，不另起版本号。 |
 | ADR-MAP-16 | 显式修订其 §2.4“不新增 `resolveQuerySpec` / 不新增任何 RPC 方法”的非目标，仅对 Q7-A 单方法开例外；其余非目标不变。 |
 | 状态 | 本文不是 ARB 批准、不是接口冻结、不是实现完成、不是发布/Gate 证据。 |
 
@@ -513,6 +513,20 @@ StandaloneDb 测试 + 真栈 e2e + 回滚/恢复演练。G-J0 不关闭任何 Ga
 sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、clean bundle
 `sha256:15c234d9…`（source `0e04e95d…`）。Q-7 变更后这些值必然变化；**本文不把任何记录值
 当冻结/发布证据**，实现必须重新生成并在 PR 中记录新值。
+
+**2026-12-08 版本列车增补（D-2026-12-08-06）**：Owner 已批准 sketch v2 public RPC 与 Q-7
+**同批进入 `interfaceVersion 1.89.0`**，一次 freeze/bundle、配对 shared→backend→web 发布。
+当前 shared 已因 sketch v2 契约切片 bump 到 **1.89.0**（Feature RPC sourceHash
+`sha256:bbdd9641…`；记录见 ADR-MAP-21 §10.3），但 **`resolveQuerySpec` 方法尚未加入
+`LubanFeatureRpcInterface`**。Q-7 切片落地时：
+
+1. 不再次 bump `interfaceVersion`（仍为 1.89.0，除非 CCB 另有裁决）；
+2. 在**同一** freeze/bundle 列车上追加方法/DTO，并重新生成
+   `contract-freeze.json`/`contract-bundle.json`，记录新 hash；
+3. 遵守本 ADR §3.1 的“恰好一个新方法”与 §3.3–§3.4 的严格 DTO/scope/token 规则；
+4. 与 sketch 方法一起按 shared→backend→web 配对发布；公共方法默认 off。
+
+本增补不改变本 ADR 的 Proposed/未签状态，也不宣称 Q-7 已实现。
 
 ---
 

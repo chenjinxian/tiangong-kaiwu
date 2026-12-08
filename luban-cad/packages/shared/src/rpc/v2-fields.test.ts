@@ -186,15 +186,16 @@ describe("RPC v2 fields: BodyRef/BodyInfo", () => {
 });
 
 describe("RPC v2 fields: sketch generation/revision", () => {
-  it("accepts paramsVersion 1|2, non-negative sketchRevision, non-empty designHash and canonical regionId", () => {
+  it("accepts paramsVersion 1|2, non-negative sketchRevision, canonical designHash and canonical regionId", () => {
+    const designHash = `sha256:${"a".repeat(64)}`;
     expect(validateSketchV2Fields({
       paramsVersion: 1,
       sketchRevision: 0,
-      designHash: "abc123",
+      designHash,
       regionId,
     })).toMatchObject({
       ok: true,
-      value: { paramsVersion: 1, sketchRevision: 0, designHash: "abc123", regionId },
+      value: { paramsVersion: 1, sketchRevision: 0, designHash, regionId },
     });
     expect(validateSketchV2Fields({ paramsVersion: 2 })).toMatchObject({
       ok: true,
@@ -202,11 +203,16 @@ describe("RPC v2 fields: sketch generation/revision", () => {
     });
   });
 
-  it("rejects paramsVersion 3, negative/fractional revision, empty hash and non-canonical regionId", () => {
+  it("rejects paramsVersion 3, negative/fractional revision, non-canonical hash and non-canonical regionId", () => {
     expectCode(validateSketchV2Fields({ paramsVersion: 3 }), "rpc-v2/unsupported-params-version");
     expectCode(validateSketchV2Fields({ sketchRevision: -1 }), "rpc-v2/invalid-sketch-revision");
     expectCode(validateSketchV2Fields({ sketchRevision: 1.5 }), "rpc-v2/invalid-sketch-revision");
     expectCode(validateSketchV2Fields({ designHash: "" }), "rpc-v2/invalid-design-hash");
+    expectCode(validateSketchV2Fields({ designHash: "abc123" }), "rpc-v2/invalid-design-hash");
+    expectCode(
+      validateSketchV2Fields({ designHash: `sha256:${"A".repeat(64)}` }),
+      "rpc-v2/invalid-design-hash",
+    );
     expectCode(validateSketchV2Fields({ regionId: "0x1234" }), "rpc-v2/invalid-id");
   });
 });

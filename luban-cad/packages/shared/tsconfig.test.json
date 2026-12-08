@@ -18,6 +18,7 @@
   },
   "include": [
     "src/rpc/LubanFeatureRpcInterface.test.ts",
+    "src/rpc/sketch-v2-rpc.test.ts",
     "src/rpc/v2-fields.test.ts",
     "src/expressions/expression-evaluator.test.ts",
     "src/LubanIpcInterface.test.ts",

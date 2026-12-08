@@ -7,8 +7,8 @@
     "entryCount": 21,
     "frozenCount": 0,
     "canonicalByteLength": 80043,
-    "canonicalInputSha256": "sha256:6d63d5df853af8c64543d3a17761a18ea5a1b7952d184bd3edfa8addc2ff9b3b",
-    "manifestHash": "sha256:6d63d5df853af8c64543d3a17761a18ea5a1b7952d184bd3edfa8addc2ff9b3b",
+    "canonicalInputSha256": "sha256:0d8648e1f1cdd3e22136a017fa223d4913b827780efdb03a2aa89101ee402f88",
+    "manifestHash": "sha256:0d8648e1f1cdd3e22136a017fa223d4913b827780efdb03a2aa89101ee402f88",
     "recompute": "node scripts/generate-feature-manifest.mjs --vector v2-shadow",
     "canonicalInputCommand": "node scripts/generate-feature-manifest.mjs --vector v2-shadow --print-canonical"
   },
@@ -18,8 +18,8 @@
     "entryCount": 21,
     "frozenCount": 21,
     "canonicalByteLength": 80043,
-    "canonicalInputSha256": "sha256:878f41317c7058255f60118b1e7282c9b00b573e3ec2ffc918c4bbfb41e85f52",
-    "manifestHash": "sha256:878f41317c7058255f60118b1e7282c9b00b573e3ec2ffc918c4bbfb41e85f52",
+    "canonicalInputSha256": "sha256:f49844b0356aae742145f01d61241a83a5f09d5c71b3faa49e87c31bcc45bcae",
+    "manifestHash": "sha256:f49844b0356aae742145f01d61241a83a5f09d5c71b3faa49e87c31bcc45bcae",
     "recompute": "node scripts/generate-feature-manifest.mjs --vector v2-enforce",
     "canonicalInputCommand": "node scripts/generate-feature-manifest.mjs --vector v2-enforce --print-canonical"
   }

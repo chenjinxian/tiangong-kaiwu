@@ -28,6 +28,14 @@
 > **2026-12-08 修订（D-2026-12-08-04）**：新增 §D-21.13 共享顶点身份
 > （additive `sharedOwners`；旧单 owner 设计不变；merge 是编辑而非迁移）；
 > 不改变 D-21.1..D-21.12、S-01..S-08、默认 off 或任何 Gate/Stage。
+>
+> **2026-12-08 增补（D-2026-12-08-06，§10）**：Owner 批准公共 **shared-only** RPC 契约
+> 切片——`LubanFeatureRpcInterface` additive `getSketchDesign`/`applySketchEdit`、
+> `FeatureOpResult.sketch`（sketchRevision/designHash/idMap）、严格 v2 DTO/validator，
+> `interfaceVersion` 1.88.0 → **1.89.0**（与 Q-7 `resolveQuerySpec` 同一版本列车）。
+> 本增补只交付 shared 契约/冻结/bundle；**没有** backend handler、Web、真栈、产品写路径
+> 或 release；公共方法默认 off，启用仍由 release owner/独立门控制。D-21.11 的“内部切片
+> 不改 shared”结论被本条**仅就 shared 契约**取代，其余不变。
 
 ---
 
@@ -245,12 +253,19 @@ Owner 2026-12-07 追加裁决（`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-1
 
 ### D-21.11 接口面：内部服务，无公共 RPC/DTO 变更
 
+> **2026-12-08 增补（D-2026-12-08-06）**：公共 shared RPC 契约已由 §10 单独授权并交付
+> （`getSketchDesign`/`applySketchEdit`/`FeatureOpResult.sketch`；1.89.0）。本节以下
+> “本切片不改 shared”仅指 §1–§9 的**内部持久化切片**；backend handler、Web、真栈与
+> 产品启用仍未实现、仍受独立门约束。
+
 - 本切片不新增/修改 `LubanFeatureRpcInterface`、shared DTO、`FeatureOpResult`、
   `interfaceVersion` 或 `contract-freeze.json`。
 - 未来公共面（另行 ADR + CCB + 配对发布）：
   `getSketchDesign(sketchId, partStudioId?)` 独立只读方法；
   `applySketchEdit` FeatureOp（base pins + ops + idMap 结果）；
   `createSketchV2` 创建入口；drag session。
+  （2026-12-08：前两项的 **shared-only 契约**已由 D-2026-12-08-06 落地；`createSketchV2`
+  与 drag session 仍未批准/未实现。）
 - 本切片不接 web；`VITE_SKETCH_V2_MODE` 与写门留待 Web 启用 ADR。
 - `replaceSketchDesign` 仅在维护 CLI/受控导入（HITL+ACL+审计+P0 例外）中允许；
   本切片**不实现**为产品 API。
@@ -387,7 +402,9 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
 4. **v2 SketchOutput / RegionId / 下游消费**（S-01）：未实现，下游继续 fail-closed。
 5. **externalRefs / 投影 / Use / Intersection**（B-15-11/AG3）：只读/空。
 6. **公共 RPC/DTO**（`getSketchDesign`/`applySketchEdit`/`createSketchV2`）与 Web 启用：
-   另行 ADR + CCB + 配对发布。
+   另行 ADR + CCB + 配对发布。**2026-12-08 更新**：`getSketchDesign`/`applySketchEdit` 的
+   shared-only 契约/validator/freeze/bundle 已按 D-2026-12-08-06 落地（§10，1.89.0）；
+   backend handler、Web 启用、`createSketchV2`、drag session 仍开放。公共方法默认 off。
 7. **schema 评审**：私有 1.0.4 M3 类/行标记的正式 schema ADR/评审仍待；本切片不加字段。
 8. **drag/inference/accept-as-driven**：X-05 关闭前不做；AT-12 Not Runnable。
 9. **push/pull/rebase 对 journal/cache 的影响**（M11）：未做。
@@ -412,6 +429,9 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
     只允许双读，不得宣称迁移完成。
 17. **shared designHash validator / SketchVertexRole**：公共 RPC 切片必须在同 PR 收紧
     validator 并裁决角色联合（X-31/freeze）；本切片不修改 shared。
+    **2026-12-08 更新（已交付部分）**：公共契约切片已把 `v2-fields.ts` 的 `designHash`
+    收紧为 `^sha256:[0-9a-f]{64}$` 并更新 `rpc-validator-freeze.json`（X-31）；v2 角色
+    契约只使用 `sketch-ir.ts` 严格联合（顶层身份域同名类型的 alias/rename 仍开放）。
 18. **journal projection payload schema**：`payloadSchemaVersion`、unknown-key 行为与
     兼容规则必须纳入私有 schema 评审（RT-35）。
 
@@ -480,3 +500,102 @@ solver worker、region/output 证据。本 ADR 不宣称 A8/A10/AT-12 或 Gate �
 | RT-34 (Medium) | **Resolved**：§8 明确 public B0 状态一致、原型非公开实现。 |
 | RT-35 (Medium) | **Deferred to private schema review**：§D-21.12 payloadSchemaVersion/unknown-key；不得以“无 EC schema 变更”覆盖 payload 语义。 |
 | RT-38 (Low) | **Resolved**：§8 标注私有符号不可独立验证，仅类别级。 |
+
+---
+
+## 10. 公共 RPC 契约切片（D-2026-12-08-06 增补；shared-only）
+
+> 状态：**Owner-acting ARB sign-off 2026-12-08；default-off contract slice；not released。**
+> Owner 决定：`AG1-OWNER-DECISIONS-2026-12-07.md` §12 D-2026-12-08-06。本条只记录
+> **shared 公共契约**的落地事实；不是 backend/Web 实现、不是产品启用、不是发布/Gate 证据。
+
+### 10.1 方法与版本
+
+| 项 | 落地 |
+|---|---|
+| 读方法 | `LubanFeatureRpcInterface.getSketchDesign(iModelKey, sketchId, partStudioId?)` → `SketchDesignReadResultV2`；只读、零写，不降级 legacy。 |
+| 写方法 | `LubanFeatureRpcInterface.applySketchEdit(iModelKey, request, sessionId, partStudioId?)` → `SketchEditResultV2`；有序 all-or-nothing 批次；一次调用=一个 EditTxn/undo group 目标。 |
+| FeatureOp 结果 | `FeatureOpResult.ok` 增 optional `sketch: SketchFeatureOpResultV2`（`sketchRevision`/`designHash`/optional `idMap`）；失败分支不变。 |
+| 版本 | `interfaceVersion` **1.88.0 → 1.89.0**（additive minor）。与 Q-7 `resolveQuerySpec` 同一 **1.89.0 版本列车**；Q-7 方法仍待其自身切片落地，本增补不声明其已实现。 |
+| legacy | `getSketch`/`updateSketch`/`insertSketch` 及其 DTO 逐字不变；不新增第二草图写 API；不提供 drag。 |
+
+### 10.2 DTO（最小 additive；不复制 SketchDefinitionV2）
+
+- `SketchDesignV2Read`：`{ kind:"v2"; sketchId; paramsVersion:2; sketchRevision; designHash; journalSeq; definition: SketchDefinitionV2 }`。
+  直接复用 shared `SketchDefinitionV2`（设计事实唯一来源）；`sketchRevision`/`designHash`/
+  `journalSeq` 是 ADR-MAP-09 `CommandJournal` head 的只读投影。
+- `SketchDesignReadUnavailable`：`{ kind:"unavailable"; sketchId; code; diagnostics? }`；
+  稳定码集合 `sketch/not-v2`、`sketch/migration-required`、`sketch/format-unavailable`、
+  `PARAMS_VERSION_UNSUPPORTED`、`sketch/invalid-design`、`sketch/not-authorized`、
+  `sketch/internal`；不返回部分设计。
+- `SketchEditRequestV2`：`{ requestVersion:2; sketchId; baseRevision; baseDesignHash;
+  baseJournalSeq; ops }`；三个 base pin 全部必填且必须等值于当前行/CommandJournal head
+  （`sketch/base-stale` 零写；旧 base 在 undo 后不得复活）。
+- `SketchEditOpV2`（D-21.6 已批准 op 集）：`createEntity`/`updateEntity`/`deleteEntity`/
+  `createConstraint`/`updateConstraintDimension`/`deleteConstraint`。每 op 必填 `opId`
+  （批次内唯一，仅关联/审计，不是幂等键）；`create*` 使用不持久的 `draftKey`。
+  首切片可写实体 kind 仅 `point/line/circle/arc/fitSpline`；几何复用
+  `SketchEntityGeometry`；更新只接受名义几何（结构变化走 delete+create）。
+- 绑定：`entity`/`vertex`/`origin` 稳定引用，或 `draftEntity`/`draftVertex`（只能引用
+  **同一批次更早**的 `createEntity`）。external 绑定不在本切片；solved/region/local int/
+  externalRefs 变更一律拒绝。
+- `SketchEditResultV2`：成功 `{ ok:true; sketchId; sketchRevision; designHash; journalSeq;
+  idMap }`（`idMap` 为 `{draftKey, stableId, kind:"entity"|"vertex"|"constraint"}`，可为空）；
+  失败 `{ ok:false; error; code; opIndex?; opId?; path?; diagnostics? }`，不携带 revision/idMap。
+- 上限：`SKETCH_EDIT_MAX_OPS_V2=1000`、`SKETCH_EDIT_MAX_BINDINGS_V2=256`；校验拒绝空批次、
+  稀疏数组与超限 payload。
+
+### 10.3 严格 validator 与冻结
+
+- `src/rpc/v2-fields.ts` additive 新增：`parse/validateSketchEditRequestV2`、
+  `parse/validateSketchDesignReadResultV2`、`parse/validateSketchEditResultV2`、
+  `validateFeatureOpSketchResultV2`、`checkSketchEditBasePinsV2`、
+  `isSketchDesignHashV2`、`SKETCH_EDIT_MAX_OPS_V2`、`SKETCH_EDIT_MAX_BINDINGS_V2`。
+- strict own-data：未知 key、非 plain、accessor、symbol、稀疏数组、原型污染键一律
+  `rpc-v2/*` 稳定码拒绝；`getSketchDesign.definition` 重跑 `parseSketchDefinitionV2`，
+  envelope/definition `sketchId` 必须一致。
+- **RT-15 已交付**：`validateSketchV2Fields.designHash` 收紧为
+  `^sha256:[0-9a-f]{64}$`（旧 “non-empty string” 不再接受）；X-31
+  `rpc-validator-freeze.json` 同 PR 更新。重新计算 `designHash` 并逐字节比对仍为 backend 职责。
+- 记录值（本切片实现时点，**非发布证据**）：
+  - Feature RPC sourceHash `sha256:bbdd96419177496fa9704acab5c3c24e319ab91f479253e445efefaf2dbfaaed`；
+  - `contract-freeze.json` 文件 sha256 `sha256:497e87687ed9b9f18b299a13fe47905da3690532a52c2010ad2d7e020418842b`；
+  - `v2-fields.ts` token-stream `sha256:f11adf218a9623cc8d1bffe2a9df8b6e3b45d7a23a9a1ddd59f145117d0bbef3`；
+  - `rpc-validator-freeze.json` 文件 sha256 `sha256:c0e3564819d21ba04bb3c20e8958fa8affe1dacc41e6a88fffaedc41efb4862d`；
+  - `contract-bundle.json` 文件 sha256 `sha256:7a8fbbb6b1a6a113398cf92e3ca8702fa0960232d1e4402c7957894ffa726bf6`
+    （dirty test build；release 必须 clean commit 重新生成且 `--mode release` PASS）；
+  - modeling freeze **未回归**：`sha256:9d0ed436a378…`（shared-only RPC 契约不修改
+    `src/modeling/**` 或 modeling 导出面）。
+- 证据级别：shared 单测/契约（49 files / 1703 tests，其中本切片新增 25 tests）、`tsc`、
+  ESLint、`check-contract-freeze`/`check-rpc-validator-freeze`/`check-modeling-freeze`、
+  `generate-contract-bundle` + `check-contract-bundle --mode ci`（dirty 警告）。**没有**
+  backend handler、Web、真栈 e2e、solver worker、region/output 或发布证据。
+
+### 10.4 backend/web 待实现（不在本切片）
+
+- **modeling-server**：FeatureRpc handler `getSketchDesign`/`applySketchEdit`；格式门/
+  读面一致性（D-21.7）；base pin 对 CommandJournal head 的读取（J-02）；ACL/写租约/
+  capability token；事务外 solve seam；事务内 Naming 分配 + strict reparse + 单 EditTxn；
+  失败零写；`idMap` 回传；`sketch/output-unavailable` 下游门；`FeatureOpResult.sketch` 填充。
+- **Web**：`VITE_SKETCH_V2_MODE`/写门、只读 design 消费、idMap 合并、错误本地化；
+  不得直接写 BIS/params、不得把 draftKey 持久化、不得用 legacy solved 坐标当设计。
+- 公共方法必须 **default-off**；启用需独立 Web/启用 ADR + CCB + 配对发布。
+
+### 10.5 仍开放（Owner/ARB）
+
+1. 1.89.0 列车内 Q-7 `resolveQuerySpec` 方法与 sketch 方法的最终同批 freeze/bundle/发布顺序
+   （见 ADR-MAP-17 §3.10 增补）。
+2. `createSketchV2` 创建入口与 drag session 未批准。
+3. 公共方法启用门/feature flag 与 release owner 启用清单。
+4. `SketchVertexRole` 顶层身份域同名导出的 alias/rename（RT-16）仍待 shared 版本治理。
+5. solve summary（under/outputEligible）是否进入 `applySketchEdit` 响应：本切片未包含，
+   需在 output/receipt 或 Web 启用切片决定。
+6. shared 包 semver 仍为 1.0.0，而 `interfaceVersion=1.89.0`；版本列车策略由 Owner 决定。
+
+### 10.6 不宣称
+
+- 不宣称 backend handler、Web、真栈、产品草图 v2 写路径、drag、solver worker、
+  `SketchOutput`/receipt、下游消费或 release 已实现；
+- 不宣称公共方法已启用（默认 off）；
+- 不宣称 Q-7 `resolveQuerySpec` 已加入 shared/已实现（仅同一版本列车）；
+- 不宣称 G0/G1/G2/G3/Stage 1 或任何 Gate 状态变化。

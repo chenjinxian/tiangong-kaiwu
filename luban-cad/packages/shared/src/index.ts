@@ -263,15 +263,42 @@ export type {
   MoveFaceParams,
   DraftParams,
   FeatureMirrorParams,
+  // v1.89（D-2026-12-08-06 / ADR-MAP-21：sketch v2 design RPC；default-off）
+  SketchFeatureOpResultV2,
+  SketchDesignReadErrorCode,
+  SketchDesignV2Read,
+  SketchDesignReadUnavailable,
+  SketchDesignReadResultV2,
+  SketchEditIdMapEntryV2,
+  SketchEditBindingRefV2,
+  SketchEditBindingV2,
+  SketchEditOpV2,
+  SketchEditRequestV2,
+  SketchEditErrorCode,
+  SketchEditSuccessV2,
+  SketchEditFailureV2,
+  SketchEditResultV2,
 } from './rpc/LubanFeatureRpcInterface.js';
 // R1-FIX P2：v1.88 additive v2 字段的 shared 校验入口（backend 调用；不接线）。
 export {
   RpcV2FieldError,
+  isSketchDesignHashV2,
+  SKETCH_EDIT_MAX_BINDINGS_V2,
+  SKETCH_EDIT_MAX_FIT_POINTS_V2,
+  SKETCH_EDIT_MAX_OPS_V2,
+  checkSketchEditBasePinsV2,
+  parseSketchDesignReadResultV2,
+  parseSketchEditRequestV2,
+  parseSketchEditResultV2,
   validateBodyInfoV2Fields,
   validateBodyRefV2Fields,
   validateFaceRefsV2Alignment,
+  validateFeatureOpSketchResultV2,
   validateFeatureTreeEntryV2Fields,
   validateParamsDeclarationFields,
+  validateSketchDesignReadResultV2,
+  validateSketchEditRequestV2,
+  validateSketchEditResultV2,
   validateSketchV2Fields,
 } from './rpc/v2-fields.js';
 export type {
@@ -283,6 +310,9 @@ export type {
   RpcV2FieldDiagnostic,
   RpcV2FieldErrorCode,
   RpcV2ValidationResult,
+  SketchEditBasePinCheckV2,
+  SketchEditBasePinsV2,
+  SketchEditHeadPinsV2,
   SketchV2Fields,
 } from './rpc/v2-fields.js';
 

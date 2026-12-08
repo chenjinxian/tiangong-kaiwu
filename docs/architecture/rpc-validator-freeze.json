@@ -8,8 +8,8 @@
       "id": "@luban-cad/shared:src/rpc/v2-fields",
       "package": "@luban-cad/shared",
       "source": "luban-cad/packages/shared/src/rpc/v2-fields.ts",
-      "sourceHash": "sha256:dea285555204b1bf9fa9a08bc137880aafaffa849f5678c055e326de156bf8cd",
-      "note": "Shared validator entry for the additive v1.88 RPC v2 fields (FeatureTreeEntry/BodyRef/BodyInfo/Sketch/ParamsDeclaration/faceRefsV2). Must be called by backend consumers before trusting v2 fields."
+      "sourceHash": "sha256:f11adf218a9623cc8d1bffe2a9df8b6e3b45d7a23a9a1ddd59f145117d0bbef3",
+      "note": "Shared validator entry for the additive v1.88 RPC v2 fields (FeatureTreeEntry/BodyRef/BodyInfo/Sketch/ParamsDeclaration/faceRefsV2) plus the v1.89 sketch v2 addendum (strict getSketchDesign/applySketchEdit request/result parsing, ordered draftKey batch rules, idMap, canonical sha256 designHash and base-pin equality). Must be called by backend consumers before trusting v2 fields."
     }
   ]
 }
