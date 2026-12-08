@@ -100,6 +100,23 @@ import {
   OUTPUT_REVISION_MAX,
   parseOutputRevisionWire,
 } from "./history-contract.js";
+import {
+  GS_FEATURE_SPI_VERSION,
+  type GsFeatureOutputSpec,
+  gsFeatureSpiEntryOf,
+  GsFeatureSpiError,
+  type GsSpiFeatureType,
+  parseGsFeatureMaterializedParams,
+} from "./gs-feature-spi.js";
+
+/**
+ * GSP-P0 GeometryOp SPI (ADR-MAP-19 §4.4 / D-03): the feature SPI lives in
+ * `gs-feature-spi.ts` and is exported as the `gsFeatureSpi` namespace from
+ * `modeling/index.ts`. It extends this same GS contract with one additive
+ * `GsOpPlanV2` op kind (`feature`) and per-feature typed materialized fields;
+ * it does not define a second protocol. This module deliberately has no
+ * re-export edges so it stays an ordinary module (not a barrel).
+ */
 
 // =============================================================================
 // Errors
@@ -114,7 +131,11 @@ export type GsProtocolErrorCode =
   | "ERR_GS_OUTCOME"
   | "ERR_GS_READ"
   | "ERR_BUDGET"
-  | "ERR_GS_PROTOCOL_VERSION";
+  | "ERR_GS_PROTOCOL_VERSION"
+  | "ERR_GS_FEATURE_TYPE"
+  | "ERR_GS_FEATURE_UNSUPPORTED"
+  | "ERR_GS_FEATURE_FIELD"
+  | "ERR_GS_FEATURE_MAPPING";
 
 /**
  * Protocol family discriminator (ADR-MAP-19 GS-D2 / RT-10).
@@ -1498,8 +1519,17 @@ export function parseGsWorkerFaultReceipt(
 // OpPlan / op-local queries
 // =============================================================================
 
+/** v1 legacy op kinds (read-only conformance). */
 export const GS_OP_TYPES = ["create-merge", "query"] as const;
 export type GsOpType = (typeof GS_OP_TYPES)[number];
+
+/**
+ * v2 product op kinds. `feature` is the GSP-P0 additive op kind carrying the
+ * 21-feature GeometryOp SPI payload (ADR-MAP-19 §4.4). It is the only plan
+ * extension; create-merge/query semantics are unchanged.
+ */
+export const GS_OP_TYPES_V2 = ["create-merge", "query", "feature"] as const;
+export type GsOpTypeV2 = (typeof GS_OP_TYPES_V2)[number];
 
 export const GS_QUERY_KINDS = [
   "entity",
@@ -1615,7 +1645,40 @@ export interface GsQueryOpV2 {
   materializedParams?: GsOpMaterializedParams;
 }
 
-export type GsOpV2 = GsCreateMergeOp | GsQueryOpV2;
+/**
+ * Named input binding for a feature op. `inputId` is one of the feature's
+ * generated-manifest input ids (e.g. `profiles`/`entities`/`mergeScope`);
+ * `queryOpId` must reference an earlier `query` op in the same plan. The actual
+ * QuerySpec stays in that query op, so the existing v2 query hash/digest
+ * coverage remains the only query authority.
+ */
+export interface GsFeatureInputRefV2 {
+  inputId: string;
+  queryOpId: string;
+}
+
+/**
+ * GSP-P0 feature op (ADR-MAP-19 §4.4 / D-03).
+ *
+ * The op owns its typed materialized params. `paramsVersion` and
+ * `paramsSchemaId` pin the generated-manifest field table; `outputs` must
+ * exactly match the SPI mapping. There is deliberately no top-level
+ * `EvalRequest.materializedParams` and no untyped params bag.
+ */
+export interface GsFeatureOpV2 {
+  id: string;
+  type: "feature";
+  featureType: GsSpiFeatureType;
+  opVersion: typeof GS_FEATURE_SPI_VERSION;
+  paramsVersion: number;
+  paramsSchemaId: string;
+  outputRevision: string;
+  materializedParams: GsOpMaterializedParams;
+  outputs: GsFeatureOutputSpec[];
+  inputs?: GsFeatureInputRefV2[];
+}
+
+export type GsOpV2 = GsCreateMergeOp | GsQueryOpV2 | GsFeatureOpV2;
 export type GsOpPlanV2 = GsOpV2[];
 
 export function isGsQueryNode(value: unknown): value is GsQueryNode {
@@ -1651,7 +1714,7 @@ function walkQueryNodes(
 function requirePriorOp(
   value: unknown,
   path: string,
-  priorOps: ReadonlyMap<string, GsOpType>,
+  priorOps: ReadonlyMap<string, GsOpTypeV2>,
 ): string {
   const opId = expectNonEmptyString(value, path, "ERR_GS_OP_PLAN");
   if (!priorOps.has(opId)) {
@@ -1667,7 +1730,7 @@ function requirePriorOp(
 function validateQueryNode(
   node: Record<string, unknown>,
   path: string,
-  priorOps: ReadonlyMap<string, GsOpType>,
+  priorOps: ReadonlyMap<string, GsOpTypeV2>,
   seenNodeIds: Set<string>,
 ): void {
   if (node.kind === "msCallback") {
@@ -1841,6 +1904,99 @@ function parseGsMaterializedParams(
   }
 }
 
+function featureSpiProtocolCode(
+  error: GsFeatureSpiError,
+): GsProtocolErrorCode {
+  switch (error.code) {
+    case "gs-feature/unknown-feature":
+      return "ERR_GS_FEATURE_TYPE";
+    case "gs-feature/unsupported-feature":
+      return "ERR_GS_FEATURE_UNSUPPORTED";
+    case "gs-feature/invalid-pin":
+      return "ERR_GS_FEATURE_MAPPING";
+    default:
+      return "ERR_GS_FEATURE_FIELD";
+  }
+}
+
+/**
+ * Wrap a GSP-P0 SPI failure into the GS protocol error shape. Unknown feature
+ * types, explicitly unsupported interfaces, field/type violations and pin
+ * mismatches each keep a stable code instead of collapsing into a generic
+ * parse failure.
+ */
+function wrapFeatureSpiError<T>(fn: () => T, path: string): T {
+  try {
+    return fn();
+  } catch (error) {
+    if (error instanceof GsFeatureSpiError) {
+      throw new GsProtocolError(
+        featureSpiProtocolCode(error),
+        error.path.length > 0 ? error.path : path,
+        error.message,
+      );
+    }
+    throw error;
+  }
+}
+
+function parseGsFeatureOutputV2(
+  value: unknown,
+  path: string,
+): GsFeatureOutputSpec {
+  const obj = expectRecord(value, path, "ERR_GS_FEATURE_MAPPING");
+  rejectUnknownKeys(
+    obj,
+    ["portId", "kind", "cardinality"],
+    path,
+    "ERR_GS_FEATURE_MAPPING",
+  );
+  return {
+    portId: expectNonEmptyString(
+      obj.portId,
+      `${path}.portId`,
+      "ERR_GS_FEATURE_MAPPING",
+    ),
+    kind: expectEnum(
+      obj.kind,
+      GS_ENTITY_KINDS,
+      `${path}.kind`,
+      "ERR_GS_FEATURE_MAPPING",
+    ),
+    cardinality: expectEnum(
+      obj.cardinality,
+      ["one", "many"] as const,
+      `${path}.cardinality`,
+      "ERR_GS_FEATURE_MAPPING",
+    ),
+  };
+}
+
+function parseGsFeatureInputRefV2(
+  value: unknown,
+  path: string,
+): GsFeatureInputRefV2 {
+  const obj = expectRecord(value, path, "ERR_GS_FEATURE_MAPPING");
+  rejectUnknownKeys(
+    obj,
+    ["inputId", "queryOpId"],
+    path,
+    "ERR_GS_FEATURE_MAPPING",
+  );
+  return {
+    inputId: expectNonEmptyString(
+      obj.inputId,
+      `${path}.inputId`,
+      "ERR_GS_FEATURE_MAPPING",
+    ),
+    queryOpId: expectNonEmptyString(
+      obj.queryOpId,
+      `${path}.queryOpId`,
+      "ERR_GS_FEATURE_MAPPING",
+    ),
+  };
+}
+
 /**
  * Strictly parse an ordered v1 legacy OpPlan (read-only conformance).
  *
@@ -1863,7 +2019,7 @@ export function parseOpPlanV1Legacy(value: unknown, path = "opPlan"): GsOpPlan {
     fail("ERR_GS_OP_PLAN", path, "OpPlan must contain at least one op");
   }
   const ops: GsOp[] = [];
-  const priorOps = new Map<string, GsOpType>();
+  const priorOps = new Map<string, GsOpTypeV2>();
   const opIds = new Set<string>();
   const outputRevisions = new Set<string>();
   const knownEntities = new Set<string>();
@@ -2042,7 +2198,7 @@ function walkGsQuerySpecV2(
 function requirePriorGsOpV2(
   value: unknown,
   path: string,
-  priorOps: ReadonlyMap<string, GsOpType>,
+  priorOps: ReadonlyMap<string, GsOpTypeV2>,
 ): string {
   return requirePriorOp(value, path, priorOps);
 }
@@ -2050,7 +2206,7 @@ function requirePriorGsOpV2(
 function validateGsQueryNodeReferencesV2(
   node: QuerySpecV2Node,
   path: string,
-  priorOps: ReadonlyMap<string, GsOpType>,
+  priorOps: ReadonlyMap<string, GsOpTypeV2>,
 ): void {
   const anyNode = node as unknown as Record<string, unknown>;
   switch (node.kind) {
@@ -2100,7 +2256,7 @@ function validateGsQueryNodeReferencesV2(
 function parseGsQueryNodeV2(
   value: unknown,
   path: string,
-  priorOps: ReadonlyMap<string, GsOpType>,
+  priorOps: ReadonlyMap<string, GsOpTypeV2>,
   seenNodeIds: Set<string>,
 ): GsQueryNodeV2 {
   const obj = expectRecord(value, path, "ERR_GS_OP_PLAN");
@@ -2163,7 +2319,7 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
     fail("ERR_GS_OP_PLAN", path, "OpPlan must contain at least one op");
   }
   const ops: GsOpV2[] = [];
-  const priorOps = new Map<string, GsOpType>();
+  const priorOps = new Map<string, GsOpTypeV2>();
   const opIds = new Set<string>();
   const outputRevisions = new Set<string>();
   const knownEntities = new Set<string>();
@@ -2172,7 +2328,7 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
   rawOps.forEach((raw, index) => {
     const opPath = `${path}[${index}]`;
     const obj = expectRecord(raw, opPath, "ERR_GS_OP_PLAN");
-    const type = expectEnum(obj.type, GS_OP_TYPES, `${opPath}.type`, "ERR_GS_OP_PLAN");
+    const type = expectEnum(obj.type, GS_OP_TYPES_V2, `${opPath}.type`, "ERR_GS_OP_PLAN");
     const id = expectNonEmptyString(obj.id, `${opPath}.id`, "ERR_GS_OP_PLAN");
     if (opIds.has(id)) {
       fail("ERR_GS_OP_PLAN", `${opPath}.id`, `Duplicate op id ${id}`);
@@ -2190,13 +2346,6 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
       );
     }
     outputRevisions.add(outputRevision);
-    const materializedParams =
-      obj.materializedParams === undefined
-        ? undefined
-        : parseGsMaterializedParams(
-            obj.materializedParams,
-            `${opPath}.materializedParams`,
-          );
 
     if (type === "create-merge") {
       rejectUnknownKeys(
@@ -2205,6 +2354,13 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
         opPath,
         "ERR_GS_OP_PLAN",
       );
+      const materializedParams =
+        obj.materializedParams === undefined
+          ? undefined
+          : parseGsMaterializedParams(
+              obj.materializedParams,
+              `${opPath}.materializedParams`,
+            );
       const rawCreates = expectArray(obj.creates, `${opPath}.creates`, "ERR_GS_OP_PLAN");
       if (rawCreates.length === 0) {
         fail("ERR_GS_OP_PLAN", `${opPath}.creates`, "create-merge requires at least one entity");
@@ -2243,13 +2399,20 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
         ...(mergeMappings === undefined ? {} : { mergeMappings }),
         ...(materializedParams === undefined ? {} : { materializedParams }),
       });
-    } else {
+    } else if (type === "query") {
       rejectUnknownKeys(
         obj,
         ["id", "type", "outputRevision", "queries", "materializedParams"],
         opPath,
         "ERR_GS_OP_PLAN",
       );
+      const materializedParams =
+        obj.materializedParams === undefined
+          ? undefined
+          : parseGsMaterializedParams(
+              obj.materializedParams,
+              `${opPath}.materializedParams`,
+            );
       const rawQueries = expectArray(obj.queries, `${opPath}.queries`, "ERR_GS_OP_PLAN");
       if (rawQueries.length === 0) {
         fail("ERR_GS_OP_PLAN", `${opPath}.queries`, "query op requires at least one query");
@@ -2267,6 +2430,153 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
         outputRevision,
         queries,
         ...(materializedParams === undefined ? {} : { materializedParams }),
+      });
+    } else {
+      // GSP-P0 feature op: closed 21-type SPI, op-owned typed materialization
+      // and an exact output mapping. No second protocol and no untyped bag.
+      rejectUnknownKeys(
+        obj,
+        [
+          "id",
+          "type",
+          "outputRevision",
+          "featureType",
+          "opVersion",
+          "paramsVersion",
+          "paramsSchemaId",
+          "materializedParams",
+          "outputs",
+          "inputs",
+        ],
+        opPath,
+        "ERR_GS_OP_PLAN",
+      );
+      const featureEntry = wrapFeatureSpiError(
+        () => gsFeatureSpiEntryOf(obj.featureType, `${opPath}.featureType`),
+        `${opPath}.featureType`,
+      );
+      const opVersion = expectNonNegativeSafeInteger(
+        obj.opVersion,
+        `${opPath}.opVersion`,
+        "ERR_GS_FEATURE_MAPPING",
+      );
+      if (opVersion !== featureEntry.opVersion) {
+        fail(
+          "ERR_GS_FEATURE_MAPPING",
+          `${opPath}.opVersion`,
+          `Feature opVersion ${opVersion} does not match SPI v${featureEntry.opVersion}`,
+        );
+      }
+      const paramsVersion = expectNonNegativeSafeInteger(
+        obj.paramsVersion,
+        `${opPath}.paramsVersion`,
+        "ERR_GS_FEATURE_MAPPING",
+      );
+      if (paramsVersion !== featureEntry.paramsVersion) {
+        fail(
+          "ERR_GS_FEATURE_MAPPING",
+          `${opPath}.paramsVersion`,
+          `Feature paramsVersion ${paramsVersion} does not match the SPI pin ${featureEntry.paramsVersion}`,
+        );
+      }
+      const paramsSchemaId = expectNonEmptyString(
+        obj.paramsSchemaId,
+        `${opPath}.paramsSchemaId`,
+        "ERR_GS_FEATURE_MAPPING",
+      );
+      if (paramsSchemaId !== featureEntry.paramsSchemaId) {
+        fail(
+          "ERR_GS_FEATURE_MAPPING",
+          `${opPath}.paramsSchemaId`,
+          `Feature paramsSchemaId does not match the SPI pin ${featureEntry.paramsSchemaId}`,
+        );
+      }
+      if (obj.materializedParams === undefined) {
+        fail(
+          "ERR_GS_FEATURE_FIELD",
+          `${opPath}.materializedParams`,
+          "A feature op requires its op-owned materializedParams envelope",
+        );
+      }
+      const materializedParams = wrapFeatureSpiError(
+        () =>
+          parseGsFeatureMaterializedParams(
+            obj.materializedParams,
+            featureEntry.featureType,
+            `${opPath}.materializedParams`,
+          ),
+        `${opPath}.materializedParams`,
+      );
+      const rawOutputs = expectArray(
+        obj.outputs,
+        `${opPath}.outputs`,
+        "ERR_GS_FEATURE_MAPPING",
+      );
+      if (rawOutputs.length === 0) {
+        fail(
+          "ERR_GS_FEATURE_MAPPING",
+          `${opPath}.outputs`,
+          "A feature op requires at least one declared output",
+        );
+      }
+      const outputs = rawOutputs.map((output, outputIndex) =>
+        parseGsFeatureOutputV2(output, `${opPath}.outputs[${outputIndex}]`));
+      if (!canonicalEquals(outputs, featureEntry.outputs)) {
+        fail(
+          "ERR_GS_FEATURE_MAPPING",
+          `${opPath}.outputs`,
+          `Feature outputs must exactly match the SPI mapping for ${featureEntry.featureType}`,
+        );
+      }
+      let inputs: GsFeatureInputRefV2[] | undefined;
+      if (obj.inputs !== undefined) {
+        const rawInputs = expectArray(
+          obj.inputs,
+          `${opPath}.inputs`,
+          "ERR_GS_FEATURE_MAPPING",
+        );
+        const seenInputIds = new Set<string>();
+        inputs = rawInputs.map((input, inputIndex) => {
+          const parsed = parseGsFeatureInputRefV2(
+            input,
+            `${opPath}.inputs[${inputIndex}]`,
+          );
+          if (!featureEntry.inputIds.includes(parsed.inputId)) {
+            fail(
+              "ERR_GS_FEATURE_MAPPING",
+              `${opPath}.inputs[${inputIndex}].inputId`,
+              `Feature ${featureEntry.featureType} has no input "${parsed.inputId}"`,
+            );
+          }
+          if (seenInputIds.has(parsed.inputId)) {
+            fail(
+              "ERR_GS_FEATURE_MAPPING",
+              `${opPath}.inputs[${inputIndex}].inputId`,
+              `Duplicate feature input "${parsed.inputId}"`,
+            );
+          }
+          seenInputIds.add(parsed.inputId);
+          if (priorOps.get(parsed.queryOpId) !== "query") {
+            fail(
+              "ERR_GS_OP_PLAN",
+              `${opPath}.inputs[${inputIndex}].queryOpId`,
+              `Feature input "${parsed.inputId}" must reference an earlier query op in the same plan`,
+            );
+          }
+          return parsed;
+        });
+      }
+      ops.push({
+        id,
+        type: "feature",
+        featureType: featureEntry.featureType,
+        opVersion: GS_FEATURE_SPI_VERSION,
+        paramsVersion,
+        paramsSchemaId,
+        outputRevision,
+        materializedParams,
+        outputs,
+        ...(inputs === undefined ? {} : { inputs }),
       });
     }
 

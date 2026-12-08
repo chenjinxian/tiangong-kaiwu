@@ -41,6 +41,7 @@
     "src/modeling/sketch-ir.test.ts",
     "src/modeling/sketch-v2.test.ts",
     "src/modeling/gs-protocol.test.ts",
+    "src/modeling/gs-feature-spi.test.ts",
     "src/modeling/mate.test.ts",
     "src/modeling/config.test.ts",
     "src/modeling/interop.test.ts",

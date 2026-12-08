@@ -823,6 +823,7 @@ export * from "./param-eval.js";
 export * from "./feature-executor.js";
 export * from "./sketch-ir.js";
 export * as gsContract from "./gs-protocol.js";
+export * as gsFeatureSpi from "./gs-feature-spi.js";
 export * as mateContract from "./mate.js";
 export * from "./config.js";
 export * from "./interop.js";
