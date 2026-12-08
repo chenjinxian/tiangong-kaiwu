@@ -8,10 +8,11 @@
  *
  * This module is the shared half of the owner-approved, default-off Q-7 slice:
  * request/response envelopes, the token-acquisition handshake DTOs and pure
- * validation/hash helpers. It deliberately does NOT add a method to
- * `LubanFeatureRpcInterface`, does NOT change `interfaceVersion`, and does NOT
- * register a handler. Adding the RPC method/version bump and the MS read-only
- * resolver remain separate gated slices (G-J0, Q-01/Q-03).
+ * validation/hash helpers. The single RPC method (`resolveQuerySpec`,
+ * ADR-MAP-17 Q7-A, same 1.89.0 train) is declared in
+ * `src/rpc/LubanFeatureRpcInterface.ts` and only references these DTOs; this
+ * module registers no handler and performs no I/O. The MS read-only resolver
+ * remains a separate gated slice (G-J0, Q-01/Q-03).
  *
  * The DTOs reuse the canonical query contract instead of defining a second
  * QuerySpec/ref/resolution family:

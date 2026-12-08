@@ -137,6 +137,25 @@ test('--update computes the real hash and the gate then passes', (t) => {
   assert.match(check.stdout, /src\/rpc\/v2-fields/);
 });
 
+test('CRLF checkout hashes the same as the repository LF source', (t) => {
+  const { dir, manifestPath } = writeFixture(t);
+  assert.equal(
+    run(['--update', '--root', dir, '--manifest', manifestPath]).status,
+    0,
+  );
+
+  // Simulate a Windows autocrlf checkout of the same repository source.
+  writeFileSync(
+    join(dir, SOURCE_REL),
+    SOURCE.replace(/\n/g, '\r\n'),
+    'utf8',
+  );
+
+  const check = run(['--root', dir, '--manifest', manifestPath]);
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stdout, /rpc validator freeze OK/);
+});
+
 test('comment and formatting-only edits are not drift', (t) => {
   const { dir, manifestPath } = writeFixture(t);
   assert.equal(

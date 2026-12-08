@@ -248,7 +248,8 @@
  *    `SketchRegionDto.regionId?/signature?/sketchRevision?/paramsVersion?`；
  *  - 拓扑 v2 引用 `edgeRefV2`/`faceRefV2`/`faceRefsV2`/`neutralFaceRefV2`
  *    （canonical `EdgeRefV2`/`FaceRefV2`，ID-only + fully-pinned scope）。
- * 旧字段逐字保留（dual-read）；缺省=旧载荷。**不新增 `resolveQuerySpec`**（Q-7 未批）、
+ * 旧字段逐字保留（dual-read）；缺省=旧载荷。v1.88 时点**未新增 `resolveQuerySpec`**
+ * （Q-7 未批；v1.89 由 ADR-MAP-17 Q7-A 追加，见下）、
  * 不改 `LubanRpcInterface` 1.1.0 / IPC 1.1.0、不做第二套 DTO。
  * 版本握手语义按 iTwin `RpcInterface.isVersionCompatible(backend, frontend)`（同 major、
  * backend minor >= frontend minor）：**1.87 backend 不能服务 1.88 web**；但
@@ -265,7 +266,9 @@
  * `SketchDefinitionV2`/`SketchEntityGeometry`/`SketchConstraint` 语义，不复制设计 DTO；
  * 不新增第二草图写 API、不提供 drag、不接受 solved/region/externalRefs 变更。
  * legacy `getSketch`/`updateSketch` 逐字不变。Q-7 `resolveQuerySpec` 与本批同属
- * **1.89.0 版本列车**之一（方法体仍待 Q-7 切片落地；本切片不声明其已实现）。
+ * **1.89.0 版本列车**（ADR-MAP-17 Q7-A；2026-12-08 追加）：唯一 additive 只读方法，
+ * 复用 `modeling/query-resolve.ts` DTO/严格 parser，不二次 bump、无 MS handler、
+ * 默认 off；方法面落地不等于接线/冻结/发布。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
@@ -282,6 +285,10 @@ import type {
 } from "../modeling/identity.js";
 import type { EdgeRefV2, FaceRefV2 } from "../modeling/identity-v2.js";
 import type { Quantity } from "../modeling/params.js";
+import type {
+  QueryResolveRequestV2,
+  QueryResolveResponseV2,
+} from "../modeling/query-resolve.js";
 import type {
   ManualConstraintKind,
   SketchBindingSide,
@@ -1879,6 +1886,35 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
   public async resolveEdgeRef(_iModelKey: string, _elementId: string, _subEntityId: number): Promise<{ ok: boolean; ref?: FilletEdgeRef; error?: string }> { return this.forward(arguments); }
   /** RW2-T7 v1.5：拾取元素面 → 持久拓扑 id（faceRefs/shell faces 表单值的寻址端点；op31 topologyIdFromSubEntity） */
   public async resolveFaceRef(_iModelKey: string, _elementId: string, _subEntityId: number): Promise<{ ok: boolean; ref?: LubanTopologyId; error?: string }> { return this.forward(arguments); }
+
+  /**
+   * v1.89（ADR-MAP-17 Q7-A；default-off，公共方法默认关闭）：Q-7 QuerySpec 只读解析。
+   *
+   * **只读/零写**：不获取写租约、不写 BIS/EC/`params`/cache/receipt/journal、
+   * 不分配持久 ID、不建 `TopologyBinding`/undo group、不推进 `journalSeq`、
+   * 不物化 artifact、不调用 GeometryService。返回既有 `QueryResolveResponseV2`
+   * （四态 `QueryResolutionV2` 信封或稳定错误码 blocked 信封），不是第二套 Query DTO。
+   *
+   * **严格解析（接收端义务）**：handler 必须用 shared `modeling/query-resolve.ts` 的
+   * `parseQueryResolveRequestV2` / `parseQueryResolveResponseV2` 做 own-data 严格校验
+   * （未知 key/accessor/非 plain/head pin/跨 revision token 等 fail-closed）；本方法
+   * 只声明 RPC 面，不含 handler、resolver 或额度实现。
+   *
+   * **preview/compile**：`request.previewOnly=true` 是零写预检；缺省为 compile 只读解析。
+   * 两者共用同一 resolver/validate/digest 路径；任何结果（含 preview）不得持久化，
+   * commit 必须在 FeatureOp 写事务内重新 parse/resolve。
+   *
+   * **全有或全无**：一个请求只回答一个 QuerySpec；失败态不返回可拼接 partial refs，
+   * `anchorBindings` 仅 `status="resolved"` 时出现。`sessionId` 是认证会话绑定
+   * （须与 `request.sourceToken`/服务端 session 权威一致），不是 `partStudioId`；
+   * canonical scope 为 `request.scope.workspaceRef`（Q7-P1 本切片裁决）。
+   */
+  public async resolveQuerySpec(
+    _iModelKey: string,
+    _request: QueryResolveRequestV2,
+    _sessionId: string,
+  ): Promise<QueryResolveResponseV2> { return this.forward(arguments); }
+
   /** M3-a v1.1：按特征类型取参数表单模型（前端动态渲染） */
   public async getFeatureFormModel(_iModelKey: string): Promise<FeatureFormModel> { return this.forward(arguments); }
 

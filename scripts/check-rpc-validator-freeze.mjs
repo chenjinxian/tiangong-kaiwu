@@ -20,7 +20,9 @@
  * does NOT authorize RPC, backend, or release changes.
  *
  * Hash input (HASH_NORMALIZATION = "typescript-module-token-stream/v1"):
- *   1. Read one repository-relative POSIX `.ts` source per manifest module.
+ *   1. Read one repository-relative POSIX `.ts` source per manifest module and
+ *      normalize CRLF to LF, so a Windows checkout hashes the same bytes as the
+ *      repository (and CI) LF source.
  *   2. Tokenize the WHOLE file with the workspace TypeScript scanner
  *      (`skipTrivia = true`). Comments and whitespace are not part of the
  *      input; string/template/regular-expression token text is preserved.
@@ -241,6 +243,10 @@ export function computeModuleHash(ts, root, moduleRecord) {
   } catch {
     throw new ConfigError(`cannot read validator module: ${moduleRecord.source}`);
   }
+  // Hash the repository LF form regardless of the checkout's line endings.
+  // Without this, a Windows CRLF working tree produces a false drift while
+  // the committed LF source (and Linux CI) matches the manifest.
+  text = text.replace(/\r\n/g, '\n');
 
   const scanner = ts.createScanner(
     ts.ScriptTarget.Latest,

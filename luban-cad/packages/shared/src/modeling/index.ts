@@ -587,9 +587,10 @@ export {
 // query-resolve — Q-7 resolveQuerySpec shared contract (ADR-MAP-17; default-off)
 // =============================================================================
 //
-// Shared DTO/pure-helper slice only. This does NOT add a method to
-// `LubanFeatureRpcInterface`, does not change its `interfaceVersion`, and does
-// not register an MS handler. Every export is read-only/zero-write.
+// Shared DTO/pure-helper slice only. The single Q-7 RPC method is declared in
+// `src/rpc/LubanFeatureRpcInterface.ts` (ADR-MAP-17 Q7-A, same 1.89.0 train);
+// this module only exports these DTOs/helpers and registers no MS handler.
+// Every export is read-only/zero-write.
 
 export type {
   QueryResolveErrorCode,

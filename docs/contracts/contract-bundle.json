@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-08T05:00:58.640Z",
+  "generatedAt": "2026-12-08T06:05:15.277Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "e2d93fe94e2d3e607fdefc9921dece11ace40d2a",
-    "commitTime": "2026-12-08T12:46:27+08:00",
+    "commit": "16de93a00430f8ad19bf3840bfe23d2df35fcc52",
+    "commitTime": "2026-12-08T13:57:55+08:00",
     "dirty": true,
-    "dirtyEntryCount": 20
+    "dirtyEntryCount": 4
   },
   "shared": {
     "package": "@luban-cad/shared",
@@ -17,7 +17,7 @@
   "rpc": {
     "interface": "LubanFeatureRpcInterface",
     "version": "1.89.0",
-    "sourceHash": "sha256:bbdd96419177496fa9704acab5c3c24e319ab91f479253e445efefaf2dbfaaed",
+    "sourceHash": "sha256:64103460179180000fd5dde8b07688da2789fc8a3b42bbce3800b0e9b38ce5ea",
     "legacy": {
       "interface": "LubanRpcInterface",
       "version": "1.1.0",
@@ -74,7 +74,7 @@
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:497e87687ed9b9f18b299a13fe47905da3690532a52c2010ad2d7e020418842b"
+      "fileSha256": "sha256:e39913833818e8d0ba3b03ee704044921f480e20c5c70d115ee9dfccd6e81424"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
@@ -82,7 +82,7 @@
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:a07e2ca7f25fe3f3b78962816b46aeedff3c32b395b99b555f7fae31bff1bea0",
+      "fileSha256": "sha256:a50a3583529e54a4c50b2c8cac19951e50a5282c9f8660caec4e1ad030882cd0",
       "declaredSourceHash": "70b27449beb71119fa18072c0415f422cda3fbb1fb8131cb73c9cd551e418f6b",
       "counts": {
         "total": 126,

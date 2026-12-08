@@ -1,11 +1,12 @@
 # ADR-MAP-17：Q-7 `resolveQuerySpec` 只读 RPC（实现级 ADR）
 
-> 状态：**Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; not frozen/not released.**
+> 状态：**Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; shared RPC method landed 2026-12-08; not wired/not released.**
 > （Owner 兼任 ARB 签核（非独立 ARB）；默认 off 实现获授权；公共 RPC 暴露/freeze/bundle/paired release 仍由 release owner 把关。）
-> （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
-> **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
+> （中文：Owner 已于 2026-12-07 批准方向；2026-12-08 落地 shared 方法面 + 严格 parser 复用测试；无 MS handler、未接 backend/web/真栈、未获 release 冻结、未发布。）
+> **Owner rulings recorded 2026-12-07; updated design below; implementation remains gated by the listed tests and G-J0.**
 > （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-02/RT-07/RT-09；
-> 红队 findings 的逐项处置见 §9。本文仍不是 ARB 批准、不是冻结、不是实现授权。）
+> 红队 findings 的逐项处置见 §9。本文是 owner-acting（非独立 ARB）签核 + default-off
+> 实现授权，仍不是接口冻结/配对发布授权。）
 > 日期：2026-12-07
 > 决策来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §2（D-2026-12-07-02）Q-7 RPC 面、Q-7 前置、
 > GS 拓扑/协议/写回/artifact store、N-4 存储与 schema 版本、Manifest source/hash。
@@ -18,6 +19,17 @@
 >
 > 现行状态不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动；无 release；
 > Legal 保持 blocked；ACIS 仅 Modeler + Polyhedra；TrueForm/绳墨仍未接入/未切换。**
+>
+> **2026-12-08 shared 实现状态（Q7-A 切片）**：唯一方法
+> `resolveQuerySpec(iModelKey, request: QueryResolveRequestV2, sessionId: string)` 已加入
+> `LubanFeatureRpcInterface`；`interfaceVersion` 仍 **1.89.0**（同一版本列车，不二次 bump）。
+> 复用 `src/modeling/query-resolve.ts` 的既有 DTO/严格 parser，无第二 Query DTO；无 MS
+> handler、无 backend/web 接线、无 resolver/配额实现。shared 测试 **50 files/1717 tests PASS**
+> （含 `src/rpc/query-resolve-rpc.test.ts` 14 cases）；Feature RPC sourceHash
+> `sha256:64103460…`、contract-freeze manifest 文件 `e3991383…`、modeling freeze 未回归
+> `sha256:9d0ed436…`、validator freeze `sha256:f11adf21…` 不变、契约 bundle `a0d86210…`
+> （工作树 dirty；`--mode ci` PASS、`--mode release` 预期 FAIL）。G-J0、handler、真栈、
+> release 冻结/发布均未完成。
 
 ---
 
@@ -36,11 +48,11 @@
 | historyPosition | 必须与 `sourceToken` 属于**同一 pinned revision** 的有序历史位置；token/position 任一不匹配即拒绝。undo/redo/reorder/push/rebase/copy/fork 语义见 §3.3 规则 6。 |
 | token 获取 | MS 通过 **session handshake**（§3.3.1 `QuerySourceTokenRequestV2/ResponseV2`）签发；不新增第二 RPC 方法、不使用合成 token。 |
 | MS/GS | Q-7 只解析 MS 文档锚点；op-local/mixed 返回 `unsupported(op-local-domain)`；GS 不在调用链内、不回调。 |
-| 版本 | `LubanFeatureRpcInterface` additive minor bump，提议 **1.88.0 → 1.89.0**（最终由 CCB 定，本 ADR 不冻结）。**2026-12-08 列车事实**：1.89.0 已由 sketch v2 公共契约（D-2026-12-08-06 / ADR-MAP-21 §10）先行打开；Q-7 `resolveQuerySpec` 仍是同一 1.89.0 列车内的成员，其方法体/shared 接口声明待本 ADR 的 Q-7 切片落地，不另起版本号。 |
+| 版本 | `LubanFeatureRpcInterface` **1.89.0**：sketch v2 公共契约（D-2026-12-08-06 / ADR-MAP-21 §10）先行打开，Q-7 `resolveQuerySpec` 作为**同一 1.89.0 列车**成员于 2026-12-08 落地，不另起版本号、不二次 bump。 |
 | ADR-MAP-16 | 显式修订其 §2.4“不新增 `resolveQuerySpec` / 不新增任何 RPC 方法”的非目标，仅对 Q7-A 单方法开例外；其余非目标不变。 |
-| 状态 | 本文不是 ARB 批准、不是接口冻结、不是实现完成、不是发布/Gate 证据。 |
+| 状态 | shared RPC 方法面已实现（default-off）；本文不构成接口冻结、MS handler/接线完成、release 或 Gate 证据。 |
 
-> **不宣称**：不宣称 `resolveQuerySpec` 已批准/已实现/已接线/已发布；不宣称 Q-4 数值上限已批准；
+> **不宣称**：shared 方法面已落地不等于 handler/接线/冻结/发布；不宣称 Q-4 数值上限已批准；
 > 不宣称 Q-7 关闭任何 Gate/Stage/release。
 
 ---
@@ -94,7 +106,7 @@
 public async resolveQuerySpec(
   _iModelKey: string,
   _request: QueryResolveRequestV2,
-  _partStudioId?: string,
+  _sessionId: string,
 ): Promise<QueryResolveResponseV2> { return this.forward(arguments); }
 ```
 
@@ -104,12 +116,12 @@ public async resolveQuerySpec(
    持久 ID、不建 `TopologyBinding`、不物化 artifact、不推进 undo。
 2. **不新增其他方法**：本 ADR 只授权 `resolveQuerySpec` 一个方法；不授权 `resolveQuerySpecBatch`、
    `compileQuerySpec`、`previewQuerySpec`、`resolveSelection`、任何写方法或第二接口。
-3. **`partStudioId` 只是 legacy scope 提示**：现有读面（`getFeatureTree`/`getSketch` 等）用
-   optional `partStudioId` 选择 Part Studio。Q-7 的 canonical scope 是
-   `request.scope.workspaceRef`；若 `partStudioId` 提供，MS 必须解析为同一 workspace，
-   不一致 -> blocked `query/scope-mismatch`。若调用方不提供，MS 从 `scope` 解析。
-   **最终参数顺序/是否保留 `partStudioId` 属实现评审项（Q7-P1）**；在评审前不得增加第二个
-   scope 参数或第二套 scope DTO。
+3. **第三参是 `sessionId`（Q7-P1 本切片裁决）**：`partStudioId` 不再作为 Q-7 参数；Q-7 的
+   canonical scope 恒为 `request.scope.workspaceRef`（AG1 仅 partStudio + `changesetId` pin）。
+   `sessionId` 是必填的认证会话绑定：MS 必须校验它与 `request.sourceToken`/服务端 session
+   权威一致，不一致 -> blocked `query/invalid-source-token`（不泄露对方身份）。本切片不接受
+   第二个 scope 参数或第二套 scope DTO；若未来需要 legacy scope 提示，必须 additive 修订并另立
+   决定。
 4. **旧客户端不受影响**：旧 web 不会调用新方法；1.89 backend 可服务 1.88 web（见 §3.10）。
 
 ### 3.2 对 ADR-MAP-16 §2.4 非目标的显式修订
@@ -501,7 +513,7 @@ StandaloneDb 测试 + 真栈 e2e + 回滚/恢复演练。G-J0 不关闭任何 Ga
 
 | 项 | 计划 |
 |---|---|
-| 版本 | `LubanFeatureRpcInterface.interfaceVersion` **1.88.0 → 1.89.0**（additive minor；最终由 CCB 定，本 ADR 不冻结） |
+| 版本 | `LubanFeatureRpcInterface.interfaceVersion` **1.89.0**（sketch v2 已先开列车；Q-7 方法于同一列车追加，不二次 bump；发布冻结仍由 release owner/CCB 把关） |
 | 握手 | iTwin `RpcInterface.isVersionCompatible`：同 major 且 backend minor >= frontend minor。**1.88 backend 不能服务 1.89 web**；**1.89 backend 可服务 1.88 web**（旧 web 不调用新方法）。不得声称“精确握手保护”。 |
 | 能力门 | 服务端必须对未知高 `requestVersion`/`queryVersion` fail-closed；不得向未声明能力的客户端下发新结果。Q-7 方法本身是显式调用，旧客户端不会触发。 |
 | 契约变更 | DTO/方法进 shared；`contract-freeze.json`、`modeling-contract-freeze.json`（若新增/改变建模导出）、`docs/contracts/contract-bundle.json`、`INTERFACE-FREEZE-MATRIX.md` 同 PR 更新；`check-contract-freeze`/`check-modeling-freeze`/`check-contract-bundle` 同 PR 通过。 |
@@ -509,16 +521,23 @@ StandaloneDb 测试 + 真栈 e2e + 回滚/恢复演练。G-J0 不关闭任何 Ga
 | freeze/bundle | 发布候选必须在 clean commit 上重新生成 bundle（`source.dirty=false`），`--mode release` PASS；dirty bundle 不得作为 release 证据；不得单独 `--update` 掩盖未配对变更。 |
 | 回滚 | contract 层回退 `interfaceVersion`/方法/DTO，重生成 freeze/bundle；Q-7 无数据迁移，回滚不删除任何已持久 journal/token；旧 reader 保持只读。 |
 
-**记录值（起草时点，必须在实现前复核）**：当前源码为 1.88.0；ADR-MAP-16 §6 记录 Feature RPC
-sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、clean bundle
-`sha256:15c234d9…`（source `0e04e95d…`）。Q-7 变更后这些值必然变化；**本文不把任何记录值
-当冻结/发布证据**，实现必须重新生成并在 PR 中记录新值。
+**记录值（2026-12-08 Q-7 shared 切片；工作树，不是 release 证据）**：Feature RPC
+`interfaceVersion` **1.89.0**、sourceHash `sha256:64103460179180000fd5dde8b07688da2789fc8a3b42bbce3800b0e9b38ce5ea`；
+`contract-freeze.json` 文件 SHA-256 `e39913833818e8d0ba3b03ee704044921f480e20c5c70d115ee9dfccd6e81424`；
+modeling freeze 未回归 `sha256:9d0ed436…`；validator freeze 不变 `sha256:f11adf21…`；
+工作树 bundle 文件 `a0d862107771cb0e005c933b7c4fb5ac20d8dfa80819e6d02d3d681204e8aeae`
+（source `16de93a004…`、dirty=true；`--mode ci` PASS、`--mode release` 预期 FAIL）。
+release 候选必须在 clean commit 重新生成 bundle 并 `--mode release` PASS；**本文不把任何
+dirty 记录值当冻结/发布证据**。
 
 **2026-12-08 版本列车增补（D-2026-12-08-06）**：Owner 已批准 sketch v2 public RPC 与 Q-7
 **同批进入 `interfaceVersion 1.89.0`**，一次 freeze/bundle、配对 shared→backend→web 发布。
 当前 shared 已因 sketch v2 契约切片 bump 到 **1.89.0**（Feature RPC sourceHash
-`sha256:bbdd9641…`；记录见 ADR-MAP-21 §10.3），但 **`resolveQuerySpec` 方法尚未加入
-`LubanFeatureRpcInterface`**。Q-7 切片落地时：
+`sha256:bbdd9641…`；记录见 ADR-MAP-21 §10.3）。**落地状态（2026-12-08）**：
+`resolveQuerySpec` 已加入 `LubanFeatureRpcInterface`，`interfaceVersion` 仍 **1.89.0**；
+方法签名按 §3.1 为 `(iModelKey, request, sessionId)`；复用 shared Q-7 DTO/严格 parser，
+未新增其他方法/DTO；`contract-freeze.json` 与工作树 bundle 已按同一列车重新生成（见上
+记录值）；公共方法 default-off，无 MS handler/backend/web 接线。落地时遵守：
 
 1. 不再次 bump `interfaceVersion`（仍为 1.89.0，除非 CCB 另有裁决）；
 2. 在**同一** freeze/bundle 列车上追加方法/DTO，并重新生成
@@ -526,7 +545,8 @@ sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、
 3. 遵守本 ADR §3.1 的“恰好一个新方法”与 §3.3–§3.4 的严格 DTO/scope/token 规则；
 4. 与 sketch 方法一起按 shared→backend→web 配对发布；公共方法默认 off。
 
-本增补不改变本 ADR 的 Proposed/未签状态，也不宣称 Q-7 已实现。
+本增补不改变本 ADR 的 Owner-acting 签核状态（非独立 ARB），也不宣称 Q-7 handler/接线/
+接口冻结/发布已完成。
 
 ---
 
@@ -574,6 +594,12 @@ sourceHash `sha256:b284cad9…`、`contract-freeze.json` `sha256:e8379fed…`、
 
 ## 6. 测试与证据计划（全部 Not run，除非另有记录）
 
+> **2026-12-08 shared 切片已执行**：`src/rpc/query-resolve-rpc.test.ts`（方法面/参数形状/
+> `interfaceVersion` 1.89.0 不变/严格请求与响应解析/未知 key/模式语义/legacy DTO）14 cases，
+> 连同既有 `query-resolve.test.ts` 全量 shared **50 files/1717 tests PASS**；build/lint PASS。
+> 下表 Q7-T01/T02/T03 的 shared 半侧、Q7-T04 的 parser 半侧、Q7-T05/T06 的纯函数半侧已有覆盖；
+> MS handler、StandaloneDb、真栈（Q7-T12）与其余真栈 case **仍未运行**，未执行不写 PASS。
+
 | ID | 场景 | 期望 |
 |---|---|---|
 | Q7-T01 | 新方法/旧方法共存；旧客户端键集不变 | additive；旧载荷逐字兼容 |
@@ -616,9 +642,11 @@ Owner/ARB 评审。未执行 case 不写 PASS；不得用 shared reference runti
 
 ## 8. 不宣称
 
-- 不宣称 `resolveQuerySpec` 已获 ARB 批准、已冻结、已实现、已接线或已发布；
-- 不宣称 Q-7 现状是“已批准契约”；Owner 只批准方向，本 ADR 仍是 Proposed；
-- 不宣称 QueryEngine、Selection UI、Query Variable、compile API 已实现；
+- 不宣称 `resolveQuerySpec` 已获独立 ARB 批准、已冻结、已接线或已发布（shared 方法面已实现，
+  default-off，见 §3.1/§3.10）；
+- 不宣称 Q-7 现状是“已批准契约”；Owner 只批准方向，本 ADR 是 Owner-acting sign-off（非独立 ARB）；
+- 不宣称 MS handler/resolver、QueryEngine、Selection UI、Query Variable 或 `compileQuerySpec`
+  RPC 已实现（shared 侧只有既有纯函数 compile 流水线 helper）；
 - 不宣称 Q-4/S-4/AT-12 的复杂度/限流/性能数值已批准；
 - 不宣称 G-J0 已交付；未交付前 Q-7 不得接线；
 - 不宣称 namedVersionId/changesetIndex pin 已支持、token 获取 handshake 已实现或跨文档绑定已实现；
@@ -642,17 +670,17 @@ Owner/ARB 评审。未执行 case 不写 PASS；不得用 shared reference runti
 | RT-25 (Medium) | **Design fixed / numbers deferred**：配额维度为 per user/tenant/document/pool；具体数值仍待 Q-4/S-4/AT-12 Owner 批准；未批准前 feature flag off。 |
 | RT-33 (Medium) | **Resolved by adoption**：未知→`stale(missing)`；前向/循环/legacy-row→`unsupported`；多可见→`ambiguous`；不新增 stale reason。 |
 | RT-36 (Medium) | **Explicitly deferred**：ADR-MAP-16 §2.4 修订仍是提案；ADR-MAP-16 被批准时必须折入其正文；本 ADR 不构成其批准。 |
-| RT-39 (Low) | **Explicitly deferred**：`partStudioId` 最终签名与初始 `resolverVersion` 字符串在 Q-01 freeze 前决定；不得增加第二 scope DTO。 |
+| RT-39 (Low) | **Resolved for this slice / partially deferred**：第三参已定为必填 `sessionId`（`partStudioId` 不再进入 Q-7 方法面，canonical scope=`request.scope.workspaceRef`）；初始 `resolverVersion` 字符串仍属 Q7-P2 实现评审；不得增加第二 scope DTO。 |
 | RT-19/RT-23/RT-30 | **Plan-level gates**：shared modeling freeze/`check-modeling-freeze`、AIRR/ARB 入口门与 manifest anchor 排序见 `AG1-QUERY-GS-MANIFEST-IMPLEMENTATION-PLAN-2026-12-07.md`。 |
 
 ---
 
-## 10. 签字块（Proposed；未签）
+## 10. 签字块（Owner-acting sign-off；非独立 ARB；未冻结/未发布）
 
 | 角色 | 姓名 | 日期 | 结果 |
 |---|---|---|---|
-| Owner（方向） | chenjinxian | 2026-12-07 | **Approved direction only（Q7-A；非 ARB/非冻结）** |
-| ARB | TBD | — | **未签（Proposed）** |
+| Owner（方向 + owner-acting ARB） | chenjinxian | 2026-12-07 / 2026-12-08 | **Approved direction（Q7-A）；owner-acting ARB sign-off（非独立 ARB）；default-off shared 实现授权** |
+| ARB（独立） | TBD | — | **未签（仍非独立 ARB 批准）** |
 | Security（如适用） | TBD | — | 未签 |
-| CCB（版本） | TBD | — | 未签（1.89.0 仅为提议） |
+| CCB（版本） | TBD | — | 1.89.0 列车由 D-2026-12-08-06 批准；本方法未单独 CCB 签核，未发布 |
 | Legal（如涉及许可/分发） | — | — | 不适用/许可项仍 blocked |
