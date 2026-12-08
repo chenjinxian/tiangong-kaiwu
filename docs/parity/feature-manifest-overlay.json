@@ -1,0 +1,280 @@
+{
+  "schemaVersion": "0",
+  "manifestVersion": "0.1.0",
+  "owner": "feature-platform+registry-owner",
+  "reviewStatus": "shadow-draft",
+  "types": {
+    "extrude": {
+      "interfaceIds": ["PartStudio/extrude"],
+      "frozen": false,
+      "evaluatorKey": "feature.extrude",
+      "toolSpec": {
+        "commandId": "extrude",
+        "ribbonGroup": "create"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "booleanAdd": {
+      "interfaceIds": ["PartStudio/boolean"],
+      "frozen": false,
+      "evaluatorKey": "feature.booleanAdd",
+      "toolSpec": {
+        "commandId": "booleanAdd",
+        "ribbonGroup": "combine"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "booleanSubtract": {
+      "interfaceIds": ["PartStudio/boolean"],
+      "frozen": false,
+      "evaluatorKey": "feature.booleanSubtract",
+      "toolSpec": {
+        "commandId": "booleanSubtract",
+        "ribbonGroup": "combine"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "fillet": {
+      "interfaceIds": ["PartStudio/fillet"],
+      "frozen": false,
+      "evaluatorKey": "feature.fillet",
+      "toolSpec": {
+        "commandId": "fillet",
+        "toolId": "RoundEdges",
+        "ribbonGroup": "shape"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "chamfer": {
+      "interfaceIds": ["PartStudio/chamfer"],
+      "frozen": false,
+      "evaluatorKey": "feature.chamfer",
+      "toolSpec": {
+        "commandId": "chamfer",
+        "toolId": "ChamferEdges",
+        "ribbonGroup": "shape"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "shell": {
+      "interfaceIds": ["PartStudio/shell"],
+      "frozen": false,
+      "evaluatorKey": "feature.shell",
+      "toolSpec": {
+        "commandId": "shell",
+        "toolId": "HollowFaces",
+        "ribbonGroup": "shape"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "revolve": {
+      "interfaceIds": ["PartStudio/revolve"],
+      "frozen": false,
+      "evaluatorKey": "feature.revolve",
+      "toolSpec": {
+        "commandId": "revolve",
+        "ribbonGroup": "create"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "loft": {
+      "interfaceIds": ["PartStudio/loft"],
+      "frozen": false,
+      "evaluatorKey": "feature.loft",
+      "toolSpec": {
+        "commandId": "loft",
+        "ribbonGroup": "create"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "sweep": {
+      "interfaceIds": ["PartStudio/sweep"],
+      "frozen": false,
+      "evaluatorKey": "feature.sweep",
+      "toolSpec": {
+        "commandId": "sweep",
+        "toolId": "SweepFaces",
+        "ribbonGroup": "create"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "mirror": {
+      "interfaceIds": ["PartStudio/mirror"],
+      "frozen": false,
+      "evaluatorKey": "feature.mirror",
+      "toolSpec": {
+        "commandId": "mirror",
+        "toolId": "MirrorElements",
+        "ribbonGroup": "pattern"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "pattern": {
+      "interfaceIds": ["PartStudio/pattern"],
+      "frozen": false,
+      "evaluatorKey": "feature.pattern",
+      "toolSpec": {
+        "commandId": "pattern",
+        "toolId": "LinearPattern",
+        "ribbonGroup": "pattern"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "featurePattern": {
+      "interfaceIds": ["PartStudio/pattern"],
+      "frozen": false,
+      "evaluatorKey": "feature.featurePattern",
+      "toolSpec": {
+        "commandId": "featurePattern",
+        "ribbonGroup": "pattern"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "featureMirror": {
+      "interfaceIds": ["PartStudio/mirror"],
+      "frozen": false,
+      "evaluatorKey": "feature.featureMirror",
+      "toolSpec": {
+        "commandId": "featureMirror",
+        "ribbonGroup": "pattern"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "booleanBodies": {
+      "interfaceIds": ["PartStudio/boolean"],
+      "frozen": false,
+      "evaluatorKey": "feature.booleanBodies",
+      "toolSpec": {
+        "commandId": "booleanBodies",
+        "toolId": "booleanBodies",
+        "ribbonGroup": "combine"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "hole": {
+      "interfaceIds": ["PartStudio/hole"],
+      "frozen": false,
+      "evaluatorKey": "feature.hole",
+      "toolSpec": {
+        "commandId": "hole",
+        "toolId": "CreateHole",
+        "ribbonGroup": "shape"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "cPlane": {
+      "interfaceIds": ["PartStudio/plane"],
+      "frozen": false,
+      "evaluatorKey": "feature.cPlane",
+      "toolSpec": {
+        "commandId": "cPlane",
+        "toolId": "cPlane",
+        "ribbonGroup": "reference"
+      },
+      "outputs": [
+        {
+          "portId": "main",
+          "kind": "plane",
+          "cardinality": "one"
+        }
+      ],
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "faceExtrude": {
+      "interfaceIds": ["PartStudio/extrude"],
+      "frozen": false,
+      "evaluatorKey": "feature.faceExtrude",
+      "toolSpec": {
+        "commandId": "faceExtrude",
+        "ribbonGroup": "create"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "transform": {
+      "interfaceIds": ["PartStudio/transform"],
+      "frozen": false,
+      "evaluatorKey": "feature.transform",
+      "toolSpec": {
+        "commandId": "transform",
+        "toolId": "transform",
+        "ribbonGroup": "combine"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "splitPart": {
+      "interfaceIds": ["PartStudio/split"],
+      "frozen": false,
+      "evaluatorKey": "feature.splitPart",
+      "toolSpec": {
+        "commandId": "splitPart",
+        "toolId": "splitPart",
+        "ribbonGroup": "combine"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "moveFace": {
+      "interfaceIds": ["PartStudio/move_face"],
+      "frozen": false,
+      "evaluatorKey": "feature.moveFace",
+      "toolSpec": {
+        "commandId": "moveFace",
+        "toolId": "moveFace",
+        "ribbonGroup": "directEdit"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    },
+    "draft": {
+      "interfaceIds": ["PartStudio/draft"],
+      "frozen": false,
+      "evaluatorKey": "feature.draft",
+      "toolSpec": {
+        "commandId": "draft",
+        "toolId": "DraftFaces",
+        "ribbonGroup": "shape"
+      },
+      "risk": "safe",
+      "hitl": "none",
+      "preview": "none"
+    }
+  }
+}

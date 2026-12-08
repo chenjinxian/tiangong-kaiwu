@@ -1,0 +1,26 @@
+{
+  "$comment": "ADR-MAP-20 §5.2 feature-manifest-canonical-json/v2 golden vectors. The v1 vector sha256:261dddf... is historical and MUST NOT be used for v2. `manifestHash` is sha256(canonical manifest JSON); `canonicalInputSha256` is the same bytes for independent drift detection. Recompute with the command shown; intentional canonicalization/field/registry changes must update both vectors and bump hashNormalization if the recipe changes.",
+  "hashNormalization": "feature-manifest-canonical-json/v2",
+  "v2-shadow": {
+    "status": "fixed-s0-shadow",
+    "description": "21 unfrozen shadow entries + sketchManifest (present) + the current registryVersion/registryRootHash. Frozen status is in the generated header and is not an entry semantic field.",
+    "entryCount": 21,
+    "frozenCount": 0,
+    "canonicalByteLength": 80043,
+    "canonicalInputSha256": "sha256:6d63d5df853af8c64543d3a17761a18ea5a1b7952d184bd3edfa8addc2ff9b3b",
+    "manifestHash": "sha256:6d63d5df853af8c64543d3a17761a18ea5a1b7952d184bd3edfa8addc2ff9b3b",
+    "recompute": "node scripts/generate-feature-manifest.mjs --vector v2-shadow",
+    "canonicalInputCommand": "node scripts/generate-feature-manifest.mjs --vector v2-shadow --print-canonical"
+  },
+  "v2-enforce": {
+    "status": "provisional-s0-not-frozen",
+    "description": "PROVISIONAL hash-recipe vector over a synthetic 21/21-frozen projection of the current registry/overlay (source rows paramsVersion=1, NR evidence cleared, overlay frozen=true). This is NOT a product artifact and does not claim that the real registry is frozen. The real v2-enforce vector is fixed at S4 after 21/21 freeze.",
+    "entryCount": 21,
+    "frozenCount": 21,
+    "canonicalByteLength": 80043,
+    "canonicalInputSha256": "sha256:878f41317c7058255f60118b1e7282c9b00b573e3ec2ffc918c4bbfb41e85f52",
+    "manifestHash": "sha256:878f41317c7058255f60118b1e7282c9b00b573e3ec2ffc918c4bbfb41e85f52",
+    "recompute": "node scripts/generate-feature-manifest.mjs --vector v2-enforce",
+    "canonicalInputCommand": "node scripts/generate-feature-manifest.mjs --vector v2-enforce --print-canonical"
+  }
+}

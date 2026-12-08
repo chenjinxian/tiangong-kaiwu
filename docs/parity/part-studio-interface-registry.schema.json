@@ -8,6 +8,11 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "type": "integer", "const": 1 },
+    "registryVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "description": "Additive semantic version of the 122-row interface catalogue (ADR-MAP-20 §5.3). Evidence-only changes do not bump it. Kept optional in schemaVersion 1 for backward compatibility; the Feature Manifest generator requires it."
+    },
     "source": {
       "type": "object",
       "required": ["spec", "specVersion", "pageCount", "semanticCount", "nonConceptCount"],
@@ -95,7 +100,21 @@
             "notes": { "type": "string" }
           }
         },
-        "contractHash": { "type": "string", "description": "契约内容 hash（AG2 填）。" }
+        "contractHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "ADR-MAP-20 §5.3 per-row semantic contract hash (luban-registry-row-contract/v1). Evidence/realStackRef are excluded. Recomputed and verified by scripts/generate-feature-manifest.mjs."
+        },
+        "blockedFields": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional fields blocked by an unresolved needs-review item; enters registryRootHash."
+        },
+        "migrationTargets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional migration target identifiers; enters registryRootHash."
+        }
       }
     },
     "field": {

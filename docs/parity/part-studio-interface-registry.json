@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "registryVersion": "0.1.0",
   "source": {
     "spec": "ONSHAPE-PART-STUDIO-INTERFACE-SPEC",
     "specVersion": "v1.1",
@@ -68,7 +69,8 @@
           "inputKind": "keyboard",
           "valueKind": "number"
         }
-      ]
+      ],
+      "contractHash": "sha256:75cbf277419407f17084df4fed6cd7aa33546d17142c46a8f9d65f323bc7cf96"
     },
     {
       "interfaceId": "Sketch/line",
@@ -126,7 +128,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:4561d2cef39f2ee59385100792d74dfdfd53b1d8e807ca52c22b69721d4850e3"
     },
     {
       "interfaceId": "Sketch/circle",
@@ -186,7 +189,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:3416a6808e523c70628d48dcc7ba8cb18f0809466ff5c4358bea3d767dba7f06"
     },
     {
       "interfaceId": "Sketch/arc",
@@ -256,7 +260,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:bad193b93cf9fcca18f78408f0e1af125c40c9bd070d59813305b1d571001d0d"
     },
     {
       "interfaceId": "Sketch/spline",
@@ -327,7 +332,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:10cbbc531710ef32e8fb38f85b36de7394cf8681d64fd6ec4dc46acac4305153"
     },
     {
       "interfaceId": "Sketch/coincident",
@@ -383,7 +389,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:2984e28fc97523caf1e45ce55f336eb550d4ee62983f91cbd5658431d37ddc8b"
     },
     {
       "interfaceId": "Sketch/concentric",
@@ -434,7 +441,8 @@
           "min": 2,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:6ef834e57cd1d44a55a82303d9d8647284afb16a5b333789c063b57d37909f79"
     },
     {
       "interfaceId": "Sketch/curvature",
@@ -490,7 +498,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:26962a9870f67de45a7bba3feb113ff1a59aefabde30baa07941ca5213eb0c09"
     },
     {
       "interfaceId": "Sketch/equal",
@@ -540,7 +549,8 @@
           "min": 2,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:f49427560ada810d6b95e9a42291fb459671fb1aeca0456ac0568f8b6338ddb8"
     },
     {
       "interfaceId": "Sketch/fix",
@@ -590,7 +600,8 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "contractHash": "sha256:5f94549ee89143f5cf0ffed5a73ee8d18c6d987a1ab5a0e19e01f1a7525f998a"
     },
     {
       "interfaceId": "Sketch/flow",
@@ -645,7 +656,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:56889a1341f7a4ace8c18e9ed7f90af95c64b76b3e67f7837c205d3b31d11ba5"
     },
     {
       "interfaceId": "Sketch/horizontal",
@@ -695,7 +707,8 @@
           "min": 1,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:24dca6e3ef6b855b978d15bdc318e34fc50aba588dad1c8bf2ee05a4302288e2"
     },
     {
       "interfaceId": "Sketch/midpoint",
@@ -745,7 +758,8 @@
           "min": 2,
           "max": 3
         }
-      ]
+      ],
+      "contractHash": "sha256:fdf15a317af985af3c19f38ae541093185cfb164c0fe5b5072527615d902e85e"
     },
     {
       "interfaceId": "Sketch/normal",
@@ -795,7 +809,8 @@
           "min": 2,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:88aea298a0fcc5991f062b8f32dd48aeb9f08c095777e511c0b5ae484ce64faa"
     },
     {
       "interfaceId": "Sketch/parallel",
@@ -844,7 +859,8 @@
           "valueKind": "array",
           "min": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:6aba42c10fba3b242daa9f1a5d9f6f83e543fc2af136bf9e7c9cc9807a9d660e"
     },
     {
       "interfaceId": "Sketch/perpendicular",
@@ -894,7 +910,8 @@
           "min": 2,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:584ce933429bac0dffaf7cb11af02c0c7c4d3e18868a5030f26caa23332827cc"
     },
     {
       "interfaceId": "Sketch/pierce",
@@ -944,7 +961,8 @@
           "valueKind": "array",
           "min": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:cf21e2e870888b85c85a23b9c5177f4d4dcac3aaafa63c80b30b7287a11c171a"
     },
     {
       "interfaceId": "Sketch/symmetric",
@@ -994,7 +1012,8 @@
           "min": 3,
           "max": 3
         }
-      ]
+      ],
+      "contractHash": "sha256:55446ac888cf739c430455adeeea4efc9e36ac3498a30e4ec3dc808dc74ec402"
     },
     {
       "interfaceId": "Sketch/tangent",
@@ -1044,7 +1063,8 @@
           "min": 2,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:f753c5e879ef9e83bddc6b14037ea11ce638a6c93ff6507fce66abef018df0b2"
     },
     {
       "interfaceId": "Sketch/vertical",
@@ -1094,7 +1114,8 @@
           "min": 1,
           "max": 2
         }
-      ]
+      ],
+      "contractHash": "sha256:12320a0424e3e279fbda3f22cbd19a27469c083fc0fabb3dd20516e5965ea4c6"
     },
     {
       "interfaceId": "Sketch/dimension",
@@ -1156,7 +1177,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:ed423c89cae2f94952450aba957cdda5a9e48b77af6e7c912d3249f1e0c45758"
     },
     {
       "interfaceId": "Sketch/automatic_inferencing",
@@ -1187,7 +1209,8 @@
       "migration": {
         "fromLegacy": "none",
         "notes": "Auto-inferred constraints use the same unresolved skConstraint binding/ConstraintType catalog (NR-008/NR-009)."
-      }
+      },
+      "contractHash": "sha256:8f26eca0c1d6037a360c3f6f4a059857cb7128d1fc2bd3d2c0902a7904c48683"
     },
     {
       "interfaceId": "Sketch/quadrant",
@@ -1218,7 +1241,8 @@
       "migration": {
         "fromLegacy": "none",
         "notes": "Quadrant is an auto-constraint entry without a page-level target clause; its binding shape is covered by NR-008/NR-009."
-      }
+      },
+      "contractHash": "sha256:3f2fe1ce398def8d2931bfaedbd3c08091524f848211837ac2b3aaec1759b80e"
     },
     {
       "interfaceId": "Sketch/rectangle",
@@ -1311,7 +1335,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:2ea6922e286c7bf77812307bcee5be4a1c3065e8a7d987ec8ab6fa1d96336053"
     },
     {
       "interfaceId": "Sketch/ellipse",
@@ -1372,7 +1397,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:edfdf1a45340711ecfc7a8f0fa2e0d4e3d772d7232db5aa7e1065c92b7391a28"
     },
     {
       "interfaceId": "Sketch/elliptical-arc",
@@ -1442,7 +1468,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:2e4c5f40fc7619cd001bf65b8e40c6ffb044bb5721ef410b0f2cb4005665262f"
     },
     {
       "interfaceId": "Sketch/conic",
@@ -1502,7 +1529,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:1a8a10bb7ad2b1c7cffc4221ce57f06cb30f4fe194c86cda7ba543d8cf4c24f3"
     },
     {
       "interfaceId": "Sketch/polygon",
@@ -1569,7 +1597,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:b6b8844e7a9b8861adf06afad4c17f1fe4390ca774c789140f82a8a5fd468901"
     },
     {
       "interfaceId": "Sketch/bezier",
@@ -1626,7 +1655,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:349846f7afb2982ddd91096834660f309e958ebb3442ada60175702433039bb9"
     },
     {
       "interfaceId": "Sketch/text",
@@ -1722,7 +1752,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:0fbf0690185671c5264ccaa295dea36cb48d5e8390471fd1e14dcf999f5f03db"
     },
     {
       "interfaceId": "Sketch/midpoint-line",
@@ -1776,7 +1807,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:882646f30d3f3774246bd669a53e78e56f186228d2836adb3ad1ac04ee5ca0a9"
     },
     {
       "interfaceId": "Sketch/spline_control_point",
@@ -1825,7 +1857,8 @@
           "valueKind": "number",
           "min": 0
         }
-      ]
+      ],
+      "contractHash": "sha256:1f9120a18d38a7262d304a1a43f30406548e612f75e362c24077868f063f2d8c"
     },
     {
       "interfaceId": "Sketch/construction",
@@ -1868,7 +1901,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:11cc7ae9488f43f8b2bcf2685992b6b6b5e6ad295e25cdc330a723c5a30bd798"
     },
     {
       "interfaceId": "Sketch/trim",
@@ -1917,7 +1951,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:af2cf7aac0f945777f050f28251e59f8874f6a3cc9cf10c129f66d34d361e3a1"
     },
     {
       "interfaceId": "Sketch/extend",
@@ -1965,7 +2000,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:badcd7e5b1fce6f9436e73d6a8a739e3c4e2f9308c971f978d76b27b15981939"
     },
     {
       "interfaceId": "Sketch/sketch-split",
@@ -2009,7 +2045,8 @@
           "min": 1,
           "ordered": true
         }
-      ]
+      ],
+      "contractHash": "sha256:62953512a29746ea11683926e174e322d6c3d721d4b9d72ffb2373149912b6e0"
     },
     {
       "interfaceId": "Sketch/offset",
@@ -2063,7 +2100,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:06b49bbfb8e404e4121148048322361bdf8a2dcaf51ecca71cf0f7a430733baa"
     },
     {
       "interfaceId": "Sketch/slot",
@@ -2119,7 +2157,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:7becad8176ffb9b88771bc9d3ecbbf8f5fecef55e2a408eef306fc3cc85d2e6b"
     },
     {
       "interfaceId": "Sketch/sketch_fillet",
@@ -2163,7 +2202,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:7dde4fc040ae84e66615c10c1c78d5066d87ed8c831da6f20dd57cfcfd8fd047"
     },
     {
       "interfaceId": "Sketch/sketch_chamfer",
@@ -2220,7 +2260,8 @@
           "unit": "angle",
           "default": 45
         }
-      ]
+      ],
+      "contractHash": "sha256:a88ad7c3fc073b96e4e9a94d1fb5b19e1820692eddc6aea4016b1f3ca00f3905"
     },
     {
       "interfaceId": "Sketch/mirror",
@@ -2263,7 +2304,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:8f4c4a40551a5559683b8f583b77d71857f3f93f49f8698764f8853f65760a1f"
     },
     {
       "interfaceId": "Sketch/pattern_linear",
@@ -2339,7 +2381,8 @@
           "inputKind": "keyboard",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:1b9432d6e3cd86dc7706a4b655f4fb7cd2b2904d61efed7069a65e3c959c9512"
     },
     {
       "interfaceId": "Sketch/pattern_circular",
@@ -2407,7 +2450,8 @@
           "inputKind": "keyboard",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:e251867ee8b973ba0e8c4056f2f24951fb1e81c8a1314098ff2d403eeeeea138"
     },
     {
       "interfaceId": "Sketch/transform",
@@ -2479,7 +2523,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:b42f266eddecf4825ef06ada7f88314478271c91c2a3c9c776948c454ae7d62f"
     },
     {
       "interfaceId": "Sketch/use",
@@ -2527,7 +2572,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "edge; silhouette"
+      "variant": "edge; silhouette",
+      "contractHash": "sha256:470a09faa91fa53ace9c615fef8e1d7c3d7144d7c7bc13a409f1adeed2649f52"
     },
     {
       "interfaceId": "Sketch/intersection",
@@ -2564,7 +2610,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:9421d71099c80646c17931ba551ab2d3dbcaa478bc11a82e6fa0cdb02ea286e7"
     },
     {
       "interfaceId": "Sketch/insert_dwg_or_dxf",
@@ -2616,7 +2663,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:054097bcfcb0869c7767d5c9e7122e124b990b4c31c997cb70f6ee55790ba984"
     },
     {
       "interfaceId": "Sketch/insert_image",
@@ -2688,7 +2736,8 @@
           "valueKind": "boolean",
           "default": true
         }
-      ]
+      ],
+      "contractHash": "sha256:7319f14588833a7f213e7704ac1a43fbd3d45b202936f3aff09ff4b6d9331ab0"
     },
     {
       "interfaceId": "Sketch/wrap",
@@ -2789,7 +2838,8 @@
           "inputKind": "list",
           "valueKind": "enum"
         }
-      ]
+      ],
+      "contractHash": "sha256:86f379966b376c00b089eee55db180eb14b2a65990051d9d784f6b6cf3656a28"
     },
     {
       "interfaceId": "PartStudio/extrude",
@@ -2975,7 +3025,8 @@
           "conditional": "creationType == thin"
         }
       ],
-      "variant": "solid; surface; thin"
+      "variant": "solid; surface; thin",
+      "contractHash": "sha256:ab75c91751316f1e772c895d67b8d3e337ea40e64baa5a00028d4663c392a669"
     },
     {
       "interfaceId": "PartStudio/revolve",
@@ -3131,7 +3182,8 @@
           "valueKind": "tolerance"
         }
       ],
-      "variant": "solid; surface; thin"
+      "variant": "solid; surface; thin",
+      "contractHash": "sha256:9d4fa6ce65036e91e6c6bc74da7f1b018262c253b85259404719115d7cb10e5a"
     },
     {
       "interfaceId": "PartStudio/sweep",
@@ -3243,7 +3295,8 @@
           "valueKind": "array"
         }
       ],
-      "variant": "solid; surface; thin"
+      "variant": "solid; surface; thin",
+      "contractHash": "sha256:57d025194c386219029f7dda3e034e8f6d7736bc9388d7d2c11f7ff8cc73182c"
     },
     {
       "interfaceId": "PartStudio/loft",
@@ -3366,7 +3419,8 @@
           "inputKind": "selection",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:1f9aa72956b2e9633878e378523eba51fdacbffdd41f9bcede3fa1486a743f6a"
     },
     {
       "interfaceId": "PartStudio/thicken",
@@ -3446,7 +3500,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "midPlane; twoThickness"
+      "variant": "midPlane; twoThickness",
+      "contractHash": "sha256:71a20bb29a709ea5af6b3ae7500016669dcda2382b055eb2867c0716a8155685"
     },
     {
       "interfaceId": "PartStudio/enclose",
@@ -3494,7 +3549,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:97cfe7348280403721a74dcc0326366ed40d22b701c491a74987dff298fbf23e"
     },
     {
       "interfaceId": "PartStudio/fillet",
@@ -3660,7 +3716,8 @@
           "valueKind": "array"
         }
       ],
-      "variant": "edge; fullRound"
+      "variant": "edge; fullRound",
+      "contractHash": "sha256:cc0ab876221309fc42470cb6344a7be158bf25cf6ca372efe6af2be51d563d5d"
     },
     {
       "interfaceId": "PartStudio/hole",
@@ -3833,7 +3890,8 @@
           "valueKind": "tolerance"
         }
       ],
-      "variant": "simple; counterbore; countersink; drilled; clearance; tapped; pem"
+      "variant": "simple; counterbore; countersink; drilled; clearance; tapped; pem",
+      "contractHash": "sha256:d3b123a78f61ef53fb9efa1069f4e770f81a0e6ff2b2b826dc862954370389e8"
     },
     {
       "interfaceId": "PartStudio/chamfer",
@@ -3923,7 +3981,8 @@
           "valueKind": "tolerance"
         }
       ],
-      "variant": "equalDistance; twoDistances; distanceAngle"
+      "variant": "equalDistance; twoDistances; distanceAngle",
+      "contractHash": "sha256:9b0c53fce99b42085ffb2746a5b9078a68c48bbc086a31967b1f3accfdebb674"
     },
     {
       "interfaceId": "PartStudio/shell",
@@ -3977,7 +4036,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:6e36b83c3c7672ed946e59da9d285d08698354f69e855d806d0fa22ef706371b"
     },
     {
       "interfaceId": "PartStudio/draft",
@@ -4073,7 +4133,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:7c49fac1f507e6082898537c9ac01d6db6645ca507f914c458fe789b714f1b43"
     },
     {
       "interfaceId": "PartStudio/body_draft",
@@ -4177,7 +4238,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:f223fb337e6755fc3ea927d290758b981bd8105ce573178113c7ead9f62a422e"
     },
     {
       "interfaceId": "PartStudio/rib",
@@ -4258,7 +4320,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:4f503b1d17e813af89478e334df1bafa7b38ff926f50115ddf8baeebfe8a9308"
     },
     {
       "interfaceId": "PartStudio/face_blend",
@@ -4440,7 +4503,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:78801d45a063705e917580e36995658f0a0a7a226f787cc9477b743a65e19136"
     },
     {
       "interfaceId": "PartStudio/external_thread",
@@ -4546,7 +4610,8 @@
             "undercut.diameter"
           ]
         }
-      ]
+      ],
+      "contractHash": "sha256:09a0fc1893ee445421855d76190b01b1a9476740ef616026790f62c24778b99a"
     },
     {
       "interfaceId": "PartStudio/pattern",
@@ -4700,7 +4765,8 @@
           "inputKind": "selection",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:98cde4255b1d9312361ebf16d02d615cadab69cac51e2d22eef5b22f2a44c42a"
     },
     {
       "interfaceId": "PartStudio/mirror",
@@ -4765,7 +4831,8 @@
           "valueKind": "array"
         }
       ],
-      "variant": "part; feature; face"
+      "variant": "part; feature; face",
+      "contractHash": "sha256:b4b3172c26f067abdcfec60d4aa2bb51963d4095c97aafc605770322ce0c32a2"
     },
     {
       "interfaceId": "PartStudio/boolean",
@@ -4846,7 +4913,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "union; subtract; intersect"
+      "variant": "union; subtract; intersect",
+      "contractHash": "sha256:52e5a555c756e7f2ef49f1d791909547749dfe47e2ae73b3cfa06e912204c774"
     },
     {
       "interfaceId": "PartStudio/split",
@@ -4923,7 +4991,8 @@
           "conditional": "direction.kind == edge"
         }
       ],
-      "variant": "part; face"
+      "variant": "part; face",
+      "contractHash": "sha256:f5f236c317c52beb42483694608e0e10ad12345c9f0c3e98a9f58d5a047c9a98"
     },
     {
       "interfaceId": "PartStudio/transform",
@@ -5067,7 +5136,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:1efae971e7b7e427551551e3c5e2e9786ec378e3f272eafb0c7153e1b50d3c87"
     },
     {
       "interfaceId": "PartStudio/decal",
@@ -5115,7 +5185,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:a8e7367847a6f75dd34620a3683f5d2e0b8c061f06ebc0f0c38f703c3e2b4288"
     },
     {
       "interfaceId": "PartStudio/delete_part",
@@ -5153,7 +5224,8 @@
           "valueKind": "array",
           "min": 1
         }
-      ]
+      ],
+      "contractHash": "sha256:f34c6ec310ff1f12e7d4a518203159fffc3a7ae1021a2c21615ec8306f06ac49"
     },
     {
       "interfaceId": "PartStudio/modify_fillet",
@@ -5196,7 +5268,8 @@
           "inputKind": "list",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:1e99331a9bb14294c382a4f623a3830c0769091cb4ec0dcd1fc89cbd3aed3ca1"
     },
     {
       "interfaceId": "PartStudio/delete_face",
@@ -5240,7 +5313,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:0e338c27c7968a7b91735e95332898cfd1cf3d53852e0ecbc1e642aa94827510"
     },
     {
       "interfaceId": "PartStudio/move_face",
@@ -5290,7 +5364,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:9ab664acd5ae0b6d9b6dd72fbe883ad1a590c51a86f4a0ca77cd3aa130befd4d"
     },
     {
       "interfaceId": "PartStudio/move_boundary",
@@ -5334,7 +5409,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:557d57a4357ea0c4c19f89eeaa7670dd1f32e03499c95649ed3b52bfc8b6561c"
     },
     {
       "interfaceId": "PartStudio/replace_face",
@@ -5377,7 +5453,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:d841ffb111e5e3ab4036ebba95c67961d1386a435289c533a5d1b6981036de3c"
     },
     {
       "interfaceId": "PartStudio/plane",
@@ -5514,7 +5591,8 @@
           "valueKind": "reference",
           "conditional": "type == tangent"
         }
-      ]
+      ],
+      "contractHash": "sha256:81b9a69f9382228071e0432c63c52eaa26c236595b13403e642b3a77dc75bc31"
     },
     {
       "interfaceId": "PartStudio/helix",
@@ -5569,7 +5647,8 @@
           "valueKind": "quantity",
           "unit": "angle"
         }
-      ]
+      ],
+      "contractHash": "sha256:6f10841578a2978fe2a069717dfcd50992e4c6cc0254581550353c2c67417ad1"
     },
     {
       "interfaceId": "PartStudio/mate_connector",
@@ -5617,7 +5696,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:b2ae18c6c2ba56e23cf68969e6309c5ee8819d713322c3f10e4d48cc6a63bb0f"
     },
     {
       "interfaceId": "PartStudio/derived",
@@ -5660,7 +5740,8 @@
           "inputKind": "list",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:f9c52c3de35b94af8d349a6b2ee22fcd848bb7f7bd032bd2550220ad09424971"
     },
     {
       "interfaceId": "PartStudio/composite_part",
@@ -5698,7 +5779,8 @@
           "valueKind": "array",
           "min": 1
         }
-      ]
+      ],
+      "contractHash": "sha256:0c69909d933dc535251b925eae850d44544fbfc9dfbaa1a3f58a5cb88fea6a1d"
     },
     {
       "interfaceId": "PartStudio/add_custom_features",
@@ -5740,7 +5822,8 @@
           "inputKind": "list",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:91270f6f005d4e2102cc9a9d206ab30cc1de2014aba0cbf9c8f3b7a7e7210165"
     },
     {
       "interfaceId": "PartStudio/boundary_surface",
@@ -5834,7 +5917,8 @@
           "inputKind": "selection",
           "valueKind": "array"
         }
-      ]
+      ],
+      "contractHash": "sha256:fb0fd9bca6aefb5abaf92b320c76c2c3723646921beaff8639c9d0988d1e2ca6"
     },
     {
       "interfaceId": "PartStudio/fill",
@@ -5931,7 +6015,8 @@
           "valueKind": "number",
           "min": 1
         }
-      ]
+      ],
+      "contractHash": "sha256:d6d675170a5310668e1dade4856a7fac87d0505cc848279ab9e32ee0c2a687f4"
     },
     {
       "interfaceId": "PartStudio/offset_surface",
@@ -5980,7 +6065,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:29ed696e9fdbcf4771e2c35e452542303beb7c47dfddfb2fba254e3dd1ab7e2b"
     },
     {
       "interfaceId": "PartStudio/constrained_surface",
@@ -6052,7 +6138,8 @@
           "valueKind": "enum"
         }
       ],
-      "variant": "points; mesh"
+      "variant": "points; mesh",
+      "contractHash": "sha256:61d77e44ddbd34c912af03537ce398e148c2f5898ddfdc1e89e487444683cce9"
     },
     {
       "interfaceId": "PartStudio/ruled_surface",
@@ -6146,7 +6233,8 @@
           "valueKind": "enum"
         }
       ],
-      "variant": "normal; tangent; alignedWithDirection; angledFromDirection"
+      "variant": "normal; tangent; alignedWithDirection; angledFromDirection",
+      "contractHash": "sha256:7f3aae7ccc8df4dafa8bdfe3301868a23d9782e077873003b679a67341406139"
     },
     {
       "interfaceId": "PartStudio/mutual_trim",
@@ -6205,7 +6293,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:e73adc4918eda98b6e7ee8f6fa4e0cafec753ce107eba554599873f7972d2896"
     },
     {
       "interfaceId": "PartStudio/curve_pattern",
@@ -6284,7 +6373,8 @@
           "valueKind": "array"
         }
       ],
-      "variant": "part; feature; face"
+      "variant": "part; feature; face",
+      "contractHash": "sha256:8a5da8760e11605b514e7b0d6d149dc4dd808d7850d49069b222c4514908e36e"
     },
     {
       "interfaceId": "PartStudio/3d_fit_spline",
@@ -6416,7 +6506,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "vertices; edges"
+      "variant": "vertices; edges",
+      "contractHash": "sha256:572a4a35773dfd1452ca15b22ae05ab041697311a0ff776421c176fa5b8c96e1"
     },
     {
       "interfaceId": "PartStudio/bridging_curve",
@@ -6509,7 +6600,8 @@
           "unit": "number"
         }
       ],
-      "variant": "magnitude; controlPoints"
+      "variant": "magnitude; controlPoints",
+      "contractHash": "sha256:bb7343e66feb982bae69d6ac4d2e43b469087a05886fe9c4eb39d142cd9bd636"
     },
     {
       "interfaceId": "PartStudio/composite_curve",
@@ -6581,7 +6673,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:01e9f77823fe1278d7afc3f023a89ae9949ec7ae3336ec287f55d1a95804878a"
     },
     {
       "interfaceId": "PartStudio/edit_curve",
@@ -6689,7 +6782,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:b8d02c828522233cc2e42555c4fbd33d5cb6c88e630b3ccf37190ad9e91972d6"
     },
     {
       "interfaceId": "PartStudio/intersection_curve",
@@ -6766,7 +6860,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:60ae3a247123b592ab960b4045e0ef642267e820bbf36559c08029cdaba14540"
     },
     {
       "interfaceId": "PartStudio/isocline",
@@ -6825,7 +6920,8 @@
           "inputKind": "toggle",
           "valueKind": "boolean"
         }
-      ]
+      ],
+      "contractHash": "sha256:2ca73bea4be4df745b69d5cd4fd3a77310612e8c5b6efc18209c232a76149966"
     },
     {
       "interfaceId": "PartStudio/isoparametric_curve",
@@ -6899,7 +6995,8 @@
           "valueKind": "reference"
         }
       ],
-      "variant": "U; V"
+      "variant": "U; V",
+      "contractHash": "sha256:5699cd480e6ea5f3805267d55d7682a08e9b53f2e956b018a098f71b22ecb137"
     },
     {
       "interfaceId": "PartStudio/offset_curve",
@@ -7013,7 +7110,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "geodesic; euclidean"
+      "variant": "geodesic; euclidean",
+      "contractHash": "sha256:5476e238caef774158875b1b76b660496d628171955d3fd7b0261bd336dafffc"
     },
     {
       "interfaceId": "PartStudio/projected_curve",
@@ -7119,7 +7217,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "twoSketches; curveToFace"
+      "variant": "twoSketches; curveToFace",
+      "contractHash": "sha256:218f40b84e46f8f52eff5374e44817b7ba45ed09f5976201b6216071a7b85e64"
     },
     {
       "interfaceId": "PartStudio/routing_curve",
@@ -7182,7 +7281,8 @@
           "unit": "length"
         }
       ],
-      "variant": "interpolatedSpline; polyline"
+      "variant": "interpolatedSpline; polyline",
+      "contractHash": "sha256:ae60b30dcfea9a7182df420aed97d99491a6f4500d8b7dbc14a56f8908dd9bed"
     },
     {
       "interfaceId": "PartStudio/trim_curve",
@@ -7246,7 +7346,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "trim; extend"
+      "variant": "trim; extend",
+      "contractHash": "sha256:1013cf9587bcbe1b7d7ac12f0209e716ce6b79df89f7e914913a3ce89689c659"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_model",
@@ -7343,7 +7444,8 @@
           "inputKind": "keyboard",
           "valueKind": "string"
         }
-      ]
+      ],
+      "contractHash": "sha256:44ab95bf3f3ef3a3f0baccd07be90db2262773005fc5f877800ec4d3b272eb18"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_bend",
@@ -7432,7 +7534,8 @@
           "valueKind": "quantity",
           "unit": "number"
         }
-      ]
+      ],
+      "contractHash": "sha256:da7a39d9cd91657d7650d6fe13abaa152d88087c787f7fcfd639b2c74d8c417d"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_bend_relief",
@@ -7486,7 +7589,8 @@
           "valueKind": "quantity",
           "unit": "number"
         }
-      ]
+      ],
+      "contractHash": "sha256:045ecab7dd8cdd2b3214ff422b59ecebfe1d444eac366896a0e0c94bc348d4d1"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_corner",
@@ -7545,7 +7649,8 @@
           "conditional": "scaled relief"
         }
       ],
-      "variant": "squareSized; rectangleScaled; roundSized; roundScaled; closed; simple"
+      "variant": "squareSized; rectangleScaled; roundSized; roundScaled; closed; simple",
+      "contractHash": "sha256:f2541b3d04519df8ae4a3f5447b5964b744f4b4b9135747e44ff47dd4af50083"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_corner_break",
@@ -7594,7 +7699,8 @@
           "inputKind": "keyboard",
           "valueKind": "string"
         }
-      ]
+      ],
+      "contractHash": "sha256:a4b8f082eb340c9191398153cb097d34824c9fdfdadc774c2ce45a7f4ea25b7c"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_flange",
@@ -7743,7 +7849,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:0adfe0647df48d1897f32a95bdf5f5259889db84181bb1114e3f461d769cabb2"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_form",
@@ -7806,7 +7913,8 @@
           "valueKind": "quantity",
           "unit": "angle"
         }
-      ]
+      ],
+      "contractHash": "sha256:a3e3a3f1b00b1b7362403795cc88c30288c09a5cbcb27e8a94f67082fb68e034"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_hem",
@@ -7899,7 +8007,8 @@
           "valueKind": "enum"
         }
       ],
-      "variant": "straight; rolled; teardrop"
+      "variant": "straight; rolled; teardrop",
+      "contractHash": "sha256:86c3c8c77729fedbac45c5f7fefc39e8e10f2f8ee295a934b49487bf51fe9dd5"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_jog",
@@ -7969,7 +8078,8 @@
           "inputKind": "keyboard",
           "valueKind": "string"
         }
-      ]
+      ],
+      "contractHash": "sha256:e90ff86229c7e3949fb184e00b13e7c29b13f097c70125207685f8e8ca4af5dd"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_joint",
@@ -8023,7 +8133,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:d780dcc44b74ba945a7f7bfa39a3f4c8d95c739e3a131b707a16bc9ffe1dd631"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_loft",
@@ -8074,7 +8185,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:b4f89af89c5b837665d9edbb6ce7a0e9355e1a281b7dece16d7ca7f203b90433"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_make_joint",
@@ -8124,7 +8236,8 @@
           "valueKind": "quantity",
           "unit": "length"
         }
-      ]
+      ],
+      "contractHash": "sha256:791607dce687d2e42466f334b90083bff65c31504d8203f9e8504fd85c2463f3"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_tab",
@@ -8180,7 +8293,8 @@
           "valueKind": "quantity",
           "unit": "angle"
         }
-      ]
+      ],
+      "contractHash": "sha256:9b24549bb48235b6e34b3543fb3e91ef4f4883033182bb5a74a805f82eb6e029"
     },
     {
       "interfaceId": "PartStudio/sheet_metal_table",
@@ -8239,7 +8353,8 @@
           "valueKind": "string"
         }
       ],
-      "variant": "folded; flat; table"
+      "variant": "folded; flat; table",
+      "contractHash": "sha256:925558bbb706c788736be03a74baaff50e7947f7dfafbf5706b63b1cb7548ce1"
     },
     {
       "interfaceId": "PartStudio/finish_sheet_metal_model",
@@ -8276,7 +8391,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:b0fb7deafc944bd8eba9d8858b65d342a9a792df61ddfa925bb5e7ff1873a4e0"
     },
     {
       "interfaceId": "PartStudio/flex_pcb_model",
@@ -8326,7 +8442,8 @@
           "inputKind": "keyboard",
           "valueKind": "string"
         }
-      ]
+      ],
+      "contractHash": "sha256:77ee84ab3b0f98dbfbedfaab536d7220355b11296f07cdf5c1bf71e24708307f"
     },
     {
       "interfaceId": "PartStudio/finish_flex_pcb_model",
@@ -8363,7 +8480,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:11ad1e567f15f48800e3e2285e9d2a7ca642b3db6d99ea462a9e2615f95bc2ab"
     },
     {
       "interfaceId": "PartStudio/frame",
@@ -8471,7 +8589,8 @@
           "inputKind": "selection",
           "valueKind": "reference"
         }
-      ]
+      ],
+      "contractHash": "sha256:b07f63b878cfaf0e16ce372c5d571178894a8f8c6dcef194f0a13eb24ca89cfd"
     },
     {
       "interfaceId": "PartStudio/frame_trim",
@@ -8537,7 +8656,8 @@
           "valueKind": "boolean"
         }
       ],
-      "variant": "orderedGroups; face"
+      "variant": "orderedGroups; face",
+      "contractHash": "sha256:d0492837a342204a63a71fcdb62ad461ed1205d6740b94d589966ff379e64c46"
     },
     {
       "interfaceId": "PartStudio/gusset",
@@ -8616,7 +8736,8 @@
           "unit": "length"
         }
       ],
-      "variant": "triangle; rectangle"
+      "variant": "triangle; rectangle",
+      "contractHash": "sha256:48a4af1b95b4d21250cd5809c4235f5a5f64ff68fe8115852669ff3f143c4c0b"
     },
     {
       "interfaceId": "PartStudio/end_cap",
@@ -8695,7 +8816,8 @@
           "conditional": "profileType == internal"
         }
       ],
-      "variant": "matchProfile; rectangle; circle; internal"
+      "variant": "matchProfile; rectangle; circle; internal",
+      "contractHash": "sha256:2aeffa27ab243011547a0f846c15f00e215bada8d044fc661d0b8ed112cf0444"
     },
     {
       "interfaceId": "PartStudio/cut_list",
@@ -8758,7 +8880,8 @@
           "inputKind": "keyboard",
           "valueKind": "string"
         }
-      ]
+      ],
+      "contractHash": "sha256:d3eef112b435ed9f2c99990ea73f97b3838dcc456c2d299448324257fc62a7e7"
     },
     {
       "interfaceId": "PartStudio/variable",
@@ -8817,7 +8940,8 @@
           "valueKind": "reference"
         }
       ],
-      "variant": "length; angle; number; any"
+      "variant": "length; angle; number; any",
+      "contractHash": "sha256:dd0a49d37203fb233b7b34f2569556ca5b2c02ccd3fec9a1bea9fc3e18683d3a"
     },
     {
       "interfaceId": "PartStudio/query_variable",
@@ -8899,7 +9023,8 @@
           "valueKind": "array"
         }
       ],
-      "variant": "selection; criteria; convexity; upstreamFeature"
+      "variant": "selection; criteria; convexity; upstreamFeature",
+      "contractHash": "sha256:061ccd6d44c758bc1a315190fdef526285603ff940345bb1b100dd9ef8cf57f9"
     },
     {
       "interfaceId": "PartStudio/tag",
@@ -8964,7 +9089,8 @@
           "valueKind": "string"
         }
       ],
-      "variant": "frame; sheetMetalForm; pcbHole; customStandardContent"
+      "variant": "frame; sheetMetalForm; pcbHole; customStandardContent",
+      "contractHash": "sha256:096744939b1f41d4eb027d0f3f5cdaadb85cffb29ab205fb6d0ad311a2fcdf74"
     },
     {
       "interfaceId": "PartStudio/variable_table",
@@ -9029,7 +9155,8 @@
           "valueKind": "string"
         }
       ],
-      "variant": "partStudio; assembly"
+      "variant": "partStudio; assembly",
+      "contractHash": "sha256:df7ab0416a630a9ab7d2259ca11ba607b91807f5314274372349ddcfacfd0ef3"
     }
   ]
 }

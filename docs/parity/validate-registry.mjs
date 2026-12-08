@@ -80,6 +80,9 @@ const VALUE_KINDS = [
   "tolerance",
 ];
 const ID_PATTERN = /^(PartStudio|Sketch|Assembly|Drawing)\/[a-z0-9_-]+$/;
+const CONTRACT_HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
+const REGISTRY_VERSION_PATTERN =
+  /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 const ROW_KEYS = new Set([
   "interfaceId",
@@ -98,6 +101,8 @@ const ROW_KEYS = new Set([
   "acceptance",
   "migration",
   "contractHash",
+  "blockedFields",
+  "migrationTargets",
 ]);
 const FIELD_KEYS = new Set([
   "name",
@@ -386,8 +391,19 @@ function validateRow(row, index, seenIds) {
     error(`${label}: definitionVersion must be an integer >= 0 when present`);
   }
   if (!Array.isArray(row.ports)) error(`${label}: ports must be an array (may be empty)`);
-  if (row.contractHash !== undefined && !isNonEmptyString(row.contractHash)) {
-    error(`${label}: contractHash must be a non-empty string when present`);
+  if (row.contractHash !== undefined) {
+    if (!isNonEmptyString(row.contractHash)) {
+      error(`${label}: contractHash must be a non-empty string when present`);
+    } else if (!CONTRACT_HASH_PATTERN.test(row.contractHash)) {
+      error(`${label}: contractHash must be "sha256:<64 lowercase hex>"`);
+    }
+  }
+  for (const key of ["blockedFields", "migrationTargets"]) {
+    if (row[key] !== undefined) {
+      if (!Array.isArray(row[key]) || !row[key].every(isNonEmptyString)) {
+        error(`${label}: ${key} must be an array of non-empty strings when present`);
+      }
+    }
   }
   const claimsText = rowText(row);
   for (const pattern of FULL_FROZEN_CLAIMS) {
@@ -1239,8 +1255,21 @@ function main() {
     SUPPORTED_PAGE_MAP_SCHEMA_VERSION,
     pageMapPath,
   );
-  checkAllowedKeys(registry, new Set(["schemaVersion", "source", "reconciliation", "interfaces"]), "registry");
+  checkAllowedKeys(
+    registry,
+    new Set(["schemaVersion", "registryVersion", "source", "reconciliation", "interfaces"]),
+    "registry",
+  );
   if (registry.schemaVersion !== 1) error(`schemaVersion must be 1 (got ${registry.schemaVersion})`);
+  if (registry.registryVersion !== undefined) {
+    if (!isNonEmptyString(registry.registryVersion)) {
+      error("registryVersion must be a non-empty string when present");
+    } else if (!REGISTRY_VERSION_PATTERN.test(registry.registryVersion)) {
+      error("registryVersion must be a SemVer string (MAJOR.MINOR.PATCH[-prerelease][+build])");
+    }
+  } else {
+    warn("registryVersion is absent; the Feature Manifest generator requires it (ADR-MAP-20 §5.3)");
+  }
   validateSource(registry.source);
   validateReconciliation(registry.reconciliation);
 
