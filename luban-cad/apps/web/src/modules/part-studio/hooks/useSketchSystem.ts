@@ -42,8 +42,12 @@ import {
   type BodyInfo,
   type FeatureOpResult,
   LubanFeatureRpcInterface,
+  RpcV2FieldError,
   type SketchConstraintDto,
   type SketchDto,
+  type SketchEditIdMapEntryV2,
+  type SketchEditOpV2,
+  type SketchEditRequestV2,
   type SketchEntityDto,
   type SketchExternalReferenceDto,
   type SketchProjectionStatusDto,
@@ -65,8 +69,31 @@ import {
   resolveSketchV2Mode,
   sketchV2LegacyWriteBlockedIssue,
 } from '../internal/sketch-v2-readsurface.js';
+import {
+  type SketchEditBatchBuilder,
+  type SketchV2EditOutcome,
+  type SketchV2EditorMode,
+  buildSketchEditRequestV2,
+  commitSketchV2Edit,
+  createSketchEditBatch,
+  formatSketchV2EditorIssue,
+  resolveSketchV2EditorMode,
+  sketchEditBatchPinsFromDesign,
+  sketchV2EditorFailure,
+} from '../internal/sketch-v2-editor.js';
 import type { DocumentMode } from '@modules/documents';
 import { useWorkspaceRef } from '@common/workspace/use-workspace-ref.js';
+
+/**
+ * D-2026-12-08-06 / ADR-MAP-21 §10（default-off）：v2 编辑器入口输入。
+ * - 回调形式：builder 已按当前 v2 设计 head 固定三基点，自动分配唯一
+ *   opId 与 create 的 draftKey（本批次内关联名，不是身份）；
+ * - 数组形式：调用方自带完整 op（仍经 shared 严格解析，duplicate/missing
+ *   draft 引用等 fail closed）。
+ */
+export type SketchV2EditInput =
+  | readonly SketchEditOpV2[]
+  | ((builder: SketchEditBatchBuilder) => void);
 
 export interface UseSketchSystem {
   /** 当前活动草图（getSketch 读面，含现场解算状态；未进草图模式为 undefined）。 */
@@ -139,6 +166,29 @@ export interface UseSketchSystem {
    * 状态，代际防竞态由 refresh 自带）。
    */
   applyConstraintValue(constraintId: number, value: number): Promise<FeatureOpResult>;
+  /**
+   * D-2026-12-08-06 / ADR-MAP-21 §10（default-off）：`VITE_SKETCH_V2_EDITOR`
+   * 生效模式（非法值回落 off）。编辑器写只在非 off **且**当前设计是 v2 时
+   * 可达；只读 `VITE_SKETCH_V2_MODE` 行为不受影响。
+   */
+  sketchV2EditorMode: SketchV2EditorMode;
+  /** 非法 `VITE_SKETCH_V2_EDITOR` 的可见稳定诊断（code @ path）；合法/缺省 undefined。 */
+  sketchV2EditorModeIssue?: string;
+  /**
+   * enforce 成功后合并的 draftKey→stableId 表（当前活动草图内累积；切草图即清）。
+   * draftKey 不持久、不跨批次；stableId 只来自服务端 idMap。
+   */
+  v2IdMap?: ReadonlyMap<string, SketchEditIdMapEntryV2>;
+  /**
+   * 唯一 v2 草图写入口：构建并严格校验 `applySketchEdit` 批次。
+   * - off → `web-sketch-v2-editor/editor-off`，零发送；
+   * - 无 v2 设计 → `web-sketch-v2-editor/design-not-v2`，零发送（绝不回退
+   *   legacy updateSketch）；
+   * - shadow → 构建/校验并返回 `preview`，零发送（zero write）；
+   * - enforce → 一次 RPC；成功合并 idMap、前进三基点并刷新设计读面。
+   * 不提供 drag；空批次以 shared `rpc-v2/invalid-envelope` 拒收（不静默 no-op）。
+   */
+  applyV2Edit(input: SketchV2EditInput): Promise<SketchV2EditOutcome>;
   /** 重取活动草图现场解算。 */
   refresh(): Promise<void>;
 }
@@ -174,6 +224,14 @@ export function useSketchSystem(
     ? undefined
     : formatSketchV2Issue(sketchV2ModeResolution.issue);
 
+  // D-2026-12-08-06 / ADR-MAP-21 §10：编辑器写开关（独立于只读 mode）。
+  // 缺省/非法 = off；只读 VITE_SKETCH_V2_MODE 行为不因编辑器开关改变。
+  const sketchV2EditorResolution = resolveSketchV2EditorMode();
+  const sketchV2EditorMode = sketchV2EditorResolution.mode;
+  const sketchV2EditorModeIssue = sketchV2EditorResolution.issue === undefined
+    ? undefined
+    : formatSketchV2EditorIssue(sketchV2EditorResolution.issue);
+
   const [activeSketch, setActiveSketch] = useState<SketchDto | undefined>(undefined);
   const [projection, setProjection] = useState<SketchProjectionStatusDto | undefined>(undefined);
   const [v2, setV2] = useState<SketchIdentityView | undefined>(undefined);
@@ -191,6 +249,15 @@ export function useSketchSystem(
     blockedReason?: string;
   } | undefined>(undefined);
 
+  // v2 编辑器同步快照：applyV2Edit 在 React 提交之外调用，必须读到与最近一次
+  // refresh 同源的 v2 设计 head（三基点）与已合并 idMap。
+  const v2DesignRef = useRef<SketchV2DesignView | undefined>(undefined);
+  const v2IdMapStateRef = useRef<{
+    readonly sketchId: string;
+    readonly map: ReadonlyMap<string, SketchEditIdMapEntryV2>;
+  } | undefined>(undefined);
+  const [v2IdMap, setV2IdMap] = useState<ReadonlyMap<string, SketchEditIdMapEntryV2> | undefined>(undefined);
+
   // 活动身份代际：身份切换/换连接时 +1——迟到的 getSketch 解析发现自己代数
   // 过期即丢弃，防止覆写更新后的身份（stale-clobber 竞态，M3-b 同款）。
   const activeEpochRef = useRef(0);
@@ -206,6 +273,7 @@ export function useSketchSystem(
       setActiveSketch(undefined);
       setProjection(undefined);
       setV2(undefined);
+      v2DesignRef.current = undefined;
       setV2Design(undefined);
       setV2DesignError(undefined);
       setError(undefined);
@@ -219,6 +287,7 @@ export function useSketchSystem(
       setActiveSketch(undefined);
       setProjection(undefined);
       setV2(undefined);
+      v2DesignRef.current = undefined;
       setV2Design(undefined);
       setV2DesignError(undefined);
       setError(undefined);
@@ -237,6 +306,7 @@ export function useSketchSystem(
         setActiveSketch(undefined);
         setProjection(undefined);
         setV2(undefined);
+        v2DesignRef.current = undefined;
         setV2Design(undefined);
         setV2DesignError(undefined);
         setError(undefined);
@@ -255,6 +325,7 @@ export function useSketchSystem(
         setActiveSketch(undefined);
         setProjection(undefined);
         setV2(identity);
+        v2DesignRef.current = undefined;
         setV2Design(undefined);
         setV2DesignError(undefined);
         setError(message);
@@ -269,6 +340,7 @@ export function useSketchSystem(
         setActiveSketch(sketch);
         setProjection(sketch?.projection);
         setV2(identity);
+        v2DesignRef.current = undefined;
         setV2Design(undefined);
         setV2DesignError(undefined);
         setError(undefined);
@@ -315,6 +387,7 @@ export function useSketchSystem(
         setActiveSketch(sketch);
         setProjection(sketch.projection);
         setV2(identity);
+        v2DesignRef.current = { design: outcome.design, summary: outcome.summary };
         setV2Design({ design: outcome.design, summary: outcome.summary });
         setV2DesignError(undefined);
         setError(undefined);
@@ -329,6 +402,7 @@ export function useSketchSystem(
         setActiveSketch(undefined);
         setProjection(undefined);
         setV2(identity);
+        v2DesignRef.current = undefined;
         setV2Design(undefined);
         setV2DesignError(designIssue);
         setError(designIssue);
@@ -342,6 +416,7 @@ export function useSketchSystem(
       setActiveSketch(sketch);
       setProjection(sketch.projection);
       setV2(identity);
+      v2DesignRef.current = undefined;
       setV2Design(undefined);
       setV2DesignError(
         outcome.kind === 'unavailable' && outcome.code === 'sketch/not-v2'
@@ -357,6 +432,7 @@ export function useSketchSystem(
         setError(message);
         setProjection(undefined);
         setV2(undefined);
+        v2DesignRef.current = undefined;
         setV2Design(undefined);
         setV2DesignError(undefined);
         setReadBlockedReason(message);
@@ -371,6 +447,16 @@ export function useSketchSystem(
   useEffect(() => {
     void refresh();
   }, [refresh, activeSketchId]);
+
+  // v2 编辑器 idMap 只在当前活动草图内有效：切草图/退出草图即清（draftKey 不跨批次）。
+  useEffect(() => {
+    const state = v2IdMapStateRef.current;
+    if (state === undefined) return;
+    if (activeSketchId !== state.sketchId) {
+      v2IdMapStateRef.current = undefined;
+      setV2IdMap(undefined);
+    }
+  }, [activeSketchId]);
 
   // 外部提交（其他编辑通道/外部 changeset）与撤销/重做 → 刷新读面。
   // undo/redo 反转事务不发 onCommitted（TxnManager 只 notifyAfterUndoRedo），
@@ -388,6 +474,104 @@ export function useSketchSystem(
       connection.txns.onAfterUndoRedo?.removeListener(listener);
     };
   }, [connection, refresh]);
+
+  /**
+   * D-2026-12-08-06 / ADR-MAP-21 §10：唯一 v2 编辑器写入口。
+   * off/无 v2 设计 → 稳定码 + 零发送；批次经 shared 严格解析后交给
+   * `commitSketchV2Edit`（shadow 零写，enforce 一次 RPC）；成功合并 idMap、
+   * 前进三基点并刷新设计读面。不写 legacy updateSketch/BIS/params。
+   */
+  const applyV2Edit = useCallback(
+    async (input: SketchV2EditInput): Promise<SketchV2EditOutcome> => {
+      if (sketchV2EditorMode === 'off') {
+        const outcome = sketchV2EditorFailure(
+          'web-sketch-v2-editor/editor-off',
+          'VITE_SKETCH_V2_EDITOR',
+          'sketch v2 edits are disabled (VITE_SKETCH_V2_EDITOR=off)',
+        );
+        setError(formatSketchV2EditorIssue({
+          code: outcome.code,
+          path: outcome.path ?? 'VITE_SKETCH_V2_EDITOR',
+          message: outcome.error,
+        }));
+        return outcome;
+      }
+
+      const activeId = readActiveId();
+      const designView = v2DesignRef.current;
+      if (!activeId || designView === undefined || designView.design.sketchId !== activeId) {
+        const outcome = sketchV2EditorFailure(
+          'web-sketch-v2-editor/design-not-v2',
+          `sketch:${activeId ?? 'none'}`,
+          'no v2 design is loaded for the active sketch; v2 rows never fall back to legacy updateSketch',
+        );
+        setError(formatSketchV2EditorIssue({
+          code: outcome.code,
+          path: outcome.path ?? `sketch:${activeId ?? 'none'}`,
+          message: outcome.error,
+        }));
+        return outcome;
+      }
+
+      let request: SketchEditRequestV2;
+      try {
+        if (typeof input === 'function') {
+          const builder = createSketchEditBatch(designView.design);
+          input(builder);
+          request = builder.build();
+        } else {
+          request = buildSketchEditRequestV2(sketchEditBatchPinsFromDesign(designView.design), input);
+        }
+      } catch (err) {
+        if (err instanceof RpcV2FieldError) {
+          const outcome: SketchV2EditOutcome = {
+            ok: false,
+            code: err.code,
+            error: err.message,
+            path: err.path,
+          };
+          setError(formatSketchV2EditorIssue({ code: err.code, path: err.path, message: err.message }));
+          return outcome;
+        }
+        throw err;
+      }
+
+      const outcome = await commitSketchV2Edit({
+        mode: sketchV2EditorMode,
+        design: designView.design,
+        request,
+        idMap: v2IdMapStateRef.current?.map,
+        send: fs === undefined ? undefined : (req) => fs.applySketchEdit(req),
+      });
+
+      if (!outcome.ok) {
+        setError(formatSketchV2EditorIssue({
+          code: outcome.code,
+          path: outcome.path ?? 'applySketchEdit',
+          message: outcome.error,
+        }));
+        return outcome;
+      }
+
+      // idMap 合并：draftKey 只在当前草图/批次内有效；stableId 只来自服务端。
+      v2IdMapStateRef.current = { sketchId: designView.design.sketchId, map: outcome.mergedIdMap };
+      setV2IdMap(outcome.mergedIdMap);
+      // 立即前进三基点：refresh 落定前不得用旧 base 重发（旧 base 不复活）。
+      v2DesignRef.current = {
+        design: {
+          ...designView.design,
+          sketchRevision: outcome.sketchRevision,
+          designHash: outcome.designHash,
+          journalSeq: outcome.journalSeq,
+        },
+        summary: designView.summary,
+      };
+      setError(undefined);
+      await refresh();
+      return outcome;
+    },
+    [fs, readActiveId, refresh, sketchV2EditorMode],
+  );
 
   const applyUpdate = useCallback(
     async (
@@ -483,6 +667,10 @@ export function useSketchSystem(
     ...(sketchV2ModeIssue === undefined ? {} : { sketchV2ModeIssue }),
     ...(v2Design === undefined ? {} : { v2Design }),
     ...(v2DesignError === undefined ? {} : { v2DesignError }),
+    sketchV2EditorMode,
+    ...(sketchV2EditorModeIssue === undefined ? {} : { sketchV2EditorModeIssue }),
+    ...(v2IdMap === undefined ? {} : { v2IdMap }),
+    applyV2Edit,
     applyUpdate,
     applyConstraintValue,
     refresh,

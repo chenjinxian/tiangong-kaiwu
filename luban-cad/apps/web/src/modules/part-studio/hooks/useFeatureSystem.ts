@@ -77,6 +77,8 @@ import {
   type FeatureTreeEntry,
   type PreviewResult,
   type RenameResult,
+  type SketchEditRequestV2,
+  type SketchEditResultV2,
   LubanFeatureRpcInterface,
 } from '@luban-cad/shared';
 import type { DocumentMode } from '@modules/documents';
@@ -147,6 +149,14 @@ export interface UseFeatureSystem {
    */
   renameFeature(featureId: string, name: string): Promise<RenameResult>;
   renameBody(bodyId: string, name: string): Promise<RenameResult>;
+  /**
+   * v1.89（D-2026-12-08-06 / ADR-MAP-21 §10；default-off）：有序 sketch v2
+   * 编辑批次的传输入口。与 applyOp 共用只读门/写租约/超时通道；一次调用=
+   * 一个批次（全有或全无由后端保证）。本方法**不**刷新树/body 读面——v2 设计
+   * 读面刷新归 useSketchSystem。默认关闭由后端 flag 与 web editor gate 双层控制；
+   * 不提供 drag，不写 legacy updateSketch。
+   */
+  applySketchEdit(request: SketchEditRequestV2): Promise<SketchEditResultV2>;
 }
 
 export function useFeatureSystem(
@@ -402,6 +412,44 @@ export function useFeatureSystem(
     [renameNode],
   );
 
+  /**
+   * v1.89（D-2026-12-08-06 / ADR-MAP-21 §10；default-off）：sketch v2 批次传输。
+   * 与 applyOp 同一只读门/写租约/超时口径；不刷新树/body（草图设计读面刷新
+   * 归 useSketchSystem）。失败以 shared `SketchEditResultV2` 稳定码返回，不抛。
+   */
+  const applySketchEdit = useCallback(async (
+    request: SketchEditRequestV2,
+  ): Promise<SketchEditResultV2> => {
+    if (!connectionKey)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
+    if (connection?.isReadonly)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    const client = LubanFeatureRpcInterface.getClient();
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const lease = await session.acquire({
+      budgetMs: LEASE_OP_ACQUIRE_BUDGET_MS,
+      retryMs: LEASE_OP_ACQUIRE_RETRY_MS,
+    });
+    if (!lease.ok) {
+      return {
+        ok: false,
+        error: lease.holder
+          ? i18next.t('partStudio.featureSystem.leaseHeldBy', { holder: lease.holder })
+          : i18next.t('partStudio.featureSystem.leaseAcquireFailed'),
+        code: 'sketch/lease-required',
+      };
+    }
+    try {
+      return await withOpTimeout(client.applySketchEdit(connectionKey, request, sessionId, ...scopeArgs));
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        code: 'sketch/internal',
+      };
+    }
+  }, [connectionKey, connection, partStudioId, session, sessionId]);
+
   return {
     tree,
     loading,
@@ -417,5 +465,6 @@ export function useFeatureSystem(
     previewOp,
     renameFeature,
     renameBody,
+    applySketchEdit,
   };
 }

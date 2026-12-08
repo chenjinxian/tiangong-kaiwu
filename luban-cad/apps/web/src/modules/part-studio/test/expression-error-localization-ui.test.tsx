@@ -40,8 +40,15 @@ function fakeSketchSystem(): UseSketchSystem {
     activeSketch,
     loading: false,
     sketchV2Mode: 'off',
+    sketchV2EditorMode: 'off',
     applyUpdate: vi.fn(async () => ({ ok: true, featureId: 'sk-1' })),
     applyConstraintValue: vi.fn(async () => ({ ok: true, featureId: 'sk-1' })),
+    applyV2Edit: vi.fn(async () => ({
+      ok: false as const,
+      code: 'web-sketch-v2-editor/editor-off' as const,
+      error: 'disabled',
+      path: 'VITE_SKETCH_V2_EDITOR',
+    })),
     refresh: vi.fn(async () => undefined),
   } as UseSketchSystem;
 }
