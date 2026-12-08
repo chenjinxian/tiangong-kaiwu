@@ -726,3 +726,20 @@ Supported 21/21 (generated manifest order): `booleanAdd`, `booleanBodies`,
   This is a runtime/manifest rule, not a second op port vocabulary.
 - No GS runtime, process, artifact store, backend/web wiring, true-stack run or
   release is authorized/claimed by this section.
+
+### 16.5 MS 材料化 pilot（2026-12-08，私有实现）
+
+- 已实现（默认 off）：`GsFeatureMaterializer` 对 extrude/revolve/hole/fillet/
+  chamfer/shell 六类做 legacy→manifest 严格映射（canonical refs/tolerances/units、
+  flat SPI fields、op-owned ParamsEnvelope、paramsVersion/schemaId/outputRevision pins）。
+- `GsOpPlanBuilder` 生成 v2 `feature` op（exact outputs、`<opId>:main` 限定端口、
+  仅引用更早 query op 的 inputs），并用 shared v2 helper 计算/校验 digest。
+- `GS_IN_MS_MODE=off|shadow|enforce`（默认 off；非法值 fail-closed）。off 惰性；
+  shadow 只构建/校验、零写零求值；enforce 以 `gs/in-ms-evaluator-unavailable`
+  阻断（未发明 evaluator）。
+- 未支持字段/类型/引用/tolerance 以稳定码 fail-closed；hole `drillSize` 当前由
+  `diameterMm` 规范化为十进制字符串；counterbore/countersink、chamfer Ranges/
+  per-edge arrays、非均匀 shell 距离尚无 manifest/SPI 字段。
+- 证据：55/55 定向、全量 backend 4192 passed；tsc/eslint clean。
+- **未实现**：in-MS evaluator/kernel dispatch、ArtifactManifest 组装、writeback
+  recheck、进程池/队列/崩溃隔离/artifact store Security；enforce 不得启用。
