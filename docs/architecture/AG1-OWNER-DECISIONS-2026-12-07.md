@@ -174,7 +174,17 @@ Owner 批准（2026-12-08）：
 | 约束 | QuerySpec 仍是唯一设计事实；compiled refs 仅 cache-only；receipt 仅 digest；服务端唯一写 cache；读路径忽略持久 compiled 并给诊断；不得第二 Query DTO/几何/设计存储。 |
 | 状态 | schema ADR/迁移/回滚/默认 off 由 N-4 实现切片落地；不影响 G0/G1/G2/G3/Stage/release。 |
 
-## 12. 签字
+## 12. D-2026-12-08-06 — Sketch v2 RPC 与 1.89.0 版本列车
+
+Owner 批准（2026-12-08）：
+
+| ID | 决定 |
+|---|---|
+| Sketch RPC | 在 `LubanFeatureRpcInterface` 增加 additive **`getSketchDesign`** 与 **`applySketchEdit`**；`FeatureOpResult` 增加 optional `sketch`（revision/designHash/idMap）；严格 v2 fields；legacy `getSketch`/`updateSketch` 不变；默认 off，drag 后置。 |
+| Version train | **与 Q-7 `resolveQuerySpec` 同批进入 `interfaceVersion 1.89.0`**：一次 freeze/bundle，配对 shared→backend→web 发布；公共方法默认 off，由 release owner 启用。 |
+| 约束 | 写路径仍走 FeatureOp/租约/ACL/事务/审计；不得第二草图写 API；不得读路径写；不得未批准 schema/RPC 变更；G0/G1/G2/G3/Stage/release 不变。 |
+
+## 13. 签字
 
 | 项 | 值 |
 |---|---|
