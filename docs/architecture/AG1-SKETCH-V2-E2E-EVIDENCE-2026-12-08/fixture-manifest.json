@@ -1,0 +1,16 @@
+{
+  "outPath": "<fixture>",
+  "scopeId": "sketch-v2-e2e-scope-20261208",
+  "schemaVersion": "1.0.5",
+  "sketchElementId": "0x16",
+  "sketchId": "lbid_b6e51faa1fb6cd55709346563dc50e63",
+  "paramsVersion": 2,
+  "sketchRevision": 1,
+  "designHash": "sha256:e9dfa18839b745cb1a386395fd1777e1c217d411507aeea361978979bf11450b",
+  "journalSeq": 1,
+  "entityCount": 0,
+  "rawLegacyParams": "{\"entities\":[],\"constraints\":[],\"plane\":{\"origin\":{\"x\":0,\"y\":0,\"z\":0},\"normal\":{\"x\":0,\"y\":0,\"z\":1},\"xDir\":{\"x\":1,\"y\":0,\"z\":0}}}",
+  "solveStatus": "solved",
+  "outputEligible": true,
+  "generator": "private modeling-server product code: SketchDesignPersistence.createSketchDesign + DurableSketchCommandJournalPort + real solver worker; temporary generator deleted after the run"
+}

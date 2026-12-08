@@ -1,0 +1,121 @@
+AG1 sketch v2 RPC/Web true-stack e2e — exact isolated environment (2026-12-08)
+
+Isolation
+  compose project : tksk2-20261208a (separate containers/network/volumes)
+  base compose    : docker-compose.yml
+  overlays        : scripts/bench/isolated-compose.override.yml
+                    <temp>/tksk2-20261208a/isolated-images.override.yml (run-local, not checked in)
+                    <temp>/tksk2-20261208a/bench-init.override.yml (run-local, not checked in)
+  live stack      : untouched (project tiangong-kaiwu-release-* + luban-bff; not restarted)
+
+Host ports (isolated)
+  imodelhub       : 127.0.0.1:15400
+  modeling-server : 127.0.0.1:15401 (host process)
+  webhook-agent   : 127.0.0.1:15402
+  azurite         : 127.0.0.1:11500 (blob), 11501/11502 (queue/table)
+  maildev         : 127.0.0.1:11080
+  Vite dev server : 127.0.0.1:15310 (started/stopped by the Playwright config;
+                    never :5300, reuseExistingServer=false)
+
+Images (image IDs observed)
+  imodelhub       : ghcr.io/chenjinxian/imodelhub-public:backend-20261129b
+                    sha256:e1a52ad2b2cea00480eac06c9b1e68ca7c8d826453b60cf97e859714d30b003c
+  webhook-agent   : ghcr.io/chenjinxian/luban-webhook-agent-public:backend-20261129b
+                    sha256:7c4c170744ec8d61cd35056beb9c9b0eda2b14af7083b362540df5af5d67eed1
+  bench init      : ghcr.io/chenjinxian/imodelhub-public:bench-ba98c27
+                    sha256:3c7aa419de0ee3eb158ecbede0dc77959d32d0f79d6c072f36bca9439820ac7f
+  postgres        : postgres:17-alpine (isolated named volume)
+  azurite         : mcr.microsoft.com/azure-storage/azurite (isolated named volume)
+  redis/maildev   : redis:7-alpine / maildev/maildev:latest (isolated)
+
+Hub fresh-DB bootstrap workaround (same observation as AG1-RPC-V2-WRITE-E2E-2026-12-07)
+  A fresh Postgres volume served by backend-20261129b fails during canonical migration
+  bootstrap (no unique constraint matching given keys for referenced table "changesets").
+  The isolated DB was therefore initialized once with bench-ba98c27, then the same
+  volume was served by backend-20261129b for the run. This is an isolated-image
+  bootstrap observation, not investigated or claimed fixed here.
+
+Modeling-server (source build from private repo; `corepack pnpm@10 run build` = tsc, exit 0)
+  HEAD            : 0a67bb9af5ba2f4543c2327b0f03900c83773f93 (clean before the run)
+  PORT=15401
+  IMODELHUB_URL=http://127.0.0.1:15400
+  FRONTEND_URL=http://127.0.0.1:15310
+  ALLOWED_ORIGINS=http://127.0.0.1:15310,http://127.0.0.1:15311
+  AZURITE_HOST=127.0.0.1:11500
+  AZURE_BLOB_ENDPOINT=http://azurite:10000/devstoreaccount1   (Hub signing host; required
+                    for HostRewritingAzureStorage to rewrite presigned changeset uploads)
+  AZURE_BLOB_PUBLIC_HOST=127.0.0.1:11500
+  BRIEFCASE_CACHE_LOCATION=<temp>/sketch-v2-e2e-20261208/ms-cache
+  LUBAN_COMMAND_JOURNAL_HIGH_WATER_DIR=<temp>/sketch-v2-e2e-20261208/ms-high-water
+                    (cleared before the final run so the fixture's journal sequence
+                    bootstraps from its committed seq 1 rows; no seq reuse across runs)
+  NAMING_V2_ENABLED=true
+  SKETCH_OUTPUT_RECORD_V105_ENABLED=true   (document target 1.0.5; implies naming v2)
+  RPC_SKETCH_V2_MODE=enforce
+  SKETCH_V2_SOLVER_MODE=worker
+  SKETCH_V2_OUTPUT_MODE=enforce            (output producer is not wired on the RPC path; see doc)
+  RPC_V2_FIELDS_MODE=enforce
+  LUBAN_SOLVER_MODE=in-process             (isolated executability only; not a production posture)
+  LUBAN_SOLVER_PROFILE=single-user
+  LUBAN_SOLVER_TENANT_MAP=admin@example.com=tenant-tksk2
+  LUBAN_SLVS_NODE=<private workspace>/modeling-server/native/slvs/build/Release/slvs.node
+  LUBAN_FEATURE_DIAG=1
+  LOG_LEVEL=info
+  health: {"status":"healthy","solver":{"mode":"in-process","started":true,"shutdown":false,"state":"available"}}
+  v2 solver worker proof: a `SolverWorkerMain.js` child process of the modeling-server
+  `dist/main.js` process was observed (parent PID 5272 -> child PID 37040) during the run.
+  The legacy in-process solver does not spawn a child; this is the v2 worker port.
+
+Web (Vite dev, per Playwright config)
+  VITE_B_MODEL_ENABLED=true
+  VITE_E2E_HOOKS=true
+  VITE_SKETCH_V2_MODE=enforce
+  VITE_SKETCH_V2_EDITOR=enforce
+  E2E_HUB_URL=http://127.0.0.1:15400
+  E2E_MS_URL=http://127.0.0.1:15401
+  E2E_WA_URL=http://127.0.0.1:15402
+  E2E_AZURITE_ENDPOINT=http://127.0.0.1:11500
+  E2E_SKIP_SEED_RESET=1 (auth.setup logs in only; the spec resets the fixture itself)
+  E2E_TEST_USER_EMAIL/PASSWORD: isolated Hub admin resolved from root .env (not printed)
+
+Code state
+  public repo     : HEAD b5a5dbb533fe08060b1b2ba1883f4f99284a2c70
+                    plus the new test wiring only:
+                    luban-cad/apps/web/e2e/sketch-v2-rpc.spec.ts
+                    luban-cad/apps/web/playwright.sketch-v2.config.ts
+                    scripts/e2e-sketch-v2.ps1
+                    and this evidence directory.
+  shared          : @luban-cad/shared 1.89.0 (committed; dist built; strict sketch v2 DTOs)
+  private backend : HEAD 0a67bb9a... (sketch v2 RPC/persistence, output producer, solver port)
+                    temporary fixture generator/verifier only; deleted after the run.
+
+Fixture (real 1.0.5 v2-sketch document)
+  file            : <temp>/sketch-v2-e2e-20261208/sketch-v2-1.0.5.bim
+  sha256          : 2b7db016b818fa413446d2368901651f86a831dca90f28ae0cdd59722cef4655
+  size            : 1,531,904 bytes
+  schema          : LubanCAD 1.0.5
+  scope           : sketch-v2-e2e-scope-20261208
+  sketch element  : 0x16
+  sketchId        : lbid_b6e51faa1fb6cd55709346563dc50e63
+  initial revision: 1, designHash sha256:e9dfa18839b745cb1a386395fd1777e1c217d411507aeea361978979bf11450b
+  initial journal : seq 1 (commandJournal + sketchDesignEdit projection, same seq)
+  legacy params   : empty sketch JSON, byte-identical across all writes
+  generation      : private modeling-server product code only —
+                    SketchDesignPersistence.createSketchDesign + DurableSketchCommandJournalPort
+                    + the real solver worker, in an EditTxn on a LubanCAD 1.0.5 BriefcaseDb;
+                    the file was uploaded through the isolated Hub fromBaseline path and
+                    opened as a real MS briefcase. No client-synthesized IDs.
+  manifest        : fixture-manifest.json (this directory)
+
+Run command (PowerShell, repo root)
+  $env:E2E_HUB_URL='http://127.0.0.1:15400'
+  $env:E2E_MS_URL='http://127.0.0.1:15401'
+  $env:E2E_WA_URL='http://127.0.0.1:15402'
+  $env:E2E_AZURITE_ENDPOINT='http://127.0.0.1:11500'
+  $env:E2E_SKETCH_V2_FIXTURE='<temp>/sketch-v2-e2e-20261208/sketch-v2-1.0.5.bim'
+  $env:E2E_SKETCH_V2_SCOPE_ID='sketch-v2-e2e-scope-20261208'
+  $env:E2E_SKETCH_V2_MANIFEST='<private-workspace>/modeling-server/.e2e-sketch-v2-20261208/fixture-manifest.json'
+  powershell -NoProfile -File scripts/e2e-sketch-v2.ps1 `
+    -OutDir '<evidence out dir>' -WebPort 15310
+
+Result: 2 passed, 0 skipped, 0 unexpected, 0 flaky (18.4 s). See enforce.json / enforce.log.

@@ -1,0 +1,30 @@
+AG1 sketch v2 true-stack e2e — isolated-stack teardown evidence (2026-12-08)
+
+Project: tksk2-20261208a (isolated; not the live release project)
+
+Teardown commands:
+  # modeling-server host process stopped first (task/terminal process tree)
+  docker compose -p tksk2-20261208a -f docker-compose.yml \
+    -f scripts/bench/isolated-compose.override.yml \
+    -f <temp>/tksk2-20261208a/isolated-images.override.yml \
+    -f <temp>/tksk2-20261208a/bench-init.override.yml down -v
+
+Observed result:
+  - isolated containers removed; docker ps -a filter name=tksk2-20261208a = 0
+  - isolated named volumes removed; docker volume ls filter = 0
+  - isolated network tksk2-20261208a_stack removed; docker network ls filter = 0
+  - host ports 15310/15400/15401/15402/11500/11501/11502/11080:
+    LISTENING sockets = 0 (only TIME_WAIT leftovers from the closed connections)
+  - modeling-server process tree stopped: /health on 15401 = no response;
+    no node process with dist/main.js or SolverWorkerMain remained
+  - live stack untouched: 9 containers (tiangong-kaiwu-release-* + luban-bff)
+    still Up 3 days (healthy) after the run and teardown
+  - Playwright auth session file restored to its pre-run bytes by the checked-in
+    runner; no isolated-stack token was left behind
+  - run-local compose override files (<temp>/tksk2-20261208a) removed
+  - private backend temporary fixture generator/verifier directory removed;
+    private repo `git status` clean after the run
+  - public repo working tree contains only the new test wiring + this evidence
+    directory (no commit, push, staging or release was performed)
+
+No commit, push, staging or release was performed.

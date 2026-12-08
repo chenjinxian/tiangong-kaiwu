@@ -36,6 +36,12 @@ schema ADR 阻断；line/arc 多实体闭环被共享顶点身份阻断；未产
   region 幂等/跨 scope/重启、under/failed、off/shadow/enforce、零写、gate reasons、
   cache rebuild、读路径零写、设计保留、重试幂等。
 - 未跑：undo（标准 BriefcaseTxns）、真栈/e2e、RPC/Web/native。
+- **2026-12-08 真栈交叉证据**：隔离真栈 v1.89 `applySketchEdit` 路径绑定的是
+  `SketchDesignPersistence`，`SketchDesignWithOutputService`/`SketchOutputProducer`
+  无生产调用点；即使 `SKETCH_OUTPUT_RECORD_V105_ENABLED=true` +
+  `SKETCH_V2_OUTPUT_MODE=enforce`，RPC 写也不产生 `SketchOutputRecord`（e2e 断言
+  计数为 0）。该路径的 output/Region **NOT RUN**（非 PASS），见
+  `AG1-SKETCH-V2-E2E-EVIDENCE-2026-12-08.md` §4。
 
 ## 3. 阻断与所需决定
 
