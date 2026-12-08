@@ -36,11 +36,33 @@
  * is an integrity/dedup key only; `OutputRef.outputRevision` remains the
  * logical identity (ADR-MAP-02 §2.3).
  *
+ * # Protocol families (ADR-MAP-19 / RT-08/10/11)
+ *
+ * Exactly one family is present on every request/manifest:
+ *
+ * - `gsProtocolVersion: 2` is the only product family. Op-local queries are
+ *   strict `GsQueryNodeV2` records carrying a `QuerySpecV2` subtree; the
+ *   query hash set is recomputed from that payload, and
+ *   `queryResolutionDigest` is computed over the actual spec/bindings
+ *   (`computeGsQueryResolutionDigestV2`). There is no self-declared
+ *   `queryHash` on the wire.
+ * - `gsProtocolVersion: 1` is retained **read-only/legacy conformance only**
+ *   (open `GsQueryNode` + v1 refs + `computeGsQueryResolutionDigest`). Product
+ *   parsing/writeback rejects v1 unless the caller explicitly opts in with
+ *   `{ allowLegacyV1: true }`.
+ *
+ * Missing/unknown/mixed versions fail closed. `resolverVersion` is echoed by
+ * the request and the manifest and rechecked at writeback. `materializedParams`
+ * is op-owned (ADR-MAP-02 appendix, RT-11); an `EvalRequest` top-level
+ * materialization bag is not part of either family and is rejected.
+ *
  * # Harness parity
  *
- * The behavioural cases mirror `scripts/map-harness/corpus/gs/service.json`
- * and `scripts/map-harness/lib/gs-protocol.mjs`, but this module does not spawn
- * a crash worker and makes no integration claim.
+ * The v1 legacy behavioural cases mirror `scripts/map-harness/corpus/gs/service.json`
+ * and `scripts/map-harness/lib/gs-protocol.mjs`. That harness is v1-only; the v2
+ * strictness rules are specified in this module and ADR-MAP-19, not inferred
+ * from the harness. This module does not spawn a crash worker and makes no
+ * integration claim.
  */
 
 import {
@@ -56,6 +78,23 @@ import {
   type SnapshotToken,
   stableStringify,
 } from "./query.js";
+import {
+  computeQueryResolutionDigestV2,
+  describeQuerySpecV2,
+  parseQuerySpecV2,
+  parseResolvedAnchorBindingV2,
+  parseResolvedOutputAnchorBindingV2,
+  type QueryNodeDescriptionV2,
+  type QuerySpecV2,
+  type QuerySpecV2Node,
+  QueryV2ContractError,
+  type ResolvedAnchorBindingV2,
+  type ResolvedOutputAnchorBindingV2,
+} from "./query-v2.js";
+import {
+  type ParamsEnvelope,
+  parseParamsEnvelope,
+} from "./params-envelope.js";
 import {
   formatOutputRevisionWire,
   OUTPUT_REVISION_MAX,
@@ -74,7 +113,34 @@ export type GsProtocolErrorCode =
   | "ERR_ARTIFACT_MANIFEST"
   | "ERR_GS_OUTCOME"
   | "ERR_GS_READ"
-  | "ERR_BUDGET";
+  | "ERR_BUDGET"
+  | "ERR_GS_PROTOCOL_VERSION";
+
+/**
+ * Protocol family discriminator (ADR-MAP-19 GS-D2 / RT-10).
+ *
+ * `1` is legacy read-only conformance. `2` is the only product family: strict
+ * `GsQueryNodeV2`/`QuerySpecV2`, V2 bindings and the V2 query-resolution
+ * digest. Both families are part of the *same* GS contract; this is not a
+ * second protocol/DTO family.
+ */
+export const GS_PROTOCOL_VERSION_V1 = 1 as const;
+export const GS_PROTOCOL_VERSION_V2 = 2 as const;
+/** The only family product wiring may select. */
+export const GS_PRODUCT_PROTOCOL_VERSION = GS_PROTOCOL_VERSION_V2;
+
+export type GsProtocolVersion =
+  | typeof GS_PROTOCOL_VERSION_V1
+  | typeof GS_PROTOCOL_VERSION_V2;
+
+/**
+ * Parsing options. `allowLegacyV1` is reserved for legacy conformance/read
+ * tools; product wiring (MS/GS/web) must never set it and can only select the
+ * v2 family.
+ */
+export interface GsProtocolParseOptions {
+  readonly allowLegacyV1?: boolean;
+}
 
 /** Locale-neutral, structured GS protocol failure. */
 export class GsProtocolError extends Error {
@@ -101,6 +167,9 @@ function wrapQueryError<T>(
     return fn();
   } catch (error) {
     if (error instanceof GsProtocolError) throw error;
+    if (error instanceof QueryV2ContractError) {
+      throw new GsProtocolError(code, error.path ?? path, `${error.code}: ${error.message}`);
+    }
     if (error instanceof QueryContractError) {
       throw new GsProtocolError(code, path, error.message);
     }
@@ -110,6 +179,55 @@ function wrapQueryError<T>(
       error instanceof Error ? error.message : String(error),
     );
   }
+}
+
+function expectGsProtocolVersion(
+  value: unknown,
+  path: string,
+  _code: GsProtocolErrorCode,
+): GsProtocolVersion {
+  if (value === GS_PROTOCOL_VERSION_V1 || value === GS_PROTOCOL_VERSION_V2) {
+    return value;
+  }
+  fail(
+    "ERR_GS_PROTOCOL_VERSION",
+    path,
+    "gsProtocolVersion must be exactly 1 (legacy) or 2 (product v2)",
+  );
+}
+
+/**
+ * Select the request/manifest family. The family must be explicit; missing,
+ * null, unknown or mis-typed values fail closed. v1 requires the explicit
+ * legacy opt-in so a product caller cannot accidentally consume it.
+ */
+function selectProtocolFamily(
+  record: Record<string, unknown>,
+  path: string,
+  options: GsProtocolParseOptions,
+  _code: GsProtocolErrorCode,
+): GsProtocolVersion {
+  const version = expectGsProtocolVersion(
+    record.gsProtocolVersion,
+    `${path}.gsProtocolVersion`,
+    "ERR_GS_PROTOCOL_VERSION",
+  );
+  if (version === GS_PROTOCOL_VERSION_V1 && options.allowLegacyV1 !== true) {
+    fail(
+      "ERR_GS_PROTOCOL_VERSION",
+      `${path}.gsProtocolVersion`,
+      "gsProtocolVersion 1 is legacy read-only conformance; product wiring accepts only gsProtocolVersion 2",
+    );
+  }
+  return version;
+}
+
+function expectResolverVersion(
+  value: unknown,
+  path: string,
+  code: GsProtocolErrorCode,
+): string {
+  return expectNonEmptyString(value, path, code);
 }
 
 // =============================================================================
@@ -1406,12 +1524,14 @@ export const GS_QUERY_KINDS = [
 export type GsQueryKind = (typeof GS_QUERY_KINDS)[number];
 
 /**
- * Query node carried by an OpPlan. `queryHash` is the SHA-256 of the canonical
- * QuerySpec subtree. Authoring fields beyond the protocol-relevant ones are
- * owned by the query contract (`query.ts`), so this shape stays intentionally
- * open beyond `nodeId`/`queryHash`/`kind`.
+ * v1 legacy query node (read-only conformance only).
  *
- * `msCallback` is NOT a supported kind; it fails closed in `parseOpPlan`.
+ * `queryHash` is self-declared: this shape does not recompute or verify it
+ * against a canonical spec and therefore MUST NOT be used by product GS
+ * wiring (RT-08). v2 uses `GsQueryNodeV2` and derives every hash from the
+ * actual `QuerySpecV2` payload.
+ *
+ * `msCallback` is NOT a supported kind; it fails closed in the v1 parser.
  */
 export interface GsQueryNode {
   nodeId: string;
@@ -1419,6 +1539,35 @@ export interface GsQueryNode {
   kind: string;
   [key: string]: unknown;
 }
+
+/** Legacy v1 query op alias (read-only conformance). */
+export type GsQueryNodeV1 = GsQueryNode;
+
+/**
+ * Strict v2 op-local query node (ADR-MAP-19 §4.1 / RT-08).
+ *
+ * The wire no longer carries a self-declared `queryHash`. `kind` is a closed
+ * set and must equal `spec.query.kind`; `spec` is the strict `QuerySpecV2`
+ * subtree. Unknown keys (including `nodeId`, `queryHash`, `payload` and
+ * `materializedParams`) fail closed. Every node hash used by the
+ * query-resolution digest is recomputed from `spec`.
+ */
+export interface GsQueryNodeV2 {
+  nodeVersion: typeof GS_PROTOCOL_VERSION_V2;
+  kind: GsQueryKind;
+  spec: QuerySpecV2;
+}
+
+/**
+ * Op-owned materialized params (ADR-MAP-02 appendix, RT-11).
+ *
+ * MS materializes params/expressions/variables before dispatch and stores the
+ * canonical `ParamsEnvelope` (version, canonical JSON, digest, unknown-key
+ * policy) on the owning op record. There is deliberately no top-level
+ * `EvalRequest.materializedParams` and no untyped geometry/materialization
+ * bag.
+ */
+export type GsOpMaterializedParams = ParamsEnvelope;
 
 export interface GsCreatedEntity {
   kind: GsEntityKind;
@@ -1437,17 +1586,37 @@ export interface GsCreateMergeOp {
   outputRevision: string;
   creates: GsCreatedEntity[];
   mergeMappings?: GsMergeMapping[];
+  /** Op-owned materialization; never a top-level request field. */
+  materializedParams?: GsOpMaterializedParams;
 }
 
+/** v1 legacy query op (read-only conformance). */
 export interface GsQueryOp {
   id: string;
   type: "query";
   outputRevision: string;
   queries: GsQueryNode[];
+  materializedParams?: GsOpMaterializedParams;
 }
 
 export type GsOp = GsCreateMergeOp | GsQueryOp;
 export type GsOpPlan = GsOp[];
+/** Legacy v1 aliases retained for read-only conformance. */
+export type GsQueryOpV1 = GsQueryOp;
+export type GsOpV1 = GsOp;
+export type GsOpPlanV1 = GsOpPlan;
+
+/** Strict v2 query op. */
+export interface GsQueryOpV2 {
+  id: string;
+  type: "query";
+  outputRevision: string;
+  queries: GsQueryNodeV2[];
+  materializedParams?: GsOpMaterializedParams;
+}
+
+export type GsOpV2 = GsCreateMergeOp | GsQueryOpV2;
+export type GsOpPlanV2 = GsOpV2[];
 
 export function isGsQueryNode(value: unknown): value is GsQueryNode {
   return (
@@ -1653,7 +1822,31 @@ function parseGsMergeMapping(
 }
 
 /**
- * Strictly parse an ordered OpPlan.
+ * Parse op-owned materialized params into the canonical `ParamsEnvelope`.
+ * The envelope's digest is re-verified by `parseParamsEnvelope`; a tampered or
+ * unknown-key payload fails closed. There is no untyped bag fallback.
+ */
+function parseGsMaterializedParams(
+  value: unknown,
+  path: string,
+): GsOpMaterializedParams {
+  try {
+    return parseParamsEnvelope(value, path);
+  } catch (error) {
+    throw new GsProtocolError(
+      "ERR_GS_OP_PLAN",
+      path,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+/**
+ * Strictly parse an ordered v1 legacy OpPlan (read-only conformance).
+ *
+ * v1 is intentionally not the product path: it keeps the open `GsQueryNode`
+ * shape and self-declared `queryHash` that RT-08 removed from v2. Product code
+ * must call `parseOpPlan` (v2).
  *
  * Enforced here:
  * - unique op ids and output revisions;
@@ -1661,9 +1854,10 @@ function parseGsMergeMapping(
  * - `createdBy`/`modifiedBy`/`splitBy` reference an earlier op in the plan;
  * - `trackThroughMerge` references an earlier create-merge op;
  * - `msCallback` and unknown query kinds fail closed;
- * - unique query nodeIds across the plan.
+ * - unique query nodeIds across the plan;
+ * - op-owned `materializedParams` envelope validation.
  */
-export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlan {
+export function parseOpPlanV1Legacy(value: unknown, path = "opPlan"): GsOpPlan {
   const rawOps = expectArray(value, path, "ERR_GS_OP_PLAN");
   if (rawOps.length === 0) {
     fail("ERR_GS_OP_PLAN", path, "OpPlan must contain at least one op");
@@ -1696,11 +1890,18 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlan {
       );
     }
     outputRevisions.add(outputRevision);
+    const materializedParams =
+      obj.materializedParams === undefined
+        ? undefined
+        : parseGsMaterializedParams(
+            obj.materializedParams,
+            `${opPath}.materializedParams`,
+          );
 
     if (type === "create-merge") {
       rejectUnknownKeys(
         obj,
-        ["id", "type", "outputRevision", "creates", "mergeMappings"],
+        ["id", "type", "outputRevision", "creates", "mergeMappings", "materializedParams"],
         opPath,
         "ERR_GS_OP_PLAN",
       );
@@ -1740,11 +1941,12 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlan {
         outputRevision,
         creates,
         ...(mergeMappings === undefined ? {} : { mergeMappings }),
+        ...(materializedParams === undefined ? {} : { materializedParams }),
       });
     } else {
       rejectUnknownKeys(
         obj,
-        ["id", "type", "outputRevision", "queries"],
+        ["id", "type", "outputRevision", "queries", "materializedParams"],
         opPath,
         "ERR_GS_OP_PLAN",
       );
@@ -1757,14 +1959,315 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlan {
           fail(
             "ERR_GS_OP_PLAN",
             `${opPath}.queries[${queryIndex}]`,
-            "Expected a query node with nodeId/queryHash/kind",
+            "Expected a legacy query node with nodeId/queryHash/kind",
           );
         }
         walkQueryNodes(query, `${opPath}.queries[${queryIndex}]`, (node, nodePath) =>
           validateQueryNode(node, nodePath, priorOps, nodeIds));
         return query;
       });
-      ops.push({ id, type, outputRevision, queries });
+      ops.push({
+        id,
+        type,
+        outputRevision,
+        queries,
+        ...(materializedParams === undefined ? {} : { materializedParams }),
+      });
+    }
+
+    opIds.add(id);
+    priorOps.set(id, type);
+  });
+
+  return ops;
+}
+
+// =============================================================================
+// v2 OpPlan: strict GsQueryNodeV2 / QuerySpecV2
+// =============================================================================
+
+function gsQueryV2Children(node: QuerySpecV2Node): QuerySpecV2Node[] {
+  const anyNode = node as unknown as Record<string, unknown>;
+  switch (node.kind) {
+    case "entity": {
+      const within = anyNode.within as QuerySpecV2Node | undefined;
+      return within === undefined ? [] : [within];
+    }
+    case "ownerBody":
+    case "adjacent":
+    case "tangent":
+    case "convexity":
+      return [anyNode.of as QuerySpecV2Node];
+    case "pattern":
+      return [anyNode.seed as QuerySpecV2Node];
+    case "propagate": {
+      const seed = anyNode.seed as QuerySpecV2Node;
+      const rule = anyNode.rule as Record<string, unknown>;
+      const children: QuerySpecV2Node[] = [seed];
+      if (
+        (rule.operator === "protrusion" ||
+          rule.operator === "pocket" ||
+          rule.operator === "hole" ||
+          rule.operator === "fillet" ||
+          rule.operator === "bounded") &&
+        rule.boundary !== undefined
+      ) {
+        children.push(rule.boundary as QuerySpecV2Node);
+      }
+      return children;
+    }
+    case "trackThroughMerge":
+      return [anyNode.source as QuerySpecV2Node];
+    case "union":
+    case "intersect":
+      return [...(anyNode.operands as QuerySpecV2Node[])];
+    case "subtract":
+      return [anyNode.left as QuerySpecV2Node, anyNode.right as QuerySpecV2Node];
+    default:
+      return [];
+  }
+}
+
+function walkGsQuerySpecV2(
+  value: QuerySpecV2Node,
+  path: string,
+  visit: (node: QuerySpecV2Node, nodePath: string) => void,
+): void {
+  visit(value, path);
+  const children = gsQueryV2Children(value);
+  children.forEach((child, index) =>
+    walkGsQuerySpecV2(child, `${path}/${child.kind}[${index}]`, visit));
+}
+
+function requirePriorGsOpV2(
+  value: unknown,
+  path: string,
+  priorOps: ReadonlyMap<string, GsOpType>,
+): string {
+  return requirePriorOp(value, path, priorOps);
+}
+
+function validateGsQueryNodeReferencesV2(
+  node: QuerySpecV2Node,
+  path: string,
+  priorOps: ReadonlyMap<string, GsOpType>,
+): void {
+  const anyNode = node as unknown as Record<string, unknown>;
+  switch (node.kind) {
+    case "createdBy":
+    case "modifiedBy":
+      requirePriorGsOpV2(anyNode.geometryOpId, `${path}.geometryOpId`, priorOps);
+      break;
+    case "splitBy":
+      requirePriorGsOpV2(anyNode.geometryOpId, `${path}.geometryOpId`, priorOps);
+      break;
+    case "trackThroughMerge": {
+      const mergeOpId = requirePriorGsOpV2(
+        anyNode.mergeOpId,
+        `${path}.mergeOpId`,
+        priorOps,
+      );
+      if (priorOps.get(mergeOpId) !== "create-merge") {
+        fail(
+          "ERR_GS_OP_PLAN",
+          `${path}.mergeOpId`,
+          "trackThroughMerge must reference an earlier create-merge op",
+        );
+      }
+      break;
+    }
+    case "pattern":
+      if (anyNode.patternOpId !== undefined) {
+        requirePriorGsOpV2(anyNode.patternOpId, `${path}.patternOpId`, priorOps);
+      }
+      break;
+    case "propagate": {
+      const rule = anyNode.rule as Record<string, unknown>;
+      if (rule.operator === "pattern" && rule.patternOpId !== undefined) {
+        requirePriorGsOpV2(
+          rule.patternOpId,
+          `${path}.rule.patternOpId`,
+          priorOps,
+        );
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function parseGsQueryNodeV2(
+  value: unknown,
+  path: string,
+  priorOps: ReadonlyMap<string, GsOpType>,
+  seenNodeIds: Set<string>,
+): GsQueryNodeV2 {
+  const obj = expectRecord(value, path, "ERR_GS_OP_PLAN");
+  rejectUnknownKeys(obj, ["nodeVersion", "kind", "spec"], path, "ERR_GS_OP_PLAN");
+  if (obj.nodeVersion !== GS_PROTOCOL_VERSION_V2) {
+    fail(
+      "ERR_GS_OP_PLAN",
+      `${path}.nodeVersion`,
+      "GsQueryNodeV2 requires nodeVersion: 2",
+    );
+  }
+  const kind = expectEnum(
+    obj.kind,
+    GS_QUERY_KINDS,
+    `${path}.kind`,
+    "ERR_GS_OP_PLAN",
+  );
+  const spec = wrapQueryError(
+    () => parseQuerySpecV2(obj.spec, `${path}.spec`),
+    "ERR_GS_OP_PLAN",
+    `${path}.spec`,
+  );
+  if (spec.query.kind !== kind) {
+    fail(
+      "ERR_GS_OP_PLAN",
+      `${path}.kind`,
+      `GsQueryNodeV2 kind ${kind} does not match spec.query.kind ${spec.query.kind}`,
+    );
+  }
+  walkGsQuerySpecV2(spec.query, `${path}.spec.query`, (node, nodePath) => {
+    if (seenNodeIds.has(node.nodeId)) {
+      fail(
+        "ERR_GS_OP_PLAN",
+        `${nodePath}.nodeId`,
+        `Duplicate query nodeId ${node.nodeId}`,
+      );
+    }
+    seenNodeIds.add(node.nodeId);
+    validateGsQueryNodeReferencesV2(node, nodePath, priorOps);
+  });
+  return { nodeVersion: GS_PROTOCOL_VERSION_V2, kind, spec };
+}
+
+/**
+ * Strictly parse an ordered **v2 product** OpPlan.
+ *
+ * Every op-local query is a strict `GsQueryNodeV2` (`nodeVersion: 2`, closed
+ * kind set, `QuerySpecV2` subtree, unknown-key rejection). The plan
+ * additionally enforces:
+ * - unique op ids and output revisions;
+ * - unique created entity refs;
+ * - unique query nodeIds across every spec in the plan;
+ * - op-local references point to earlier ops in the same plan
+ *   (`trackThroughMerge` specifically to an earlier create-merge op);
+ * - op-owned `materializedParams` envelopes only; no top-level bag.
+ */
+export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlanV2 {
+  const rawOps = expectArray(value, path, "ERR_GS_OP_PLAN");
+  if (rawOps.length === 0) {
+    fail("ERR_GS_OP_PLAN", path, "OpPlan must contain at least one op");
+  }
+  const ops: GsOpV2[] = [];
+  const priorOps = new Map<string, GsOpType>();
+  const opIds = new Set<string>();
+  const outputRevisions = new Set<string>();
+  const knownEntities = new Set<string>();
+  const nodeIds = new Set<string>();
+
+  rawOps.forEach((raw, index) => {
+    const opPath = `${path}[${index}]`;
+    const obj = expectRecord(raw, opPath, "ERR_GS_OP_PLAN");
+    const type = expectEnum(obj.type, GS_OP_TYPES, `${opPath}.type`, "ERR_GS_OP_PLAN");
+    const id = expectNonEmptyString(obj.id, `${opPath}.id`, "ERR_GS_OP_PLAN");
+    if (opIds.has(id)) {
+      fail("ERR_GS_OP_PLAN", `${opPath}.id`, `Duplicate op id ${id}`);
+    }
+    const outputRevision = expectOutputRevisionWire(
+      obj.outputRevision,
+      `${opPath}.outputRevision`,
+      "ERR_GS_OP_PLAN",
+    );
+    if (outputRevisions.has(outputRevision)) {
+      fail(
+        "ERR_GS_OP_PLAN",
+        `${opPath}.outputRevision`,
+        `Duplicate output revision ${outputRevision}`,
+      );
+    }
+    outputRevisions.add(outputRevision);
+    const materializedParams =
+      obj.materializedParams === undefined
+        ? undefined
+        : parseGsMaterializedParams(
+            obj.materializedParams,
+            `${opPath}.materializedParams`,
+          );
+
+    if (type === "create-merge") {
+      rejectUnknownKeys(
+        obj,
+        ["id", "type", "outputRevision", "creates", "mergeMappings", "materializedParams"],
+        opPath,
+        "ERR_GS_OP_PLAN",
+      );
+      const rawCreates = expectArray(obj.creates, `${opPath}.creates`, "ERR_GS_OP_PLAN");
+      if (rawCreates.length === 0) {
+        fail("ERR_GS_OP_PLAN", `${opPath}.creates`, "create-merge requires at least one entity");
+      }
+      const creates = rawCreates.map((entity, entityIndex) => {
+        const parsed = parseGsCreatedEntity(entity, `${opPath}.creates[${entityIndex}]`);
+        const key = entityKey(parsed);
+        if (knownEntities.has(key)) {
+          fail(
+            "ERR_GS_OP_PLAN",
+            `${opPath}.creates[${entityIndex}]`,
+            `Duplicate created entity ${key}`,
+          );
+        }
+        knownEntities.add(key);
+        return parsed;
+      });
+      const mergeMappings =
+        obj.mergeMappings === undefined
+          ? undefined
+          : expectArray(
+              obj.mergeMappings,
+              `${opPath}.mergeMappings`,
+              "ERR_GS_OP_PLAN",
+            ).map((mapping, mappingIndex) =>
+              parseGsMergeMapping(
+                mapping,
+                `${opPath}.mergeMappings[${mappingIndex}]`,
+                knownEntities,
+              ));
+      ops.push({
+        id,
+        type,
+        outputRevision,
+        creates,
+        ...(mergeMappings === undefined ? {} : { mergeMappings }),
+        ...(materializedParams === undefined ? {} : { materializedParams }),
+      });
+    } else {
+      rejectUnknownKeys(
+        obj,
+        ["id", "type", "outputRevision", "queries", "materializedParams"],
+        opPath,
+        "ERR_GS_OP_PLAN",
+      );
+      const rawQueries = expectArray(obj.queries, `${opPath}.queries`, "ERR_GS_OP_PLAN");
+      if (rawQueries.length === 0) {
+        fail("ERR_GS_OP_PLAN", `${opPath}.queries`, "query op requires at least one query");
+      }
+      const queries = rawQueries.map((query, queryIndex) =>
+        parseGsQueryNodeV2(
+          query,
+          `${opPath}.queries[${queryIndex}]`,
+          priorOps,
+          nodeIds,
+        ));
+      ops.push({
+        id,
+        type,
+        outputRevision,
+        queries,
+        ...(materializedParams === undefined ? {} : { materializedParams }),
+      });
     }
 
     opIds.add(id);
@@ -1775,8 +2278,11 @@ export function parseOpPlan(value: unknown, path = "opPlan"): GsOpPlan {
 }
 
 /**
- * Collect every `queryHash` in the OpPlan's query trees, sorted
+ * Collect every `queryHash` in a **v1 legacy** OpPlan's query trees, sorted
  * lexicographically. Nested operands/sources are included (harness parity).
+ *
+ * v1 hashes are self-declared; product code must use `collectQueryHashesV2`,
+ * which recomputes from the actual `QuerySpecV2` payload.
  */
 export function collectQueryHashes(opPlan: unknown): string[] {
   const ops = expectArray(opPlan, "opPlan", "ERR_GS_OP_PLAN");
@@ -1805,9 +2311,9 @@ export function collectQueryHashes(opPlan: unknown): string[] {
 }
 
 /**
- * GS query-resolution digest over the full query hash set plus normalized
- * anchor bindings. Uses the shared query-contract digest and prefixes it with
- * `sha256:` (ADR-MAP-02 echo form).
+ * v1 legacy GS query-resolution digest over the full self-declared query hash
+ * set plus normalized v1 anchor bindings. Product wiring must use
+ * `computeGsQueryResolutionDigestV2`.
  */
 export function computeGsQueryResolutionDigest(
   queryHashes: readonly string[],
@@ -1820,11 +2326,239 @@ export function computeGsQueryResolutionDigest(
   );
 }
 
+/**
+ * Recompute every query hash from the actual v2 OpPlan payload. Each
+ * `GsQueryNodeV2` carries a `QuerySpecV2` subtree; the hash set is the
+ * pre-order subtree hash of every node (never a self-declared wire hash).
+ */
+export function collectQueryHashesV2(opPlan: GsOpPlanV2): string[] {
+  const hashes: string[] = [];
+  for (const op of opPlan) {
+    if (op.type !== "query") continue;
+    for (const query of op.queries) {
+      const described = describeQuerySpecV2(query.spec);
+      for (const node of described) {
+        hashes.push(node.queryHash);
+      }
+    }
+  }
+  return hashes.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+}
+
+function computeGsDigestV2Internal(
+  opPlan: GsOpPlanV2,
+  bindings: readonly ResolvedAnchorBindingV2[],
+  outputBindings: readonly ResolvedOutputAnchorBindingV2[],
+): { queryHashes: string[]; digest: string } {
+  const queryHashes = collectQueryHashesV2(opPlan);
+  const digest = `sha256:${computeQueryResolutionDigestV2(
+    queryHashes,
+    bindings,
+    outputBindings,
+  )}`;
+  return { queryHashes, digest };
+}
+
+/**
+ * v2 query-resolution digest (ADR-MAP-19 GS-D2 / RT-08).
+ *
+ * The digest is computed over the **actual** `QuerySpecV2` payload and the
+ * supplied V2 anchor/output bindings. It cannot be satisfied by a
+ * self-declared `queryHash`; tampering with a spec field or a binding ref
+ * changes the expected digest.
+ */
+export function computeGsQueryResolutionDigestV2(
+  opPlan: GsOpPlanV2,
+  bindings: readonly ResolvedAnchorBindingV2[] = [],
+  outputBindings: readonly ResolvedOutputAnchorBindingV2[] = [],
+): string {
+  return wrapQueryError(
+    () => computeGsDigestV2Internal(opPlan, bindings, outputBindings).digest,
+    "ERR_QUERY_DIGEST",
+    "queryResolutionDigest",
+  );
+}
+
+interface GsQueryV2Index {
+  readonly structural: Map<string, QuerySpecV2Node>;
+  readonly descriptions: Map<string, QueryNodeDescriptionV2>;
+}
+
+function indexGsQueryNodesV2(opPlan: GsOpPlanV2): GsQueryV2Index {
+  const structural = new Map<string, QuerySpecV2Node>();
+  const descriptions = new Map<string, QueryNodeDescriptionV2>();
+  for (const op of opPlan) {
+    if (op.type !== "query") continue;
+    for (const query of op.queries) {
+      for (const description of describeQuerySpecV2(query.spec)) {
+        descriptions.set(description.nodeId, description);
+      }
+      walkGsQuerySpecV2(query.spec.query, "query", (node) => {
+        structural.set(node.nodeId, node);
+      });
+    }
+  }
+  return { structural, descriptions };
+}
+
+function parseAnchorBindingsV2(
+  value: unknown,
+  path: string,
+): ResolvedAnchorBindingV2[] {
+  return expectArray(value, path, "ERR_GS_REQUEST").map((item, index) =>
+    wrapQueryError(
+      () => parseResolvedAnchorBindingV2(item, `${path}[${index}]`),
+      "ERR_GS_REQUEST",
+      `${path}[${index}]`,
+    ));
+}
+
+function parseOutputAnchorBindingsV2(
+  value: unknown,
+  path: string,
+): ResolvedOutputAnchorBindingV2[] {
+  return expectArray(value, path, "ERR_GS_REQUEST").map((item, index) =>
+    wrapQueryError(
+      () => parseResolvedOutputAnchorBindingV2(item, `${path}[${index}]`),
+      "ERR_GS_REQUEST",
+      `${path}[${index}]`,
+    ));
+}
+
+/**
+ * Enforce exact-once V2 anchor bindings against the actual query specs:
+ * - every `anchor: "MS"` node has exactly one binding;
+ * - every `anchor: "output"` node has exactly one output companion binding,
+ *   plus (for literal anchors) one identity binding;
+ * - binding `queryHash` must equal the recomputed subtree hash;
+ * - literal-anchor binding refs must canonically equal the literal `refs`;
+ * - bindings for unknown/non-anchor nodes or duplicates fail closed.
+ *
+ * Ref-scope-to-owner validation remains the resolver's (Q-7/MS) job; GS does
+ * not resolve document anchors and must not invent a second owner authority.
+ */
+function validateGsAnchorBindingsV2(
+  opPlan: GsOpPlanV2,
+  bindings: readonly ResolvedAnchorBindingV2[],
+  outputBindings: readonly ResolvedOutputAnchorBindingV2[],
+  path: string,
+): void {
+  const { structural, descriptions } = indexGsQueryNodesV2(opPlan);
+  const seenAnchors = new Set<string>();
+  const seenOutputs = new Set<string>();
+
+  bindings.forEach((binding, index) => {
+    const nodePath = `${path}[${index}]`;
+    const description = descriptions.get(binding.nodeId);
+    if (description === undefined || description.anchor === undefined) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.nodeId`,
+        `Binding node ${binding.nodeId} is not an anchor node in the v2 query specs`,
+      );
+    }
+    if (seenAnchors.has(binding.nodeId)) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.nodeId`,
+        `Duplicate anchor binding for ${binding.nodeId}`,
+      );
+    }
+    seenAnchors.add(binding.nodeId);
+    if (binding.queryHash !== description.queryHash) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.queryHash`,
+        `Binding queryHash does not match the recomputed hash for anchor ${binding.nodeId}`,
+      );
+    }
+    const node = structural.get(binding.nodeId);
+    if (
+      node !== undefined &&
+      node.kind === "literal" &&
+      stableStringify(binding.refs) !== stableStringify(node.refs)
+    ) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.refs`,
+        `Anchor binding refs do not canonically equal literal node ${binding.nodeId}.refs`,
+      );
+    }
+  });
+
+  outputBindings.forEach((binding, index) => {
+    const nodePath = `${path}[${index}]`;
+    const description = descriptions.get(binding.nodeId);
+    if (
+      description === undefined ||
+      description.anchor !== "output"
+    ) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.nodeId`,
+        `Output binding node ${binding.nodeId} is not an output anchor node`,
+      );
+    }
+    if (seenOutputs.has(binding.nodeId)) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.nodeId`,
+        `Duplicate output anchor binding for ${binding.nodeId}`,
+      );
+    }
+    seenOutputs.add(binding.nodeId);
+    if (binding.queryHash !== description.queryHash) {
+      fail(
+        "ERR_GS_REQUEST",
+        `${nodePath}.queryHash`,
+        `Output binding queryHash does not match the recomputed hash for anchor ${binding.nodeId}`,
+      );
+    }
+  });
+
+  for (const [nodeId, description] of descriptions) {
+    if (description.anchor === "MS" && !seenAnchors.has(nodeId)) {
+      fail(
+        "ERR_GS_REQUEST",
+        path,
+        `Missing resolvedAnchorBinding for anchor ${nodeId}`,
+      );
+    }
+    if (description.anchor === "output") {
+      if (!seenOutputs.has(nodeId)) {
+        fail(
+          "ERR_GS_REQUEST",
+          path,
+          `Missing resolvedOutputAnchorBinding for output anchor ${nodeId}`,
+        );
+      }
+      const node = structural.get(nodeId);
+      if (node?.kind === "literal" && !seenAnchors.has(nodeId)) {
+        fail(
+          "ERR_GS_REQUEST",
+          path,
+          `A literal output anchor ${nodeId} requires one identity binding`,
+        );
+      }
+    }
+  }
+}
+
 // =============================================================================
 // EvalRequest
 // =============================================================================
 
+/**
+ * v1 legacy EvalRequest (read-only conformance).
+ *
+ * v1 refs are `ResolvedAnchorBinding`/`PersistentRef` and the digest uses
+ * `computeGsQueryResolutionDigest`. `gsProtocolVersion`/`resolverVersion` are
+ * mandatory so an unversioned/ambiguous wire payload cannot be silently
+ * reinterpreted. Product wiring rejects this family.
+ */
 export interface EvalRequest {
+  gsProtocolVersion: typeof GS_PROTOCOL_VERSION_V1;
+  resolverVersion: string;
   sourceToken: SourceToken;
   command: CommandEnvelope;
   config: GsConfigContext;
@@ -1839,7 +2573,37 @@ export interface EvalRequest {
   unchangedOutputs?: GsOutputArtifact[];
 }
 
-const EVAL_REQUEST_KEYS = [
+export type EvalRequestV1 = EvalRequest;
+
+/**
+ * v2 EvalRequest (the only product family).
+ *
+ * The whole resolved-ref channel is the V2 anchor/output binding pair; there
+ * is no flat v1 `resolvedRefs` bag. The digest covers the actual
+ * `QuerySpecV2` payload plus these bindings.
+ */
+export interface EvalRequestV2 {
+  gsProtocolVersion: typeof GS_PROTOCOL_VERSION_V2;
+  resolverVersion: string;
+  sourceToken: SourceToken;
+  command: CommandEnvelope;
+  config: GsConfigContext;
+  queryResolutionDigest: string;
+  evalEnvelope: EvalEnvelope;
+  opPlan: GsOpPlanV2;
+  resolvedAnchorBindings: ResolvedAnchorBindingV2[];
+  resolvedOutputAnchorBindings?: ResolvedOutputAnchorBindingV2[];
+  resolutionDiagnostics?: QueryDiagnostic[];
+  inputArtifactLocators?: string[];
+  topologyIdMaps?: GsTopologyIdMap[];
+  unchangedOutputs?: GsOutputArtifact[];
+}
+
+export type ParsedEvalRequest = EvalRequestV1 | EvalRequestV2;
+
+const EVAL_REQUEST_COMMON_KEYS = [
+  "gsProtocolVersion",
+  "resolverVersion",
   "sourceToken",
   "command",
   "config",
@@ -1848,10 +2612,21 @@ const EVAL_REQUEST_KEYS = [
   "opPlan",
   "resolvedAnchorBindings",
   "resolutionDiagnostics",
-  "resolvedRefs",
   "inputArtifactLocators",
   "topologyIdMaps",
   "unchangedOutputs",
+] as const;
+
+/** v1 legacy keys (adds the flat v1 `resolvedRefs`). */
+const EVAL_REQUEST_KEYS_V1 = [
+  ...EVAL_REQUEST_COMMON_KEYS,
+  "resolvedRefs",
+] as const;
+
+/** v2 keys (replaces `resolvedRefs` with the output-anchor companion). */
+const EVAL_REQUEST_KEYS_V2 = [
+  ...EVAL_REQUEST_COMMON_KEYS,
+  "resolvedOutputAnchorBindings",
 ] as const;
 
 function parseAnchorBindings(
@@ -1942,21 +2717,28 @@ function validateAnchorBindings(
   }
 }
 
-/**
- * Strictly parse an EvalRequest. Command baseRevision must equal the source
- * token; the echoed top-level config must equal `command.config`; every
- * document-anchor query must have exactly one matching binding.
- *
- * This does not evaluate the plan and does not verify the digest; call
- * `verifyEvalRequest` for the digest check.
- */
-export function parseEvalRequest(
-  value: unknown,
-  path = "evalRequest",
-): EvalRequest {
-  const obj = expectRecord(value, path, "ERR_GS_REQUEST");
-  rejectUnknownKeys(obj, EVAL_REQUEST_KEYS, path, "ERR_GS_REQUEST");
+interface EvalRequestCommonParsed {
+  resolverVersion: string;
+  sourceToken: SourceToken;
+  command: CommandEnvelope;
+  config: GsConfigContext;
+  queryResolutionDigest: string;
+  evalEnvelope: EvalEnvelope;
+  resolutionDiagnostics?: QueryDiagnostic[];
+  inputArtifactLocators?: string[];
+  topologyIdMaps?: GsTopologyIdMap[];
+  unchangedOutputs?: GsOutputArtifact[];
+}
 
+function parseEvalRequestCommon(
+  obj: Record<string, unknown>,
+  path: string,
+): EvalRequestCommonParsed {
+  const resolverVersion = expectResolverVersion(
+    obj.resolverVersion,
+    `${path}.resolverVersion`,
+    "ERR_GS_REQUEST",
+  );
   const sourceToken = parseSourceToken(obj.sourceToken, `${path}.sourceToken`);
   const command = parseCommandEnvelope(obj.command, `${path}.command`);
   if (!canonicalEquals(command.baseRevision, sourceToken)) {
@@ -1980,13 +2762,6 @@ export function parseEvalRequest(
     "ERR_GS_REQUEST",
   );
   const evalEnvelope = parseEvalEnvelope(obj.evalEnvelope, `${path}.evalEnvelope`);
-  const opPlan = parseOpPlan(obj.opPlan, `${path}.opPlan`);
-  const resolvedAnchorBindings =
-    obj.resolvedAnchorBindings === undefined
-      ? []
-      : parseAnchorBindings(obj.resolvedAnchorBindings, `${path}.resolvedAnchorBindings`);
-  validateAnchorBindings(opPlan, resolvedAnchorBindings, `${path}.resolvedAnchorBindings`);
-
   const resolutionDiagnostics =
     obj.resolutionDiagnostics === undefined
       ? undefined
@@ -1994,17 +2769,6 @@ export function parseEvalRequest(
           obj.resolutionDiagnostics,
           `${path}.resolutionDiagnostics`,
           "ERR_GS_REQUEST",
-        );
-  const resolvedRefs =
-    obj.resolvedRefs === undefined
-      ? undefined
-      : expectArray(obj.resolvedRefs, `${path}.resolvedRefs`, "ERR_GS_REQUEST").map(
-          (ref, index) =>
-            wrapQueryError(
-              () => parsePersistentRef(ref, `${path}.resolvedRefs[${index}]`),
-              "ERR_GS_REQUEST",
-              `${path}.resolvedRefs[${index}]`,
-            ),
         );
   const inputArtifactLocators =
     obj.inputArtifactLocators === undefined
@@ -2031,26 +2795,119 @@ export function parseEvalRequest(
       : expectArray(obj.unchangedOutputs, `${path}.unchangedOutputs`, "ERR_GS_REQUEST")
           .map((artifact, index) =>
             parseGsOutputArtifact(artifact, `${path}.unchangedOutputs[${index}]`));
-
   return {
+    resolverVersion,
     sourceToken,
     command,
     config,
     queryResolutionDigest,
     evalEnvelope,
-    opPlan,
-    resolvedAnchorBindings,
     ...(resolutionDiagnostics === undefined ? {} : { resolutionDiagnostics }),
-    ...(resolvedRefs === undefined ? {} : { resolvedRefs }),
     ...(inputArtifactLocators === undefined ? {} : { inputArtifactLocators }),
     ...(topologyIdMaps === undefined ? {} : { topologyIdMaps }),
     ...(unchangedOutputs === undefined ? {} : { unchangedOutputs }),
   };
 }
 
+function parseEvalRequestV1Object(
+  obj: Record<string, unknown>,
+  path: string,
+): EvalRequestV1 {
+  rejectUnknownKeys(obj, EVAL_REQUEST_KEYS_V1, path, "ERR_GS_REQUEST");
+  const common = parseEvalRequestCommon(obj, path);
+  const opPlan = parseOpPlanV1Legacy(obj.opPlan, `${path}.opPlan`);
+  const resolvedAnchorBindings =
+    obj.resolvedAnchorBindings === undefined
+      ? []
+      : parseAnchorBindings(obj.resolvedAnchorBindings, `${path}.resolvedAnchorBindings`);
+  validateAnchorBindings(opPlan, resolvedAnchorBindings, `${path}.resolvedAnchorBindings`);
+  const resolvedRefs =
+    obj.resolvedRefs === undefined
+      ? undefined
+      : expectArray(obj.resolvedRefs, `${path}.resolvedRefs`, "ERR_GS_REQUEST").map(
+          (ref, index) =>
+            wrapQueryError(
+              () => parsePersistentRef(ref, `${path}.resolvedRefs[${index}]`),
+              "ERR_GS_REQUEST",
+              `${path}.resolvedRefs[${index}]`,
+            ),
+        );
+  return {
+    gsProtocolVersion: GS_PROTOCOL_VERSION_V1,
+    ...common,
+    opPlan,
+    resolvedAnchorBindings,
+    ...(resolvedRefs === undefined ? {} : { resolvedRefs }),
+  };
+}
+
+function parseEvalRequestV2Object(
+  obj: Record<string, unknown>,
+  path: string,
+): EvalRequestV2 {
+  rejectUnknownKeys(obj, EVAL_REQUEST_KEYS_V2, path, "ERR_GS_REQUEST");
+  const common = parseEvalRequestCommon(obj, path);
+  const opPlan = parseOpPlan(obj.opPlan, `${path}.opPlan`);
+  const resolvedAnchorBindings =
+    obj.resolvedAnchorBindings === undefined
+      ? []
+      : parseAnchorBindingsV2(
+          obj.resolvedAnchorBindings,
+          `${path}.resolvedAnchorBindings`,
+        );
+  const resolvedOutputAnchorBindings =
+    obj.resolvedOutputAnchorBindings === undefined
+      ? undefined
+      : parseOutputAnchorBindingsV2(
+          obj.resolvedOutputAnchorBindings,
+          `${path}.resolvedOutputAnchorBindings`,
+        );
+  validateGsAnchorBindingsV2(
+    opPlan,
+    resolvedAnchorBindings,
+    resolvedOutputAnchorBindings ?? [],
+    `${path}.resolvedAnchorBindings`,
+  );
+  return {
+    gsProtocolVersion: GS_PROTOCOL_VERSION_V2,
+    ...common,
+    opPlan,
+    resolvedAnchorBindings,
+    ...(resolvedOutputAnchorBindings === undefined
+      ? {}
+      : { resolvedOutputAnchorBindings }),
+  };
+}
+
+/**
+ * Strictly parse an EvalRequest.
+ *
+ * The family is selected by an explicit `gsProtocolVersion`; missing, unknown,
+ * null or mis-typed values fail closed. Product parsing accepts only v2.
+ * v1 requires `{ allowLegacyV1: true }` and is read-only conformance.
+ *
+ * Command baseRevision must equal the source token; the echoed top-level
+ * config must equal `command.config`; resolverVersion is required; every
+ * document-anchor query must have exactly one matching binding. This does not
+ * evaluate the plan and does not verify the digest; call `verifyEvalRequest`.
+ */
+export function parseEvalRequest(
+  value: unknown,
+  path = "evalRequest",
+  options: GsProtocolParseOptions = {},
+): ParsedEvalRequest {
+  const obj = expectRecord(value, path, "ERR_GS_REQUEST");
+  const version = selectProtocolFamily(obj, path, options, "ERR_GS_REQUEST");
+  return version === GS_PROTOCOL_VERSION_V2
+    ? parseEvalRequestV2Object(obj, path)
+    : parseEvalRequestV1Object(obj, path);
+}
+
 export type EvalRequestVerification =
   | {
       readonly ok: true;
+      readonly gsProtocolVersion: GsProtocolVersion;
+      readonly resolverVersion: string;
       readonly queryHashes: string[];
       readonly queryResolutionDigest: string;
       readonly diagnostics: [];
@@ -2058,6 +2915,8 @@ export type EvalRequestVerification =
   | {
       readonly ok: false;
       readonly reason: "invalid-request" | "digest-mismatch";
+      readonly gsProtocolVersion?: GsProtocolVersion;
+      readonly resolverVersion?: string;
       readonly queryHashes: string[];
       readonly queryResolutionDigest?: string;
       readonly diagnostics: string[];
@@ -2065,13 +2924,23 @@ export type EvalRequestVerification =
 
 /**
  * Parse and verify that `queryResolutionDigest` covers exactly the request's
- * query hash set plus resolved anchor bindings. A mismatch is a stale-base
- * class rejection; this helper never mutates anything.
+ * actual query payload plus bindings.
+ *
+ * - v2: digests the recomputed `QuerySpecV2` hash set + V2 anchor/output
+ *   bindings (`computeGsQueryResolutionDigestV2`).
+ * - v1 legacy: digests the self-declared hash set + v1 bindings
+ *   (`computeGsQueryResolutionDigest`), and only with the explicit legacy
+ *   opt-in.
+ *
+ * A mismatch is a stale-base class rejection; this helper never mutates.
  */
-export function verifyEvalRequest(value: unknown): EvalRequestVerification {
-  let request: EvalRequest;
+export function verifyEvalRequest(
+  value: unknown,
+  options: GsProtocolParseOptions = {},
+): EvalRequestVerification {
+  let request: ParsedEvalRequest;
   try {
-    request = parseEvalRequest(value);
+    request = parseEvalRequest(value, "evalRequest", options);
   } catch (error) {
     return {
       ok: false,
@@ -2081,15 +2950,27 @@ export function verifyEvalRequest(value: unknown): EvalRequestVerification {
     };
   }
   try {
-    const queryHashes = collectQueryHashes(request.opPlan);
-    const expected = computeGsQueryResolutionDigest(
-      queryHashes,
-      request.resolvedAnchorBindings,
-    );
+    const queryHashes =
+      request.gsProtocolVersion === GS_PROTOCOL_VERSION_V2
+        ? collectQueryHashesV2(request.opPlan)
+        : collectQueryHashes(request.opPlan);
+    const expected =
+      request.gsProtocolVersion === GS_PROTOCOL_VERSION_V2
+        ? computeGsQueryResolutionDigestV2(
+            request.opPlan,
+            request.resolvedAnchorBindings,
+            request.resolvedOutputAnchorBindings ?? [],
+          )
+        : computeGsQueryResolutionDigest(
+            queryHashes,
+            request.resolvedAnchorBindings,
+          );
     if (expected !== request.queryResolutionDigest) {
       return {
         ok: false,
         reason: "digest-mismatch",
+        gsProtocolVersion: request.gsProtocolVersion,
+        resolverVersion: request.resolverVersion,
         queryHashes,
         queryResolutionDigest: expected,
         diagnostics: [
@@ -2099,6 +2980,8 @@ export function verifyEvalRequest(value: unknown): EvalRequestVerification {
     }
     return {
       ok: true,
+      gsProtocolVersion: request.gsProtocolVersion,
+      resolverVersion: request.resolverVersion,
       queryHashes,
       queryResolutionDigest: expected,
       diagnostics: [],
@@ -2107,6 +2990,8 @@ export function verifyEvalRequest(value: unknown): EvalRequestVerification {
     return {
       ok: false,
       reason: "invalid-request",
+      gsProtocolVersion: request.gsProtocolVersion,
+      resolverVersion: request.resolverVersion,
       queryHashes: [],
       diagnostics: [errorMessage(error)],
     };
@@ -2117,7 +3002,10 @@ export function verifyEvalRequest(value: unknown): EvalRequestVerification {
 // ArtifactManifest
 // =============================================================================
 
+/** v1 legacy ArtifactManifest (read-only conformance). */
 export interface ArtifactManifest {
+  gsProtocolVersion: typeof GS_PROTOCOL_VERSION_V1;
+  resolverVersion: string;
   sourceToken: SourceToken;
   command: CommandEnvelope;
   config: GsConfigContext;
@@ -2130,7 +3018,29 @@ export interface ArtifactManifest {
   diagnostics?: QueryDiagnostic[];
 }
 
+export type ArtifactManifestV1 = ArtifactManifest;
+
+/** v2 ArtifactManifest (the only product family). */
+export interface ArtifactManifestV2 {
+  gsProtocolVersion: typeof GS_PROTOCOL_VERSION_V2;
+  resolverVersion: string;
+  sourceToken: SourceToken;
+  command: CommandEnvelope;
+  config: GsConfigContext;
+  queryResolutionDigest: string;
+  outputArtifacts: GsOutputArtifact[];
+  dirtyPorts: GsNormalizedDirtyPort[];
+  topologyIdMaps?: GsTopologyIdMap[];
+  entityProvenance?: GsEntityProvenance[];
+  opResults?: GsOpOutcome[];
+  diagnostics?: QueryDiagnostic[];
+}
+
+export type ParsedArtifactManifest = ArtifactManifestV1 | ArtifactManifestV2;
+
 const ARTIFACT_MANIFEST_KEYS = [
+  "gsProtocolVersion",
+  "resolverVersion",
   "sourceToken",
   "command",
   "config",
@@ -2144,17 +3054,23 @@ const ARTIFACT_MANIFEST_KEYS = [
 ] as const;
 
 /**
- * Strictly parse an ArtifactManifest. Output and dirty port ids must be
- * unique; dirty-port content hashes are normalized/verified here. Whether a
- * dirty port is *declared* is a writeback recheck, so undeclared outputs still
- * parse but cannot be written.
+ * Strictly parse an ArtifactManifest. The family is selected by the explicit
+ * `gsProtocolVersion`; product parsing accepts only v2. Output and dirty port
+ * ids must be unique; dirty-port content hashes are normalized/verified here.
+ * Whether a dirty port is *declared* is a writeback recheck, so undeclared
+ * outputs still parse but cannot be written.
  */
-export function parseArtifactManifest(
-  value: unknown,
-  path = "artifactManifest",
-): ArtifactManifest {
-  const obj = expectRecord(value, path, "ERR_ARTIFACT_MANIFEST");
+function parseArtifactManifestObject(
+  obj: Record<string, unknown>,
+  path: string,
+  version: GsProtocolVersion,
+): ParsedArtifactManifest {
   rejectUnknownKeys(obj, ARTIFACT_MANIFEST_KEYS, path, "ERR_ARTIFACT_MANIFEST");
+  const resolverVersion = expectResolverVersion(
+    obj.resolverVersion,
+    `${path}.resolverVersion`,
+    "ERR_ARTIFACT_MANIFEST",
+  );
 
   const sourceToken = parseSourceToken(obj.sourceToken, `${path}.sourceToken`);
   const command = parseCommandEnvelope(obj.command, `${path}.command`);
@@ -2243,7 +3159,8 @@ export function parseArtifactManifest(
       ? undefined
       : parseDiagnostics(obj.diagnostics, `${path}.diagnostics`, "ERR_ARTIFACT_MANIFEST");
 
-  return {
+  const common = {
+    resolverVersion,
     sourceToken,
     command,
     config,
@@ -2255,6 +3172,24 @@ export function parseArtifactManifest(
     ...(opResults === undefined ? {} : { opResults }),
     ...(diagnostics === undefined ? {} : { diagnostics }),
   };
+  return version === GS_PROTOCOL_VERSION_V2
+    ? { gsProtocolVersion: GS_PROTOCOL_VERSION_V2, ...common }
+    : { gsProtocolVersion: GS_PROTOCOL_VERSION_V1, ...common };
+}
+
+export function parseArtifactManifest(
+  value: unknown,
+  path = "artifactManifest",
+  options: GsProtocolParseOptions = {},
+): ParsedArtifactManifest {
+  const obj = expectRecord(value, path, "ERR_ARTIFACT_MANIFEST");
+  const version = selectProtocolFamily(
+    obj,
+    path,
+    options,
+    "ERR_ARTIFACT_MANIFEST",
+  );
+  return parseArtifactManifestObject(obj, path, version);
 }
 
 // =============================================================================
@@ -2280,6 +3215,10 @@ export interface GsCommittedGroup {
 }
 
 export interface SessionWriteState {
+  /** Current accepted protocol family; the manifest must echo the same family. */
+  gsProtocolVersion: GsProtocolVersion;
+  /** Current resolver version; the manifest must echo the same value. */
+  resolverVersion: string;
   sourceToken: SourceToken;
   command: CommandEnvelope;
   config: GsConfigContext;
@@ -2339,20 +3278,25 @@ function rejectedWriteback(
 /**
  * Pure writeback transaction analogue.
  *
- * Every recheck (complete token, command, config, query resolution digest,
- * lease actor/session/branch/fence) runs before any mutation. On any mismatch,
- * an invalid manifest, an invalid session shape, or an undeclared dirty port,
- * this returns a rejection with `nextSession: null`; the caller's session is
- * never mutated. Only an accepted manifest yields a new session with the
- * declared dirty ports written and one committed logical group.
+ * Every recheck (protocol family, resolver version, complete token, command,
+ * config, query resolution digest, lease actor/session/branch/fence) runs
+ * before any mutation. On any mismatch, an invalid manifest, an invalid
+ * session shape, or an undeclared dirty port, this returns a rejection with
+ * `nextSession: null`; the caller's session is never mutated. Only an accepted
+ * manifest yields a new session with the declared dirty ports written and one
+ * committed logical group.
+ *
+ * Product writeback parses only the v2 family; v1 legacy writeback requires
+ * `{ allowLegacyV1: true }` and still rejects a v1/v2 family mismatch.
  */
 export function applyWriteback(
   sessionValue: unknown,
   manifestValue: unknown,
+  options: GsProtocolParseOptions = {},
 ): WritebackResult {
-  let manifest: ArtifactManifest;
+  let manifest: ParsedArtifactManifest;
   try {
-    manifest = parseArtifactManifest(manifestValue);
+    manifest = parseArtifactManifest(manifestValue, "artifactManifest", options);
   } catch (error) {
     return rejectedWriteback("invalid-manifest", [errorMessage(error)]);
   }
@@ -2362,6 +3306,26 @@ export function applyWriteback(
   }
   const session = sessionValue;
 
+  const sessionVersion = session.gsProtocolVersion;
+  const sessionShapeDetails: string[] = [];
+  if (
+    sessionVersion !== GS_PROTOCOL_VERSION_V1 &&
+    sessionVersion !== GS_PROTOCOL_VERSION_V2
+  ) {
+    sessionShapeDetails.push("gsProtocolVersion");
+  }
+  if (
+    typeof session.resolverVersion !== "string" ||
+    session.resolverVersion.length === 0
+  ) {
+    sessionShapeDetails.push("resolverVersion");
+  }
+  if (sessionShapeDetails.length > 0) {
+    return rejectedWriteback("invalid-session", sessionShapeDetails);
+  }
+  const acceptedVersion = sessionVersion as GsProtocolVersion;
+  const acceptedResolverVersion = session.resolverVersion as string;
+
   let currentToken: SourceToken;
   try {
     currentToken = parseSourceToken(session.sourceToken, "session.sourceToken");
@@ -2370,6 +3334,12 @@ export function applyWriteback(
   }
 
   const details: string[] = [];
+  if (sessionVersion !== manifest.gsProtocolVersion) {
+    details.push("gsProtocolVersion");
+  }
+  if (session.resolverVersion !== manifest.resolverVersion) {
+    details.push("resolverVersion");
+  }
   for (const field of SOURCE_TOKEN_FIELDS) {
     if (manifest.sourceToken[field] !== currentToken[field]) {
       details.push(field);
@@ -2441,6 +3411,8 @@ export function applyWriteback(
   const logicalGroups = writtenPorts.length > 0 ? 1 : 0;
   const nextSession: SessionWriteState = {
     ...(session as unknown as SessionWriteState),
+    gsProtocolVersion: acceptedVersion,
+    resolverVersion: acceptedResolverVersion,
     sourceToken: currentToken,
     ports: nextPorts,
     writes: existingWrites + writtenPorts.length,

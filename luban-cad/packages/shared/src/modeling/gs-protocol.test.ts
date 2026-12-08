@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyWriteback,
+  type ArtifactManifest,
   collectQueryHashes,
   type CommandEnvelope,
   compareSourceTokens,
@@ -29,7 +30,7 @@ import {
   parseGsOpOutcome,
   parseGsOutputRef,
   parseGsWorkerFaultReceipt,
-  parseOpPlan,
+  parseOpPlanV1Legacy as parseOpPlan,
   parseSourceToken,
   readConsistent,
   type SessionWriteState,
@@ -49,6 +50,22 @@ import { OUTPUT_REVISION_MAX } from './history-contract.js';
 // =============================================================================
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+// v1 is the legacy read-only conformance family. Product wiring must not set
+// `allowLegacyV1`; these tests exercise the retained v1 path explicitly.
+const LEGACY_OPTIONS = { allowLegacyV1: true } as const;
+
+const parseV1EvalRequest = (value: unknown) =>
+  parseEvalRequest(value, 'evalRequest', LEGACY_OPTIONS) as EvalRequest;
+
+const verifyV1EvalRequest = (value: unknown) =>
+  verifyEvalRequest(value, LEGACY_OPTIONS);
+
+const parseV1ArtifactManifest = (value: unknown) =>
+  parseArtifactManifest(value, 'artifactManifest', LEGACY_OPTIONS) as ArtifactManifest;
+
+const writebackV1 = (session: unknown, manifest: unknown) =>
+  applyWriteback(session, manifest, LEGACY_OPTIONS);
 
 const rawHash = (value: unknown): string => sha256Hex(stableStringify(value));
 
@@ -103,6 +120,8 @@ function baseEvalEnvelope(overrides: Partial<EvalEnvelope> = {}): EvalEnvelope {
 
 function baseSession(overrides: Partial<SessionWriteState> = {}): SessionWriteState {
   return {
+    gsProtocolVersion: 1,
+    resolverVersion: 'gs-resolver-legacy/1',
     sourceToken: clone(BASE_TOKEN),
     command: baseCommand(),
     config: clone(BASE_CONFIG),
@@ -384,6 +403,8 @@ function requestFor(
   const bindings = options.bindings ?? [];
   const digest = digestFor(plan, bindings);
   return {
+    gsProtocolVersion: session.gsProtocolVersion,
+    resolverVersion: session.resolverVersion,
     sourceToken: clone(session.sourceToken),
     command: clone(session.command),
     config: clone(session.config),
@@ -416,6 +437,8 @@ function manifestFor(
   outputArtifacts: GsOutputArtifact[],
 ): Record<string, unknown> {
   return {
+    gsProtocolVersion: request.gsProtocolVersion,
+    resolverVersion: request.resolverVersion,
     sourceToken: clone(request.sourceToken),
     command: clone(request.command),
     config: clone(request.config),
@@ -826,7 +849,7 @@ describe('EvalRequest', () => {
     const session = baseSession();
     const plan = op2Plan();
     const request = requestFor(session, plan);
-    const parsed = parseEvalRequest(request);
+    const parsed = parseV1EvalRequest(request);
 
     expect(parsed.opPlan).toHaveLength(2);
     expect(parsed.sourceToken).toEqual(BASE_TOKEN);
@@ -834,7 +857,7 @@ describe('EvalRequest', () => {
     expect(parsed.resolvedAnchorBindings).toEqual([]);
     expect(Object.keys(parsed).some((key) => /callback|briefcase/i.test(key))).toBe(false);
 
-    const verification = verifyEvalRequest(parsed);
+    const verification = verifyV1EvalRequest(parsed);
     expect(verification.ok).toBe(true);
     if (verification.ok) {
       expect(verification.queryHashes).toHaveLength(4);
@@ -847,16 +870,16 @@ describe('EvalRequest', () => {
     const request = requestFor(session, simplePlan());
 
     expectGsError(
-      () => parseEvalRequest({ ...request, callbackUrl: 'ws://ms' }),
+      () => parseV1EvalRequest({ ...request, callbackUrl: 'ws://ms' }),
       'ERR_GS_REQUEST',
     );
     expectGsError(
-      () => parseEvalRequest({ ...request, briefcaseHandle: 'bc-1' }),
+      () => parseV1EvalRequest({ ...request, briefcaseHandle: 'bc-1' }),
       'ERR_GS_REQUEST',
     );
     expectGsError(
       () =>
-        parseEvalRequest({
+        parseV1EvalRequest({
           ...request,
           command: {
             ...(request.command as CommandEnvelope),
@@ -866,11 +889,11 @@ describe('EvalRequest', () => {
       'ERR_GS_REQUEST',
     );
     expectGsError(
-      () => parseEvalRequest({ ...request, config: { ...BASE_CONFIG, revision: 4 } }),
+      () => parseV1EvalRequest({ ...request, config: { ...BASE_CONFIG, revision: 4 } }),
       'ERR_GS_REQUEST',
     );
     expectGsError(
-      () => parseEvalRequest({ ...request, queryResolutionDigest: 'not-a-digest' }),
+      () => parseV1EvalRequest({ ...request, queryResolutionDigest: 'not-a-digest' }),
       'ERR_GS_REQUEST',
     );
   });
@@ -879,8 +902,8 @@ describe('EvalRequest', () => {
     const { plan, bindings } = anchorPlan();
     const session = baseSession();
     const request = requestFor(session, plan, { bindings });
-    const parsed = parseEvalRequest(request);
-    const valid = verifyEvalRequest(parsed);
+    const parsed = parseV1EvalRequest(request);
+    const valid = verifyV1EvalRequest(parsed);
     expect(valid.ok).toBe(true);
 
     const tampered = clone(parsed);
@@ -889,7 +912,7 @@ describe('EvalRequest', () => {
       scope: clone(scope),
       id: 'PLANE-TAMPERED',
     });
-    const verification = verifyEvalRequest(tampered);
+    const verification = verifyV1EvalRequest(tampered);
     expect(verification.ok).toBe(false);
     expect(verification).toMatchObject({ reason: 'digest-mismatch' });
     expect(JSON.stringify(verification)).toContain('queryResolutionDigest');
@@ -899,16 +922,16 @@ describe('EvalRequest', () => {
     const { plan, bindings, anchor } = anchorPlan();
     const session = baseSession();
 
-    expect(parseEvalRequest(requestFor(session, plan, { bindings }))).toBeTruthy();
+    expect(parseV1EvalRequest(requestFor(session, plan, { bindings }))).toBeTruthy();
 
     expectGsError(
-      () => parseEvalRequest(requestFor(session, plan, { bindings: [] })),
+      () => parseV1EvalRequest(requestFor(session, plan, { bindings: [] })),
       'ERR_GS_REQUEST',
     );
 
     expectGsError(
       () =>
-        parseEvalRequest(
+        parseV1EvalRequest(
           requestFor(session, plan, {
             bindings: [{ ...bindings[0], nodeId: 'not-an-anchor' }],
           }),
@@ -918,7 +941,7 @@ describe('EvalRequest', () => {
 
     expectGsError(
       () =>
-        parseEvalRequest(
+        parseV1EvalRequest(
           requestFor(session, plan, {
             bindings: [
               {
@@ -933,7 +956,7 @@ describe('EvalRequest', () => {
 
     const duplicate = requestFor(session, plan, { bindings });
     (duplicate.resolvedAnchorBindings as unknown[]).push(clone(bindings[0]));
-    expectGsError(() => parseEvalRequest(duplicate), 'ERR_GS_REQUEST');
+    expectGsError(() => parseV1EvalRequest(duplicate), 'ERR_GS_REQUEST');
   });
 
   it('rejects all malformed snapshot tokens instead of reading head', () => {
@@ -947,7 +970,7 @@ describe('EvalRequest', () => {
     ]) {
       expectGsError(
         () =>
-          parseEvalRequest({
+          parseV1EvalRequest({
             ...request,
             sourceToken: { ...BASE_TOKEN, ...patch },
           }),
@@ -970,7 +993,7 @@ describe('writeback rechecks', () => {
   } {
     const session = baseSession();
     const plan = simplePlan();
-    const request = parseEvalRequest(
+    const request = parseV1EvalRequest(
       requestFor(session, plan, {
         queryResolutionDigest: digestFor(plan),
       }),
@@ -989,7 +1012,7 @@ describe('writeback rechecks', () => {
   it('accepts the current base and writes only declared dirty ports', () => {
     const { session, manifest, dirtyPorts } = acceptedSetup();
     const before = clone(session);
-    const outcome = applyWriteback(session, manifest);
+    const outcome = writebackV1(session, manifest);
 
     expect(outcome.accepted).toBe(true);
     if (!outcome.accepted) throw new Error('expected accepted writeback');
@@ -1043,7 +1066,7 @@ describe('writeback rechecks', () => {
       }
 
       const before = clone(session);
-      const outcome = applyWriteback(session, manifest);
+      const outcome = writebackV1(session, manifest);
       expect(outcome.accepted, event).toBe(false);
       expect(outcome.writes, event).toBe(0);
       expect(outcome.reason, event).toBe('stale');
@@ -1061,7 +1084,7 @@ describe('writeback rechecks', () => {
   it('rejects a changed query digest and undeclared outputs', () => {
     const digestSetup = acceptedSetup();
     digestSetup.session.queryResolutionDigest = `sha256:${'0'.repeat(64)}`;
-    const digestOutcome = applyWriteback(
+    const digestOutcome = writebackV1(
       digestSetup.session,
       digestSetup.manifest,
     );
@@ -1077,7 +1100,7 @@ describe('writeback rechecks', () => {
       content: '{}',
     });
     const before = clone(undeclaredSetup.session);
-    const undeclaredOutcome = applyWriteback(
+    const undeclaredOutcome = writebackV1(
       undeclaredSetup.session,
       undeclaredManifest,
     );
@@ -1097,7 +1120,7 @@ describe('writeback rechecks', () => {
     delete session.writes;
     session.sourceToken.journalSeq += 1;
 
-    const outcome = applyWriteback(session, setup.manifest);
+    const outcome = writebackV1(session, setup.manifest);
     expect(outcome.accepted).toBe(false);
     expect(outcome.writes).toBe(0);
     expect('ports' in session).toBe(false);
@@ -1110,8 +1133,8 @@ describe('writeback rechecks', () => {
 
     const tampered = clone(manifest);
     (tampered.dirtyPorts as GsDirtyPort[])[0].contentHash = gsContentHash('other');
-    expectGsError(() => parseArtifactManifest(tampered), 'ERR_ARTIFACT_MANIFEST');
-    const tamperedOutcome = applyWriteback(session, tampered);
+    expectGsError(() => parseV1ArtifactManifest(tampered), 'ERR_ARTIFACT_MANIFEST');
+    const tamperedOutcome = writebackV1(session, tampered);
     expect(tamperedOutcome.accepted).toBe(false);
     expect(tamperedOutcome.writes).toBe(0);
     expect(tamperedOutcome.reason).toBe('invalid-manifest');
@@ -1120,18 +1143,18 @@ describe('writeback rechecks', () => {
     (duplicate.outputArtifacts as GsOutputArtifact[]).push(
       outputArtifact('op-1:result'),
     );
-    expectGsError(() => parseArtifactManifest(duplicate), 'ERR_ARTIFACT_MANIFEST');
-    expect(applyWriteback(session, duplicate).reason).toBe('invalid-manifest');
+    expectGsError(() => parseV1ArtifactManifest(duplicate), 'ERR_ARTIFACT_MANIFEST');
+    expect(writebackV1(session, duplicate).reason).toBe('invalid-manifest');
 
     const badLocator = clone(manifest);
     (badLocator.outputArtifacts as GsOutputArtifact[])[0].locator = 'sha256:xyz';
-    expectGsError(() => parseArtifactManifest(badLocator), 'ERR_ARTIFACT_MANIFEST');
+    expectGsError(() => parseV1ArtifactManifest(badLocator), 'ERR_ARTIFACT_MANIFEST');
   });
 
   it('keeps unchanged outputs declared without rematerializing them', () => {
     const session = baseSession();
     const plan = simplePlan();
-    const request = parseEvalRequest(
+    const request = parseV1EvalRequest(
       requestFor(session, plan, { queryResolutionDigest: digestFor(plan) }),
     );
     const unchanged: GsOutputArtifact = {
@@ -1144,14 +1167,14 @@ describe('writeback rechecks', () => {
       [{ portId: 'op-1:result', content: '{"ok":true}' }],
       [outputArtifact('op-1:result'), unchanged],
     );
-    const parsed = parseArtifactManifest(manifest);
+    const parsed = parseV1ArtifactManifest(manifest);
     expect(parsed.outputArtifacts.map((artifact) => artifact.portId).sort()).toEqual([
       'op-0:result',
       'op-1:result',
     ]);
     expect(parsed.dirtyPorts.map((port) => port.portId)).toEqual(['op-1:result']);
 
-    const outcome = applyWriteback(session, parsed);
+    const outcome = writebackV1(session, parsed);
     expect(outcome.accepted).toBe(true);
     if (!outcome.accepted) throw new Error('expected accepted writeback');
     expect(outcome.writes).toBe(1);
@@ -1163,7 +1186,7 @@ describe('writeback rechecks', () => {
     const { session, manifest } = acceptedSetup();
     const empty = clone(manifest);
     empty.dirtyPorts = [];
-    const outcome = applyWriteback(session, empty);
+    const outcome = writebackV1(session, empty);
     expect(outcome.accepted).toBe(true);
     if (!outcome.accepted) throw new Error('expected accepted writeback');
     expect(outcome.writes).toBe(0);

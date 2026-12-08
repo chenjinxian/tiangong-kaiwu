@@ -224,3 +224,24 @@ ArtifactManifest {
 | Owner | **chenjinxian** | 2026-12-05 | **Approved（按独立红队复核修订版）** |
 | ARB | owner-acting（非独立意见） | 2026-12-05 | 同 Owner |
 | Legal（如涉及许可/分发） | 待独立结论 | — | 未签（许可项保持 blocked） |
+
+---
+
+## 附录 A — `materializedParams` 归属（2026-12-07 Owner 裁决 RT-11 正式记录）
+
+> 来源：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 RT-11；
+> 实现级说明见 `ADR-MAP-19-geometry-service-2026-12-07.md` §4.2/§16。
+> 本附录只消除 §2.2 wire 形状的歧义，不改变本 ADR 已批准的语义
+> （token/command/config/digest 回显、MS 唯一写回、GS 纯函数、无 MS 回调）。
+
+1. `materializedParams` **归 op 记录所有**，不是 `EvalRequest` 顶层字段，也不得作为
+   untyped geometry/materialization bag。MS 在 dispatch 前把 feature params/表达式/
+   变量 materialize 到 `GsOpPlan` 内的 op 记录；每个 op 的 materialized 字段由其
+   shared 类型声明（当前为 canonical `ParamsEnvelope`：版本 + canonical JSON +
+   `paramsDigest` + unknown-key policy）。GS 不评估表达式/变量/单位，不再 materialize。
+2. `EvalRequest` 顶层携带 `materializedParams`（或任何未类型化 bag）一律 fail-closed。
+3. `config` 继续放在 shared GS `CommandEnvelope` 作为回显；`idempotencyKey`/
+   `payloadHash` 仍归 MS journal/receipt（ADR-MAP-19 §4.3），不进入 GS wire envelope。
+4. 若未来某 op 需要新的 materialized 字段：additive 扩展该 op 类型 + shared 契约评审 +
+   双方发布；不得加回顶层 `materializedParams`。
+5. 本附录是文本记录，不构成 ARB 批准、实现授权、Security 批准或发布/Gate 证据。

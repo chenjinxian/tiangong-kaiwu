@@ -31,6 +31,7 @@
 | `LubanRpcInterface` | 平台 | **1.1.0**；15 方法；旧 edit-command 三方法已删除（X-01） | P0 | 变更需 bump + 双端同发布；编辑一律走 `EditTools`/FeatureOp | 调用图检查（旧三方法 0 调用）、真栈 e2e |
 | `LubanIpcInterface` | 平台 | **1.1.0**（`LUBAN_IPC_INTERFACE_VERSION`）；`downloadBriefcase`（latest-head，1.0.0 行为/签名不变）+ `downloadVersionBriefcase`（G1 D5 additive：`VersionOpenRequest{changesetId|changesetIndex|namedVersionId}` → `VersionOpenResult`，`briefcaseId:0`、`mode=readonly`、服务端目标键缓存、无写租约/head 变更；无会话/未 ready/shared 布局 fail closed）+ `createAssembly`/`listAssemblies` | P1 | additive only；bump `LUBAN_IPC_INTERFACE_VERSION` + shared → backend → web 同批；禁止修改既有方法/DTO（改动须 major + 兼容矩阵） | shared `LubanIpcInterface.test.ts`、MS version-open/日志脱敏单测（4 files/42 tests）、真栈版本打开（blocked until canary，X-25） |
 | `@luban-cad/shared` 总契约 | 平台 | 1.89.0（Feature RPC `interfaceVersion`；包 semver 仍 1.0.0；1.89.0 = sketch v2 RPC contract slice + Q-7 列车）；`strict:false` 待修 | P0 | 契约先行；运行时版本握手；禁止并行 REST DTO | shared tsc/单测、双端兼容测试 |
+| GS shared protocol（`gsContract`: `EvalRequest`/`ArtifactManifest`/`GsQueryNodeV2`，ADR-MAP-19） | 平台/架构（shared-only 契约；MS↔GS wire） | **gsProtocolVersion 2 = 唯一 product family**（v1 legacy read-only conformance）；`resolverVersion` request/manifest echo + 写回重查；op-local query 只接受严格 `GsQueryNodeV2{nodeVersion:2,kind,spec:QuerySpecV2}`（闭集/未知键拒绝/跨 plan 唯一 nodeId/重算 queryHash）；`queryResolutionDigest` 覆盖实际 QuerySpec 子树 + V2 anchor/output bindings；`materializedParams` op-owned `ParamsEnvelope`（顶层禁止）；无第二协议/DTO family。**无 GS/MS runtime、无 backend/web 接线、无真栈/发布** | P0（MS↔GS wire） | ADR-MAP-19 + shared additive 契约 + `modeling-contract-freeze.json`/contract bundle 同 PR；runtime 接线前须完成 GSP-P0Q/P1 conformance 与 GSP-P0（21 特征 GeometryOp SPI）；不得恢复 v1-only GS 或静默重解释 v1 | shared **51 files/1750 tests**；modeling freeze 34 modules `sha256:532e1088…`；contract freeze/validator freeze 未变；contract bundle `--mode ci` PASS（dirty；非发布证据） |
 | 编辑器流程默认值 / autosave / 版本（ADR-0017，2026-11-12） | 平台/后端 | `shared/src/render/render-defaults.ts`（additive 常量，无 RPC 方法）；autosave 复用现有 `connection.pushChanges`；版本复用现有 Named Version/changesets；无 schema/REST DTO 变更 | P0 | ADR-0017 + AIRR `2026-11-12-editor-flow-parity-airr.md`；shared → backend → web 同批；旧 iModel 不迁移 | shared/viewer 单测、真栈 `editor-first-frame`/`new-part-studio`/`sketch-face-plane`/`autosave-version`、`verify-stack` |
 | `LubanCAD` schema / `params` | 后端 | 当前 schema 版本与 `params` JSON 形态 | P0 | ADR + 迁移 + 旧数据 fixture | schema/migration 测试、真栈旧库回归 |
 | Native addon 合同 | Native/平台 | `NativeLibrary.ts` + addon ABI | P0 | C++ 接口与 `NativeLibrary.ts` 同 PR；下游回归 | ctest + addon 测试 + 下游替换回归 |
@@ -229,6 +230,24 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   预期 FAIL）。shared **50 files/1717 tests PASS**（`src/rpc/query-resolve-rpc.test.ts`
   14 cases）；build/lint PASS。**未接 backend/web、未真栈、未 commit/push/release；
   公共方法 default-off；Gate/Stage 不变。**
+- **2026-12-08 GS protocol v2 hardening slice（ADR-MAP-19 GSP-P0Q/GSP-P1/GSP-P2；
+  shared-only，工作树未提交）**：`gs-protocol.ts` 新增 `gsProtocolVersion`（v2 product；
+  v1 仅 legacy conformance，需显式 opt-in）、`resolverVersion` request/manifest echo 与
+  写回重查、严格 `GsQueryNodeV2`/`QuerySpecV2`（未知键/未知 kind/重复 node/跨 spec nodeId
+  唯一/重算 queryHash/op-local 前序 op 校验）、digest-over-actual-payload（
+  `computeGsQueryResolutionDigestV2` + V2 anchor/output bindings）、op-owned
+  `ParamsEnvelope` `materializedParams`（顶层禁止）。`gsProtocolVersion`/family 缺失/
+  未知/混用 fail-closed；product 入口默认拒绝 v1。**modeling freeze 34 modules
+  `sha256:532e108835965791dc16d3d8762b0e2e8302f1055a1eed1825988f3c70e9a59d`**
+  （intentional additive；manifest 文件
+  `cba4a10a9234cd58c4fffde51d381ade0fc3b46f006cad1f1d8e02f0069550b6`）；contract
+  freeze/validator freeze **未变**；contract bundle 文件
+  `1d269f94398a01ca040d1bc8bd71031c4c387fd9df909c0a589e688239e3f518`
+  （`source.commit=07ba759c…`、`source.dirty=true`、`dirtyEntryCount=4`；`--mode ci`
+  PASS、`--mode release` 预期 FAIL）。shared **51 files/1750 tests PASS**
+  （`gs-protocol-v2.test.ts` 33 cases + legacy 47 cases）；build/lint/tsc PASS。
+  **无 GS/MS runtime、无 backend/web 接线、无真栈、无 commit/push/release；Gate/Stage
+  不变。**
 
 **未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
 `interfaceVersion` 为 **1.89.0**。本矩阵表中的“1.88.0/1.89.0”指 interfaceVersion，不是

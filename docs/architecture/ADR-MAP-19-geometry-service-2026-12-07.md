@@ -2,7 +2,12 @@
 
 > 状态：**Owner-acting ARB sign-off 2026-12-08; default-off implementation authorized; not frozen/not released.**
 > （Owner 兼任 ARB 签核（非独立 ARB）；Security 评审与配对发布仍为独立门。）
-> （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；未冻结、未实现。）
+> **2026-12-08 shared-only 实现补充**：GSP-P0Q/P1 的共享契约（`gsProtocolVersion`、
+> `resolverVersion`、严格 `GsQueryNodeV2`/`QuerySpecV2`、digest-over-payload）与
+> GSP-P2 的 op-owned `materializedParams` 已在 `@luban-cad/shared` 落地（见 §16）；
+> **无 GS/MS runtime、无 backend/web 接线、无真栈、无发布**。GSP-P0（完整 21 特征
+> GeometryOp SPI）与 GSP-P3（journal/receipt）仍按原决定执行。
+> （中文：提议供 ARB 评审；Owner 已于 2026-12-07 批准方向；2026-12-08 shared 契约切片已实现（§16）；GS/MS runtime 未实现、未冻结。）
 > **Owner rulings recorded 2026-12-07; updated design below; coding still requires ARB review and the listed tests.**
 > （Owner 裁决：`AG1-OWNER-DECISIONS-2026-12-07.md` §6 D-2026-12-07-06 的 RT-08/RT-10/RT-11；
 > 红队 findings 的逐项处置见 §14。本文仍不是 ARB 批准、不是实现/Security 授权。）
@@ -239,8 +244,12 @@ GsQueryNodeV1 (legacy)   = { nodeId, queryHash, kind, ... } // 不是 v2 契约
 | GSP-P3 | `idempotencyKey/payloadHash` 归属 | 已决定：MS journal/receipt（§4.3） |
 | GSP-P4 | 队列/背压/优先级类型 | 运行时策略，不在 shared；如需跨进程稳定错误形状，additive 定义；不得把 HTTP 限流桶复用 |
 
-> GSP-P0Q/P0/P1 关闭前，GS 进程池不得消费 Q-7/N-4 结果；in-MS conformance 可使用现有 v1
-> 协议验证 envelope/writeback 语义，但不得宣称 v2 Query/严格 query 已支持。
+> **2026-12-08 shared-only 状态**：GSP-P0Q（严格 `GsQueryNodeV2`、recomputed queryHash、
+> digest-over-payload）、GSP-P1（family/`resolverVersion` 判别、V2 binding/digest）、
+> GSP-P2（op-owned `materializedParams`）的**共享契约部分**已落地并有 negative tests
+> （§16）；GSP-P0（完整 GeometryOp SPI/21 特征 payload）仍开放。**契约落地不等于 runtime**：
+> GS/MS 仍未实现、未接线、未真栈。在 GS 进程池实现并通过 in-MS conformance 前，不得宣称
+> v2 Query/严格 query 已在运行时支持。
 
 ### 4.5 CAS 与 artifact store
 
@@ -507,10 +516,12 @@ artifact store Security 演练 → AT-12/S-4 数值。未执行 case 不写 PASS
 - 不宣称 crash 隔离覆盖所有 SEH 类别（非 FP 类仍须 halt）；
 - 不宣称 AT-12 通过或性能预算已批准；
 - 不宣称 21 特征 GeometryOp SPI 已定义（GSP-P0 未关闭）；
-- 不宣称严格 `GsQueryNodeV2`/digest-over-payload 已实现（GSP-P0Q 未关闭）；
-- 不宣称 `gsProtocolVersion`/`resolverVersion` 已进入 shared 协议；
-- 不宣称 ADR-MAP-02 附录已获 ARB 批准（它是文本记录，不是实现授权）；
-- 不宣称 v1/v2 binding 已对齐（GSP-P1 未关闭）；
+- 不宣称 GS/MS runtime 已消费严格 `GsQueryNodeV2`/digest-over-payload（**shared 契约已实现**
+  2026-12-08，见 §16；runtime 未实现）；
+- 不宣称 `gsProtocolVersion`/`resolverVersion` 已进入 backend/web/GS runtime（**shared 协议
+  已实现**；无接线、无真栈）；
+- 不宣称 ADR-MAP-02 附录已获 ARB 批准（它是 Owner 裁决 RT-11 的文本记录，不是实现授权）；
+- 不宣称 v1/v2 binding 已在 runtime 对齐（shared 契约 family 判别已实现；GS/MS 消费未实现）；
 - 不宣称 artifact store 已通过 Security/租户/加密/保留/GC 评审；
 - 不宣称 GS 会关闭任何 Gate/Stage/release；
 - 不宣称 ADR-MAP-02 的 Owner 批准等于实现授权。
@@ -542,3 +553,53 @@ artifact store Security 演练 → AT-12/S-4 数值。未执行 case 不写 PASS
 | Security | TBD | — | **未签（artifact store 批准条件未关闭）** |
 | 私有 backend/进程评审 | TBD | — | 未签 |
 | Legal（Slvs/GPL/分发） | — | — | 不适用/许可项仍 blocked |
+
+---
+
+## 16. Shared-only 实现记录（2026-12-08；非 ARB/Security/发布证据）
+
+> 本节只记录 `@luban-cad/shared` 契约切片。**没有** GS/MS runtime、进程池、artifact store、
+> backend/web/RPC 接线、真栈或发布。Gate/Stage 不变。
+
+### 16.1 已实现（shared contract）
+
+| 项 | 实现 |
+|---|---|
+| GSP-P0Q | `GsQueryNodeV2 = { nodeVersion: 2, kind, spec: QuerySpecV2 }`；闭集 kind 且必须等于 `spec.query.kind`；拒绝未知键（含旧 `nodeId`/`queryHash`/`payload`）；`parseQuerySpecV2` 拒绝未知 node kind/未知键/重复 nodeId；plan 级跨 spec nodeId 唯一；op-local 引用只能指向同 plan 更早 op（`trackThroughMerge` 必须指向更早 create-merge）；v2 digest 的 queryHash 全部由实际 spec 重算（`collectQueryHashesV2`），wire 上无自报 hash。 |
+| GSP-P1 | `EvalRequest`/`ArtifactManifest` 必须显式 `gsProtocolVersion`（1/2）与 `resolverVersion`；缺失/null/未知/类型错误 fail-closed；**product 入口默认只接受 v2**，v1 需显式 `{allowLegacyV1:true}` 且仅用于 legacy conformance；v2 使用 `ResolvedAnchorBindingV2`/`ResolvedOutputAnchorBindingV2` + `computeGsQueryResolutionDigestV2`；v1 使用 v1 binding + `computeGsQueryResolutionDigest`；两族不混用、无 `resolvedRefs` 跨族重用；写回重查 family + resolverVersion（session echo 不一致 → stale 零写）。 |
+| GSP-P2 | `materializedParams` 只作为 op 记录字段（`GsCreateMergeOp`/`GsQueryOpV2` 的 `ParamsEnvelope`，含版本/canonical params/digest/unknown-key policy）；`EvalRequest` 顶层禁止该字段；query node 不得携带；digest 篡改/未知 envelope 键 fail-closed。ADR-MAP-02 附录 A 同批记录。 |
+| Digest 覆盖 | v2 `queryResolutionDigest` 覆盖实际 `QuerySpecV2` 子树（每个节点 recomputed subtree hash）+ V2 anchor/output bindings（refs/diagnostics 规范化）；spec 或 binding 篡改在 `verifyEvalRequest` 处 `digest-mismatch`；即使请求方重算 digest，写回仍以 MS 受理时的 session digest 比较，payload 变化 → stale 零写。 |
+| Anchor 完整性 | v2 每个 `anchor:"MS"` 节点恰好一条 binding；每个 `anchor:"output"` 节点恰好一条 output companion；literal anchor binding refs 必须与 literal `refs` canonical 相等；缺失/重复/未知节点/hash 不符 fail-closed。 |
+
+> **兼容性说明（重要）**：这是版本化契约变更，不是纯 TypeScript 加法。v1 类型保留，但
+> `EvalRequest`/`ArtifactManifest`/`SessionWriteState` 新增必填的 `gsProtocolVersion`/
+> `resolverVersion`；`parseOpPlan` 默认/仅解析 v2（legacy 走 `parseOpPlanV1Legacy`）；
+> `parseEvalRequest`/`parseArtifactManifest`/`applyWriteback` 默认拒绝 v1，legacy 必须显式
+> `{allowLegacyV1:true}`。这是“缺失/未知版本 fail-closed”的必然后果。当前仓内除契约测试外
+> 无调用方；未发布、无 runtime、无迁移承诺。modeling freeze 的 `additive` 标记表示该 manifest
+> 仅覆盖 shared modeling 契约（不授权 RPC/backend/release），不表示本次是纯加法。
+
+### 16.2 文件与证据
+
+| 项 | 值 |
+|---|---|
+| 源文件 | `luban-cad/packages/shared/src/modeling/gs-protocol.ts`（SHA-256 `9ddc7edbbbf68ef9425a38b6af2514fb1cd476e62bb17e6458fff10af8ec834f`） |
+| v2 契约测试 | `luban-cad/packages/shared/src/modeling/gs-protocol-v2.test.ts`（33 cases；含 Q-7 digest 互操作；SHA-256 `76109ec08aa82b202129c71b7af21994d0cdb5ef5e13c370d20a5e165bf4067a`） |
+| v1 legacy 测试 | `luban-cad/packages/shared/src/modeling/gs-protocol.test.ts`（47 cases，显式 legacy opt-in） |
+| shared 全量 | **51 files / 1750 tests PASS**；`tsc`（src 与 test 配置）PASS；eslint PASS |
+| modeling freeze | 34 modules `sha256:532e108835965791dc16d3d8762b0e2e8302f1055a1eed1825988f3c70e9a59d`（由 `9d0ed436…` 的 intentional additive 变更）；manifest 文件 `cba4a10a9234cd58c4fffde51d381ade0fc3b46f006cad1f1d8e02f0069550b6` |
+| contract freeze | 未变：Feature RPC 1.89.0 `sha256:641034601791…`、LubanRpcInterface 1.1.0 `sha256:f0992a0c79ed…`；manifest 文件 `b85373df160830571552bc7463f26631a0107dc74cec99266e8ce853d60bfbd6` |
+| validator freeze | 未变：`sha256:f11adf218a96…`；manifest 文件 `a5685215be9a4c3e8b1255637447626cb4ba2bf25301fbb739a7c7608cd5f570` |
+| contract bundle | `--mode ci` PASS；文件 `1d269f94398a01ca040d1bc8bd71031c4c387fd9df909c0a589e688239e3f518`；`source.commit=07ba759c…`、`dirty=true`、`dirtyEntryCount=4`；**release 预期 FAIL，不是发布证据** |
+
+测试覆盖 GS-T12/GSP-P1 family 混用、GS-T16 严格 query/未知键/重复 node/hash 篡改/digest 覆盖、
+GS-T17 `gsProtocolVersion`/`resolverVersion` 缺失/未知/混用，以及 RT-11 materializedParams
+归属。运行时（GS-T01..T11、T13..T15）仍未运行。
+
+### 16.3 Backend/GS 下一步（未实现，需另行批准）
+
+1. **MS 写入方**：由 Q-7 `resolveQuerySpec` 结果构造 v2 request（`resolverVersion`、v2 op plan、每 op `ParamsEnvelope`、V2 bindings），用 `computeGsQueryResolutionDigestV2` 生成 digest；把 family/resolverVersion 同 digest/token 一起存入当前 session。**注意**：Q-7 的 `resolutionDigest` 是裸 64-hex，GS `queryResolutionDigest` 是 `sha256:<64hex>`；MS 只包装一次，不得再哈希。
+2. **GS 消费方**：只调用 product 入口（默认 v2），拒绝 v1；`verifyEvalRequest` 通过后按 `QuerySpecV2` 求值；manifest 回显 `gsProtocolVersion`/`resolverVersion`/digest；不得信任任何自报 query hash。
+3. **MS 写回**：`applyWriteback` 默认 v2；family/resolverVersion/query digest/token/command/config/lease 任一不符 → 拒绝整个 manifest、零写。
+4. **GSP-P0**：完整 21 特征 GeometryOp SPI 与 per-op materialized 字段仍待 shared 契约修订；在此之前 GS 只做 conformance slice。
+5. **保留决策**：v2 暂无 flat `resolvedRefs`（V2 anchor/output bindings 是唯一 resolved-ref 通道）；`resolverVersion` 字符串格式/取值由 Q-7/MS 实现决定；`artifact store` Security 门、队列/预算数值仍开放。
