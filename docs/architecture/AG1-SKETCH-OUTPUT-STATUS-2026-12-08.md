@@ -28,10 +28,10 @@ schema ADR 阻断；line/arc 多实体闭环被共享顶点身份阻断；未产
 ## 2. 测试证据（2026-12-08）
 
 - `tsc --noEmit`、定向 eslint：PASS。
-- 新套件 55 passed + 1 skipped（shared-vertex golden 显式 skip，未伪造）；
-  定向 7 files **65 passed + 1 skipped**。
-- 全量 backend：**335 files passed | 1 skipped；3982 passed | 1 expected fail |
-  25 skipped（4008）**，无 flake。
+- 共享顶点采用后：extractor 26/26、producer 27/27、6 suites 定向 89/89；
+  全量 backend **4015 passed / 1 expected fail / 24 skipped**（一次无关 N9 native
+  ACIS save-guard 并发 flake，隔离 14/14）。
+- 早期切片：55 passed + 1 skipped；定向 65 passed + 1 skipped（历史时点）。
 - 覆盖：golden/determinism、精确面积、洞/岛、open/self-intersect/degenerate/near-miss、
   region 幂等/跨 scope/重启、under/failed、off/shadow/enforce、零写、gate reasons、
   cache rebuild、读路径零写、设计保留、重试幂等。
@@ -41,10 +41,13 @@ schema ADR 阻断；line/arc 多实体闭环被共享顶点身份阻断；未产
 
 1. **Output record schema（已实现 1.0.5，默认 off）**：additive `recordJson`+pins 已落地，
    严格校验/迁移/回滚/大小上限完成；enforce 仍需显式 1.0.5 target 与 ARB/release 门。
-2. **共享顶点身份（shared 层已实现）**：已修订 ADR-MAP-05 §2.1.1 / ADR-MAP-15 §3.6 /
-   ADR-MAP-21 D-21.13；shared parser 支持 `sharedOwners` 与持久 ID chain assembly。
-   **仍待**：私有 producer 采用 shared assembler 并跑 line/arc region enforce 测试；
-   产品 merge/join 编辑面仍待 ADR。
+2. **共享顶点身份（shared + private producer 已实现 2026-12-08）**：已修订 ADR-MAP-05
+   §2.1.1 / ADR-MAP-15 §3.6 / ADR-MAP-21 D-21.13；shared parser 支持 `sharedOwners`
+   与持久 ID chain assembly；私有 extractor 已采用同一身份权威。StandaloneDb 已验证：
+   四线矩形、双半圆弧环、矩形+洞/岛（2 regions）在 explicit 1.0.5 + enforce 下生成
+   输出/RegionId 并通过 gate；shadow 零写；legacy 单 owner 设计不变。
+   **仍待**：产品 merge/join 编辑面 ADR、真栈 e2e、region tombstone/split/merge、
+   outputRevision 存储、undo 集成。
 3. 其他 open：OD-SO-01/06/07、region tombstone/split/merge lineage、outputRevision 存储、
    fitSpline/conic 映射、undo 集成、真栈。
 
