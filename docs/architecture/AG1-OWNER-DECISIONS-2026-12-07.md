@@ -139,7 +139,22 @@ Owner（acting as ARB）批准（2026-12-08）：
 | Solver core | **批准实现求解器核心端口**：solver-neutral worker、确定性/容差、failed/over 零写、under 保存 `outputEligible=false`，默认 off。**Drag、accept-as-driven、inference、数值预算/配额仍后置**。 |
 | Priority | 优先完成 **求解器核心 + SketchOutput/Region 生成与下游消费门**，再回到 Q-7/N-4/GS/Manifest。 |
 
-## 9. 签字
+## 9. D-2026-12-08-03 — SketchOutput/Region 生产者
+
+Owner 批准（2026-12-08）：
+
+| ID | 决定 |
+|---|---|
+| Region identity | **`RegionId` 由 NamingService 持久分配；signature/lineage matcher 持久化在 Naming ledger**；SketchOutput 仍为可丢弃派生 cache，身份不依赖 cache。 |
+| outputRevision | **per-sketch advisory generation counter**；`sketchRevision`/`designHash`/`solvedHash`/`outputHash` 是权威有效性 pins。 |
+| Producer | **设计先提交；输出在第二个内部事务生成/写入**；输出失败不丢设计，下游保持阻断；重试幂等；不得在读路径懒生成。 |
+| First subset | **point/line/circle/arc**；fitSpline/conic 等未支持映射以稳定码 fail-closed，后置扩展。 |
+| Fatal extraction | 无有效输出记录，返回稳定错误，下游 `sketch/output-unavailable`；不得写假 output 或回退 legacy。 |
+
+实现仍须遵守 S-01、单一设计事实、无第二几何存储、只读路径零写、默认 off；具体 schema/
+flag/错误码由实现 ADR/设计验证。
+
+## 10. 签字
 
 | 项 | 值 |
 |---|---|

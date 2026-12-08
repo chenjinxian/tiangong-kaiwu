@@ -1,6 +1,10 @@
 # SketchOutput / Region 生成与下游消费设计（DRAFT）
 
-> **状态：DRAFT / Owner pending；非 AIRR、非 ADR、非接口冻结、非 schema 冻结、非实现授权。**
+> **状态：Owner approved scoped 2026-12-08（D-2026-12-08-03）；本文仍为 DRAFT，
+> 非 AIRR、非 ADR、非接口/schema 冻结；实现前须完成对应 ADR/测试。**
+> 已批准：Naming ledger 持久 RegionId+signature；outputRevision 为 advisory counter，
+> `sketchRevision/designHash/solvedHash/outputHash` 为权威 pins；设计后第二内部事务生成；
+> 首子集 point/line/circle/arc；fatal extraction 无有效输出并 fail-closed。
 > 日期：2026-12-08
 > 范围：v2 草图 `SketchOutput` / Region 的生成时机与事务边界、持久记录模型、
 > region 提取语义与稳定身份、下游消费门、迁移/回滚、测试证据矩阵、备选方案与
