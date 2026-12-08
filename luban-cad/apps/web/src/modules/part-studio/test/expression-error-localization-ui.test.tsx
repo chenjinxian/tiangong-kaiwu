@@ -39,6 +39,7 @@ function fakeSketchSystem(): UseSketchSystem {
   return {
     activeSketch,
     loading: false,
+    sketchV2Mode: 'off',
     applyUpdate: vi.fn(async () => ({ ok: true, featureId: 'sk-1' })),
     applyConstraintValue: vi.fn(async () => ({ ok: true, featureId: 'sk-1' })),
     refresh: vi.fn(async () => undefined),

@@ -55,6 +55,16 @@ import {
   readSketchIdentity,
   type SketchIdentityView,
 } from '../internal/rpc-v2-readsurface.js';
+import {
+  type SketchV2DesignReadOutcome,
+  type SketchV2DesignView,
+  type SketchV2Mode,
+  evaluateSketchV2LegacyWriteGate,
+  formatSketchV2Issue,
+  parseSketchDesignReadV2,
+  resolveSketchV2Mode,
+  sketchV2LegacyWriteBlockedIssue,
+} from '../internal/sketch-v2-readsurface.js';
 import type { DocumentMode } from '@modules/documents';
 import { useWorkspaceRef } from '@common/workspace/use-workspace-ref.js';
 
@@ -91,6 +101,25 @@ export interface UseSketchSystem {
    * 不进入 store、不参与写载荷。
    */
   v2?: SketchIdentityView;
+  /**
+   * D-2026-12-08-06 / ADR-MAP-21 §10（default-off）：`VITE_SKETCH_V2_MODE`
+   * 生效模式（非法值回落 off）。off 时以下 v2 design 字段恒为空且零
+   * `getSketchDesign` RPC——legacy 行为逐字不变。
+   */
+  sketchV2Mode: SketchV2Mode;
+  /** 非法 `VITE_SKETCH_V2_MODE` 的可见稳定诊断（code @ path）；合法/缺省 undefined。 */
+  sketchV2ModeIssue?: string;
+  /**
+   * shadow/enforce：严格解析后的只读 v2 设计（entities/constraints 摘要）。
+   * **只读展示**，不进入 store、不参与写载荷、不提供 drag；v2 设计不可用时为空。
+   */
+  v2Design?: SketchV2DesignView;
+  /**
+   * shadow/enforce：v2 设计读面失败/不可用的稳定原文（backend
+   * `sketch/not-authorized`/`sketch/format-unavailable`… 或 shared `rpc-v2/*`）。
+   * v2 草图出现该错误时 activeSketch 被拒绝（no legacy fallback）且写零派发。
+   */
+  v2DesignError?: string;
   /**
    * 提交 updateSketch op（乐观整体覆写；后端拒收零变更——拒收文本含 dof/
    * 冲突 id，即工具的反馈通道，不抛异常）。成功 → 重取 activeSketch。
@@ -137,9 +166,19 @@ export function useSketchSystem(
   // 活动身份源=store 草图切片（SketchDialog enterSketch 真 id / exitSketch 归零）。
   const activeSketchId = usePartStudioStore((s) => s.sketch.activeSketchId);
 
+  // D-2026-12-08-06 / ADR-MAP-21 §10：default-off 三态；非法值 fail-closed 到 off。
+  // 渲染期解析（构建期 env；测试 vi.stubEnv 注入后需重渲染）。
+  const sketchV2ModeResolution = resolveSketchV2Mode();
+  const sketchV2Mode = sketchV2ModeResolution.mode;
+  const sketchV2ModeIssue = sketchV2ModeResolution.issue === undefined
+    ? undefined
+    : formatSketchV2Issue(sketchV2ModeResolution.issue);
+
   const [activeSketch, setActiveSketch] = useState<SketchDto | undefined>(undefined);
   const [projection, setProjection] = useState<SketchProjectionStatusDto | undefined>(undefined);
   const [v2, setV2] = useState<SketchIdentityView | undefined>(undefined);
+  const [v2Design, setV2Design] = useState<SketchV2DesignView | undefined>(undefined);
+  const [v2DesignError, setV2DesignError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   // R2-WEB（review2 P1）：读面写门（fail-closed）。与 UI 状态并行的同步快照
@@ -167,6 +206,8 @@ export function useSketchSystem(
       setActiveSketch(undefined);
       setProjection(undefined);
       setV2(undefined);
+      setV2Design(undefined);
+      setV2DesignError(undefined);
       setError(undefined);
       setReadBlockedReason(undefined);
       readStateRef.current = undefined;
@@ -178,6 +219,8 @@ export function useSketchSystem(
       setActiveSketch(undefined);
       setProjection(undefined);
       setV2(undefined);
+      setV2Design(undefined);
+      setV2DesignError(undefined);
       setError(undefined);
       setReadBlockedReason(undefined);
       readStateRef.current = undefined;
@@ -194,6 +237,8 @@ export function useSketchSystem(
         setActiveSketch(undefined);
         setProjection(undefined);
         setV2(undefined);
+        setV2Design(undefined);
+        setV2DesignError(undefined);
         setError(undefined);
         setReadBlockedReason(undefined);
         // activeId 存在但读面无草图 → 写路径必须 fail-closed（无 base 可合并，
@@ -210,14 +255,99 @@ export function useSketchSystem(
         setActiveSketch(undefined);
         setProjection(undefined);
         setV2(identity);
+        setV2Design(undefined);
+        setV2DesignError(undefined);
         setError(message);
         setReadBlockedReason(message);
         readStateRef.current = { sketchId: activeId, blockedReason: message };
         return;
       }
+
+      // D-2026-12-08-06 / ADR-MAP-21 §10：off 与既有 legacy 读面逐字一致——
+      // 不探测 v2 设计、不发任何新 RPC。
+      if (sketchV2Mode === 'off') {
+        setActiveSketch(sketch);
+        setProjection(sketch?.projection);
+        setV2(identity);
+        setV2Design(undefined);
+        setV2DesignError(undefined);
+        setError(undefined);
+        setReadBlockedReason(undefined);
+        readStateRef.current = { sketchId: activeId, sketch };
+        return;
+      }
+
+      // shadow/enforce：经既有 RPC client 读 v2 设计，shared 严格解析。
+      // 传输失败（backend disabled/unavailable/方法未接线）也按设计读面失败处理。
+      let outcome: SketchV2DesignReadOutcome;
+      try {
+        const raw = await LubanFeatureRpcInterface.getClient().getSketchDesign(
+          connectionKey,
+          activeId,
+          ...scopeArgs,
+        );
+        if (activeEpochRef.current !== epoch) return;
+        outcome = parseSketchDesignReadV2(raw, `sketchDesign:${activeId}`);
+      } catch (err) {
+        if (activeEpochRef.current !== epoch) return;
+        outcome = {
+          kind: 'invalid',
+          issue: {
+            code: 'web-sketch-v2/design-read-failed',
+            path: `sketchDesign:${activeId}`,
+            message: err instanceof Error ? err.message : String(err),
+          },
+        };
+      }
+
+      const gate = evaluateSketchV2LegacyWriteGate({
+        mode: sketchV2Mode,
+        sketchId: activeId,
+        v2Summary: identity.kind === 'v2',
+        designReady: outcome.kind === 'ready',
+      });
+
+      if (outcome.kind === 'ready') {
+        // 只读设计展示；legacy 写路径按门禁 fail-closed（web 无 v2 写面）。
+        const blocked = gate.kind === 'blocked'
+          ? formatSketchV2Issue(gate.issue)
+          : formatSketchV2Issue(sketchV2LegacyWriteBlockedIssue(activeId));
+        setActiveSketch(sketch);
+        setProjection(sketch.projection);
+        setV2(identity);
+        setV2Design({ design: outcome.design, summary: outcome.summary });
+        setV2DesignError(undefined);
+        setError(undefined);
+        setReadBlockedReason(blocked);
+        readStateRef.current = { sketchId: activeId, blockedReason: blocked };
+        return;
+      }
+
+      const designIssue = formatSketchV2Issue(outcome.issue);
+      if (identity.kind === 'v2') {
+        // v2 设计不可用/非法：no legacy fallback——拒绝 legacy 读面并零写。
+        setActiveSketch(undefined);
+        setProjection(undefined);
+        setV2(identity);
+        setV2Design(undefined);
+        setV2DesignError(designIssue);
+        setError(designIssue);
+        setReadBlockedReason(designIssue);
+        readStateRef.current = { sketchId: activeId, blockedReason: designIssue };
+        return;
+      }
+
+      // legacy 草图：读/写路径不受影响；除预期 `sketch/not-v2` 外的 backend
+      // 不可用码作为 v2 消费诊断可见（不误判为 v2 设计、不新增禁写）。
       setActiveSketch(sketch);
-      setProjection(sketch?.projection);
+      setProjection(sketch.projection);
       setV2(identity);
+      setV2Design(undefined);
+      setV2DesignError(
+        outcome.kind === 'unavailable' && outcome.code === 'sketch/not-v2'
+          ? undefined
+          : designIssue,
+      );
       setError(undefined);
       setReadBlockedReason(undefined);
       readStateRef.current = { sketchId: activeId, sketch };
@@ -227,13 +357,15 @@ export function useSketchSystem(
         setError(message);
         setProjection(undefined);
         setV2(undefined);
+        setV2Design(undefined);
+        setV2DesignError(undefined);
         setReadBlockedReason(message);
         readStateRef.current = { sketchId: activeId, blockedReason: message };
       }
     } finally {
       if (activeEpochRef.current === epoch) setLoading(false);
     }
-  }, [connectionKey, readActiveId, partStudioId, readEnabled]);
+  }, [connectionKey, readActiveId, partStudioId, readEnabled, sketchV2Mode]);
 
   // 身份/连接切换加载（身份归零=退出草图 → 清活动草图；代际推进防迟写覆写）
   useEffect(() => {
@@ -347,6 +479,10 @@ export function useSketchSystem(
     readBlockedReason,
     projection,
     v2,
+    sketchV2Mode,
+    ...(sketchV2ModeIssue === undefined ? {} : { sketchV2ModeIssue }),
+    ...(v2Design === undefined ? {} : { v2Design }),
+    ...(v2DesignError === undefined ? {} : { v2DesignError }),
     applyUpdate,
     applyConstraintValue,
     refresh,

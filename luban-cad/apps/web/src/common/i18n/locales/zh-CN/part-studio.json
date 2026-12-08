@@ -1311,7 +1311,16 @@
     "system": {
       "featureSystemNotReady": "特征系统未就绪",
       "notOpen": "当前没有打开的草图",
-      "readBlocked": "草图读面被拒绝或读取失败；草图写入已阻断（fail-closed）"
+      "readBlocked": "草图读面被拒绝或读取失败；草图写入已阻断（fail-closed）",
+      "v2": {
+        "title": "草图 v2 设计（只读）",
+        "summary": "{{entities}} 个实体 · {{constraints}} 个约束 · 修订 {{revision}}",
+        "entityKinds": "实体",
+        "constraintKinds": "约束",
+        "readOnly": "只读：v2 草图写入未启用",
+        "modeInvalid": "VITE_SKETCH_V2_MODE 配置非法，草图 v2 已关闭",
+        "designUnavailable": "草图 v2 设计不可用"
+      }
     },
     "constraint": {
       "prompts": {

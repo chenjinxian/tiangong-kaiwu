@@ -106,6 +106,7 @@ import { clearActiveOnshapeHighlight, clearActiveOnshapeSelection } from '../int
 import { applyCanvasSelection } from '../internal/selection-authority.js';
 import { SketchToolFeedbackOverlay } from './SketchToolFeedbackOverlay.js';
 import { SketchStatusReadoutLive } from './SketchStatusReadout.js';
+import { SketchV2DesignReadout } from './SketchV2DesignReadout.js';
 import { fitCameraToSketch, orientCameraToSketchPlane, sketchWorldRange } from '../canvas/sketch-camera.js';
 import { fitVisibleContent } from '../internal/fit-visible.js';
 import { sketchEntitiesToWorldPolylines } from '../internal/sketch-curves.js';
@@ -1685,6 +1686,18 @@ export function PartStudioCanvas({
           plane={sketchStatusPlane}
           enabled={sketchActive && sketchSystem?.activeSketch !== undefined}
           length={sketchStatusLength}
+        />
+      )}
+
+      {/* D-2026-12-08-06 / ADR-MAP-21 §10（default-off，只读）：草图 v2 设计
+          实体/约束摘要 + 非法 flag/设计不可用稳定诊断。off 且无诊断时自隐；
+          无 drag/无写入口（v2 写路径未启用）。 */}
+      {sketchSystem && (sketchActive || sketchSystem.sketchV2ModeIssue !== undefined) && (
+        <SketchV2DesignReadout
+          mode={sketchSystem.sketchV2Mode ?? 'off'}
+          modeIssue={sketchSystem.sketchV2ModeIssue}
+          design={sketchSystem.v2Design}
+          error={sketchSystem.v2DesignError}
         />
       )}
 

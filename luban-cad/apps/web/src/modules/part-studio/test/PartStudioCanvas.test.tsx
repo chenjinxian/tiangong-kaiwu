@@ -1658,3 +1658,92 @@ describe('PartStudioCanvas R2-WEB：画布特征编辑身份→禁用原因直�
     });
   });
 });
+
+// ── D-2026-12-08-06 / ADR-MAP-21 §10：sketch v2 只读读数宿主接线 ─────────────
+describe('PartStudioCanvas sketch v2 只读读数（default-off）', () => {
+  const SKETCH: SketchDto = {
+    id: 'sk-v2',
+    entities: [],
+    constraints: [],
+    solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
+  };
+
+  const V2_SUMMARY = {
+    sketchId: `lbid_${'1'.repeat(32)}`,
+    paramsVersion: 2 as const,
+    sketchRevision: 3,
+    designHash: `sha256:${'a'.repeat(64)}`,
+    journalSeq: 41,
+    entityCount: 2,
+    entitiesByKind: { line: 1, circle: 1 },
+    vertexCount: 3,
+    constraintCount: 1,
+    constraintsByKind: { dimension: 1 },
+    externalRefCount: 0,
+  };
+
+  function sketchSystemWith(overrides: Partial<UseSketchSystem>): UseSketchSystem {
+    return {
+      activeSketch: SKETCH,
+      loading: false,
+      applyUpdate: vi.fn(async () => ({ ok: true })),
+      applyConstraintValue: vi.fn(async () => ({ ok: true })),
+      refresh: vi.fn(async () => undefined),
+      sketchV2Mode: 'off',
+      ...overrides,
+    } as unknown as UseSketchSystem;
+  }
+
+  function renderActiveSketch(system: UseSketchSystem): void {
+    renderCanvas(undefined, { sketchSystem: system });
+    act(() => usePartStudioStore.getState().enterSketch(SKETCH.id));
+  }
+
+  it('off 且无诊断 → 不渲染 v2 读数（legacy 界面零变化）', () => {
+    renderActiveSketch(sketchSystemWith({ sketchV2Mode: 'off' }));
+    expect(screen.queryByTestId('sketch-v2-readout')).toBeNull();
+    expect(screen.queryByTestId('sketch-v2-design-readout')).toBeNull();
+  });
+
+  it('shadow + v2Design → 画布内展示只读实体/约束摘要', () => {
+    renderActiveSketch(sketchSystemWith({
+      sketchV2Mode: 'shadow',
+      v2Design: { design: {} as never, summary: V2_SUMMARY },
+    }));
+    const panel = screen.getByTestId('sketch-v2-design-readout');
+    expect(panel.getAttribute('data-mode')).toBe('shadow');
+    expect(panel.getAttribute('data-entity-count')).toBe('2');
+    expect(panel.getAttribute('data-constraint-count')).toBe('1');
+    expect(panel.getAttribute('data-entities-by-kind')).toBe('circle:1,line:1');
+    expect(screen.queryByTestId('sketch-v2-design-error')).toBeNull();
+  });
+
+  it('非法 flag / 设计不可用 → 画布内可见稳定诊断', () => {
+    renderActiveSketch(sketchSystemWith({
+      sketchV2Mode: 'off',
+      sketchV2ModeIssue: 'web-sketch-v2/invalid-mode @ VITE_SKETCH_V2_MODE',
+    }));
+    expect(screen.getByTestId('sketch-v2-mode-error').textContent)
+      .toContain('web-sketch-v2/invalid-mode');
+  });
+
+  it('非法 flag 不依赖草图模式：未进草图也显示配置诊断（fail-closed 可见）', () => {
+    renderCanvas(undefined, {
+      sketchSystem: sketchSystemWith({
+        activeSketch: undefined,
+        sketchV2ModeIssue: 'web-sketch-v2/invalid-mode @ VITE_SKETCH_V2_MODE',
+      }),
+    });
+    expect(screen.getByTestId('sketch-v2-mode-error').textContent)
+      .toContain('web-sketch-v2/invalid-mode');
+  });
+
+  it('v2 设计不可用 → 错误稳定码可见（无写面）', () => {
+    renderActiveSketch(sketchSystemWith({
+      sketchV2Mode: 'enforce',
+      v2DesignError: 'sketch/not-authorized @ sketchDesign:sk-v2.code',
+    }));
+    const alert = screen.getByTestId('sketch-v2-design-error');
+    expect(alert.getAttribute('data-error')).toBe('sketch/not-authorized @ sketchDesign:sk-v2.code');
+  });
+});

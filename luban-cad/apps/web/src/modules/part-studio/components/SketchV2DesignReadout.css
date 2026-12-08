@@ -1,0 +1,66 @@
+/* 草图 v2 只读设计读数（D-2026-12-08-06 / ADR-MAP-21 §10）。
+   绝对定位在画布左下角（右下角已被 SketchStatusReadout 占用），浅色半透明底
+   保证叠在 WebGL 画布上的可读性；纯只读展示，pointer-events: none 不挡拾取，
+   无按钮/拖拽面。off 模式无诊断时组件不渲染。 */
+.part-studio-sketch-v2 {
+  position: absolute;
+  z-index: 24;
+  left: 10px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 13.3333px;
+  font-weight: 400;
+  line-height: 1.35;
+  pointer-events: none;
+  user-select: none;
+}
+
+.part-studio-sketch-v2__design {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: #333333;
+}
+
+.part-studio-sketch-v2__title {
+  color: #333333;
+  font-weight: 600;
+}
+
+.part-studio-sketch-v2__summary {
+  color: #333333;
+  font-variant-numeric: tabular-nums;
+}
+
+.part-studio-sketch-v2__kinds {
+  color: #666666;
+}
+
+.part-studio-sketch-v2__readonly {
+  color: #666666;
+  font-style: italic;
+}
+
+.part-studio-sketch-v2__error {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: #a12622;
+}
+
+.part-studio-sketch-v2__error-title {
+  font-weight: 600;
+}
+
+.part-studio-sketch-v2__error-detail {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  word-break: break-all;
+}

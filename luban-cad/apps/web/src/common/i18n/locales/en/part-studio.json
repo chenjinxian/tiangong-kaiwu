@@ -1311,7 +1311,16 @@
     "system": {
       "featureSystemNotReady": "Feature system not ready",
       "notOpen": "No sketch is currently open",
-      "readBlocked": "The sketch read surface was rejected or failed; sketch writes are blocked (fail-closed)"
+      "readBlocked": "The sketch read surface was rejected or failed; sketch writes are blocked (fail-closed)",
+      "v2": {
+        "title": "Sketch v2 design (read-only)",
+        "summary": "{{entities}} entities · {{constraints}} constraints · revision {{revision}}",
+        "entityKinds": "Entities",
+        "constraintKinds": "Constraints",
+        "readOnly": "Read-only: v2 sketch writes are not enabled",
+        "modeInvalid": "VITE_SKETCH_V2_MODE is invalid; sketch v2 is disabled",
+        "designUnavailable": "Sketch v2 design unavailable"
+      }
     },
     "constraint": {
       "prompts": {
