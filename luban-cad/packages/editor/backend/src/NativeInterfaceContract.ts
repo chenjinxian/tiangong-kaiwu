@@ -24,7 +24,7 @@ export type OperationTypeBaselineValidation =
 
 /**
  * Validate the public `OperationType` enum against the checked-in native
- * PSBRep baseline (interfaceVersion 2, 38 operations).
+ * PSBRep baseline (interfaceVersion 2, 39 operations).
  *
  * This is a **compile-time TS enum ↔ checked-in baseline** check. The baseline
  * is generated from the native `native-interface-manifest.json`; a drift means
@@ -89,7 +89,7 @@ export type PSBRepRuntimeHandshakeValidation =
 
 /**
  * Compare the **loaded native addon's** PSBRep interface identity with the
- * checked-in baseline (interfaceVersion 2, 38 operations).
+ * checked-in baseline (interfaceVersion 2, 39 operations).
  *
  * The loaded addon must expose `getPSBRepInterfaceVersion`,
  * `getPSBRepOperationCount` and `isPSBRepCompatible`; a missing function, a
