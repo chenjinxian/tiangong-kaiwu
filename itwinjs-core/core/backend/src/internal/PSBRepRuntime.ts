@@ -13,7 +13,7 @@ import { tryGetNativePlatform, validatePSBRepRuntimeHandshake } from "./NativePl
 
 /**
  * Checked-in native PSBRep operation baseline used by the public core gates
- * (native interfaceVersion 2, 38 operations; generated native manifest
+ * (native interfaceVersion 2, 39 operations; generated native manifest
  * `native-interface-manifest.json`).
  *
  * This checked-in baseline is compile-time defense in depth; the loaded
@@ -21,6 +21,11 @@ import { tryGetNativePlatform, validatePSBRepRuntimeHandshake } from "./NativePl
  * [[assertNativePSBRepRuntimeHandshake]] before native dispatch (X-07).
  * The op gate validates every numeric op against this baseline first, so an
  * unknown/drifted op fails closed even if the addon identity matches.
+ *
+ * Interface versioning: appending a new operation at the end of the enum is
+ * additive (existing ids/payloads/semantics are unchanged) and raises only the
+ * exact-match operation count, so the version stays 2; changing or removing an
+ * existing op id or its semantics requires an interface version bump.
  * @internal
  */
 export const PSBREP_BASELINE_INTERFACE_VERSION = 2;
@@ -65,6 +70,7 @@ export const PSBREP_BASELINE_OPERATION_NAMES: readonly string[] = Object.freeze(
   "ValidateBody",
   "EdgesFromOwnId",
   "TaperFaces",
+  "MeasureFaceMassProperties",
 ]);
 
 /**

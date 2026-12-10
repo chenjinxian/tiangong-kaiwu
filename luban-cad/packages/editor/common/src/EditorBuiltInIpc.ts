@@ -327,6 +327,34 @@ export interface PointInsideResultProps {
   inside: boolean;
 }
 
+/** Per-face mass properties measured from a single-body element (PSBRep op 38).
+ *
+ * Values are in world units: `area` in square meters and `centroid` in meters.
+ * `faceId` is the 1-based face index in `api_get_faces`/`GetBodyFaces` traversal
+ * order. `surfacePlanar` reports the surface type only — it must never be used
+ * to route faces or to select the value source. `centroidError` is the declared
+ * world-meter bound for `centroid`.
+ * @alpha
+ */
+export interface FaceMassPropertiesProps {
+  /** 1-based face index in `api_get_faces`/`GetBodyFaces` traversal order. */
+  faceId: number;
+  /** False marks a fail-closed face (no facet mesh or unusable area); the call still succeeds. */
+  measurable: boolean;
+  /** Surface type is `PLANE_TYPE`; informational only, never a routing/classification signal. */
+  surfacePlanar: boolean;
+  /** Requested/used chord tolerance `h` in world meters (defined on every path). */
+  effectiveChordTolerance: number;
+  /** Face area in square meters. */
+  area: number;
+  /** Achieved relative-accuracy estimate (informational, not a bound). */
+  areaRelativeError: number;
+  /** Face centroid in world meters. */
+  centroid: XYZProps;
+  /** Declared world-meter bound for the centroid (never 0 for a measured entry). */
+  centroidError: number;
+}
+
 /** @alpha */
 export enum BooleanMode {
   /** Unite target with one or more tool entities */
@@ -733,6 +761,20 @@ export interface SolidModelingCommandIpc extends EditCommandIpc {
   getClosestPoint(id: Id64String, subEntity: SubEntityProps, point: XYZProps): Promise<SubEntityLocationProps | undefined>;
   /** Test if a point is inside or on the boundary of any body from the supplied element */
   isPointInside(id: Id64String, point: XYZProps): Promise<PointInsideResultProps[] | undefined>;
+  /** Measure per-face mass properties of a single-body element (PSBRep op 38).
+   *
+   * Values are in world units (`area` m^2, `centroid`/`centroidError` m) and
+   * `faceId` is the 1-based `api_get_faces` order index. `surfacePlanar` is a
+   * surface-type report only and must not drive routing. A `measurable:false`
+   * entry is a per-face fail-closed answer, not an error.
+   *
+   * Multi-body elements fail closed (`undefined`), as does a native build
+   * without the op; there is no fallback measurement path.
+   * @param id Element id of an existing geometric element.
+   * @param opts.tolerance Optional world-space chord tolerance in meters.
+   * Omit it for the native default `max(1e-6, 1e-3 x body diagonal)`.
+   */
+  getFaceMassProperties(id: Id64String, opts?: { tolerance?: number }): Promise<FaceMassPropertiesProps[] | undefined>;
   /** Perform the specified boolean operation between the target element and one or more tool elements. */
   booleanOperation(id: Id64String, params: BooleanOperationProps, opts: ElementGeometryResultOptions): Promise<ElementGeometryResultProps | undefined>;
   /** Sew the sheet bodies from the target element and one or more tool elements together by joining those that share edges in common. */

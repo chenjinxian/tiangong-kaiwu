@@ -11,7 +11,7 @@ import { BentleyStatus, CompressedId64Set, DbResult, Id64, Id64Arg, Id64String, 
 import { Matrix3d, Matrix3dProps, Point3d, Range3d, Range3dProps, Transform, TransformProps, Vector3d, XYZProps, YawPitchRollAngles } from "@itwin/core-geometry";
 import { _nativeDb, GeometricElement, GeometricElement3d, IModelDb } from "@itwin/core-backend";
 import { BRepEntity, BRepGeometryInfo, BRepGeometryOperation, ColorDefProps, DynamicGraphicsRequest3dProps, EcefLocationProps, ElementGeometry, ElementGeometryBuilderParams, ElementGeometryDataEntry, ElementGeometryFunction, ElementGeometryInfo, ElementGeometryOpcode, ElementGeometryRequest, FilePropertyProps, GeometricElement3dProps, GeometricElementProps, GeometryPartProps, IModelError, Placement3dProps } from "@itwin/core-common";
-import { AMBIGUOUS_TOPOLOGY_ID_CODE, AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BLOCKED_CAPABILITY_MESSAGES, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, classifyDeleteSubEntitiesParams, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, parseEdgeOnlyDeleteSubEntities, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, throwBlockedCapability, TopologyIdProps, TopologyIdQuery, TopologyIdQueryOptions, TopologyIdResolution, TransformSubEntityProps } from "@itwin/editor-common";
+import { AMBIGUOUS_TOPOLOGY_ID_CODE, AUTHORED_BODY_DELETE_BLOCKED_MESSAGE, BasicManipulationCommandIpc, BlendEdgesProps, BLOCKED_CAPABILITY_MESSAGES, BooleanOperationProps, BRepEntityType, ChamferEdgesProps, classifyDeleteSubEntitiesParams, ConnectedSubEntityProps, CutProps, DeleteSubEntityProps, EdgeParameterRangeProps, editorBuiltInCmdIds, ElementGeometryCacheFilter, ElementGeometryResultOptions, ElementGeometryResultProps, EmbossProps, EvaluatedEdgeProps, EvaluatedFaceProps, EvaluatedVertexProps, FaceMassPropertiesProps, FaceParameterRangeProps, FlatBufferGeometryFilter, HollowFacesProps, ImprintProps, isAuthoredBodyProps, LocateSubEntityProps, LoftProps, OffsetEdgesProps, OffsetFacesProps, parseEdgeOnlyDeleteSubEntities, PointInsideResultProps, SewSheetProps, SolidModelingCommandIpc, SpinFacesProps, SubEntityAppearanceProps, SubEntityGeometryProps, SubEntityLocationProps, SubEntityProps, SubEntityType, SweepFacesProps, SweepPathProps, TaperFacesProps, ThickenSheetProps, throwBlockedCapability, TopologyIdProps, TopologyIdQuery, TopologyIdQueryOptions, TopologyIdResolution, TransformSubEntityProps } from "@itwin/editor-common";
 import { EditCommand } from "./EditCommand";
 import { assertOperationTypeMatchesBaseline, assertPSBRepRuntimeHandshakeMatchesBaseline } from "./NativeInterfaceContract";
 
@@ -562,6 +562,15 @@ interface PointInsideRequestProps {
   onResult: PointInsideFunction;
 }
 
+type FaceMassPropertiesFunction = (info: FaceMassPropertiesProps[]) => void;
+
+interface FaceMassPropertiesRequestProps {
+  /** Optional world-space chord tolerance in meters; omitted => native default. */
+  tolerance?: number;
+  /** Callback for result */
+  onResult: FaceMassPropertiesFunction;
+}
+
 // TopologyIdProps moved to @itwin/editor-common (shared by the IPC contract);
 // re-exported here so existing `@itwin/editor-backend` imports keep working.
 export type { TopologyIdProps } from "@itwin/editor-common";
@@ -651,7 +660,7 @@ interface ValidateBodyRequestProps {
 
 /** PSBRep operation numbers consumed by `SolidModelingCommand`.
  * This enum mirrors the native `PSBRepOperation` value set
- * (native interfaceVersion 2, 38 ops); `NativeInterfaceContract` checks the
+ * (native interfaceVersion 2, 39 ops); `NativeInterfaceContract` checks the
  * alignment before the first native dispatch.
  * @alpha
  */
@@ -694,6 +703,7 @@ export enum OperationType {
   ValidateBody = 35,
   EdgesFromOwnId = 36,
   TaperFaces = 37,
+  MeasureFaceMassProperties = 38,
 }
 
 /** Public capability classification of one PSBRep operation. @alpha */
@@ -748,6 +758,7 @@ export const OPERATION_CAPABILITY_POLICY: { readonly [K in keyof typeof Operatio
   ValidateBody: "allowed",
   EdgesFromOwnId: "allowed",
   TaperFaces: "allowed",
+  MeasureFaceMassProperties: "allowed",
 };
 /* eslint-enable @typescript-eslint/naming-convention */
 
@@ -785,7 +796,7 @@ interface ElementGeometryCacheOperationRequestProps {
   /** Requested operation */
   op: OperationType;
   /** Parameters for operation */
-  params?: GeometrySummaryRequestProps | SubEntityGeometryRequestProps | SubEntityParameterRangeRequestProps | SubEntityEvaluateRequestProps | QuerySubEntityRequestProps | QueryBodyRequestProps | BodySubEntitiesRequestProps | ConnectedSubEntityRequestProps | LocateSubEntityRequestProps | LocateFaceRequestProps | ClosestSubEntityRequestProps | ClosestPointRequestProps | PointInsideRequestProps | TopologyIdFromSubEntityRequestProps | FacesFromIdRequestProps | EdgesFromIdRequestProps | EdgesFromOwnIdRequestProps | AllTopologyIdsRequestProps | ValidateBodyRequestProps | BooleanOperationProps | SewSheetProps | ThickenSheetProps | CutProps | EmbossProps | ImprintProps | SweepPathProps | LoftProps | OffsetFacesProps | OffsetEdgesProps | HollowFacesProps | SweepFacesProps | SpinFacesProps | DeleteSubEntityProps | TransformSubEntityProps | TaperFacesProps | BlendEdgesProps | ChamferEdgesProps;
+  params?: GeometrySummaryRequestProps | SubEntityGeometryRequestProps | SubEntityParameterRangeRequestProps | SubEntityEvaluateRequestProps | QuerySubEntityRequestProps | QueryBodyRequestProps | BodySubEntitiesRequestProps | ConnectedSubEntityRequestProps | LocateSubEntityRequestProps | LocateFaceRequestProps | ClosestSubEntityRequestProps | ClosestPointRequestProps | PointInsideRequestProps | TopologyIdFromSubEntityRequestProps | FacesFromIdRequestProps | EdgesFromIdRequestProps | EdgesFromOwnIdRequestProps | AllTopologyIdsRequestProps | ValidateBodyRequestProps | BooleanOperationProps | SewSheetProps | ThickenSheetProps | CutProps | EmbossProps | ImprintProps | SweepPathProps | LoftProps | OffsetFacesProps | OffsetEdgesProps | HollowFacesProps | SweepFacesProps | SpinFacesProps | DeleteSubEntityProps | TransformSubEntityProps | TaperFacesProps | BlendEdgesProps | ChamferEdgesProps | FaceMassPropertiesRequestProps;
   /** Callback for result when element's geometry stream is requested in flatbuffer or graphic formats */
   onGeometry?: ElementGeometryFunction;
 }
@@ -1119,6 +1130,26 @@ export class SolidModelingCommand extends BasicManipulationCommand implements So
     };
     const params: PointInsideRequestProps = { point, onResult };
     const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.PointInside, params };
+    this.elementGeometryCacheOperation(props);
+    return accepted;
+  }
+
+  /** Measure per-face mass properties (PSBRep op 38) for a single-body element.
+   *
+   * Native returns the array synchronously through `onResult`; a missing op
+   * (older addon) and a multi-body element both fail closed with ERROR and no
+   * callback, so this returns `undefined` instead of joining an ambiguous
+   * faceId space or falling back to another measurement path.
+   * @param opts.tolerance Optional world-space chord tolerance in meters;
+   * omitted => native default `max(1e-6, 1e-3 x body diagonal)`.
+   */
+  public async getFaceMassProperties(id: Id64String, opts?: { tolerance?: number }): Promise<FaceMassPropertiesProps[] | undefined> {
+    let accepted: FaceMassPropertiesProps[] | undefined;
+    const onResult: FaceMassPropertiesFunction = (info: FaceMassPropertiesProps[]): void => {
+      accepted = info;
+    };
+    const params: FaceMassPropertiesRequestProps = { tolerance: opts?.tolerance, onResult };
+    const props: ElementGeometryCacheOperationRequestProps = { id, op: OperationType.MeasureFaceMassProperties, params };
     this.elementGeometryCacheOperation(props);
     return accepted;
   }

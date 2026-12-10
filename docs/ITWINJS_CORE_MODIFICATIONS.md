@@ -380,6 +380,32 @@ X-07 关闭、S-11 关闭或 Gate/Stage 通过。回滚：删除 3 个源码文�
 
 ---
 
+## 0.10 2026-12-10：PSBRep 操作基线追加 op 38 `MeasureFaceMassProperties`
+
+**动机**：native 侧落地面向运行时的逐面面积/质心测量（ADR-2026-12-10-face-mass-properties；
+`BRepUtil::FaceMassProperties` 公开契约 + PSBRep op 38 `MeasureFaceMassProperties`；操作数
+38→39，interfaceVersion 保持 2——精确握手同时钉版本与操作数，旧 2/38 addon 被
+`blocked-unknown-capability` 拒绝）。public core 的 checked-in baseline 不追加该 op 时，
+`elementGeometryCacheOperation` 会在 native 前把 op 38 判为未知 op。
+
+**改动（1 源码 + 5 测试；无 public 签名/wire/ABI/schema 变化）**：
+
+| 文件 | 改动 |
+|---|---|
+| `core/backend/src/internal/PSBRepRuntime.ts` | `PSBREP_BASELINE_OPERATION_NAMES` 追加 `"MeasureFaceMassProperties"`（index 38）；版本保持 2，注释记录“末尾追加 op 只抬操作数、改/删既有 op 才 bump 版本”的规则。 |
+| `core/backend/src/test/BRepGeometryGuard.test.ts` / `NonOpBRepEntryHandshake.test.ts` / `ElementGeometryCacheOperationGuard.test.ts` / `ElementGeometryWriteHandshake.test.ts` | fake matching platform 改 2/39；“上一基线”负例改 opCount 38（旧 addon 必须拒绝）；baseline end + 1 改为 39；相关用例标题同步 2/39。 |
+| `core/backend/src/test/standalone/NonOpBRepResidualHandshake.test.ts` | `addonMatchesBaseline()` 的真实 addon 操作数 38→39（旧 addon 上整组 skip，与既有残余策略一致）。 |
+
+**未改 public API/契约**：仅 checked-in 防御基线与其测试；不改 `IModelDb` 方法签名、RPC、
+schema、native ABI。native 侧变更（op/冻结清单/manifest/ADR/`NativeLibrary.ts`）在
+`imodel-native` 同一 feature 系列，Task 5 下游回归与 addon 重建后验证。
+
+**验证状态**：native ctest（`PSBRepGeometryTest`/`BRepCoreTest`）与 freeze/manifest/
+static-gate 在 native worktree 全绿；本公开 worktree 未安装 rush/node_modules，核心
+baseline 测试未在本机执行；Task 5 的 addon 重建 + 下游回归覆盖（真实 addon 需为 2/39）。
+
+---
+
 ## 1. 修改性质分类
 
 文件数 5 + 1 + 14 = 20；变更行 7,631 + 583 + 2,807 = 11,021（与汇总对账 ✓）。

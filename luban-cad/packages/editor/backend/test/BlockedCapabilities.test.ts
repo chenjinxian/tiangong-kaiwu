@@ -248,10 +248,10 @@ describe('operation policy and native-call failure honesty', () => {
   });
 });
 
-describe('checked-in PSBRep baseline alignment (interfaceVersion 2 / 38 ops)', () => {
+describe('checked-in PSBRep baseline alignment (interfaceVersion 2 / 39 ops)', () => {
   it('publishes the checked-in manifest baseline and validates the TS OperationType against it', () => {
     expect(CHECKED_IN_PSBREP_BASELINE_VERSION).toBe(2);
-    expect(CHECKED_IN_PSBREP_BASELINE_OPERATION_COUNT).toBe(38);
+    expect(CHECKED_IN_PSBREP_BASELINE_OPERATION_COUNT).toBe(39);
     expect(CHECKED_IN_PSBREP_BASELINE_OPERATIONS).toHaveLength(CHECKED_IN_PSBREP_BASELINE_OPERATION_COUNT);
     for (const { name, value } of CHECKED_IN_PSBREP_BASELINE_OPERATIONS)
       expect((OperationType as any)[name], `OperationType.${name}`).toBe(value);
@@ -260,8 +260,8 @@ describe('checked-in PSBRep baseline alignment (interfaceVersion 2 / 38 ops)', (
 
   it('a drifted enum (new op without a manifest/baseline update) fails closed', () => {
     const drifted: any = { ...OperationType };
-    drifted[38] = 'FutureOp';
-    drifted.FutureOp = 38;
+    drifted[39] = 'FutureOp';
+    drifted.FutureOp = 39;
 
     expect(validateOperationTypeAgainstBaseline(drifted).ok).toBe(false);
     let thrown = false;

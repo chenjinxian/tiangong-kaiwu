@@ -144,6 +144,7 @@ export const EDIT_IPC_METHOD_POLICY: { readonly [K in EditIpcMethodName]: IpcMet
   getClosestFace: "allowed",
   getClosestPoint: "allowed",
   isPointInside: "allowed",
+  getFaceMassProperties: "allowed",
 
   // SolidModelingCommandIpc operations.
   booleanOperation: "allowed",
