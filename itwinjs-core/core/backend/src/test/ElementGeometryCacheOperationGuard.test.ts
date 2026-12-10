@@ -210,12 +210,25 @@ describe("IModelDb.elementGeometryCacheOperation capability guard", () => {
     assert.strictEqual(native.calls.length, 1);
   });
 
-  it("keeps the last checked-in baseline op (37 TaperFaces) on the native path exactly once", () => {
+  // The tail of the checked-in baseline is the off-by-one boundary this guard exists to
+  // catch: the highest accepted op must reach native (op 38), while baseline end + 1 (39)
+  // is rejected below. Pinned independently of the fake platform's operation count.
+  it("keeps the last checked-in baseline op (38 MeasureFaceMassProperties) on the native path exactly once", () => {
+    const { db, native } = makeFakeIModel();
+    const status = IModelDb.prototype.elementGeometryCacheOperation.call(db, makeProps(38, {}));
+
+    assert.strictEqual(status, 0);
+    assert.strictEqual(native.calls.length, 1);
+    assert.strictEqual(native.calls[0].op, 38);
+  });
+
+  it("keeps the previous baseline op (37 TaperFaces) on the native path exactly once", () => {
     const { db, native } = makeFakeIModel();
     const status = IModelDb.prototype.elementGeometryCacheOperation.call(db, makeProps(37, {}));
 
     assert.strictEqual(status, 0);
     assert.strictEqual(native.calls.length, 1);
+    assert.strictEqual(native.calls[0].op, 37);
   });
 
   // N3D (N3-REVIEW2 P2): the request must be snapshotted once into plain data
