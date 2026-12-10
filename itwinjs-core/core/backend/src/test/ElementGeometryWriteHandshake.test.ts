@@ -12,7 +12,7 @@ import { _clearNativePlatformForTesting, _setNativePlatformForTesting } from "..
 import { _activeTxn, _cache, _instanceKeyCache, _nativeDb } from "../internal/Symbols";
 
 const PSBREP_INTERFACE_VERSION = 2;
-const PSBREP_OPERATION_COUNT = 38;
+const PSBREP_OPERATION_COUNT = 39;
 
 interface NativeCall {
   readonly method: string;
@@ -211,7 +211,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       }
     }
 
-    it("reaches native exactly once for BRep geom when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once for BRep geom when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeInsert(baseElementProps({ geom: bRepGeom() }));
 
@@ -220,7 +220,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls[0].method, "insertElement");
     });
 
-    it("reaches native exactly once for a BRep builder entry when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once for a BRep builder entry when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeInsert(baseElementProps({ elementGeometryBuilderParams: bRepBuilderParams() }));
 
@@ -265,7 +265,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls.length, 0);
     });
 
-    it("reaches native exactly once for a binary geometryStream when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once for a binary geometryStream when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeInsert(baseElementProps({ geometryStream: new Uint8Array([1, 2, 3]) }));
 
@@ -282,7 +282,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls.length, 0);
     });
 
-    it("reaches native for a BRep GeometryPart insert when the loaded addon matches 2/38", () => {
+    it("reaches native for a BRep GeometryPart insert when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeInsert(makePartProps({ geom: bRepGeom() }));
 
@@ -310,7 +310,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       }
     }
 
-    it("reaches native exactly once for BRep geom when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once for BRep geom when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeUpdate({ id: "0x100", geom: bRepGeom() });
 
@@ -319,7 +319,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls[0].method, "updateElement");
     });
 
-    it("reaches native exactly once for a BRep builder entry when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once for a BRep builder entry when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeUpdate({ id: "0x100", elementGeometryBuilderParams: bRepBuilderParams() });
 
@@ -347,7 +347,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       });
     }
 
-    it("reaches native exactly once for a binary geometryStream when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once for a binary geometryStream when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeUpdate({ id: "0x100", geometryStream: new Uint8Array([1, 2, 3]) });
 
@@ -376,7 +376,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       });
     }
 
-    it("reaches native exactly once when the loaded addon matches 2/38", () => {
+    it("reaches native exactly once when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeInlineGeometryParts();
 
@@ -542,7 +542,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls.length, 0);
     });
 
-    it("reaches the native source converter once for BRep geom when the loaded addon matches 2/38", () => {
+    it("reaches the native source converter once for BRep geom when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeSerialize(GeometricElement3d, baseElementProps({ geom: bRepGeom() }));
 
@@ -593,7 +593,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls[0].method, "convertOrUpdateGeometrySource");
     });
 
-    it("reaches the native source converter for a BRep row when the loaded addon matches 2/38", () => {
+    it("reaches the native source converter for a BRep row when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeDeserialize(GeometricElement3d, makeRow("BisCore:PhysicalObject", bRepGeom()));
 
@@ -610,7 +610,7 @@ describe("X-07 public BRep write/restore handshake guard", () => {
       assert.strictEqual(calls.length, 0);
     });
 
-    it("reaches the native part converter once for BRep geom when the loaded addon matches 2/38", () => {
+    it("reaches the native part converter once for BRep geom when the loaded addon matches 2/39", () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { err, calls } = invokeSerialize(GeometryPart, makePartProps({ geom: bRepGeom() }));
 

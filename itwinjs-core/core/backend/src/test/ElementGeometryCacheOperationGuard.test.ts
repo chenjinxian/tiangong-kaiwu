@@ -55,7 +55,7 @@ function captureError(fn: () => unknown): any {
 // X-07: the public gate also validates the loaded native addon's PSBRep
 // runtime identity. Unit tests install a matching fake platform.
 const PSBREP_INTERFACE_VERSION = 2;
-const PSBREP_OPERATION_COUNT = 38;
+const PSBREP_OPERATION_COUNT = 39;
 
 function matchingNativePlatform(): any {
   return {
@@ -151,7 +151,7 @@ describe("IModelDb.elementGeometryCacheOperation capability guard", () => {
   }
 
   const unknownOps: ReadonlyArray<readonly [string, unknown]> = [
-    ["baseline end + 1", 38],
+    ["baseline end + 1", 39],
     ["large number", 99],
     ["negative", -1],
     ["fractional", 1.5],
@@ -459,8 +459,8 @@ describe("IModelDb.elementGeometryCacheOperation native PSBRep runtime handshake
 
   it("rejects a runtime version/opCount mismatch before native dispatch", () => {
     for (const platform of [
-      { getPSBRepInterfaceVersion: () => 3, getPSBRepOperationCount: () => 38, isPSBRepCompatible: () => false },
-      { getPSBRepInterfaceVersion: () => 2, getPSBRepOperationCount: () => 37, isPSBRepCompatible: () => true },
+      { getPSBRepInterfaceVersion: () => 3, getPSBRepOperationCount: () => 39, isPSBRepCompatible: () => false },
+      { getPSBRepInterfaceVersion: () => 2, getPSBRepOperationCount: () => 38, isPSBRepCompatible: () => true },
     ]) {
       _setNativePlatformForTesting(platform as any);
       const { db, native } = makeFakeIModel();
