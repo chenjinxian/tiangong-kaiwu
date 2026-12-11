@@ -115,7 +115,13 @@ export type ExistingSelectionKind =
   | "vertex"
   | "feature"
   | "sketchEntity"
-  | "sketchConstraint";
+  | "sketchConstraint"
+  // V2-B01 S2（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：v2 design-nominal 选择。
+  // entity/vertex 映射到既有 shared sketchEntity/sketchVertex 身份；constraint
+  // 仍无 PersistentRef。
+  | "sketchV2Entity"
+  | "sketchV2Vertex"
+  | "sketchV2Constraint";
 
 /**
  * Structural mirror of shared `LubanTopologyId`（legacy 内核拓扑句柄）。
@@ -148,6 +154,10 @@ export interface ExistingCanvasSelectionLike {
   readonly sketchPart?: "curve" | "handle";
   readonly handleIndex?: number;
   readonly constraintId?: number;
+  /** V2-B01：v2 选择条目的 canonical stable ID（`lbid_`）。 */
+  readonly sketchV2EntityId?: string;
+  readonly sketchV2VertexId?: string;
+  readonly sketchV2ConstraintId?: string;
 }
 
 /**
@@ -651,6 +661,13 @@ function allowedResolvedKinds(
     case "sketchConstraint":
       // No PersistentRef/SelectionEntityKind exists for sketch constraints.
       return [];
+    case "sketchV2Entity":
+      return ["sketchEntity"];
+    case "sketchV2Vertex":
+      return ["sketchVertex"];
+    case "sketchV2Constraint":
+      // No PersistentRef exists for sketch constraints (v1 or v2): fail closed.
+      return [];
     default:
       return undefined;
   }
@@ -670,7 +687,10 @@ function selectionEntityKindFor(kind: string): SelectionEntityKind | undefined {
     case "feature":
       return "feature";
     case "sketchEntity":
+    case "sketchV2Entity":
       return "sketchEntity";
+    case "sketchV2Vertex":
+      return "sketchVertex";
     default:
       return undefined;
   }

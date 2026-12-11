@@ -879,3 +879,90 @@ describe('purity and selection authority', () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 });
+
+// =============================================================================
+// V2-B01 S2（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：v2 stable-ID selection kinds
+// =============================================================================
+
+describe('mapSelectionRef — v2 design-nominal selection kinds', () => {
+  const sketchId = `lbid_${'1'.repeat(32)}`;
+  const entityId = `lbid_${'2'.repeat(32)}`;
+  const vertexId = `lbid_${'3'.repeat(32)}`;
+
+  it('sketchV2Entity → shared sketchEntity PersistentRef', () => {
+    const result = mapSelectionRef(scope, {
+      selection: selectionOf('sketchV2Entity', {
+        sketchId,
+        sketchV2EntityId: entityId,
+      }),
+      resolved: { kind: 'sketchEntity', sketchId, entityId },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.identityRef).toEqual({
+      kind: 'sketchEntity',
+      scope,
+      sketchId,
+      entityId,
+    });
+  });
+
+  it('sketchV2Vertex → shared sketchVertex PersistentRef', () => {
+    const result = mapSelectionRef(scope, {
+      selection: selectionOf('sketchV2Vertex', {
+        sketchId,
+        sketchV2EntityId: entityId,
+        sketchV2VertexId: vertexId,
+      }),
+      resolved: { kind: 'sketchVertex', sketchId, entityId, vertexId, role: 'start' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.identityRef).toEqual({
+      kind: 'sketchVertex',
+      scope,
+      sketchId,
+      entityId,
+      vertexId,
+      role: 'start',
+    });
+  });
+
+  it('kind mismatch still fails closed (sketchV2Entity + vertex identity)', () => {
+    expectFailureCode(
+      mapSelectionRef(scope, {
+        selection: selectionOf('sketchV2Entity', { sketchId, sketchV2EntityId: entityId }),
+        resolved: { kind: 'sketchVertex', sketchId, entityId, vertexId },
+      }),
+      MODELING_SELECTION_DIAGNOSTIC_CODES.identityKindMismatch,
+    );
+  });
+
+  it('sketchV2Constraint has no PersistentRef (unsupported, even with a resolved identity)', () => {
+    expectFailureCode(
+      mapSelectionRef(scope, {
+        selection: selectionOf('sketchV2Constraint', { sketchId }),
+        resolved: { kind: 'sketchEntity', sketchId, entityId },
+      }),
+      MODELING_SELECTION_DIAGNOSTIC_CODES.unsupportedSelectionKind,
+    );
+  });
+
+  it('SelectionSpec derivation: entity → sketchEntity, vertex → sketchVertex, constraint fails closed', () => {
+    const spec = selectionSpecFromExistingSelection([
+      { kind: 'sketchV2Entity' },
+      { kind: 'sketchV2Vertex' },
+    ]);
+    expect(spec.ok).toBe(true);
+    if (spec.ok) {
+      expect(spec.spec.filters).toEqual([{
+        kind: 'entity',
+        allow: ['sketchEntity', 'sketchVertex'],
+      }]);
+    }
+    expectFailureCode(
+      selectionSpecFromExistingSelection([{ kind: 'sketchV2Constraint' }]),
+      MODELING_SELECTION_DIAGNOSTIC_CODES.unsupportedSelectionKind,
+    );
+  });
+});

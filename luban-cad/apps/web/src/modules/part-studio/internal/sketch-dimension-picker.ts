@@ -6,6 +6,7 @@
  * `layoutSketchDimensions`/`sketchDimensionLabels` 纯函数给出（与绘制同源），
  * 本模块只做命中判定与约束 id 解析。
  */
+import { isCanonicalStableId } from '@luban-cad/shared';
 import type { SketchConstraintGlyphLayout, SketchDimensionLabel } from '@luban-cad/viewer';
 
 export interface ScreenPoint2 { x: number; y: number }
@@ -18,6 +19,22 @@ export function constraintIdFromDimensionLabel(id: string): number | null {
     return null;
   const value = Number(match[1]);
   return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
+ * C2-W02（v2 内联编辑）：v2 尺寸标注 id → canonical `lbid_` constraintId。
+ *
+ * v2 标注 id 同样形如 `dimension-<constraintId>`（`buildSketchV2Dimensions`
+ * 与显示同源），但 constraintId 是 shared `StableId`（`lbid_` + 32 hex），
+ * 不是 v1 数字 id/数组下标。本函数严格按 shared canonical 判定 fail-closed：
+ * 数字 id、预览哨兵、畸形 id 一律返回 null（调用方零写）。
+ */
+export function canonicalConstraintIdFromDimensionLabel(id: string): string | null {
+  const prefix = 'dimension-';
+  if (!id.startsWith(prefix))
+    return null;
+  const value = id.slice(prefix.length);
+  return isCanonicalStableId(value) ? value : null;
 }
 
 /** 非尺寸约束 glyph 命中：方块矩形（含 tolerance 外扩）内取中心最近者。 */

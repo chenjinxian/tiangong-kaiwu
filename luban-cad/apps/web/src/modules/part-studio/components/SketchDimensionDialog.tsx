@@ -108,6 +108,8 @@ export interface SketchDimensionDialogTestIds {
   cancel: string;
   /** 错误提示（仅放置弹层用；缺省不渲染错误节点）。 */
   error?: string;
+  /** Phase A（default off）：「清除表达式」控件（仅表达式候选提供）。 */
+  clearExpression?: string;
 }
 
 /** 拖拽条拖动会话（起点 client 坐标 + 起点可见对话框位置）。 */
@@ -137,6 +139,11 @@ export interface SketchDimensionDialogProps {
    * （该路径未采内联证据）。
    */
   inlineUnit?: boolean;
+  /**
+   * C2-W07（默认 off）：方向键 ±1 步进开关。无量纲 rho 等不是 mm/deg 的
+   * 值传 false（不按长度/角度步进）；缺省 true = 既有行为。
+   */
+  stepEnabled?: boolean;
   /** 输入失焦回调（编辑器用于把表达式/空值归一化为 `<求值> <单位>`）。 */
   onValueBlur?: () => void;
   /** 错误态：只把下划线转红。 */
@@ -145,6 +152,11 @@ export interface SketchDimensionDialogProps {
   invalid?: boolean;
   /** 错误文案（放置弹层就地提示；编辑器缺省不渲染）。 */
   errorMessage?: string;
+  /**
+   * Phase A（default off）：清除既有尺寸表达式（一次 `expression:null` 提交；
+   * 仅在既有表达式在场时由宿主提供）。缺省不渲染控件。
+   */
+  onClearExpression?: () => void;
   /** 提交中：两枚按钮禁用。 */
   busy?: boolean;
   /** 既有 Part Studio 变量（`#` 补全；缺省无补全）。 */
@@ -189,10 +201,12 @@ export function SketchDimensionDialog({
   rawValue,
   unit,
   inlineUnit = false,
+  stepEnabled = true,
   onValueBlur,
   error = false,
   invalid = false,
   errorMessage,
+  onClearExpression,
   busy = false,
   variables,
   onCreateVariable,
@@ -525,6 +539,9 @@ export function SketchDimensionDialog({
                 }
               }
               if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                // C2-W07：无量纲值（rho）不按 mm/deg 步进；缺省 true 保持 v1。
+                if (!stepEnabled)
+                  return;
                 // 输入法合成期间方向键用于候选导航，不步进。
                 if (event.nativeEvent.isComposing)
                   return;
@@ -633,6 +650,20 @@ export function SketchDimensionDialog({
           </button>
         </span>
       </div>
+      {onClearExpression !== undefined && testIds.clearExpression !== undefined && (
+        <button
+          type="button"
+          className="part-studio-dimension-editor-clear-expression"
+          data-testid={testIds.clearExpression}
+          aria-label={t('partStudio.sketch.dimension.v2.expression.clear')}
+          title={t('partStudio.sketch.dimension.v2.expression.clear')}
+          disabled={busy}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onClearExpression}
+        >
+          ƒ×
+        </button>
+      )}
       {errorMessage !== undefined && (
         <span
           className="part-studio-sketch-value-popup__error"

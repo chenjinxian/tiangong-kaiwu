@@ -53,7 +53,7 @@ import {
   OutputMessagePriority,
 } from '@itwin/core-frontend';
 import type { BriefcaseConnection, ScreenViewport } from '@itwin/core-frontend';
-import type { BodyInfo, FeatureOp, FeatureOpResult, FeatureTreeEntry, LubanFeatureType, PreviewResult, SketchConstraintDto, SketchEntityDto, SketchPlaneDto, VariableDto } from '@luban-cad/shared';
+import type { BodyInfo, CreateSketchV2RequestV1, CreateSketchV2ResultV1, DeleteSketchV2RequestV1, DeleteSketchV2ResultV1, FeatureOp, FeatureOpResult, FeatureTreeEntry, LubanFeatureType, PersistedExpression, PreviewResult, SketchConstraintDto, SketchEntityDto, SketchPlaneDto, VariableDto } from '@luban-cad/shared';
 import { CanvasContextMenu } from '../canvas/CanvasContextMenu.js';
 import { deleteSelectedSubEntity } from '../canvas/subentity-delete.js';
 import { assertEdgeOnlySubEntityDeleteSelection } from '../canvas/face-delete-policy.js';
@@ -77,6 +77,11 @@ import { readBrepFaceHandle } from '../internal/brep-topology.js';
 import { withExclusiveBrepCommand } from '../internal/brep-command-coordinator.js';
 import { sketchPlaneFromFaceHandle } from '../internal/sketch-plane-from-face.js';
 import { SketchEntityPicker } from './SketchEntityPicker.js';
+import {
+  SketchV2EntityPicker,
+  type SketchV2EditTarget,
+  type SketchV2EntityPickerEditOptions,
+} from './SketchV2EntityPicker.js';
 import { SketchPatternGizmo } from './SketchPatternGizmo.js';
 import { SketchUseOverlay, type SketchUsePick } from './SketchUseOverlay.js';
 import {
@@ -88,6 +93,7 @@ import {
 } from '../internal/sketch-use.js';
 import type { SketchUseModelCandidate } from '../internal/sketch-use-candidates.js';
 import { SketchDimensionEditor } from './SketchDimensionEditor.js';
+import { SketchV2DimensionEditor } from './SketchV2DimensionEditor.js';
 import type { SketchEntitySelection } from '../internal/sketch-entity-picker.js';
 import { deleteSketchEntities } from '../internal/sketch-delete.js';
 import { copySketchEntities, pasteSketchClipboard } from '../internal/sketch-clipboard.js';
@@ -108,6 +114,7 @@ import { SketchToolFeedbackOverlay } from './SketchToolFeedbackOverlay.js';
 import { SketchStatusReadoutLive } from './SketchStatusReadout.js';
 import { SketchV2DesignReadout } from './SketchV2DesignReadout.js';
 import { fitCameraToSketch, orientCameraToSketchPlane, sketchWorldRange } from '../canvas/sketch-camera.js';
+import { setDeleteShortcutGuard } from '@luban-cad/viewer';
 import { fitVisibleContent } from '../internal/fit-visible.js';
 import { sketchEntitiesToWorldPolylines } from '../internal/sketch-curves.js';
 import { Range3d } from '@itwin/core-geometry';
@@ -119,7 +126,63 @@ import { useDatumPlaneDecorations } from '../hooks/useDatumPlaneDecorations.js';
 import { useOnshapeMouseNavigation } from '../hooks/useOnshapeMouseNavigation.js';
 import { clearRightDragMenuSuppression, consumeRightDragMenuSuppression } from '../internal/right-drag-menu.js';
 import { useSketchCurveDecorations } from '../hooks/useSketchCurveDecorations.js';
+import { useSketchV2Decorations } from '../hooks/useSketchV2Decorations.js';
+import { useSketchV2ConstraintGlyphs } from '../hooks/useSketchV2ConstraintGlyphs.js';
+import { useSketchV2Dimensions } from '../hooks/useSketchV2Dimensions.js';
 import { useSketchAnnotations } from '../hooks/useSketchAnnotations.js';
+import { buildSketchV2DisplayModel } from '../internal/sketch-v2-display.js';
+import type { SketchV2DisplayModel } from '../internal/sketch-v2-display.js';
+import {
+  buildSketchV2RelationHiddenProducts,
+  isSketchV2RelationInstanceVisible,
+  isSketchV2RelationProductSelectionHidden,
+} from '../internal/sketch-v2-relation-visibility.js';
+import {
+  findSketchV2RelationById,
+  planSketchV2RelationSkip,
+  resolveSketchV2RelationMenu,
+  type SketchV2RelationRemoveAction,
+} from '../internal/sketch-v2-relation-target.js';
+import {
+  commitSketchV2RelationDelete,
+  commitSketchV2RelationSkip,
+} from '../internal/sketch-v2-relation-commit.js';
+import { resolveSketchV2MirrorEditRelation } from '../tools/sketch/sketch-mirror-relation-v2-logic.js';
+import {
+  shouldShowSketchV2InactiveDisplay,
+  type SketchV2InactiveDisplaySnapshot,
+} from '../internal/sketch-v2-inactive-display.js';
+import {
+  canvasSelectionToSketchV2Pick,
+  isSketchV2Selection,
+  sketchV2ConstraintToCanvasSelection,
+  sketchV2PickToCanvasSelection,
+} from '../internal/sketch-v2-selection.js';
+import { resolveSketchV2RelationsMode } from '../tools/sketch/sketch-relations-v2-mode.js';
+import {
+  commitSketchV2DimensionEdit,
+  type SketchV2DimensionEditPin,
+  type SketchV2DimensionQuantityKind,
+} from '../internal/sketch-v2-dimension-edit.js';
+import { commitSketchV2DimensionDrivingChange } from '../internal/sketch-v2-driven-dimension.js';
+import {
+  sketchV2DimensionExpressionBackendFailure,
+  sketchV2DimensionExpressionBackendFailureText,
+} from '../internal/sketch-v2-dimension-expression.js';
+import {
+  sketchDimensionV2FailureMessage,
+  sketchDimensionV2OutcomeMessageKey,
+} from '../tools/sketch/sketch-dimension-v2-logic.js';
+import {
+  planSketchV2Delete,
+  planSketchV2VertexDrag,
+  resolveSketchV2DeleteDragGate,
+  sketchV2WriteTargetChangedIssue,
+  type SketchV2DeleteDragIssue,
+  type SketchV2VertexDragDelta,
+} from '../internal/sketch-v2-delete-drag.js';
+import type { SketchV2EditOutcome } from '../internal/sketch-v2-editor.js';
+import type { SketchV2Pick } from '../internal/sketch-v2-pick.js';
 import { resolveSketchStatusLength } from '../internal/sketch-status.js';
 import { VariablesDialog } from './VariablesDialog.js';
 import type { VariableCreateRequest } from '../internal/variables.js';
@@ -157,6 +220,18 @@ export interface PartStudioCanvasProps {
    * FeatureDialog new 模式提交消费；缺省=对话框回退纯回调壳期语义）。
    */
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
+  /**
+   * W-03（default-off）：v2 草图创建传输（Session useFeatureSystem.createSketchV2
+   * 直通）。SketchDialog 仅在 `VITE_SKETCH_V2_EDITOR=enforce` + v2 mode≠off 时
+   * 消费；缺省=legacy insertSketch 逐字不变。
+   */
+  createSketchV2?: (request: CreateSketchV2RequestV1) => Promise<CreateSketchV2ResultV1>;
+  /**
+   * D3（default-off）：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2
+   * 直通）。SketchDialog 仅在 v2 UI gate 开启且本框经 createSketchV2 创建了
+   * pending 草图时消费（✗/清除平面）；缺省=legacy 行为逐字不变。
+   */
+  deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
   /** v1.21：预览 op（fillet 首切片返回后端影子求值几何；FeatureDialog 实时预览消费）。 */
   previewOp?: (op: FeatureOp) => Promise<PreviewResult>;
   /** 写租约在持（Session useFeatureSystem.leaseOk 直通；FeatureDialog 租约警示消费，T6 评审 I-2）。 */
@@ -244,10 +319,19 @@ interface MenuAnchor {
   y: number;
 }
 
+/**
+ * R-SKETCH-24 gap 7：空特征树哨兵（稳定引用）。`featureEntries` 缺省值 `[]`
+ * 每次渲染都是新数组——若直接用其引用做失效判据会每帧失效/自激；空树统一
+ * 收敛到本哨兵，只有真实的树刷新（非空数组引用变化）才使会话保留快照失效。
+ */
+const EMPTY_V2_INACTIVE_TREE: readonly FeatureTreeEntry[] = Object.freeze([]);
+
 export function PartStudioCanvas({
   viewportRef,
   viewport,
   applyOp,
+  createSketchV2,
+  deleteSketchV2,
   previewOp,
   leaseOk,
   canEdit = true,
@@ -323,6 +407,166 @@ export function PartStudioCanvas({
   useOnshapeMouseNavigation(Boolean(viewport));
   const sketchActiveForDecorations = usePartStudioStore((s) => s.sketch.isActive);
   const activeSketchIdForDecorations = usePartStudioStore((s) => s.sketch.activeSketchId);
+  // P1-A 关系管理（default off）：同一 gizmo 会话槽（store.sketch.pattern）的
+  // relationId 表示编辑既有 Pattern relation；不是第二工具/选择/预览状态。
+  const sketchPatternSession = usePartStudioStore((s) => s.sketch.pattern);
+  const startSketchPattern = usePartStudioStore((s) => s.startSketchPattern);
+  // P1-A `Edit mirror`（default off）：一次性 handoff（无 IModelApp.tools.run
+  // 参数通道）。host 启动生产 `Sketch.Mirror` 前写入，工具安装时消费。
+  const startSketchMirrorEdit = usePartStudioStore((s) => s.startSketchMirrorEdit);
+  const clearSketchMirrorEdit = usePartStudioStore((s) => s.clearSketchMirrorEdit);
+  /** relations 开关只决定 gizmo 的 v2 分支；写仍由 v2 编辑器门控。 */
+  const sketchRelationsEnforce = React.useMemo(
+    () => resolveSketchV2RelationsMode().mode === 'enforce',
+    [],
+  );
+  /** 编辑会话目标（当前 v2 设计账本解析；kind/存在性由 gizmo 再校验）。 */
+  const patternEditRelation = React.useMemo(() => {
+    if (!sketchRelationsEnforce) return undefined;
+    const relationId = sketchPatternSession?.relationId;
+    if (relationId === undefined) return undefined;
+    return findSketchV2RelationById(sketchSystem?.v2Design?.design, relationId);
+  }, [sketchRelationsEnforce, sketchPatternSession, sketchSystem?.v2Design]);
+  // 连接/Part Studio/设计换代 → 清零未消费的 Mirror 编辑 handoff（防止陈旧
+  // 会话被后续 Mirror 启动误当成编辑请求；工具安装消费是幂等的）。
+  React.useEffect(() => {
+    clearSketchMirrorEdit();
+  }, [
+    connection?.key,
+    partStudioId,
+    sketchSystem?.v2Design?.design.sketchId,
+    sketchSystem?.v2Design?.design.sketchRevision,
+    clearSketchMirrorEdit,
+  ]);
+  // R-SKETCH-24 READY 子集（gap 6，默认 off）：关系实例账本的可见性过滤。
+  // 只在既有 `VITE_SKETCH_V2_RELATIONS=enforce` 时启用；off/无关系 → 稳定空
+  // 集合，显示/拾取/编辑与既有行为逐字一致。编辑会话期间另把目标 relation
+  // 的全部生成产品做成 UI-only 抑制（显示层，零写；由 shared expansion 预览
+  // 接管），避免新旧几何重叠。
+  const v2RelationVisibility = React.useMemo(() => {
+    const base = buildSketchV2RelationHiddenProducts(
+      sketchSystem?.v2Design?.design.definition,
+      sketchRelationsEnforce,
+    );
+    if (patternEditRelation === undefined) return base;
+    const hiddenEntityIds = new Set(base.hiddenEntityIds);
+    const hiddenVertexIds = new Set(base.hiddenVertexIds);
+    const hiddenConstraintIds = new Set(base.hiddenConstraintIds);
+    for (const instance of patternEditRelation.instances) {
+      for (const entityId of instance.entityIds) hiddenEntityIds.add(entityId);
+      for (const vertexId of instance.vertexIds) hiddenVertexIds.add(vertexId);
+      for (const constraintId of instance.constraintIds) hiddenConstraintIds.add(constraintId);
+    }
+    for (const entityId of patternEditRelation.sharedEntityIds ?? [])
+      hiddenEntityIds.add(entityId);
+    for (const constraintId of patternEditRelation.sharedConstraintIds ?? [])
+      hiddenConstraintIds.add(constraintId);
+    return { hiddenEntityIds, hiddenVertexIds, hiddenConstraintIds };
+  }, [sketchSystem?.v2Design, sketchRelationsEnforce, patternEditRelation]);
+  // V2-B01（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：v2 design-nominal 显示模型。
+  // 只消费 useSketchSystem 严格解析后的 v2Design；off/legacy 下恒 undefined。
+  const v2DisplayModel = React.useMemo(
+    () => (sketchSystem?.v2Design === undefined
+      ? undefined
+      : buildSketchV2DisplayModel(sketchSystem.v2Design.design, {
+          relationVisibility: v2RelationVisibility,
+        })),
+    [sketchSystem?.v2Design, v2RelationVisibility],
+  );
+  const v2DesignActiveSketchId = sketchSystem?.v2Design?.activeSketchId;
+  const v2Active = sketchActiveForDecorations
+    && sketchSystem?.sketchV2Mode !== 'off'
+    && v2DisplayModel !== undefined
+    && (v2DesignActiveSketchId === undefined
+      || activeSketchIdForDecorations === null
+      || v2DesignActiveSketchId === activeSketchIdForDecorations);
+  // C2-W05（默认 off）：Delete/顶点拖拽只在 active v2 设计 + editor=enforce +
+  // v2 mode≠off 时启用；其余情况不下传 edit（v1/只读行为逐字不变）。
+  const v2EditGate = React.useMemo(
+    () => resolveSketchV2DeleteDragGate({
+      editorMode: sketchSystem?.sketchV2EditorMode ?? 'off',
+      v2Mode: sketchSystem?.sketchV2Mode ?? 'off',
+      ...(sketchSystem?.v2Design === undefined ? {} : { designView: sketchSystem.v2Design }),
+      activeSketchId: activeSketchIdForDecorations,
+    }),
+    [
+      sketchSystem?.sketchV2EditorMode,
+      sketchSystem?.sketchV2Mode,
+      sketchSystem?.v2Design,
+      activeSketchIdForDecorations,
+    ],
+  );
+  const v2EditDesign = v2EditGate.kind === 'v2' ? v2EditGate.design : undefined;
+  const v2EditEnabled = v2EditDesign !== undefined && canEdit;
+  /**
+   * V2 sketch Delete ownership (default off: v2EditDesign exists only under
+   * the v2 edit gate + editor enforce). The viewer's global Delete shortcut
+   * must not start the standard DeleteElements tool in parallel with the v2
+   * overlay: that tool's tool-change effect clears the store-only sketch
+   * selection and it can target iModel elements mid-sketch. The overlay's own
+   * capture handler then decides skip/refuse/delete (one batch, zero write on
+   * refusal). When the sketch is not active (or the design is legacy) the
+   * guard is absent and the historical dispatch is byte-identical.
+   */
+  const v2SketchOwnsDelete = v2EditEnabled && v2EditDesign !== undefined;
+  React.useEffect(() => {
+    if (!v2SketchOwnsDelete) return;
+    // Optional call keeps partial viewer mocks in existing jsdom suites safe;
+    // the production export is always present.
+    setDeleteShortcutGuard?.(() => usePartStudioStore.getState().sketch.isActive === true);
+    return () => setDeleteShortcutGuard?.(undefined);
+  }, [v2SketchOwnsDelete]);
+  /** 拖拽预览只做显示投影（React 本地态，不入 store/params）。 */
+  const [v2DragPreview, setV2DragPreview] = React.useState<SketchV2DisplayModel | null>(null);
+  const v2DragPinRef = React.useRef<{
+    readonly sketchId: string;
+    readonly connectionKey: string | undefined;
+    readonly designSketchId: string;
+    readonly entityId: string;
+    readonly vertexId: string;
+  } | null>(null);
+  // 写目标/连接/设计代际变化（切草图、撤销、外部编辑）→ 丢弃未提交预览零写。
+  React.useEffect(() => {
+    v2DragPinRef.current = null;
+    setV2DragPreview(null);
+  }, [v2EditEnabled, activeSketchIdForDecorations, connection?.key, sketchSystem?.v2Design?.design.sketchRevision]);
+  const v2DecorationModel = v2DragPreview ?? v2DisplayModel;
+  // R-SKETCH-24 READY 子集（gap 7，默认 off）：会话内保留最后一次退出的活动
+  // v2 草图显示模型（纯内存、零 RPC），退出后以既有灰色非活动样式显示。
+  // 快照存 ref（不 setState）——活动期捕获不得额外触发渲染（既有测试/行为
+  // 逐字不变）；退出/切树/换连接由既有 store/树刷新触发渲染时再判定。
+  // 任何树刷新/撤销重做/换连接/换 Part Studio/进入草图即失效（过期不显示）。
+  const v2InactiveTree = featureEntries.length === 0 ? EMPTY_V2_INACTIVE_TREE : featureEntries;
+  const v2InactiveDisplayRef = React.useRef<SketchV2InactiveDisplaySnapshot | null>(null);
+  React.useEffect(() => {
+    if (!v2Active || v2DisplayModel === undefined || activeSketchIdForDecorations === null)
+      return;
+    v2InactiveDisplayRef.current = {
+      model: v2DisplayModel,
+      connectionKey: connection?.key,
+      partStudioId,
+      tree: v2InactiveTree,
+      activeSketchElementId: activeSketchIdForDecorations,
+    };
+  }, [
+    v2Active,
+    v2DisplayModel,
+    activeSketchIdForDecorations,
+    connection?.key,
+    partStudioId,
+    v2InactiveTree,
+  ]);
+  const showV2InactiveDisplay = shouldShowSketchV2InactiveDisplay(
+    v2InactiveDisplayRef.current,
+    {
+      sketchV2Mode: sketchSystem?.sketchV2Mode ?? 'off',
+      sketchActive: sketchActiveForDecorations,
+      activeSketchElementId: activeSketchIdForDecorations,
+      connectionKey: connection?.key,
+      partStudioId,
+      tree: v2InactiveTree,
+    },
+  );
   // ADR-0018 S1g：草图「显示约束」开关 gate 尺寸标注 + 非尺寸 glyph 覆盖层。
   const showConstraintsForSketch = usePartStudioStore((s) => s.sketch.showConstraints ?? true);
   const setShowConstraints = usePartStudioStore((s) => s.setShowConstraints);
@@ -349,6 +593,15 @@ export function PartStudioCanvas({
   React.useEffect(() => {
     setGlyphHoverEntityIds((previous) => (previous.length === 0 ? previous : []));
   }, [sketchActiveForDecorations, activeSketchIdForDecorations]);
+  // C2-W06：v2 约束 glyph 悬停高亮实体（canonical `lbid_`；显示层，不写模型）。
+  // 与 v1 数字实体集分开持有，v2 active 时只驱动 design-nominal 装饰。
+  const [v2GlyphHoverEntityIds, setV2GlyphHoverEntityIds] = React.useState<readonly string[]>([]);
+  const handleSketchV2GlyphHover = React.useCallback((entityIds: readonly string[]) => {
+    setV2GlyphHoverEntityIds(entityIds);
+  }, []);
+  React.useEffect(() => {
+    setV2GlyphHoverEntityIds((previous) => (previous.length === 0 ? previous : []));
+  }, [sketchActiveForDecorations, activeSketchIdForDecorations, v2Active]);
   const commitSketchDrag = React.useCallback(async (entities: SketchEntityDto[]) => {
     if (!sketchSystem?.activeSketch)
       return;
@@ -373,6 +626,56 @@ export function PartStudioCanvas({
     // E5：约束 glyph 悬停高亮实体集（显示层）。
     glyphHoverEntityIds,
   );
+  // V2-B01 S1：v2 design-nominal 曲线/顶点显示（中性色、无 solve 状态、无 Region）。
+  // C2-W05：拖拽期间用显示层预览模型覆盖（事实源仍是设计读面；零写）。
+  // C2-W06：glyph 悬停高亮只传稳定实体集（显示增强）。
+  // R-SKETCH-24 gap 7：退出草图后会话保留模型以 inactive 灰色绘制（不可拾取）。
+  useSketchV2Decorations(
+    viewport,
+    v2Active
+      ? v2DecorationModel
+      : (showV2InactiveDisplay ? v2InactiveDisplayRef.current?.model : undefined),
+    v2Active || showV2InactiveDisplay,
+    v2Active ? v2GlyphHoverEntityIds : undefined,
+    { inactive: !v2Active && showV2InactiveDisplay },
+  );
+  // K10/C2-W06 v2 glyph（默认 off）：显示与 enforce v2 命中复用同一份 annotations
+  //（hook 返回值原样下传覆盖层，不重算第二份）。
+  const v2ConstraintGlyphAnnotations = useSketchV2ConstraintGlyphs(
+    viewport,
+    sketchSystem?.v2Design?.design,
+    v2Active && showConstraintsForSketch,
+  );
+  // C2-W07 v2 尺寸标注（默认 off；design-nominal 只读投影，不参与拾取/写）。
+  // C2-W02：annotations 同时供 v2 内联编辑命中层复用（同一布局事实源）。
+  // Phase A（default off）：表达式 flag enforce 时给标签加 `ƒ`/表达式气泡；
+  // R-SKETCH-24 gap 8：同时服从既有「显示表达式」开关（默认 true）；flag off
+  // 时开关不改变输出（逐字不变），flag enforce 下关掉开关即隐藏表达式。
+  const v2DimensionAnnotations = useSketchV2Dimensions(
+    viewport,
+    sketchSystem?.v2Design?.design,
+    v2Active && showConstraintsForSketch,
+    {
+      showExpressions: sketchSystem?.sketchV2DimensionExpressionMode === 'enforce'
+        && showExpressionsForSketch,
+      // Phase B（default off）：driven 标签有匹配 solved 输出则显示 solved，
+      // 否则 nominal + ` (ref)` 参考标记；沿用既有 v2 编辑器门（enforce）+
+      // v2 mode；off/shadow 时输出逐字不变。
+      // R-SKETCH-16：solved 输出由宿主 useSketchSystem 按 design head 只读
+      // 获取/缓存（driven+editor+output UI 三门 enforce 且有 driven 尺寸时才
+      // 存在）；本组件只消费，不发起 RPC、不触发 solve/写。无输出/不匹配时
+      // builder 严格回退 nominal + `(ref)`。
+      ...(sketchSystem?.sketchV2DrivenDimensionMode === 'enforce'
+        && sketchSystem?.sketchV2EditorMode === 'enforce'
+        ? {
+          showDrivenReference: true,
+          ...(sketchSystem?.v2DrivenSolvedOutput === undefined
+            ? {}
+            : { solvedOutput: sketchSystem.v2DrivenSolvedOutput }),
+        }
+        : {}),
+    },
+  );
   // 2026-11-20 S2v：槽工具预览宽度尺寸（非 params；工具发布/撤销）。
   const slotPreviewDimension = React.useSyncExternalStore(
     subscribeSlotPreviewDimension,
@@ -384,7 +687,9 @@ export function PartStudioCanvas({
   const { annotations: sketchAnnotations, glyphs: sketchConstraintGlyphs } = useSketchAnnotations(
     viewport,
     sketchSystem?.activeSketch,
-    sketchActiveForDecorations && sketchSystem !== undefined && showConstraintsForSketch,
+    // V2-B01：v2 active 时 v1 标注/尺寸编辑器一律不挂载（activeSketch 已为
+    // undefined；这里再显式关门，杜绝 v1 DTO 参与 v2 显示）。
+    sketchActiveForDecorations && !v2Active && sketchSystem !== undefined && showConstraintsForSketch,
     { showExpressions: showExpressionsForSketch },
     slotPreviewDimension?.annotation,
   );
@@ -421,6 +726,7 @@ export function PartStudioCanvas({
     if (activeToolIdForSketchPicker == null)
       return;
     setGlyphHoverEntityIds((previous) => (previous.length === 0 ? previous : []));
+    setV2GlyphHoverEntityIds((previous) => (previous.length === 0 ? previous : []));
   }, [activeToolIdForSketchPicker]);
   // 2026-11-13 Onshape live：草图工具激活时右键菜单首项「退出 <工具>」。
   const activeSketchToolLabel = React.useMemo(() => {
@@ -453,11 +759,763 @@ export function PartStudioCanvas({
         }))
       : []
   ), [canvasSelectionForSketchPlane, sketchSystem?.activeSketch]);
+  /**
+   * P1-A Pattern relation（default off）：v2 曲线 seed ids 只读投影自唯一选择
+   * 权威（`store.canvas.selection`）；不新增第二选择状态。
+   */
+  const v2SelectedPatternSeedIds = React.useMemo(() => (
+    canvasSelectionForSketchPlane
+      .filter((entry) => entry.kind === 'sketchV2Entity')
+      .map((entry) => entry.sketchV2EntityId ?? entry.id)
+      .filter((id) => typeof id === 'string' && id.length > 0)
+  ), [canvasSelectionForSketchPlane]);
   React.useEffect(() => {
     if (sketchActiveForDecorations) return;
-    if (!canvasSelectionForSketchPlane.some((entry) => entry.kind === 'sketchEntity')) return;
-    setCanvasSelection(canvasSelectionForSketchPlane.filter((entry) => entry.kind !== 'sketchEntity'));
+    if (!canvasSelectionForSketchPlane.some(
+      (entry) => entry.kind === 'sketchEntity' || isSketchV2Selection(entry),
+    )) return;
+    setCanvasSelection(canvasSelectionForSketchPlane.filter(
+      (entry) => entry.kind !== 'sketchEntity' && !isSketchV2Selection(entry),
+    ));
   }, [sketchActiveForDecorations, canvasSelectionForSketchPlane, setCanvasSelection]);
+
+  /** V2-B01 S2：v2 拾取 → 唯一选择权威（store.canvas.selection）。 */
+  const v2SelectedPicks = React.useMemo<readonly SketchV2Pick[]>(() => {
+    if (v2DisplayModel === undefined)
+      return [];
+    return canvasSelectionForSketchPlane
+      .filter((entry) => isSketchV2Selection(entry))
+      // R-SKETCH-24 gap 6：账本隐藏的关系产品不作为可见选择（拾取层不命中）。
+      .filter((entry) => !isSketchV2RelationProductSelectionHidden(v2RelationVisibility, entry))
+      .map((entry) => canvasSelectionToSketchV2Pick(entry))
+      .filter((entry): entry is SketchV2Pick => entry !== undefined);
+  }, [canvasSelectionForSketchPlane, v2DisplayModel, v2RelationVisibility]);
+  const handleSketchV2SelectionChange = React.useCallback((picks: readonly SketchV2Pick[]) => {
+    const others = canvasSelectionForSketchPlane.filter(
+      (entry) => !isSketchV2Selection(entry)
+        && entry.kind !== 'sketchEntity'
+        && entry.kind !== 'sketchConstraint',
+    );
+    applyCanvasSelection(
+      connection,
+      [...others, ...picks.map((pick) => sketchV2PickToCanvasSelection(pick))],
+      { clearTree: true },
+    );
+  }, [canvasSelectionForSketchPlane, connection]);
+
+  /**
+   * C2-W02（默认 off）：v2 尺寸标签选择——唯一选择权威中的 `sketchV2Constraint`
+   * 条目（与 C2-W05 Delete 同一身份/键）。选择尺寸时清掉实体/顶点选择（与
+   * v1 尺寸/实体互斥口径一致）；不新增第二选择状态。
+   */
+  const sketchV2ConstraintSelection = React.useMemo<string | null>(() => {
+    if (v2EditDesign === undefined)
+      return null;
+    const entry = canvasSelectionForSketchPlane.find(
+      (candidate) => candidate.kind === 'sketchV2Constraint'
+        && candidate.sketchId === v2EditDesign.sketchId,
+    );
+    if (entry === undefined)
+      return null;
+    const constraintId = entry.sketchV2ConstraintId ?? entry.id;
+    return constraintId === '' ? null : constraintId;
+  }, [canvasSelectionForSketchPlane, v2EditDesign]);
+
+  const selectSketchV2Constraint = React.useCallback((constraintId: string | null): void => {
+    const design = v2EditDesign;
+    const others = canvasSelectionForSketchPlane.filter(
+      (entry) => !isSketchV2Selection(entry)
+        && entry.kind !== 'sketchEntity'
+        && entry.kind !== 'sketchConstraint',
+    );
+    if (constraintId === null || design === undefined) {
+      setCanvasSelection(others);
+      return;
+    }
+    setCanvasSelection([
+      ...others,
+      sketchV2ConstraintToCanvasSelection(design.sketchId, constraintId),
+    ]);
+  }, [canvasSelectionForSketchPlane, v2EditDesign, setCanvasSelection]);
+
+  /** C2-W02：打开值弹层时捕获的写目标 pin（提交时纯逻辑三路重校验）。 */
+  const v2DimensionEditPin = React.useMemo<SketchV2DimensionEditPin | undefined>(() => {
+    if (v2EditGate.kind !== 'v2')
+      return undefined;
+    return {
+      sketchId: v2EditGate.activeSketchId,
+      designSketchId: v2EditGate.design.sketchId,
+      connectionKey: connection?.key,
+    };
+  }, [v2EditGate, connection?.key]);
+
+  /**
+   * C2-W02：一次值弹层确认 = 一次 `applyV2Edit` 单 updateConstraintDimension
+   * （纯逻辑重校验 pin/设计/约束身份/量纲/值域）。失败返回本地化文案，弹层
+   * 保留输入；绝不回退 v1 applyUpdate/applyConstraintValue。
+   */
+  const commitV2DimensionEdit = React.useCallback(async (
+    pin: SketchV2DimensionEditPin,
+    constraintId: string,
+    quantityKind: SketchV2DimensionQuantityKind,
+    value: number,
+    expression?: PersistedExpression | null,
+  ): Promise<string | undefined> => {
+    // R-SKETCH-24 gap 6（default off）：账本隐藏的关系生成尺寸零写拒绝
+    // （防御纵深；标签显示过滤未在本切片接线，见证据文档已知残留）。
+    if (v2RelationVisibility.hiddenConstraintIds.has(constraintId)) {
+      return t('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-edit/relation-product-hidden',
+        path: `constraint:${constraintId}`,
+      });
+    }
+    try {
+      const result = await commitSketchV2DimensionEdit({
+        system: sketchSystem,
+        activeSketchId: usePartStudioStore.getState().sketch.activeSketchId,
+        currentConnectionKey: connection?.key,
+        pin,
+        constraintId,
+        quantityKind,
+        value,
+        ...(expression === undefined ? {} : { expression }),
+      });
+      if (!result.ok)
+        return sketchDimensionV2FailureMessage(result.failure);
+      if (!result.outcome.ok) {
+        // Phase A：表达式提交失败以稳定 code/path/reason 呈现；非表达式
+        // 载荷保持既有文案键（off 行为逐字不变）。
+        if (expression !== undefined) {
+          return sketchV2DimensionExpressionBackendFailureText(
+            t,
+            sketchV2DimensionExpressionBackendFailure(result.outcome),
+          );
+        }
+        return t(sketchDimensionV2OutcomeMessageKey(result.outcome), {
+          code: result.outcome.code,
+          error: result.outcome.error,
+        });
+      }
+      return undefined;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }, [sketchSystem, connection?.key, v2RelationVisibility, t]);
+
+  // C2-W05（default-off）：稳定诊断本地化（code/reason/message 全部可见）。
+  const notifySketchV2 = React.useCallback((
+    messageKey: string,
+    params: {
+      readonly code?: string;
+      readonly reason?: string;
+      readonly message?: string;
+      readonly path?: string;
+    },
+  ): void => {
+    IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+      OutputMessagePriority.Error,
+      t(messageKey, {
+        code: params.code ?? '',
+        reason: params.reason ?? '',
+        message: params.message ?? '',
+        path: params.path ?? '',
+      }),
+    ));
+  }, [t]);
+  const notifySketchV2Issue = React.useCallback((issue: SketchV2DeleteDragIssue): void => {
+    notifySketchV2(issue.messageKey, {
+      code: issue.code,
+      reason: issue.reason,
+      message: issue.message,
+    });
+  }, [notifySketchV2]);
+
+  /**
+   * Phase B（default off）：driving ↔ driven 右键切换——一次 `applyV2Edit`
+   * 单 `updateConstraintDimension`（一次 undo）。本地/服务端失败只发错误
+   * 通知，不做本地乐观翻转、不假成功；成功后由 `applyV2Edit` 刷新设计读面，
+   * 显示 hook 自动重建标签（solved/参考标记）。
+   */
+  const commitV2DimensionDrivingChange = React.useCallback(async (
+    pin: SketchV2DimensionEditPin,
+    constraintId: string,
+    driving: boolean,
+    expression?: null,
+  ): Promise<void> => {
+    // R-SKETCH-24 gap 6（default off）：账本隐藏的关系生成尺寸不可切换驱动的从动。
+    if (v2RelationVisibility.hiddenConstraintIds.has(constraintId)) {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-edit/relation-product-hidden',
+        path: `constraint:${constraintId}`,
+      });
+      return;
+    }
+    try {
+      const result = await commitSketchV2DimensionDrivingChange({
+        system: sketchSystem,
+        activeSketchId: usePartStudioStore.getState().sketch.activeSketchId,
+        currentConnectionKey: connection?.key,
+        pin,
+        constraintId,
+        driving,
+        ...(expression === undefined ? {} : { expression }),
+      });
+      if (!result.ok) {
+        IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+          OutputMessagePriority.Error,
+          sketchDimensionV2FailureMessage(result.failure),
+        ));
+        return;
+      }
+      if (!result.outcome.ok) {
+        IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+          OutputMessagePriority.Error,
+          t(sketchDimensionV2OutcomeMessageKey(result.outcome), {
+            code: result.outcome.code,
+            error: result.outcome.error,
+          }),
+        ));
+      }
+    } catch (error) {
+      IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+        OutputMessagePriority.Error,
+        error instanceof Error ? error.message : String(error),
+      ));
+    }
+  }, [sketchSystem, connection?.key, v2RelationVisibility, notifySketchV2, t]);
+
+  /**
+   * C2-W05：v2 Delete——把唯一选择权威中的 v2 entity/vertex/constraint 组成
+   * **一个**批次（先级联 deleteConstraint，再 deleteEntity）；失败整批零写；
+   * 成功清空 v2 选择（刷新与一次 undo 由 applyV2Edit/后端保证）。绝不回退 v1
+   * `applyUpdate`/`updateSketch`。
+   */
+  const deleteSelectedSketchV2 = React.useCallback(async (): Promise<void> => {
+    if (!canEdit)
+      return;
+    const system = sketchSystem;
+    if (system === undefined)
+      return;
+    const activeId = usePartStudioStore.getState().sketch.activeSketchId;
+    const gate = resolveSketchV2DeleteDragGate({
+      editorMode: system.sketchV2EditorMode,
+      v2Mode: system.sketchV2Mode,
+      ...(system.v2Design === undefined ? {} : { designView: system.v2Design }),
+      activeSketchId: activeId,
+    });
+    if (gate.kind === 'legacy')
+      return;
+    if (gate.kind === 'blocked') {
+      // 删除上下文固定使用 deleteV2 文案（gate 的 write-target 码保持可见）。
+      notifySketchV2('partStudio.sketch.deleteV2.unavailable', {
+        code: gate.issue.code,
+        reason: gate.issue.reason,
+        message: gate.issue.message,
+      });
+      return;
+    }
+    const selection = usePartStudioStore.getState().canvas.selection;
+    // P1-A 关系管理（default off）：Delete 命中生成产品时先走关系路由——
+    // Pattern 生成实体/顶点 → 去重 skip（一批、一次 undo）；生成约束/
+    // Mirror/混合选择 → 稳定拒绝（零写）。无 v2 条目 → 既有 Delete 逐字不变。
+    if (sketchRelationsEnforce) {
+      const relationSkip = planSketchV2RelationSkip(gate.design, selection);
+      if (relationSkip.kind === 'error') {
+        notifySketchV2('partStudio.sketch.editV2.failed', {
+          code: relationSkip.issue.code,
+          path: relationSkip.issue.path,
+          reason: relationSkip.issue.reason,
+          message: relationSkip.issue.message,
+        });
+        return;
+      }
+      if (relationSkip.kind === 'skip') {
+        let skipOutcome: SketchV2EditOutcome;
+        try {
+          skipOutcome = await commitSketchV2RelationSkip(system, relationSkip.plan);
+        } catch (error) {
+          notifySketchV2('partStudio.sketch.editV2.failed', {
+            code: 'web-sketch-v2-edit/transport-failed',
+            path: 'applySketchEdit',
+            message: error instanceof Error ? error.message : String(error),
+          });
+          return;
+        }
+        if (!skipOutcome.ok) {
+          notifySketchV2('partStudio.sketch.editV2.failed', {
+            code: skipOutcome.code,
+            path: skipOutcome.path ?? 'applySketchEdit',
+            message: skipOutcome.error,
+          });
+          return;
+        }
+        IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+          OutputMessagePriority.Success,
+          t('partStudio.sketch.relationManage.skipped', { count: relationSkip.plan.instanceCount }),
+        ));
+        const current = usePartStudioStore.getState().canvas.selection;
+        setCanvasSelection(current.filter((entry) => !isSketchV2Selection(entry)));
+        return;
+      }
+      // relationSkip.kind === 'none'：既有 planSketchV2Delete 逐字不变。
+    }
+    // R-SKETCH-24 gap 6：账本隐藏的关系产品零写拒绝（选择可能来自设计头变化
+    // 前的陈旧条目；防御纵深，绝不静默删除）。
+    const planned = planSketchV2Delete(gate.design, selection, v2RelationVisibility);
+    if (!planned.ok) {
+      notifySketchV2Issue(planned.issue);
+      return;
+    }
+    const { constraintIds, entityIds } = planned.plan;
+    if (constraintIds.length === 0 && entityIds.length === 0)
+      return;
+    let outcome: SketchV2EditOutcome;
+    try {
+      outcome = await system.applyV2Edit((builder) => {
+        for (const constraintId of constraintIds)
+          builder.deleteConstraint(constraintId);
+        for (const entityId of entityIds)
+          builder.deleteEntity(entityId);
+      });
+    } catch (error) {
+      notifySketchV2('partStudio.sketch.deleteV2.failed', {
+        code: 'web-sketch-v2-edit/transport-failed',
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    if (!outcome.ok) {
+      notifySketchV2('partStudio.sketch.deleteV2.failed', {
+        code: outcome.code,
+        message: outcome.error,
+      });
+      return;
+    }
+    const current = usePartStudioStore.getState().canvas.selection;
+    setCanvasSelection(current.filter((entry) => !isSketchV2Selection(entry)));
+  }, [
+    canEdit,
+    sketchSystem,
+    sketchRelationsEnforce,
+    v2RelationVisibility,
+    notifySketchV2,
+    notifySketchV2Issue,
+    setCanvasSelection,
+  ]);
+
+  /**
+   * P1-A 关系管理（default off）：
+   * - 「Edit pattern」→ 既有 gizmo 会话的编辑模式（`startSketchPattern(kind,
+   *   { relationId })`）；
+   * - 「Edit mirror」→ store 一次性 handoff + 生产 `Sketch.Mirror` 编辑会话
+   *   （`IModelApp.tools.run` 无参数通道；seeds 固定、仅换轴）。
+   * 目标 relation 必须仍在当前设计中且 kind 与菜单一致；否则零写稳定拒绝。
+   * 与 pattern 会话/create Mirror 工具互斥（不覆盖未完成的 gizmo 草稿）。
+   */
+  const handleEditRelation = React.useCallback((
+    target: {
+      readonly relationId: string;
+      readonly relationKind: 'linearPattern' | 'circularPattern' | 'mirror';
+    },
+  ): void => {
+    if (!canEdit || !sketchRelationsEnforce) return;
+    const design = v2EditDesign;
+    if (!v2EditEnabled || design === undefined) {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-edit/design-not-active',
+        path: 'sketch.activeSketchId',
+        message: 'no editable v2 design is loaded',
+      });
+      return;
+    }
+    const relation = findSketchV2RelationById(design, target.relationId);
+    if (relation === undefined || relation.kind !== target.relationKind) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: 'web-sketch-v2-relations/relation-not-found',
+        path: 'editRelations',
+        message: 'the relation no longer exists or changed kind; no edit session was started',
+      });
+      return;
+    }
+    if (target.relationKind !== 'mirror') {
+      startSketchPattern(target.relationKind === 'linearPattern' ? 'linear' : 'circular', {
+        relationId: target.relationId,
+      });
+      return;
+    }
+    // Mirror 仅换轴：与 pattern gizmo / 已激活的 Mirror 工具互斥（同一画布
+    // 指针/同一工具实例；避免 handoff 被前任工具或创建流程吞掉）。
+    if (usePartStudioStore.getState().sketch.pattern != null) {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-relations/system-unavailable',
+        path: 'sketch.pattern',
+        message: 'finish or cancel the active pattern session before editing a mirror relation',
+      });
+      return;
+    }
+    const activeToolId = IModelApp.toolAdmin?.activeTool?.toolId;
+    if (activeToolId === 'Sketch.Mirror') {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-relations/system-unavailable',
+        path: 'Sketch.Mirror',
+        message: 'the Mirror tool is already active; exit it before starting Edit mirror',
+      });
+      return;
+    }
+    const resolved = resolveSketchV2MirrorEditRelation(design, target.relationId);
+    if (!resolved.ok) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: resolved.issue.code,
+        path: resolved.issue.path,
+        reason: resolved.issue.reason,
+        message: resolved.issue.message,
+      });
+      return;
+    }
+    if (!startSketchMirrorEdit(target.relationId)) {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-relations/system-unavailable',
+        path: 'sketch.mirrorEdit',
+        message: 'the mirror edit session was not accepted; nothing was written',
+      });
+      return;
+    }
+    usePartStudioStore.getState().setActiveTool('Sketch.Mirror');
+    void Promise.resolve(IModelApp.tools.run('Sketch.Mirror')).then(
+      (started) => {
+        if (started) return;
+        // 工具未启动：清 handoff（不让下一次 Mirror 误入编辑态）并零写报错。
+        clearSketchMirrorEdit();
+        usePartStudioStore.getState().setActiveTool(null);
+        notifySketchV2('partStudio.sketch.editV2.unavailable', {
+          code: 'web-sketch-v2-relations/system-unavailable',
+          path: 'tools.run',
+          message: 'the Sketch.Mirror tool did not start; no edit session was started',
+        });
+      },
+      (error: unknown) => {
+        clearSketchMirrorEdit();
+        usePartStudioStore.getState().setActiveTool(null);
+        notifySketchV2('partStudio.sketch.editV2.unavailable', {
+          code: 'web-sketch-v2-relations/system-unavailable',
+          path: 'tools.run',
+          message: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
+  }, [
+    canEdit, sketchRelationsEnforce, v2EditDesign, v2EditEnabled, startSketchPattern,
+    startSketchMirrorEdit, clearSketchMirrorEdit, notifySketchV2,
+  ]);
+
+  /**
+   * P1-A 关系管理（default off）：「Skip instance」→ 重新校验目标实例仍在
+   * 最新账本中 active/in-grid，然后**一次** `applyV2Edit` 批量 skip（一次
+   * undo）；失败零写稳定码。
+   */
+  const handleSkipRelationInstances = React.useCallback(async (
+    ops: readonly { readonly relationId: string; readonly instanceIndex: number }[],
+  ): Promise<void> => {
+    if (!canEdit || !sketchRelationsEnforce) return;
+    const system = sketchSystem;
+    const design = system?.v2Design?.design;
+    if (system === undefined || design === undefined) {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-edit/design-not-active',
+        path: 'sketch.activeSketchId',
+        message: 'no editable v2 design is loaded',
+      });
+      return;
+    }
+    const deduped = new Map<string, { relationId: string; instanceIndex: number }>();
+    for (const op of ops) {
+      const relation = findSketchV2RelationById(design, op.relationId);
+      if (relation === undefined) {
+        notifySketchV2('partStudio.sketch.editV2.failed', {
+          code: 'web-sketch-v2-relations/relation-not-found',
+          path: 'editRelations',
+          message: 'the relation no longer exists; no instance was skipped',
+        });
+        return;
+      }
+      if (relation.kind !== 'linearPattern' && relation.kind !== 'circularPattern') {
+        notifySketchV2('partStudio.sketch.editV2.failed', {
+          code: 'web-sketch-v2-relations/skip-unsupported',
+          path: `editRelations[${op.relationId}].kind`,
+          message: 'per-instance skip is only available for pattern relations',
+        });
+        return;
+      }
+      const instance = relation.instances.find((candidate) => candidate.index === op.instanceIndex);
+      if (instance === undefined) {
+        notifySketchV2('partStudio.sketch.editV2.failed', {
+          code: 'web-sketch-v2-relations/unknown-selection',
+          path: `editRelations[${op.relationId}].instances`,
+          message: `instance ${op.instanceIndex} is not present in the relation ledger`,
+        });
+        return;
+      }
+      if (!isSketchV2RelationInstanceVisible(relation, instance)) {
+        notifySketchV2('partStudio.sketch.editV2.failed', {
+          code: 'web-sketch-v2-edit/relation-product-hidden',
+          path: `editRelations[${op.relationId}].instances[${op.instanceIndex}]`,
+          message: 'the instance is not active or is out of grid in the ledger',
+        });
+        return;
+      }
+      deduped.set(`${op.relationId}:${op.instanceIndex}`, {
+        relationId: op.relationId,
+        instanceIndex: op.instanceIndex,
+      });
+    }
+    const plannedOps = [...deduped.values()];
+    if (plannedOps.length === 0) return;
+    const plan = {
+      ops: plannedOps,
+      relationIds: [...new Set(plannedOps.map((op) => op.relationId))],
+      instanceCount: plannedOps.length,
+    };
+    let outcome: SketchV2EditOutcome;
+    try {
+      outcome = await commitSketchV2RelationSkip(system, plan);
+    } catch (error) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: 'web-sketch-v2-edit/transport-failed',
+        path: 'applySketchEdit',
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    if (!outcome.ok) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: outcome.code,
+        path: outcome.path ?? 'applySketchEdit',
+        message: outcome.error,
+      });
+      return;
+    }
+    IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+      OutputMessagePriority.Success,
+      t('partStudio.sketch.relationManage.skipped', { count: plan.instanceCount }),
+    ));
+    const current = usePartStudioStore.getState().canvas.selection;
+    setCanvasSelection(current.filter((entry) => !isSketchV2Selection(entry)));
+  }, [
+    canEdit, sketchRelationsEnforce, sketchSystem, notifySketchV2, setCanvasSelection, t,
+  ]);
+
+  /**
+   * P1-A 关系管理（default off）：确认框后「Delete pattern / Delete mirror」→
+   * 一次 `deleteRelation` 批次（级联 tombstone 生成产品、seed 保留；下游引用
+   * 守卫失败由服务端稳定码透出，零写）。
+   */
+  const handleDeleteRelation = React.useCallback(async (
+    target: SketchV2RelationRemoveAction,
+  ): Promise<void> => {
+    if (!canEdit || !sketchRelationsEnforce) return;
+    const system = sketchSystem;
+    const design = system?.v2Design?.design;
+    if (system === undefined || design === undefined) {
+      notifySketchV2('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-edit/design-not-active',
+        path: 'sketch.activeSketchId',
+        message: 'no editable v2 design is loaded',
+      });
+      return;
+    }
+    const relation = findSketchV2RelationById(design, target.relationId);
+    if (relation === undefined || relation.kind !== target.relationKind) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: 'web-sketch-v2-relations/relation-not-found',
+        path: 'editRelations',
+        message: 'the relation no longer exists or changed kind; nothing was deleted',
+      });
+      return;
+    }
+    let outcome: SketchV2EditOutcome;
+    try {
+      outcome = await commitSketchV2RelationDelete(system, target);
+    } catch (error) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: 'web-sketch-v2-edit/transport-failed',
+        path: 'applySketchEdit',
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    if (!outcome.ok) {
+      notifySketchV2('partStudio.sketch.editV2.failed', {
+        code: outcome.code,
+        path: outcome.path ?? 'applySketchEdit',
+        message: outcome.error,
+      });
+      return;
+    }
+    IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+      OutputMessagePriority.Success,
+      t(target.relationKind === 'mirror'
+        ? 'partStudio.sketch.relationManage.deletedMirror'
+        : 'partStudio.sketch.relationManage.deletedPattern'),
+    ));
+    const current = usePartStudioStore.getState().canvas.selection;
+    setCanvasSelection(current.filter((entry) => !isSketchV2Selection(entry)));
+  }, [
+    canEdit, sketchRelationsEnforce, sketchSystem, notifySketchV2, setCanvasSelection, t,
+  ]);
+
+  /** 关系编辑提交成功：清空 v2 选择（生成 ID 可能随 count 变化新增）。 */
+  const handlePatternRelationUpdated = React.useCallback((): void => {
+    const current = usePartStudioStore.getState().canvas.selection;
+    setCanvasSelection(current.filter((entry) => !isSketchV2Selection(entry)));
+  }, [setCanvasSelection]);
+
+  /**
+   * P1-A 关系管理（default off）：上下文菜单的关系动作模型。仅 relations
+   * enforce + v2 可写 + canEdit 时计算；off/非关系选择 → undefined（菜单逐字
+   * 不变）。目标解析只读账本/唯一选择权威，零写。
+   */
+  const relationManageMenu = React.useMemo(() => {
+    if (!sketchRelationsEnforce || !v2EditEnabled || v2EditDesign === undefined || !canEdit)
+      return undefined;
+    // 活动 gizmo/使用会话期间不提供关系动作（避免在编辑会话内再开删除/编辑）。
+    if (sketchPatternSession !== null && sketchPatternSession !== undefined)
+      return undefined;
+    // `Sketch.Mirror`（创建或编辑态）激活期间不提供关系动作：避免 Edit mirror
+    // 与同一工具实例/创建流程冲突（必须退出当前工具再进入编辑）。
+    if (activeToolIdForSketchPicker === 'Sketch.Mirror')
+      return undefined;
+    const resolved = resolveSketchV2RelationMenu(v2EditDesign, canvasSelectionForSketchPlane);
+    return resolved.kind === 'menu' ? resolved.model : undefined;
+  }, [
+    sketchRelationsEnforce, v2EditEnabled, v2EditDesign, canEdit,
+    canvasSelectionForSketchPlane, sketchPatternSession, activeToolIdForSketchPicker,
+  ]);
+
+  /** C2-W05：拖拽开始 pin 写目标（活动草图元素 id + 连接 key + canonical 设计 id）。 */
+  const handleSketchV2DragStart = React.useCallback((target: SketchV2EditTarget): void => {
+    const design = v2EditDesign;
+    if (!v2EditEnabled || design === undefined)
+      return;
+    const activeId = usePartStudioStore.getState().sketch.activeSketchId;
+    if (!activeId || target.sketchId !== design.sketchId)
+      return;
+    v2DragPinRef.current = {
+      sketchId: activeId,
+      connectionKey: connection?.key,
+      designSketchId: design.sketchId,
+      entityId: target.entityId,
+      vertexId: target.vertexId,
+    };
+    setV2DragPreview(null);
+  }, [v2EditDesign, v2EditEnabled, connection?.key]);
+
+  /** C2-W05：拖拽预览——纯显示层（计划失败即清空，不写 store/params）。 */
+  const handleSketchV2DragPreview = React.useCallback((
+    target: SketchV2EditTarget,
+    delta: SketchV2VertexDragDelta,
+  ): void => {
+    const design = v2EditDesign;
+    const pin = v2DragPinRef.current;
+    if (!v2EditEnabled || design === undefined || pin === null)
+      return;
+    if (
+      pin.entityId !== target.entityId
+      || pin.vertexId !== target.vertexId
+      || pin.sketchId !== usePartStudioStore.getState().sketch.activeSketchId
+      || pin.connectionKey !== connection?.key
+      || pin.designSketchId !== design.sketchId
+    ) {
+      setV2DragPreview(null);
+      return;
+    }
+    const planned = planSketchV2VertexDrag(design, target, delta, v2RelationVisibility);
+    setV2DragPreview(planned.ok
+      ? buildSketchV2DisplayModel(planned.plan.previewDesign, {
+          relationVisibility: v2RelationVisibility,
+        })
+      : null);
+  }, [v2EditDesign, v2EditEnabled, v2RelationVisibility, connection?.key]);
+
+  const handleSketchV2DragCancel = React.useCallback((): void => {
+    v2DragPinRef.current = null;
+    setV2DragPreview(null);
+  }, []);
+
+  /**
+   * C2-W05：拖拽提交——释放时重新校验 pin（拖拽期间切草图/换连接 → 零写），
+   * 依赖当前设计重新规划（稳定身份失效/共享移动不完整 → 零写），然后**一次**
+   * `applyV2Edit`（每条 owner entity 一个 updateEntity）。成功清预览；失败恢复
+   * 设计显示并本地化错误；一次 undo 由后端批次事务保证。
+   */
+  const handleSketchV2DragCommit = React.useCallback(async (
+    target: SketchV2EditTarget,
+    delta: SketchV2VertexDragDelta,
+  ): Promise<void> => {
+    const pin = v2DragPinRef.current;
+    v2DragPinRef.current = null;
+    const system = sketchSystem;
+    const designView = system?.v2Design;
+    const currentSketchId = usePartStudioStore.getState().sketch.activeSketchId;
+    if (
+      !v2EditEnabled
+      || system === undefined
+      || designView === undefined
+      || pin === null
+      || pin.sketchId !== currentSketchId
+      || pin.connectionKey !== connection?.key
+      || designView.activeSketchId !== pin.sketchId
+      || designView.design.sketchId !== pin.designSketchId
+      || target.sketchId !== designView.design.sketchId
+      || pin.entityId !== target.entityId
+      || pin.vertexId !== target.vertexId
+    ) {
+      setV2DragPreview(null);
+      notifySketchV2Issue(sketchV2WriteTargetChangedIssue(
+        'sketch.activeSketchId',
+        'the active sketch or connection changed during the drag; no write was dispatched',
+      ));
+      return;
+    }
+    const planned = planSketchV2VertexDrag(
+      designView.design,
+      target,
+      delta,
+      v2RelationVisibility,
+    );
+    if (!planned.ok) {
+      setV2DragPreview(null);
+      notifySketchV2Issue(planned.issue);
+      return;
+    }
+    let outcome: SketchV2EditOutcome;
+    try {
+      outcome = await system.applyV2Edit((builder) => {
+        for (const update of planned.plan.updates)
+          builder.updateEntity(update.entityId, update.geometry);
+      });
+    } catch (error) {
+      setV2DragPreview(null);
+      notifySketchV2('partStudio.sketch.dragV2.failed', {
+        code: 'web-sketch-v2-edit/transport-failed',
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    setV2DragPreview(null);
+    if (!outcome.ok) {
+      notifySketchV2('partStudio.sketch.dragV2.failed', {
+        code: outcome.code,
+        message: outcome.error,
+      });
+    }
+  }, [
+    v2EditEnabled,
+    sketchSystem,
+    v2RelationVisibility,
+    connection?.key,
+    notifySketchV2,
+    notifySketchV2Issue,
+  ]);
 
   // ADR-0018 S1d：Delete 删除选中草图曲线 → 一次 updateSketch；附着约束级联移除，
   // 点实体仍被引用时整单诚实拒收（纯逻辑见 internal/sketch-delete.ts）。
@@ -613,6 +1671,9 @@ export function PartStudioCanvas({
   // W20：尺寸标签命中通道（返回约束 id）——实体拾取层据此打开尺寸右键菜单。
   const sketchDimensionLabelHitRef =
     React.useRef<((point: { x: number; y: number }) => number | null) | null>(null);
+  // C2-W02：v2 尺寸标签命中通道（布尔）——v2 实体拾取层据此让位给内联编辑器。
+  const sketchV2DimensionOverlayHitRef =
+    React.useRef<((point: { x: number; y: number }) => boolean) | null>(null);
 
   // ADR-0018 S1d 扩展：尺寸/约束选择（唯一选择权威的 sketchConstraint 条目）与
   // Delete 删除（updateSketch 移除该约束）；与实体选择互斥——选一类清另一类。
@@ -855,11 +1916,9 @@ export function PartStudioCanvas({
     [sketchActive, sketchSystem?.activeSketch, sketchEntitySelection],
   );
   // AIRR 2026-11-12：草图阵列会话（canvas gizmo）。
-  const sketchPatternSession = usePartStudioStore((s) => s.sketch.pattern);
+  // P1-A 关系管理：会话/动作本身在上方读取（`sketchPatternSession`/
+  // `startSketchPattern`，编辑入口同源）；这里只取取消动作。
   const cancelSketchPattern = usePartStudioStore((s) => s.cancelSketchPattern);
-  // D6（2026-11-16）：草图实体菜单「变换草图图元」→ 唯一草图变换 gizmo 会话
-  //（与飞菜单/ribbon 同 store action，无第二套 gizmo/工具；菜单在选中实体上打开）。
-  const startSketchPattern = usePartStudioStore((s) => s.startSketchPattern);
   // 2026-11-13：草图「使用」复用同一会话槽（kind='use'）。
   const sketchUseSession = sketchPatternSession?.kind === 'use';
   const patternGizmoKind: 'linear' | 'circular' | 'transform' | null =
@@ -1339,6 +2398,35 @@ export function PartStudioCanvas({
     [sketchSystem?.activeSketch],
   );
 
+  // C2-W05：v2 拾取层的编辑入口（默认 undefined = 只读拾取，行为逐字不变）。
+  const sketchV2EditOptions = React.useMemo<SketchV2EntityPickerEditOptions | undefined>(() => {
+    if (!v2EditEnabled || v2EditDesign === undefined)
+      return undefined;
+    return {
+      planeFrame: v2EditDesign.definition.plane.resolvedFrame,
+      // R-SKETCH-24 gap 6：只有账本可见的 v2 条目才算可删除选择。
+      hasDeletableSelection: canvasSelectionForSketchPlane.some(
+        (entry) => isSketchV2Selection(entry)
+          && !isSketchV2RelationProductSelectionHidden(v2RelationVisibility, entry),
+      ),
+      onDelete: deleteSelectedSketchV2,
+      onDragStart: handleSketchV2DragStart,
+      onDragPreview: handleSketchV2DragPreview,
+      onDragCommit: handleSketchV2DragCommit,
+      onDragCancel: handleSketchV2DragCancel,
+    };
+  }, [
+    v2EditEnabled,
+    v2EditDesign,
+    v2RelationVisibility,
+    canvasSelectionForSketchPlane,
+    deleteSelectedSketchV2,
+    handleSketchV2DragStart,
+    handleSketchV2DragPreview,
+    handleSketchV2DragCommit,
+    handleSketchV2DragCancel,
+  ]);
+
   // data-viewport-ready：M4-T2 视口下传锚点（结构断言/T5 适应视图接线前的就绪观测位）。
   return (
     <div
@@ -1392,7 +2480,7 @@ export function PartStudioCanvas({
         />
       )}
       {/* ADR-0018 S1b：草图编辑态（无绘制工具激活）实体/控制点拾取与选中强调。 */}
-      {sketchActiveForDecorations && sketchSystem?.activeSketch && (
+      {sketchActiveForDecorations && !v2Active && sketchSystem?.activeSketch && (
         <SketchEntityPicker
           viewport={viewport}
           sketch={sketchSystem.activeSketch}
@@ -1447,13 +2535,69 @@ export function PartStudioCanvas({
           }}
         />
       )}
-      {/* AIRR 2026-11-12：草图线性阵列 canvas gizmo（Onshape canvas manipulator）。 */}
-      {sketchActiveForDecorations && sketchSystem?.activeSketch && patternGizmoKind && viewport && (
-        <SketchPatternGizmo
+      {/* V2-B01 S2：v2 design-nominal 曲线/顶点拾取（stable ID → 唯一选择权威；
+          无框选/右键；不是 iTwin 工具）。C2-W05（默认 off）：仅 active v2 设计 +
+          editor=enforce + v2 mode≠off 时下传 edit（稳定顶点拖拽预览/提交与
+          Delete）；否则只读拾取行为逐字不变。 */}
+      {v2Active && v2DisplayModel && (
+        <SketchV2EntityPicker
           viewport={viewport}
-          sketch={sketchSystem.activeSketch}
+          model={v2DisplayModel}
+          selected={v2SelectedPicks}
+          interactive={activeToolIdForSketchPicker == null
+            && !sketchUseSession
+            && !sketchPatternSession}
+          canEdit={canEdit}
+          {...(sketchV2EditOptions === undefined ? {} : { edit: sketchV2EditOptions })}
+          isOverlayPoint={(point) => sketchV2DimensionOverlayHitRef.current?.(point) ?? false}
+          onSelectionChange={handleSketchV2SelectionChange}
+        />
+      )}
+      {/* C2-W02（默认 off）：v2 尺寸标签内联编辑/选择。仅 enforce + 活动 v2
+          设计 + 显示约束 + 可编辑时挂载；v1 路径与只读 v2 显示逐字不变。 */}
+      {v2Active
+        && showConstraintsForSketch
+        && v2EditGate.kind === 'v2'
+        && v2DimensionEditPin !== undefined
+        && canEdit
+        && !sketchPatternSession && (
+        <SketchV2DimensionEditor
+          viewport={viewport}
+          annotations={v2DimensionAnnotations}
+          glyphs={v2ConstraintGlyphAnnotations}
+          design={v2EditGate.design}
+          pin={v2DimensionEditPin}
+          canEdit={canEdit}
+          expressionMode={sketchSystem?.sketchV2DimensionExpressionMode ?? 'off'}
+          drivenMode={sketchSystem?.sketchV2DrivenDimensionMode ?? 'off'}
+          onChangeDriving={commitV2DimensionDrivingChange}
+          selectedConstraintId={sketchV2ConstraintSelection}
+          onSelectConstraint={selectSketchV2Constraint}
+          onCommit={commitV2DimensionEdit}
+          overlayHitTestRef={sketchV2DimensionOverlayHitRef}
+          // C2-W06 E5：无绘制工具时悬停 glyph → 高亮引用实体（显示层；与 v1 同门）。
+          onGlyphHover={activeToolIdForSketchPicker == null ? handleSketchV2GlyphHover : undefined}
+        />
+      )}
+      {/* AIRR 2026-11-12：草图线性阵列 canvas gizmo（Onshape canvas manipulator）。
+          P1-A Pattern relation（default off）：relations enforce + 活动 v2 面时
+          同一 gizmo 走 v2 relation 分支（无 v1 activeSketch 也可挂载）。 */}
+      {sketchActiveForDecorations
+        && patternGizmoKind
+        && viewport
+        && (sketchSystem?.activeSketch !== undefined || (sketchRelationsEnforce && v2Active)) && (
+        <SketchPatternGizmo
+          // P1-A 关系管理：创建/编辑会话按 kind+relationId 重挂，本地手柄状态
+          // 不跨会话残留（会话态不是持久身份）。
+          key={`${patternGizmoKind}:${sketchPatternSession?.relationId ?? 'create'}`}
+          viewport={viewport}
+          {...(sketchSystem?.activeSketch !== undefined ? { sketch: sketchSystem.activeSketch } : {})}
           kind={patternGizmoKind}
           selected={sketchEntitySelection}
+          v2SeedEntityIds={v2SelectedPatternSeedIds}
+          editRelationRequested={sketchPatternSession?.relationId !== undefined}
+          {...(patternEditRelation === undefined ? {} : { editRelation: patternEditRelation })}
+          onRelationUpdated={handlePatternRelationUpdated}
           onApply={applySketchPattern}
           onCancel={cancelSketchPattern}
           onError={(message) => IModelApp.notifications.outputMessage(new NotifyMessageDetails(
@@ -1502,7 +2646,7 @@ export function PartStudioCanvas({
       {/* ADR-0018 S1e：双击尺寸数值 → 内联改值（updateSketchConstraint）。
           尺寸标注在草图工具激活期间仍可见/可编辑（Onshape live：圆角工具生成 R
           后立即改值；非标签区域的点击不拦截，照常交给当前工具）。 */}
-      {sketchActiveForDecorations && sketchSystem?.activeSketch && canEdit && showConstraintsForSketch && !sketchPatternSession && (
+      {sketchActiveForDecorations && !v2Active && sketchSystem?.activeSketch && canEdit && showConstraintsForSketch && !sketchPatternSession && (
         <SketchDimensionEditor
           viewport={viewport}
           annotations={sketchAnnotations}
@@ -1617,7 +2761,7 @@ export function PartStudioCanvas({
 
       {/* T6 草图模式覆盖层（os-30）：仅约束标签。2026-11-02 渲染对齐：
           Onshape 草图不铺屏幕栅格，删除原纯视觉 24px lattice 覆盖层。 */}
-      {sketchActive && (
+      {sketchActive && !v2Active && (
         <div
           className="part-studio-canvas__sketch-constraints"
           data-testid="sketch-constraints-overlay"
@@ -1629,7 +2773,7 @@ export function PartStudioCanvas({
 
       {/* 2026-11-02 Onshape live：尺寸标注 DOM 观测面（绘制由 viewer 装饰器
           完成；这里只暴露数量/文本给 e2e，视觉隐藏不占布局）。 */}
-      {sketchActive && (
+      {sketchActive && !v2Active && (
         <div
           className="part-studio-canvas__sketch-annotations"
           data-testid="sketch-annotations"
@@ -1680,7 +2824,7 @@ export function PartStudioCanvas({
 
       {/* 2026-11-15 E4/S4b Onshape live：右下角草图状态读数（长度/半径 + 光标
           世界点）。仅在草图模式且活动草图就绪时渲染；无数据自隐。 */}
-      {sketchActive && sketchSystem?.activeSketch && (
+      {sketchActive && !v2Active && sketchSystem?.activeSketch && (
         <SketchStatusReadoutLive
           viewport={viewport}
           plane={sketchStatusPlane}
@@ -1689,13 +2833,33 @@ export function PartStudioCanvas({
         />
       )}
 
-      {/* D-2026-12-08-06 / ADR-MAP-21 §10（default-off，只读）：草图 v2 设计
-          实体/约束摘要 + 非法 flag/设计不可用稳定诊断。off 且无诊断时自隐；
-          无 drag/无写入口（v2 写路径未启用）。 */}
+      {/* V2-B01 S1：v2 design-nominal 显示观测面（e2e 结构断言；实际绘制由
+          SketchCurvesDecoration displayMode='designNominal' 完成）。 */}
+      {v2Active && v2DisplayModel && (
+        <span
+          data-testid="sketch-v2-display"
+          data-sketch-id={v2DisplayModel.sketchId}
+          data-solver-state="design-nominal"
+          data-curve-count={v2DisplayModel.curves.length}
+          data-vertex-count={v2DisplayModel.vertices.length}
+          data-point-count={v2DisplayModel.points.length}
+          data-issue-count={v2DisplayModel.issues.length}
+          data-issues={v2DisplayModel.issues.map((issue) => issue.code).join(',')}
+          className="part-studio-plane-picker__marker"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* D-2026-12-08-06 / ADR-MAP-21 §10（default-off）：草图 v2 设计实体/
+          约束摘要 + 非法 flag/设计不可用稳定诊断。R-SKETCH-24 gap 12：写入
+          状态跟随实际 VITE_SKETCH_V2_EDITOR 模式（read-only/shadow/writes/
+          blocked），不再固定宣称只读；面板本身无 drag/无写入口。 */}
       {sketchSystem && (sketchActive || sketchSystem.sketchV2ModeIssue !== undefined) && (
         <SketchV2DesignReadout
           mode={sketchSystem.sketchV2Mode ?? 'off'}
           modeIssue={sketchSystem.sketchV2ModeIssue}
+          editorMode={sketchSystem.sketchV2EditorMode ?? 'off'}
+          editorModeIssue={sketchSystem.sketchV2EditorModeIssue}
           design={sketchSystem.v2Design}
           error={sketchSystem.v2DesignError}
         />
@@ -1711,6 +2875,13 @@ export function PartStudioCanvas({
         connection={connection}
         onFitView={fitVisible}
         featureEditBlockedReason={featureEditBlockedReason}
+        {...(relationManageMenu === undefined ? {} : { relationMenu: relationManageMenu })}
+        onEditRelation={handleEditRelation}
+        onSkipRelationInstances={handleSkipRelationInstances}
+        onDeleteRelation={handleDeleteRelation}
+        {...(v2Active
+          ? { activeToolLabel: activeSketchToolLabel, onExitTool: exitActiveSketchTool }
+          : {})}
       />
 
       {/* T6 内联非模态对话框（os-30/os-31：画布左上角，不遮罩画布）。
@@ -2001,6 +3172,8 @@ export function PartStudioCanvas({
             selectDatum(plane === 'top' || plane === 'front' || plane === 'right' ? plane : null);
           }}
           applyOp={applyOp}
+          createSketchV2={createSketchV2}
+          deleteSketchV2={deleteSketchV2}
           canEdit={canEdit}
           showConstraints={showConstraintsForSketch}
           onShowConstraintsChange={setShowConstraints}

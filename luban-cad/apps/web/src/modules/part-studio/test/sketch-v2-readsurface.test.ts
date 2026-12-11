@@ -201,6 +201,42 @@ describe('parseSketchDesignReadV2（shared 严格解析）', () => {
     }
   });
 
+  it('unavailable 新形状：canonical sketchId 或 BIS sketchElementId 恰一，字段原样透出', () => {
+    const canonical = parseSketchDesignReadV2({ kind: 'unavailable', sketchId, code: 'sketch/not-v2' });
+    expect(canonical).toMatchObject({
+      kind: 'unavailable',
+      code: 'sketch/not-v2',
+      sketchId,
+    });
+    expect(canonical).not.toHaveProperty('sketchElementId');
+
+    const byElement = parseSketchDesignReadV2({
+      kind: 'unavailable',
+      sketchElementId: '0x20000000042',
+      code: 'sketch/not-v2',
+    });
+    expect(byElement).toMatchObject({
+      kind: 'unavailable',
+      code: 'sketch/not-v2',
+      sketchElementId: '0x20000000042',
+    });
+    expect(byElement).not.toHaveProperty('sketchId');
+  });
+
+  it('unavailable 双给/都缺/非法元素 id → shared 严格 parser 拒绝（invalid，不回退 legacy）', () => {
+    for (const raw of [
+      { kind: 'unavailable', code: 'sketch/not-v2' },
+      { kind: 'unavailable', sketchId, sketchElementId: '0x20000000042', code: 'sketch/not-v2' },
+      { kind: 'unavailable', sketchElementId: 'sketch-1', code: 'sketch/not-v2' },
+      { kind: 'unavailable', sketchId: '0x20000000042', code: 'sketch/not-v2' },
+    ]) {
+      const outcome = parseSketchDesignReadV2(raw);
+      expect(outcome.kind).toBe('invalid');
+      if (outcome.kind !== 'invalid') continue;
+      expect(outcome.issue.code).toBe('rpc-v2/invalid-id');
+    }
+  });
+
   it('未知 key → rpc-v2/unknown-key（严格解析，不回退 legacy）', () => {
     const outcome = parseSketchDesignReadV2(readResultPayload({ solved: { entities: [] } }));
     expect(outcome.kind).toBe('invalid');
@@ -249,9 +285,20 @@ describe('parseSketchDesignReadV2（shared 严格解析）', () => {
 describe('evaluateSketchV2LegacyWriteGate（v2 草图 legacy 写 fail-closed）', () => {
   const base = { sketchId: 'sk-1', v2Summary: false, designReady: false } as const;
 
-  it('off：legacy 写路径不变（即使行有 v2 summary 字段）', () => {
-    expect(evaluateSketchV2LegacyWriteGate({ ...base, mode: 'off', v2Summary: true }))
-      .toEqual({ kind: 'legacy' });
+  it('off + v2 summary → blocked（v2 行任何模式都不得走 legacy 写）', () => {
+    const gate = evaluateSketchV2LegacyWriteGate({ ...base, mode: 'off', v2Summary: true });
+    expect(gate.kind).toBe('blocked');
+    if (gate.kind === 'blocked')
+      expect(gate.issue.code).toBe('web-sketch-v2/legacy-write-blocked');
+  });
+
+  it('off + design ready → blocked', () => {
+    const gate = evaluateSketchV2LegacyWriteGate({ ...base, mode: 'off', designReady: true });
+    expect(gate.kind).toBe('blocked');
+  });
+
+  it('off + legacy 草图 → legacy（v1 不误伤）', () => {
+    expect(evaluateSketchV2LegacyWriteGate({ ...base, mode: 'off' })).toEqual({ kind: 'legacy' });
   });
 
   it('shadow/enforce + v2 summary → blocked（稳定码）', () => {

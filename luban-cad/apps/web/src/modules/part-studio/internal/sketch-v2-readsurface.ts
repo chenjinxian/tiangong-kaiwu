@@ -7,16 +7,19 @@
  * 边界：
  * - `VITE_SKETCH_V2_MODE=off|shadow|enforce`，**缺省 off**；非法值 fail-closed 到
  *   off 并给出可见稳定诊断（`web-sketch-v2/invalid-mode`）。
- * - off：legacy `getSketch`/`updateSketch` 行为逐字不变，**零** `getSketchDesign` RPC。
+ * - off：v1 草图保持 legacy `getSketch`/`updateSketch` 行为，**零** `getSketchDesign`
+ *   RPC；**v2 草图行在任何模式都不得走 legacy 写**（见下方写门）。
  * - shadow/enforce：只在读面消费 `getSketchDesign`，用 shared
  *   `parseSketchDesignReadResultV2` 严格解析（未知 key/非法 ID/hash 一律 fail-closed）；
  *   `SketchDefinitionV2` 是唯一设计事实，摘要只做计数。
  * - **不写 v2**：本模块不构造 `SketchEditRequestV2`、不调用 `applySketchEdit`、不提供
- *   drag；v2 草图的 legacy `updateSketch`/`updateSketchConstraint` 写路径在 shadow/
- *   enforce 下以 `web-sketch-v2/legacy-write-blocked` 零写阻断。
+ *   drag；v2 草图的 legacy `updateSketch`/`updateSketchConstraint` 写路径在**所有模式**
+ *   以 `web-sketch-v2/legacy-write-blocked` 零写阻断。
  * - backend `sketch/not-v2`、`sketch/migration-required`、`sketch/format-unavailable`、
  *   `PARAMS_VERSION_UNSUPPORTED`、`sketch/invalid-design`、`sketch/not-authorized`、
- *   `sketch/internal` 原样作为稳定码透出；v2 设计不可用时**不得**回退 legacy 读面。
+ *   `sketch/internal` 原样作为稳定码透出；unavailable 信封携带恰一身份
+ *   （canonical `sketchId` 或元素 id 寻址的 `sketchElementId`）；v2 设计不可用
+ *   时**不得**回退 legacy 读面（legacy 分类由 W-16 classifier 按身份字段判定）。
  */
 
 import {
@@ -108,6 +111,12 @@ export interface SketchV2DesignSummary {
 export interface SketchV2DesignView {
   readonly design: SketchDesignV2Read;
   readonly summary: SketchV2DesignSummary;
+  /**
+   * V2-B01：该设计读面对应的活动草图身份（store.sketch.activeSketchId，草图
+   * 元素 id；**不是** canonical design.sketchId）。仅用于显示层门（切换草图时
+   * 防止旧设计短暂串显）；不参与身份寻址。
+   */
+  readonly activeSketchId?: string;
 }
 
 function countKinds(items: readonly { readonly kind: string }[]): Record<string, number> {
@@ -143,6 +152,14 @@ export type SketchV2DesignReadOutcome =
     readonly kind: 'unavailable';
     /** backend 设计读面稳定码（不降级、不猜）。 */
     readonly code: SketchDesignReadErrorCode;
+    /**
+     * v1.90 additive（2026-12-10）：unavailable 信封的身份恰一。
+     * 目标解析到 v2 设计身份时给出 canonical `lbid_` `sketchId`；按元素 id
+     * 寻址（legacy 行/不存在/已删除草图）时给出 `sketchElementId`。二者不会
+     * 同时出现；不得互相推导/伪造。
+     */
+    readonly sketchId?: string;
+    readonly sketchElementId?: string;
     readonly diagnostics: readonly SketchDiagnostic[];
     readonly issue: SketchV2Issue;
   }
@@ -178,6 +195,10 @@ export function parseSketchDesignReadV2(
     return {
       kind: 'unavailable',
       code: parsed.code,
+      ...(parsed.sketchId === undefined ? {} : { sketchId: parsed.sketchId }),
+      ...(parsed.sketchElementId === undefined
+        ? {}
+        : { sketchElementId: parsed.sketchElementId }),
       diagnostics: parsed.diagnostics ?? [],
       issue: {
         code: parsed.code,
@@ -223,14 +244,12 @@ export type SketchV2LegacyWriteGate =
 
 /**
  * 唯一 legacy 草图写门：
- * - off → legacy（历史行为逐字不变，包括合法 v2 summary 行的旧写路径）；
- * - shadow/enforce + v2 识别（summary 或 design read）→ blocked 稳定码；
- * - shadow/enforce + legacy 草图 → legacy（不误伤）。
+ * - v2 识别（summary 或 design read）→ blocked 稳定码，**与 mode 无关**；
+ * - 非 v2 草图 → legacy（v1 历史行为；off/shadow/enforce 均不误伤 v1）。
  */
 export function evaluateSketchV2LegacyWriteGate(
   input: SketchV2LegacyWriteGateInput,
 ): SketchV2LegacyWriteGate {
-  if (input.mode === 'off') return { kind: 'legacy' };
   if (input.v2Summary || input.designReady)
     return { kind: 'blocked', issue: sketchV2LegacyWriteBlockedIssue(input.sketchId) };
   return { kind: 'legacy' };

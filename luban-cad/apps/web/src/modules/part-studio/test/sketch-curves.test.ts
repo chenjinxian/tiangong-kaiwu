@@ -50,6 +50,16 @@ describe('sketchEntriesToWorldPolylines', () => {
     expect(sketchEntriesToWorldPolylines([{ ...entry(RECT), featureType: 'extrude' }])).toEqual([]);
   });
 
+  it('V2-B01：v2 行（行级或 params 内 paramsVersion=2）v1 显示通道跳过', () => {
+    expect(sketchEntriesToWorldPolylines([{ ...entry(RECT), paramsVersion: 2 }])).toEqual([]);
+    expect(sketchEntriesToWorldPolylines([{
+      ...entry(RECT),
+      params: { entities: RECT, constraints: [], plane: XY_PLANE, paramsVersion: 2 },
+    }])).toEqual([]);
+    // legacy 对照：同一 params 无 v2 标记仍正常显示。
+    expect(sketchEntriesToWorldPolylines([entry(RECT)])).toHaveLength(4);
+  });
+
   it('圆/弧采样闭合端点，贝塞尔按 32 段采样', () => {
     const entities: SketchEntityDto[] = [
       { kind: 'circle', id: 1, center: { x: 0, y: 0 }, radius: 2 },

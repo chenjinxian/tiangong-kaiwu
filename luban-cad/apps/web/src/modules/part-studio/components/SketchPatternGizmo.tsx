@@ -13,8 +13,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScreenViewport } from '@itwin/core-frontend';
+import { IModelApp, NotifyMessageDetails, OutputMessagePriority } from '@itwin/core-frontend';
 import { Point3d } from '@itwin/core-geometry';
-import type { SketchConstraintDto, SketchDto, SketchEntityDto } from '@luban-cad/shared';
+import type {
+  SketchConstraintDto,
+  SketchDesignV2Read,
+  SketchDto,
+  SketchEditRelationV1,
+  SketchEntityDto,
+} from '@luban-cad/shared';
 import { sketchEntitiesToWorldPolylines } from '../internal/sketch-curves.js';
 import type { SketchEntitySelection } from '../internal/sketch-entity-picker.js';
 import {
@@ -24,10 +31,39 @@ import {
   SKETCH_PATTERN_MAX_COUNT,
   SKETCH_PATTERN_MAX_TOTAL,
   SKETCH_PATTERN_MIN_COUNT,
+  type SketchLinearPatternResult,
 } from '../internal/sketch-pattern.js';
 import { registerSketchPatternCommit } from '../internal/sketch-pattern-session.js';
 import { screenToSketchLocal } from '../internal/sketch-screen.js';
-import { sketchPlaneFrameFrom } from '../tools/sketch/sketch-plane.js';
+import { buildSketchV2DisplayModel } from '../internal/sketch-v2-display.js';
+import { sketchV2EditToolIssueToast } from '../internal/sketch-v2-edit-tools.js';
+import { getSketchSystem } from '../hooks/useSketchSystem.js';
+import { intersectViewRayWithPlane } from '../tools/sketch/sketch-pick.js';
+import {
+  sketchPlaneFrameFrom,
+  type SketchPlaneFrame,
+} from '../tools/sketch/sketch-plane.js';
+import {
+  readSketchV2ToolRuntime,
+  revalidateSketchV2ToolPin,
+  type SketchV2ToolPin,
+} from '../tools/sketch/sketch-v2-edit-tool-support.js';
+import { resolveSketchV2RelationsMode } from '../tools/sketch/sketch-relations-v2-mode.js';
+import {
+  commitSketchV2PatternRelation,
+  commitSketchV2PatternRelationUpdate,
+  planSketchV2PatternRelation,
+  planSketchV2PatternRelationUpdate,
+  resolveSketchV2PatternGizmoAction,
+  sketchPatternRelationIdFromOutcome,
+  sketchV2PatternEditInitialState,
+  sketchV2PatternInputFromGizmo,
+  type SketchPatternEditFlags,
+  type SketchPatternRelationCreateInput,
+  type SketchPatternRelationPlanResult,
+  type SketchPatternRelationUpdatePlanResult,
+  type SketchV2PatternGizmoState,
+} from '../tools/sketch/sketch-pattern-relation-v2-logic.js';
 import './SketchPlanePicker.css';
 
 export interface SketchPatternApplyResult {
@@ -37,10 +73,19 @@ export interface SketchPatternApplyResult {
 
 export interface SketchPatternGizmoProps {
   viewport?: ScreenViewport | null;
-  sketch: SketchDto;
+  /**
+   * v1 活动草图；v2 enforce 面为 undefined（v2 分支只用 v2 design/frame）。
+   * 缺省时只有 relations enforce + v2 运行时才可能渲染。
+   */
+  sketch?: SketchDto;
   /** 阵列/变换类型（Onshape 变换组：线性/环形/变换平移首切片）。 */
   kind: 'linear' | 'circular' | 'transform';
   selected: readonly SketchEntitySelection[];
+  /**
+   * v2 canonical 曲线 seed ids（唯一选择权威 `store.canvas.selection` 的只读
+   * 投影；v1 面忽略）。本切片不做第二选择状态。
+   */
+  v2SeedEntityIds?: readonly string[];
   /** 宿主一次 updateSketch 提交；失败返回错误文案。 */
   onApply: (
     entities: SketchEntityDto[],
@@ -50,6 +95,136 @@ export interface SketchPatternGizmoProps {
   /** 退出阵列模式（提交成功后由本组件调用）。 */
   onCancel: () => void;
   onError: (message: string) => void;
+  /**
+   * P1-A 关系管理（default off）：会话由「Edit pattern」入口启动（store
+   * `startSketchPattern(kind, { relationId })`）时置 true；此时 gizmo 进入
+   * 编辑模式，绝不回退创建/v1。
+   */
+  editRelationRequested?: boolean;
+  /** 编辑会话目标（宿主从当前 v2 设计账本解析；缺失/kind 不符稳定拒绝）。 */
+  editRelation?: SketchEditRelationV1;
+  /** 编辑提交成功（宿主清空选择；设计读面已由 applyV2Edit 刷新）。 */
+  onRelationUpdated?: () => void;
+}
+
+/** v1：既有独立副本 gizmo 逐字不变；v2：shared relation 计划/提交。 */
+type SketchPatternGizmoMode =
+  | { readonly kind: 'v1' }
+  | {
+      readonly kind: 'v2';
+      readonly design: SketchDesignV2Read;
+      readonly frame: SketchPlaneFrame;
+      readonly pin: SketchV2ToolPin;
+      /** 编辑既有 Pattern relation（同一 gizmo；缺省=创建新关系）。 */
+      readonly editRelation?: SketchEditRelationV1;
+    };
+
+interface SketchPatternGizmoBodyProps extends SketchPatternGizmoProps {
+  readonly mode: SketchPatternGizmoMode;
+}
+
+/** 稳定引用：v1 路径的 memo 依赖不随父组件重渲染抖动。 */
+const V1_GIZMO_MODE: SketchPatternGizmoMode = Object.freeze({ kind: 'v1' });
+
+/**
+ * 唯一入口（ribbon `sketchLinearPattern`/`sketchCircularPattern` → 同一
+ * gizmo 会话）：relations 开关 off → 既有 v1 组件逐字不变；enforce → 按既有
+ * v2 工具运行时分派（blocked → 零写 + 稳定 toast + 取消会话；v2 →
+ * linear/circular relation 分支；transform → fail-closed 不写）。不注册第二
+ * 工具/工具 id/预览管线。
+ */
+export function SketchPatternGizmo(props: SketchPatternGizmoProps): React.JSX.Element | null {
+  const relations = React.useMemo(() => resolveSketchV2RelationsMode(), []);
+  if (relations.mode !== 'enforce') {
+    return props.sketch === undefined
+      ? null
+      : <SketchPatternGizmoBody {...props} sketch={props.sketch} mode={V1_GIZMO_MODE} />;
+  }
+  return <SketchPatternGizmoEnforced {...props} />;
+}
+
+function SketchPatternGizmoEnforced(
+  props: SketchPatternGizmoProps,
+): React.JSX.Element | null {
+  const { t } = useTranslation();
+  // 运行时在模态开始时读取一次并 pin（与 Mirror 工具同口径）；写入前由
+  // `revalidateSketchV2ToolPin` 复验。
+  const runtime = React.useMemo(() => readSketchV2ToolRuntime(), []);
+  const action = resolveSketchV2PatternGizmoAction({
+    relationsMode: 'enforce',
+    runtimeMode: runtime.mode,
+    kind: props.kind,
+    hasV1Sketch: props.sketch !== undefined,
+  });
+  const exit = action.startsWith('exit-');
+  const editRequested = props.editRelationRequested === true;
+  const editRelation = props.editRelation;
+  const expectedRelationKind = props.kind === 'linear'
+    ? 'linearPattern'
+    : props.kind === 'circular'
+      ? 'circularPattern'
+      : undefined;
+  // 编辑会话目标：必须是可写 v2 面 + 同一会话 kind 的持久 relation；否则
+  // 稳定拒绝（绝不以创建/v1 路径继续）。
+  const editTargetReady = editRequested
+    && editRelation !== undefined
+    && expectedRelationKind !== undefined
+    && editRelation.kind === expectedRelationKind;
+  const editTargetMissing = editRequested && action === 'v2' && !editTargetReady;
+  const editUnavailable = editRequested && action !== 'v2' && action !== 'exit-blocked';
+  const { onCancel, onError } = props;
+  React.useEffect(() => {
+    if (editTargetMissing || editUnavailable) {
+      onError(t('partStudio.sketch.editV2.failed', {
+        code: 'web-sketch-v2-relations/relation-not-found',
+        path: 'editRelations',
+        message: 'the requested pattern relation is not available in the editable v2 design; nothing was written',
+      }));
+      onCancel();
+      return;
+    }
+    if (!exit) return;
+    if (action === 'exit-blocked' && runtime.mode === 'blocked') {
+      onError(sketchV2EditToolIssueToast(runtime.issue));
+    } else if (action === 'exit-unsupported-kind') {
+      onError(t('partStudio.sketch.editV2.unsupported', {
+        code: 'sketch/unsupported-relation-kind',
+        path: 'sketch.pattern.kind',
+        message: 'transform is a one-shot operation, not a sketch relation',
+      }));
+    } else {
+      onError(t('partStudio.sketch.editV2.unavailable', {
+        code: 'web-sketch-v2-edit/design-not-active',
+        path: 'sketch.activeSketchId',
+        message: 'no editable v2 sketch write target for the pattern relation',
+      }));
+    }
+    onCancel();
+  }, [action, editTargetMissing, editUnavailable, exit, runtime, onCancel, onError, t]);
+
+  if (editTargetMissing || editUnavailable) return null;
+  if (action === 'v1' && props.sketch !== undefined) {
+    return <SketchPatternGizmoBody {...props} sketch={props.sketch} mode={V1_GIZMO_MODE} />;
+  }
+  if (action === 'v2' && runtime.mode === 'v2') {
+    return (
+      <SketchPatternGizmoBody
+        {...props}
+        mode={{
+          kind: 'v2',
+          design: runtime.design,
+          frame: runtime.frame,
+          pin: {
+            activeSketchId: runtime.activeSketchId,
+            designSketchId: runtime.designSketchId,
+            frame: runtime.frame,
+          },
+          ...(editTargetReady && editRelation !== undefined ? { editRelation } : {}),
+        }}
+      />
+    );
+  }
+  return null;
 }
 
 const DEFAULT_SPACING_MM = 10;
@@ -87,29 +262,62 @@ function formatMm(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : String(rounded);
 }
 
-export function SketchPatternGizmo({
+function SketchPatternGizmoBody({
   viewport,
   sketch,
   kind,
   selected,
+  v2SeedEntityIds = [],
   onApply,
   onCancel,
   onError,
-}: SketchPatternGizmoProps): React.JSX.Element | null {
+  onRelationUpdated,
+  mode,
+}: SketchPatternGizmoBodyProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const [directionRad, setDirectionRad] = React.useState(0);
-  const [spacingMm, setSpacingMm] = React.useState(DEFAULT_SPACING_MM);
-  const [count, setCount] = React.useState(DEFAULT_COUNT);
+  // P1-A 关系管理（default off）：同一 gizmo 的编辑模式。初始值来自持久
+  // relation（宿主按会话 relationId 解析）；创建会话保持既有缺省。
+  const editInitial = React.useMemo(
+    () => (mode.kind === 'v2' && mode.editRelation !== undefined
+      ? sketchV2PatternEditInitialState(mode.design, mode.editRelation)
+      : undefined),
+    [mode],
+  );
+  const editState = editInitial !== undefined && editInitial.ok ? editInitial.state : undefined;
+  const editInitialIssue = editInitial !== undefined && editInitial.ok === false
+    ? editInitial.issue
+    : undefined;
+  const [editFlags, setEditFlags] = React.useState<SketchPatternEditFlags>({});
+  const [directionRad, setDirectionRad] = React.useState(editState?.directionRad ?? 0);
+  const [spacingMm, setSpacingMm] = React.useState(editState?.distance ?? DEFAULT_SPACING_MM);
+  const [count, setCount] = React.useState(editState?.count ?? DEFAULT_COUNT);
   // 2026-11-13（live 证据 98/99）：线性阵列第二方向（默认垂直、1 行=未启用）。
-  const [secondDirectionRad, setSecondDirectionRad] = React.useState(Math.PI / 2);
-  const [secondSpacingMm, setSecondSpacingMm] = React.useState(DEFAULT_SPACING_MM);
-  const [secondCount, setSecondCount] = React.useState(1);
+  const [secondDirectionRad, setSecondDirectionRad] = React.useState(
+    editState?.secondDirectionRad ?? Math.PI / 2,
+  );
+  const [secondSpacingMm, setSecondSpacingMm] = React.useState(
+    editState?.secondDistance ?? DEFAULT_SPACING_MM,
+  );
+  const [secondCount, setSecondCount] = React.useState(editState?.secondCount ?? 1);
   // 环形阵列：旋转中心（草图局部）与总角度（默认整周；拖动角度手柄或输入角度
   // 可改为部分角度——Onshape 帮助：drag the arrowhead to reduce the angle）。
-  const [centerLocal, setCenterLocal] = React.useState({ u: 0, v: 0 });
-  const [angleDeg, setAngleDeg] = React.useState(360);
+  const [centerLocal, setCenterLocal] = React.useState(
+    editState === undefined
+      ? { u: 0, v: 0 }
+      : { u: editState.center.x, v: editState.center.y },
+  );
+  const [angleDeg, setAngleDeg] = React.useState(
+    editState === undefined ? 360 : (editState.angleRad * 180) / Math.PI,
+  );
   const angleRad = (angleDeg * Math.PI) / 180;
+  const markEditFlag = React.useCallback(
+    (key: keyof SketchPatternEditFlags): void => {
+      if (editState === undefined) return;
+      setEditFlags((previous) => (previous[key] === true ? previous : { ...previous, [key]: true }));
+    },
+    [editState],
+  );
   // 变换：选中几何的局部位移 + 绕选区质心的旋转/均匀缩放。
   const [deltaLocal, setDeltaLocal] = React.useState({ u: 0, v: 0 });
   const [rotationRad, setRotationRad] = React.useState(0);
@@ -122,15 +330,47 @@ export function SketchPatternGizmo({
   const editingRef = React.useRef(editing);
   editingRef.current = editing;
 
-  const seedIds = React.useMemo(
+  const v1SeedIds = React.useMemo(
     () => new Set(selected.filter((entry) => entry.part === 'curve').map((entry) => entry.entityId)),
     [selected],
   );
-  const seedPolylines = React.useMemo(
-    () => sketchEntitiesToWorldPolylines(sketch.entities, sketch.plane)
-      .filter((line) => seedIds.has(line.entityId)),
-    [sketch.entities, sketch.plane, seedIds],
+  // 编辑会话的 seed 来自持久 relation（不以当前选择替换）；创建会话沿用
+  // 唯一选择权威的只读投影。
+  const effectiveV2SeedEntityIds = React.useMemo<readonly string[]>(
+    () => editState?.seedEntityIds ?? v2SeedEntityIds,
+    [editState, v2SeedEntityIds],
   );
+  const v2SeedIdSet = React.useMemo(
+    () => new Set(effectiveV2SeedEntityIds),
+    [effectiveV2SeedEntityIds],
+  );
+  const v2DisplayModel = React.useMemo(
+    () => (mode.kind === 'v2' ? buildSketchV2DisplayModel(mode.design) : undefined),
+    [mode],
+  );
+  const seedPolylines = React.useMemo((): readonly { readonly points: readonly Point3d[] }[] => {
+    if (mode.kind === 'v2') {
+      if (v2DisplayModel === undefined) return [];
+      const curveLines = v2DisplayModel.curves
+        .filter((curve) => v2SeedIdSet.has(curve.entityId))
+        .map((curve) => ({ points: curve.points }));
+      // point seed 没有 curve 采样：取代表点/顶点标记，手柄与预览中心才有
+      // 锚点（仅设计名义显示，不参与命中/持久化）。
+      const seedPointEntityIds = new Set(
+        mode.design.definition.entities
+          .filter((entity) => entity.kind === 'point' && v2SeedIdSet.has(String(entity.id)))
+          .map((entity) => String(entity.id)),
+      );
+      const pointMarkers = [
+        ...v2DisplayModel.points.filter((point) => v2SeedIdSet.has(point.entityId)),
+        ...v2DisplayModel.vertices.filter((vertex) => seedPointEntityIds.has(vertex.entityId)),
+      ].map((marker) => ({ points: [marker.position] as readonly Point3d[] }));
+      return [...curveLines, ...pointMarkers];
+    }
+    if (sketch === undefined) return [];
+    return sketchEntitiesToWorldPolylines(sketch.entities, sketch.plane)
+      .filter((line) => v1SeedIds.has(line.entityId));
+  }, [mode, v2DisplayModel, v2SeedIdSet, sketch, v1SeedIds]);
   const seedCenter = React.useMemo(() => {
     let x = 0;
     let y = 0;
@@ -146,11 +386,20 @@ export function SketchPatternGizmo({
     }
     return points > 0 ? Point3d.create(x / points, y / points, z / points) : undefined;
   }, [seedPolylines]);
-  const frame = React.useMemo(() => sketchPlaneFrameFrom(sketch.plane), [sketch.plane]);
-  const seedLocal = React.useMemo(() => seedCenter ? frame.toLocal(seedCenter) : undefined, [seedCenter, frame]);
+  const frame = React.useMemo(() => {
+    if (mode.kind === 'v2') return mode.frame;
+    return sketch === undefined ? undefined : sketchPlaneFrameFrom(sketch.plane);
+  }, [mode, sketch]);
+  const seedLocal = React.useMemo(
+    () => (seedCenter !== undefined && frame !== undefined ? frame.toLocal(seedCenter) : undefined),
+    [seedCenter, frame],
+  );
 
-  const preview = React.useMemo(
-    () => kind === 'linear'
+  // v1 独立副本预览（off/legacy 面逐字保持）；v2 面绝不计算/提交 v1 副本。
+  const preview = React.useMemo((): SketchLinearPatternResult => {
+    if (mode.kind === 'v2' || sketch === undefined)
+      return { ok: false, error: 'no-selection' };
+    return kind === 'linear'
       ? buildSketchLinearPattern(sketch.entities, sketch.constraints, selected, {
         directionRad,
         spacingLocal: spacingMm / 1000,
@@ -172,15 +421,95 @@ export function SketchPatternGizmo({
           rotationRad,
           scale,
           origin: { u: seedLocal?.u ?? 0, v: seedLocal?.v ?? 0 },
-        }),
-    [
-      kind, sketch.entities, sketch.constraints, selected, directionRad, spacingMm, count,
-      secondDirectionRad, secondSpacingMm, secondCount,
-      centerLocal, angleRad, deltaLocal, rotationRad, scale, seedLocal,
-    ],
+        });
+  }, [
+    mode.kind, sketch, kind, selected, directionRad, spacingMm, count,
+    secondDirectionRad, secondSpacingMm, secondCount,
+    centerLocal, angleRad, deltaLocal, rotationRad, scale, seedLocal,
+  ]);
+
+  // v2 relation 输入映射（direction=angle、second 仅 count>=2、center=nominal，
+  // 与 v1 gizmo 字段一一对应；不新增用户开关）。
+  const v2PatternInput = React.useMemo((): SketchPatternRelationCreateInput | undefined => {
+    if (mode.kind !== 'v2' || editState !== undefined) return undefined;
+    return sketchV2PatternInputFromGizmo({
+      kind: kind === 'circular' ? 'circular' : 'linear',
+      seedEntityIds: v2SeedEntityIds,
+      directionRad,
+      distance: spacingMm,
+      count,
+      secondDirectionRad,
+      secondDistance: secondSpacingMm,
+      secondCount,
+      center: { x: centerLocal.u, y: centerLocal.v },
+      angleRad,
+    });
+  }, [
+    mode.kind, editState, kind, v2SeedEntityIds, directionRad, spacingMm, count,
+    secondDirectionRad, secondSpacingMm, secondCount, centerLocal, angleRad,
+  ]);
+
+  // 编辑模式当前 gizmo 状态（持久模式字段原样带回；touched 标志由手柄动作
+  // 置位，决定是否放弃 line/entity 分支与重算 equalSpacing）。
+  const editGizmoState = React.useMemo((): SketchV2PatternGizmoState | undefined => {
+    if (editState === undefined) return undefined;
+    return {
+      kind: editState.kind === 'linearPattern' ? 'linear' : 'circular',
+      seedEntityIds: editState.seedEntityIds,
+      directionRad,
+      distance: spacingMm,
+      count,
+      secondDirectionRad,
+      secondDistance: secondSpacingMm,
+      secondCount,
+      center: { x: centerLocal.u, y: centerLocal.v },
+      angleRad,
+      ...(editState.directionMode === undefined ? {} : { directionMode: editState.directionMode }),
+      ...(editState.secondDirectionMode === undefined
+        ? {}
+        : { secondDirectionMode: editState.secondDirectionMode }),
+      ...(editState.centerMode === undefined ? {} : { centerMode: editState.centerMode }),
+      equalSpacing: editState.equalSpacing,
+      ...(editState.reverse === undefined ? {} : { reverse: editState.reverse }),
+      ...(editState.centered === undefined ? {} : { centered: editState.centered }),
+    };
+  }, [
+    editState, directionRad, spacingMm, count, secondDirectionRad, secondSpacingMm,
+    secondCount, centerLocal, angleRad,
+  ]);
+
+  // shared `expandSketchRelationPlan` 纯投影（合成预览账本；零写/零 RPC）。
+  // 创建/编辑共用同一预览管线；编辑只在 count/second 增大时补缺失槽位。
+  const v2Plan = React.useMemo(
+    (): SketchPatternRelationPlanResult | SketchPatternRelationUpdatePlanResult | undefined => {
+      if (mode.kind !== 'v2') return undefined;
+      if (editState !== undefined && editGizmoState !== undefined) {
+        return planSketchV2PatternRelationUpdate(
+          mode.design,
+          editState.relationId,
+          editGizmoState,
+          editFlags,
+        );
+      }
+      if (v2PatternInput === undefined) return undefined;
+      return planSketchV2PatternRelation(mode.design, v2PatternInput);
+    },
+    [mode, editState, editGizmoState, editFlags, v2PatternInput],
   );
+
+  const patternReady = mode.kind === 'v2' ? v2Plan?.ok === true : preview.ok;
+  const v2PreviewTruncated = v2Plan?.ok === true && 'updateRelation' in v2Plan.plan
+    ? v2Plan.plan.previewTruncated
+    : false;
+  const v2PreviewInstanceCount = v2Plan?.ok === true && 'updateRelation' in v2Plan.plan
+    ? v2Plan.plan.previewInstanceCount
+    : 0;
+  const v2PreviewInstanceLimit = v2Plan?.ok === true && 'updateRelation' in v2Plan.plan
+    ? v2Plan.plan.previewInstanceLimit
+    : 0;
+
   const circularCenterWorld = React.useMemo(
-    () => frame.toWorld(centerLocal),
+    () => (frame === undefined ? undefined : frame.toWorld(centerLocal)),
     [frame, centerLocal],
   );
 
@@ -207,14 +536,16 @@ export function SketchPatternGizmo({
   }, [viewport, canvasBox]);
 
   const seedClient = seedCenter ? toClient(seedCenter) : undefined;
-  const spacingLocal = spacingMm / 1000;
-  const firstWorld = seedLocal
+  // v1 gizmo 局部单位=米（UI mm/1000）；v2 设计局部单位=canonical mm。
+  const designUnitsPerMm = mode.kind === 'v2' ? 1 : 1 / 1000;
+  const spacingLocal = spacingMm * designUnitsPerMm;
+  const firstWorld = seedLocal && frame
     ? frame.toWorld({
       u: seedLocal.u + Math.cos(directionRad) * spacingLocal,
       v: seedLocal.v + Math.sin(directionRad) * spacingLocal,
     })
     : undefined;
-  const lastWorld = seedLocal
+  const lastWorld = seedLocal && frame
     ? frame.toWorld({
       u: seedLocal.u + Math.cos(directionRad) * spacingLocal * (count - 1),
       v: seedLocal.v + Math.sin(directionRad) * spacingLocal * (count - 1),
@@ -244,21 +575,23 @@ export function SketchPatternGizmo({
     x: seedClient.x + screenDir.x * spacingPx * 0.5 + perp.x * 16,
     y: seedClient.y + screenDir.y * spacingPx * 0.5 + perp.y * 16,
   } : undefined;
-  const centerClient = kind === 'circular' ? toClient(circularCenterWorld) : undefined;
+  const centerClient = kind === 'circular' && circularCenterWorld !== undefined
+    ? toClient(circularCenterWorld)
+    : undefined;
   // 环形阵列的计数手柄放在种子左上方，给角度手柄（弧末端外侧）留出独立命中区。
   const countHandle = kind === 'circular'
     ? (seedClient ? { x: seedClient.x - 18, y: seedClient.y - 18 } : undefined)
     : (lastClient ? { x: lastClient.x + perp.x * 16, y: lastClient.y + perp.y * 16 } : undefined);
 
   // 2026-11-13：线性阵列第二方向（独立方向；默认垂直于第一方向）。
-  const secondSpacingLocal = secondSpacingMm / 1000;
-  const secondFirstWorld = seedLocal
+  const secondSpacingLocal = secondSpacingMm * designUnitsPerMm;
+  const secondFirstWorld = seedLocal && frame
     ? frame.toWorld({
       u: seedLocal.u + Math.cos(secondDirectionRad) * secondSpacingLocal,
       v: seedLocal.v + Math.sin(secondDirectionRad) * secondSpacingLocal,
     })
     : undefined;
-  const secondLastWorld = seedLocal && secondCount > 1
+  const secondLastWorld = seedLocal && frame && secondCount > 1
     ? frame.toWorld({
       u: seedLocal.u + Math.cos(secondDirectionRad) * secondSpacingLocal * (secondCount - 1),
       v: seedLocal.v + Math.sin(secondDirectionRad) * secondSpacingLocal * (secondCount - 1),
@@ -293,7 +626,7 @@ export function SketchPatternGizmo({
   const circularSeedAngle = seedLocal
     ? Math.atan2(seedLocal.v - centerLocal.v, seedLocal.u - centerLocal.u)
     : 0;
-  const circularEndWorld = kind === 'circular' && seedLocal
+  const circularEndWorld = kind === 'circular' && seedLocal && frame
     ? frame.toWorld({
       u: centerLocal.u + Math.hypot(seedLocal.u - centerLocal.u, seedLocal.v - centerLocal.v)
         * Math.cos(circularSeedAngle + angleRad),
@@ -360,7 +693,8 @@ export function SketchPatternGizmo({
       return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    if (!preview.ok || !seedCenter)
+    // v1：v1 独立副本预览；v2：shared expansion 预览计划（同一预览管线）。
+    if (!patternReady || !seedCenter)
       return;
 
     ctx.setLineDash([4, 4]);
@@ -381,7 +715,7 @@ export function SketchPatternGizmo({
         ctx.lineTo(secondLastView.x, secondLastView.y);
         ctx.stroke();
       }
-    } else if (kind === 'circular' && seedLocal) {
+    } else if (kind === 'circular' && seedLocal && frame) {
       const radius = Math.hypot(seedLocal.u - centerLocal.u, seedLocal.v - centerLocal.v);
       if (radius > 1e-9) {
         const startAngle = Math.atan2(seedLocal.v - centerLocal.v, seedLocal.u - centerLocal.u);
@@ -401,7 +735,7 @@ export function SketchPatternGizmo({
         }
         ctx.stroke();
       }
-    } else if (kind === 'transform' && seedLocal) {
+    } else if (kind === 'transform' && seedLocal && frame) {
       const movedCenter = frame.toWorld({
         u: seedLocal.u + deltaLocal.u,
         v: seedLocal.v + deltaLocal.v,
@@ -415,13 +749,34 @@ export function SketchPatternGizmo({
     }
     ctx.setLineDash([]);
 
-    const instanceIds = new Set(kind === 'transform'
-      ? preview.instanceCurveIds.flat()
-      : preview.instanceCurveIds.slice(1).flat());
-    if (instanceIds.size === 0)
-      return;
-    const lines = sketchEntitiesToWorldPolylines(preview.entities, sketch.plane)
-      .filter((line) => instanceIds.has(line.entityId));
+    let lines: readonly { readonly points: readonly Point3d[] }[];
+    let v2PreviewMarkers: readonly Point3d[] = [];
+    if (mode.kind === 'v2') {
+      if (v2Plan === undefined || v2Plan.ok === false)
+        return;
+      const model = buildSketchV2DisplayModel(v2Plan.plan.previewDesign);
+      const previewIds = new Set(v2Plan.plan.previewEntityIds);
+      lines = model.curves.filter((curve) => previewIds.has(curve.entityId));
+      // 生成点（point seed 实例）没有 curve 采样：用代表点/顶点标记预览。
+      v2PreviewMarkers = [
+        ...model.points
+          .filter((point) => previewIds.has(point.entityId))
+          .map((point) => point.position),
+        ...model.vertices
+          .filter((vertex) => previewIds.has(vertex.entityId))
+          .map((vertex) => vertex.position),
+      ];
+    } else {
+      if (preview.ok === false || sketch === undefined)
+        return;
+      const instanceIds = new Set(kind === 'transform'
+        ? preview.instanceCurveIds.flat()
+        : preview.instanceCurveIds.slice(1).flat());
+      if (instanceIds.size === 0)
+        return;
+      lines = sketchEntitiesToWorldPolylines(preview.entities, sketch.plane)
+        .filter((line) => instanceIds.has(line.entityId));
+    }
     for (const line of lines) {
       if (line.points.length < 2)
         continue;
@@ -441,7 +796,21 @@ export function SketchPatternGizmo({
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-  }, [preview, viewport, sketch.plane, seedCenter, lastWorld, secondLastWorld, kind, seedLocal, centerLocal, deltaLocal, frame, angleRad]);
+    if (v2PreviewMarkers.length > 0) {
+      ctx.fillStyle = PREVIEW_STROKE;
+      for (const world of v2PreviewMarkers) {
+        const screen = viewport.worldToView(world);
+        if (!Number.isFinite(screen.x) || !Number.isFinite(screen.y))
+          continue;
+        ctx.beginPath();
+        ctx.arc(screen.x, screen.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }, [
+    patternReady, v2Plan, mode.kind, preview, viewport, sketch, seedCenter, lastWorld,
+    secondLastWorld, kind, seedLocal, centerLocal, deltaLocal, frame, angleRad,
+  ]);
 
   React.useEffect(() => { draw(); }, [draw]);
   React.useEffect(() => {
@@ -457,6 +826,18 @@ export function SketchPatternGizmo({
     };
   }, [viewport, draw]);
 
+  // 编辑会话持久参数不可表达（方向线/圆心缺失、退化、kind 不符）→ 稳定错误 +
+  // 退出；绝不以创建路径继续（零写）。
+  React.useEffect(() => {
+    if (editInitialIssue === undefined) return;
+    onError(t('partStudio.sketch.editV2.failed', {
+      code: editInitialIssue.code,
+      path: editInitialIssue.path,
+      message: editInitialIssue.message,
+    }));
+    onCancel();
+  }, [editInitialIssue, onCancel, onError, t]);
+
   const errorMessage = React.useCallback((error: string): string => {
     if (error === 'no-selection')
       return t('partStudio.sketch.patternSelectPrompt');
@@ -467,7 +848,125 @@ export function SketchPatternGizmo({
     return t('partStudio.sketch.patternErrorDirection');
   }, [t]);
 
+  /** 指针事件 → 草图局部 (u,v)：v1 走既有屏幕换算；v2 走设计帧严格换算。 */
+  const resolveEventLocal = React.useCallback(
+    (event: { clientX: number; clientY: number }): { u: number; v: number } | undefined => {
+      if (!viewport) return undefined;
+      const rect = viewport.canvas.getBoundingClientRect();
+      const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      if (mode.kind === 'v2') {
+        const hit = intersectViewRayWithPlane(viewport, point, mode.frame.origin, mode.frame.normal);
+        return hit === undefined ? undefined : mode.frame.toLocal(hit);
+      }
+      return sketch === undefined ? undefined : screenToSketchLocal(viewport, sketch.plane, point);
+    },
+    [viewport, mode, sketch],
+  );
+
   const commit = React.useCallback(async (): Promise<boolean> => {
+    if (mode.kind === 'v2') {
+      if (submittingRef.current)
+        return false;
+      submittingRef.current = true;
+      setSubmitting(true);
+      try {
+        // 写目标/pin/帧复验：切换草图/连接/设计换代 → 零写 + 稳定错误 + 退出。
+        const revalidated = revalidateSketchV2ToolPin(mode.pin);
+        if (!revalidated.ok) {
+          onError(sketchV2EditToolIssueToast(revalidated.issue));
+          onCancel();
+          return false;
+        }
+        // 编辑既有 relation：以**最新设计**重新解析（仍存在/kind/seed 未变）
+        // 并从当前 gizmo 状态重建更新计划；一次 updateRelation 批次。
+        if (editState !== undefined) {
+          if (editGizmoState === undefined) {
+            onError(t('partStudio.sketch.editV2.failed', {
+              code: 'web-sketch-v2-relations/relation-not-found',
+              path: 'editRelations',
+              message: 'no editable pattern relation state is available',
+            }));
+            return false;
+          }
+          const plannedNow = planSketchV2PatternRelationUpdate(
+            revalidated.design,
+            editState.relationId,
+            editGizmoState,
+            editFlags,
+          );
+          if (plannedNow.ok === false) {
+            onError(t('partStudio.sketch.editV2.failed', {
+              code: plannedNow.issue.code,
+              path: plannedNow.issue.path,
+              message: plannedNow.issue.message,
+            }));
+            return false;
+          }
+          const updated = await commitSketchV2PatternRelationUpdate(
+            getSketchSystem(),
+            plannedNow.plan,
+          );
+          if (!updated.ok) {
+            onError(t('partStudio.sketch.editV2.failed', {
+              code: updated.code,
+              path: updated.path ?? 'applySketchEdit',
+              message: updated.error,
+            }));
+            return false;
+          }
+          IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+            OutputMessagePriority.Info,
+            t('partStudio.sketch.patternRelationUpdated'),
+          ));
+          onRelationUpdated?.();
+          onCancel();
+          return true;
+        }
+        const planned = v2PatternInput === undefined
+          ? undefined
+          : planSketchV2PatternRelation(revalidated.design, v2PatternInput);
+        if (planned === undefined || planned.ok === false) {
+          onError(t('partStudio.sketch.editV2.failed', {
+            code: planned?.issue.code ?? 'sketch/relation-invalid',
+            path: planned?.issue.path ?? 'createRelation',
+            message: planned?.issue.message ?? 'no pattern relation input',
+          }));
+          return false;
+        }
+        // 一次确认 = 一个 applyV2Edit 批次（恰好一条 createRelation op）。
+        const outcome = await commitSketchV2PatternRelation(getSketchSystem(), planned.plan);
+        if (!outcome.ok) {
+          // 后端 relation gate off / 服务端拒收：稳定码原样透出，零写、不回退 v1。
+          onError(t('partStudio.sketch.editV2.failed', {
+            code: outcome.code,
+            path: outcome.path ?? 'applySketchEdit',
+            message: outcome.error,
+          }));
+          return false;
+        }
+        const relationId = sketchPatternRelationIdFromOutcome(
+          outcome,
+          planned.plan.createRelation.draftKey,
+        );
+        if (relationId === undefined) {
+          onError(t('partStudio.sketch.editV2.failed', {
+            code: 'web-sketch-v2-relations/missing-id-map',
+            path: 'sketchEditResult.idMap',
+            message: 'createRelation committed without a relation idMap entry',
+          }));
+        } else {
+          IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+            OutputMessagePriority.Info,
+            t('partStudio.sketch.patternRelationCreated'),
+          ));
+        }
+        onCancel();
+        return true;
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    }
     if (!preview.ok) {
       onError(errorMessage(preview.error));
       return false;
@@ -489,7 +988,10 @@ export function SketchPatternGizmo({
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [preview, onApply, onCancel, onError, t, errorMessage]);
+  }, [
+    mode, editState, editGizmoState, editFlags, v2PatternInput, preview,
+    onApply, onCancel, onError, onRelationUpdated, t, errorMessage,
+  ]);
 
   const commitRef = React.useRef(commit);
   commitRef.current = commit;
@@ -503,7 +1005,7 @@ export function SketchPatternGizmo({
   // 拾取层选种子，不提交。
   React.useEffect(() => {
     const canvas = viewport?.canvas;
-    if (!canvas || !preview.ok)
+    if (!canvas || !patternReady)
       return;
     let down: { x: number; y: number } | null = null;
     const onDown = (event: PointerEvent): void => {
@@ -533,7 +1035,7 @@ export function SketchPatternGizmo({
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
     };
-  }, [viewport, preview.ok, kind, deltaLocal, rotationRad, scale, onCancel]);
+  }, [viewport, patternReady, kind, deltaLocal, rotationRad, scale, onCancel]);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -591,8 +1093,10 @@ export function SketchPatternGizmo({
           setSecondCount(next);
       } else if (current.kind === 'angle') {
         const next = Math.round(numeric * 10) / 10;
-        if (next > 0 && next <= 360)
+        if (next > 0 && next <= 360) {
           setAngleDeg(next);
+          if (editState !== undefined) markEditFlag('angleEdited');
+        }
       } else {
         const next = Math.round(numeric);
         if (next >= SKETCH_PATTERN_MIN_COUNT && next <= SKETCH_PATTERN_MAX_COUNT
@@ -601,7 +1105,7 @@ export function SketchPatternGizmo({
       }
     }
     setEditing(null);
-  }, [count, secondCount]);
+  }, [count, secondCount, editState, markEditFlag]);
 
   const startDrag = React.useCallback((kind: DragKind) => (event: React.PointerEvent<HTMLButtonElement>): void => {
     event.preventDefault();
@@ -611,13 +1115,7 @@ export function SketchPatternGizmo({
     } catch {
       // jsdom/合成事件无 pointer capture：仍按普通拖拽处理。
     }
-    const rect = viewport?.canvas?.getBoundingClientRect();
-    const startLocal = viewport && rect
-      ? screenToSketchLocal(viewport, sketch.plane, {
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-      })
-      : undefined;
+    const startLocal = resolveEventLocal(event);
     const startPointerAngle = startLocal && seedLocal
       ? Math.atan2(startLocal.v - seedLocal.v, startLocal.u - seedLocal.u)
       : undefined;
@@ -637,7 +1135,7 @@ export function SketchPatternGizmo({
       startScale: scale,
       moved: false,
     };
-  }, [count, viewport, sketch.plane, seedLocal, rotationRad, scale]);
+  }, [count, resolveEventLocal, seedLocal, rotationRad, scale]);
 
   const moveDrag = React.useCallback((event: React.PointerEvent<HTMLButtonElement>): void => {
     const drag = dragRef.current;
@@ -650,11 +1148,7 @@ export function SketchPatternGizmo({
       setCount(clamp(drag.startCount + steps, SKETCH_PATTERN_MIN_COUNT, SKETCH_PATTERN_MAX_COUNT));
       return;
     }
-    const rect = viewport.canvas.getBoundingClientRect();
-    const local = screenToSketchLocal(viewport, sketch.plane, {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-    });
+    const local = resolveEventLocal(event);
     if (!local)
       return;
     if (kind === 'circular' && drag.kind === 'angle') {
@@ -666,6 +1160,8 @@ export function SketchPatternGizmo({
       let deg = (delta * 180) / Math.PI;
       if (event.shiftKey)
         deg = Math.round(deg / 15) * 15;
+      if (drag.moved && editState !== undefined)
+        markEditFlag('angleEdited');
       setAngleDeg(clamp(deg, 1, 360));
       return;
     }
@@ -693,6 +1189,8 @@ export function SketchPatternGizmo({
       return;
     }
     if (drag.kind === 'center') {
+      if (drag.moved && editState !== undefined)
+        markEditFlag('centerEdited');
       setCenterLocal({ u: local.u, v: local.v });
       return;
     }
@@ -704,6 +1202,8 @@ export function SketchPatternGizmo({
         const step = Math.PI / 12;
         angle = Math.round(angle / step) * step;
       }
+      if (drag.moved && editState !== undefined)
+        markEditFlag('directionEdited');
       setDirectionRad(angle);
       return;
     }
@@ -713,6 +1213,8 @@ export function SketchPatternGizmo({
         const step = Math.PI / 12;
         angle = Math.round(angle / step) * step;
       }
+      if (drag.moved && editState !== undefined)
+        markEditFlag('secondDirectionEdited');
       setSecondDirectionRad(angle);
       return;
     }
@@ -741,7 +1243,11 @@ export function SketchPatternGizmo({
       Math.floor(SKETCH_PATTERN_MAX_TOTAL / Math.max(1, secondCount)),
     );
     setCount(clamp(next, SKETCH_PATTERN_MIN_COUNT, Math.min(SKETCH_PATTERN_MAX_COUNT, maxFirst)));
-  }, [viewport, seedLocal, sketch.plane, directionRad, spacingLocal, kind, secondDirectionRad, secondSpacingMm, secondCount, count, centerLocal, circularSeedAngle]);
+  }, [
+    viewport, resolveEventLocal, seedLocal, directionRad, spacingLocal, kind,
+    secondDirectionRad, secondSpacingMm, secondCount, count, centerLocal,
+    circularSeedAngle, editState, markEditFlag,
+  ]);
 
   const endDrag = React.useCallback((event: React.PointerEvent<HTMLButtonElement>): void => {
     const drag = dragRef.current;
@@ -766,27 +1272,73 @@ export function SketchPatternGizmo({
     else if (drag.kind === 'angle' && angleHandle)
       beginEdit('angle', angleHandle);
     // Onshape 帮助：单击方向箭头反转阵列方向（拖动仍是旋转/自定义方向）。
-    else if (drag.kind === 'direction')
+    else if (drag.kind === 'direction') {
+      if (editState !== undefined)
+        markEditFlag('directionEdited');
       setDirectionRad((angle) => angle + Math.PI);
-    else if (drag.kind === 'directionSecond')
+    } else if (drag.kind === 'directionSecond') {
+      if (editState !== undefined)
+        markEditFlag('secondDirectionEdited');
       setSecondDirectionRad((angle) => angle + Math.PI);
-  }, [beginEdit, spacingHandle, countHandle, secondSpacingHandle, secondCountHandle, angleHandle]);
+    }
+  }, [
+    beginEdit, spacingHandle, countHandle, secondSpacingHandle, secondCountHandle,
+    angleHandle, editState, markEditFlag,
+  ]);
 
-  if (!viewport || !sketch)
+  if (!viewport || (mode.kind === 'v1' && sketch === undefined) || editInitialIssue !== undefined)
     return null;
 
   const hasSeed = seedLocal !== undefined;
+  const previewNote = editState !== undefined && v2PreviewTruncated
+    ? ` ${t('partStudio.sketch.patternPreviewTruncated', {
+      shown: v2PreviewInstanceLimit,
+      total: v2PreviewInstanceCount,
+    })}`
+    : '';
+  // OD-07：编辑会话保留但 UI 无开关的参数模式，以只读诊断面暴露（不参与
+  // 命中/持久化；提交仍以持久 relation 为准）。
+  const preservedModes = editState === undefined
+    ? undefined
+    : [
+      `direction:${editState.directionMode.kind}`,
+      ...(editState.secondDirectionMode === undefined
+        ? []
+        : [`secondDirection:${editState.secondDirectionMode.kind}`]),
+      ...(editState.centerMode === undefined ? [] : [`center:${editState.centerMode.kind}`]),
+      `equalSpacing:${editState.equalSpacing}`,
+      ...(editState.reverse === undefined ? [] : [`reverse:${editState.reverse}`]),
+      ...(editState.centered === undefined ? [] : [`centered:${editState.centered}`]),
+    ].join(',');
   return (
     <React.Fragment>
       <canvas ref={canvasRef} className="part-studio-pattern-overlay" data-testid="sketch-pattern-preview" aria-hidden="true" />
-      <div className="part-studio-pattern-prompt" data-testid="sketch-pattern-prompt">
+      <div
+        className="part-studio-pattern-prompt"
+        data-testid="sketch-pattern-prompt"
+        {...(editState === undefined || preservedModes === undefined
+          ? {}
+          : {
+              'data-edit-relation-id': editState.relationId,
+              'data-preserved-modes': preservedModes,
+            })}
+      >
         {!seedLocal
           ? t('partStudio.sketch.patternSelectPrompt')
           : kind === 'linear'
-            ? t('partStudio.sketch.patternPrompt')
+            ? t(mode.kind === 'v2'
+              ? (editState !== undefined
+                ? 'partStudio.sketch.patternEditPromptV2'
+                : 'partStudio.sketch.patternPromptV2')
+              : 'partStudio.sketch.patternPrompt')
             : kind === 'circular'
-              ? t('partStudio.sketch.patternPromptCircular')
+              ? t(mode.kind === 'v2'
+                ? (editState !== undefined
+                  ? 'partStudio.sketch.patternEditPromptCircularV2'
+                  : 'partStudio.sketch.patternPromptCircularV2')
+                : 'partStudio.sketch.patternPromptCircular')
               : t('partStudio.sketch.patternPromptTransform')}
+        {previewNote}
       </div>
       {hasSeed && seedClient && (
         <React.Fragment>

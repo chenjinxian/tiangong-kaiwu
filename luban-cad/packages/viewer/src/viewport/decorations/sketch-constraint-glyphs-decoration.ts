@@ -24,7 +24,11 @@ import {
 } from '@itwin/core-frontend';
 import type { Point3d } from '@itwin/core-geometry';
 
-/** 已采集 live 证据的约束 glyph 种类（数据契约的更多 kind 后续按证据补）。 */
+/**
+ * 已采集 live 证据的约束 glyph 种类（数据契约的更多 kind 后续按证据补）。
+ * `normal`（2026-12-09，K10 v2 glyph slice）是**独立**种类：法向 ≠ 垂直，
+ * 符号不得复用 `perpendicular`。
+ */
 export type SketchConstraintGlyphKind =
   | 'coincident'
   | 'horizontal'
@@ -37,7 +41,8 @@ export type SketchConstraintGlyphKind =
   | 'tangent'
   | 'concentric'
   | 'fixed'
-  | 'offset';
+  | 'offset'
+  | 'normal';
 
 export interface SketchConstraintGlyphAnnotation {
   /** `constraint-<constraintId>`（与尺寸标注 `dimension-<id>` 同源口径）。 */
@@ -191,6 +196,14 @@ export function drawConstraintGlyphSymbol(
       ctx.beginPath();
       ctx.arc(0, 3.5, 7.5, Math.PI, Math.PI * 2);
       ctx.stroke();
+      break;
+    case 'normal':
+      // K10 v2：曲线（顶部窄弧）+ 端点法向射线；与 perpendicular（直角）
+      // 和 tangent（上弧 + 横线）都不同形。
+      ctx.beginPath();
+      ctx.arc(0, 3.2, 4.6, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
+      line(ctx, 0, 0.9, 0, -5.6);
       break;
   }
   ctx.restore();

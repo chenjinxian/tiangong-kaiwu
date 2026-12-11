@@ -115,6 +115,8 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>): Promise<HTMLE
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // C4 迁移 UI 构建门用例经 vi.stubEnv 改写 import.meta.env；每个用例从缺省 env 开始。
+  vi.unstubAllEnvs();
   mocks.itwinsUpdate.mockResolvedValue({ id: ITWIN_ID, displayName: '新名字' });
   mocks.imodelsUpdate.mockResolvedValue({ id: 'im-1', displayName: '新名字' });
   usePartStudioStore.setState({ viewOnly: { isActive: false } });
@@ -305,5 +307,49 @@ describe('B/A 重命名模式派生（P2.1 F5）', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(mocks.itwinsUpdate).not.toHaveBeenCalled();
     expect(mocks.imodelsUpdate).not.toHaveBeenCalled();
+  });
+});
+
+// ── C4 草图 v1→v2 迁移 HITL 的构建期门（VITE_SKETCH_V2_MIGRATION_UI）───────
+describe('C4 迁移 UI 构建门（default off）', () => {
+  const LAUNCH = { iModelKey: 'im-key-9', sessionId: 'session-9', canApply: true };
+  const MENU_ITEM = '迁移草图到 v2…';
+
+  it('缺省 env（off）：菜单不渲染迁移入口，也无配置诊断', async () => {
+    const user = userEvent.setup();
+    renderMenu();
+    const menu = await openMenu(user);
+    expect(within(menu).queryByRole('menuitem', { name: MENU_ITEM })).toBeNull();
+    expect(screen.queryByTestId('sketch-v2-migration-ui-config-issue')).toBeNull();
+  });
+
+  it('enforce：渲染迁移入口（有启动上下文时可用）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MIGRATION_UI', 'enforce');
+    const user = userEvent.setup();
+    renderMenu({ sketchV2Migration: LAUNCH });
+    const menu = await openMenu(user);
+    const item = within(menu).getByRole('menuitem', { name: MENU_ITEM });
+    expect(item.getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByTestId('sketch-v2-migration-ui-config-issue')).toBeNull();
+  });
+
+  it('enforce 无连接上下文：入口渲染但禁用（不猜库键/会话）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MIGRATION_UI', 'enforce');
+    const user = userEvent.setup();
+    renderMenu();
+    const menu = await openMenu(user);
+    const item = within(menu).getByRole('menuitem', { name: MENU_ITEM });
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('非法值：fail-closed 到 off（无入口）并给出稳定诊断', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MIGRATION_UI', 'on');
+    const user = userEvent.setup();
+    renderMenu({ sketchV2Migration: LAUNCH });
+    const menu = await openMenu(user);
+    expect(within(menu).queryByRole('menuitem', { name: MENU_ITEM })).toBeNull();
+    const issue = screen.getByTestId('sketch-v2-migration-ui-config-issue');
+    expect(issue.getAttribute('data-code')).toBe('web-sketch-v2-migration/invalid-mode');
+    expect(issue.getAttribute('data-path')).toBe('VITE_SKETCH_V2_MIGRATION_UI');
   });
 });

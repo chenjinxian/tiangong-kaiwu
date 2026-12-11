@@ -271,6 +271,22 @@ describe('registerDefaultShortcuts 子集（Undo/Redo/Delete/Escape 键位）', 
     expect(mocks.runMock).toHaveBeenCalledWith('DeleteElements');
   });
 
+  it('Delete shortcut guard：app 声明 Delete 归属时不起 DeleteElements 且不拦默认', async () => {
+    await registry.ensureEditTools();
+    keyboard.setDeleteShortcutGuard(() => true);
+    try {
+      const guarded = keydownFromBody({ key: 'Delete' });
+      expect(guarded.defaultPrevented,
+        'app-owned Delete must be left to the app overlay (no preventDefault)').toBe(false);
+      expect(mocks.runMock).not.toHaveBeenCalledWith('DeleteElements');
+    } finally {
+      keyboard.setDeleteShortcutGuard(undefined);
+    }
+    const unguarded = keydownFromBody({ key: 'Delete' });
+    expect(unguarded.defaultPrevented).toBe(true);
+    expect(mocks.runMock).toHaveBeenCalledWith('DeleteElements');
+  });
+
   it('Escape → toolAdmin.startDefaultTool()（退出当前工具）', async () => {
     await registry.ensureEditTools();
     keydown({ key: 'Escape' });

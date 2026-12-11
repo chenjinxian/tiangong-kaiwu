@@ -21,6 +21,10 @@ import type {
   SketchDto,
 } from '@luban-cad/shared';
 import { useSketchSystem } from '../hooks/useSketchSystem.js';
+import {
+  DRIVEN_DIMENSION_REFERENCE_MARKER,
+  buildSketchV2Dimensions,
+} from '../internal/sketch-v2-dimensions.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
 
 const cid = (seed: number): string => `lbid_${seed.toString(16).padStart(32, '0')}`;
@@ -142,16 +146,19 @@ function designReadPayload(): Record<string, unknown> {
 interface RpcStub {
   readonly getSketch: ReturnType<typeof vi.fn>;
   readonly getSketchDesign: ReturnType<typeof vi.fn>;
+  readonly getSketchV2Output: ReturnType<typeof vi.fn>;
   readonly applySketchEdit: ReturnType<typeof vi.fn>;
 }
 
 function stubRpcClient(
   sketch: SketchDto | undefined,
   design: unknown = undefined,
+  output: unknown = undefined,
 ): RpcStub {
   const stub: RpcStub = {
     getSketch: vi.fn(async () => sketch),
     getSketchDesign: vi.fn(async () => design),
+    getSketchV2Output: vi.fn(async () => output),
     applySketchEdit: vi.fn(),
   };
   vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue(
@@ -290,7 +297,10 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
       vertexCount: 2,
       externalRefCount: 0,
     });
-    expect(result.current.activeSketch?.id).toBe(sketchId);
+    // V2-B01 S0：v2 ready 不发布 legacy activeSketch/projection——v1 picker/
+    // annotations/dimension editor 从结构上不挂载。
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.projection).toBeUndefined();
     expect(result.current.error).toBeUndefined();
     expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
 
@@ -356,6 +366,94 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
     expect(updateResult.ok).toBe(false);
     expect(applyOp).not.toHaveBeenCalled();
     expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('V2-B01 S0：v2 设计读独立于 legacy getSketch', () => {
+  it('shadow + getSketch 无草图行但 design ready → v2Design 就绪、activeSketch 不发布', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    const rpc = stubRpcClient(undefined, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design?.summary.sketchRevision).toBe(3));
+
+    expect(rpc.getSketch).toHaveBeenCalledWith('conn-1', sketchId);
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId);
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.projection).toBeUndefined();
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
+
+    const updateResult = await result.current.applyUpdate([], []);
+    expect(updateResult.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('shadow + getSketch 抛错但 design ready → 仍按 v2 设计读面（失败不阻塞 v2）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    const stub = {
+      getSketch: vi.fn(async () => { throw new Error('legacy read unavailable'); }),
+      getSketchDesign: vi.fn(async () => designReadPayload()),
+      applySketchEdit: vi.fn(),
+    };
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue(
+      stub as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>,
+    );
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
+  });
+
+  it('shadow + 无 legacy 行 + design 失败 → fail-closed（无 v1 回退、无伪显示）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+    resetStore();
+    stubRpcClient(undefined, {
+      kind: 'unavailable',
+      sketchId,
+      code: 'sketch/not-authorized',
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2DesignError).toBeDefined());
+
+    expect(result.current.v2DesignError).toContain('sketch/not-authorized');
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.v2Design).toBeUndefined();
+    expect(result.current.error).toBeUndefined();
+
+    const updateResult = await result.current.applyUpdate([], []);
+    expect(updateResult.ok).toBe(false);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('off + 无 legacy 行 → 零 getSketchDesign（逐字 legacy 行为）', async () => {
+    resetStore();
+    const rpc = stubRpcClient(undefined, designReadPayload());
+    const { result } = renderSketchSystem(fakeConnection(), undefined);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(rpc.getSketch).toHaveBeenCalledWith('conn-1', sketchId));
+
+    expect(result.current.sketchV2Mode).toBe('off');
+    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
+    expect(result.current.activeSketch).toBeUndefined();
+    expect(result.current.v2Design).toBeUndefined();
   });
 });
 
@@ -497,5 +595,267 @@ describe('v2 设计不可用/非法：诚实错误码 + no legacy fallback + 零
     const updateResult = await result.current.applyUpdate([], []);
     expect(updateResult.ok).toBe(false);
     expect(applyOp).not.toHaveBeenCalled();
+  });
+});
+
+// =============================================================================
+// R-SKETCH-16：driven 尺寸 solved 输出运行时读取（default off）
+// =============================================================================
+
+const DRIVEN_OUTPUT_SCOPE = {
+  documentRef: { documentToken: 'doc-token-1' },
+  workspaceRef: { workspaceId: 'workspace-1', kind: 'partStudio' },
+  versionRef: { kind: 'pinned', changesetId: 'changeset-1' },
+  configContext: { mode: 'default' },
+};
+
+/** 与 definitionPayload 同几何，仅把唯一尺寸翻成 driven。 */
+function drivenDesignReadPayload(
+  sketchRevision = 3,
+  hash = designHash,
+): Record<string, unknown> {
+  const payload = designReadPayload();
+  payload.sketchRevision = sketchRevision;
+  payload.designHash = hash;
+  const definition = payload.definition as { constraints: Array<Record<string, unknown>> };
+  const dimension = definition.constraints[0]!.dimension as Record<string, unknown>;
+  dimension.driving = false;
+  return payload;
+}
+
+/** 严格可解析的 ready 输出（同一 canonical 实体/顶点；solved 端点为 endX）。 */
+function solvedOutputPayload(
+  pins: { readonly sketchRevision?: number; readonly designHash?: string } = {},
+  endX = 12,
+): Record<string, unknown> {
+  const revision = pins.sketchRevision ?? 3;
+  const hash = pins.designHash ?? designHash;
+  return {
+    kind: 'ready',
+    sketchId,
+    sketchRevision: revision,
+    designHash: hash,
+    outputRevision: 1,
+    output: {
+      scope: DRIVEN_OUTPUT_SCOPE,
+      sketchId,
+      sketchRevision: revision,
+      designHash: hash,
+      entities: [{
+        entityId,
+        kind: 'line',
+        class: 'normal',
+        profileEligible: true,
+        geometry: { kind: 'line', start: { x: 0, y: 0 }, end: { x: endX, y: 0 } },
+      }],
+      vertices: [
+        { vertexId: startVertexId, entityId, role: 'start', position: { x: 0, y: 0 } },
+        { vertexId: endVertexId, entityId, role: 'end', position: { x: endX, y: 0 } },
+      ],
+      curves: [],
+      regions: [],
+      wires: [],
+      diagnostics: [],
+      validity: {
+        valid: true,
+        outputEligible: true,
+        solveStatus: 'solved',
+        solvedHash: `sketch-solved-v1:${'a'.repeat(16)}`,
+        sketchRevision: revision,
+      },
+    },
+  };
+}
+
+function stubDrivenRuntimeGates(): void {
+  vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+  vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+  vi.stubEnv('VITE_SKETCH_V2_DRIVEN_DIMENSIONS', 'enforce');
+  vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+}
+
+describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head、静默回退）', () => {
+  it('缺省 off（driven/output UI 未启用）：driven 设计零 getSketchV2Output、无输出态', async () => {
+    // 活动 v2 设计 + 既有 editor 门都在；只有 driven/output UI 未启用。
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design?.summary.sketchRevision).toBe(3));
+
+    expect(rpc.getSketchV2Output).not.toHaveBeenCalled();
+    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+  });
+
+  it('三门 enforce + driven 尺寸：一次/head 读取 ready；同 head 复用；修订变化再请求', async () => {
+    stubDrivenRuntimeGates();
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    // B scope：输出读取与 design 读面使用同一 scope args（同一 activity 寻址）。
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never, SCOPED_PATH);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2DrivenSolvedOutput).toBeDefined());
+
+    expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1);
+    expect(rpc.getSketchV2Output).toHaveBeenCalledWith('conn-1', sketchId, 'ps-1');
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId, 'ps-1');
+    expect(result.current.v2DrivenSolvedOutput?.sketchRevision).toBe(3);
+
+    // 同 head（撤销/提交/refresh）→ 缓存复用，不重复请求。
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1);
+
+    // 设计修订变化 → 新 head 再读一次（严格 pin 的 output）。
+    const nextHash = `sha256:${'c'.repeat(64)}`;
+    rpc.getSketchDesign.mockResolvedValue(drivenDesignReadPayload(4, nextHash));
+    rpc.getSketchV2Output.mockResolvedValue(
+      solvedOutputPayload({ sketchRevision: 4, designHash: nextHash }),
+    );
+    await act(async () => {
+      await result.current.refresh();
+    });
+    await waitFor(() => expect(result.current.v2DrivenSolvedOutput?.sketchRevision).toBe(4));
+    expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(2);
+
+    // 只读：零 applyOp / 零 applySketchEdit（无 solve/写入口）。
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('unavailable（stale-revision）：静默回退 undefined；同 head 不重试', async () => {
+    stubDrivenRuntimeGates();
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), {
+      kind: 'unavailable',
+      code: 'sketch/output-unavailable',
+      reason: 'stale-revision',
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.v2Design).toBeDefined();
+
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1);
+    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+  });
+
+  it('传输失败：回退不崩、error 不置位、按 head 记忆不重试', async () => {
+    stubDrivenRuntimeGates();
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
+    rpc.getSketchV2Output.mockRejectedValue(new Error('rpc down'));
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.v2Design).toBeDefined();
+
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1);
+  });
+
+  it('设计无 driven 尺寸：即使三门 enforce 也不读取（零 RPC）', async () => {
+    stubDrivenRuntimeGates();
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload(), solvedOutputPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+    await waitFor(() => expect(rpc.getSketchDesign).toHaveBeenCalledTimes(1));
+
+    expect(rpc.getSketchV2Output).not.toHaveBeenCalled();
+    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+  });
+
+  it('VITE_SKETCH_V2_OUTPUT_UI off：driven/editor enforce 也不发起输出读取', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_DRIVEN_DIMENSIONS', 'enforce');
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+    await waitFor(() => expect(rpc.getSketchDesign).toHaveBeenCalledTimes(1));
+
+    expect(rpc.getSketchV2Output).not.toHaveBeenCalled();
+    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+  });
+
+  it('ready + pin 匹配：driven 标签显示 solved（12，无 ref 标记）', async () => {
+    stubDrivenRuntimeGates();
+    resetStore();
+    stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2DrivenSolvedOutput).toBeDefined());
+
+    const annotations = buildSketchV2Dimensions(result.current.v2Design!.design, {
+      showDrivenReference: true,
+      solvedOutput: result.current.v2DrivenSolvedOutput,
+    });
+    expect(annotations).toHaveLength(1);
+    expect(annotations[0]?.text).toBe('12');
+  });
+
+  it('ready 但 pins 不匹配：显示层回退 nominal + (ref)（builder 严格校验）', async () => {
+    stubDrivenRuntimeGates();
+    resetStore();
+    const mismatchHash = `sha256:${'c'.repeat(64)}`;
+    stubRpcClient(
+      V2_SKETCH,
+      drivenDesignReadPayload(),
+      solvedOutputPayload({ sketchRevision: 4, designHash: mismatchHash }),
+    );
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2DrivenSolvedOutput).toBeDefined());
+
+    const annotations = buildSketchV2Dimensions(result.current.v2Design!.design, {
+      showDrivenReference: true,
+      solvedOutput: result.current.v2DrivenSolvedOutput,
+    });
+    expect(annotations).toHaveLength(1);
+    expect(annotations[0]?.text).toBe(`10${DRIVEN_DIMENSION_REFERENCE_MARKER}`);
   });
 });

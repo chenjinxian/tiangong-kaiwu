@@ -32,6 +32,28 @@ const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 let installed = false;
 
+/**
+ * App-owned guard for the global Delete shortcut (default inactive).
+ *
+ * The v2 sketch edit surface owns Delete/Backspace while it is active (its
+ * overlay selects/deletes canonical sketch entities and must be able to refuse
+ * with zero write). The standard DeleteElementsTool must NOT start in parallel:
+ * its tool-change effect clears the store-only sketch selection and it can
+ * target iModel elements while a sketch is being edited. The app sets this
+ * guard (see PartStudioCanvas); the viewer shortcut skips the standard Delete
+ * dispatch while the guard returns true and leaves the event untouched so the
+ * sketch overlay's own capture listener runs. `undefined` keeps the historical
+ * behavior byte-identical.
+ */
+let deleteShortcutGuard: ((event: KeyboardEvent) => boolean) | undefined;
+
+/** Install/clear the app-owned Delete shortcut guard (idempotent). */
+export function setDeleteShortcutGuard(
+  guard: ((event: KeyboardEvent) => boolean) | undefined,
+): void {
+  deleteShortcutGuard = guard;
+}
+
 /** 键位是否命中输入焦点（守卫：编辑框内击键不触发工具；旧 useEditorKeyboard
  * 以 document.activeElement 判定，事件目标优先——合成派发 target 缺元素时回退）。 */
 function isEditableTarget(e: KeyboardEvent): boolean {
@@ -61,6 +83,11 @@ export function handleEditorKeyDown(e: KeyboardEvent): void {
     return;
   }
   if (!ctrl && !e.altKey && key === 'delete') {
+    // App-owned Delete (e.g. an active v2 sketch edit overlay): do not start
+    // the standard element tool and do not consume the event; the app's own
+    // capture handler decides skip/refuse/delete with zero write semantics.
+    if (deleteShortcutGuard?.(e) === true)
+      return;
     e.preventDefault();
     e.stopPropagation();
     void IModelApp.tools.run('DeleteElements');

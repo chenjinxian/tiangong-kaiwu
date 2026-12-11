@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { SketchConstraintDto } from '@luban-cad/shared';
 import type { SketchDimensionLabel } from '@luban-cad/viewer';
 import {
+  canonicalConstraintIdFromDimensionLabel,
   constraintIdFromDimensionLabel,
   hitTestSketchDimensionLabel,
 } from '../internal/sketch-dimension-picker.js';
@@ -54,6 +55,24 @@ describe('constraintIdFromDimensionLabel', () => {
     expect(constraintIdFromDimensionLabel('12')).toBeNull();
     expect(constraintIdFromDimensionLabel('dimension-')).toBeNull();
     expect(constraintIdFromDimensionLabel('dimension-99999999999999999999')).toBeNull();
+  });
+});
+
+describe('canonicalConstraintIdFromDimensionLabel（C2-W02 v2 标签身份）', () => {
+  const canonical = `lbid_${'a'.repeat(32)}`;
+
+  it('dimension-<lbid_...> → canonical constraintId（非数组下标/v1 数字 id）', () => {
+    expect(canonicalConstraintIdFromDimensionLabel(`dimension-${canonical}`)).toBe(canonical);
+  });
+
+  it('v1 数字 id / 预览哨兵 / 畸形/非 canonical → null（fail-closed）', () => {
+    expect(canonicalConstraintIdFromDimensionLabel('dimension-12')).toBeNull();
+    expect(canonicalConstraintIdFromDimensionLabel('dimension--1000')).toBeNull();
+    expect(canonicalConstraintIdFromDimensionLabel('dimension-')).toBeNull();
+    expect(canonicalConstraintIdFromDimensionLabel(canonical)).toBeNull();
+    expect(canonicalConstraintIdFromDimensionLabel(`dimension-lbid_${'A'.repeat(32)}`)).toBeNull();
+    expect(canonicalConstraintIdFromDimensionLabel(`dimension-lbid_${'a'.repeat(31)}`)).toBeNull();
+    expect(canonicalConstraintIdFromDimensionLabel(`dimension-${canonical}-0`)).toBeNull();
   });
 });
 

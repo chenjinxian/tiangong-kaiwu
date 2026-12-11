@@ -299,6 +299,50 @@ describe('useOnshapeSelection', () => {
     expect(conn.selectionSet.emptyAll).toHaveBeenCalledTimes(1);
   });
 
+  it('暂停期间激活工具保留 v2 sketch 选择（entity/vertex/constraint）；body 仍清空', () => {
+    const { activeToolChanged } = stubToolAdmin();
+    vi.spyOn(IModelApp.tools, 'register').mockImplementation(() => undefined);
+    const conn = makeConnection(['0x201']);
+    renderHook(() => useOnshapeSelection(conn as unknown as BriefcaseConnection, viewport, true));
+
+    const v2Selections = [
+      {
+        kind: 'sketchV2Entity' as const,
+        id: 'lbid_entity',
+        sketchId: 'lbid_sketch',
+        sketchV2EntityId: 'lbid_entity',
+        sketchPart: 'curve' as const,
+      },
+      {
+        kind: 'sketchV2Vertex' as const,
+        id: 'lbid_vertex',
+        sketchId: 'lbid_sketch',
+        sketchV2EntityId: 'lbid_entity',
+        sketchV2VertexId: 'lbid_vertex',
+      },
+      {
+        kind: 'sketchV2Constraint' as const,
+        id: 'lbid_constraint',
+        sketchId: 'lbid_sketch',
+        sketchV2ConstraintId: 'lbid_constraint',
+      },
+    ];
+    usePartStudioStore.setState({
+      canvas: { selection: v2Selections, hiddenIds: [] },
+      tree: { activeTab: 'features', selectedNodeIds: ['0xB'], expandedNodeIds: [] },
+    });
+    conn.selectionSet.emptyAll.mockClear();
+    conn.selectionSet.elements.add('0x201');
+
+    // A tool activation while the sketch session is paused (e.g. the Delete
+    // key's standard tool, or Escape's default tool) must not drop v2 sketch
+    // selections; they are legitimate sketch overlay inputs.
+    activeToolChanged.raiseEvent({ toolId: 'DeleteElements' });
+    expect(usePartStudioStore.getState().canvas.selection).toEqual(v2Selections);
+    expect(usePartStudioStore.getState().tree.selectedNodeIds).toEqual([]);
+    expect(conn.selectionSet.emptyAll).toHaveBeenCalledTimes(1);
+  });
+
   it('启动在卸载后才完成：退出已装上的 Onshape 工具且不再写选择', async () => {
     const { admin } = stubToolAdmin();
     let resolveStart!: () => void;

@@ -29,19 +29,51 @@ import {
   OutputMessagePriority,
   PrimitiveTool,
 } from '@itwin/core-frontend';
-import type { SketchConstraintDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type {
+  PersistedExpression,
+  SketchConstraintDto,
+  SketchEntityDto,
+  SketchRef,
+} from '@luban-cad/shared';
 import i18next from 'i18next';
+import { usePartStudioStore } from '../../stores/use-part-studio-store.js';
 import { getSketchSystem } from '../../hooks/useSketchSystem.js';
 import { pickHitLocal, resolveSketchPlaneFrame } from './SketchAddConstraintTool.js';
+import { pickSketchPlaneLocal } from './sketch-pick.js';
 import type { SketchPlaneFrame } from './sketch-plane.js';
 import { resolveNearestPick } from './sketch-constraint-logic.js';
 import type { SketchPick } from './sketch-constraint-logic.js';
 import { clearSketchToolFeedback, publishSketchToolHint } from './sketch-tool-feedback.js';
 import { sketchToolEvents } from './sketch-tool-events.js';
-import type { SketchDimensionKind } from './sketch-tool-events.js';
+import type { SketchDimensionCandidate, SketchDimensionKind } from './sketch-tool-events.js';
 import { findExistingDimensionConstraint, inferDimensionCompletion } from './sketch-dimension-logic.js';
 import type { DimensionCompletion, ExistingDimensionConstraint } from './sketch-dimension-logic.js';
 import { dimensionConstraintDisplayValue } from '../../internal/sketch-dimension-value.js';
+import {
+  pickSketchV2DimensionTargetAt,
+  sketchV2DimensionPickKey,
+} from '../../internal/sketch-v2-dimension-pick.js';
+import type { SketchV2DimensionPick } from '../../internal/sketch-v2-dimension-pick.js';
+import {
+  commitSketchDimensionV2,
+  inferSketchDimensionV2Completion,
+  resolveSketchDimensionV2Availability,
+  resolveSketchDimensionV2Dispatch,
+  sketchDimensionV2FailureMessage,
+  sketchDimensionV2InferenceMessageKey,
+  sketchDimensionV2OutcomeMessageKey,
+  sketchDimensionV2PickPromptKey,
+  sketchDimensionV2WriteTargetChanged,
+} from './sketch-dimension-v2-logic.js';
+import type {
+  SketchDimensionV2Failure,
+  SketchDimensionV2Plan,
+} from './sketch-dimension-v2-logic.js';
+import {
+  sketchV2DimensionExpressionBackendFailure,
+  sketchV2DimensionExpressionBackendFailureText,
+} from '../../internal/sketch-v2-dimension-expression.js';
+import { sketchPlaneFramesMatch } from './sketch-v2-write-logic.js';
 
 /** 实体拾取半径（屏幕像素）：空白放置点击不受本阈值影响。 */
 const PICK_RADIUS_PIXELS = 8;
@@ -273,17 +305,45 @@ export class SketchDimensionTool extends PrimitiveTool {
   private _awaitingPopup = false;
   /** dimensionPopupClosed 订阅退订（弹层关闭/清理即退订，防陈旧监听）。 */
   private _offPopupClosed?: () => void;
+  /** C2-W07：本实例是否已进入 v2 尺寸写路径（post-install 一次性分派）。 */
+  private _v2Mode = false;
+  /** v2 写目标 pin（启动时 store 活动草图元素 id）。 */
+  private _v2PinnedSketchId?: string;
+  /** v2 已拾取目标序（canonical entity/vertex 身份；与 v1 picks 分离）。 */
+  private _v2Picks: SketchV2DimensionPick[] = [];
 
   public override requireWriteableTarget(): boolean { return true; }
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
+    // C2-W07 分派门：仅 active v2 design + editor enforce + v2 mode≠off 进入
+    // v2；否则 v1 逐字不变。已进入 v2 面但写目标不可用 → 稳定 blocked。
+    const dispatch = resolveSketchDimensionV2Dispatch(
+      getSketchSystem(),
+      usePartStudioStore.getState().sketch.activeSketchId,
+    );
+    if (dispatch.kind === 'blocked') {
+      this._notifyFailure(dispatch.failure);
+      await this.exitTool();
+      return;
+    }
+    if (dispatch.kind === 'v2') {
+      this._v2Mode = true;
+      this._v2PinnedSketchId = usePartStudioStore.getState().sketch.activeSketchId ?? undefined;
+      this._plane = dispatch.frame;
+      this.initLocateElements(false, true);
+      this._outputV2Prompt();
+      return;
+    }
     this._plane = resolveSketchPlaneFrame();
     this.initLocateElements(false, true);
     this._outputPrompt();
   }
 
   public override async onCleanup(): Promise<void> {
+    this._v2Mode = false;
+    this._v2Picks = [];
+    this._v2PinnedSketchId = undefined;
     this._clearPopupWait();
     clearSketchToolFeedback(this.toolId);
     await super.onCleanup();
@@ -298,6 +358,9 @@ export class SketchDimensionTool extends PrimitiveTool {
   public override async onDataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
     // 值弹层打开期间忽略画布拾取（Onshape：弹层模态收值，工具保持安装）。
     if (this._awaitingPopup) return EventHandled.Yes;
+
+    if (this._v2Mode)
+      return this._onV2DataButtonDown(ev);
 
     const sketchSystem = getSketchSystem();
     const sketch = sketchSystem?.activeSketch;
@@ -432,6 +495,11 @@ export class SketchDimensionTool extends PrimitiveTool {
     this._offPopupClosed = sketchToolEvents.on('dimensionPopupClosed', () => {
       this._clearPopupWait();
       this._picks = [];
+      if (this._v2Mode) {
+        this._v2Picks = [];
+        this._outputV2Prompt();
+        return;
+      }
       this._outputPrompt();
     });
   }
@@ -444,6 +512,14 @@ export class SketchDimensionTool extends PrimitiveTool {
   }
 
   public override async onResetButtonUp(_ev: BeButtonEvent): Promise<EventHandled> {
+    if (this._v2Mode) {
+      if (this._v2Picks.length > 0) {
+        this._v2Picks = [];
+        this._outputV2Prompt();
+        return EventHandled.Yes;
+      }
+      return EventHandled.Yes;
+    }
     if (this._picks.length > 0) {
       this._picks = [];
       this._outputPrompt();
@@ -474,6 +550,231 @@ export class SketchDimensionTool extends PrimitiveTool {
     if (first.kind === 'point')
       return 'partStudio.sketch.dimension.unified.prompts.secondEntity';
     return 'partStudio.sketch.dimension.unified.prompts.secondOrPlaceLength';
+  }
+
+  // ===========================================================================
+  // C2-W07 v2 write path (single tool instance; v1 branch above unchanged)
+  // ===========================================================================
+
+  /** v2 已拾取目标快照（测试/诊断只读）。 */
+  public get pickedV2Targets(): readonly SketchV2DimensionPick[] {
+    return this._v2Picks;
+  }
+
+  /** 当前实例是否已进入 v2 尺寸写路径（测试/诊断只读）。 */
+  public get isV2DimensionMode(): boolean {
+    return this._v2Mode;
+  }
+
+  /**
+   * v2 点击：写目标 pin/可用性/帧一致性守卫 → design-nominal 拾取 → 槽形推断
+   * → 完整即发 v2 候选（值弹层收值后经一次 `applyV2Edit` 提交）。服务端失败
+   * 时弹层保留值与 picks 可重试；成功/取消关闭弹层并清空拾取。
+   */
+  private async _onV2DataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
+    const activeSketchId = usePartStudioStore.getState().sketch.activeSketchId;
+    if (this._v2PinnedSketchId !== undefined && activeSketchId !== this._v2PinnedSketchId) {
+      this._notifyFailure(sketchDimensionV2WriteTargetChanged());
+      this._v2Picks = [];
+      await this.exitTool();
+      return EventHandled.Yes;
+    }
+
+    const availability = resolveSketchDimensionV2Availability(
+      getSketchSystem(),
+      activeSketchId,
+    );
+    if (!availability.ok) {
+      this._notifyFailure(availability);
+      this._v2Picks = [];
+      if (
+        availability.code === 'web-sketch-dimension-v2/write-target-changed'
+        || availability.code === 'web-sketch-dimension-v2/design-not-active'
+      ) {
+        await this.exitTool();
+      }
+      return EventHandled.Yes;
+    }
+    if (!sketchPlaneFramesMatch(this._plane, availability.frame)) {
+      this._notifyFailure(sketchDimensionV2WriteTargetChanged());
+      this._v2Picks = [];
+      await this.exitTool();
+      return EventHandled.Yes;
+    }
+
+    const local = pickSketchPlaneLocal(ev, this._plane);
+    if (!Number.isFinite(local.u) || !Number.isFinite(local.v)) {
+      this._notify(
+        i18next.t('partStudio.sketch.dimension.v2.toasts.noTarget'),
+        OutputMessagePriority.Info,
+      );
+      return EventHandled.Yes;
+    }
+    // 与 v1 单尺寸工具同一 8px 阈值：空白放置点击与实体拾取分界。
+    const pixelSize = ev.viewport?.getPixelSizeAtPoint(ev.point) ?? 0.01;
+    const target = pickSketchV2DimensionTargetAt(
+      availability.design,
+      { x: local.u, y: local.v },
+      pixelSize * PICK_RADIUS_PIXELS,
+    );
+
+    if (!target.ok) {
+      if (target.code === 'web-sketch-constraint-v2/unstable-identity') {
+        this._notify(
+          i18next.t('partStudio.sketch.dimension.v2.toasts.unstableIdentity'),
+          OutputMessagePriority.Error,
+        );
+        return EventHandled.Yes;
+      }
+      // 空白处：单 circle/arc/conic 放置完成；单 vertex 非法；单 line 需第二实体。
+      if (this._v2Picks.length === 1) {
+        const inference = inferSketchDimensionV2Completion(
+          availability.design,
+          this._v2Picks,
+          true,
+        );
+        if (inference.kind === 'complete') {
+          this._emitV2Candidate(inference.plan, ev);
+          return EventHandled.No;
+        }
+        if (inference.kind === 'invalid') {
+          this._notify(
+            i18next.t(sketchDimensionV2InferenceMessageKey(inference.reason)),
+            OutputMessagePriority.Info,
+          );
+          // v2 无单线长度子族：保留该 line 拾取，等待第二实体（不是拒收）。
+          if (inference.reason !== 'lineNeedsSecondEntity')
+            this._v2Picks = [];
+          this._outputV2Prompt();
+          return EventHandled.Yes;
+        }
+      }
+      this._notify(
+        i18next.t('partStudio.sketch.dimension.v2.toasts.noTarget'),
+        OutputMessagePriority.Info,
+      );
+      return EventHandled.Yes;
+    }
+
+    const pick = target.pick;
+    if (this._v2Picks.some(
+      (existing) => sketchV2DimensionPickKey(existing) === sketchV2DimensionPickKey(pick),
+    )) {
+      this._notify(i18next.t('partStudio.sketch.toasts.alreadyPicked'), OutputMessagePriority.Info);
+      return EventHandled.Yes;
+    }
+    if (this._v2Picks.length >= 2)
+      return EventHandled.Yes;
+
+    this._v2Picks.push(pick);
+    if (this._v2Picks.length === 1) {
+      this._outputV2Prompt();
+      return EventHandled.Yes;
+    }
+
+    const inference = inferSketchDimensionV2Completion(
+      availability.design,
+      this._v2Picks,
+      false,
+    );
+    if (inference.kind === 'invalid') {
+      this._notify(
+        i18next.t(sketchDimensionV2InferenceMessageKey(inference.reason)),
+        OutputMessagePriority.Info,
+      );
+      this._v2Picks = [];
+      this._outputV2Prompt();
+      return EventHandled.Yes;
+    }
+    if (inference.kind === 'pending') {
+      this._outputV2Prompt();
+      return EventHandled.Yes;
+    }
+    this._emitV2Candidate(inference.plan, ev);
+    return EventHandled.No;
+  }
+
+  /**
+   * v2 候选：`v2.commit` 闭包在确认时现场复验可用性/帧/拾取身份并一次
+   * `applyV2Edit`；失败返回本地化文案（弹层保留值与 picks 可重试）。
+   */
+  private _emitV2Candidate(plan: SketchDimensionV2Plan, ev: BeButtonEvent): void {
+    const anchor = { x: ev.viewPoint.x, y: ev.viewPoint.y };
+    const picks = [...this._v2Picks];
+    const pickedFrame = this._plane;
+    const subfamily = plan.subfamily;
+    // Phase A（default off）：表达式通道只在开关 enforce 时挂在候选上；创建
+    // 尺寸恒 driving=true。off 时候选载荷逐字不变（无 `expression` 字段）。
+    const expressionEnabled = getSketchSystem()?.sketchV2DimensionExpressionMode === 'enforce';
+    const commit = async (
+      value: number,
+      expression?: PersistedExpression,
+    ): Promise<string | undefined> => {
+      try {
+        const result = await commitSketchDimensionV2({
+          system: getSketchSystem(),
+          activeSketchId: usePartStudioStore.getState().sketch.activeSketchId,
+          subfamily,
+          picks,
+          pickedFrame,
+          value,
+          ...(expression === undefined ? {} : { expression }),
+        });
+        if (!result.ok)
+          return sketchDimensionV2FailureMessage(result.failure);
+        if (!result.outcome.ok) {
+          if (expression !== undefined) {
+            return sketchV2DimensionExpressionBackendFailureText(
+              (key, options) => i18next.t(key, options),
+              sketchV2DimensionExpressionBackendFailure(result.outcome),
+            );
+          }
+          return i18next.t(sketchDimensionV2OutcomeMessageKey(result.outcome), {
+            code: result.outcome.code,
+            error: result.outcome.error,
+          });
+        }
+        return undefined;
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    };
+    sketchToolEvents.emit('dimensionCandidate', {
+      // UI 种类：长度类用 distance（mm）、圆直径/弧半径原样、角度 angle（deg）、
+      // conicRho 走非角度数值通道 + ratio 单位覆盖。
+      kind: plan.uiKind,
+      refs: [],
+      entityIds: [],
+      anchor,
+      measuredValue: plan.nominalDisplay,
+      v2: {
+        unitSuffix: plan.unitSuffix,
+        steppable: plan.quantityKind !== 'ratio',
+        commit: (value: number) => commit(value),
+        ...(expressionEnabled
+          ? {
+              expression: {
+                subfamily,
+                commit: (value: number, expression: PersistedExpression | null | undefined) =>
+                  commit(value, expression === null ? undefined : expression),
+              },
+            }
+          : {}),
+      },
+    } satisfies SketchDimensionCandidate);
+    this._awaitPopupClose();
+  }
+
+  private _outputV2Prompt(): void {
+    const text = i18next.t(sketchDimensionV2PickPromptKey(this._v2Picks));
+    this._hintText = text;
+    IModelApp.notifications.outputPrompt(text);
+    if (this._cursorView)
+      publishSketchToolHint(this.toolId, text, this._cursorView);
+  }
+
+  private _notifyFailure(failure: SketchDimensionV2Failure): void {
+    this._notify(sketchDimensionV2FailureMessage(failure), OutputMessagePriority.Error);
   }
 
   private _notify(message: string, priority: OutputMessagePriority): void {

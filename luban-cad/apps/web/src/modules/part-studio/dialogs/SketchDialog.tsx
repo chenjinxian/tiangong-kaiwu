@@ -30,9 +30,31 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SvgClock } from '@itwin/itwinui-icons-react';
 import { IModelApp } from '@itwin/core-frontend';
-import type { FeatureOp, FeatureOpResult, SketchPlaneDto } from '@luban-cad/shared';
+import type {
+  CreateSketchV2RequestV1,
+  CreateSketchV2ResultV1,
+  DeleteSketchV2RequestV1,
+  DeleteSketchV2ResultV1,
+  FeatureOp,
+  FeatureOpResult,
+  SketchPlaneDto,
+} from '@luban-cad/shared';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
+import {
+  buildCreateSketchV2Request,
+  parseCreateSketchV2Result,
+  resolveSketchV2CreateGate,
+  type SketchV2CreateIssue,
+} from '../internal/sketch-v2-create.js';
+import {
+  buildDeleteSketchV2Request,
+  deleteSketchV2FailureIssue,
+  formatSketchV2DeleteIssue,
+  newSketchV2DeleteIdempotencyKey,
+  parseDeleteSketchV2Result,
+  type SketchV2DeleteIssue,
+} from '../internal/sketch-v2-delete.js';
 import './SketchDialog.css';
 
 /** 平面选项（下拉项寻址单位）。`plane`（v1.29）：cPlane 等自定义平面的世界快照；
@@ -97,6 +119,20 @@ export interface SketchDialogProps {
   /** op 提交面（M6-a T4：Session useFeatureSystem.applyOp 直通；缺省=纯回调壳期语义）。 */
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /**
+   * W-03（default-off）：v2 草图创建传输（Session useFeatureSystem.createSketchV2
+   * 直通）。仅当 `VITE_SKETCH_V2_EDITOR=enforce` 且 `VITE_SKETCH_V2_MODE≠off`
+   * 时消费；否则 legacy insertSketch 路径逐字不变。
+   */
+  createSketchV2?: (request: CreateSketchV2RequestV1) => Promise<CreateSketchV2ResultV1>;
+  /**
+   * D3（default-off）：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2
+   * 直通）。仅当本对话框经 `createSketchV2` 创建了 pending 草图、且 v2 UI gate
+   * 开启时消费：✗/清除平面 → `deleteSketchV2`（create receipt 的 canonical
+   * id + 设计 head pins + 每次新 idempotencyKey）；失败就地稳定错误、**不**
+   * 回退 legacy `deleteSketch`。legacy 创建路径逐字不变。
+   */
+  deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
+  /**
    * 编辑面总门（B2 只读写门禁，M5-T3 单点合流的下游消费）：false 时 ✓ 禁用+
    * 只读提示，不发起 applyOp（不进租约获取等待环）。缺省 true（壳期/纯展示
    * 语义保持；生产宿主恒显式传参）。
@@ -129,6 +165,33 @@ const DEFAULT_PLANES: readonly SketchPlaneOption[] = [
 ];
 
 /**
+ * W-03：create-v2 稳定码 → 本地化词条（zh/en 均有完整映射）。未知码回退
+ * `internal`，但仍展示稳定 code，绝不吞错。
+ */
+const CREATE_V2_ERROR_KEYS: Readonly<Record<string, string>> = {
+  'sketch/create-v2-disabled': 'partStudio.sketchDialog.createV2.errors.disabled',
+  'sketch/invalid-request': 'partStudio.sketchDialog.createV2.errors.invalidRequest',
+  'sketch/not-authorized': 'partStudio.sketchDialog.createV2.errors.notAuthorized',
+  'sketch/lease-required': 'partStudio.sketchDialog.createV2.errors.leaseRequired',
+  'sketch/format-unavailable': 'partStudio.sketchDialog.createV2.errors.formatUnavailable',
+  'sketch/workspace-mismatch': 'partStudio.sketchDialog.createV2.errors.workspaceMismatch',
+  'sketch/solver-unavailable': 'partStudio.sketchDialog.createV2.errors.solverUnavailable',
+  'sketch/idempotency-conflict': 'partStudio.sketchDialog.createV2.errors.idempotencyConflict',
+  'sketch/internal': 'partStudio.sketchDialog.createV2.errors.internal',
+  'web-sketch-v2-create/invalid-plane': 'partStudio.sketchDialog.createV2.errors.invalidPlane',
+  'web-sketch-v2-create/invalid-request': 'partStudio.sketchDialog.createV2.errors.invalidRequest',
+  'web-sketch-v2-create/invalid-result': 'partStudio.sketchDialog.createV2.errors.invalidResult',
+  'web-sketch-v2-create/transport-failed': 'partStudio.sketchDialog.createV2.errors.transportFailed',
+};
+
+/** Idempotency key for one create attempt (retries reuse it until plane changes). */
+function newCreateIdempotencyKey(): string {
+  const cryptoObject = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (typeof cryptoObject?.randomUUID === 'function') return cryptoObject.randomUUID();
+  return `w03-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/**
  * 草图对话框（os-30）。✓确认进草图模式（store.sketch 驱动 ribbon 变身/
  * 栅格约束覆盖层/树红显——见 Ribbon.tsx/PartStudioCanvas.tsx/FeatureTree.tsx）。
  */
@@ -140,6 +203,8 @@ export function SketchDialog({
   planeId,
   onPlaneChange,
   applyOp,
+  createSketchV2,
+  deleteSketchV2,
   canEdit = true,
   onConfirm,
   onCancel,
@@ -185,11 +250,104 @@ export function SketchDialog({
   // 提交态（M6-a T4）：提交中禁重入；错误就地 Alert（对话框不关——FeatureDialog 同款）。
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>(undefined);
+  // W-03：创建路径 gate（editor=enforce 且 v2 mode≠off）。非 gate 时下方 legacy
+  // insertSketch 行为逐字不变；gate 时只走 createSketchV2，不回退 legacy。
+  const createGate = React.useMemo(() => resolveSketchV2CreateGate(), []);
+  const useV2Create = !editing && createGate.enabled;
+  // 幂等键：一次创建尝试内保持不变（传输失败重试复用）；平面变化/成功后重置。
+  const createIdempotencyKeyRef = React.useRef<string | undefined>(undefined);
+  React.useEffect(() => {
+    createIdempotencyKeyRef.current = undefined;
+  }, [plane]);
+  const localizedCreateIssue = React.useCallback((issue: SketchV2CreateIssue): string => {
+    const key = CREATE_V2_ERROR_KEYS[issue.code] ?? 'partStudio.sketchDialog.createV2.errors.internal';
+    const suffix = issue.path.length > 0 ? ` @ ${issue.path}` : '';
+    return `${t(key)} (${issue.code}${suffix})`;
+  }, [t]);
+  const localizedDeleteIssue = React.useCallback(
+    (issue: SketchV2DeleteIssue): string => formatSketchV2DeleteIssue(t, issue),
+    [t],
+  );
   // 2026-11-13（Onshape live f4）：本对话框**新建**的草图先处于 pending（树行已建、
   // 尚未由第二次 ✓ 提交）；此时 ✗/Esc = 取消创建 → 经标准 deleteSketch 删除整张
   // 草图（可撤销）。编辑既有草图的 ✗ 不得删除。
   const [newlyCreated, setNewlyCreated] = React.useState(false);
   const createdSketchIdRef = React.useRef<string | undefined>(undefined);
+  // D3：v2 create receipt（canonical id + 设计 head pins）。只在该 pending 行
+  // 尚未由第二次 ✓ 提交前有效；取消/清除平面必须经 `deleteSketchV2` 删除它。
+  // `sketchRevision`/`designHash` 是创建后的设计 head（create receipt 的
+  // `baseRevision` 恒为 0，不能用作删除 pin）。
+  const createdSketchV2Ref = React.useRef<{
+    readonly sketchElementId: string;
+    readonly sketchId: string;
+    readonly sketchRevision: number;
+    readonly designHash: string;
+  } | undefined>(undefined);
+  /**
+   * D3：删除本对话框经 v2 创建的 pending 草图（✗ / 清除平面共用）。
+   * - 每次调用生成新 idempotencyKey（D-5：新命令=新 key；失败不缓存、不复用）；
+   * - 请求/响应都经 shared 严格 parser；失败就地稳定错误，**不**回退 legacy；
+   * - 成功才清理 receipt 并返回 true（调用方负责 exitSketch/onCancel/清平面）。
+   */
+  const deletePendingCreatedSketchV2 = React.useCallback(async (): Promise<boolean> => {
+    const receipt = createdSketchV2Ref.current;
+    if (receipt === undefined) return false;
+    if (!canEdit) {
+      setError(localizedDeleteIssue({
+        code: 'web-sketch-v2-delete/readonly',
+        path: `sketch:${receipt.sketchElementId}`,
+        message: 'read-only; the pending v2 sketch was not deleted',
+      }));
+      return false;
+    }
+    if (deleteSketchV2 === undefined) {
+      setError(localizedDeleteIssue({
+        code: 'web-sketch-v2-delete/connection-unavailable',
+        path: `sketch:${receipt.sketchElementId}`,
+        message: 'v2 delete transport is not wired; the pending sketch was not deleted',
+      }));
+      return false;
+    }
+    const built = buildDeleteSketchV2Request({
+      sketchId: receipt.sketchId,
+      sketchElementId: receipt.sketchElementId,
+      // 删除 pin = 当前设计 head（create receipt 的 sketchRevision/designHash）；
+      // create 的 baseRevision 恒为 0，不是删除 pin。
+      baseRevision: receipt.sketchRevision,
+      baseDesignHash: receipt.designHash,
+      idempotencyKey: newSketchV2DeleteIdempotencyKey(),
+    });
+    if (built.ok === false) {
+      setError(localizedDeleteIssue(built.issue));
+      return false;
+    }
+    let raw: unknown;
+    try {
+      raw = await deleteSketchV2(built.request);
+    } catch (err) {
+      if (!aliveRef.current) return false;
+      setError(localizedDeleteIssue({
+        code: 'web-sketch-v2-delete/transport-failed',
+        path: 'deleteSketchV2',
+        message: err instanceof Error ? err.message : String(err),
+      }));
+      return false;
+    }
+    if (!aliveRef.current) return false;
+    const parsed = parseDeleteSketchV2Result(raw);
+    if (parsed.ok === false) {
+      setError(localizedDeleteIssue(parsed.issue));
+      return false;
+    }
+    if (parsed.result.ok === false) {
+      setError(localizedDeleteIssue(deleteSketchV2FailureIssue(parsed.result)));
+      return false;
+    }
+    createdSketchV2Ref.current = undefined;
+    createdSketchIdRef.current = undefined;
+    setNewlyCreated(false);
+    return true;
+  }, [canEdit, deleteSketchV2, localizedDeleteIssue]);
   // 卸载守卫（FeatureDialog 同款）：pending 期间宿主关闭（✗）后的迟到回包不得再 setState。
   // StrictMode 正确形态（T8 真栈冒烟修正，原 `useEffect(() => () => {...})` 只挂
   // cleanup 不重置——React 18 dev 双挂载（mount→cleanup→mount，ref 持久）后恒
@@ -234,8 +392,81 @@ export function SketchDialog({
       // Onshape：编辑态 ✓ = 完成草图（几何修改已逐 op 提交）。本对话框新建的
       // pending 草图自此提交，之后的 ✗ 不再删除它。
       createdSketchIdRef.current = undefined;
+      createdSketchV2Ref.current = undefined;
       setNewlyCreated(false);
       onConfirm?.(buildResult());
+      return;
+    }
+    if (useV2Create) {
+      // W-03 default-off：一次 createSketchV2 = 服务端单一 EditTxn（元素 + 空
+      // v2 design）。失败就地 Alert、不关框；v1 legacy insertSketch 不参与。
+      if (createSketchV2 === undefined) {
+        setError(t('partStudio.sketchDialog.createV2.errors.unavailable'));
+        return;
+      }
+      const planeDtoForCreate = resolvedPlane();
+      if (planeDtoForCreate === undefined) {
+        setError(t('partStudio.sketchDialog.createV2.errors.invalidPlane'));
+        return;
+      }
+      const idempotencyKey = createIdempotencyKeyRef.current ?? newCreateIdempotencyKey();
+      createIdempotencyKeyRef.current = idempotencyKey;
+      const built = buildCreateSketchV2Request({
+        plane: planeDtoForCreate,
+        ...(sketchName === undefined ? {} : { name: sketchName }),
+        idempotencyKey,
+      });
+      if (built.ok === false) {
+        setError(localizedCreateIssue(built.issue));
+        return;
+      }
+      setError(undefined);
+      setSubmitting(true);
+      void (async () => {
+        let raw: unknown;
+        try {
+          raw = await createSketchV2(built.request);
+        } catch (err) {
+          if (!aliveRef.current) return;
+          setSubmitting(false);
+          setError(localizedCreateIssue({
+            code: 'web-sketch-v2-create/transport-failed',
+            path: 'createSketchV2',
+            message: err instanceof Error ? err.message : String(err),
+          }));
+          return;
+        }
+        if (!aliveRef.current) return;
+        setSubmitting(false);
+        const parsed = parseCreateSketchV2Result(raw);
+        if (parsed.ok === false) {
+          setError(localizedCreateIssue(parsed.issue));
+          return;
+        }
+        const result = parsed.result;
+        if (result.ok) {
+          createdSketchIdRef.current = result.sketchElementId;
+          // D3：保存完整 create receipt——✗/清除平面必须用 canonical id 与
+          // 创建后的设计 head pins 走 `deleteSketchV2`（legacy deleteSketch 不
+          // 是 v2 生命周期）。
+          createdSketchV2Ref.current = {
+            sketchElementId: result.sketchElementId,
+            sketchId: result.sketchId,
+            sketchRevision: result.sketchRevision,
+            designHash: result.designHash,
+          };
+          setNewlyCreated(true);
+          createIdempotencyKeyRef.current = undefined;
+          enterSketch(result.sketchElementId);
+          onConfirm?.(buildResult());
+        } else {
+          setError(localizedCreateIssue({
+            code: result.code,
+            path: result.path ?? 'result',
+            message: result.error,
+          }));
+        }
+      })();
       return;
     }
     if (!applyOp) {
@@ -274,7 +505,10 @@ export function SketchDialog({
         setError(result.error);
       }
     })();
-  }, [submitting, canEdit, editing, applyOp, enterSketch, sketchId, onConfirm, buildResult, plane, resolvedPlane]);
+  }, [
+    submitting, canEdit, editing, applyOp, enterSketch, sketchId, onConfirm, buildResult,
+    plane, resolvedPlane, useV2Create, createSketchV2, sketchName, localizedCreateIssue, t,
+  ]);
 
   // 2026-11-13（用户反馈）：新建草图时**选平面即进入编辑**（Onshape 流程）——
   // 视口/特征树拾取平面（外部 planeId 变化）直接创建并进入草图编辑；本对话框
@@ -298,6 +532,23 @@ export function SketchDialog({
    */
   const handleCancel = React.useCallback(() => {
     if (submitting) return;
+    // D3（default-off）：本对话框经 createSketchV2 创建的 pending 草图必须走
+    // `deleteSketchV2`（gate off 构建不会进入此分支）。失败就地稳定错误、
+    // 保持对话框与草图，不静默退出、不回退 legacy。
+    if (createdSketchV2Ref.current !== undefined) {
+      setError(undefined);
+      setSubmitting(true);
+      void (async () => {
+        const deleted = await deletePendingCreatedSketchV2();
+        if (!aliveRef.current) return;
+        setSubmitting(false);
+        if (deleted) {
+          exitSketch();
+          onCancel?.();
+        }
+      })();
+      return;
+    }
     const createdId = createdSketchIdRef.current;
     if (createdId !== undefined && applyOp && canEdit) {
       setError(undefined);
@@ -324,7 +575,7 @@ export function SketchDialog({
     }
     exitSketch();
     onCancel?.();
-  }, [submitting, applyOp, canEdit, exitSketch, onCancel]);
+  }, [submitting, deletePendingCreatedSketchV2, applyOp, canEdit, exitSketch, onCancel]);
 
   /**
    * 平面字段 ×（2026-11-13 用户复核）：**只清除平面、对话框保持打开**（不得
@@ -336,6 +587,23 @@ export function SketchDialog({
   const handleClearPlane = React.useCallback(() => {
     if (submitting)
       return;
+    // D3：v2 pending 草图的 × 分支与 ✗ 同一删除语义；成功后清平面并保持
+    // 对话框打开（失败保持草图/平面/对话框，显示稳定错误）。
+    if (createdSketchV2Ref.current !== undefined) {
+      setError(undefined);
+      setSubmitting(true);
+      void (async () => {
+        const deleted = await deletePendingCreatedSketchV2();
+        if (!aliveRef.current)
+          return;
+        setSubmitting(false);
+        if (deleted) {
+          exitSketch();
+          setPlane('');
+        }
+      })();
+      return;
+    }
     const createdId = createdSketchIdRef.current;
     if (createdId === undefined || !applyOp || !canEdit) {
       setPlane('');
@@ -362,7 +630,7 @@ export function SketchDialog({
         setError(result.error);
       }
     })();
-  }, [submitting, applyOp, canEdit, exitSketch, setPlane]);
+  }, [submitting, deletePendingCreatedSketchV2, applyOp, canEdit, exitSketch, setPlane]);
 
   // ADR-0017 Stage D：Onshape Escape = 取消草图工具（红 X 同义）。非模态面板，
   // 焦点可在画布上——监听 window；提交中不取消（等待落位，防半提交）。

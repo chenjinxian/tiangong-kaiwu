@@ -159,6 +159,11 @@ import { PartStudioSidebar } from './components/PartStudioSidebar.js';
 import { PartStudioCanvas } from './components/PartStudioCanvas.js';
 import { PartStudioDock } from './components/PartStudioDock.js';
 import { PartStudioTabs } from './components/PartStudioTabs.js';
+// AF-2 W4：隐藏、flag-gated、非导航诊断面板（缺省 off/无 opt-in 零渲染）。
+import {
+  HistoryTreeReadDiagnostics,
+  isHistoryTreeDiagnosticsOptedIn,
+} from './components/HistoryTreeReadDiagnostics.js';
 import { CreateNamedVersionDialog } from './dialogs/CreateNamedVersionDialog.js';
 import { Ribbon } from './ribbon/Ribbon.js';
 import { CommandPalette } from './ribbon/CommandPalette.js';
@@ -1279,6 +1284,15 @@ function PartStudioSession({
       >
         {autoPush.state}
       </span>
+      {/* AF-2 W4 隐藏诊断（default off）：仅 shadow/enforce + 显式
+          ?historyTreeDiagnostics=1 才挂载；off 零渲染、零 RPC、零布局影响。
+          只读消费 useHistoryTreeRead，不接 store/FeatureTree/refresh。 */}
+      {isHistoryTreeDiagnosticsOptedIn() && (
+        <HistoryTreeReadDiagnostics
+          connectionKey={connection?.key}
+          partStudioId={activeModelId}
+        />
+      )}
       {undoBoundaryNotice && (
         <div
           role="status"
@@ -1294,6 +1308,16 @@ function PartStudioSession({
         mode={mode}
         canManageShare={canManageShare}
         canManageDocument={canManageDocument}
+        // C4 迁移 HITL（default-off）：报告只读可用；提交要求可写会话+持租约。
+        sketchV2Migration={
+          session.iModelKey === undefined
+            ? undefined
+            : {
+                iModelKey: session.iModelKey,
+                sessionId: session.sessionId,
+                canApply: canEdit && session.leaseOk,
+              }
+        }
       />
       {/* scope 横幅（P2.4）：A 只读 / B 解析中 / 错误 / 半图恢复 / 默认创建。 */}
       {mode === 'A' && (
@@ -1556,6 +1580,7 @@ function PartStudioSession({
               // B6 M-A5 T2：树变异接线——applyOp 承载真删除/抑制 op；canEdit 总门
               // 同时驱动菜单禁用与 handler 拒收（隐藏/显示为会话态，不受此门限制）。
               applyOp={applyOpAndFit}
+              deleteSketchV2={featureSystem.deleteSketchV2}
               canEdit={canEdit}
               renameFeature={featureSystem.renameFeature}
               renameBody={featureSystem.renameBody}
@@ -1587,6 +1612,8 @@ function PartStudioSession({
                 viewport={viewport}
                 canEdit={canEdit}
                 applyOp={applyOpAndFit}
+                createSketchV2={featureSystem.createSketchV2}
+                deleteSketchV2={featureSystem.deleteSketchV2}
                 previewOp={featureSystem.previewOp}
                 leaseOk={featureSystem.leaseOk}
                 sketches={sketchOptions}

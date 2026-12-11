@@ -71,6 +71,10 @@ import i18next from 'i18next';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import {
   type BodyInfo,
+  type CreateSketchV2RequestV1,
+  type CreateSketchV2ResultV1,
+  type DeleteSketchV2RequestV1,
+  type DeleteSketchV2ResultV1,
   type FeatureOp,
   type FeatureOpGroupResult,
   type FeatureOpResult,
@@ -157,6 +161,21 @@ export interface UseFeatureSystem {
    * 不提供 drag，不写 legacy updateSketch。
    */
   applySketchEdit(request: SketchEditRequestV2): Promise<SketchEditResultV2>;
+  /**
+   * W-03（default-off）：v2 草图创建的传输入口。与 applyOp/applySketchEdit
+   * 共用只读门/写租约/超时通道；成功后刷新树。默认关闭由 web create gate
+   * （`VITE_SKETCH_V2_EDITOR=enforce` + v2 mode≠off）与后端
+   * `SKETCH_V2_CREATE=off` 双层控制；调用方仅在 gate 开启时可达。
+   */
+  createSketchV2(request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1>;
+  /**
+   * D3（default-off）：v2 草图删除的传输入口。与 createSketchV2/applySketchEdit
+   * 共用只读门/写租约/超时通道；一次调用 = 一个后端单事务删除（一次 undo）。
+   * 成功后刷新树；失败返回 shared 稳定结果（含 referrers），不抛裸错。
+   * 调用方（SketchDialog 取消 / 树删除）只在 v2 UI gate 开启时可达；后端
+   * `SKETCH_V2_DELETE=off` 时原样返回 `sketch/delete-v2-disabled`，不回退 legacy。
+   */
+  deleteSketchV2(request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1>;
 }
 
 export function useFeatureSystem(
@@ -450,6 +469,90 @@ export function useFeatureSystem(
     }
   }, [connectionKey, connection, partStudioId, session, sessionId]);
 
+  /**
+   * W-03（default-off）：v2 草图创建传输。与 applySketchEdit 同一只读门/写
+   * 租约/超时口径；成功后刷新树（特征树行由服务端插入）。调用方（SketchDialog）
+   * 只在 `VITE_SKETCH_V2_EDITOR=enforce` + v2 mode≠off 时走到这里。
+   */
+  const createSketchV2 = useCallback(async (
+    request: CreateSketchV2RequestV1,
+  ): Promise<CreateSketchV2ResultV1> => {
+    if (!connectionKey)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
+    if (connection?.isReadonly)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    const client = LubanFeatureRpcInterface.getClient();
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const lease = await session.acquire({
+      budgetMs: LEASE_OP_ACQUIRE_BUDGET_MS,
+      retryMs: LEASE_OP_ACQUIRE_RETRY_MS,
+    });
+    if (!lease.ok) {
+      return {
+        ok: false,
+        error: lease.holder
+          ? i18next.t('partStudio.featureSystem.leaseHeldBy', { holder: lease.holder })
+          : i18next.t('partStudio.featureSystem.leaseAcquireFailed'),
+        code: 'sketch/lease-required',
+      };
+    }
+    try {
+      const result = await withOpTimeout(
+        client.createSketchV2(connectionKey, request, sessionId, ...scopeArgs),
+      );
+      if (result.ok) await refresh();
+      return result;
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        code: 'sketch/internal',
+      };
+    }
+  }, [connectionKey, connection, refresh, partStudioId, session, sessionId]);
+
+  /**
+   * D3（default-off）：v2 草图删除传输。与 createSketchV2 同一只读门/写租约/
+   * 超时口径；成功后刷新树（行由服务端在同一事务删除）。失败原样返回 shared
+   * 稳定结果（含 `referrers`），不抛裸错、不回退 legacy `deleteSketch`。
+   */
+  const deleteSketchV2 = useCallback(async (
+    request: DeleteSketchV2RequestV1,
+  ): Promise<DeleteSketchV2ResultV1> => {
+    if (!connectionKey)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
+    if (connection?.isReadonly)
+      return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    const client = LubanFeatureRpcInterface.getClient();
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const lease = await session.acquire({
+      budgetMs: LEASE_OP_ACQUIRE_BUDGET_MS,
+      retryMs: LEASE_OP_ACQUIRE_RETRY_MS,
+    });
+    if (!lease.ok) {
+      return {
+        ok: false,
+        error: lease.holder
+          ? i18next.t('partStudio.featureSystem.leaseHeldBy', { holder: lease.holder })
+          : i18next.t('partStudio.featureSystem.leaseAcquireFailed'),
+        code: 'sketch/lease-required',
+      };
+    }
+    try {
+      const result = await withOpTimeout(
+        client.deleteSketchV2(connectionKey, request, sessionId, ...scopeArgs),
+      );
+      if (result.ok) await refresh();
+      return result;
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        code: 'sketch/internal',
+      };
+    }
+  }, [connectionKey, connection, refresh, partStudioId, session, sessionId]);
+
   return {
     tree,
     loading,
@@ -466,5 +569,7 @@ export function useFeatureSystem(
     renameFeature,
     renameBody,
     applySketchEdit,
+    createSketchV2,
+    deleteSketchV2,
   };
 }

@@ -10,6 +10,17 @@
   "include": [
     "e2e",
     "playwright.config.ts",
+    "playwright.history-tree-read.config.ts",
+    "playwright.sketch-v2-conic-tool.config.ts",
+    "playwright.sketch-v2-mirror-relation.config.ts",
+    "playwright.sketch-v2-mirror-relation-edit.config.ts",
+    "playwright.sketch-v2-pattern-relation.config.ts",
+    "playwright.sketch-v2-pattern-relation-manage.config.ts",
+    "playwright.sketch-v2-pattern-relation-manage-circular.config.ts",
+    "playwright.sketch-v2-expression-driven.config.ts",
+    "playwright.sketch-v2-feature-gaps.config.ts",
+    "playwright.sketch-v1-to-v2-migration.config.ts",
+    "playwright.sketch-v2-hole-variants.config.ts",
     "playwright.workspace-runtime.config.ts",
     "vite.workspace-runtime.config.ts"
   ]

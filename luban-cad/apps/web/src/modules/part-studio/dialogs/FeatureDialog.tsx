@@ -97,6 +97,23 @@
  *   不适用——距离输入隐藏、距离校验跳过（revolve 分支独立构造器，extrude
  *   通道载荷不动）。
  *
+ * C3 v2 revolve（v1.90 additive，default off；`VITE_SKETCH_V2_OUTPUT_UI=enforce`
+ * + v2 草图行）：轴候选来自同一 `SketchOutput` 的 line 实体（含 construction），
+ * **身份=canonical `lbid_` entityId、默认无（必选）**；提交
+ * `{sketchId, axisRefV2:{sketchId: canonical output sketchId, entityId},
+ * regionRefs, fullRevolve, angle?}`——不发 legacy `axis`/`regions` 数字下标；
+ * 面域默认全选 output regions；pin 变化清空面域/轴。v1 草图路径逐字不变。
+ *
+ * C3 v2 loft/sweep（v1.90 additive，default off；同一 VITE_SKETCH_V2_OUTPUT_UI=
+ * enforce）：loft 每个选中截面草图按 UI 行序严格读 design→getSketchV2Output，
+ * 行内可多选 output 区域（同一草图多 region = 连续截面）→ 全 pin 有序
+ * `sectionRefs`（≥2；提交**不带** legacy sketchIds；混合代际 fail-closed）；
+ * sweep 的 v2 轮廓草图必须显式选恰 1 个 output 区域（profileRegionRefs），v2
+ * 路径草图必须显式选恰 1 条 output line（pathRefV2）；混合代际只给 v2 侧带
+ * refs、legacy profileSketchId/pathSketchId 过渡句柄保留。探测失败/缺 refs/
+ * 身份矛盾 fail-closed 零提交；pin 变化按草图清空选择；编辑模式 stored refs
+ * 只读回显（不提供非法编辑、不静默改写结构引用）。
+ *
  * 复合面域多选（M6-c T3，shared v1.8 ExtrudeParams.regions——Onshape「面和
  * 草图面域」多选语义，接替 M6-a T6 的面域单选下拉）：extrude 通道 regions>1
  * 时渲染面域多选 chips（点选切换选中态 aria-pressed，样式对齐既有 chip 家族）
@@ -246,6 +263,7 @@ import type {
   BodyInfo,
   BooleanBodiesParams,
   ExtrudeVertexRef,
+  ExtrudeVertexRefV2,
   FeatureMirrorParams,
   BodyRef,
   FeatureOp,
@@ -258,12 +276,16 @@ import type {
   MirrorParams,
   PatternParams,
   PreviewResult,
+  RegionRefV2,
+  RevolveAxisRefV2,
+  SketchDto,
+  SweepPathRefV2,
   SketchEntityDto,
   SketchPlaneDto,
   SketchRegionDto,
   VariableDto,
 } from '@luban-cad/shared';
-import { LubanFeatureRpcInterface } from '@luban-cad/shared';
+import { LubanFeatureRpcInterface, validateExtrudeEndVertexRefFieldsV2 } from '@luban-cad/shared';
 import { useWorkspaceRef } from '@common/workspace/use-workspace-ref.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
 import { useCanvasSelection } from '../hooks/useCanvasSelection.js';
@@ -306,6 +328,38 @@ import {
   buildExtrudePreview,
   buildRevolvePreview,
 } from '../internal/feature-preview.js';
+import {
+  buildSketchV2OutputView,
+  classifySketchV2DesignRead,
+  currentSketchV2OutputUiMode,
+  parseSketchV2OutputRead,
+  sketchV2AxisRefFromView,
+  sketchV2EndVertexRefV2FromView,
+  sketchV2EndVertexSelectedKeyFromStoredRef,
+  sketchV2EndVertexTargets,
+  sketchV2LoftSectionRefsFromViews,
+  sketchV2LoftSectionsFromStoredRefs,
+  sketchV2RegionRefsFromView,
+  sketchV2SelectionPins,
+  sketchV2SelectionPinsChanged,
+  sketchV2SweepPathEntityFromStoredRefs,
+  sketchV2SweepPathRefFromView,
+  sketchV2SweepProfileRegionFromStoredRefs,
+  sketchV2SweepProfileRegionRefsFromView,
+  type SketchV2AxisLineView,
+  type SketchV2EndVertexRefV2BuildResult,
+  type SketchV2HolePositionView,
+  type SketchV2OutputUiIssue,
+  type SketchV2OutputView,
+  type SketchV2SelectionPins,
+  type SketchV2StoredLoftSection,
+} from '../internal/sketch-v2-output-ui.js';
+import {
+  currentSketchV2CanvasPickMode,
+  sketchV2CanvasPickIssueMessage,
+  useSketchV2CanvasPick,
+  type SketchV2CanvasPickIssue,
+} from '../internal/sketch-v2-canvas-pick.js';
 // ADR-0020 S4b/S4c：特征数值字段表达式复用 S2/S3 设施（单一求值/补全/内联创建）。
 import {
   expressionFieldMessage,
@@ -650,10 +704,61 @@ const EMPTY_BODIES: readonly BodyInfo[] = [];
 
 /** ADR-0017 Stage G1：extrude「成形到顶点」候选（草图点/线端点/弧端点/圆心）。 */
 export interface ExtrudeVertexOption {
-  /** 选项值编码 `sketchId|entityId|part`（sketchId 为 GUID，不含分隔符）。 */
+  /** 选项值编码：legacy `sketchId|entityId|part`；v2 `v2|sketchElementId|positionKey`。 */
   key: string;
   label: string;
-  ref: ExtrudeVertexRef;
+  /** legacy（v1 目标草图行）载荷引用；v2 目标行恒 undefined（身份来自 output）。 */
+  ref?: ExtrudeVertexRef;
+  /**
+   * C3 v1.90 extrude upToVertex（enforce + v2 目标草图行）：目标身份只来自同一
+   * 严格 output 的候选（`view.holePositions`）。`sketchElementId` 只是探针缓存
+   * 键（过渡定位句柄，不进入写载荷）。
+   */
+  v2?: {
+    readonly sketchElementId: string;
+    readonly positionKey: string;
+    readonly kind: 'point' | 'vertex';
+    readonly entityId: string;
+    readonly vertexId?: string;
+    readonly role?: SketchV2HolePositionView['role'];
+  };
+}
+
+/** v2 目标草图探针：严格 design→output 成功后的视图 / legacy 行。 */
+type SketchV2EndVertexTargetProbe =
+  | { readonly kind: 'v2'; readonly view: SketchV2OutputView }
+  | { readonly kind: 'legacy' };
+
+/** 编辑回显的 v2 upToVertex 目标引用（严格 shared validator；缺省=无 v2 引用）。 */
+type InitialEndVertexRefV2 =
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'v2'; readonly ref: ExtrudeVertexRefV2 }
+  | { readonly kind: 'invalid'; readonly issue: SketchV2OutputUiIssue };
+
+/**
+ * 落库 params 的 `endVertexRefV2` 读取（编辑回显）：
+ * - 缺键 → absent（legacy upToVertex 语义不动）；
+ * - shared `validateExtrudeEndVertexRefFieldsV2` 是唯一形状/互斥/endBound 配对
+ *   权威（unknown key、数字 id、vertexId 缺失、与 legacy 同给、endBound 非
+ *   upToVertex 全部 fail-closed，原样透出 shared code/path）。
+ */
+function readInitialEndVertexRefV2(value: unknown): InitialEndVertexRefV2 {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return { kind: 'absent' };
+  if ((value as { endVertexRefV2?: unknown }).endVertexRefV2 === undefined) return { kind: 'absent' };
+  const validated = validateExtrudeEndVertexRefFieldsV2(value, 'params');
+  if (!validated.ok) {
+    const first = validated.diagnostics[0];
+    return {
+      kind: 'invalid',
+      issue: {
+        code: first?.code ?? 'rpc-v2/invalid-envelope',
+        path: first?.path === undefined || first.path === '' ? 'params.endVertexRefV2' : first.path,
+        message: first?.message ?? 'invalid endVertexRefV2',
+      },
+    };
+  }
+  const ref = validated.value?.endVertexRefV2;
+  return ref === undefined ? { kind: 'absent' } : { kind: 'v2', ref };
 }
 
 /** 顶点选项值编码/解码（渲染选择 ↔ 契约载荷的唯一映射）。 */
@@ -716,6 +821,53 @@ function mirrorPlaneLineForWorldPlane(plane: 'XY' | 'YZ' | 'XZ'): FeatureMirrorP
 }
 
 /**
+ * C3 v2 loft/sweep：单张辅助草图（截面/轮廓/路径）的严格 output 探针。
+ * map 无条目 = pending（尚未读取）；issue = fail-closed（不回落 legacy）。
+ */
+type SketchV2AuxProbe =
+  | { readonly kind: 'v2'; readonly view: SketchV2OutputView }
+  | { readonly kind: 'legacy' }
+  | { readonly kind: 'issue'; readonly issue: SketchV2OutputUiIssue };
+
+/** 新 loft 提交计划：legacy sketchIds 或 v2 sectionRefs，二者绝不同发。 */
+type LoftV2SubmitPlan =
+  | { readonly kind: 'legacy' }
+  | { readonly kind: 'v2'; readonly sectionRefs: readonly RegionRefV2[] }
+  | { readonly kind: 'blocked'; readonly issue: SketchV2OutputUiIssue }
+  | { readonly kind: 'pending' };
+
+/**
+ * 新 sweep 提交计划：legacy（双 v1 草图）或 v2 片段（任一侧 v2；v1 侧仍保留
+ * legacy profileSketchId/pathSketchId 过渡句柄，v2 侧绝不回退 legacy 语义）。
+ */
+type SweepV2SubmitPlan =
+  | { readonly kind: 'legacy' }
+  | {
+    readonly kind: 'v2';
+    readonly profileRegionRefs?: readonly RegionRefV2[];
+    readonly pathRefV2?: SweepPathRefV2;
+  }
+  | { readonly kind: 'blocked'; readonly issue: SketchV2OutputUiIssue }
+  | { readonly kind: 'pending' };
+
+type StoredV2EchoEntry =
+  | { readonly kind: 'loft'; readonly section: SketchV2StoredLoftSection }
+  | {
+    readonly kind: 'sweep-profile';
+    readonly sketchId: string;
+    readonly regionId: string;
+    readonly sketchRevision: number;
+  }
+  | { readonly kind: 'sweep-path'; readonly sketchId: string; readonly entityId: string };
+
+/** 编辑模式 v2 结构引用只读回显（不提供非法编辑；stale/非法 fail-closed）。 */
+type StoredV2Echo =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'pending' }
+  | { readonly kind: 'ready'; readonly entries: readonly StoredV2EchoEntry[] }
+  | { readonly kind: 'invalid'; readonly issue: SketchV2OutputUiIssue };
+
+/**
  * 特征编辑对话框（非模态内联面板）。宿主经 onConfirm/onCancel 收合——
  * 组件不自销（受控口径，与 CapabilityDialog 一致）；宿主挂
  * `key={mode==='edit' ? featureId : 'new-'+featureType}`（M3-T6 台账①：
@@ -764,6 +916,9 @@ export function FeatureDialog({
   // B-model v1.17：活动 Part Studio id（文档路由 `?model=`）——面域读面 getSketch 的可选 scope。
   // 缺省（legacy 路由/壳期）不传参数（旧 arity 与后端 legacy 读面逐字不变）。
   const partStudioId = useWorkspaceRef()?.modelId;
+  // 环境门诊断（非法 VITE_SKETCH_V2_OUTPUT_UI → off + 稳定诊断）；每次渲染读 env。
+  // C3 v2 目标顶点接线复用这唯一门控（不新增第二套开关/读面）。
+  const v2OutputUiMode = currentSketchV2OutputUiMode();
 
   // 编辑既有特征（双击树/右键「编辑…」）：updateParams 在原 params 上合并
   // 可编辑量，保留 operation/mergeScope/newBody 等结构键（服务端 updateParams
@@ -927,9 +1082,42 @@ export function FeatureDialog({
     storedEndVertexRef ? encodeVertexRef(storedEndVertexRef) : '');
   const [vertexOptions, setVertexOptions] = React.useState<ExtrudeVertexOption[]>([]);
   const [vertexOptionsLoading, setVertexOptionsLoading] = React.useState(false);
+  // C3 v1.90 extrude upToVertex（enforce + v2 目标草图行）：目标候选只来自同一
+  // 严格 output；探针缓存 key = 草图元素 id（过渡定位句柄，不是载荷身份）。
+  const [v2EndVertexTargets, setV2EndVertexTargets] = React.useState<
+    ReadonlyMap<string, SketchV2EndVertexTargetProbe>
+  >(new Map());
+  const [v2EndVertexIssue, setV2EndVertexIssue] = React.useState<SketchV2OutputUiIssue | undefined>(undefined);
+  const [v2EndVertexPinsChanged, setV2EndVertexPinsChanged] = React.useState<
+    {
+      readonly previous: SketchV2SelectionPins;
+      readonly next: SketchV2SelectionPins;
+      readonly sketchLabel: string;
+    } | undefined
+  >(undefined);
+  const v2EndVertexPinsRef = React.useRef<ReadonlyMap<string, SketchV2SelectionPins>>(new Map());
+  const v2EndVertexKeyRef = React.useRef(endVertexKey);
   const selectedVertexOption = vertexOptions.find((option) => option.key === endVertexKey);
-  const resolvedEndVertexRef = selectedVertexOption?.ref
-    ?? (mode === 'edit' ? storedEndVertexRef : undefined);
+  // R-SKETCH-19（默认 off）：upToVertex 目标的受控画布拾取状态。命中只复用既有
+  // v2 候选键（v2|sketchElementId|positionKey）→ 与下拉同一 setEndVertexKey。
+  const canvasPickMode = currentSketchV2CanvasPickMode();
+  const [canvasPickActive, setCanvasPickActive] = React.useState(false);
+  const [canvasPickIssue, setCanvasPickIssue] = React.useState<SketchV2CanvasPickIssue | undefined>(undefined);
+  // legacy 目标只在「未选/选择键不在候选中」时回落落库 legacy ref（编辑回显）。
+  // v2 选项在场时绝不回落 legacy ref（两代际引用互斥，不混发）。
+  const resolvedEndVertexRef = selectedVertexOption !== undefined
+    ? selectedVertexOption.ref
+    : (mode === 'edit' ? storedEndVertexRef : undefined);
+  const initialEndVertexV2 = React.useMemo(() => readInitialEndVertexRefV2(editParams), [editParams]);
+  // 探针 effect 只消费挂载时的落库引用（editParams 身份不稳定时不重复触发读取）。
+  const initialEndVertexV2Ref = React.useRef(initialEndVertexV2);
+  // v2 回显只在编辑模式且落库引用为 v2 时启用一次（当前 output 上重解析）。
+  const initialEndVertexV2EchoRef = React.useRef(
+    mode === 'edit' && initialEndVertexV2.kind === 'v2',
+  );
+  React.useEffect(() => {
+    v2EndVertexKeyRef.current = endVertexKey;
+  }, [endVertexKey]);
   // ADR-0017 Stage E：方向/起始偏移按 Onshape 真实复选框表达；edit 模式回显
   // 落库值（direction=backward / startOffsetMm≠0）。起始偏移勾选才随载荷下发。
   const [direction, setDirection] = React.useState<FeatureDirection>(
@@ -1190,7 +1378,6 @@ export function FeatureDialog({
   // 终止类型（提示 + 禁提交），不回跳「给定深度」（upToSurface 的目标面在打开时
   // 已快照，故其无可选面时禁用选项；这里候选是异步加载的，语义不同）。
   const upToVertexSelectable = endBoundAllowed && !thinWallActive;
-  const upToVertexAllowed = upToVertexSelectable && resolvedEndVertexRef !== undefined;
   const effectiveEndBound: 'blind' | 'throughAll' | 'upToSurface' | 'upToNext' | 'upToVertex' =
     endBound === 'throughAll' && endBoundAllowed ? 'throughAll'
       : endBound === 'upToSurface' && upToSurfaceAllowed ? 'upToSurface'
@@ -1198,6 +1385,42 @@ export function FeatureDialog({
           : endBound === 'upToVertex' && upToVertexSelectable ? 'upToVertex'
             : 'blind';
   const upToVertexActive = extrudeChannel && effectiveEndBound === 'upToVertex';
+  // C3 v1.90 extrude upToVertex（default off）：唯一门控 VITE_SKETCH_V2_OUTPUT_UI=
+  // enforce + upToVertex 生效；目标草图行 v2 才走新路径（v1 行仍 legacy）。
+  const v2EndVertexMode = extrudeChannel && v2OutputUiMode.mode === 'enforce';
+  const v2EndVertexActive = v2EndVertexMode && upToVertexActive;
+  // v2 提交计划：选择键 → 恰一 endVertexRefV2（形状权威=shared parser；身份只来自
+  // 当前严格 output）。v1 选择/未选 → undefined（legacy 路径逐字不变）。
+  const v2EndVertexPlan: SketchV2EndVertexRefV2BuildResult | undefined = React.useMemo(() => {
+    if (!v2EndVertexActive) return undefined;
+    const v2Selection = selectedVertexOption?.v2;
+    if (v2Selection === undefined) return undefined;
+    const probe = v2EndVertexTargets.get(v2Selection.sketchElementId);
+    if (probe === undefined || probe.kind !== 'v2') {
+      return {
+        kind: 'invalid',
+        issue: {
+          code: 'web-sketch-v2-output/end-vertex-selection-invalid',
+          path: 'endVertexKey',
+          message: 'the selected v2 target output is not available; re-select the target vertex',
+        },
+      };
+    }
+    return sketchV2EndVertexRefV2FromView(probe.view, v2Selection.positionKey);
+  }, [v2EndVertexActive, selectedVertexOption, v2EndVertexTargets]);
+  const v2EndVertexRefPayload = v2EndVertexPlan?.kind === 'ready'
+    ? v2EndVertexPlan.endVertexRefV2
+    : undefined;
+  // 编辑行落库 endVertexRefV2 结构非法（shared 严格 validator：unknown key/数字
+  // id/vertexId 缺失/与 legacy 同给/endBound 配对不符）→ 禁写（fail-closed）。
+  const storedV2EndVertexIssue = React.useMemo<SketchV2OutputUiIssue | undefined>(() => {
+    if (mode !== 'edit' || !extrudeChannel || v2OutputUiMode.mode !== 'enforce') return undefined;
+    return initialEndVertexV2.kind === 'invalid' ? initialEndVertexV2.issue : undefined;
+  }, [mode, extrudeChannel, v2OutputUiMode.mode, initialEndVertexV2]);
+  const upToVertexAllowed = upToVertexSelectable
+    && v2EndVertexIssue === undefined
+    && storedV2EndVertexIssue === undefined
+    && (resolvedEndVertexRef !== undefined || v2EndVertexPlan?.kind === 'ready');
   // v1.54：偏移距离仅在有效 upToSurface 下启用；输入须为有限正数（与 zod 同域）。
   const endOffsetActive = extrudeChannel && effectiveEndBound === 'upToSurface'
     && upToSurfaceFaceRef !== undefined;
@@ -1531,6 +1754,23 @@ export function FeatureDialog({
   const [regionsError, setRegionsError] = React.useState<string | undefined>(undefined);
   // R2-WEB：getSketch 的只读 v2 投影（revision/designHash/regionId）；非法即拒收。
   const [sketchV2, setSketchV2] = React.useState<SketchIdentityView | undefined>(undefined);
+  // C3-W15（build-time 默认 off）：enforce 下 v2 草图的严格 output 视图
+  // （区域列表/边界只来自 `getSketchV2Output`；不可用即 fail-closed，不回退）。
+  const [sketchV2Output, setSketchV2Output] = React.useState<SketchV2OutputView | undefined>(undefined);
+  const [v2OutputIssue, setV2OutputIssue] = React.useState<SketchV2OutputUiIssue | undefined>(undefined);
+  // v2 output 在场 = 当前草图按 enforce 严格消费（v1 行/off 构建恒 undefined）。
+  const v2OutputActive = sketchV2Output !== undefined;
+  // v1.90 C3 revolve：v2 轴候选（canonical entityId 身份；空=无可用轴）。
+  const v2AxisLines = React.useMemo<readonly SketchV2AxisLineView[]>(
+    () => sketchV2Output?.axisLines ?? [],
+    [sketchV2Output],
+  );
+  // v1.90 C3：v2 面域选择绑定 design/output pins。重读头（revision/designHash/
+  // outputRevision）变化 → 清空旧选择并提示，不提交 stale RegionRef。
+  const v2SelectionPinsRef = React.useRef<SketchV2SelectionPins | undefined>(undefined);
+  const [v2PinsChanged, setV2PinsChanged] = React.useState<
+    { readonly previous: SketchV2SelectionPins; readonly next: SketchV2SelectionPins } | undefined
+  >(undefined);
   // M6-b T4（revolve 通道）：getSketch.entities 原样留存（与 regions 同一
   // 响应落定，无独立读取窗）；undefined=未选草图/读取中。
   const [sketchEntities, setSketchEntities] = React.useState<SketchEntityDto[] | undefined>(undefined);
@@ -1542,6 +1782,9 @@ export function FeatureDialog({
     const axis = editParams?.axis as { sketchEntityId?: unknown } | undefined;
     return typeof axis?.sketchEntityId === 'number' ? axis.sketchEntityId : undefined;
   });
+  // v1.90 C3 v2 revolve：稳定轴实体（canonical `lbid_` entityId，来自 output
+  // line 候选）。默认无、必须显式选择——不把 v1 数字 id 或几何下标铸造成轴。
+  const [selectedV2AxisEntityId, setSelectedV2AxisEntityId] = React.useState<string | undefined>(undefined);
   const [angleDegrees, setAngleDegrees] = React.useState(() =>
     typeof editParams?.angle === 'number'
       ? String(Number(((editParams.angle * 180) / Math.PI).toFixed(6)))
@@ -1571,6 +1814,71 @@ export function FeatureDialog({
   // 扫掠/同平面路径，服务端 zod 同口径拒收）。
   const [sweepProfileSketchId, setSweepProfileSketchId] = React.useState('');
   const [sweepPathSketchId, setSweepPathSketchId] = React.useState('');
+  // v1.90 C3 loft/sweep：编辑模式合法 stored refs 只读回显（enforce 才探测；
+  // off 构建零新 RPC、零 UI，行为逐字不变）。loft 的 v2 载荷没有 legacy
+  // sketchIds，只能经草图列表探测 canonical sketchId；sweep 的两张草图元素 id
+  // 始终在落库 params 上。
+  const storedV2LoftRefsPresent = mode === 'edit' && featureType === 'loft'
+    && editParams?.sectionRefs !== undefined;
+  const storedV2SweepRefsPresent = mode === 'edit' && featureType === 'sweep'
+    && (editParams?.profileRegionRefs !== undefined || editParams?.pathRefV2 !== undefined);
+  const v2AuxEchoActive = v2OutputUiMode.mode === 'enforce'
+    && (storedV2LoftRefsPresent || storedV2SweepRefsPresent);
+  // 新通道（loft/sweep create）与编辑回显共用同一严格 design→output 探测面。
+  const v2AuxActive = v2OutputUiMode.mode === 'enforce'
+    && (loftChannel || sweepChannel || v2AuxEchoActive);
+  const v2AuxSketchIds = React.useMemo<string[]>(() => {
+    if (!v2AuxActive) return [];
+    if (loftChannel) return loftSketchIds.filter((id) => id !== '');
+    if (sweepChannel) {
+      return [...new Set([sweepProfileSketchId, sweepPathSketchId].filter((id) => id !== ''))];
+    }
+    if (v2AuxEchoActive) {
+      if (featureType === 'sweep') {
+        const ids = [editParams?.profileSketchId, editParams?.pathSketchId]
+          .filter((id): id is string => typeof id === 'string' && id !== '');
+        return [...new Set(ids)];
+      }
+      return sketchOptions.map((option) => option.id);
+    }
+    return [];
+  }, [
+    v2AuxActive, loftChannel, loftSketchIds, sweepChannel,
+    sweepProfileSketchId, sweepPathSketchId, v2AuxEchoActive, featureType, editParams, sketchOptions,
+  ]);
+  const v2AuxKey = v2AuxSketchIds.join('|');
+  // 探针结果缓存（map 缺键 = pending）；stale pin 变化逐草图清空选择。
+  const [v2AuxProbes, setV2AuxProbes] = React.useState<ReadonlyMap<string, SketchV2AuxProbe>>(
+    () => new Map(),
+  );
+  const [v2AuxLoading, setV2AuxLoading] = React.useState(false);
+  const [v2AuxFatalIssue, setV2AuxFatalIssue] = React.useState<SketchV2OutputUiIssue | undefined>(undefined);
+  const [v2AuxPinsChanged, setV2AuxPinsChanged] = React.useState<readonly {
+    readonly sketchId: string;
+    readonly previous: SketchV2SelectionPins;
+    readonly next: SketchV2SelectionPins;
+  }[]>([]);
+  // loft：按草图元素 id 保存该截面行选中的 output 区域下标（行序由 loftSketchIds
+  // 决定，行内按 output 序展开）；sweep：恰 1 个轮廓区域 + 恰 1 条路径 line。
+  const [loftSectionRegions, setLoftSectionRegions] = React.useState<Record<string, readonly number[]>>({});
+  const [sweepProfileRegionIndex, setSweepProfileRegionIndex] = React.useState<number | undefined>(undefined);
+  const [sweepPathEntityId, setSweepPathEntityId] = React.useState<string | undefined>(undefined);
+  const v2AuxEpochRef = React.useRef(0);
+  const v2AuxPinsRef = React.useRef<ReadonlyMap<string, SketchV2SelectionPins>>(new Map());
+  // v1.90 C3（v2 截面）：同一草图行的 output 区域多选（行内按 output 序展开为
+  // 连续截面）；空选=该截面未就绪（提交门拦下），不自动默认最大面域。
+  const toggleLoftSectionRegion = React.useCallback((sketchId: string, regionIndex: number): void => {
+    setLoftSectionRegions((current) => {
+      const selected = current[sketchId] ?? [];
+      const next = selected.includes(regionIndex)
+        ? selected.filter((index) => index !== regionIndex)
+        : [...selected, regionIndex].sort((left, right) => left - right);
+      const copy: Record<string, readonly number[]> = { ...current };
+      if (next.length === 0) delete copy[sketchId];
+      else copy[sketchId] = next;
+      return copy;
+    });
+  }, []);
   // B4 mirror 通道：镜像平面 = 世界系三平面（缺省 XZ）或**选中的面**（v1.41 faceRef）。
   // 面来自路由时快照（对话框打开会 pause 选择工具/清空选择）；恰一个面时直接作为
   // 「镜像平面 = 选中的面」；多选面不猜（提示 + FACE 选项不可选），无面快照仍用
@@ -2128,24 +2436,33 @@ export function FeatureDialog({
 
   // 面域读面（对话框直调 getSketch RPC——裁决见文件头注）：读操作不涉写租约；
   // 未选草图/连接缺失时清态（后者以就地提示诚实禁提交，不发起 RPC）。
+  //
+  // C3-W15（VITE_SKETCH_V2_OUTPUT_UI=enforce）：先经 `getSketchDesign` 严格判定
+  // v2；v2 只读 `getSketchV2Output`（shared 严格解析，区域/边界只来自 output），
+  // 不可用/非法即 fail-closed——**不回落 legacy getSketch**。v1 行仍只走既有
+  // getSketch 路径（默认 off 构建零新 RPC，逐字不变）。
   React.useEffect(() => {
     const epoch = ++regionsEpochRef.current;
-    if (!sketchChannel || selectedSketchId === '') {
+    const clearSketchReadState = (): void => {
       setRegions(undefined);
       setSketchEntities(undefined);
       setSketchPlane(undefined);
       setSelectedRegions([]); // M6-c T3：多选集随身份清空（不跨草图残留）
+      setSelectedV2AxisEntityId(undefined); // v2 轴随身份清空（绝不跨草图残留）
       setSketchV2(undefined);
+      setSketchV2Output(undefined);
+      setV2OutputIssue(undefined);
+      v2SelectionPinsRef.current = undefined;
+      setV2PinsChanged(undefined);
+    };
+    if (!sketchChannel || selectedSketchId === '') {
+      clearSketchReadState();
       setRegionsLoading(false);
       setRegionsError(undefined);
       return;
     }
     if (!connectionKey) {
-      setRegions(undefined);
-      setSketchEntities(undefined);
-      setSketchPlane(undefined);
-      setSelectedRegions([]);
-      setSketchV2(undefined);
+      clearSketchReadState();
       setRegionsLoading(false);
       setRegionsError(t('partStudio.featureDialog.regionUnreadable'));
       return;
@@ -2153,76 +2470,488 @@ export function FeatureDialog({
     setRegionsLoading(true);
     setRegionsError(undefined);
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
-    LubanFeatureRpcInterface.getClient()
-      .getSketch(connectionKey, selectedSketchId, ...scopeArgs)
-      .then(
+    const client = LubanFeatureRpcInterface.getClient();
+    const failV2Output = (issue: SketchV2OutputUiIssue): void => {
+      clearSketchReadState();
+      setV2OutputIssue(issue);
+      setRegionsError(issue.reason === undefined
+        ? t('partStudio.featureDialog.v2OutputUnavailable', {
+          code: issue.code,
+          path: issue.path,
+        })
+        : t('partStudio.featureDialog.v2OutputMissingReason', {
+          code: issue.code,
+          path: issue.path,
+          reason: issue.reason,
+        }));
+      setRegionsLoading(false);
+    };
+    const applyLegacySketch = (sketch: SketchDto | undefined, enforceV2: boolean): void => {
+      // 行代际切回 legacy：v2 选择 pins/提示/轴不得残留。
+      v2SelectionPinsRef.current = undefined;
+      setV2PinsChanged(undefined);
+      setSelectedV2AxisEntityId(undefined);
+      // legacy：草图不存在 = 无面域（不是 v2 非法），保持既有空态。
+      if (sketch === undefined) {
+        setRegions([]);
+        setSketchEntities([]);
+        setSketchPlane(undefined);
+        setSelectedRegions([]);
+        setSketchV2(undefined);
+        setSketchV2Output(undefined);
+        setV2OutputIssue(undefined);
+        setRegionsError(undefined);
+        setRegionsLoading(false);
+        return;
+      }
+      // R2-WEB：v2 字段在场但非法 → 拒绝整张草图读面（面域/坐标/轴都不消费），
+      // 不按面积下标静默回退；稳定错误经既有 regionsError 呈现并禁提交。
+      const identity = readSketchIdentity(sketch, `sketch:${selectedSketchId}`);
+      // C3-W15：enforce 下 design 判定 legacy 但 getSketch 报 v2 身份（版本/
+      // serving 配置不一致）→ fail-closed，绝不按 legacy 坐标伪造面域。
+      if (enforceV2 && identity.kind === 'v2') {
+        failV2Output({
+          code: 'web-sketch-v2-output/design-invalid',
+          path: `sketch:${selectedSketchId}`,
+          message: 'getSketch reports v2 fields while the v2 design read reported a legacy row',
+        });
+        return;
+      }
+      setSketchV2(identity);
+      setSketchV2Output(undefined);
+      setV2OutputIssue(undefined);
+      if (identity.kind === 'invalid') {
+        setRegions([]);
+        setSketchEntities([]);
+        setSketchPlane(undefined);
+        setSelectedRegions([]);
+        setRegionsError(identity.issue === undefined ? 'rpc-v2/invalid-envelope' : formatRpcV2Issue(identity.issue));
+        setRegionsLoading(false);
+        return;
+      }
+      setRegions(sketch?.regions ?? []); // regions 缺省（旧后端不下发）=无面域，禁提交
+      setSketchEntities(sketch?.entities ?? []); // M6-b T4：revolve 轴候选源（同响应落定）
+      setSketchPlane(sketch?.plane); // 实时预览：平面缺省=XY@z=0 契约语义
+      // 新建：单面域自动选中、多面域不预选（Onshape 视口点选）；
+      // 编辑：回显落库 regions/regionIndex（缺省回落 [0]）。
+      const count = sketch?.regions?.length ?? 0;
+      if (mode === 'edit') {
+        const stored = (storedRegionsForEdit ?? []).filter((index) => index < count);
+        const next = stored.length > 0 ? stored : count > 0 ? [0] : [];
+        setSelectedRegions(next);
+      } else {
+        setSelectedRegions(count === 1 ? [0] : []);
+      }
+      setRegionsLoading(false);
+    };
+    const applyLegacyError = (err: unknown): void => {
+      clearSketchReadState();
+      setRegionsError(err instanceof Error ? err.message : String(err));
+      setRegionsLoading(false);
+    };
+    const fetchLegacy = (enforceV2: boolean): void => {
+      client.getSketch(connectionKey, selectedSketchId, ...scopeArgs).then(
         (sketch) => {
           if (regionsEpochRef.current !== epoch) return; // 迟写丢弃（身份已切换）
-          // legacy：草图不存在 = 无面域（不是 v2 非法），保持既有空态。
-          if (sketch === undefined) {
-            setRegions([]);
-            setSketchEntities([]);
-            setSketchPlane(undefined);
-            setSelectedRegions([]);
-            setSketchV2(undefined);
-            setRegionsError(undefined);
-            setRegionsLoading(false);
-            return;
-          }
-          // R2-WEB：v2 字段在场但非法 → 拒绝整张草图读面（面域/坐标/轴都不消费），
-          // 不按面积下标静默回退；稳定错误经既有 regionsError 呈现并禁提交。
-          const identity = readSketchIdentity(sketch, `sketch:${selectedSketchId}`);
-          setSketchV2(identity);
-          if (identity.kind === 'invalid') {
-            setRegions([]);
-            setSketchEntities([]);
-            setSketchPlane(undefined);
-            setSelectedRegions([]);
-            setRegionsError(identity.issue === undefined ? 'rpc-v2/invalid-envelope' : formatRpcV2Issue(identity.issue));
-            setRegionsLoading(false);
-            return;
-          }
-          setRegions(sketch?.regions ?? []); // regions 缺省（旧后端不下发）=无面域，禁提交
-          setSketchEntities(sketch?.entities ?? []); // M6-b T4：revolve 轴候选源（同响应落定）
-          setSketchPlane(sketch?.plane); // 实时预览：平面缺省=XY@z=0 契约语义
-          // 新建：单面域自动选中、多面域不预选（Onshape 视口点选）；
-          // 编辑：回显落库 regions/regionIndex（缺省回落 [0]）。
-          const count = sketch?.regions?.length ?? 0;
-          if (mode === 'edit') {
-            const stored = (storedRegionsForEdit ?? []).filter((index) => index < count);
-            const next = stored.length > 0 ? stored : count > 0 ? [0] : [];
-            setSelectedRegions(next);
-          } else {
-            setSelectedRegions(count === 1 ? [0] : []);
-          }
-          setRegionsLoading(false);
+          applyLegacySketch(sketch, enforceV2);
         },
         (err: unknown) => {
           if (regionsEpochRef.current !== epoch) return;
-          setRegions([]);
-          setSketchEntities([]);
-          setSketchPlane(undefined);
-          setSelectedRegions([]);
-          setSketchV2(undefined);
-          setRegionsError(err instanceof Error ? err.message : String(err));
-          setRegionsLoading(false);
+          applyLegacyError(err);
         },
       );
+    };
+    const outputUiMode = currentSketchV2OutputUiMode();
+    if (outputUiMode.mode !== 'enforce') {
+      fetchLegacy(false);
+      return;
+    }
+    void (async () => {
+      let rawDesign: unknown;
+      try {
+        rawDesign = await client.getSketchDesign(connectionKey, selectedSketchId, ...scopeArgs);
+      } catch (err) {
+        if (regionsEpochRef.current !== epoch) return;
+        failV2Output({
+          code: 'web-sketch-v2-output/design-read-failed',
+          path: `sketchDesign:${selectedSketchId}`,
+          message: err instanceof Error ? err.message : String(err),
+        });
+        return;
+      }
+      if (regionsEpochRef.current !== epoch) return;
+      const design = classifySketchV2DesignRead(rawDesign, `sketchDesign:${selectedSketchId}`);
+      if (design.kind === 'legacy') {
+        // v1 行：既有 getSketch 路径（enforce 下唯一允许的 legacy 回退面）。
+        fetchLegacy(true);
+        return;
+      }
+      if (design.kind === 'invalid' || design.kind === 'unavailable') {
+        failV2Output(design.issue);
+        return;
+      }
+      let rawOutput: unknown;
+      try {
+        rawOutput = await client.getSketchV2Output(connectionKey, selectedSketchId, ...scopeArgs);
+      } catch (err) {
+        if (regionsEpochRef.current !== epoch) return;
+        failV2Output({
+          code: 'web-sketch-v2-output/output-read-failed',
+          path: `sketchV2Output:${selectedSketchId}`,
+          message: err instanceof Error ? err.message : String(err),
+        });
+        return;
+      }
+      if (regionsEpochRef.current !== epoch) return;
+      const output = parseSketchV2OutputRead(rawOutput, `sketchV2Output:${selectedSketchId}`);
+      if (output.kind === 'unavailable') {
+        failV2Output(output.issue);
+        return;
+      }
+      if (output.kind === 'invalid') {
+        failV2Output(output.issue);
+        return;
+      }
+      const built = buildSketchV2OutputView(design.outcome.design, output.result, `sketchV2Output:${selectedSketchId}`);
+      if (built.kind === 'invalid') {
+        failV2Output(built.issue);
+        return;
+      }
+      if (regionsEpochRef.current !== epoch) return;
+      const view = built.view;
+      setSketchV2Output(view);
+      setV2OutputIssue(view.issues[0]);
+      setSketchV2({
+        kind: 'v2',
+        paramsVersion: 2,
+        sketchRevision: view.sketchRevision,
+        designHash: view.designHash,
+        regions: view.regions.map((region) => ({
+          kind: 'v2' as const,
+          regionIndex: region.regionIndex,
+          regionId: region.regionId,
+          signature: region.signature,
+          sketchRevision: view.sketchRevision,
+          paramsVersion: 2 as const,
+        })),
+      });
+      setRegions([...view.previewRegions]);
+      setSketchEntities([...view.previewEntities]);
+      setSketchPlane(view.plane);
+      setRegionsError(undefined);
+      // v1.90 C3：默认全选 output regions（Onshape 全区域语义）；RegionRefV2
+      // 只在提交时按当前 output pins 生成，不用 legacy 数字下标。
+      const nextPins = sketchV2SelectionPins(view);
+      const previousPins = v2SelectionPinsRef.current;
+      const sameSketch = previousPins !== undefined && previousPins.sketchId === nextPins.sketchId;
+      const pinsChanged = sameSketch && sketchV2SelectionPinsChanged(previousPins, nextPins);
+      v2SelectionPinsRef.current = nextPins;
+      if (pinsChanged) {
+        // design/output 头已变化：旧选择指向 stale pins → 面域/轴都清空并要求重选。
+        setV2PinsChanged({ previous: previousPins!, next: nextPins });
+        setSelectedRegions([]);
+        setSelectedV2AxisEntityId(undefined);
+      } else if (sameSketch) {
+        // 同一 sketch 的重读（同 pins）：保持提示直到用户显式重选；选择回填全选。
+        // 轴选择保留（有效性由下方 effect 校验；同 pins 下 entityId 仍稳定）。
+        setSelectedRegions(view.regions.map((region) => region.regionIndex));
+      } else {
+        // 首次装载 / 切换草图：不是 stale pin 事件（v2 轴默认无、需显式选择）。
+        setV2PinsChanged(undefined);
+        setSelectedRegions(view.regions.map((region) => region.regionIndex));
+        setSelectedV2AxisEntityId(undefined);
+      }
+      setRegionsLoading(false);
+    })();
   }, [sketchChannel, selectedSketchId, connectionKey, partStudioId, t, mode, storedRegionsForEdit]);
 
+  // v1.90 C3 loft/sweep：按 UI 顺序逐草图严格读 design→getSketchV2Output（复用
+  // C3-W15 同一分派/严格 parser；不新增第二套读面）。off/非 enforce 零 RPC；
+  // v2 探针失败/不可用 → fail-closed（不回落 getSketch、不伪造区域/路径）。
+  // 同一草图设计/输出头变化 → 清空该草图的面域/路径选择并提示重选。
+  React.useEffect(() => {
+    const epoch = ++v2AuxEpochRef.current;
+    const ids = v2AuxKey === '' ? [] : v2AuxKey.split('|');
+    if (!v2AuxActive || ids.length === 0) {
+      setV2AuxProbes(new Map());
+      setV2AuxLoading(false);
+      setV2AuxFatalIssue(undefined);
+      setV2AuxPinsChanged([]);
+      v2AuxPinsRef.current = new Map();
+      setLoftSectionRegions({});
+      setSweepProfileRegionIndex(undefined);
+      setSweepPathEntityId(undefined);
+      return;
+    }
+    if (!connectionKey) {
+      const issue: SketchV2OutputUiIssue = {
+        code: 'web-sketch-v2-output/design-read-failed',
+        path: 'connectionKey',
+        message: 'v2 loft/sweep sketches require a connection to read their strict designs',
+      };
+      setV2AuxProbes(new Map(ids.map((sketchId) => [sketchId, { kind: 'issue', issue }])));
+      setV2AuxLoading(false);
+      setV2AuxFatalIssue(issue);
+      return;
+    }
+    setV2AuxLoading(true);
+    setV2AuxFatalIssue(undefined);
+    const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+    const client = LubanFeatureRpcInterface.getClient();
+    void (async () => {
+      const next = new Map<string, SketchV2AuxProbe>();
+      for (const sketchId of ids) {
+        try {
+          const rawDesign = await client.getSketchDesign(connectionKey, sketchId, ...scopeArgs);
+          if (v2AuxEpochRef.current !== epoch) return;
+          const design = classifySketchV2DesignRead(rawDesign, `sketchDesign:${sketchId}`);
+          if (design.kind === 'legacy') {
+            next.set(sketchId, { kind: 'legacy' });
+            continue;
+          }
+          if (design.kind !== 'v2') {
+            next.set(sketchId, { kind: 'issue', issue: design.issue });
+            continue;
+          }
+          const rawOutput = await client.getSketchV2Output(connectionKey, sketchId, ...scopeArgs);
+          if (v2AuxEpochRef.current !== epoch) return;
+          const output = parseSketchV2OutputRead(rawOutput, `sketchV2Output:${sketchId}`);
+          if (output.kind !== 'ready') {
+            next.set(sketchId, { kind: 'issue', issue: output.issue });
+            continue;
+          }
+          const built = buildSketchV2OutputView(
+            design.outcome.design,
+            output.result,
+            `sketchV2Output:${sketchId}`,
+          );
+          if (built.kind !== 'ready') {
+            next.set(sketchId, { kind: 'issue', issue: built.issue });
+            continue;
+          }
+          next.set(sketchId, { kind: 'v2', view: built.view });
+        } catch (err) {
+          if (v2AuxEpochRef.current !== epoch) return;
+          next.set(sketchId, {
+            kind: 'issue',
+            issue: {
+              code: 'web-sketch-v2-output/design-read-failed',
+              path: `sketchDesign:${sketchId}`,
+              message: err instanceof Error ? err.message : String(err),
+            },
+          });
+        }
+      }
+      if (v2AuxEpochRef.current !== epoch) return;
+      setV2AuxProbes(next);
+      const changed: {
+        sketchId: string;
+        previous: SketchV2SelectionPins;
+        next: SketchV2SelectionPins;
+      }[] = [];
+      const previousPins = v2AuxPinsRef.current;
+      const nextPins = new Map<string, SketchV2SelectionPins>();
+      for (const [sketchId, probe] of next) {
+        if (probe.kind !== 'v2') continue;
+        const pins = sketchV2SelectionPins(probe.view);
+        nextPins.set(sketchId, pins);
+        const previous = previousPins.get(sketchId);
+        if (previous !== undefined && sketchV2SelectionPinsChanged(previous, pins)) {
+          changed.push({ sketchId, previous, next: pins });
+        }
+      }
+      v2AuxPinsRef.current = nextPins;
+      setV2AuxPinsChanged(changed);
+      // 选择清理：离开当前 ids/非 v2 → 删；pin 变化 → 清空该草图选择；同 pins
+      // 只裁剪越界下标。v2 截面区域/轮廓/路径必须显式选择（无默认最大面域）。
+      setLoftSectionRegions((current) => {
+        const copy: Record<string, readonly number[]> = {};
+        for (const [sketchId, indices] of Object.entries(current)) {
+          if (!ids.includes(sketchId)) continue;
+          const probe = next.get(sketchId);
+          if (probe === undefined || probe.kind !== 'v2') continue;
+          if (changed.some((change) => change.sketchId === sketchId)) continue;
+          const pruned = indices.filter((index) =>
+            Number.isSafeInteger(index) && index >= 0 && index < probe.view.regions.length);
+          if (pruned.length > 0) copy[sketchId] = pruned;
+        }
+        return copy;
+      });
+      setSweepProfileRegionIndex((current) => {
+        if (current === undefined) return current;
+        const probe = next.get(sweepProfileSketchId);
+        if (probe === undefined || probe.kind !== 'v2') return undefined;
+        if (changed.some((change) => change.sketchId === sweepProfileSketchId)) return undefined;
+        return probe.view.regions.some((region) => region.regionIndex === current) ? current : undefined;
+      });
+      setSweepPathEntityId((current) => {
+        if (current === undefined) return current;
+        const probe = next.get(sweepPathSketchId);
+        if (probe === undefined || probe.kind !== 'v2') return undefined;
+        if (changed.some((change) => change.sketchId === sweepPathSketchId)) return undefined;
+        return probe.view.axisLines.some((line) => line.entityId === current) ? current : undefined;
+      });
+      setV2AuxLoading(false);
+    })();
+  }, [
+    v2AuxActive, v2AuxKey, connectionKey, partStudioId,
+    loftChannel, sweepChannel, sweepProfileSketchId, sweepPathSketchId,
+  ]);
+
+  // C3 v1.90 extrude upToVertex：v2 目标候选的可读标签 + canonical 身份
+  // （只用于显示；写载荷身份由同一 output 视图在提交时生成）。
+  const v2EndVertexRoleLabel = React.useCallback(
+    (role: NonNullable<SketchV2HolePositionView['role']>): string => {
+      if (typeof role === 'string') {
+        switch (role) {
+          case 'start': return t('partStudio.featureDialog.v2TargetRoleStart');
+          case 'end': return t('partStudio.featureDialog.v2TargetRoleEnd');
+          case 'center': return t('partStudio.featureDialog.v2TargetRoleCenter');
+          case 'point': return t('partStudio.featureDialog.v2TargetRolePoint');
+          case 'anchor': return t('partStudio.featureDialog.v2TargetRoleAnchor');
+          case 'majorAxis': return t('partStudio.featureDialog.v2TargetRoleMajorAxis');
+          default: return t('partStudio.featureDialog.v2TargetRoleMinorAxis');
+        }
+      }
+      if ('vertex' in role)
+        return t('partStudio.featureDialog.v2TargetRoleVertex', { index: String(role.vertex) });
+      if ('corner' in role)
+        return t('partStudio.featureDialog.v2TargetRoleCorner', { index: String(role.corner) });
+      if ('controlPoint' in role)
+        return t('partStudio.featureDialog.v2TargetRoleControlPoint', { index: String(role.controlPoint) });
+      return t('partStudio.featureDialog.v2TargetRoleFitPoint', { index: String(role.fitPoint) });
+    },
+    [t],
+  );
+  const v2EndVertexTargetLabel = React.useCallback((position: SketchV2HolePositionView): string => {
+    if (position.kind === 'point') {
+      return t('partStudio.featureDialog.v2TargetIdentityLabel', {
+        label: t('partStudio.featureDialog.v2TargetPointLabel', { index: position.entityOrdinal }),
+        id: position.entityId,
+      });
+    }
+    const entityName = position.entityKind === 'line'
+      ? t('partStudio.featureDialog.v2TargetLineName', { id: position.entityId })
+      : position.entityKind === 'arc'
+        ? t('partStudio.featureDialog.v2TargetArcName', { id: position.entityId })
+        : position.entityKind === 'circle'
+          ? t('partStudio.featureDialog.v2TargetCircleName', { id: position.entityId })
+          : t('partStudio.featureDialog.v2TargetSplineName', { id: position.entityId });
+    const roleName = position.role === undefined ? '' : v2EndVertexRoleLabel(position.role);
+    return t('partStudio.featureDialog.v2TargetIdentityLabel', {
+      label: `${entityName} ${roleName}`.trim(),
+      id: position.vertexId ?? position.entityId,
+    });
+  }, [t, v2EndVertexRoleLabel]);
   // ADR-0017 Stage G1：选中「成形到顶点」时加载全部草图的可寻址顶点（点/线端点/
   // 弧端点/圆心）。惰性加载（不选不读）；连接缺失/无草图 → 空候选 + 诚实提示。
+  //
+  // C3 v1.90 extrude upToVertex（VITE_SKETCH_V2_OUTPUT_UI=enforce）：每张草图先经
+  // `getSketchDesign` 严格判代际——v1 行仍走既有 `getSketch`（绝不读 output）；
+  // v2 行只读 `getSketchV2Output`（shared 严格解析），目标候选只来自同一 output
+  // 的位置实体（canonical `entityId`/`vertexId`/`role`），绝不使用 legacy 数字 id。
+  // design/output 不可用/stale/under/身份矛盾/pin 矛盾 → 整次候选 fail-closed
+  //（清空目标 + 稳定 issue；不回退 legacy 坐标）。off 构建零新 RPC，逐字不变。
   const vertexEpochRef = React.useRef(0);
   React.useEffect(() => {
     const epoch = ++vertexEpochRef.current;
+    const clearV2TargetState = (): void => {
+      setV2EndVertexTargets(new Map());
+      setV2EndVertexIssue(undefined);
+      setV2EndVertexPinsChanged(undefined);
+      v2EndVertexPinsRef.current = new Map();
+    };
     if (!upToVertexActive) {
       setVertexOptions([]);
       setVertexOptionsLoading(false);
+      clearV2TargetState();
+      return;
+    }
+    const outputUiMode = currentSketchV2OutputUiMode();
+    if (outputUiMode.mode !== 'enforce') {
+      // ── 既有 v1 路径（off 构建）逐字不变：零 getSketchDesign/getSketchV2Output ──
+      clearV2TargetState();
+      if (!connectionKey || sketchOptions.length === 0) {
+        setVertexOptions([]);
+        setVertexOptionsLoading(false);
+        return;
+      }
+      setVertexOptionsLoading(true);
+      const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
+      const client = LubanFeatureRpcInterface.getClient();
+      const labelFor = (kind: string, part: 'start' | 'end' | 'center', entityId: number): string => {
+        if (kind === 'point') return t('partStudio.featureDialog.vertexPoint', { id: entityId });
+        if (kind === 'line') {
+          return part === 'start'
+            ? t('partStudio.featureDialog.vertexLineStart', { id: entityId })
+            : t('partStudio.featureDialog.vertexLineEnd', { id: entityId });
+        }
+        if (kind === 'circle') return t('partStudio.featureDialog.vertexCircleCenter', { id: entityId });
+        if (part === 'center') return t('partStudio.featureDialog.vertexArcCenter', { id: entityId });
+        return part === 'start'
+          ? t('partStudio.featureDialog.vertexArcStart', { id: entityId })
+          : t('partStudio.featureDialog.vertexArcEnd', { id: entityId });
+      };
+      void (async () => {
+        const collected: ExtrudeVertexOption[] = [];
+        for (const sketch of sketchOptions) {
+          try {
+            const dto = await client.getSketch(connectionKey, sketch.id, ...scopeArgs);
+            if (epoch !== vertexEpochRef.current) return;
+            // R2-WEB：upToVertex 候选草图统一走 v2 读入口；非法 v2 → 整次候选
+            // fail-closed（清空候选 + 稳定错误），不按 legacy 实体下标回退。
+            const readSketch = dto === undefined
+              ? undefined
+              : readSketchOrThrow(dto, `sketch:${sketch.id}`).sketch;
+            collected.push(...vertexCandidatesFromSketch(
+              sketch.id,
+              sketch.label,
+              readSketch?.entities ?? [],
+              (entityId, kind, part) => labelFor(kind, part, entityId),
+            ));
+          } catch (err) {
+            if (err instanceof RpcV2ReadError) {
+              if (epoch !== vertexEpochRef.current) return;
+              setVertexOptions([]);
+              setError(err.message);
+              setVertexOptionsLoading(false);
+              return;
+            }
+            // 单草图读取失败（非 v2）：跳过该草图候选（其余照常；不伪造）。
+          }
+        }
+        if (epoch !== vertexEpochRef.current) return;
+        setVertexOptions(collected);
+        setVertexOptionsLoading(false);
+      })();
+      return;
+    }
+    // ── enforce：严格 design→output 目标探针（v2 行）；v1 行仍 getSketch ──
+    const failClosedV2Targets = (issue: SketchV2OutputUiIssue): void => {
+      setVertexOptions([]);
+      setVertexOptionsLoading(false);
+      setV2EndVertexTargets(new Map());
+      setV2EndVertexPinsChanged(undefined);
+      v2EndVertexPinsRef.current = new Map();
+      setV2EndVertexIssue(issue);
+      setEndVertexKey('');
+    };
+    if (initialEndVertexV2Ref.current.kind === 'invalid') {
+      failClosedV2Targets(initialEndVertexV2Ref.current.issue);
       return;
     }
     if (!connectionKey || sketchOptions.length === 0) {
       setVertexOptions([]);
       setVertexOptionsLoading(false);
+      if (initialEndVertexV2Ref.current.kind === 'v2') {
+        failClosedV2Targets({
+          code: 'web-sketch-v2-output/end-vertex-selection-invalid',
+          path: 'params.endVertexRefV2.sketchId',
+          message: 'stored upToVertex target cannot be resolved: no sketch rows are available',
+        });
+        return;
+      }
+      clearV2TargetState();
       return;
     }
     setVertexOptionsLoading(true);
@@ -2243,44 +2972,229 @@ export function FeatureDialog({
     };
     void (async () => {
       const collected: ExtrudeVertexOption[] = [];
+      const probes = new Map<string, SketchV2EndVertexTargetProbe>();
       for (const sketch of sketchOptions) {
         try {
-          const dto = await client.getSketch(connectionKey, sketch.id, ...scopeArgs);
-          if (epoch !== vertexEpochRef.current) return;
-          // R2-WEB：upToVertex 候选草图统一走 v2 读入口；非法 v2 → 整次候选
-          // fail-closed（清空候选 + 稳定错误），不按 legacy 实体下标回退。
-          const readSketch = dto === undefined
-            ? undefined
-            : readSketchOrThrow(dto, `sketch:${sketch.id}`).sketch;
-          collected.push(...vertexCandidatesFromSketch(
-            sketch.id,
-            sketch.label,
-            readSketch?.entities ?? [],
-            (entityId, kind, part) => labelFor(kind, part, entityId),
-          ));
-        } catch (err) {
-          if (err instanceof RpcV2ReadError) {
+          let rawDesign: unknown;
+          try {
+            rawDesign = await client.getSketchDesign(connectionKey, sketch.id, ...scopeArgs);
+          } catch (err) {
             if (epoch !== vertexEpochRef.current) return;
-            setVertexOptions([]);
-            setError(err.message);
-            setVertexOptionsLoading(false);
+            failClosedV2Targets({
+              code: 'web-sketch-v2-output/design-read-failed',
+              path: `sketchDesign:${sketch.id}`,
+              message: err instanceof Error ? err.message : String(err),
+            });
             return;
           }
-          // 单草图读取失败（非 v2）：跳过该草图候选（其余照常；不伪造）。
+          if (epoch !== vertexEpochRef.current) return;
+          const design = classifySketchV2DesignRead(rawDesign, `sketchDesign:${sketch.id}`);
+          if (design.kind === 'legacy') {
+            // enforce v1 行：仍走既有 getSketch；绝不读取该草图的 v2 output。
+            const dto = await client.getSketch(connectionKey, sketch.id, ...scopeArgs);
+            if (epoch !== vertexEpochRef.current) return;
+            const read = dto === undefined
+              ? undefined
+              : readSketchOrThrow(dto, `sketch:${sketch.id}`);
+            if (read?.identity.kind === 'v2') {
+              failClosedV2Targets({
+                code: 'web-sketch-v2-output/design-invalid',
+                path: `sketch:${sketch.id}`,
+                message: 'getSketch reports v2 fields while the v2 design read reported a legacy row',
+              });
+              return;
+            }
+            probes.set(sketch.id, { kind: 'legacy' });
+            collected.push(...vertexCandidatesFromSketch(
+              sketch.id,
+              sketch.label,
+              read?.sketch?.entities ?? [],
+              (entityId, kind, part) => labelFor(kind, part, entityId),
+            ));
+            continue;
+          }
+          if (design.kind !== 'v2') {
+            failClosedV2Targets(design.issue);
+            return;
+          }
+          // v2 目标草图行：候选只来自 getSketchV2Output（shared 严格 parser）。
+          let rawOutput: unknown;
+          try {
+            rawOutput = await client.getSketchV2Output(connectionKey, sketch.id, ...scopeArgs);
+          } catch (err) {
+            if (epoch !== vertexEpochRef.current) return;
+            failClosedV2Targets({
+              code: 'web-sketch-v2-output/output-read-failed',
+              path: `sketchV2Output:${sketch.id}`,
+              message: err instanceof Error ? err.message : String(err),
+            });
+            return;
+          }
+          if (epoch !== vertexEpochRef.current) return;
+          const output = parseSketchV2OutputRead(rawOutput, `sketchV2Output:${sketch.id}`);
+          if (output.kind !== 'ready') {
+            failClosedV2Targets(output.issue);
+            return;
+          }
+          // 防御（非权威）：即便响应自称 ready，也只接受 downstream-consumable
+          // 的 solved/eligible output；under-constrained/ineligible → fail-closed。
+          const validity = output.result.output.validity;
+          if (validity.outputEligible !== true || validity.solveStatus !== 'solved') {
+            failClosedV2Targets({
+              code: 'web-sketch-v2-output/output-unavailable',
+              path: `sketchV2Output:${sketch.id}.output.validity`,
+              reason: validity.solveStatus === 'underConstrained' ? 'under-constrained' : 'output-ineligible',
+              message: 'sketch v2 output is not downstream consumable as an upToVertex target',
+            });
+            return;
+          }
+          const built = buildSketchV2OutputView(
+            design.outcome.design,
+            output.result,
+            `sketchV2Output:${sketch.id}`,
+          );
+          if (built.kind !== 'ready') {
+            failClosedV2Targets(built.issue);
+            return;
+          }
+          probes.set(sketch.id, { kind: 'v2', view: built.view });
+          for (const position of sketchV2EndVertexTargets(built.view)) {
+            collected.push({
+              key: `v2|${sketch.id}|${position.key}`,
+              label: `${sketch.label} · ${v2EndVertexTargetLabel(position)}`,
+              v2: {
+                sketchElementId: sketch.id,
+                positionKey: position.key,
+                kind: position.kind,
+                entityId: position.entityId,
+                ...(position.vertexId === undefined ? {} : { vertexId: position.vertexId }),
+                ...(position.role === undefined ? {} : { role: position.role }),
+              },
+            });
+          }
+        } catch (err) {
+          if (epoch !== vertexEpochRef.current) return;
+          if (err instanceof RpcV2ReadError) {
+            failClosedV2Targets({
+              code: err.issue.code,
+              path: err.issue.path,
+              message: err.issue.message,
+            });
+            return;
+          }
+          // 单草图 getSketch 读取失败（非 v2）：沿用既有「跳过该草图」语义。
         }
       }
       if (epoch !== vertexEpochRef.current) return;
+      // pins：v2 目标选择绑定该 output 的 design/output 头；重读变化 → 清空目标。
+      const previousPins = v2EndVertexPinsRef.current;
+      const nextPins = new Map<string, SketchV2SelectionPins>();
+      const changed: { sketchElementId: string; previous: SketchV2SelectionPins; next: SketchV2SelectionPins }[] = [];
+      for (const [sketchElementId, probe] of probes) {
+        if (probe.kind !== 'v2') continue;
+        const pins = sketchV2SelectionPins(probe.view);
+        nextPins.set(sketchElementId, pins);
+        const previous = previousPins.get(sketchElementId);
+        if (previous !== undefined && sketchV2SelectionPinsChanged(previous, pins)) {
+          changed.push({ sketchElementId, previous, next: pins });
+        }
+      }
+      v2EndVertexPinsRef.current = nextPins;
+      // 编辑回显（一次）：stored endVertexRefV2 只在当前严格 output 上按身份重解析；
+      // stale/身份矛盾/目标草图无 v2 output → fail-closed（不提供非法编辑）。
+      let echoKey: string | undefined;
+      let echoIssue: SketchV2OutputUiIssue | undefined;
+      if (initialEndVertexV2EchoRef.current) {
+        initialEndVertexV2EchoRef.current = false;
+        if (initialEndVertexV2Ref.current.kind === 'v2') {
+          const storedRef = initialEndVertexV2Ref.current.ref;
+          const entry = [...probes.entries()].find(
+            ([, probe]) => probe.kind === 'v2' && probe.view.sketchId === String(storedRef.sketchId),
+          );
+          if (entry === undefined) {
+            echoIssue = {
+              code: 'web-sketch-v2-output/end-vertex-selection-invalid',
+              path: 'params.endVertexRefV2.sketchId',
+              message: 'stored upToVertex target sketch has no current v2 output read; re-create the feature',
+            };
+          } else {
+            const [sketchElementId, probe] = entry;
+            if (probe.kind === 'v2') {
+              const matched = sketchV2EndVertexSelectedKeyFromStoredRef(
+                probe.view,
+                storedRef,
+                'params.endVertexRefV2',
+              );
+              if (matched.kind !== 'ready') echoIssue = matched.issue;
+              else echoKey = `v2|${sketchElementId}|${matched.selectedKey}`;
+            }
+          }
+        }
+      }
+      // 编辑行：legacy endVertexRef 命名的目标草图是 v2 行 → 代际矛盾拒收
+      //（数字 id 对 v2 无稳定含义；不做跨代际回退）。
+      if (echoIssue === undefined
+        && mode === 'edit'
+        && initialEndVertexV2Ref.current.kind === 'absent'
+        && storedEndVertexRef !== undefined) {
+        const probe = probes.get(storedEndVertexRef.sketchId);
+        if (probe?.kind === 'v2') {
+          echoIssue = {
+            code: 'web-sketch-v2-output/end-vertex-selection-invalid',
+            path: 'params.endVertexRef',
+            message: 'legacy endVertexRef has no stable meaning on a v2 target sketch row; select a v2 output point or vertex',
+          };
+        }
+      }
+      if (echoIssue !== undefined) {
+        failClosedV2Targets(echoIssue);
+        return;
+      }
+      // 当前选择维护：v2 目标的 output pins 变化 → 清空并要求重选；选中项消失
+      //（output 身份变化）→ 清空。绝不提交 stale refs。
+      const currentKey = v2EndVertexKeyRef.current;
+      let pinsNotice: {
+        previous: SketchV2SelectionPins;
+        next: SketchV2SelectionPins;
+        sketchLabel: string;
+      } | undefined;
+      if (currentKey.startsWith('v2|')) {
+        const currentSketchElementId = currentKey.split('|')[1];
+        const change = changed.find((entry) => entry.sketchElementId === currentSketchElementId);
+        if (change !== undefined) {
+          setEndVertexKey('');
+          pinsNotice = {
+            previous: change.previous,
+            next: change.next,
+            sketchLabel: sketchOptions.find((option) => option.id === currentSketchElementId)?.label ?? '',
+          };
+        } else if (!collected.some((option) => option.key === currentKey)) {
+          setEndVertexKey('');
+        }
+      } else if (currentKey !== '' && !collected.some((option) => option.key === currentKey)) {
+        setEndVertexKey('');
+      }
+      if (echoKey !== undefined) setEndVertexKey(echoKey);
+      setV2EndVertexPinsChanged(pinsNotice);
+      setV2EndVertexIssue(undefined);
+      setV2EndVertexTargets(probes);
       setVertexOptions(collected);
       setVertexOptionsLoading(false);
     })();
-  }, [upToVertexActive, connectionKey, sketchOptions, partStudioId, t]);
+  }, [
+    upToVertexActive, connectionKey, sketchOptions, partStudioId, t,
+    v2EndVertexTargetLabel,
+  ]);
 
   // 轴候选（M6-b T4 revolve 通道；M6-c T5 判型升级）：草图内 line 实体按端点
   // 解算坐标判型（classifyAxisLines——竖直/水平/斜线+同类序号；id 即载荷
   // axis.sketchEntityId，同值可对账）。非 revolve 通道不消费（extrude 无轴语义）。
   const axisLines = React.useMemo<AxisLineDescriptor[]>(
-    () => (revolveChannel ? classifyAxisLines(sketchEntities ?? []) : []),
-    [revolveChannel, sketchEntities],
+    // 仅 v1 草图：数字 axis.sketchEntityId 契约逐字不变。v2 轴走
+    // `sketchV2Output.axisLines`（canonical entityId；见下方 v2 轴 effect），
+    // 绝不把 output 的 canonical entityId 伪造成数字轴候选。
+    () => (revolveChannel && sketchV2Output === undefined ? classifyAxisLines(sketchEntities ?? []) : []),
+    [revolveChannel, sketchEntities, sketchV2Output],
   );
 
   // 轴缺省选第一条（任务规格）；换草图/实体集变化致选中失效时回落首条，无
@@ -2294,6 +3208,19 @@ export function FeatureDialog({
       setSelectedAxisId(axisLines[0]!.id);
     }
   }, [axisLines, selectedAxisId]);
+
+  // v1.90 C3 v2 revolve：轴默认无（必选）——切换草图/离开 v2/re-read 后实体
+  // 不在候选集即清空；不做 v1 式「缺省首条」自动选择。
+  React.useEffect(() => {
+    if (!revolveChannel || !v2OutputActive) {
+      if (selectedV2AxisEntityId !== undefined) setSelectedV2AxisEntityId(undefined);
+      return;
+    }
+    if (selectedV2AxisEntityId !== undefined
+      && !v2AxisLines.some((line) => line.entityId === selectedV2AxisEntityId)) {
+      setSelectedV2AxisEntityId(undefined);
+    }
+  }, [revolveChannel, v2OutputActive, v2AxisLines, selectedV2AxisEntityId]);
 
   // v1.51 extrude 拔模门禁：角度有限、非零、|angle|<89（与服务端 zod 同域）。
   // ADR-0020 S4c：表达式在场时以本地求值 + 同一度域为准（invalid 阻断提交/预览）。
@@ -2367,6 +3294,21 @@ export function FeatureDialog({
           : (Number(angleDegrees) * Math.PI) / 180);
       if (!Number.isFinite(angle) || angle <= 0) return undefined;
       const selected = regions.filter((_, index) => selectedRegions.includes(index));
+      if (v2OutputActive && sketchV2Output !== undefined) {
+        // v1.90 C3 v2 revolve：轴身份是 canonical entityId；预览只用视图给出的
+        // 显示层合成数字 id + 轴适配实体（绝不回写 params）。未选轴 → 无预览。
+        const axisLine = sketchV2Output.axisLines.find(
+          (line) => line.entityId === selectedV2AxisEntityId,
+        );
+        if (axisLine === undefined) return undefined;
+        return buildRevolvePreview(
+          [...sketchEntities, ...sketchV2Output.axisPreviewEntities],
+          sketchPlane,
+          selected,
+          axisLine.previewEntityId,
+          angle,
+        );
+      }
       return buildRevolvePreview(
         sketchEntities,
         sketchPlane,
@@ -2386,6 +3328,10 @@ export function FeatureDialog({
     revolveChannel,
     selectedRegions,
     selectedAxisId,
+    // v1.90 C3 v2 revolve 预览：轴候选/显示层适配来自同一 output 视图。
+    v2OutputActive,
+    sketchV2Output,
+    selectedV2AxisEntityId,
     distance,
     depthField,
     depthEvaluation,
@@ -2410,6 +3356,70 @@ export function FeatureDialog({
   const previewOpacity = 0.42 - (Math.max(0, Math.min(100, transparency)) / 100) * 0.36;
   // 橙色选中面/边画布需覆盖整个 3D 视口——portal 到最近的 .part-studio-canvas。
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  // R-SKETCH-19（默认 off）：upToVertex 目标画布拾取。仅 v2 目标草图 output
+  // 候选（点/顶点）可拾；命中映射回既有 `v2|sketchElementId|positionKey` 下拉
+  // 选项键，载荷语义（恰一 endVertexRefV2）不因拾取改变。
+  const applyEndVertexKey = React.useCallback((key: string): void => {
+    setEndVertexKey(key);
+    setCanvasPickActive(false);
+    setCanvasPickIssue(undefined);
+    if (key !== '') {
+      setSymmetric(false);
+      setDraftEnabled(false);
+      setSecondDirectionEnabled(false);
+      setResultType('solid');
+    }
+  }, []);
+  const canvasPickTargets = React.useMemo(
+    () => Array.from(v2EndVertexTargets.entries()).flatMap(([sketchElementId, probe]) =>
+      probe.kind === 'v2' && probe.view.plane !== undefined
+        ? [{ sketchElementId, view: probe.view }]
+        : []),
+    [v2EndVertexTargets],
+  );
+  const canvasPickViews = React.useMemo(
+    () => canvasPickTargets.map((target) => target.view),
+    [canvasPickTargets],
+  );
+  const canvasPickAllowedKeys = React.useMemo(
+    () => new Set(vertexOptions.filter((option) => option.v2 !== undefined).map((option) => option.key)),
+    [vertexOptions],
+  );
+  const canvasPickAvailable = canvasPickMode.mode === 'enforce'
+    && v2EndVertexActive
+    && canEdit
+    && viewport != null
+    && v2EndVertexIssue === undefined
+    && storedV2EndVertexIssue === undefined
+    && !submitting
+    && !vertexOptionsLoading
+    && canvasPickTargets.length > 0
+    && canvasPickAllowedKeys.size > 0;
+  React.useEffect(() => {
+    setCanvasPickActive(false);
+    setCanvasPickIssue(undefined);
+  }, [v2EndVertexActive]);
+  useSketchV2CanvasPick({
+    // 会话存活以显式武装为准；目标 output 换代由 hook 的 pins 比对给 stale
+    // 诊断（与 availability AND 会在新 output 同帧先卸载监听而吞掉 stale）。
+    active: canvasPickActive,
+    viewport,
+    views: canvasPickViews,
+    keyFor: (view, position) => {
+      const target = canvasPickTargets.find((entry) => entry.view === view);
+      return target === undefined ? '' : `v2|${target.sketchElementId}|${position.key}`;
+    },
+    allowedKeys: canvasPickAllowedKeys,
+    ignoreRef: rootRef,
+    onPick: (key) => {
+      applyEndVertexKey(key);
+    },
+    onIssue: (issue) => {
+      setCanvasPickIssue(issue);
+      setCanvasPickActive(false);
+    },
+    onCancel: () => setCanvasPickActive(false),
+  });
   const [previewHost, setPreviewHost] = React.useState<HTMLElement | null>(null);
   React.useEffect(() => {
     setPreviewHost((rootRef.current?.closest('.part-studio-canvas') as HTMLElement | null) ?? null);
@@ -2421,20 +3431,242 @@ export function FeatureDialog({
   // 轴线已选）。不就绪 → ✓/成品 禁用——T3 zod 拒收语义前置到 UI（无 sketchId 的
   // 空 profile 裸奔不再发放行）。
   const regionCount = regions?.length ?? 0;
+  // C3-W15 / v1.90 C3：v2 extrude/revolve 提交精确 regionRefs；v2 revolve 另需
+  // 显式选中的稳定轴（axisRefV2）。v2 编辑（updateParams 会重写面域语义）仍
+  // fail-closed。
+  const v2OutputBlocksSketchSubmit = v2OutputActive && mode === 'edit';
+  // v2 轴必选：仅 v2 revolve 要求；v1 revolve 走既有 selectedAxisId 判据。
+  const v2RevolveAxisReady = !(v2OutputActive && revolveChannel)
+    || (selectedV2AxisEntityId !== undefined
+      && v2AxisLines.some((line) => line.entityId === selectedV2AxisEntityId));
   const sketchReady =
     !sketchChannel ||
     (selectedSketchId !== '' &&
       !regionsLoading &&
       regionsError === undefined &&
       regionCount > 0 &&
-      (revolveChannel
-        ? selectedRegions.length > 0
-          && selectedRegions.every((index) => index < regionCount)
-          && selectedAxisId !== undefined
-        : selectedRegions.length > 0));
+      (v2OutputActive
+        // v1.90 C3：v2 提交精确 regionRefs；空选择/pin 变化清空后本地拒绝；
+        // v2 revolve 另需稳定轴选择。
+        ? !v2OutputBlocksSketchSubmit
+          && selectedRegions.length > 0
+          && selectedRegions.every((index) => index >= 0 && index < regionCount)
+          && v2RevolveAxisReady
+        : revolveChannel
+          ? selectedRegions.length > 0
+            && selectedRegions.every((index) => index < regionCount)
+            && selectedAxisId !== undefined
+          : selectedRegions.length > 0));
   // 提交门（M6-b T6 fillet 追加）：已拾至少一条边（空边集禁提交——shared
   // FilletParams.edges 非空语义前置）∧ 拾取会话已结束（会话在场时禁提交）。
   const filletReady = !edgePickChannel || (filletEdges.length > 0 && !picking);
+  // ── v1.90 C3：loft/sweep 的 v2 提交计划（唯一载荷来源）───────────────────
+  // loft：UI 行序 → 行内 output 区域序 → 全 pin sectionRefs；任一选中草图是
+  // v2 时整个 loft 必须 v2（混合代际不回落 legacy sketchIds）。sweep：任一侧
+  // v2 时只给该侧的 profileRegionRefs/pathRefV2；v1 侧保留 legacy id 过渡句柄。
+  // pending（探测中）/ blocked（失败/缺选择）都禁提交；off 构建恒 legacy。
+  const loftV2Plan = React.useMemo<LoftV2SubmitPlan>(() => {
+    if (!loftChannel || v2OutputUiMode.mode !== 'enforce') return { kind: 'legacy' };
+    const ids = loftSketchIds.filter((id) => id !== '');
+    if (ids.length === 0) return { kind: 'legacy' };
+    if (v2AuxFatalIssue !== undefined) return { kind: 'blocked', issue: v2AuxFatalIssue };
+    if (v2AuxLoading) return { kind: 'pending' };
+    const selections: { view: SketchV2OutputView; selectedRegionIndices: readonly number[] }[] = [];
+    let v2Count = 0;
+    let legacyCount = 0;
+    for (const sketchId of ids) {
+      const probe = v2AuxProbes.get(sketchId);
+      if (probe === undefined) return { kind: 'pending' };
+      if (probe.kind === 'issue') return { kind: 'blocked', issue: probe.issue };
+      if (probe.kind === 'legacy') {
+        legacyCount += 1;
+        continue;
+      }
+      v2Count += 1;
+      selections.push({
+        view: probe.view,
+        selectedRegionIndices: loftSectionRegions[sketchId] ?? [],
+      });
+    }
+    if (v2Count === 0) return { kind: 'legacy' };
+    if (legacyCount > 0) {
+      return {
+        kind: 'blocked',
+        issue: {
+          code: 'web-sketch-v2-output/loft-section-selection-invalid',
+          path: 'sectionRefs',
+          message: 'loft section sketches mix legacy and v2 rows; a v2 loft cannot fall back to legacy sketchIds',
+        },
+      };
+    }
+    const built = sketchV2LoftSectionRefsFromViews(selections, 'sectionRefs');
+    return built.kind === 'ready'
+      ? { kind: 'v2', sectionRefs: built.sectionRefs }
+      : { kind: 'blocked', issue: built.issue };
+  }, [
+    loftChannel, v2OutputUiMode.mode, loftSketchIds, v2AuxFatalIssue, v2AuxLoading,
+    v2AuxProbes, loftSectionRegions,
+  ]);
+  const sweepV2Plan = React.useMemo<SweepV2SubmitPlan>(() => {
+    if (!sweepChannel || v2OutputUiMode.mode !== 'enforce') return { kind: 'legacy' };
+    if (sweepProfileSketchId === '' || sweepPathSketchId === '') return { kind: 'legacy' };
+    if (v2AuxFatalIssue !== undefined) return { kind: 'blocked', issue: v2AuxFatalIssue };
+    if (v2AuxLoading) return { kind: 'pending' };
+    const profileProbe = v2AuxProbes.get(sweepProfileSketchId);
+    const pathProbe = v2AuxProbes.get(sweepPathSketchId);
+    if (profileProbe === undefined || pathProbe === undefined) return { kind: 'pending' };
+    if (profileProbe.kind === 'issue') return { kind: 'blocked', issue: profileProbe.issue };
+    if (pathProbe.kind === 'issue') return { kind: 'blocked', issue: pathProbe.issue };
+    const profileV2 = profileProbe.kind === 'v2';
+    const pathV2 = pathProbe.kind === 'v2';
+    if (!profileV2 && !pathV2) return { kind: 'legacy' };
+    let profileRegionRefs: readonly RegionRefV2[] | undefined;
+    if (profileV2) {
+      const built = sketchV2SweepProfileRegionRefsFromView(
+        profileProbe.view,
+        sweepProfileRegionIndex,
+      );
+      if (built.kind !== 'ready') return { kind: 'blocked', issue: built.issue };
+      profileRegionRefs = built.profileRegionRefs;
+    }
+    let pathRefV2: SweepPathRefV2 | undefined;
+    if (pathV2) {
+      const built = sketchV2SweepPathRefFromView(pathProbe.view, sweepPathEntityId);
+      if (built.kind !== 'ready') return { kind: 'blocked', issue: built.issue };
+      pathRefV2 = built.pathRef;
+    }
+    return {
+      kind: 'v2',
+      ...(profileRegionRefs === undefined ? {} : { profileRegionRefs }),
+      ...(pathRefV2 === undefined ? {} : { pathRefV2 }),
+    };
+  }, [
+    sweepChannel, v2OutputUiMode.mode, sweepProfileSketchId, sweepPathSketchId,
+    v2AuxFatalIssue, v2AuxLoading, v2AuxProbes, sweepProfileRegionIndex, sweepPathEntityId,
+  ]);
+  // 编辑模式 stored refs 只读回显（合法 → 逐项；stale/非法 → fail-closed）。
+  const storedV2Echo = React.useMemo<StoredV2Echo>(() => {
+    if (!v2AuxEchoActive) return { kind: 'none' };
+    if (featureType === 'sweep') {
+      const profileRefs = editParams?.profileRegionRefs;
+      const pathRef = editParams?.pathRefV2;
+      if (profileRefs === undefined && pathRef === undefined) return { kind: 'none' };
+      if (v2AuxLoading) return { kind: 'pending' };
+      const profileSketchId = typeof editParams?.profileSketchId === 'string'
+        ? editParams.profileSketchId
+        : '';
+      const pathSketchId = typeof editParams?.pathSketchId === 'string'
+        ? editParams.pathSketchId
+        : '';
+      if (profileSketchId === '' || pathSketchId === '') {
+        return {
+          kind: 'invalid',
+          issue: {
+            code: 'web-sketch-v2-output/stored-refs-invalid',
+            path: profileSketchId === '' ? 'params.profileSketchId' : 'params.pathSketchId',
+            message: 'stored sweep v2 refs require both legacy profileSketchId/pathSketchId handles',
+          },
+        };
+      }
+      const profileProbe = v2AuxProbes.get(profileSketchId);
+      const pathProbe = v2AuxProbes.get(pathSketchId);
+      if (profileProbe === undefined || pathProbe === undefined) return { kind: 'pending' };
+      // v2 侧缺 refs 是非法存储形态（后端会稳定拒收）——编辑回显同样 fail-closed。
+      if (profileRefs === undefined && profileProbe.kind === 'v2') {
+        return {
+          kind: 'invalid',
+          issue: {
+            code: 'web-sketch-v2-output/stored-refs-invalid',
+            path: 'params.profileRegionRefs',
+            message: 'a v2 sweep profile sketch requires stored profileRegionRefs',
+          },
+        };
+      }
+      if (pathRef === undefined && pathProbe.kind === 'v2') {
+        return {
+          kind: 'invalid',
+          issue: {
+            code: 'web-sketch-v2-output/stored-refs-invalid',
+            path: 'params.pathRefV2',
+            message: 'a v2 sweep path sketch requires a stored pathRefV2',
+          },
+        };
+      }
+      const entries: StoredV2EchoEntry[] = [];
+      if (profileRefs !== undefined) {
+        if (profileProbe.kind !== 'v2') {
+          return {
+            kind: 'invalid',
+            issue: {
+              code: 'web-sketch-v2-output/stored-refs-invalid',
+              path: 'params.profileRegionRefs',
+              message: 'stored sweep profileRegionRefs target a sketch that is not a current v2 output',
+            },
+          };
+        }
+        const matched = sketchV2SweepProfileRegionFromStoredRefs(
+          profileProbe.view,
+          profileRefs,
+          'params.profileRegionRefs',
+        );
+        if (matched.kind !== 'ready') return { kind: 'invalid', issue: matched.issue };
+        entries.push({
+          kind: 'sweep-profile',
+          sketchId: profileProbe.view.sketchId,
+          regionId: matched.region.regionId,
+          sketchRevision: profileProbe.view.sketchRevision,
+        });
+      }
+      if (pathRef !== undefined) {
+        if (pathProbe.kind !== 'v2') {
+          return {
+            kind: 'invalid',
+            issue: {
+              code: 'web-sketch-v2-output/stored-refs-invalid',
+              path: 'params.pathRefV2',
+              message: 'stored sweep pathRefV2 targets a sketch that is not a current v2 output',
+            },
+          };
+        }
+        const matched = sketchV2SweepPathEntityFromStoredRefs(
+          pathProbe.view,
+          pathRef,
+          'params.pathRefV2',
+        );
+        if (matched.kind !== 'ready') return { kind: 'invalid', issue: matched.issue };
+        entries.push({ kind: 'sweep-path', sketchId: pathProbe.view.sketchId, entityId: matched.entityId });
+      }
+      return { kind: 'ready', entries };
+    }
+    if (featureType === 'loft') {
+      const refs = editParams?.sectionRefs;
+      if (refs === undefined) return { kind: 'none' };
+      if (v2AuxLoading) return { kind: 'pending' };
+      const viewsBySketchId = new Map<string, SketchV2OutputView>();
+      for (const probe of v2AuxProbes.values()) {
+        if (probe.kind === 'v2') viewsBySketchId.set(probe.view.sketchId, probe.view);
+      }
+      const matched = sketchV2LoftSectionsFromStoredRefs(
+        viewsBySketchId,
+        refs,
+        'params.sectionRefs',
+      );
+      if (matched.kind !== 'ready') return { kind: 'invalid', issue: matched.issue };
+      return {
+        kind: 'ready',
+        entries: matched.sections.map((section) => ({ kind: 'loft' as const, section })),
+      };
+    }
+    return { kind: 'none' };
+  }, [v2AuxEchoActive, featureType, editParams, v2AuxLoading, v2AuxProbes]);
+  const sweepV2ProfileProbe = sweepChannel ? v2AuxProbes.get(sweepProfileSketchId) : undefined;
+  const sweepV2PathProbe = sweepChannel ? v2AuxProbes.get(sweepPathSketchId) : undefined;
+  const loftV2PinsChanged = v2AuxPinsChanged.filter((change) =>
+    loftChannel && loftSketchIds.includes(change.sketchId));
+  const sweepV2PinsChanged = v2AuxPinsChanged.filter((change) =>
+    sweepChannel && (change.sketchId === sweepProfileSketchId || change.sketchId === sweepPathSketchId));
+  const sketchLabelById = (sketchId: string): string =>
+    sketchOptions.find((option) => option.id === sketchId)?.label ?? sketchId;
   // 提交门（B2 loft）：两截面均已选、互不相同、**且仍存在于实时草图选项**——
   // 非模态对话框打开期间删除已选草图（sketches 缩水）不得留下陈旧 id 放行提交
   //（loftNeedsTwo/loftSelectionStale 均入就绪判据；服务端 zod/存在性检查兜底）。
@@ -2443,7 +3675,8 @@ export function FeatureDialog({
   const loftSelectionStale = loftChannel && loftSectionIds.length > 0
     && !loftSectionIds.every((id) => sketchOptions.some((option) => option.id === id));
   const loftReady = !loftChannel
-    || (!loftNeedsTwo && !loftDuplicate && !loftSelectionStale && loftSectionIds.length >= 2);
+    || (!loftNeedsTwo && !loftDuplicate && !loftSelectionStale && loftSectionIds.length >= 2
+      && (loftV2Plan.kind === 'legacy' || loftV2Plan.kind === 'v2'));
   // 提交门（B3 sweep）：轮廓与路径均已选、互不相同、**且仍存在于实时草图选项**——
   // 非模态对话框打开期间删除已选草图（sketches 缩水）不得留下陈旧 id 放行提交
   //（服务端 zod/存在性检查兜底）。
@@ -2452,9 +3685,11 @@ export function FeatureDialog({
   const sweepSelectionStale = sweepChannel && sweepProfileSketchId !== '' && sweepPathSketchId !== ''
     && (!sketchOptions.some((option) => option.id === sweepProfileSketchId)
       || !sketchOptions.some((option) => option.id === sweepPathSketchId));
+  // v2 侧缺 refs（未选轮廓面域/路径线）、探测中、读取失败 → 计划 blocked/pending。
   const sweepReady = !sweepChannel
     || (!sweepNeedsTwo && !sweepDuplicate && !sweepSelectionStale
-      && sweepProfileSketchId !== '' && sweepPathSketchId !== '');
+      && sweepProfileSketchId !== '' && sweepPathSketchId !== ''
+      && (sweepV2Plan.kind === 'legacy' || sweepV2Plan.kind === 'v2'));
   // 提交门（B5 pattern）：count 须为 ≥2 的整数；linear spacing >0；circular angle
   // (0,360] 度——与服务端 zod 同域（UI 先挡 + 后端 txn 前拒收双层防御）。
   const patternCountNumber = Number(patternCount);
@@ -2708,17 +3943,31 @@ export function FeatureDialog({
         setBackendPreview(undefined);
         return;
       }
-      previewParams = { sketchIds: loftSectionIds, bodyType: 'SOLID' } as FeatureParams;
+      // v1.90 C3：v2 loft 预览与提交同载荷（sectionRefs，无 legacy sketchIds）；
+      // v1 双草图路径逐字不变。
+      previewParams = (loftV2Plan.kind === 'v2'
+        ? { sectionRefs: [...loftV2Plan.sectionRefs], bodyType: 'SOLID' }
+        : { sketchIds: loftSectionIds, bodyType: 'SOLID' }) as FeatureParams;
       previewFeatureType = 'loft';
     } else if (sweepChannel) {
       if (!sweepReady) {
         setBackendPreview(undefined);
         return;
       }
+      // v1.90 C3：v2 侧带 profileRegionRefs/pathRefV2；v1 侧保留 legacy id 句柄
+      //（混合代际合法；v2 侧绝不回退 legacy 语义）。
       previewParams = {
         profileSketchId: sweepProfileSketchId,
         pathSketchId: sweepPathSketchId,
         bodyType: 'SOLID',
+        ...(sweepV2Plan.kind === 'v2'
+          ? {
+              ...(sweepV2Plan.profileRegionRefs === undefined
+                ? {}
+                : { profileRegionRefs: [...sweepV2Plan.profileRegionRefs] }),
+              ...(sweepV2Plan.pathRefV2 === undefined ? {} : { pathRefV2: sweepV2Plan.pathRefV2 }),
+            }
+          : {}),
       } as FeatureParams;
       previewFeatureType = 'sweep';
     } else if (mirrorChannel) {
@@ -2869,8 +4118,8 @@ export function FeatureDialog({
       if (previewSeqRef.current === seq) previewSeqRef.current += 1;
     };
   }, [v2EditBlocked, createBlocked, edgePickChannel, chamferChannel, chamferModeUnsupported, chamferVariant, chamferDistance2, chamferAngleDeg,
-    loftChannel, loftReady, loftSectionIds, loftSketchIds, addLoftSection, removeLoftSection, setLoftSection,
-    sweepChannel, sweepReady, sweepProfileSketchId, sweepPathSketchId,
+    loftChannel, loftReady, loftSectionIds, loftSketchIds, loftV2Plan, addLoftSection, removeLoftSection, setLoftSection,
+    sweepChannel, sweepReady, sweepV2Plan, sweepProfileSketchId, sweepPathSketchId,
     mirrorChannel, mirrorScope, mirrorSourceFeatureId, mirrorFeatureReady,
     mirrorPlaneChoice, mirrorFaceRef, mirrorOperation, mirrorUpstreamMissing,
     mirrorFaceReadOnly, mirrorPlaneLineReadOnly, mirrorFaceMissing, mirrorFaceOwnerMismatch,
@@ -2967,15 +4216,69 @@ export function FeatureDialog({
       onConfirm?.(buildResult());
       return;
     }
+    // C3 v1.90 extrude upToVertex（default off）：落库 v2 引用非法/stale/身份
+    // 矛盾，或当前 v2 目标选择不可解析 → fail-closed 零 applyOp（精确稳定码）。
+    if (storedV2EndVertexIssue !== undefined) {
+      setError(`${storedV2EndVertexIssue.code}: ${storedV2EndVertexIssue.message}`);
+      return;
+    }
+    if (upToVertexActive && v2EndVertexIssue !== undefined) {
+      setError(`${v2EndVertexIssue.code}: ${v2EndVertexIssue.message}`);
+      return;
+    }
+    if (v2EndVertexActive && v2EndVertexPlan?.kind === 'invalid') {
+      setError(`${v2EndVertexPlan.issue.code}: ${v2EndVertexPlan.issue.message}`);
+      return;
+    }
     if (sketchChannel && !sketchReady) return; // 草图通道门禁（✓ 已禁用，此为防御兜底）
+    // v1.90 C3：v2 面域选择 → 精确 RegionRefV2 载荷（全部 pin 取自当前 output
+    // 视图的 scope/revision/designHash/signature；绝不用 legacy 数字下标）。
+    // 选择为空/越界/pin 变化后清空 → 本地稳定拒绝，零 applyOp。
+    let v2RegionRefsPayload: readonly RegionRefV2[] | undefined;
+    let v2AxisRefPayload: RevolveAxisRefV2 | undefined;
+    if (v2OutputActive && sketchV2Output !== undefined && !v2OutputBlocksSketchSubmit) {
+      const builtRefs = sketchV2RegionRefsFromView(sketchV2Output, selectedRegions);
+      if (builtRefs.kind !== 'ready') {
+        setError(`${builtRefs.issue.code}: ${builtRefs.issue.message}`);
+        return;
+      }
+      v2RegionRefsPayload = builtRefs.regionRefs;
+      // v1.90 C3 revolve：v2 轴 → `{sketchId: canonical output sketchId,
+      // entityId: 选中的稳定 line entityId}`；未选/未知/数字 id 本地拒绝。
+      if (revolveChannel) {
+        const builtAxis = sketchV2AxisRefFromView(sketchV2Output, selectedV2AxisEntityId);
+        if (builtAxis.kind !== 'ready') {
+          setError(`${builtAxis.issue.code}: ${builtAxis.issue.message}`);
+          return;
+        }
+        v2AxisRefPayload = builtAxis.axisRef;
+      }
+    }
+    // 防御兜底：v2 revolve 的轴/面域载荷任一缺失绝不发 op（sketchReady 已前置）。
+    if (v2OutputActive && revolveChannel
+      && (v2RegionRefsPayload === undefined || v2AxisRefPayload === undefined)) {
+      setError(t('partStudio.featureDialog.axisRequired'));
+      return;
+    }
     if (draftEnabled && !draftReady) return; // 拔模角门禁（✓ 已禁用，防御兜底）
     if (thinWallActive && !thinThicknessValid) {
       setError(t('partStudio.featureDialog.thinThicknessInvalid'));
       return;
     }
     if (edgePickChannel && !filletReady) return; // 边拾取通道门禁（空边集/拾取中——防御兜底）
-    if (loftChannel && !loftReady) return; // loft 通道门禁（两截面未选/同草图——防御兜底）
-    if (sweepChannel && !sweepReady) return; // sweep 通道门禁（轮廓/路径未选/同草图——防御兜底）
+    if (loftChannel && !loftReady) {
+      // v2 放样：探测失败/混合代际/缺面域选择 → 稳定诊断就地呈现、零 applyOp。
+      if (loftV2Plan.kind === 'blocked') {
+        setError(`${loftV2Plan.issue.code}: ${loftV2Plan.issue.message}`);
+      }
+      return;
+    }
+    if (sweepChannel && !sweepReady) {
+      if (sweepV2Plan.kind === 'blocked') {
+        setError(`${sweepV2Plan.issue.code}: ${sweepV2Plan.issue.message}`);
+      }
+      return;
+    }
     if (booleanUpstreamMissing) return; // 布尔上游门禁（无实体——✓ 已禁用，防御兜底）
     if (mirrorUpstreamMissing) return; // mirror 上游门禁（无实体可镜像——✓ 已禁用，防御兜底）
     if (mirrorChannel && mirrorScope === 'feature' && !mirrorFeatureReady) return; // 特征镜像缺源/面平面
@@ -3294,6 +4597,10 @@ export function FeatureDialog({
       : targetSelectorVisible && effectiveTargetBodyKey !== ''
         ? effectiveTargetBodyKey
         : undefined;
+    // v1.90 C3：v2 计划未落定（探测中/blocked）绝不构造载荷（ready 门已前置；
+    // 防御兜底保证 pending 永不按 legacy sketchIds/legacy 语义发 op）。
+    if (loftChannel && (loftV2Plan.kind === 'pending' || loftV2Plan.kind === 'blocked')) return;
+    if (sweepChannel && (sweepV2Plan.kind === 'pending' || sweepV2Plan.kind === 'blocked')) return;
     setError(undefined);
     setSubmitting(true);
     void (async () => {
@@ -3392,18 +4699,38 @@ export function FeatureDialog({
             : sweepChannel
             ? {
                 // B3 sweep（shared v1.12 SweepParams）：轮廓草图 + 路径草图 + 实体类型。
-                // 无 distance/profile/regions/twist/scale/lock/guides 键（首版范围裁决）。
+                // 无 distance/profile/twist/scale/lock/guides 键（首版范围裁决）。
+                // v1.90 C3：任一侧 v2 → 该侧带 profileRegionRefs/pathRefV2（v2 侧
+                // 绝不回退 legacy 解算）；legacy profileSketchId/pathSketchId 仍是
+                // 共享 validator 要求的过渡句柄。
                 profileSketchId: sweepProfileSketchId,
                 pathSketchId: sweepPathSketchId,
                 bodyType: 'SOLID',
+                ...(sweepV2Plan.kind === 'v2'
+                  ? {
+                      ...(sweepV2Plan.profileRegionRefs === undefined
+                        ? {}
+                        : { profileRegionRefs: [...sweepV2Plan.profileRegionRefs] }),
+                      ...(sweepV2Plan.pathRefV2 === undefined
+                        ? {}
+                        : { pathRefV2: sweepV2Plan.pathRefV2 }),
+                    }
+                  : {}),
               }
             : loftChannel
-            ? {
-                // B2 loft（shared v1.69 LoftParams）：≥2 截面草图有序数组 + 实体类型。
-                // 无 distance/profile/regions/guides 键（首版范围裁决）。
-                sketchIds: loftSectionIds,
-                bodyType: 'SOLID',
-              }
+            ? (loftV2Plan.kind === 'v2'
+                ? {
+                    // v1.90 C3 loft：有序全 pin sectionRefs；**不携带 legacy
+                    // sketchIds**（shared 恰一/互斥；绝不混发）。
+                    sectionRefs: [...loftV2Plan.sectionRefs],
+                    bodyType: 'SOLID' as const,
+                  }
+                : {
+                    // B2 loft（shared v1.69 LoftParams）：≥2 截面草图有序数组 +
+                    // 实体类型。v1 双草图路径逐字不变。
+                    sketchIds: loftSectionIds,
+                    bodyType: 'SOLID' as const,
+                  })
             : chamferChannel
             ? {
                 // RW2-T6 后端 ChamferParams；Slice 1b：等距/双距离用 mode=2，
@@ -3437,11 +4764,19 @@ export function FeatureDialog({
                 // 注：不带 profile 键（RevolveParams 契约无此字段；后端 zod 会剥离——
                 // B5 起 PatternParams 也带 axis，三元上下文按 axis 收窄后该冗余键触发
                 // 过配检查，顺带对齐契约）。
-                // v1.30：regions 多面域直出（不再发 regionIndex——服务端 zod 与
-                // regions 互斥拒收）。
                 sketchId: selectedSketchId,
-                regions: [...selectedRegions],
-                axis: { sketchEntityId: selectedAxisId! },
+                // v1.90 C3：v2 行只发 RegionRefV2 + axisRefV2（canonical
+                // sketchId/entityId；与 legacy axis/regions 恰一，绝不混发）。
+                // v1 行逐字不变：regions 多面域 + 数字 axis.sketchEntityId。
+                ...(v2OutputActive
+                  ? {
+                      regionRefs: [...v2RegionRefsPayload!],
+                      axisRefV2: v2AxisRefPayload!,
+                    }
+                  : {
+                      regions: [...selectedRegions],
+                      axis: { sketchEntityId: selectedAxisId! },
+                    }),
                 fullRevolve,
                 ...(angleRadians !== undefined ? { angle: angleRadians } : {}),
                 // ADR-0020 S4c：角度表达式（度书写；物化 angle 保持弧度）。
@@ -3472,7 +4807,12 @@ export function FeatureDialog({
             ? {
                 sketchId: selectedSketchId,
                 distance: parsedDistance,
-                regions: [...selectedRegions],
+                // C3-W15：v2 面域选择不走 legacy 下标；v1.90 C3 起草图驱动布尔与
+                // extrude 共用同一 RegionRefV2 契约（同一 materializer/失败码）。
+                ...(v2OutputActive ? {} : { regions: [...selectedRegions] }),
+                ...(v2RegionRefsPayload !== undefined
+                  ? { regionRefs: [...v2RegionRefsPayload] }
+                  : {}),
                 operation: effectiveFeatureType === 'booleanAdd' ? 'unite' : 'subtract',
               }
             : sketchChannel
@@ -3480,7 +4820,14 @@ export function FeatureDialog({
                   profile: [],
                   distance: parsedDistance,
                   sketchId: selectedSketchId,
-                  regions: [...selectedRegions],
+                  // C3-W15：v2 面域选择不走 legacy 面积下标（不把 output 的
+                  // signature 顺序伪造成 legacy 下标）。
+                  ...(v2OutputActive ? {} : { regions: [...selectedRegions] }),
+                  // v1.90 C3：v2 行提交精确 RegionRefV2（output.scope + 全 pins；
+                  // 与 legacy regions/regionIndex 互斥；缺省语义不变=全选）。
+                  ...(v2RegionRefsPayload !== undefined
+                    ? { regionRefs: [...v2RegionRefsPayload] }
+                    : {}),
                   // M6-b T3 契约（shared v1.7 ExtrudeParams.symmetric）落地后的
                   // T4-minor 接线收口：对称复选勾选才带键（缺省省略=载荷向后
                   // 兼容，既有钉形测试不破）。
@@ -3551,11 +4898,21 @@ export function FeatureDialog({
                     : {}),
                   // ADR-0017 Stage G1：upToVertex = 草图顶点引用（动态深度由后端
                   // 按顶点世界坐标投影计算；distance 仅形态占位）。
-                  ...(extrudeChannel && effectiveEndBound === 'upToVertex' && resolvedEndVertexRef !== undefined
-                    ? {
-                      endBound: 'upToVertex' as const,
-                      endVertexRef: resolvedEndVertexRef,
-                    }
+                  // C3 v1.90：v2 目标行只发恰一 `endVertexRefV2`（canonical
+                  // sketchId/entityId[/vertexId/role]）；与 legacy `endVertexRef`
+                  // 键级互斥，绝不混发。v1 目标行逐字不变。
+                  ...(extrudeChannel && effectiveEndBound === 'upToVertex'
+                    ? v2EndVertexRefPayload !== undefined
+                      ? {
+                        endBound: 'upToVertex' as const,
+                        endVertexRefV2: v2EndVertexRefPayload,
+                      }
+                      : resolvedEndVertexRef !== undefined
+                        ? {
+                          endBound: 'upToVertex' as const,
+                          endVertexRef: resolvedEndVertexRef,
+                        }
+                        : {}
                     : {}),
                   // v1.24：第二方向（缺省=主方向相反侧；方向键由 scenario/落库携带）。
                   ...(extrudeChannel && secondDirectionEnabled && !symmetric
@@ -3585,10 +4942,24 @@ export function FeatureDialog({
           params = { ...stored, ...paramsPayload, symmetric } as FeatureParams;
           // regions 与 deprecated regionIndex 互斥（服务端 zod 同拒）。
           delete (params as unknown as Record<string, unknown>).regionIndex;
+          // C3-W15：v2 编辑已 fail-closed（sketchReady）；防御性删除任何 legacy
+          // 面域下标，确保不会把 output 顺序冒充落库面域。
+          if (v2OutputActive) {
+            delete (params as unknown as Record<string, unknown>).regions;
+            delete (params as unknown as Record<string, unknown>).regionIndex;
+          }
           // endBound 可编辑：blind 时删除落库键（payload 不携带 blind，避免旧值残留）。
           if (featureType === 'extrude') {
             const editable = params as unknown as Record<string, unknown>;
-            if (effectiveEndBound === 'throughAll') {
+            if (effectiveEndBound === 'upToVertex' && v2EndVertexRefPayload !== undefined) {
+              // C3 v1.90：v2 目标行只落 endVertexRefV2（与 legacy 键互斥）；
+              // 同一行此前若残留 legacy endVertexRef 一并清除（不混发）。
+              editable.endBound = 'upToVertex';
+              delete editable.endFaceRef;
+              delete editable.endFaceRefV2;
+              delete editable.endVertexRef;
+              editable.endVertexRefV2 = v2EndVertexRefPayload;
+            } else if (effectiveEndBound === 'throughAll') {
               editable.endBound = 'throughAll';
               delete editable.endFaceRef;
               delete editable.endFaceRefV2;
@@ -3610,11 +4981,14 @@ export function FeatureDialog({
               delete editable.endFaceRef;
               delete editable.endFaceRefV2;
             } else {
+              // C3 v1.90：终止条件离开 upToVertex（或 v2 目标未生成）时不得把
+              // 落库 endVertexRefV2 静默转发为 stale 绑定（enforce 路径才清理；
+              // off/legacy 行逐字不变）。
+              if (v2EndVertexMode) delete editable.endVertexRefV2;
               delete editable.endBound;
               delete editable.endFaceRef;
               delete editable.endFaceRefV2;
             }
-            // v1.54：偏移键随 upToSurface + 复选状态可编辑；关闭/换终止条件即删除旧键。
             if (effectiveEndBound === 'upToSurface' && endOffsetEnabled) {
               editable.endOffsetMm = endOffsetNumber;
               if (endOffsetOpposite) editable.endOffsetOppositeDirection = true;
@@ -3829,6 +5203,7 @@ export function FeatureDialog({
     propagateSmooth,
     loftChannel,
     loftReady,
+    loftV2Plan,
     loftSectionIds,
     loftSketchIds,
     addLoftSection,
@@ -3836,11 +5211,16 @@ export function FeatureDialog({
     setLoftSection,
     sweepChannel,
     sweepReady,
+    sweepV2Plan,
     sweepProfileSketchId,
     sweepPathSketchId,
     selectedSketchId,
     selectedRegions,
     selectedAxisId,
+    // C3-W15 / v1.90 C3：v2 output 激活时提交载荷不写 legacy 面域下标；
+    // v2 revolve 轴选择参与 axisRefV2 构造。
+    v2OutputActive,
+    selectedV2AxisEntityId,
     fullRevolve,
     angleDegrees,
     distance,
@@ -3906,6 +5286,9 @@ export function FeatureDialog({
     filletAutomaticTargetId,
     filletTargetError,
     unownedTargetChannel,
+    // v1.90 C3：v2 面域选择 → RegionRefV2 载荷（output 视图/pins 参与构造）。
+    sketchV2Output,
+    v2OutputBlocksSketchSubmit,
     t,
     onConfirm,
     buildResult,
@@ -3946,6 +5329,8 @@ export function FeatureDialog({
   );
   const handleToggleProfile = React.useCallback((pick: ProfilePick) => {
     if (pick.sketchId !== selectedSketchId) return; // 单草图活动通道（多草图拾取待扩展）
+    // 用户显式重选面域：pin 变化提示已处理完毕。
+    setV2PinsChanged(undefined);
     // v1.30：extrude/revolve 统一多选集（revolve 逐域旋转并 Unite）。
     setSelectedRegions((prev) => (
       prev.includes(pick.regionIndex)
@@ -3954,6 +5339,7 @@ export function FeatureDialog({
     ));
   }, [selectedSketchId]);
   const handleRemoveProfileChip = React.useCallback((regionIndex: number) => {
+    setV2PinsChanged(undefined);
     setSelectedRegions((prev) => prev.filter((index) => index !== regionIndex));
   }, []);
   // 轴下拉项（M6-c T5 判型命名）：竖直线/水平线/斜线+同类序号；unknown（端点
@@ -3968,6 +5354,18 @@ export function FeatureDialog({
         return t('partStudio.featureDialog.axisOptionSlanted', { index: line.ordinal });
       default:
         return t('partStudio.featureDialog.axisOption', { id: line.id });
+    }
+  };
+  // v1.90 C3 v2 轴下拉文案：与 v1 同款判型命名；身份仍是 option value 的
+  // canonical entityId（序号只用于同类去重，不参与寻址）。
+  const v2AxisOptionLabel = (line: SketchV2AxisLineView): string => {
+    switch (line.kind) {
+      case 'vertical':
+        return t('partStudio.featureDialog.axisOptionVertical', { index: line.ordinal });
+      case 'horizontal':
+        return t('partStudio.featureDialog.axisOptionHorizontal', { index: line.ordinal });
+      case 'slanted':
+        return t('partStudio.featureDialog.axisOptionSlanted', { index: line.ordinal });
     }
   };
 
@@ -4408,6 +5806,23 @@ export function FeatureDialog({
           </p>
         )}
 
+        {/* C3-W15：非法 VITE_SKETCH_V2_OUTPUT_UI → fail-closed 到 off 的稳定诊断
+            （仅在消费草图的通道显示，避免污染 fillet/mirror 等无草图对话框）。 */}
+        {sketchChannel && v2OutputUiMode.issue !== undefined && (
+          <p
+            role="note"
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-feature-dialog-v2-output-mode-error"
+            data-v2-code={v2OutputUiMode.issue.code}
+            data-v2-path={v2OutputUiMode.issue.path}
+          >
+            {t('partStudio.featureDialog.v2OutputModeInvalid', {
+              code: v2OutputUiMode.issue.code,
+              path: v2OutputUiMode.issue.path,
+            })}
+          </p>
+        )}
+
         {/* 租约警示（T6 评审 I-2）：活租约被他人持有时可视提示，不硬禁用——
             applyOp 内置陈旧租约 35s 有限重试自愈路，禁用即堵死。只读权限
            （!canEdit）下不呈现：提交已被门禁禁用，「等待租约」成谎报。 */}
@@ -4509,6 +5924,72 @@ export function FeatureDialog({
           >
             {t('partStudio.featureDialog.editUnsupportedHint')}
           </p>
+        )}
+        {/* v1.90 C3：loft/sweep 编辑模式的 v2 结构引用只读回显。合法 stored refs
+            逐项显示（不提供编辑入口）；stale/非法 → fail-closed 稳定诊断，绝不
+            静默改写结构引用。off 构建恒不渲染。 */}
+        {mode === 'edit' && v2AuxEchoActive && storedV2Echo.kind === 'pending' && (
+          <p
+            role="note"
+            className="part-studio-feature-dialog__hint"
+            data-testid="part-studio-feature-dialog-v2-stored-refs-pending"
+          >
+            {t('partStudio.featureDialog.v2AuxPending')}
+          </p>
+        )}
+        {mode === 'edit' && v2AuxEchoActive && storedV2Echo.kind === 'invalid' && (
+          <p
+            role="alert"
+            className="part-studio-feature-dialog__alert"
+            data-testid="part-studio-feature-dialog-v2-stored-refs-invalid"
+            data-v2-code={storedV2Echo.issue.code}
+            data-v2-path={storedV2Echo.issue.path}
+          >
+            {t('partStudio.featureDialog.v2StoredRefsInvalid', {
+              code: storedV2Echo.issue.code,
+              path: storedV2Echo.issue.path,
+            })}
+          </p>
+        )}
+        {mode === 'edit' && v2AuxEchoActive && storedV2Echo.kind === 'ready' && (
+          <div
+            className="part-studio-feature-dialog__v2-section-regions"
+            data-testid="part-studio-feature-dialog-v2-stored-refs"
+          >
+            <span className="part-studio-feature-dialog__query-label">
+              {t('partStudio.featureDialog.v2StoredRefsLabel')}
+            </span>
+            <ul className="part-studio-feature-dialog__chips">
+              {storedV2Echo.entries.map((entry, index) => (
+                <li
+                  key={`stored-v2-${index}`}
+                  data-entry-kind={entry.kind}
+                  data-sketch-id={entry.kind === 'loft' ? entry.section.view.sketchId : entry.sketchId}
+                  data-region-id={entry.kind === 'loft'
+                    ? entry.section.regionId
+                    : entry.kind === 'sweep-profile' ? entry.regionId : undefined}
+                  data-entity-id={entry.kind === 'sweep-path' ? entry.entityId : undefined}
+                >
+                  {entry.kind === 'loft'
+                    ? t('partStudio.featureDialog.v2StoredRefsLoftEntry', {
+                      index: index + 1,
+                      sketch: entry.section.view.sketchId,
+                      regionId: entry.section.regionId,
+                    })
+                    : entry.kind === 'sweep-profile'
+                      ? t('partStudio.featureDialog.v2StoredRefsSweepProfile', {
+                        regionId: entry.regionId,
+                      })
+                      : t('partStudio.featureDialog.v2StoredRefsSweepPath', {
+                        entityId: entry.entityId,
+                      })}
+                </li>
+              ))}
+            </ul>
+            <span className="part-studio-feature-dialog__profile-empty">
+              {t('partStudio.featureDialog.v2EditReadOnlyRefs')}
+            </span>
+          </div>
         )}
 
         {/* 距离（M4-T6：insertFeature extrude 的唯一可编辑量；常驻不折叠）。
@@ -4630,15 +6111,7 @@ export function FeatureDialog({
                   className="part-studio-feature-dialog__select"
                   value={endVertexKey}
                   disabled={submitting || vertexOptionsLoading}
-                  onChange={(event) => {
-                    setEndVertexKey(event.target.value);
-                    if (event.target.value !== '') {
-                      setSymmetric(false);
-                      setDraftEnabled(false);
-                      setSecondDirectionEnabled(false);
-                      setResultType('solid');
-                    }
-                  }}
+                  onChange={(event) => applyEndVertexKey(event.target.value)}
                 >
                   <option value="">
                     {vertexOptionsLoading
@@ -4646,16 +6119,107 @@ export function FeatureDialog({
                       : t('partStudio.featureDialog.endVertexPlaceholder')}
                   </option>
                   {vertexOptions.map((option) => (
-                    <option key={option.key} value={option.key}>{option.label}</option>
+                    <option
+                      key={option.key}
+                      value={option.key}
+                      data-v2-kind={option.v2?.kind}
+                      data-v2-entity-id={option.v2?.entityId}
+                      data-v2-vertex-id={option.v2?.vertexId}
+                    >
+                      {option.label}
+                    </option>
                   ))}
                 </select>
-                {!vertexOptionsLoading && vertexOptions.length === 0 && (
+                {/* R-SKETCH-19（default off）：从画布拾取 v2 目标点/顶点。 */}
+                {canvasPickMode.mode === 'enforce' && canvasPickTargets.length > 0 && (
+                  <button
+                    type="button"
+                    className={`part-studio-feature-dialog__canvas-pick${canvasPickActive ? ' is-active' : ''}`}
+                    data-testid="part-studio-feature-dialog-end-vertex-canvas-pick"
+                    aria-pressed={canvasPickActive}
+                    disabled={!canvasPickAvailable}
+                    title={t('partStudio.sketchV2CanvasPick.prompt')}
+                    onClick={() => {
+                      if (canvasPickActive) {
+                        setCanvasPickActive(false);
+                        return;
+                      }
+                      setCanvasPickIssue(undefined);
+                      setCanvasPickActive(true);
+                    }}
+                  >
+                    {canvasPickActive
+                      ? t('partStudio.sketchV2CanvasPick.prompt')
+                      : t('partStudio.sketchV2CanvasPick.button')}
+                  </button>
+                )}
+                {canvasPickMode.issue !== undefined && (
+                  <p
+                    role="note"
+                    className="part-studio-feature-dialog__hint"
+                    data-testid="part-studio-feature-dialog-canvas-pick-mode-error"
+                    data-v2-code={canvasPickMode.issue.code}
+                    data-v2-path={canvasPickMode.issue.path}
+                  >
+                    {sketchV2CanvasPickIssueMessage(canvasPickMode.issue)}
+                  </p>
+                )}
+                {canvasPickIssue !== undefined && (
+                  <p
+                    role="alert"
+                    className="part-studio-feature-dialog__hint"
+                    data-testid="part-studio-feature-dialog-end-vertex-canvas-pick-error"
+                    data-v2-code={canvasPickIssue.code}
+                    data-v2-path={canvasPickIssue.path}
+                  >
+                    {sketchV2CanvasPickIssueMessage(canvasPickIssue)}
+                  </p>
+                )}
+                {!vertexOptionsLoading && vertexOptions.length === 0 && v2EndVertexIssue === undefined && (
                   <p
                     role="note"
                     className="part-studio-feature-dialog__hint"
                     data-testid="part-studio-feature-dialog-end-vertex-empty"
                   >
                     {t('partStudio.featureDialog.endVertexEmpty')}
+                  </p>
+                )}
+                {v2EndVertexIssue !== undefined && (
+                  <p
+                    role="alert"
+                    className="part-studio-feature-dialog__hint"
+                    data-testid="part-studio-feature-dialog-end-vertex-v2-error"
+                    data-v2-code={v2EndVertexIssue.code}
+                    data-v2-path={v2EndVertexIssue.path}
+                    data-v2-reason={v2EndVertexIssue.reason}
+                  >
+                    {v2EndVertexIssue.reason === undefined
+                      ? t('partStudio.featureDialog.v2EndVertexUnavailable', {
+                        code: v2EndVertexIssue.code,
+                        path: v2EndVertexIssue.path,
+                      })
+                      : t('partStudio.featureDialog.v2EndVertexMissingReason', {
+                        code: v2EndVertexIssue.code,
+                        path: v2EndVertexIssue.path,
+                        reason: v2EndVertexIssue.reason,
+                      })}
+                  </p>
+                )}
+                {v2EndVertexPinsChanged !== undefined && (
+                  <p
+                    role="note"
+                    className="part-studio-feature-dialog__hint"
+                    data-testid="part-studio-feature-dialog-end-vertex-pins-changed"
+                    data-v2-previous-revision={v2EndVertexPinsChanged.previous.sketchRevision}
+                    data-v2-next-revision={v2EndVertexPinsChanged.next.sketchRevision}
+                    data-v2-previous-design-hash={v2EndVertexPinsChanged.previous.designHash}
+                    data-v2-next-design-hash={v2EndVertexPinsChanged.next.designHash}
+                  >
+                    {t('partStudio.featureDialog.v2EndVertexPinsChanged', {
+                      sketch: v2EndVertexPinsChanged.sketchLabel,
+                      previousRevision: v2EndVertexPinsChanged.previous.sketchRevision,
+                      nextRevision: v2EndVertexPinsChanged.next.sketchRevision,
+                    })}
                   </p>
                 )}
               </section>
@@ -6665,6 +8229,93 @@ export function FeatureDialog({
                       {t('partStudio.featureDialog.loftAddSection')}
                     </button>
                   </div>
+                  {/* v1.90 C3：v2 截面行 → 该 output 的有序面域多选（同一草图多个
+                      region = 连续截面）；候选只来自严格 output，空选禁提交。 */}
+                  {loftSketchIds.map((sectionId, index) => {
+                    if (sectionId === '') return null;
+                    const probe = v2AuxProbes.get(sectionId);
+                    if (probe === undefined) {
+                      return v2AuxActive ? (
+                        <p
+                          key={`loft-v2-pending-${index}`}
+                          role="note"
+                          className="part-studio-feature-dialog__hint"
+                          data-testid={`part-studio-feature-dialog-loft-section-v2-pending-${index}`}
+                        >
+                          {t('partStudio.featureDialog.v2AuxPending')}
+                        </p>
+                      ) : null;
+                    }
+                    if (probe.kind === 'issue') {
+                      return (
+                        <p
+                          key={`loft-v2-error-${index}`}
+                          role="alert"
+                          className="part-studio-feature-dialog__alert"
+                          data-testid={`part-studio-feature-dialog-loft-section-v2-error-${index}`}
+                          data-v2-code={probe.issue.code}
+                          data-v2-path={probe.issue.path}
+                        >
+                          {t('partStudio.featureDialog.v2OutputUnavailable', {
+                            code: probe.issue.code,
+                            path: probe.issue.path,
+                          })}
+                        </p>
+                      );
+                    }
+                    if (probe.kind !== 'v2') return null;
+                    const selectedRegionIndices = loftSectionRegions[sectionId] ?? [];
+                    return (
+                      <div
+                        key={`loft-v2-regions-${index}`}
+                        className="part-studio-feature-dialog__v2-section-regions"
+                        data-testid={`part-studio-feature-dialog-loft-section-regions-${index}`}
+                        data-sketch-id={sectionId}
+                        data-region-count={probe.view.regions.length}
+                      >
+                        <span className="part-studio-feature-dialog__query-label">
+                          {t('partStudio.featureDialog.v2LoftSectionRegionsLabel', { index: index + 1 })}
+                        </span>
+                        {probe.view.regions.length === 0 ? (
+                          <span
+                            className="part-studio-feature-dialog__profile-empty"
+                            data-testid={`part-studio-feature-dialog-loft-section-no-regions-${index}`}
+                          >
+                            {t('partStudio.featureDialog.v2SweepNoRegionHint')}
+                          </span>
+                        ) : (
+                          <ul className="part-studio-feature-dialog__chips">
+                            {probe.view.regions.map((region) => (
+                              <li key={region.regionId}>
+                                <button
+                                  type="button"
+                                  className="part-studio-feature-dialog__profile-chip"
+                                  aria-pressed={selectedRegionIndices.includes(region.regionIndex)}
+                                  data-region-id={region.regionId}
+                                  data-region-index={region.regionIndex}
+                                  disabled={submitting}
+                                  onClick={() => toggleLoftSectionRegion(sectionId, region.regionIndex)}
+                                >
+                                  {t('partStudio.featureDialog.regionOption', {
+                                    index: region.regionIndex + 1,
+                                    area: region.area,
+                                  })}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {selectedRegionIndices.length === 0 && probe.view.regions.length > 0 && (
+                          <span
+                            className="part-studio-feature-dialog__profile-empty"
+                            data-testid={`part-studio-feature-dialog-loft-section-regions-required-${index}`}
+                          >
+                            {t('partStudio.featureDialog.v2LoftSectionRegionsRequired')}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                   {loftDuplicate && (
                     <p
                       role="note"
@@ -6681,6 +8332,31 @@ export function FeatureDialog({
                       data-testid="part-studio-feature-dialog-loft-stale-hint"
                     >
                       {t('partStudio.featureDialog.loftSelectionStaleHint')}
+                    </p>
+                  )}
+                  {/* v1.90 C3：v2 截面计划 blocked（混合代际/读取失败/缺面域/重复
+                      引用）→ 稳定诊断 + 禁提交；不回落 legacy sketchIds。 */}
+                  {loftV2Plan.kind === 'blocked' && (
+                    <p
+                      role="alert"
+                      className="part-studio-feature-dialog__alert"
+                      data-testid="part-studio-feature-dialog-loft-v2-error"
+                      data-v2-code={loftV2Plan.issue.code}
+                      data-v2-path={loftV2Plan.issue.path}
+                    >
+                      {`${loftV2Plan.issue.code}: ${loftV2Plan.issue.message}`}
+                    </p>
+                  )}
+                  {loftV2PinsChanged.length > 0 && (
+                    <p
+                      role="note"
+                      className="part-studio-feature-dialog__hint"
+                      data-testid="part-studio-feature-dialog-v2-aux-pins-changed"
+                      data-changed-sketch-ids={loftV2PinsChanged.map((change) => change.sketchId).join(',')}
+                    >
+                      {t('partStudio.featureDialog.v2AuxPinsChanged', {
+                        sketch: loftV2PinsChanged.map((change) => sketchLabelById(change.sketchId)).join(', '),
+                      })}
                     </p>
                   )}
                   {/* 范围提示（服务端 op 边界对不平行截面同口径拒收）——Onshape
@@ -6813,6 +8489,78 @@ export function FeatureDialog({
                       ))}
                     </select>
                   </div>
+                  {/* v1.90 C3：v2 轮廓草图 → 必须显式选恰 1 个 output 面域；
+                      legacy 轮廓草图不渲染本行（legacy 最大面域语义逐字不变）。 */}
+                  {sweepV2ProfileProbe?.kind === 'v2' && (
+                    <div
+                      className={[
+                        'part-studio-feature-dialog__axis-field',
+                        sweepProfileRegionIndex === undefined
+                          ? 'part-studio-feature-dialog__profile-field--required'
+                          : '',
+                      ].filter(Boolean).join(' ')}
+                      data-testid="part-studio-feature-dialog-sweep-v2-profile-region-field"
+                      data-sketch-id={sweepProfileSketchId}
+                      data-region-count={sweepV2ProfileProbe.view.regions.length}
+                    >
+                      <label
+                        className="part-studio-feature-dialog__query-label"
+                        htmlFor="part-studio-feature-dialog-sweep-v2-profile-region"
+                      >
+                        {t('partStudio.featureDialog.v2SweepProfileRegionLabel')}
+                      </label>
+                      <select
+                        id="part-studio-feature-dialog-sweep-v2-profile-region"
+                        aria-label={t('partStudio.featureDialog.v2SweepProfileRegionLabel')}
+                        className="part-studio-feature-dialog__select"
+                        value={sweepProfileRegionIndex === undefined ? '' : String(sweepProfileRegionIndex)}
+                        disabled={submitting || sweepV2ProfileProbe.view.regions.length === 0}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          setSweepProfileRegionIndex(Number.isSafeInteger(next) ? next : undefined);
+                        }}
+                      >
+                        <option value="" disabled>
+                          {t('partStudio.featureDialog.v2SweepProfileRegionPlaceholder')}
+                        </option>
+                        {sweepV2ProfileProbe.view.regions.map((region) => (
+                          <option
+                            key={region.regionId}
+                            value={region.regionIndex}
+                            data-region-id={region.regionId}
+                          >
+                            {t('partStudio.featureDialog.regionOption', {
+                              index: region.regionIndex + 1,
+                              area: region.area,
+                            })}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {sweepV2ProfileProbe?.kind === 'v2' && sweepV2ProfileProbe.view.regions.length === 0 && (
+                    <p
+                      role="note"
+                      className="part-studio-feature-dialog__hint"
+                      data-testid="part-studio-feature-dialog-sweep-v2-no-profile-region"
+                    >
+                      {t('partStudio.featureDialog.v2SweepNoRegionHint')}
+                    </p>
+                  )}
+                  {sweepV2ProfileProbe?.kind === 'issue' && (
+                    <p
+                      role="alert"
+                      className="part-studio-feature-dialog__alert"
+                      data-testid="part-studio-feature-dialog-sweep-v2-profile-error"
+                      data-v2-code={sweepV2ProfileProbe.issue.code}
+                      data-v2-path={sweepV2ProfileProbe.issue.path}
+                    >
+                      {t('partStudio.featureDialog.v2OutputUnavailable', {
+                        code: sweepV2ProfileProbe.issue.code,
+                        path: sweepV2ProfileProbe.issue.path,
+                      })}
+                    </p>
+                  )}
                   <div
                     className={[
                       'part-studio-feature-dialog__profile-field',
@@ -6843,6 +8591,98 @@ export function FeatureDialog({
                       ))}
                     </select>
                   </div>
+                  {/* v1.90 C3：v2 路径草图 → 必须显式选恰 1 条 output line
+                      （实体身份 canonical entityId；不做几何裁决，方向/退化
+                      守卫仍由后端拒收）。 */}
+                  {sweepV2PathProbe?.kind === 'v2' && (
+                    <div
+                      className={[
+                        'part-studio-feature-dialog__axis-field',
+                        sweepPathEntityId === undefined
+                          ? 'part-studio-feature-dialog__profile-field--required'
+                          : '',
+                      ].filter(Boolean).join(' ')}
+                      data-testid="part-studio-feature-dialog-sweep-v2-path-line-field"
+                      data-sketch-id={sweepPathSketchId}
+                      data-line-count={sweepV2PathProbe.view.axisLines.length}
+                    >
+                      <label
+                        className="part-studio-feature-dialog__query-label"
+                        htmlFor="part-studio-feature-dialog-sweep-v2-path-line"
+                      >
+                        {t('partStudio.featureDialog.v2SweepPathLineLabel')}
+                      </label>
+                      <select
+                        id="part-studio-feature-dialog-sweep-v2-path-line"
+                        aria-label={t('partStudio.featureDialog.v2SweepPathLineLabel')}
+                        className="part-studio-feature-dialog__select"
+                        value={sweepPathEntityId ?? ''}
+                        disabled={submitting || sweepV2PathProbe.view.axisLines.length === 0}
+                        onChange={(event) => {
+                          setSweepPathEntityId(event.target.value === '' ? undefined : event.target.value);
+                        }}
+                      >
+                        <option value="" disabled>
+                          {t('partStudio.featureDialog.v2SweepPathLinePlaceholder')}
+                        </option>
+                        {sweepV2PathProbe.view.axisLines.map((line) => (
+                          <option
+                            key={line.entityId}
+                            value={line.entityId}
+                            data-axis-entity-id={line.entityId}
+                          >
+                            {v2AxisOptionLabel(line)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  {sweepV2PathProbe?.kind === 'v2' && sweepV2PathProbe.view.axisLines.length === 0 && (
+                    <p
+                      role="note"
+                      className="part-studio-feature-dialog__hint"
+                      data-testid="part-studio-feature-dialog-sweep-v2-no-path-line"
+                    >
+                      {t('partStudio.featureDialog.v2SweepNoLineHint')}
+                    </p>
+                  )}
+                  {sweepV2PathProbe?.kind === 'issue' && (
+                    <p
+                      role="alert"
+                      className="part-studio-feature-dialog__alert"
+                      data-testid="part-studio-feature-dialog-sweep-v2-path-error"
+                      data-v2-code={sweepV2PathProbe.issue.code}
+                      data-v2-path={sweepV2PathProbe.issue.path}
+                    >
+                      {t('partStudio.featureDialog.v2OutputUnavailable', {
+                        code: sweepV2PathProbe.issue.code,
+                        path: sweepV2PathProbe.issue.path,
+                      })}
+                    </p>
+                  )}
+                  {sweepV2Plan.kind === 'blocked' && (
+                    <p
+                      role="alert"
+                      className="part-studio-feature-dialog__alert"
+                      data-testid="part-studio-feature-dialog-sweep-v2-error"
+                      data-v2-code={sweepV2Plan.issue.code}
+                      data-v2-path={sweepV2Plan.issue.path}
+                    >
+                      {`${sweepV2Plan.issue.code}: ${sweepV2Plan.issue.message}`}
+                    </p>
+                  )}
+                  {sweepV2PinsChanged.length > 0 && (
+                    <p
+                      role="note"
+                      className="part-studio-feature-dialog__hint"
+                      data-testid="part-studio-feature-dialog-v2-aux-pins-changed"
+                      data-changed-sketch-ids={sweepV2PinsChanged.map((change) => change.sketchId).join(',')}
+                    >
+                      {t('partStudio.featureDialog.v2AuxPinsChanged', {
+                        sketch: sweepV2PinsChanged.map((change) => sketchLabelById(change.sketchId)).join(', '),
+                      })}
+                    </p>
+                  )}
                   {sweepDuplicate && (
                     <p
                       role="note"
@@ -7024,11 +8864,122 @@ export function FeatureDialog({
                 </p>
               )}
 
+              {/* v1.90 C3：v2 design/output 头变化 → 旧面域选择已清空，必须重选
+                  （不提交 stale RegionRef）。 */}
+              {v2PinsChanged !== undefined && (
+                <p
+                  role="note"
+                  className="part-studio-feature-dialog__hint"
+                  data-testid="part-studio-feature-dialog-v2-pins-changed"
+                  data-previous-revision={String(v2PinsChanged.previous.sketchRevision)}
+                  data-next-revision={String(v2PinsChanged.next.sketchRevision)}
+                  data-previous-design-hash={v2PinsChanged.previous.designHash}
+                  data-next-design-hash={v2PinsChanged.next.designHash}
+                >
+                  {t('partStudio.featureDialog.v2PinsChanged', {
+                    previousRevision: v2PinsChanged.previous.sketchRevision,
+                    nextRevision: v2PinsChanged.next.sketchRevision,
+                  })}
+                </p>
+              )}
+              {/* v1.90 C3 v2 revolve：轴候选来自同一 output 的 line 实体；
+                  身份=canonical entityId（option value），默认无（必选）。 */}
+              {v2OutputActive && revolveChannel && (
+                <React.Fragment>
+                  {v2AxisLines.length > 0 ? (
+                    <div
+                      className={[
+                        'part-studio-feature-dialog__axis-field',
+                        selectedV2AxisEntityId === undefined
+                          ? 'part-studio-feature-dialog__profile-field--required'
+                          : '',
+                      ].filter(Boolean).join(' ')}
+                      data-testid="part-studio-feature-dialog-v2-axis-field"
+                    >
+                      <label
+                        className="part-studio-feature-dialog__query-label"
+                        htmlFor="part-studio-feature-dialog-v2-axis"
+                      >
+                        {t('partStudio.featureDialog.axisLabel')}
+                      </label>
+                      <select
+                        id="part-studio-feature-dialog-v2-axis"
+                        aria-label={t('partStudio.featureDialog.axisLabel')}
+                        className="part-studio-feature-dialog__select"
+                        value={selectedV2AxisEntityId ?? ''}
+                        disabled={submitting}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          setSelectedV2AxisEntityId(next === '' ? undefined : next);
+                        }}
+                      >
+                        <option value="" disabled>
+                          {t('partStudio.featureDialog.v2AxisPlaceholder')}
+                        </option>
+                        {v2AxisLines.map((line) => (
+                          <option
+                            key={`v2-axis-${line.entityId}`}
+                            value={line.entityId}
+                            data-axis-entity-id={line.entityId}
+                          >
+                            {v2AxisOptionLabel(line)}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="part-studio-feature-dialog__axis-clock"
+                        aria-hidden="true"
+                        disabled
+                        tabIndex={-1}
+                      >
+                        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" />
+                          <path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : (
+                    <p
+                      role="note"
+                      className="part-studio-feature-dialog__hint"
+                      data-testid="part-studio-feature-dialog-v2-no-axis-hint"
+                    >
+                      {t('partStudio.featureDialog.noAxisHint')}
+                    </p>
+                  )}
+                </React.Fragment>
+              )}
+              {v2OutputActive && mode === 'edit' && (
+                <p
+                  role="note"
+                  className="part-studio-feature-dialog__hint"
+                  data-testid="part-studio-feature-dialog-v2-edit-sketch-hint"
+                >
+                  {t('partStudio.featureDialog.v2EditUnsupported')}
+                </p>
+              )}
+              {/* v2 output 可用但边界/平面降级（区域列表仍在身份来源；预览关闭）。 */}
+              {v2OutputActive && v2OutputIssue !== undefined && regionsError === undefined && (
+                <p
+                  role="alert"
+                  className="part-studio-feature-dialog__alert"
+                  data-testid="part-studio-feature-dialog-v2-output-hint"
+                  data-v2-code={v2OutputIssue.code}
+                  data-v2-path={v2OutputIssue.path}
+                >
+                  {t('partStudio.featureDialog.v2OutputDegraded', {
+                    code: v2OutputIssue.code,
+                    path: v2OutputIssue.path,
+                  })}
+                </p>
+              )}
+
               {/* 旋转轴下拉（M6-b T4 revolve 通道；M6-c T5 判型命名）：Onshape
                   live（2026-11-15 feature-revolve-empty）= 白色 26px 边框字段，
                   内含 12px 标签「旋转轴」+ 边框内联下拉 + 右侧装饰时钟（无弹层
                   通道 → 禁用/aria-hidden）。select 的可访问名仍为「旋转轴」。 */}
-              {revolveChannel && axisLines.length > 0 && (
+              {revolveChannel && !v2OutputActive && axisLines.length > 0 && (
                 <div
                   className="part-studio-feature-dialog__axis-field"
                   data-testid="part-studio-feature-dialog-axis-field"
@@ -7071,7 +9022,7 @@ export function FeatureDialog({
               {/* 无旋转轴门禁（M6-b T4）：选中草图读得实体集但无 line →
                   「草图无可用旋转轴」提示 + 提交禁用（sketchReady 轴判据）。
                   读取失败（regionsError）时让位错误 alert，不双报。 */}
-              {revolveChannel && !regionsError && sketchEntities !== undefined && axisLines.length === 0 && (
+              {revolveChannel && !v2OutputActive && !regionsError && sketchEntities !== undefined && axisLines.length === 0 && (
                 <p
                   role="note"
                   className="part-studio-feature-dialog__hint"
@@ -7087,6 +9038,9 @@ export function FeatureDialog({
                   role="alert"
                   className="part-studio-feature-dialog__alert"
                   data-testid="part-studio-feature-dialog-region-error"
+                  data-v2-code={v2OutputIssue?.code}
+                  data-v2-path={v2OutputIssue?.path}
+                  data-v2-reason={v2OutputIssue?.reason}
                 >
                   {regionsError}
                 </p>

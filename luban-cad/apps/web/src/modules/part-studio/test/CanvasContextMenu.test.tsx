@@ -145,6 +145,22 @@ describe('buildCanvasMenu 菜单模型（纯函数）', () => {
     ]);
   });
 
+  it('v2 草图工具激活 → 退出 <工具> 前置（与 v1 live 菜单同文案）', () => {
+    const entries = buildCanvasMenu([], { activeToolLabel: '圆锥' });
+    const items = entries.filter((e) => e !== 'separator') as CanvasMenuItem[];
+    expect(items[0]!.id).toBe('exit-tool');
+    expect(items[0]!.nameOverride).toBe('圆锥');
+    expect(items[0]!.labelKey).toBe('partStudio.sketch.blankMenuExitTool');
+    expect(items[0]!.action.kind).toBe('exit-tool');
+    expect(items.slice(1).map((i) => i.id)).toEqual([
+      'show-all',
+      'select-filter',
+      'create-selection',
+      'zoom-to-fit',
+      'standard-view-iso',
+    ]);
+  });
+
   it('特征对话框打开 → 确认 <特征>/取消 前置 + 选择组/缩放/视图垂直于', () => {
     const entries = buildCanvasMenu([], { featureDialogLabel: '拉伸 1' });
     const items = entries.filter((e) => e !== 'separator') as CanvasMenuItem[];
@@ -694,5 +710,25 @@ describe('CanvasContextMenu 特征对话框状态（Onshape live context-menus-2
     });
     render(<CanvasContextMenu anchor={ANCHOR} onClose={vi.fn()} />);
     expect(screen.getByRole('menuitem', { name: '确认 镜像' })).toBeDefined();
+  });
+});
+
+describe('v2 草图工具退出入口（Onshape live：退出 <工具>）', () => {
+  it('点击「退出 圆锥」调用 onExitTool 并关闭菜单', async () => {
+    const user = userEvent.setup();
+    const onExitTool = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <CanvasContextMenu
+        anchor={ANCHOR}
+        onClose={onClose}
+        activeToolLabel="圆锥"
+        onExitTool={onExitTool}
+      />,
+    );
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    await user.click(within(menu).getByRole('menuitem', { name: '退出 圆锥' }));
+    expect(onExitTool).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalled();
   });
 });

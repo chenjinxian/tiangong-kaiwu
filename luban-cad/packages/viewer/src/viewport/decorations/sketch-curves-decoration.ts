@@ -37,15 +37,31 @@ const HIGHLIGHTED_CONTROL_POINT_STYLE = '#f0b93f';
 const HIGHLIGHTED_CONTROL_POINT_RADIUS = 3.6;
 /** 封闭面域填充：Onshape live 像素采样 rgb(228,230,233)。 */
 const REGION_FILL_STYLE = 'rgb(228, 230, 233)';
+/**
+ * V2-B01（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：design-nominal 中性样式。
+ * v2 设计没有 solved/DOF/冲突事实，**不得**复用 under/over/error 颜色。
+ */
+export const SKETCH_DESIGN_NOMINAL_STYLE = '#4b5563';
+export const SKETCH_DESIGN_NOMINAL_WIDTH = 1.8;
 
 export type SketchConstraintState = 'underconstrained' | 'constrained' | 'error';
+
+/**
+ * 显示模式：
+ * - `solve`（缺省）：既有 v1 行为，活动草图按 solve 状态着色；
+ * - `designNominal`：v2 design-only 显示，中性色，忽略 constraintState。
+ */
+export type SketchDisplayMode = 'solve' | 'designNominal';
 
 /** 一条草图曲线（sketchId 用于区分活动草图样式）。 */
 export interface SketchCurveGeometry {
   points: readonly Point3d[];
   sketchId?: string;
-  /** 草图实体 id（约束 glyph 悬停高亮按它匹配；缺省不参与高亮）。 */
-  entityId?: number;
+  /**
+   * 草图实体 id（约束 glyph 悬停高亮按它匹配；缺省不参与高亮）。
+   * v1 为数字 id；v2 design-nominal 为 canonical `lbid_` 字符串。
+   */
+  entityId?: number | string;
   /** v1.23（ADR-0004）：构造曲线在活动草图内也画虚线。 */
   construction?: boolean;
 }
@@ -55,7 +71,7 @@ export interface SketchControlPointGeometry {
   position: Point3d;
   sketchId?: string;
   /** 所属草图实体 id（高亮时控制点变橙色；缺省保持常规蓝色）。 */
-  entityId?: number;
+  entityId?: number | string;
 }
 
 /**
@@ -76,9 +92,14 @@ export interface SketchCurveOptions {
   regionFills?: readonly SketchRegionFillGeometry[];
   /**
    * 2026-11-15 E5：约束 glyph 悬停高亮的实体 id 集（显示层，仅活动草图生效）。
-   * 空/缺省 = 无高亮（与旧调用等价）。
+   * 空/缺省 = 无高亮（与旧调用等价）。v2 使用 canonical `lbid_` 字符串。
    */
-  highlightedEntityIds?: readonly number[];
+  highlightedEntityIds?: readonly (number | string)[];
+  /**
+   * V2-B01：`designNominal` = v2 design-only 显示（中性色，不读 solve 状态）。
+   * 缺省 `solve` = 既有 v1 行为逐字不变。
+   */
+  displayMode?: SketchDisplayMode;
 }
 
 function activeStrokeStyle(state: SketchConstraintState): string {
@@ -124,7 +145,8 @@ export class SketchCurvesDecoration {
   private _constraintState: SketchConstraintState = 'underconstrained';
   private _controlPoints: readonly SketchControlPointGeometry[] = [];
   private _regionFills: readonly SketchRegionFillGeometry[] = [];
-  private _highlightedEntityIds: readonly number[] = [];
+  private _highlightedEntityIds: readonly (number | string)[] = [];
+  private _displayMode: SketchDisplayMode = 'solve';
   private readonly _removeListener?: () => void;
 
   public constructor(
@@ -140,6 +162,7 @@ export class SketchCurvesDecoration {
     this._controlPoints = options?.controlPoints ?? [];
     this._regionFills = options?.regionFills ?? [];
     this._highlightedEntityIds = options?.highlightedEntityIds ?? [];
+    this._displayMode = options?.displayMode ?? 'solve';
     this._removeListener = IModelApp.viewManager.addDecorator(this);
   }
 
@@ -154,18 +177,24 @@ export class SketchCurvesDecoration {
     this._controlPoints = options?.controlPoints ?? [];
     this._regionFills = options?.regionFills ?? [];
     this._highlightedEntityIds = options?.highlightedEntityIds ?? [];
+    this._displayMode = options?.displayMode ?? 'solve';
     this._viewport.invalidateScene();
   }
 
   /** 2026-11-15 E5：约束 glyph 悬停高亮实体集（显示层；更新即重绘）。 */
-  public setHighlightedEntities(ids: readonly number[]): void {
+  public setHighlightedEntities(ids: readonly (number | string)[]): void {
     this._highlightedEntityIds = ids;
     this._viewport.invalidateScene();
   }
 
   /** 当前高亮实体集（测试/观测面）。 */
-  public get highlightedEntityIds(): readonly number[] {
+  public get highlightedEntityIds(): readonly (number | string)[] {
     return this._highlightedEntityIds;
+  }
+
+  /** 当前显示模式（测试/观测面）。 */
+  public get displayMode(): SketchDisplayMode {
+    return this._displayMode;
   }
 
   public dispose(): void {
@@ -225,9 +254,16 @@ export class SketchCurvesDecoration {
           if (polyline.points.length < 2)
             continue;
           const active = this._activeSketchId !== undefined && polyline.sketchId === this._activeSketchId;
-          ctx.strokeStyle = active ? activeStrokeStyle(this._constraintState) : SKETCH_CURVE_STYLE;
-          ctx.lineWidth = active ? 1.8 : 1.1;
-          ctx.setLineDash(active && !polyline.construction ? [] : SKETCH_CURVE_DASH);
+          if (active && this._displayMode === 'designNominal') {
+            // V2-B01：v2 design-only——中性实线/构造虚线；不读 solve 状态着色。
+            ctx.strokeStyle = SKETCH_DESIGN_NOMINAL_STYLE;
+            ctx.lineWidth = SKETCH_DESIGN_NOMINAL_WIDTH;
+            ctx.setLineDash(polyline.construction ? SKETCH_CURVE_DASH : []);
+          } else {
+            ctx.strokeStyle = active ? activeStrokeStyle(this._constraintState) : SKETCH_CURVE_STYLE;
+            ctx.lineWidth = active ? 1.8 : 1.1;
+            ctx.setLineDash(active && !polyline.construction ? [] : SKETCH_CURVE_DASH);
+          }
           strokeWorldPolyline(ctx, vp, polyline.points);
         }
         // 2026-11-15 E5：约束 glyph 悬停高亮——活动草图中命中实体集的曲线

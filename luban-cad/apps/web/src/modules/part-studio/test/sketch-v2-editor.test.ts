@@ -584,7 +584,7 @@ describe('mergeSketchEditIdMap：跨批次合并，冲突 fail closed', () => {
 });
 
 describe('批次与 op 类型的纯构造面（无 drag、无第二写 API）', () => {
-  it('builder 仅暴露六个已批准 op 方法，不生成任何持久 ID', () => {
+  it('builder 仅暴露既有 op 方法（六类 + SK-C13 lineage transfer/mergeVertices + default-off relation ops），不生成任何持久 ID', () => {
     const builder = createSketchEditBatch(designFixture(), { batchId: 'surface' });
     const publicMethods = Object.getOwnPropertyNames(SketchEditBatchBuilder.prototype)
       .filter((name) => name !== 'constructor' && !name.startsWith('_'));
@@ -592,10 +592,18 @@ describe('批次与 op 类型的纯构造面（无 drag、无第二写 API）', 
       'build',
       'createConstraint',
       'createEntity',
+      // P1-A relations（Draft ADR 2026-12-10；default off；shared op 已存在，
+      // web 仅暴露 create/update/delete/skip 调用面）。
+      'createRelation',
       'deleteConstraint',
       'deleteEntity',
+      'deleteRelation',
+      'mergeVertices',
+      'skipRelationInstance',
+      'transferVertexLineage',
       'updateConstraintDimension',
       'updateEntity',
+      'updateRelation',
     ]);
     const request = (() => {
       builder.createEntity({ entityClass: 'normal', geometry: lineGeometry });

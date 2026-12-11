@@ -50,7 +50,19 @@ export const BODY_PRODUCING_FEATURE_TYPES: readonly LubanFeatureType[] = [
  * 2026-11-12：草图编辑态实体/控制点选择并入同一选择权威（ADR-0018），
  * 但不投影到 connection.selectionSet（非 iModel 元素）。
  */
-export type CanvasSelectionKind = 'part' | 'face' | 'edge' | 'vertex' | 'feature' | 'sketchEntity' | 'sketchConstraint';
+export type CanvasSelectionKind =
+  | 'part'
+  | 'face'
+  | 'edge'
+  | 'vertex'
+  | 'feature'
+  | 'sketchEntity'
+  | 'sketchConstraint'
+  // V2-B01 S2（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：v2 design-nominal 选择。
+  // 只带 canonical stable `lbid_`；不填 v1 数字 entityId/constraintId。
+  | 'sketchV2Entity'
+  | 'sketchV2Vertex'
+  | 'sketchV2Constraint';
 
 /**
  * 画布选择集条目——viewport pick → store 回流的寻址单位
@@ -95,6 +107,16 @@ export interface CanvasSelection {
   handleIndex?: number;
   /** kind=sketchConstraint：尺寸/约束 id（SketchConstraintDto.id）。 */
   constraintId?: number;
+  /**
+   * V2-B01 S2：v2 选择条目的 canonical stable ID（`lbid_`）。
+   * - sketchV2Entity：`sketchV2EntityId`（= entityId；`id` 与它相同）
+   * - sketchV2Vertex：`sketchV2VertexId` + owner `sketchV2EntityId`
+   * - sketchV2Constraint：`sketchV2ConstraintId`（只读；无 PersistentRef）
+   * 这些字段不参与 selectionSet 投影、undo 载荷或 legacy 写寻址。
+   */
+  sketchV2EntityId?: string;
+  sketchV2VertexId?: string;
+  sketchV2ConstraintId?: string;
 }
 
 /** 特征条目（双段树特征段视图模型；数据由消费方注入——壳期空集，RPC 接线后走 react-query）。 */
@@ -177,6 +199,29 @@ export interface PartStudioToolState {
 export interface SketchPatternSession {
   /** 'use'=草图「使用」拾取会话（2026-11-13；同一会话槽位，画布由 Use 覆盖层接管）。 */
   kind: 'linear' | 'circular' | 'transform' | 'use';
+  /**
+   * P1-A 关系管理（default off）：编辑既有 Pattern relation 时的 canonical
+   * relationId（`lbid_`）。会话态不是持久身份；缺省=创建新关系。同一 gizmo
+   * 会话槽，host 按它解析持久 relation 进入编辑模式；无第二工具/预览通道。
+   */
+  relationId?: string;
+}
+
+/**
+ * P1-A Mirror relation 编辑会话（default off）：`Edit mirror` 菜单 →
+ * 生产 `Sketch.Mirror` 工具的**一次性** handoff。`IModelApp.tools.run(toolId)`
+ * 没有参数注入通道、也不允许第二套工具/全局可变工具参数；宿主在启动工具前
+ * 写本会话，工具安装时消费并清零（随后从设计读面重新解析 relation/seed/轴）。
+ * 会话不是持久身份：不写 params/BIS、不进 undo；连接/设计换代或工具退出即清。
+ */
+export interface SketchMirrorEditSession {
+  /** canonical `lbid_` relation id（由当前设计账本解析，host 启动前已复验）。 */
+  readonly relationId: string;
+  /**
+   * 会话内一次性 nonce（store 单调分配；**不是**持久身份/StableId）。工具退出
+   * 清理只清自己消费的会话，避免前任工具 cleanup 误清后继工具的 handoff。
+   */
+  readonly sessionId: number;
 }
 
 /** sketch 切片——草图模式（ribbon 变身/栅格覆盖层/树红显的开关源）。 */
@@ -213,6 +258,13 @@ export interface PartStudioSketchState {
    * 激活期间画布由 SketchPatternGizmo 接管指针，SketchEntityPicker 只显示选择。
    */
   pattern?: SketchPatternSession | null;
+  /**
+   * P1-A Mirror relation 编辑 handoff（default off）：仅在 relations enforce +
+   * v2 可写时由宿主写入，`Sketch.Mirror` 安装时消费；null/缺省=无编辑请求
+   * （ribbon `Sketch.Mirror` 保持既有创建流程）。与 pattern 会话互斥（启动前
+   * 拒绝/取消 pattern 会话），不是第二工具/预览/undo 状态。
+   */
+  mirrorEdit?: SketchMirrorEditSession | null;
 }
 
 /** commandPalette 切片——命令搜索面板（alt+/）开关 + 查询词 + ribbon 亮显。 */

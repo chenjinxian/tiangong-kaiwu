@@ -28,10 +28,12 @@ import type {
   FeatureOpResult,
   FeatureTreeEntry,
   SketchConstraintDto,
+  SketchDesignV2Read,
   SketchDto,
   SketchEntityDto,
   VariableDto,
 } from '@luban-cad/shared';
+import { parseSketchDesignReadResultV2 } from '@luban-cad/shared';
 import type { UseSketchSystem } from '../hooks/useSketchSystem.js';
 import { clearSketchClipboard, copySketchById } from '../internal/sketch-clipboard.js';
 import { docVersionDenialMessage } from './doc-version-denial.js';
@@ -96,6 +98,8 @@ const dimensionEditorProbe = vi.hoisted(() => ({
     | undefined,
   variables: undefined as readonly unknown[] | undefined,
   onCreateVariable: null as ((request: unknown) => void) | null | undefined,
+  /** V2-B01：v2 active 时本组件必须不挂载（mount counter）。 */
+  mounts: 0,
 }));
 vi.mock('../components/SketchDimensionEditor.js', () => ({
   SketchDimensionEditor: (props: {
@@ -105,10 +109,35 @@ vi.mock('../components/SketchDimensionEditor.js', () => ({
     variables?: readonly unknown[];
     onCreateVariable?: (request: unknown) => void;
   }) => {
+    dimensionEditorProbe.mounts += 1;
     dimensionEditorProbe.onGlyphHover = props.onGlyphHover;
     dimensionEditorProbe.onCommit = props.onCommit;
     dimensionEditorProbe.variables = props.variables;
     dimensionEditorProbe.onCreateVariable = props.onCreateVariable;
+    return null;
+  },
+}));
+
+// C2-W02：v2 尺寸内联编辑挂载门探针（enforce + 活动 v2 设计 + 可编辑）。
+const sketchV2DimensionEditorProbe = vi.hoisted(() => ({
+  mounts: 0,
+  selectedConstraintId: null as string | null | undefined,
+  pin: null as unknown,
+  annotationsCount: 0,
+  canEdit: true,
+}));
+vi.mock('../components/SketchV2DimensionEditor.js', () => ({
+  SketchV2DimensionEditor: (props: {
+    selectedConstraintId?: string | null;
+    pin?: unknown;
+    annotations?: readonly unknown[];
+    canEdit?: boolean;
+  }) => {
+    sketchV2DimensionEditorProbe.mounts += 1;
+    sketchV2DimensionEditorProbe.selectedConstraintId = props.selectedConstraintId;
+    sketchV2DimensionEditorProbe.pin = props.pin;
+    sketchV2DimensionEditorProbe.annotationsCount = props.annotations?.length ?? 0;
+    sketchV2DimensionEditorProbe.canEdit = props.canEdit ?? true;
     return null;
   },
 }));
@@ -123,6 +152,8 @@ const sketchEntityPickerProbe = vi.hoisted(() => ({
     | undefined,
   // W41 S10：粘贴链路观测面（树复制草图 → 草图内空白菜单「粘贴草图图元」）。
   onPaste: null as (() => void) | null | undefined,
+  /** V2-B01：v2 active 时 v1 实体拾取层必须不挂载（mount counter）。 */
+  mounts: 0,
 }));
 vi.mock('../components/SketchEntityPicker.js', () => ({
   SketchEntityPicker: (props: {
@@ -130,6 +161,7 @@ vi.mock('../components/SketchEntityPicker.js', () => ({
     onToggleDimensionDriven?: (constraintId: number, nextDriven: boolean) => void | Promise<void>;
     onPaste?: () => void;
   }) => {
+    sketchEntityPickerProbe.mounts += 1;
     sketchEntityPickerProbe.onTransform = props.onTransform;
     sketchEntityPickerProbe.onToggleDimensionDriven = props.onToggleDimensionDriven;
     sketchEntityPickerProbe.onPaste = props.onPaste;
@@ -247,9 +279,16 @@ beforeEach(() => {
   mocks.viewport = null;
   curveDecorationCalls.calls = [];
   dimensionEditorProbe.onGlyphHover = null;
+  dimensionEditorProbe.mounts = 0;
+  sketchV2DimensionEditorProbe.mounts = 0;
+  sketchV2DimensionEditorProbe.selectedConstraintId = null;
+  sketchV2DimensionEditorProbe.pin = null;
+  sketchV2DimensionEditorProbe.annotationsCount = 0;
+  sketchV2DimensionEditorProbe.canEdit = true;
   sketchEntityPickerProbe.onTransform = null;
   sketchEntityPickerProbe.onToggleDimensionDriven = null;
   sketchEntityPickerProbe.onPaste = null;
+  sketchEntityPickerProbe.mounts = 0;
   clearSketchClipboard();
   resetStore();
 });
@@ -563,6 +602,7 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
         showConstraints: true,
         showExpressions: true,
         pattern: null,
+        mirrorEdit: null,
       }),
     );
     // Onshape：创建后同一草图对话框保持打开（编辑态）；再次 ✓ = 完成退出。
@@ -595,6 +635,7 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
         showConstraints: true,
         showExpressions: true,
         pattern: null,
+        mirrorEdit: null,
       }),
     );
     // op 侧 plane 同步下发（T4 口径不变）。
@@ -1682,6 +1723,96 @@ describe('PartStudioCanvas sketch v2 只读读数（default-off）', () => {
     externalRefCount: 0,
   };
 
+  function v2DesignRead(): SketchDesignV2Read {
+    const lineId = `lbid_${'a'.repeat(32)}`;
+    const circleId = `lbid_${'b'.repeat(32)}`;
+    const startId = `lbid_${'c'.repeat(32)}`;
+    const endId = `lbid_${'d'.repeat(32)}`;
+    const raw = {
+      kind: 'v2',
+      sketchId: `lbid_${'1'.repeat(32)}`,
+      paramsVersion: 2,
+      sketchRevision: 3,
+      designHash: `sha256:${'a'.repeat(64)}`,
+      journalSeq: 41,
+      definition: {
+        sketchId: `lbid_${'1'.repeat(32)}`,
+        paramsVersion: 2,
+        plane: {
+          ref: {
+            refVersion: 2,
+            kind: 'plane',
+            scope: {
+              documentRef: { documentToken: 'doc-token-1' },
+              workspaceRef: { workspaceId: 'workspace-1', kind: 'partStudio' },
+              versionRef: { kind: 'pinned', changesetId: 'changeset-1' },
+              configContext: { mode: 'default' },
+            },
+            planeId: `lbid_${'e'.repeat(32)}`,
+          },
+          resolvedFrame: {
+            origin: { x: 0, y: 0, z: 0 },
+            xAxis: { x: 1, y: 0, z: 0 },
+            yAxis: { x: 0, y: 1, z: 0 },
+            normal: { x: 0, y: 0, z: 1 },
+          },
+        },
+        unitSystem: { length: 'mm', angle: 'rad' },
+        entities: [
+          {
+            id: lineId,
+            kind: 'line',
+            class: 'normal',
+            origin: 'user',
+            vertexIds: [startId, endId],
+            geometry: { kind: 'line', start: { x: 0, y: 0 }, end: { x: 10, y: 0 } },
+          },
+          {
+            id: circleId,
+            kind: 'circle',
+            class: 'normal',
+            origin: 'user',
+            vertexIds: [],
+            geometry: { kind: 'circle', center: { x: 5, y: 5 }, radius: 2 },
+          },
+        ],
+        vertices: [
+          {
+            id: startId,
+            ownerEntityId: lineId,
+            role: 'start',
+            nominal: { x: 0, y: 0 },
+            nominalSource: 'user',
+          },
+          {
+            id: endId,
+            ownerEntityId: lineId,
+            role: 'end',
+            nominal: { x: 10, y: 0 },
+            nominalSource: 'user',
+          },
+        ],
+        constraints: [{
+          id: `lbid_${'9'.repeat(32)}`,
+          kind: 'dimension',
+          origin: 'user',
+          bindings: [
+            { ref: { kind: 'vertex', entityId: lineId, vertexId: startId, role: 'start' }, role: 'from' },
+            { ref: { kind: 'vertex', entityId: lineId, vertexId: endId, role: 'end' }, role: 'to' },
+          ],
+          dimension: {
+            subfamily: 'horizontal',
+            driving: true,
+            nominal: { value: 10, unit: 'mm', dimension: { length: 1 } },
+          },
+        }],
+        externalRefs: [],
+        origin: { featureInstanceId: `lbid_${'f'.repeat(32)}` },
+      },
+    };
+    return parseSketchDesignReadResultV2(raw, 'test.sketchDesign') as SketchDesignV2Read;
+  }
+
   function sketchSystemWith(overrides: Partial<UseSketchSystem>): UseSketchSystem {
     return {
       activeSketch: SKETCH,
@@ -1716,6 +1847,75 @@ describe('PartStudioCanvas sketch v2 只读读数（default-off）', () => {
     expect(panel.getAttribute('data-constraint-count')).toBe('1');
     expect(panel.getAttribute('data-entities-by-kind')).toBe('circle:1,line:1');
     expect(screen.queryByTestId('sketch-v2-design-error')).toBeNull();
+  });
+
+  it('v2 active：显示 design-nominal 曲线/顶点；v1 picker/annotations/dimension editor 不挂载', () => {
+    const design = v2DesignRead();
+    renderActiveSketch(sketchSystemWith({
+      activeSketch: undefined,
+      sketchV2Mode: 'shadow',
+      v2Design: { design, summary: V2_SUMMARY },
+    }));
+
+    const display = screen.getByTestId('sketch-v2-display');
+    expect(display.getAttribute('data-solver-state')).toBe('design-nominal');
+    expect(display.getAttribute('data-curve-count')).toBe('2');
+    expect(display.getAttribute('data-vertex-count')).toBe('2');
+    expect(display.getAttribute('data-issue-count')).toBe('0');
+    expect(screen.getByTestId('sketch-v2-design-readout').getAttribute('data-entity-count')).toBe('2');
+
+    // v2 拾取层存在；v1 拾取/标注/尺寸编辑器/区域填充/状态读数不挂载。
+    expect(screen.getByTestId('sketch-v2-entity-picker').getAttribute('data-solver-state'))
+      .toBe('design-nominal');
+    expect(sketchEntityPickerProbe.mounts).toBe(0);
+    expect(dimensionEditorProbe.mounts).toBe(0);
+    // C2-W02：shadow/editor off 不挂载 v2 尺寸编辑器（只读显示逐字不变）。
+    expect(sketchV2DimensionEditorProbe.mounts).toBe(0);
+    expect(screen.queryByTestId('sketch-annotations')).toBeNull();
+    expect(screen.queryByTestId('sketch-constraints-overlay')).toBeNull();
+    expect(screen.queryByTestId('sketch-region-fills')).toBeNull();
+    expect(screen.queryByTestId('sketch-status-readout')).toBeNull();
+  });
+
+  it('C2-W02：enforce + 活动 v2 设计 → v2 尺寸编辑器挂载（v1 不挂载；pin/annotations）', () => {
+    const design = v2DesignRead();
+    renderActiveSketch(sketchSystemWith({
+      activeSketch: undefined,
+      sketchV2Mode: 'enforce',
+      sketchV2EditorMode: 'enforce',
+      v2Design: { design, summary: V2_SUMMARY, activeSketchId: SKETCH.id },
+    }));
+
+    expect(sketchV2DimensionEditorProbe.mounts).toBe(1);
+    expect(sketchV2DimensionEditorProbe.selectedConstraintId).toBeNull();
+    expect(sketchV2DimensionEditorProbe.pin).toEqual({
+      sketchId: SKETCH.id,
+      designSketchId: design.sketchId,
+      connectionKey: undefined,
+    });
+    // hook 产出的 annotations 原样下传（命中与绘制同源）。
+    expect(sketchV2DimensionEditorProbe.annotationsCount).toBe(1);
+    expect(sketchV2DimensionEditorProbe.canEdit).toBe(true);
+    expect(dimensionEditorProbe.mounts).toBe(0);
+    expect(sketchEntityPickerProbe.mounts).toBe(0);
+  });
+
+  it('C2-W02：enforce 但只读（canEdit=false）→ 不挂载 v2 尺寸编辑器', () => {
+    const design = v2DesignRead();
+    render(
+      <PartStudioCanvas
+        viewportRef={{ current: null } as RefObject<HTMLDivElement>}
+        canEdit={false}
+        sketchSystem={sketchSystemWith({
+          activeSketch: undefined,
+          sketchV2Mode: 'enforce',
+          sketchV2EditorMode: 'enforce',
+          v2Design: { design, summary: V2_SUMMARY, activeSketchId: SKETCH.id },
+        })}
+      />,
+    );
+    act(() => usePartStudioStore.getState().enterSketch(SKETCH.id));
+    expect(sketchV2DimensionEditorProbe.mounts).toBe(0);
   });
 
   it('非法 flag / 设计不可用 → 画布内可见稳定诊断', () => {

@@ -96,3 +96,44 @@ fail-closed 拒绝 live 默认端口。证据 JSON/日志写在
 auth.setup 的 session 文件在运行后恢复原字节。它不启动/停止 Docker，也不触碰
 live 栈。
 
+### AF-2 W4 历史树读诊断真栈 e2e（default off）
+
+`e2e/history-tree-read.spec.ts` 只由专用 `playwright.history-tree-read.config.ts`
+运行（主 `playwright.config.ts` 下 skip），runner 为
+`scripts/e2e-history-tree-read.ps1`。它验证：
+
+- `-WebMode off`（构建期 `VITE_HISTORY_TREE_READ_MODE=off`）：即使 URL 带
+  `?historyTreeDiagnostics=1` 也不渲染诊断面板，无 `getHistoryTree` WS 帧；
+- `-WebMode shadow` + MS 后端 default-off：面板显式
+  `data-code=history/read-disabled`；产品树仍由 `getFeatureTree` 驱动、
+  单源、无写/undo/changeset 变化；
+- 可选 on 阶段：需 operator 先以 `HISTORY_TREE_READ_MODE=on` 启动隔离 MS，
+  再执行 `-WebMode shadow -Expect unavailable`，断言
+  `history/read-unavailable` + `canonical-history-base-unavailable`。
+
+runner 在 `127.0.0.1:15334` 自起 Vite（`vite.workspace-runtime.config.ts`，
+`reuseExistingServer:false`），要求显式 `E2E_*` 隔离端点，拒绝 live 端口，
+不启动/停止 Docker/MS。诊断面板不是产品入口，不接 FeatureTree/store；
+typed rows/base 不在本套件证明范围。
+
+shared 1.92 起 `getHistoryTree` 返回 `HistoryTreeReadResultV1 |
+HistorySketchTreeReadResultV192`：hook 仅按 `schemaVersion ===
+'history-tree-read/2'` 选择 V2 严格校验器，其余仍走 1.91 V1 校验；V2 摘要
+读取真实 envelope 计数（`deferredRows`/`legacyRows`/`diagnostics`/`source`，
+可为 `mixed`）并追加 `sketchRows`/`sketchPorts`/只读 `base.revision` 与
+`schemaVersion`（仍只有计数/标量、不渲染行）。backend V2 映射未落地前 e2e
+仍只覆盖 V1/不可用路径；default off 不变。
+
+```powershell
+$env:E2E_HUB_URL          = 'http://127.0.0.1:15400'
+$env:E2E_MS_URL           = 'http://127.0.0.1:15401'
+$env:E2E_WA_URL           = 'http://127.0.0.1:15402'
+$env:E2E_AZURITE_ENDPOINT = 'http://127.0.0.1:11500'
+$env:E2E_SKIP_SEED_RESET  = '1'   # 隔离夹具已 initialized 时
+
+powershell -NoProfile -File scripts/e2e-history-tree-read.ps1 -WebMode off
+powershell -NoProfile -File scripts/e2e-history-tree-read.ps1 -WebMode shadow
+# on 阶段（隔离 MS 已置 HISTORY_TREE_READ_MODE=on）：
+# scripts/e2e-history-tree-read.ps1 -WebMode shadow -Expect unavailable
+```
+

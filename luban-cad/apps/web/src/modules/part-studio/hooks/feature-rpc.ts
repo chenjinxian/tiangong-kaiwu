@@ -19,13 +19,32 @@ import i18next from 'i18next';
 export const FEATURE_OP_TIMEOUT_MS = 15_000;
 
 /**
+ * 特征 RPC 超时错误（AF-2 W4 增稳定判别）：错误消息是本地化文案，按实例/name
+ * 判别可跨语言切换稳定识别“这是本地超时”而无需匹配译文。既有消费方仍按
+ * `Error.message` 呈现（行为逐字不变）。
+ */
+export class FeatureOpTimeoutError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = 'FeatureOpTimeoutError';
+  }
+}
+
+/** 是否为 `withOpTimeout` 产生的本地超时（非后端错误）。 */
+export function isFeatureOpTimeoutError(error: unknown): error is FeatureOpTimeoutError {
+  return error instanceof Error && error.name === 'FeatureOpTimeoutError';
+}
+
+/**
  * 特征 RPC 超时包装：悬挂 15s 即以 i18n 超时错误 reject（经既有 error 通道
  * 呈现），不再永久 busy；正常落定/先期失败照常透传并撤钟。
  */
 export function withOpTimeout<T>(invoke: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error(i18next.t('partStudio.featureSystem.opTimeout', { seconds: FEATURE_OP_TIMEOUT_MS / 1000 })));
+      reject(new FeatureOpTimeoutError(
+        i18next.t('partStudio.featureSystem.opTimeout', { seconds: FEATURE_OP_TIMEOUT_MS / 1000 }),
+      ));
     }, FEATURE_OP_TIMEOUT_MS);
     invoke.then(
       (value) => {

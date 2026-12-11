@@ -25,6 +25,7 @@ import {
   clearCanvasSelection,
   syncCanvasSelectionProjection,
 } from '../internal/selection-authority.js';
+import { isSketchV2Selection } from '../internal/sketch-v2-selection.js';
 
 function toast(message: string): void {
   IModelApp.notifications.outputMessage(
@@ -135,11 +136,13 @@ export function useOnshapeSelection(
     const removeToolListener = admin.activeToolChanged.addListener((tool) => {
       if (pausedRef.current) {
         // dialog/草图期间工具激活：清 body/树/selectionSet，防止新装工具重新
-        // 写入旧 body 选择；但**保留 sketchEntity 选择**——草图会话内的实体
-        // 预选是草图工具的合法输入（live 2026-11-19：框选相连段 → 偏移 ▾ →
-        // 槽，工具以预选链生成槽；进入草图时 paused effect 已清过旧 body 选择）。
+        // 写入旧 body 选择；但**保留草图选择**（v1 sketchEntity + v2
+        // sketchV2Entity/Vertex/Constraint）——草图会话内的实体/约束预选是
+        // 草图工具的合法输入（live 2026-11-19：框选相连段 → 偏移 ▾ → 槽，
+        // 工具以预选链生成槽；v2 管理 UI 的 Delete/编辑路由同样依赖预选在
+        // 工具切换后仍存活）。进入草图时 paused effect 已清过旧 body 选择。
         const keepSketch = usePartStudioStore.getState().canvas.selection
-          .filter((entry) => entry.kind === 'sketchEntity');
+          .filter((entry) => entry.kind === 'sketchEntity' || isSketchV2Selection(entry));
         if (keepSketch.length > 0)
           applyCanvasSelection(connection, keepSketch, { clearTree: true });
         else

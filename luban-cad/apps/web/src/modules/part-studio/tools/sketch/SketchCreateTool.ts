@@ -87,6 +87,42 @@ import {
 } from './sketch-tool-feedback.js';
 import type { SketchToolDrawLabel } from './sketch-tool-feedback.js';
 import type { SketchPlaneFrame, SketchPoint2 } from './sketch-plane.js';
+import { resolveSketchV2EditorMode, type SketchV2EditorMode } from '../../internal/sketch-v2-editor.js';
+import { resolveSketchV2Mode, type SketchV2Mode } from '../../internal/sketch-v2-readsurface.js';
+import { SketchConicTool } from './SketchConicTool.js';
+import {
+  commitSketchLineV2,
+  sketchLineV2InvalidPoint,
+  type SketchLineV2ChainStart,
+  type SketchLineV2CommitResult,
+} from './sketch-line-v2-logic.js';
+import {
+  commitSketchCircleV2,
+  commitSketchRectangleV2,
+} from './sketch-primitive-v2-logic.js';
+import {
+  commitSketchArcV2,
+  commitSketchPolygonV2,
+} from './sketch-arc-polygon-v2-logic.js';
+import {
+  FIT_SPLINE_MAX_POINTS,
+  sampleFitSplinePreview,
+  sketchFitSplineWriteTargetChanged,
+} from './sketch-fit-spline-logic.js';
+import {
+  commitSketchSplineV2,
+  splineFitStagePromptKey,
+} from './sketch-spline-v2-logic.js';
+import {
+  attemptSketchV2ShapeCommit,
+  resolveSketchV2WritePlan,
+  type SketchV2AttemptContext,
+  type SketchV2CommitKind,
+  type SketchV2ShapeCommitResult,
+  type SketchV2WriteFailure,
+  type SketchV2WritePlan,
+  type SketchV2WriteSystem,
+} from './sketch-v2-write-logic.js';
 
 export type SketchCreateKind = 'line' | 'rectangle' | 'centerRectangle' | 'alignedRectangle' | 'circle' | 'perimeterCircle' | 'polygonInscribed' | 'polygonCircumscribed' | 'arc' | 'centerArc' | 'spline' | 'bezier';
 
@@ -97,6 +133,8 @@ export interface SketchShapeDraft {
 
 /** 预览线色（Onshape 草图橙色系前的过渡——M3-b 蓝沿用到 M6-c UI 1:1 再校）。 */
 const PREVIEW_COLOR = ColorDef.from(0, 120, 215);
+/** v2 fitSpline 拟合点十字标记臂长（草图局部 mm；纯显示，不参与几何）。 */
+const V2_FIT_MARKER_HALF = 0.6;
 
 /** 对角两局部点 → 4 角点（A=c1、C=c2；局部 (u,v) 轴对齐——矩形在草图面内轴对齐）。 */
 function rectangleCorners(c1: SketchPoint2, c2: SketchPoint2): [SketchPoint2, SketchPoint2, SketchPoint2, SketchPoint2] {
@@ -133,6 +171,23 @@ export abstract class SketchCreateTool extends PrimitiveTool {
   /** 形状种类（测试/诊断面）。 */
   protected abstract readonly sketchKind: SketchCreateKind;
   /**
+   * C2-W04：本工具是否已有 v2 写路径，以及精确工具种类（分派/稳定码族）。
+   * - `'line'`：SketchLineTool（连续链共享端点）；
+   * - `'rectangle'` / `'centerRectangle'` / `'alignedRectangle'`；
+   * - `'circle'` / `'perimeterCircle'`；
+   * - `'arc3Point'` / `'centerArc'` / `'polygonInscribed'` / `'polygonCircumscribed'`。
+   * Midline/样条/贝塞尔保持 undefined → 提交恒走既有 v1 `applyUpdate`
+   * （在 v2 设计上由 hook 的 legacy 写门零写阻断，绝不静默写错几何）。
+   * `Sketch.Point` 是独立 PrimitiveTool，在同一共享骨架上单独接线；
+   * `Sketch.TangentArc` 是独立 PrimitiveTool，锚定既有 line 端点（见其工具类）。
+   */
+  protected readonly v2CommitKind: SketchV2CommitKind | undefined = undefined;
+  /**
+   * 多边形 v2 批次的边数（`SketchPolygonTool` 覆写为键盘输入状态；其余工具
+   * 不使用）。缺省值只在防御路径使用。
+   */
+  protected v2PolygonSideCount(): number { return POLYGON_DEFAULT_SIDES; }
+  /**
    * 直线工具发布贴边长度标签（2026-11-16 W12 Onshape live：长度读数贴线旁）。
    * 中点线复用 `sketchKind='line'`，但其镜像段与读数语义不同（读数=半长），
    * 保持既有白卡片。
@@ -150,8 +205,15 @@ export abstract class SketchCreateTool extends PrimitiveTool {
   /** 退化拒收 toast i18n 键（零长/零面积/零半径/共线各自措辞）。 */
   protected abstract readonly degenerateToastKey: string;
 
-  /** 已锚定点（局部 (u,v)，取点时即投影入草图面）。 */
-  private _anchors: SketchPoint2[] = [];
+  /** 已锚定点（局部 (u,v)，取点时即投影入草图面）。protected：`Sketch.Spline`
+   * 的 v2 多点交互（C2-W04 SPLINE）复用同一锚点缓冲，不新开第二套状态。 */
+  protected _anchors: SketchPoint2[] = [];
+  /**
+   * C2-W04：安装时的 v2 写路径分派计划（`v1` = 既有 v1 交互/提交；`v2`/
+   * `blocked` = v2 交互）。`Sketch.Spline` 用它决定「4 点 v1 样条」还是
+   * 「v2 多点 fitSpline」；其余工具只用于帧选择（base onPostInstall）。
+   */
+  protected _v2Plan: SketchV2WritePlan | undefined;
   /** 草图平面架（onPostInstall 解析：store 当前活动草图 plane → 缺省 XY@z=0）。 */
   private _plane!: SketchPlaneFrame;
   /**
@@ -167,6 +229,17 @@ export abstract class SketchCreateTool extends PrimitiveTool {
   private _feedbackSignature = '';
   /** ToolAssistance 阶段签名（阶段变化才重发，防每帧通知）。 */
   private _assistanceStage = -1;
+  /**
+   * v2 写目标 pin（onPostInstall 记 store 活动草图元素 id；conic 同口径）。
+   * 工具生命周期内切换草图 → v2 提交零写并退出，不把旧平面坐标写入新草图。
+   */
+  private _pinnedSketchId?: string;
+  /**
+   * 连续线段链锚点：上一段已提交 line 的持久 `end` 顶点 + 设计 nominal。
+   * 只来自服务端 idMap + 提交后设计读面；不是按坐标猜测的第二套状态。
+   * 双击取消/右键取消/工具清理时清空。
+   */
+  private _v2ChainStart?: SketchLineV2ChainStart;
 
   public override requireWriteableTarget(): boolean { return true; }
 
@@ -175,7 +248,22 @@ export abstract class SketchCreateTool extends PrimitiveTool {
     // 草图平面：store 当前活动草图的 plane（SketchDialog 确认链下发——
     // enterSketch 先归零、onConfirm 再落平面，工具启动读到的恒为本会话平面）；
     // null → 契约缺省 XY@z=0（编辑既有草图的平面回显待契约下发，types.ts 注）。
-    this._plane = sketchPlaneFrameFrom(usePartStudioStore.getState().sketch.activeSketchPlane);
+    // C2-W04：具备 v2 写路径的工具优先用活动 v2 设计的严格 resolvedFrame（同一
+    // `conicPlaneFrameFromDesign` 校验）；v1 design / editor 非 enforce 时
+    // 保持既有 store 平面语义逐字不变。
+    const store = usePartStudioStore.getState();
+    this._plane = sketchPlaneFrameFrom(store.sketch.activeSketchPlane);
+    this._pinnedSketchId = store.sketch.activeSketchId ?? undefined;
+    this._v2Plan = undefined;
+    if (this.v2CommitKind !== undefined) {
+      const plan = resolveSketchV2WritePlan(
+        getSketchSystem() as SketchV2WriteSystem | undefined,
+        this._pinnedSketchId,
+        this.v2CommitKind,
+      );
+      this._v2Plan = plan;
+      if (plan.kind === 'v2') this._plane = plan.frame;
+    }
     // Onshape 草图没有 iTwin 的 AccuDraw 罗盘：不激活罗盘，实时数值由
     // SketchToolFeedbackOverlay（Onshape live 同款光标旁读数）呈现。取点仍
     // 经 AccuSnap hot detail + 平面架投影，平面锁定语义不依赖罗盘。
@@ -193,6 +281,8 @@ export abstract class SketchCreateTool extends PrimitiveTool {
     if (this.isDynamicsStarted) this.endDynamics();
     clearSketchToolFeedback(this.toolId);
     this._anchors = [];
+    // 工具重装/退出：链锚点属于本次工具会话，必须清空（不跨会话复用持久顶点）。
+    this._v2ChainStart = undefined;
     await super.onCleanup();
   }
 
@@ -212,6 +302,7 @@ export abstract class SketchCreateTool extends PrimitiveTool {
     // 首次双击（锚点为空）同样是 no-op，避免完成形状后第二击落下多余锚点。
     if (ev.isDoubleClick) {
       this._anchors = [];
+      this._v2ChainStart = undefined;
       this._publishFeedback();
       this._provideToolAssistance();
       this._outputStagePrompt();
@@ -237,6 +328,16 @@ export abstract class SketchCreateTool extends PrimitiveTool {
     return this._anchors;
   }
 
+  /** v2 拾取/提交坐标架（安装时按分派计划解析；C2-W04 SPLINE 复用）。 */
+  protected get sketchPlaneFrame(): SketchPlaneFrame {
+    return this._plane;
+  }
+
+  /** 工具启动时的写目标 pin（store 活动草图元素 id；C2-W04 SPLINE 复用）。 */
+  protected get pinnedSketchId(): string | undefined {
+    return this._pinnedSketchId;
+  }
+
   /**
    * 提交当前锚点的形状草稿（基类第三次点击与子类键盘 Enter 共用）。
    * 失败/成功都保持工具存活（失败回滚 id；成功后连续绘制——锚点由
@@ -244,6 +345,11 @@ export abstract class SketchCreateTool extends PrimitiveTool {
    */
   protected async commitAnchors(points: SketchPoint2[]): Promise<void> {
     this._anchors = [];
+
+    // C2-W04：v2 写路径。active v2 design + `VITE_SKETCH_V2_EDITOR=enforce`
+    // + v2 mode≠off → 一次 `applyV2Edit` 批次；其余情形返回 false，
+    // 下方既有 v1 提交逐字不变（v1 design / editor off·shadow/非法）。
+    if (this.v2CommitKind !== undefined && (await this._tryCommitShapeV2(points))) return;
 
     this._seedNextId();
     const idBase = this._nextId;
@@ -312,6 +418,164 @@ export abstract class SketchCreateTool extends PrimitiveTool {
     this._publishFeedback();
     this._provideToolAssistance();
     this._outputStagePrompt();
+  }
+
+  /** v2 本地失败：零写 + 保留本段起始锚点（用户可重新落终点；不推进链/ID）。 */
+  private _retainV2StartAnchor(points: SketchPoint2[]): void {
+    const first = points[0];
+    this._anchors = first ? [first] : [];
+    this._publishFeedback();
+    this._provideToolAssistance();
+    this._outputStagePrompt();
+  }
+
+  private _notifyV2Failure(failure: SketchV2WriteFailure): void {
+    this._notify(this._t(failure.messageKey), OutputMessagePriority.Error);
+  }
+
+  /**
+   * v2 提交编排（C2-W04，Line/Rectangle/Circle 共用）。返回 true = 本次提交
+   * 已由 v2/阻断路径处理；false = 非 v2 情形，调用方继续既有 v1 `applyUpdate`。
+   *
+   * 通用骨架（`attemptSketchV2ShapeCommit`）负责分派门、写目标 pin、帧一致性、
+   * 失败零写与错误通知；本类只提供各形状的批次构造与成功后的锚点/链推进。
+   */
+  private async _tryCommitShapeV2(points: SketchPoint2[]): Promise<boolean> {
+    const kind = this.v2CommitKind;
+    if (kind === undefined) return false;
+    const dispatch = await attemptSketchV2ShapeCommit({
+      kind,
+      system: getSketchSystem() as SketchV2WriteSystem | undefined,
+      activeSketchId: usePartStudioStore.getState().sketch.activeSketchId,
+      pinnedSketchId: this._pinnedSketchId,
+      pickedFrame: this._plane,
+      commit: (context) => this._commitShapeV2(kind, context, points),
+      callbacks: {
+        notifyFailure: (failure) => this._notifyV2Failure(failure),
+        notifyError: (message) => this._notify(message, OutputMessagePriority.Error),
+        writeTargetChanged: async () => {
+          this._anchors = [];
+          this._v2ChainStart = undefined;
+          await this.exitTool();
+        },
+        failed: () => {
+          if (kind === 'spline') {
+            // C2-W04 SPLINE：失败保留全部拟合点可重试（本切片要求）；其余
+            // 形状保持「保留本形状起始锚点」的既有语义。
+            this._anchors = [...points];
+            this._publishFeedback();
+            this._provideToolAssistance();
+            this._outputStagePrompt();
+            return;
+          }
+          this._retainV2StartAnchor(points);
+        },
+        succeeded: (result) => {
+          if (kind === 'line') {
+            // 真成功（一次事务）。只有设计视图给出持久 end 顶点时链才继续；
+            // 否则清链、空锚点并给出稳定诊断——不得按点击坐标伪造共享顶点。
+            if (result.chain !== undefined) {
+              this._v2ChainStart = result.chain;
+              this._anchors = [{ u: result.chain.point.u, v: result.chain.point.v }];
+            } else {
+              this._v2ChainStart = undefined;
+              this._anchors = [];
+              if (result.chainError !== undefined) this._notifyV2Failure(result.chainError);
+            }
+          } else {
+            // 矩形/圆/样条：一次批次成功后回到空锚点开始下一形状（与 v1 工具一致）。
+            this._anchors = this.continueAnchors(points);
+          }
+          this._publishFeedback();
+          this._provideToolAssistance();
+          this._outputStagePrompt();
+        },
+      },
+    });
+    return dispatch === 'handled';
+  }
+
+  /** 按工具种类构造 v2 批次（一次 `applyV2Edit`）。 */
+  private _commitShapeV2(
+    kind: SketchV2CommitKind,
+    context: SketchV2AttemptContext,
+    points: SketchPoint2[],
+  ): Promise<SketchV2ShapeCommitResult> {
+    const entityClass = usePartStudioStore.getState().sketch.constructionMode ? 'construction' as const : 'normal' as const;
+    switch (kind) {
+      case 'line': {
+        const [start, end] = points;
+        if (!start || !end) {
+          return Promise.resolve<SketchLineV2CommitResult>({
+            ok: false,
+            failure: sketchLineV2InvalidPoint('anchors'),
+          });
+        }
+        return commitSketchLineV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          start,
+          end,
+          entityClass,
+          ...(this._v2ChainStart === undefined ? {} : { chainStart: this._v2ChainStart }),
+        });
+      }
+      case 'rectangle':
+      case 'centerRectangle':
+      case 'alignedRectangle':
+        return commitSketchRectangleV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          variant: kind,
+          points,
+          entityClass,
+        });
+      case 'circle':
+      case 'perimeterCircle':
+        return commitSketchCircleV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          variant: kind,
+          points,
+          entityClass,
+        });
+      case 'arc3Point':
+      case 'centerArc':
+        return commitSketchArcV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          variant: kind,
+          points,
+          entityClass,
+        });
+      case 'polygonInscribed':
+      case 'polygonCircumscribed':
+        return commitSketchPolygonV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          variant: kind,
+          points,
+          sides: this.v2PolygonSideCount(),
+          entityClass,
+        });
+      case 'spline':
+        // C2-W04 SPLINE：既有 Sketch.Spline 的 v2 多点 fitSpline 批次；直接复用
+        // K10 `commitSketchFitSpline`（一次 applyV2Edit / 单 createEntity
+        // fitSpline，open/natural，无端点导数）。
+        return commitSketchSplineV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          points,
+          entityClass,
+        });
+      case 'tangentArc':
+        // Sketch.TangentArc 是独立 PrimitiveTool（锚定既有 line 端点），
+        // 不会进入本基类。
+        throw new Error('tangent arc v2 commits are handled by SketchTangentArcTool');
+      case 'point':
+        // Sketch.Point 是独立 PrimitiveTool（同一共享骨架），不会进入本基类。
+        throw new Error('point v2 commits are handled by SketchPointTool');
+    }
   }
 
   /** Dynamics 帧回调：已锚点 + 当前光标点 → 预览（WorldOverlay，压顶绘制）。 */
@@ -383,6 +647,7 @@ export abstract class SketchCreateTool extends PrimitiveTool {
       // 取消进行中的形状，工具保持存活——Onshape live 2026-11-13：右键同时弹画布
       // 菜单，菜单首项「退出 <工具>」才是退出入口；Esc 仍直接退出。
       this._anchors = [];
+      this._v2ChainStart = undefined;
       this._publishFeedback();
       this._provideToolAssistance();
       this._outputStagePrompt();
@@ -700,6 +965,8 @@ export class SketchLineTool extends SketchCreateTool {
   public static override toolId = 'Sketch.Line';
   public static override iconSpec = 'icon-line';
   protected readonly sketchKind = 'line';
+  /** C2-W04：line 是首个具备 v2 写路径的创建工具（同一 toolId，无新注册）。 */
+  protected override readonly v2CommitKind = 'line' as const;
   /** W12 Onshape live：直线长度读数贴在线上方（中点略上方、随线旋转）。 */
   protected override readonly lineEdgeLabel = true;
   protected readonly requiredPoints = 2;
@@ -832,6 +1099,8 @@ export class SketchRectangleTool extends SketchCreateTool {
   public static override toolId = 'Sketch.Rectangle';
   public static override iconSpec = 'icon-rectangle';
   protected readonly sketchKind = 'rectangle';
+  /** C2-W04：矩形 v2 批次（4 line 共享四角 + 中心 point/midpoint，轴对齐）。 */
+  protected override readonly v2CommitKind = 'rectangle' as const;
   protected readonly requiredPoints = 2;
   protected readonly promptKeys = [
     'partStudio.sketch.create.rectangle.firstPrompt',
@@ -860,6 +1129,8 @@ export class SketchCenterRectangleTool extends SketchCreateTool {
   public static override toolId = 'Sketch.CenterRectangle';
   public static override iconSpec = 'icon-center-rectangle';
   protected readonly sketchKind = 'centerRectangle';
+  /** C2-W04：中心矩形 v2 批次（中心对称的四角由中心反射，轴对齐）。 */
+  protected override readonly v2CommitKind = 'centerRectangle' as const;
   protected readonly requiredPoints = 2;
   protected readonly promptKeys = [
     'partStudio.sketch.create.centerRectangle.firstPrompt',
@@ -890,6 +1161,8 @@ export class SketchAlignedRectangleTool extends SketchCreateTool {
   public static override toolId = 'Sketch.AlignedRectangle';
   public static override iconSpec = 'icon-aligned-rectangle';
   protected readonly sketchKind = 'alignedRectangle';
+  /** C2-W04：对齐矩形 v2 批次（A/B 定边、C 定有向高度；无中心点）。 */
+  protected override readonly v2CommitKind = 'alignedRectangle' as const;
   protected readonly requiredPoints = 3;
   protected readonly promptKeys = [
     'partStudio.sketch.create.alignedRectangle.firstPrompt',
@@ -960,6 +1233,8 @@ export class SketchCenterCircleTool extends SketchCreateTool {
   public static override toolId = 'Sketch.CenterCircle';
   public static override iconSpec = 'icon-circle';
   protected readonly sketchKind = 'circle';
+  /** C2-W04：中心点圆 v2 批次（单 circle；center 顶点由服务端分配）。 */
+  protected override readonly v2CommitKind = 'circle' as const;
   protected readonly requiredPoints = 2;
   protected readonly promptKeys = [
     'partStudio.sketch.create.circle.firstPrompt',
@@ -1001,6 +1276,8 @@ export class SketchPerimeterCircleTool extends SketchCreateTool {
   public static override toolId = 'Sketch.PerimeterCircle';
   public static override iconSpec = 'icon-perimeter-circle';
   protected readonly sketchKind = 'perimeterCircle';
+  /** C2-W04：周边圆 v2 批次（三点定圆单 circle；不生成圆心点）。 */
+  protected override readonly v2CommitKind = 'perimeterCircle' as const;
   protected readonly requiredPoints = 3;
   protected readonly promptKeys = [
     'partStudio.sketch.create.perimeterCircle.firstPrompt',
@@ -1075,6 +1352,9 @@ export abstract class SketchPolygonTool extends SketchCreateTool {
   private _digitBuffer = '';
 
   protected get sideCount(): number { return this._sides; }
+
+  /** C2-W04：v2 多边形批次使用当前键盘输入的边数（3..50，本地再校验）。 */
+  protected override v2PolygonSideCount(): number { return this._sides; }
 
   protected override stageHint(): string {
     const base = super.stageHint();
@@ -1184,6 +1464,8 @@ export class SketchInscribedPolygonTool extends SketchPolygonTool {
   public static override iconSpec = 'icon-polygon';
   protected readonly polygonMode = 'inscribed' as const;
   protected override readonly sketchKind = 'polygonInscribed' as const;
+  /** C2-W04：内切多边形 v2 批次（构造圆 + N 共享顶点 line + equal/angle）。 */
+  protected override readonly v2CommitKind = 'polygonInscribed' as const;
   protected createInstance(): SketchCreateTool { return new SketchInscribedPolygonTool(); }
 }
 
@@ -1193,6 +1475,8 @@ export class SketchCircumscribedPolygonTool extends SketchPolygonTool {
   public static override iconSpec = 'icon-polygon';
   protected readonly polygonMode = 'circumscribed' as const;
   protected override readonly sketchKind = 'polygonCircumscribed' as const;
+  /** C2-W04：外切多边形 v2 批次（构造圆 + N 共享顶点 line + equal/angle）。 */
+  protected override readonly v2CommitKind = 'polygonCircumscribed' as const;
   protected createInstance(): SketchCreateTool { return new SketchCircumscribedPolygonTool(); }
 }
 
@@ -1201,6 +1485,8 @@ export class SketchCenterArcTool extends SketchCreateTool {
   public static override toolId = 'Sketch.CenterArc';
   public static override iconSpec = 'icon-center-arc';
   protected readonly sketchKind = 'centerArc';
+  /** C2-W04：圆心弧 v2 批次（与 v1 同一半径/扫角公式；单 arc，无约束）。 */
+  protected override readonly v2CommitKind = 'centerArc' as const;
   protected readonly requiredPoints = 3;
   protected readonly promptKeys = [
     'partStudio.sketch.create.centerArc.firstPrompt',
@@ -1267,6 +1553,8 @@ export class SketchArc3PointTool extends SketchCreateTool {
   public static override toolId = 'Sketch.Arc3Point';
   public static override iconSpec = 'icon-arc';
   protected readonly sketchKind = 'arc';
+  /** C2-W04：三点弧 v2 批次（与 v1 同一三点定圆/手性换算；单 arc，无约束）。 */
+  protected override readonly v2CommitKind = 'arc3Point' as const;
   protected readonly requiredPoints = 3;
   protected readonly promptKeys = [
     'partStudio.sketch.create.arc.firstPrompt',
@@ -1355,11 +1643,22 @@ export class SketchArc3PointTool extends SketchCreateTool {
  * 实体保持 1 条 spline（fitPoints 2 + controlPoints 4，与 Onshape 隐式子元素同计数）；
  * 两条 fit↔endpoint 恒真 coincident 与 Onshape 自动关系同构（不占额外可见实体）。
  * 与相邻曲线的 coincident/tangent 由约束工具补，不在创建时猜测。
+ *
+ * C2-W04 SPLINE（2026-12-09，default off）：同一 toolId 在 active v2 design +
+ * `VITE_SKETCH_V2_EDITOR=enforce` + `VITE_SKETCH_V2_MODE≠off` 时切换为 v2
+ * 多点拟合样条创建——单击逐点、双击/右键结束，一次 `applyV2Edit` 单个
+ * `createEntity` fitSpline（open/natural，无端点导数）；批次/失败码/预览采样
+ * 复用 K10 `sketch-fit-spline-logic.ts`，不注册 `Sketch.FitSpline`。v1 design /
+ * editor off·shadow / v2 mode off 时下述 4 点 v1 路径逐字不变。
+ * Bezier（`Sketch.Bezier`）与 gated 的 `sketchSplineControlPoints` 无 v2 kind，
+ * v2 设计上由 legacy 写门零写阻断，绝不静默画成 fitSpline。
  */
 export class SketchSplineTool extends SketchCreateTool {
   public static override toolId = 'Sketch.Spline';
   public static override iconSpec = 'icon-spline';
   protected readonly sketchKind = 'spline';
+  /** C2-W04 SPLINE：v2 多点 fitSpline 写路径（同一 toolId，无新注册）。 */
+  protected override readonly v2CommitKind = 'spline' as const;
   protected readonly requiredPoints = 4;
   protected readonly promptKeys = [
     'partStudio.sketch.create.spline.firstPrompt',
@@ -1369,7 +1668,273 @@ export class SketchSplineTool extends SketchCreateTool {
   ] as const;
   protected readonly degenerateToastKey = 'partStudio.sketch.create.toasts.splineDegenerate';
 
+  /** v2 提交在途守卫（双击/右键重入）。 */
+  private _v2Committing = false;
+  /** v2 光标视口坐标（反馈覆盖层定位；纯显示）。 */
+  private _v2CursorView?: { x: number; y: number };
+  /** v2 反馈签名（避免同一位置重复触发 React 渲染）。 */
+  private _v2FeedbackSignature = '';
+
   protected createInstance(): SketchCreateTool { return new SketchSplineTool(); }
+
+  /** 安装时分派计划：`v1` 保持 4 点 v1 交互；`v2`/`blocked` 走多点 fitSpline。 */
+  private get _v2FitSplineActive(): boolean {
+    return this._v2Plan !== undefined && this._v2Plan.kind !== 'v1';
+  }
+
+  /** v2 阶段提示（0/1/2+ 拟合点；i18n 键与 K10 同源）。 */
+  protected override stageHint(): string {
+    if (this._v2FitSplineActive)
+      return this._t(splineFitStagePromptKey(this._anchors.length));
+    return super.stageHint();
+  }
+
+  public override async onMouseMotion(ev: BeButtonEvent): Promise<void> {
+    await super.onMouseMotion(ev);
+    if (!this._v2FitSplineActive) return;
+    this._v2CursorView = { x: ev.viewPoint.x, y: ev.viewPoint.y };
+    this._publishV2Feedback();
+  }
+
+  public override async onDataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
+    if (!this._v2FitSplineActive) return super.onDataButtonDown(ev);
+
+    if (this._v2WriteTargetChanged()) {
+      this._notifySpline(this._t(sketchFitSplineWriteTargetChanged().messageKey), OutputMessagePriority.Error);
+      await this.exitTool();
+      return EventHandled.Yes;
+    }
+    // Onshape：双击结束（双击的第一击已落点；双击事件本身不再追加点）。
+    if (ev.isDoubleClick) {
+      if (this._anchors.length >= 2) {
+        await this._finishV2();
+      } else if (this._anchors.length > 0) {
+        this._notifySpline(
+          this._t('partStudio.sketch.create.toasts.fitSplineTooFewPoints'),
+          OutputMessagePriority.Error,
+        );
+        this._cancelV2Draft();
+      }
+      return EventHandled.No;
+    }
+    const local = pickSketchPlaneLocal(ev, this.sketchPlaneFrame);
+    if (!Number.isFinite(local.u) || !Number.isFinite(local.v)) {
+      this._notifySpline(
+        this._t('partStudio.sketch.create.toasts.fitSplineInvalidPoint'),
+        OutputMessagePriority.Error,
+      );
+      return EventHandled.Yes;
+    }
+    const last = this._anchors[this._anchors.length - 1];
+    if (last !== undefined && last.u === local.u && last.v === local.v) {
+      this._notifySpline(
+        this._t('partStudio.sketch.create.toasts.fitSplineDuplicatePoints'),
+        OutputMessagePriority.Error,
+      );
+      return EventHandled.Yes;
+    }
+    if (this._anchors.length >= FIT_SPLINE_MAX_POINTS) {
+      this._notifySpline(
+        this._t('partStudio.sketch.create.toasts.fitSplineTooManyPoints'),
+        OutputMessagePriority.Error,
+      );
+      return EventHandled.Yes;
+    }
+    this._anchors.push(local);
+    this._v2CursorView = { x: ev.viewPoint.x, y: ev.viewPoint.y };
+    this._publishV2Feedback();
+    IModelApp.notifications.outputPrompt(this.stageHint());
+    this._invalidateV2View();
+    return EventHandled.No;
+  }
+
+  /** Dynamics：v2 只画 shared A1 采样曲线 + 拟合点标记（A1 拒绝时只画引导折线）。 */
+  public override onDynamicFrame(ev: BeButtonEvent, context: DynamicsContext): void {
+    if (!this._v2FitSplineActive) {
+      super.onDynamicFrame(ev, context);
+      return;
+    }
+    const frame = this.sketchPlaneFrame;
+    const cursor = pickSketchPlaneLocal(ev, frame);
+    this._v2CursorView = { x: ev.viewPoint.x, y: ev.viewPoint.y };
+    this._publishV2Feedback();
+
+    const previewPoints = [...this._anchors];
+    if (Number.isFinite(cursor.u) && Number.isFinite(cursor.v)) {
+      const last = previewPoints[previewPoints.length - 1];
+      if (last === undefined || last.u !== cursor.u || last.v !== cursor.v)
+        previewPoints.push(cursor);
+    }
+    if (previewPoints.length === 0) return;
+
+    const builder = context.createGraphic({ type: GraphicType.WorldOverlay });
+    builder.setSymbology(PREVIEW_COLOR, PREVIEW_COLOR, 2, LinePixels.Solid);
+    const sampled = previewPoints.length >= 2 ? sampleFitSplinePreview(previewPoints) : undefined;
+    if (sampled !== undefined) {
+      builder.addLineString(sampled.map((point) => frame.toWorld(point)));
+    } else if (previewPoints.length >= 2) {
+      // A1 拒绝（重复点/非有限/奇异）：只画拟合点引导折线，绝不冒充曲线。
+      builder.addLineString(previewPoints.map((point) => frame.toWorld(point)));
+    }
+    context.addGraphic(builder.finish());
+
+    const markers = context.createGraphic({ type: GraphicType.WorldOverlay });
+    markers.setSymbology(ColorDef.black, ColorDef.black, 1, LinePixels.Solid);
+    for (const anchor of this._anchors) {
+      markers.addLineString([
+        frame.toWorld({ u: anchor.u - V2_FIT_MARKER_HALF, v: anchor.v }),
+        frame.toWorld({ u: anchor.u + V2_FIT_MARKER_HALF, v: anchor.v }),
+      ]);
+      markers.addLineString([
+        frame.toWorld({ u: anchor.u, v: anchor.v - V2_FIT_MARKER_HALF }),
+        frame.toWorld({ u: anchor.u, v: anchor.v + V2_FIT_MARKER_HALF }),
+      ]);
+    }
+    context.addGraphic(markers.finish());
+  }
+
+  public override async onResetButtonUp(ev: BeButtonEvent): Promise<EventHandled> {
+    if (!this._v2FitSplineActive) return super.onResetButtonUp(ev);
+    if (this._anchors.length >= 2) {
+      // 右键 Confirm spline：结束于当前已放拟合点（光标点不追加），一次提交。
+      await this._finishV2();
+      return EventHandled.Yes;
+    }
+    if (this._anchors.length > 0) {
+      // 不足 2 点：右键取消当前候选（零写，工具保持存活）。
+      this._cancelV2Draft();
+      return EventHandled.Yes;
+    }
+    return EventHandled.Yes;
+  }
+
+  public override async onKeyTransition(wentDown: boolean, ev: KeyboardEvent): Promise<EventHandled> {
+    if (!this._v2FitSplineActive) return super.onKeyTransition(wentDown, ev);
+    if (!wentDown || ev.ctrlKey || ev.metaKey || ev.altKey) return EventHandled.No;
+    if (ev.key === 'Escape') {
+      if (this._anchors.length > 0) {
+        this._cancelV2Draft();
+        return EventHandled.Yes;
+      }
+      return EventHandled.No;
+    }
+    return EventHandled.No;
+  }
+
+  public override async onCleanup(): Promise<void> {
+    this._v2Committing = false;
+    this._v2CursorView = undefined;
+    this._v2FeedbackSignature = '';
+    await super.onCleanup();
+  }
+
+  /**
+   * v2 结束提交：一次 `applyV2Edit`（K10 单 createEntity fitSpline）。本地/
+   * 服务端失败零写且**保留全部拟合点**可重试；成功清空并保持工具存活。
+   * v1 分派（设计退回 v1/系统消失）本地 fail-closed，绝不回退 legacy 写入。
+   */
+  private async _finishV2(): Promise<void> {
+    if (this._v2Committing) return;
+    const points = [...this._anchors];
+    if (points.length < 2) {
+      this._notifySpline(
+        this._t('partStudio.sketch.create.toasts.fitSplineTooFewPoints'),
+        OutputMessagePriority.Error,
+      );
+      this._cancelV2Draft();
+      return;
+    }
+    if (this._v2WriteTargetChanged()) {
+      this._notifySpline(this._t(sketchFitSplineWriteTargetChanged().messageKey), OutputMessagePriority.Error);
+      await this.exitTool();
+      return;
+    }
+
+    this._v2Committing = true;
+    try {
+      const dispatch = await attemptSketchV2ShapeCommit({
+        kind: 'spline',
+        system: getSketchSystem() as SketchV2WriteSystem | undefined,
+        activeSketchId: usePartStudioStore.getState().sketch.activeSketchId,
+        pinnedSketchId: this.pinnedSketchId,
+        pickedFrame: this.sketchPlaneFrame,
+        commit: (context) => commitSketchSplineV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          points,
+          entityClass: usePartStudioStore.getState().sketch.constructionMode ? 'construction' : 'normal',
+        }),
+        callbacks: {
+          notifyFailure: (failure) => this._notifySpline(this._t(failure.messageKey), OutputMessagePriority.Error),
+          notifyError: (message) => this._notifySpline(message, OutputMessagePriority.Error),
+          writeTargetChanged: async () => {
+            this._anchors = [];
+            await this.exitTool();
+          },
+          // 失败零写：保留全部拟合点，用户可直接重试（不按坐标猜测/不清草稿）。
+          failed: () => this._publishV2Feedback(),
+          succeeded: () => {
+            this._anchors = [];
+            this._publishV2Feedback();
+            this._invalidateV2View();
+          },
+        },
+      });
+      if (dispatch === 'v1') {
+        // 安装后的设计已退回 v1（或系统消失）：不得把 v2 多点草稿写进 legacy。
+        this._notifySpline(
+          this._t(sketchFitSplineWriteTargetChanged().messageKey),
+          OutputMessagePriority.Error,
+        );
+        this._publishV2Feedback();
+      }
+    } catch (error) {
+      this._notifySpline(
+        error instanceof Error ? error.message : String(error),
+        OutputMessagePriority.Error,
+      );
+    } finally {
+      this._v2Committing = false;
+    }
+  }
+
+  /** v2 取消当前候选：清拟合点、零写；工具保持存活。 */
+  private _cancelV2Draft(): void {
+    this._anchors = [];
+    this._publishV2Feedback();
+    IModelApp.notifications.outputPrompt(this.stageHint());
+    this._invalidateV2View();
+  }
+
+  private _v2WriteTargetChanged(): boolean {
+    const pinned = this.pinnedSketchId;
+    if (pinned === undefined) return false;
+    return usePartStudioStore.getState().sketch.activeSketchId !== pinned;
+  }
+
+  private _publishV2Feedback(): void {
+    const hint = this.stageHint();
+    const count = this._anchors.length;
+    const cursor = this._v2CursorView;
+    const cursorKey = cursor ? `${Math.round(cursor.x)},${Math.round(cursor.y)}` : '-1,-1';
+    const signature = `${hint}|${count}|${cursorKey}`;
+    if (signature === this._v2FeedbackSignature) return;
+    this._v2FeedbackSignature = signature;
+    publishSketchToolFeedback({
+      toolId: SketchSplineTool.toolId,
+      ...(hint ? { hint } : {}),
+      measures: [{ labelKey: 'partStudio.sketch.live.fitPoints', value: String(count) }],
+      ...(cursor ? { cursor } : {}),
+    });
+  }
+
+  private _invalidateV2View(): void {
+    IModelApp.viewManager?.selectedView?.invalidateScene();
+  }
+
+  private _notifySpline(message: string, priority: OutputMessagePriority): void {
+    IModelApp.notifications.outputMessage(new NotifyMessageDetails(priority, message));
+  }
 
   protected buildShape(points: SketchPoint2[]): SketchShapeDraft | undefined {
     const [p0, p3, c1, c2] = points;
@@ -1483,11 +2048,31 @@ export class SketchBezierTool extends SketchCreateTool {
 }
 
 /**
+ * C13 产品注册 build-time 门（Owner 2026-12-09 D-C13-1 **B 条件注册**）。
+ *
+ * 仅当同一时刻 `VITE_SKETCH_V2_EDITOR=enforce` **且** `VITE_SKETCH_V2_MODE≠off`
+ * 才把 `Sketch.Conic` 加入注册表；缺省/非法 env、编辑器 off/shadow、v2 读面 off
+ * 一律不注册（默认 Vite 构建不注册）。本门只是把工具放进 `IModelApp.tools`，
+ * **不是**能力启用：`sketchConic` capability 在 C 条件（rho/Region/约束/证据/CCB）
+ * 满足前仍 gated；工具自身 post-install 前置门（v2 mode / editor enforce /
+ * 活动 v2 design / 写目标 pin）保持 fail-closed。
+ */
+export function shouldRegisterSketchConicTool(
+  editorMode: SketchV2EditorMode = resolveSketchV2EditorMode().mode,
+  v2Mode: SketchV2Mode = resolveSketchV2Mode().mode,
+): boolean {
+  return editorMode === 'enforce' && v2Mode !== 'off';
+}
+
+/**
  * 注册草图绘制工具（M6-a T5 + v1.19 spline；幂等——模块级 flag）。
  * 注册点=PartStudioPage 工具注册编排（ensureEditTools 之后同 try 块，失败同面
  * 呈现）；不放 viewer 注册表——viewer 不反向依赖 app 模块
  * （register-edit-tools.ts 头注挂账的「鲁班草图链绘制 3 件」由本函数收口，
  * arc 为 M6-a 新增第 4 件）。
+ *
+ * `Sketch.Conic`（C13-W1）走同一注册编排的条件分支（`shouldRegisterSketchConicTool`）；
+ * 默认构建不注册，capability 仍 gated，不构成产品启用/CCB。
  */
 let sketchToolsRegistered = false;
 export function registerSketchTools(): void {
@@ -1505,5 +2090,9 @@ export function registerSketchTools(): void {
   IModelApp.tools.register(SketchCenterArcTool);
   IModelApp.tools.register(SketchSplineTool);
   IModelApp.tools.register(SketchBezierTool);
+  // C13 条件注册（build-time 门；默认构建不进入）。
+  if (shouldRegisterSketchConicTool()) {
+    IModelApp.tools.register(SketchConicTool);
+  }
   sketchToolsRegistered = true;
 }

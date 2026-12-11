@@ -182,6 +182,9 @@ const featureRpc = vi.hoisted(() => ({
   getSketch: vi.fn(async (_key: string, _sketchId: string): Promise<unknown> => undefined),
   // ADR-0020 S3b：Session 常驻变量读面（树/尺寸/对话框共用）；缺省空表。
   getVariables: vi.fn(async (_key: string, _partStudioId?: string): Promise<unknown[]> => []),
+  // AF-2 W4：隐藏历史树读诊断的 RPC 面。default off + 无显式 opt-in 时页面
+  // 不得调用（零 RPC 回归钉）。
+  getHistoryTree: vi.fn(async (_key: string, _partStudioId?: string): Promise<unknown> => undefined),
   // B-model P2.4：注册表（usePartStudios——scope 解析/页签/写方法）。
   listPartStudios: vi.fn(async (_key: string): Promise<unknown[]> => []),
   createPartStudio: vi.fn(async (_key: string, _name: string, _sessionId: string): Promise<unknown> => undefined),
@@ -2629,5 +2632,24 @@ describe('G-H3 命名版本只读打开（版本入口/身份/写门/409/404/hea
     );
     expect(screen.queryByTestId('part-studio-version-banner')).toBeNull();
     expect(screen.queryByTestId('part-studio-status-version-readonly')).toBeNull();
+  });
+});
+
+// ── AF-2 W4：隐藏历史树读诊断在页面层的 default-off 回归 ──────────────────────
+describe('AF-2 W4 历史树读诊断（页面 default off）', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+    vi.unstubAllEnvs();
+  });
+
+  it('off：即使 URL 显式 opt-in 也不挂载诊断面板、零 getHistoryTree RPC', async () => {
+    vi.stubEnv('VITE_HISTORY_TREE_READ_MODE', 'off');
+    window.history.replaceState({}, '', '/?historyTreeDiagnostics=1');
+    renderPage();
+
+    // 产品树照常由 getFeatureTree 驱动；诊断读面不参与。
+    await waitFor(() => expect(featureRpc.getFeatureTree).toHaveBeenCalled());
+    expect(screen.queryByTestId('history-tree-read-diagnostics')).toBeNull();
+    expect(featureRpc.getHistoryTree).not.toHaveBeenCalled();
   });
 });

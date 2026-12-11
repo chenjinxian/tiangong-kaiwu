@@ -24,11 +24,18 @@ import { AngleSweep, Arc3d, Point3d } from '@itwin/core-geometry';
 import { ColorDef, LinePixels } from '@itwin/core-common';
 import i18next from 'i18next';
 import { getSketchSystem } from '../../hooks/useSketchSystem.js';
+import { usePartStudioStore } from '../../stores/use-part-studio-store.js';
 import { resolveSketchPlaneFrame } from './SketchAddConstraintTool.js';
 import type { SketchPlaneFrame } from './sketch-plane.js';
 import { clearSketchToolFeedback, publishSketchToolHint } from './sketch-tool-feedback.js';
 import { autoWeldConstraints } from './sketch-auto-weld.js';
 import { pickSketchPlaneLocal } from './sketch-pick.js';
+import { commitSketchPointV2 } from './sketch-primitive-v2-logic.js';
+import {
+  attemptSketchV2ShapeCommit,
+  resolveSketchV2WritePlan,
+  type SketchV2WriteSystem,
+} from './sketch-v2-write-logic.js';
 
 const PREVIEW_COLOR = ColorDef.from(0, 120, 215);
 
@@ -41,12 +48,26 @@ export class SketchPointTool extends PrimitiveTool {
   private _nextId = 1;
   private _cursorView?: { x: number; y: number };
   private _hintText?: string;
+  /**
+   * C2-W04：v2 写目标 pin（与 SketchCreateTool 同口径）。工具生命周期内切换
+   * 草图 → v2 提交零写并退出，不把旧平面坐标写入新草图。
+   */
+  private _pinnedSketchId?: string;
 
   public override requireWriteableTarget(): boolean { return true; }
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
-    this._plane = resolveSketchPlaneFrame();
+    const store = usePartStudioStore.getState();
+    this._pinnedSketchId = store.sketch.activeSketchId ?? undefined;
+    // C2-W04：活动 v2 设计使用严格 resolvedFrame；v1 design / editor 非 enforce
+    // 保持既有 store 平面语义逐字不变。
+    const plan = resolveSketchV2WritePlan(
+      getSketchSystem() as SketchV2WriteSystem | undefined,
+      this._pinnedSketchId,
+      'point',
+    );
+    this._plane = plan.kind === 'v2' ? plan.frame : resolveSketchPlaneFrame();
     this._seedNextId();
     this.beginDynamics();
     this._outputPrompt();
@@ -65,6 +86,43 @@ export class SketchPointTool extends PrimitiveTool {
   }
 
   public override async onDataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
+    // C2-W04：active v2 design + editor enforce + v2 mode≠off → 一次 v2 批次
+    //（单 point entity）；其余情形下方既有 v1 提交流程逐字不变。
+    const system = getSketchSystem() as SketchV2WriteSystem | undefined;
+    const activeId = usePartStudioStore.getState().sketch.activeSketchId;
+    const v2Plan = resolveSketchV2WritePlan(system, activeId, 'point');
+    if (v2Plan.kind !== 'v1') {
+      const localV2 = pickSketchPlaneLocal(ev, this._plane);
+      if (!Number.isFinite(localV2.u) || !Number.isFinite(localV2.v)) {
+        this._notify(
+          i18next.t('partStudio.sketch.create.toasts.primitiveV2InvalidPoint'),
+          OutputMessagePriority.Error,
+        );
+        return EventHandled.Yes;
+      }
+      await attemptSketchV2ShapeCommit({
+        kind: 'point',
+        system,
+        activeSketchId: activeId,
+        pinnedSketchId: this._pinnedSketchId,
+        pickedFrame: this._plane,
+        commit: (context) => commitSketchPointV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          point: localV2,
+        }),
+        callbacks: {
+          notifyFailure: (failure) => this._notify(i18next.t(failure.messageKey), OutputMessagePriority.Error),
+          notifyError: (message) => this._notify(message, OutputMessagePriority.Error),
+          writeTargetChanged: async () => { await this.exitTool(); },
+          // 点工具没有锚点/链本地状态；失败零写后保持工具存活可直接重试。
+          failed: () => { /* zero local state to roll back */ },
+          succeeded: () => { /* 工具保持存活，连续放点 */ },
+        },
+      });
+      return EventHandled.Yes;
+    }
+
     const sketchSystem = getSketchSystem();
     const sketch = sketchSystem?.activeSketch;
     if (!sketchSystem || !sketch) {

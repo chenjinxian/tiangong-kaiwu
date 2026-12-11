@@ -46,6 +46,8 @@ const INITIAL_STATE: PartStudioState = {
     // ADR-0020 S2：显示表达式缺省勾选（Onshape live）。
     showExpressions: true,
     pattern: null,
+    // P1-A Mirror 编辑 handoff 缺省无请求（ribbon Mirror = 创建）。
+    mirrorEdit: null,
   },
   commandPalette: {
     isOpen: false,
@@ -156,9 +158,9 @@ describe('tool 切片（当前工具）', () => {
 describe('sketch 切片（草图模式）', () => {
   it('enterSketch 进草图模式并记活动草图（平面归零防串场），exitSketch 全复位', () => {
     usePartStudioStore.getState().enterSketch('sketch-9');
-    expect(usePartStudioStore.getState().sketch).toEqual({ isActive: true, activeSketchId: 'sketch-9', activeSketchPlane: null, constructionMode: false, showConstraints: true, showExpressions: true, pattern: null });
+    expect(usePartStudioStore.getState().sketch).toEqual({ isActive: true, activeSketchId: 'sketch-9', activeSketchPlane: null, constructionMode: false, showConstraints: true, showExpressions: true, pattern: null, mirrorEdit: null });
     usePartStudioStore.getState().exitSketch();
-    expect(usePartStudioStore.getState().sketch).toEqual({ isActive: false, activeSketchId: null, activeSketchPlane: null, constructionMode: false, showConstraints: true, showExpressions: true, pattern: null });
+    expect(usePartStudioStore.getState().sketch).toEqual({ isActive: false, activeSketchId: null, activeSketchPlane: null, constructionMode: false, showConstraints: true, showExpressions: true, pattern: null, mirrorEdit: null });
   });
 
   it('v1.23：toggleSketchConstruction 切换构造模式，enterSketch 归零', () => {
@@ -208,6 +210,46 @@ describe('sketch 切片（草图模式）', () => {
     usePartStudioStore.getState().setActiveSketchPlane(plane);
     usePartStudioStore.getState().exitSketch();
     expect(usePartStudioStore.getState().sketch.activeSketchPlane).toBeNull();
+  });
+
+  it('P1-A Mirror 编辑 handoff：仅活动草图接受；消费/清理/换代清零；与 pattern 互斥', () => {
+    const relationId = `lbid_${'a'.repeat(32)}`;
+    // 非活动草图 → 拒绝且不写状态。
+    expect(usePartStudioStore.getState().startSketchMirrorEdit(relationId)).toBe(false);
+    expect(usePartStudioStore.getState().sketch.mirrorEdit).toBeNull();
+
+    usePartStudioStore.getState().enterSketch('sketch-m');
+    expect(usePartStudioStore.getState().startSketchMirrorEdit(relationId)).toBe(true);
+    const pending = usePartStudioStore.getState().sketch.mirrorEdit;
+    expect(pending?.relationId).toBe(relationId);
+    expect(typeof pending?.sessionId).toBe('number');
+
+    // 清理只命中匹配的 sessionId（前任 cleanup 不误清后继 handoff）。
+    usePartStudioStore.getState().clearSketchMirrorEdit((pending?.sessionId ?? 0) + 1);
+    expect(usePartStudioStore.getState().sketch.mirrorEdit?.relationId).toBe(relationId);
+    usePartStudioStore.getState().clearSketchMirrorEdit(pending?.sessionId);
+    expect(usePartStudioStore.getState().sketch.mirrorEdit).toBeNull();
+
+    // 消费返回 relationId + sessionId 并清零；重复消费 undefined。
+    usePartStudioStore.getState().startSketchMirrorEdit(relationId);
+    const consumed = usePartStudioStore.getState().consumeSketchMirrorEdit();
+    expect(consumed?.relationId).toBe(relationId);
+    expect(usePartStudioStore.getState().sketch.mirrorEdit).toBeNull();
+    expect(usePartStudioStore.getState().consumeSketchMirrorEdit()).toBeUndefined();
+
+    // 与 pattern 会话互斥：已有 gizmo 草稿时不接受 Mirror 编辑 handoff。
+    usePartStudioStore.getState().startSketchPattern('linear');
+    expect(usePartStudioStore.getState().startSketchMirrorEdit(relationId)).toBe(false);
+    expect(usePartStudioStore.getState().sketch.mirrorEdit).toBeNull();
+
+    // 进草图/退草图清零未消费 handoff。
+    usePartStudioStore.getState().cancelSketchPattern();
+    usePartStudioStore.getState().startSketchMirrorEdit(relationId);
+    usePartStudioStore.getState().enterSketch('sketch-m2');
+    expect(usePartStudioStore.getState().sketch.mirrorEdit).toBeNull();
+    usePartStudioStore.getState().startSketchMirrorEdit(relationId);
+    usePartStudioStore.getState().exitSketch();
+    expect(usePartStudioStore.getState().sketch.mirrorEdit).toBeNull();
   });
 });
 

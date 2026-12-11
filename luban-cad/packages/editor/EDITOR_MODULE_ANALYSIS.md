@@ -348,6 +348,11 @@ public static async initialize(): Promise<void> {
 }
 ```
 
+> **2026-12-08 注（产品口径）**：以上为 editor 上游/默认注册行为。玄镜CAD 产品在
+> `EditTools.initialize()` 显式传 `{ registerSketchTools: false }`，vendored
+> `SketchTools` 六件不注册；产品草图创建唯一族为 app `Sketch.*`。任何调用方漏传
+> 该选项都会复活第二套草图工具族；editor 默认值改为 opt-in 需上游同步/ADR。
+
 ### 5.2 导出扩展 (editor-frontend.ts)
 
 ```typescript

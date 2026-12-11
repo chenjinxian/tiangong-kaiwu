@@ -428,6 +428,9 @@ describe('enforce：一次 applySketchEdit + 三基点 + idMap 合并 + 新 head
     if (outcome === undefined || !outcome.ok) throw new Error('expected enforce success');
     expect(outcome.sketchRevision).toBe(4);
     expect(outcome.mergedIdMap.size).toBe(2);
+    // C2-W04：成功结果携带刷新后的设计视图（工具据此解析持久 end 顶点）。
+    expect(outcome.designView?.design.sketchId).toBe(sketchId);
+    expect(outcome.designView?.activeSketchId).toBe(sketchId);
     const draftKeys = sent.ops.flatMap((op) =>
       op.kind === 'createEntity' || op.kind === 'createConstraint' ? [op.draftKey] : []);
     for (const key of draftKeys) expect(outcome.mergedIdMap.get(key)).toBeDefined();
@@ -487,6 +490,47 @@ describe('enforce：一次 applySketchEdit + 三基点 + idMap 合并 + 新 head
     expect(secondRequest.baseDesignHash).toBe(nextDesignHash);
     expect(secondRequest.baseJournalSeq).toBe(42);
     expect(secondRequest.ops[0]?.kind).toBe('deleteConstraint');
+  });
+
+  // C13-W1 regression (2026-12-09): the store's active sketch identity is the
+  // Sketch *element* id (tree row, e.g. `0x16`), while the design read carries
+  // the canonical persistent design id (`lbid_…`). The editor guard must
+  // compare the view's `activeSketchId` (element identity), not
+  // `design.sketchId`; otherwise every real v2 row fails closed as
+  // `design-not-v2` and the conic tool can never commit. RPC addressing
+  // (design sketchId) and idMap semantics stay unchanged.
+  it('活动身份=草图元素 id、设计 id=canonical lbid_：applyV2Edit 仍走 enforce（一次 RPC）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+    resetStore();
+    const ELEMENT_ID = '0x16';
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const fs = fakeFeatureSystem(async (request) => successFor(request));
+    const { result } = renderSketchSystem(fakeConnection(), fs);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(ELEMENT_ID);
+    });
+    await waitFor(() => expect(result.current.v2Design?.activeSketchId).toBe(ELEMENT_ID));
+    expect(result.current.v2Design?.design.sketchId, 'canonical design id must differ from the element id')
+      .toBe(sketchId);
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', ELEMENT_ID);
+
+    let outcome: SketchV2EditOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current.applyV2Edit((batch) => {
+        batch.createEntity({ entityClass: 'normal', geometry: lineGeometry() });
+      });
+    });
+    expect(fs.applySketchEdit, 'one design commit must be sent').toHaveBeenCalledTimes(1);
+    const sent = fs.applySketchEdit.mock.calls[0]?.[0] as SketchEditRequestV2;
+    // RPC addressing keeps the canonical design sketchId (element id is only the
+    // store/UI identity); the guard change does not rewrite the request.
+    expect(sent.sketchId).toBe(sketchId);
+    expect(sent.baseRevision).toBe(3);
+    expect(outcome?.ok).toBe(true);
+    if (outcome === undefined || !outcome.ok) throw new Error('expected enforce success');
+    expect(outcome.mergedIdMap.size).toBe(1);
+    await waitFor(() => expect(result.current.v2IdMap?.size).toBe(1));
   });
 });
 

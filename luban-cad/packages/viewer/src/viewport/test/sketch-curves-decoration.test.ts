@@ -145,6 +145,71 @@ describe('SketchCurvesDecoration', () => {
     expect(ctx.setLineDash).toHaveBeenCalledWith([]);
   });
 
+  it('V2-B01：designNominal 模式忽略 solve 状态（中性色，无 under/over/error 着色）', () => {
+    const draw = (constraintState: 'underconstrained' | 'constrained' | 'error', construction?: boolean) => {
+      const { viewport } = makeViewport();
+      const deco = new SketchCurvesDecoration(
+        viewport,
+        [{
+          sketchId: 'lbid_sketch',
+          entityId: 'lbid_entity',
+          points: [Point3d.create(0, 0, 0), Point3d.create(1, 0, 0)],
+          ...(construction ? { construction: true } : {}),
+        }],
+        'lbid_sketch',
+        { constraintState, displayMode: 'designNominal' },
+      );
+      expect(deco.displayMode).toBe('designNominal');
+      const { context, addCanvasDecoration } = makeContext(viewport);
+      deco.decorate(context);
+      const decoration = addCanvasDecoration.mock.calls[0][0] as { drawDecoration: (ctx: unknown) => void };
+      const dashCalls: unknown[] = [];
+      const ctx = {
+        beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
+        setLineDash: vi.fn((d: unknown) => { dashCalls.push(d); }),
+        strokeStyle: '', lineWidth: 0, fillStyle: '', arc: vi.fn(), fill: vi.fn(),
+      };
+      decoration.drawDecoration(ctx);
+      return { strokeStyle: ctx.strokeStyle, lineWidth: ctx.lineWidth, dashCalls };
+    };
+    for (const state of ['underconstrained', 'constrained', 'error'] as const) {
+      const drawn = draw(state);
+      expect(drawn.strokeStyle).toBe('#4b5563');
+      expect(drawn.lineWidth).toBe(1.8);
+      expect(drawn.dashCalls).toContainEqual([]);
+    }
+    expect(draw('error', true).dashCalls).toContainEqual([5, 3]);
+  });
+
+  it('V2-B01：string stable ID 高亮（曲线 + 控制点）', () => {
+    const { viewport } = makeViewport();
+    const entityId = `lbid_${'a'.repeat(32)}`;
+    const deco = new SketchCurvesDecoration(
+      viewport,
+      [{
+        sketchId: 'lbid_sketch',
+        entityId,
+        points: [Point3d.create(0, 0, 0), Point3d.create(1, 0, 0)],
+      }],
+      'lbid_sketch',
+      {
+        displayMode: 'designNominal',
+        highlightedEntityIds: [entityId],
+        controlPoints: [{ sketchId: 'lbid_sketch', entityId, position: Point3d.create(0, 0, 0) }],
+      },
+    );
+    expect(deco.highlightedEntityIds).toEqual([entityId]);
+
+    const { context, addCanvasDecoration } = makeContext(viewport);
+    deco.decorate(context);
+    const decoration = addCanvasDecoration.mock.calls[0][0] as { drawDecoration: (ctx: unknown) => void };
+    const { ctx, strokes, fills } = makeRecordingCtx();
+    decoration.drawDecoration(ctx);
+
+    expect(strokes.filter((entry) => entry.style === '#e8f588')).toHaveLength(1);
+    expect(fills).toEqual([{ style: '#f0b93f', radius: 3.6 }]);
+  });
+
   it('全约束=黑色 / 失败=红色 / 构造=虚线', () => {
     const draw = (constraintState: 'constrained' | 'error', construction?: boolean): { strokeStyle: string; dashCalls: unknown[] } => {
       const { viewport } = makeViewport();

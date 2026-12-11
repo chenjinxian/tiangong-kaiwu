@@ -66,10 +66,10 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   transform: 'full', // 变换（ADR-0010 UI 面：XYZ 平动/世界轴旋转/均匀缩放 + 复制；converter 未接）
   wrap: 'gated', // 包覆（无工具/后端面——W1.2b 续审计诚实 gated）
   decal: 'gated', // 印花（非几何显示特征，无工具面——W1.2b 续审计）
-  // 2026-11-13：草图文本/圆锥曲线占位改 gated（有 live/帮助证据，缺字体轮廓
-  // 引擎与新实体类型；点击开引导而非静默 no-op）。
-  sketchText: 'gated', // 草图文本（字体轮廓引擎 + 新实体类型未实现）
-  sketchConic: 'gated', // 草图圆锥曲线（conic 实体/求解器未实现）
+  // 2026-12-08：Text 仍 gated（字体 provider/许可未闭）；Conic 的 v2 schema 已
+  // 存在且 default off，backend 求解/显示/证据仍 pending；点击开引导而非静默 no-op。
+  sketchText: 'gated', // 草图文本（字体 provider/许可未闭）
+  sketchConic: 'gated', // 草图圆锥曲线（v2 schema default off；求解/显示/证据 pending）
   // 2026-11-13 live 飞菜单盘点（136-flyout-*）：Onshape 草图下拉变体全量登记。
   sketchMidline: 'full', // 中点线（2026-11-13 工具接通：首击中点、次击端点）
   sketchEllipse: 'gated', // 椭圆（新实体类型/求解器/后端未实现）

@@ -291,7 +291,7 @@ describe('ribbon 拉伸特例路由（M4-T6 拉伸闭环入口）', () => {
     await user.click(screen.getByRole('button', { name: '三点圆弧 ▾' }));
     await user.click(screen.getByRole('menuitem', { name: '圆锥' }));
     expect(mocks.toolsRun).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: '圆锥曲线（未支持）' })).toBeDefined();
+    expect(screen.getByRole('dialog', { name: '圆锥曲线（gated）' })).toBeDefined();
   });
 });
 

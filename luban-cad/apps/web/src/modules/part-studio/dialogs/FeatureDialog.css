@@ -349,6 +349,21 @@
   opacity: 0.6;
 }
 
+/* v1.90 C3（v2 loft 截面/编辑回显）：行内区域多选容器与 aria-pressed 选中态。 */
+.part-studio-feature-dialog__v2-section-regions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: var(--iui-size-m, 12px);
+}
+
+.part-studio-feature-dialog__profile-chip[aria-pressed='true'] {
+  border-color: var(--iui-color-text-accent);
+  background: var(--iui-color-background-accent-muted, var(--iui-color-background-hover));
+}
+
 /* ── 面域多选 chips（M6-c T3；2026-11-02 起被视口拾取字段顶替，样式留作
  * 历史 aria 语义测试/潜在回退）──────────────────────────────────────────── */
 .part-studio-feature-dialog__region-picker {
@@ -1720,6 +1735,40 @@
 .part-studio-hole-dialog__clock svg {
   inline-size: 15px;
   block-size: 15px;
+}
+
+/* R-SKETCH-19（default off）：受控画布拾取入口（对话框内按钮，不是覆盖层）。 */
+.part-studio-hole-dialog__canvas-pick,
+.part-studio-feature-dialog__canvas-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-block-size: 22px;
+  max-inline-size: 190px;
+  padding: 0 8px;
+  border: 1px solid #1651b0;
+  border-radius: 2px;
+  background: #def1fb;
+  color: #1651b0;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.part-studio-hole-dialog__canvas-pick.is-active,
+.part-studio-feature-dialog__canvas-pick.is-active {
+  background: #f5a623;
+  border-color: #b87613;
+  color: #1f1f1f;
+}
+
+.part-studio-hole-dialog__canvas-pick:disabled,
+.part-studio-feature-dialog__canvas-pick:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 /* 合并范围：query field 外壳 + 内层单目标 select（不做多选）。 */

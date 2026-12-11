@@ -64,9 +64,27 @@ export interface PartStudioActions {
   setShowExpressions: (visible: boolean) => void;
   toggleSketchConstruction: () => void;
   /** AIRR 2026-11-12：草图阵列/变换会话（Onshape canvas gizmo）。
-   *  2026-11-13：`'use'`=草图「使用」拾取会话（同一会话槽，画布由 Use 覆盖层接管）。 */
-  startSketchPattern: (kind: 'linear' | 'circular' | 'transform' | 'use') => void;
+   *  2026-11-13：`'use'`=草图「使用」拾取会话（同一会话槽，画布由 Use 覆盖层接管）。
+   *  P1-A 关系管理（default off）：`options.relationId` 进入既有 Pattern
+   *  relation 的编辑会话（同一 gizmo；不是第二工具/会话）。 */
+  startSketchPattern: (
+    kind: 'linear' | 'circular' | 'transform' | 'use',
+    options?: { readonly relationId?: string },
+  ) => void;
   cancelSketchPattern: () => void;
+  /**
+   * P1-A Mirror relation 编辑（default off）：宿主在启动生产 `Sketch.Mirror`
+   * 前写入一次性 handoff（无工具参数通道）。仅活动草图且无 pattern 会话时
+   * 接受；返回 false = 未写入（调用方零写拒绝）。
+   */
+  startSketchMirrorEdit: (relationId: string) => boolean;
+  /** 工具安装时消费并清零 handoff（无请求 → undefined）。 */
+  consumeSketchMirrorEdit: () => { readonly relationId: string; readonly sessionId: number } | undefined;
+  /**
+   * 连接/设计换代、启动失败或工具退出时清零 handoff（无请求时 no-op）。
+   * 传入 `sessionId` 时只清该会话（工具 cleanup 不误清后继 handoff）。
+   */
+  clearSketchMirrorEdit: (sessionId?: number) => void;
   // commandPalette 切片
   openCommandPalette: () => void;
   closeCommandPalette: () => void;
@@ -147,6 +165,8 @@ const initialSketch: PartStudioSketchState = {
   showExpressions: true,
   // AIRR 2026-11-12：草图阵列会话缺省未激活。
   pattern: null,
+  // P1-A Mirror relation 编辑 handoff 缺省无请求（ribbon Mirror = 创建）。
+  mirrorEdit: null,
 };
 
 const initialCommandPalette: PartStudioCommandPaletteState = {
@@ -169,6 +189,9 @@ const initialVariablesDialog: PartStudioVariablesDialogState = { active: null };
 const initialVariablesWrite: PartStudioVariablesWriteState = { inFlight: false };
 
 const initialViewOnly: PartStudioViewOnlyState = { isActive: false };
+
+/** P1-A Mirror 编辑 handoff 的会话内单调 nonce（非持久身份；刷新即重置）。 */
+let mirrorEditSequence = 0;
 
 /** 默认几何图元初始态：Origin+三平面可见、组展开、无用户覆盖。 */
 const initialDatum: PartStudioDatumState = {
@@ -217,7 +240,7 @@ function createToolSlice([set]: SliceCreator): { tool: PartStudioToolState } & P
 
 /** sketch 切片：草图模式进出（活动草图 id 寻址树红显/对话框）+ 平面下发（M6-a T5）。 */
 function createSketchSlice([set, get]: SliceCreator): { sketch: PartStudioSketchState } & Pick<PartStudioActions,
-  'enterSketch' | 'exitSketch' | 'setActiveSketchPlane' | 'setShowConstraints' | 'setShowExpressions' | 'toggleSketchConstruction' | 'startSketchPattern' | 'cancelSketchPattern'> {
+  'enterSketch' | 'exitSketch' | 'setActiveSketchPlane' | 'setShowConstraints' | 'setShowExpressions' | 'toggleSketchConstruction' | 'startSketchPattern' | 'cancelSketchPattern' | 'startSketchMirrorEdit' | 'consumeSketchMirrorEdit' | 'clearSketchMirrorEdit'> {
   return {
     sketch: initialSketch,
     // 进草图恒先归零平面（防上一草图会话的平面残留串场）；新建路径的平面随后由
@@ -232,6 +255,7 @@ function createSketchSlice([set, get]: SliceCreator): { sketch: PartStudioSketch
         showConstraints: get().sketch.showConstraints ?? true,
         showExpressions: get().sketch.showExpressions ?? true,
         pattern: null,
+        mirrorEdit: null,
       },
     }),
     exitSketch: () => set({ sketch: { ...initialSketch } }),
@@ -243,17 +267,62 @@ function createSketchSlice([set, get]: SliceCreator): { sketch: PartStudioSketch
     setShowExpressions: (visible) => set({ sketch: { ...get().sketch, showExpressions: visible } }),
     toggleSketchConstruction: () => set({ sketch: { ...get().sketch, constructionMode: !get().sketch.constructionMode } }),
     // AIRR 2026-11-12：仅草图编辑态可启动阵列（Onshape 草图工具）。
-    startSketchPattern: (kind) => {
+    // P1-A 关系管理（default off）：仅 linear/circular 可带 relationId 进入
+    // 编辑会话；其它 kind 忽略该选项（同一会话槽，不新增字段语义）。
+    startSketchPattern: (kind, options) => {
       const sketch = get().sketch;
       if (!sketch.isActive || !sketch.activeSketchId)
         return;
-      set({ sketch: { ...sketch, pattern: { kind } } });
+      const relationId = options?.relationId;
+      const editable = kind === 'linear' || kind === 'circular';
+      set({
+        sketch: {
+          ...sketch,
+          pattern: editable && relationId !== undefined ? { kind, relationId } : { kind },
+        },
+      });
     },
     cancelSketchPattern: () => {
       const sketch = get().sketch;
       if (!sketch.pattern)
         return;
       set({ sketch: { ...sketch, pattern: null } });
+    },
+    // P1-A Mirror relation 编辑 handoff（default off）：一次性会话，不持久化。
+    // 与 pattern 会话互斥（同一画布指针；宿主在菜单层已隐藏，这里再兜底），
+    // 且只在活动草图内接受；拒绝时不写任何状态（零写）。
+    startSketchMirrorEdit: (relationId) => {
+      const sketch = get().sketch;
+      if (!sketch.isActive || !sketch.activeSketchId)
+        return false;
+      if (relationId === '')
+        return false;
+      if (sketch.pattern != null)
+        return false;
+      set({
+        sketch: {
+          ...sketch,
+          mirrorEdit: { relationId, sessionId: ++mirrorEditSequence },
+        },
+      });
+      return true;
+    },
+    consumeSketchMirrorEdit: () => {
+      const sketch = get().sketch;
+      const pending = sketch.mirrorEdit;
+      if (pending == null)
+        return undefined;
+      set({ sketch: { ...sketch, mirrorEdit: null } });
+      return { relationId: pending.relationId, sessionId: pending.sessionId };
+    },
+    clearSketchMirrorEdit: (sessionId) => {
+      const sketch = get().sketch;
+      const pending = sketch.mirrorEdit;
+      if (pending == null)
+        return;
+      if (sessionId !== undefined && pending.sessionId !== sessionId)
+        return;
+      set({ sketch: { ...sketch, mirrorEdit: null } });
     },
   };
 }

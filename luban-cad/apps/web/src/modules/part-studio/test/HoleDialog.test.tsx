@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import React from 'react';
+import type { ScreenViewport } from '@itwin/core-frontend';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computeParamsDigest } from '@luban-cad/shared';
@@ -21,6 +22,8 @@ import type { FeatureOp, FeatureOpResult } from '@luban-cad/shared';
 
 const mocks = vi.hoisted(() => ({
   getSketch: vi.fn(),
+  getSketchDesign: vi.fn(),
+  getSketchV2Output: vi.fn(),
   outputMessage: vi.fn(),
 }));
 
@@ -37,7 +40,11 @@ vi.mock('@itwin/core-frontend', () => ({
 vi.mock('@luban-cad/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@luban-cad/shared')>()),
   LubanFeatureRpcInterface: {
-    getClient: () => ({ getSketch: mocks.getSketch }),
+    getClient: () => ({
+      getSketch: mocks.getSketch,
+      getSketchDesign: mocks.getSketchDesign,
+      getSketchV2Output: mocks.getSketchV2Output,
+    }),
   },
 }));
 
@@ -46,6 +53,23 @@ vi.mock('@common/workspace/use-workspace-ref.js', () => ({
 }));
 
 import { HoleDialog } from '../dialogs/HoleDialog.js';
+import {
+  HOLE_CIRCLE_CENTER_VERTEX_ID,
+  HOLE_CIRCLE_ENTITY_ID,
+  HOLE_LINE_END_VERTEX_ID,
+  HOLE_LINE_ENTITY_ID,
+  HOLE_LINE_START_VERTEX_ID,
+  HOLE_POINT_ENTITY_IDS,
+  sketchV2OutputDesignRead,
+  sketchV2OutputDesignReadAt,
+  sketchV2OutputDesignUnavailable,
+  sketchV2OutputHoleReady,
+  sketchV2OutputHoleReadyAt,
+  sketchV2OutputHoleUnderConstrainedReady,
+  sketchV2OutputUnavailable,
+  V2_OUTPUT_REVISION,
+  V2_OUTPUT_SKETCH_ID,
+} from './sketch-v2-output-fixtures.js';
 
 // FIX-1（2026-11-16 W8b review）：jsdom 不计算样式，按仓内既有先例做 CSS
 // 文本断言（FeatureDialog.test.tsx / CPlaneDialog.test.tsx 的 cssRuleBlock）。
@@ -1203,5 +1227,580 @@ describe('HoleDialog × R2-WEB-WRITE-CREATE', () => {
       expect(preview?.paramsDigest).toBe(computeParamsDigest(preview!.params));
       expect('featureInstanceId' in (preview as unknown as Record<string, unknown>)).toBe(false);
     }, { timeout: 3000 });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// C3-W15 / C3 v1.90 hole：v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI=enforce）
+//   - 默认 off：v1 逐字不变（零 getSketchDesign/getSketchV2Output）；
+//   - enforce + v1 行：仍走 getSketch；
+//   - enforce + v2 行：孔位候选/载荷只来自 output（canonical point/vertex 身份），
+//     positionRefsV2 与 legacy refs 互斥；不可用/stale/under/pin 矛盾 → fail-closed。
+// 注：jsdom 单测，无真栈 UI；权威仍是后端零写/shared validator。
+// ---------------------------------------------------------------------------
+describe('C3-W15 v2 output 消费（HoleDialog）', () => {
+  beforeEach(() => {
+    mocks.getSketch.mockReset();
+    mocks.getSketchDesign.mockReset();
+    mocks.getSketchV2Output.mockReset();
+    mocks.outputMessage.mockReset();
+    mocks.getSketch.mockResolvedValue(pointEntities());
+  });
+
+  function useV2HoleOutput(design: Record<string, unknown> = sketchV2OutputDesignRead()): void {
+    mocks.getSketchDesign.mockResolvedValue(design);
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputHoleReady());
+  }
+
+  function confirmButton(): HTMLButtonElement {
+    return screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+  }
+
+  it('默认 off：零 getSketchDesign/getSketchV2Output，v1 getSketch 路径逐字不变', async () => {
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+    const { applyOp } = renderDialog();
+    openLocations();
+    expect(await screen.findByLabelText('点 1')).toBeTruthy();
+    expect(mocks.getSketchDesign).not.toHaveBeenCalled();
+    expect(mocks.getSketchV2Output).not.toHaveBeenCalled();
+    expect(mocks.getSketch).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    fireEvent.click(screen.getByLabelText('点 1'));
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> };
+    expect(op.params.pointIds).toEqual([1]);
+    expect('positionRefsV2' in op.params).toBe(false);
+  });
+
+  it('enforce + v1 行（design=not-v2）：仍走 getSketch，孔位正常且不读 output', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable());
+    renderDialog();
+    openLocations();
+    expect(await screen.findByLabelText('点 1')).toBeTruthy();
+    expect(mocks.getSketchDesign).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    expect(mocks.getSketch).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    expect(mocks.getSketchV2Output).not.toHaveBeenCalled();
+  });
+
+  it('enforce + v2：候选只来自 output（point/vertex canonical 身份，不调 getSketch）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    renderDialog();
+    openLocations();
+    const points = await screen.findByTestId('hole-points');
+    expect(mocks.getSketch).not.toHaveBeenCalled();
+    expect(mocks.getSketchV2Output).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    const rows = within(points).getAllByRole('checkbox');
+    expect(rows).toHaveLength(5);
+
+    const pointRow = rows[0]!.closest('label')!;
+    expect(pointRow.getAttribute('data-v2-kind')).toBe('point');
+    expect(pointRow.getAttribute('data-v2-entity-id')).toBe(HOLE_POINT_ENTITY_IDS[0]);
+    expect(pointRow.textContent).toContain(HOLE_POINT_ENTITY_IDS[0]);
+
+    const centerRow = rows[2]!.closest('label')!;
+    expect(centerRow.getAttribute('data-v2-kind')).toBe('vertex');
+    expect(centerRow.getAttribute('data-v2-entity-id')).toBe(HOLE_CIRCLE_ENTITY_ID);
+    expect(centerRow.getAttribute('data-v2-vertex-id')).toBe(HOLE_CIRCLE_CENTER_VERTEX_ID);
+    expect(centerRow.textContent).toContain(HOLE_CIRCLE_CENTER_VERTEX_ID);
+
+    // 线端点 vertex 同样只来自 output，并显示 canonical vertexId。
+    const lineStartRow = rows[3]!.closest('label')!;
+    expect(lineStartRow.getAttribute('data-v2-entity-id')).toBe(HOLE_LINE_ENTITY_ID);
+    expect(lineStartRow.getAttribute('data-v2-vertex-id')).toBe(HOLE_LINE_START_VERTEX_ID);
+    expect(rows[4]!.closest('label')!.getAttribute('data-v2-vertex-id')).toBe(HOLE_LINE_END_VERTEX_ID);
+    // 未选孔位前 ✓ 禁用（Onshape 不预选）。
+    expect(confirmButton().disabled).toBe(true);
+  });
+
+  it('enforce + v2：point/vertex 混合提交精确 positionRefsV2（无 legacy 键）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const { applyOp } = renderDialog();
+    openLocations();
+    fireEvent.click(await screen.findByLabelText(new RegExp(HOLE_POINT_ENTITY_IDS[0])));
+    fireEvent.click(screen.getByLabelText(new RegExp(HOLE_CIRCLE_CENTER_VERTEX_ID)));
+    expect(confirmButton().disabled).toBe(false);
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toEqual({
+      kind: 'insertFeature',
+      featureType: 'hole',
+      params: {
+        sketchId: 'sketch-1',
+        positionRefsV2: [
+          {
+            kind: 'point',
+            sketchId: V2_OUTPUT_SKETCH_ID,
+            entityId: HOLE_POINT_ENTITY_IDS[0],
+          },
+          {
+            kind: 'vertex',
+            sketchId: V2_OUTPUT_SKETCH_ID,
+            entityId: HOLE_CIRCLE_ENTITY_ID,
+            vertexId: HOLE_CIRCLE_CENTER_VERTEX_ID,
+            role: 'center',
+          },
+        ],
+        diameterMm: 5,
+        endBound: 'blind',
+        depthMm: 10,
+        tipAngleDeg: 118,
+      },
+    });
+    const params = (applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> }).params;
+    expect('pointIds' in params).toBe(false);
+    expect('vertexRefs' in params).toBe(false);
+  });
+
+  it('enforce + v2 output unavailable（stale-revision）：精确 code/reason、无候选、零提交', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputUnavailable('stale-revision'));
+    const { applyOp } = renderDialog();
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/output-unavailable');
+    expect(error.getAttribute('data-v2-reason')).toBe('stale-revision');
+    expect(error.getAttribute('data-v2-path')).toBe('sketchV2Output:sketch-1.reason');
+    expect(mocks.getSketch).not.toHaveBeenCalled();
+    openLocations();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce + v2 ready 但 under-constrained：防御性 fail-closed（零候选/零提交）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputHoleUnderConstrainedReady());
+    const { applyOp } = renderDialog();
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/output-unavailable');
+    expect(error.getAttribute('data-v2-reason')).toBe('under-constrained');
+    expect(error.getAttribute('data-v2-path')).toBe('sketchV2Output:sketch-1.output.validity');
+    openLocations();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce + design/output pins 不一致：pin-mismatch fail-closed', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignReadAt({
+      sketchRevision: V2_OUTPUT_REVISION + 1,
+      designHash: `sha256:${'f'.repeat(64)}`,
+    }));
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputHoleReady());
+    const { applyOp } = renderDialog();
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/pin-mismatch');
+    openLocations();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce + pins 重读变化：清空已选孔位并要求重选（零提交 stale refs）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const props = { featureName: '孔', applyOp, sketches };
+    const { rerender } = render(<HoleDialog {...props} connectionKey="conn-1" />);
+    openLocations();
+    const pointLabel = new RegExp(HOLE_POINT_ENTITY_IDS[0]);
+    fireEvent.click(await screen.findByLabelText(pointLabel));
+    await waitFor(() => expect(confirmButton().disabled).toBe(false));
+    expect((screen.getByLabelText(pointLabel) as HTMLInputElement).checked).toBe(true);
+
+    const nextPins = {
+      sketchRevision: V2_OUTPUT_REVISION + 1,
+      designHash: `sha256:${'f'.repeat(64)}`,
+      outputRevision: 3,
+    };
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignReadAt(nextPins));
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputHoleReadyAt(nextPins));
+    rerender(<HoleDialog {...props} connectionKey="conn-2" />);
+
+    const hint = await screen.findByTestId('hole-v2-pins-changed');
+    expect(hint.getAttribute('data-v2-previous-revision')).toBe(String(V2_OUTPUT_REVISION));
+    expect(hint.getAttribute('data-v2-next-revision')).toBe(String(V2_OUTPUT_REVISION + 1));
+    await waitFor(() =>
+      expect((screen.getByLabelText(pointLabel) as HTMLInputElement).checked).toBe(false));
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('edit：合法 stored positionRefsV2 回显并按当前 output 身份重发 updateParams', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const storedRefs = [
+      { kind: 'point', sketchId: V2_OUTPUT_SKETCH_ID, entityId: HOLE_POINT_ENTITY_IDS[1] },
+      {
+        kind: 'vertex',
+        sketchId: V2_OUTPUT_SKETCH_ID,
+        entityId: HOLE_CIRCLE_ENTITY_ID,
+        vertexId: HOLE_CIRCLE_CENTER_VERTEX_ID,
+        role: 'center',
+      },
+    ];
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1',
+        positionRefsV2: storedRefs,
+        diameterMm: 6.5,
+        endBound: 'blind',
+        depthMm: 4,
+      },
+    });
+    openLocations();
+    await waitFor(() =>
+      expect((screen.getByLabelText(new RegExp(HOLE_POINT_ENTITY_IDS[1])) as HTMLInputElement).checked).toBe(true));
+    expect((screen.getByLabelText(new RegExp(HOLE_CIRCLE_CENTER_VERTEX_ID)) as HTMLInputElement).checked).toBe(true);
+    expect(confirmButton().disabled).toBe(false);
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toEqual({
+      kind: 'updateParams',
+      featureId: 'feature-9',
+      params: {
+        sketchId: 'sketch-1',
+        positionRefsV2: storedRefs,
+        diameterMm: 6.5,
+        endBound: 'blind',
+        depthMm: 4,
+        tipAngleDeg: 180,
+      },
+    });
+  });
+
+  it('edit：stored ref 不在当前 output（stale）→ fail-closed，不提供非法编辑', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1',
+        positionRefsV2: [{
+          kind: 'vertex',
+          sketchId: V2_OUTPUT_SKETCH_ID,
+          entityId: HOLE_CIRCLE_ENTITY_ID,
+          vertexId: `lbid_${'9'.repeat(32)}`,
+        }],
+        diameterMm: 6.5,
+        endBound: 'blind',
+        depthMm: 4,
+      },
+    });
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/hole-position-selection-invalid');
+    expect(error.getAttribute('data-v2-path')).toBe('params.positionRefsV2[0]');
+    openLocations();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('edit：v2 草图行上的 legacy pointIds → fail-closed（不把数字 id 当孔位）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1', pointIds: [2], diameterMm: 6.5, endBound: 'blind', depthMm: 4,
+      },
+    });
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/hole-position-selection-invalid');
+    expect(error.getAttribute('data-v2-path')).toBe('params.pointIds');
+    expect(mocks.getSketch).not.toHaveBeenCalled();
+    openLocations();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('edit：positionRefsV2 与 legacy pointIds 同给 → shared 互斥码 fail-closed', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1',
+        pointIds: [2],
+        positionRefsV2: [{
+          kind: 'point',
+          sketchId: V2_OUTPUT_SKETCH_ID,
+          entityId: HOLE_POINT_ENTITY_IDS[0],
+        }],
+        diameterMm: 6.5,
+        endBound: 'blind',
+        depthMm: 4,
+      },
+    });
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('rpc-v2/hole-position-refs-legacy-overlap');
+    openLocations();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('声明门：VITE_RPC_V2_WRITE_MODE=enforce + v2 创建携带 paramsVersion:2 与精确 digest', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    useV2HoleOutput();
+    const { applyOp } = renderDialog();
+    openLocations();
+    fireEvent.click(await screen.findByLabelText(new RegExp(HOLE_POINT_ENTITY_IDS[0])));
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'insertFeature' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+    expect((op.params as unknown as Record<string, unknown>).positionRefsV2).toHaveLength(1);
+  });
+
+  it('声明门：v2 编辑行（write enforce）updateParams 携带 paramsVersion:2 + 新载荷 digest', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
+    useV2HoleOutput();
+    const { applyOp } = renderDialog({
+      featureId: 'feature-9',
+      initialParams: {
+        sketchId: 'sketch-1',
+        positionRefsV2: [{
+          kind: 'point',
+          sketchId: V2_OUTPUT_SKETCH_ID,
+          entityId: HOLE_POINT_ENTITY_IDS[0],
+        }],
+        diameterMm: 6.5,
+        endBound: 'blind',
+        depthMm: 4,
+      },
+      paramsVersion: 2,
+      paramsDigest: `sha256:${'a'.repeat(64)}`,
+      featureInstanceId: `lbid_${'a'.repeat(32)}`,
+      refVersion: 2,
+    });
+    openLocations();
+    await waitFor(() =>
+      expect((screen.getByLabelText(new RegExp(HOLE_POINT_ENTITY_IDS[0])) as HTMLInputElement).checked).toBe(true));
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const op = applyOp.mock.calls[0]![0] as Extract<FeatureOp, { kind: 'updateParams' }>;
+    expect(op.paramsVersion).toBe(2);
+    expect(op.paramsDigest).toBe(computeParamsDigest(op.params));
+  });
+
+  it('enforce + 设计读面其它不可用：fail-closed（不回落 getSketch）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable('sketch/invalid-design'));
+    renderDialog();
+    const error = await screen.findByTestId('hole-points-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/design-unavailable');
+    expect(mocks.getSketch).not.toHaveBeenCalled();
+  });
+
+  it('enforce + 非法 env：稳定诊断 + fail-closed 到 off（仍走 getSketch）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'on');
+    renderDialog();
+    openLocations();
+    expect(await screen.findByLabelText('点 1')).toBeTruthy();
+    expect(screen.getByTestId('hole-v2-output-mode-error').getAttribute('data-v2-code'))
+      .toBe('web-sketch-v2-output/invalid-mode');
+    expect(mocks.getSketchDesign).not.toHaveBeenCalled();
+    expect(mocks.getSketchV2Output).not.toHaveBeenCalled();
+    expect(mocks.getSketch).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R-SKETCH-19（默认 off，jsdom）：HoleDialog 受控画布拾取。
+//   - 缺省/非法 flag → off（无入口/稳定诊断），既有列表逐字不变；
+//   - enforce + 命中 → 只复用既有候选键，提交载荷与列表勾选一致；
+//   - 未命中/stale → 稳定 code @ path，选择不变、零 applyOp。
+// 注：jsdom 单测，无真栈 UI；不是产品启用证据。
+// ---------------------------------------------------------------------------
+describe('R-SKETCH-19 HoleDialog 画布拾取（默认 off）', () => {
+  interface FakeViewport {
+    readonly viewport: ScreenViewport;
+    readonly canvas: HTMLCanvasElement;
+  }
+  const canvases: HTMLCanvasElement[] = [];
+
+  function fakeViewport(): FakeViewport {
+    const canvas = document.createElement('canvas');
+    Object.defineProperty(canvas, 'getBoundingClientRect', {
+      value: () => ({
+        left: 0, top: 0, right: 400, bottom: 400, width: 400, height: 400, x: 0, y: 0,
+        toJSON: () => ({}),
+      }),
+    });
+    const viewport = {
+      canvas,
+      worldToView: (world: { x: number; y: number; z: number }) =>
+        ({ x: world.x * 10, y: world.y * 10 }),
+    } as unknown as ScreenViewport;
+    document.body.appendChild(canvas);
+    canvases.push(canvas);
+    return { viewport, canvas };
+  }
+
+  function canvasClick(canvas: HTMLCanvasElement, x: number, y: number): void {
+    fireEvent(canvas, new MouseEvent('pointerdown', {
+      bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0,
+    }));
+    fireEvent(canvas, new MouseEvent('pointerup', {
+      bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0,
+    }));
+  }
+
+  function useV2HoleOutput(design: Record<string, unknown> = sketchV2OutputDesignRead()): void {
+    mocks.getSketchDesign.mockResolvedValue(design);
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputHoleReady());
+  }
+
+  function confirmButton(): HTMLButtonElement {
+    return screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+  }
+
+  beforeEach(() => {
+    mocks.getSketch.mockReset();
+    mocks.getSketchDesign.mockReset();
+    mocks.getSketchV2Output.mockReset();
+    mocks.outputMessage.mockReset();
+    mocks.getSketch.mockResolvedValue(pointEntities());
+  });
+
+  afterEach(() => {
+    for (const canvas of canvases.splice(0)) canvas.remove();
+  });
+
+  it('缺省 off：无画布拾取入口；画布点击不改变选择/零提交', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    const { viewport, canvas } = fakeViewport();
+    const { applyOp } = renderDialog({ viewport });
+    openLocations();
+    await screen.findByTestId('hole-points');
+    expect(screen.queryByTestId('hole-canvas-pick')).toBeNull();
+    canvasClick(canvas, 50, 50);
+    const checked = screen.getAllByRole('checkbox').filter(
+      (entry) => (entry as HTMLInputElement).checked,
+    );
+    expect(checked).toHaveLength(0);
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('非法 flag：稳定 invalid-mode 诊断、保持 off、无入口', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_CANVAS_PICK', 'on');
+    useV2HoleOutput();
+    const { viewport } = fakeViewport();
+    renderDialog({ viewport });
+    const error = await screen.findByTestId('hole-canvas-pick-mode-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-canvas-pick/invalid-mode');
+    expect(error.getAttribute('data-v2-path')).toBe('VITE_SKETCH_V2_CANVAS_PICK');
+    expect(screen.queryByTestId('hole-canvas-pick')).toBeNull();
+  });
+
+  it('enforce + 命中：选中既有候选，提交载荷与列表勾选完全一致', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    useV2HoleOutput();
+    // 基准：列表勾选路径。
+    const listApplyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const listRender = render(
+      <HoleDialog featureName="孔" applyOp={listApplyOp} connectionKey="conn-1" sketches={sketches} />,
+    );
+    openLocations();
+    fireEvent.click(await screen.findByLabelText(new RegExp(HOLE_CIRCLE_CENTER_VERTEX_ID)));
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(listApplyOp).toHaveBeenCalledTimes(1));
+    const listParams = (listApplyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> }).params;
+    expect(listParams.positionRefsV2).toEqual([{
+      kind: 'vertex',
+      sketchId: V2_OUTPUT_SKETCH_ID,
+      entityId: HOLE_CIRCLE_ENTITY_ID,
+      vertexId: HOLE_CIRCLE_CENTER_VERTEX_ID,
+      role: 'center',
+    }]);
+    listRender.unmount();
+
+    // 画布拾取路径。
+    vi.stubEnv('VITE_SKETCH_V2_CANVAS_PICK', 'enforce');
+    const { viewport, canvas } = fakeViewport();
+    const { applyOp } = renderDialog({ viewport });
+    openLocations();
+    await screen.findByTestId('hole-points');
+    fireEvent.click(screen.getByTestId('hole-canvas-pick'));
+    expect(screen.getByTestId('hole-canvas-pick').getAttribute('aria-pressed')).toBe('true');
+    canvasClick(canvas, 50, 50);
+    const centerRow = screen.getByLabelText(new RegExp(HOLE_CIRCLE_CENTER_VERTEX_ID)) as HTMLInputElement;
+    expect(centerRow.checked).toBe(true);
+    expect(confirmButton().disabled).toBe(false);
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    const canvasParams = (applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> }).params;
+    expect(canvasParams.positionRefsV2).toEqual(listParams.positionRefsV2);
+  });
+
+  it('enforce + 未命中：稳定 miss、选择不变、零提交', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_CANVAS_PICK', 'enforce');
+    useV2HoleOutput();
+    const { viewport, canvas } = fakeViewport();
+    const { applyOp } = renderDialog({ viewport });
+    openLocations();
+    await screen.findByTestId('hole-points');
+    fireEvent.click(screen.getByTestId('hole-canvas-pick'));
+    canvasClick(canvas, 200, 200);
+    const error = await screen.findByTestId('hole-canvas-pick-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-canvas-pick/miss');
+    expect(error.getAttribute('data-v2-path')).toBe('canvas.pick');
+    expect(screen.getAllByRole('checkbox').filter(
+      (entry) => (entry as HTMLInputElement).checked,
+    )).toHaveLength(0);
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('enforce + output pins 变化：stale 稳定错误、选择清空、零提交', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_CANVAS_PICK', 'enforce');
+    useV2HoleOutput();
+    const { viewport } = fakeViewport();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const props = { featureName: '孔', applyOp, sketches, viewport };
+    const { rerender } = render(<HoleDialog {...props} connectionKey="conn-1" />);
+    openLocations();
+    await screen.findByTestId('hole-points');
+    fireEvent.click(screen.getByTestId('hole-canvas-pick'));
+
+    const nextPins = {
+      sketchRevision: V2_OUTPUT_REVISION + 1,
+      designHash: `sha256:${'f'.repeat(64)}`,
+      outputRevision: 3,
+    };
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignReadAt(nextPins));
+    mocks.getSketchV2Output.mockResolvedValue(sketchV2OutputHoleReadyAt(nextPins));
+    rerender(<HoleDialog {...props} connectionKey="conn-2" />);
+
+    const error = await screen.findByTestId('hole-canvas-pick-error');
+    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-canvas-pick/stale-output');
+    expect(error.textContent).toContain('web-sketch-v2-canvas-pick/stale-output');
+    expect(screen.getAllByRole('checkbox').filter(
+      (entry) => (entry as HTMLInputElement).checked,
+    )).toHaveLength(0);
+    expect(confirmButton().disabled).toBe(true);
+    fireEvent.click(confirmButton());
+    expect(applyOp).not.toHaveBeenCalled();
   });
 });

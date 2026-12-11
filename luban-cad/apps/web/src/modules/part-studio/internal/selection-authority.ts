@@ -46,6 +46,10 @@ export function canvasSelectionKey(selection: readonly CanvasSelection[]): strin
     // R2-WEB：v2 身份只作只读等值元数据；选择身份仍是 id。
     entry.bodyId ?? null,
     entry.partId ?? null,
+    // V2-B01：v2 选择只带 canonical stable ID；仍不进入 selectionSet 投影。
+    entry.sketchV2EntityId ?? null,
+    entry.sketchV2VertexId ?? null,
+    entry.sketchV2ConstraintId ?? null,
   ]));
 }
 

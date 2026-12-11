@@ -1,6 +1,10 @@
 export { startViewer, acquireViewer, releaseViewer } from './host/web-initializer.js';
 export type { StartViewerOptions } from './host/web-initializer.js';
 export { ensureAccuSnap } from './tools/ensure-accusnap.js';
+// V2 sketch overlay Delete ownership: the app disables the viewer's global
+// DeleteElements shortcut while a v2 edit surface owns Delete/Backspace
+// (default-inactive; undefined keeps the historical dispatch unchanged).
+export { setDeleteShortcutGuard } from './tools/keyboard-shortcuts.js';
 // M6-a T5：SketchAccuSnap（tools/sketch-accu-snap.ts）经 web-initializer 懒引
 // 注入 startup——不静态引出（ensureEditTools 同款口径：class extends AccuSnap
 // 会把基类存在性强加给每个 barrel 消费方的 core-frontend mock 面）。
@@ -44,10 +48,13 @@ export type {
 // 2026-11-12：编辑态约束着色（欠约束蓝/全约束黑/失败红）+ 控制点。
 export {
   SketchCurvesDecoration,
+  SKETCH_DESIGN_NOMINAL_STYLE,
+  SKETCH_DESIGN_NOMINAL_WIDTH,
   type SketchConstraintState,
   type SketchControlPointGeometry,
   type SketchCurveGeometry,
   type SketchCurveOptions,
+  type SketchDisplayMode,
   type SketchRegionFillGeometry,
 } from './viewport/decorations/sketch-curves-decoration.js';
 // 2026-11-02：活动草图尺寸标注（Onshape live：尺寸线/箭头/数值）。

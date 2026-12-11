@@ -42,8 +42,13 @@ import { OnshapeIcon } from '../icons/onshape-icons.js';
 import { ImodelsClient } from '@clients/imodels/ImodelsClient.js';
 import { RenameDocumentDialog, type DocumentMode } from '@modules/documents';
 import { isGated } from '../internal/capabilities.js';
+import { resolveSketchV2MigrationUiMode } from '../internal/sketch-v2-migration-ui.js';
 import { CapabilityDialog } from '../ribbon/Ribbon.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import {
+  SketchV2MigrationDialog,
+  type SketchV2MigrationLaunch,
+} from '../dialogs/SketchV2MigrationDialog.js';
 import './DocumentMenuBar.css';
 
 export interface DocumentMenuBarProps {
@@ -60,6 +65,12 @@ export interface DocumentMenuBarProps {
   documentName: string;
   /** B 文档重命名授权（**iModel** `imodels_manage`，F2 拆源；A 忽略）。 */
   canManage?: boolean;
+  /**
+   * C4 草图 v1→v2 迁移 HITL 启动上下文（default-off
+   * `VITE_SKETCH_V2_MIGRATION_UI=enforce` 才渲染入口/对话框）。
+   * 缺省=文档连接未就绪：enforce 构建内入口禁用，不猜测库键/会话。
+   */
+  sketchV2Migration?: SketchV2MigrationLaunch;
 }
 
 /** 工作区单位可选项（mm=唯一可用；其余单位制占位 disabled——完整 UI 面）。 */
@@ -76,6 +87,7 @@ export function DocumentMenuBar({
   mode,
   documentName,
   canManage = false,
+  sketchV2Migration,
 }: DocumentMenuBarProps): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -86,6 +98,9 @@ export function DocumentMenuBar({
   const [gatedCapability, setGatedCapability] = React.useState<string | null>(null);
   const [renameOpen, setRenameOpen] = React.useState(false);
   const [unitsOpen, setUnitsOpen] = React.useState(false);
+  const [migrationOpen, setMigrationOpen] = React.useState(false);
+  // C4 迁移 UI 构建期门：缺省/非法=off（默认产品构建入口/对话框均不可见）。
+  const migrationUi = resolveSketchV2MigrationUiMode();
 
   /** 单位选项走 i18n（zh/en 双语）；disabled 口径由数据表钉死。 */
   const unitOptions = React.useMemo(
@@ -170,6 +185,19 @@ export function DocumentMenuBar({
     <MenuItem key="properties" onClick={() => handleGated('workspaceProperties')}>
       {t('partStudio.documentMenu.workspaceProperties')}
     </MenuItem>,
+    // C4 v1→v2 迁移：仅 build-time enforce 构建渲染；无连接/会话时禁用。
+    ...(migrationUi.mode === 'enforce'
+      ? [
+          <MenuDivider key="sep-sketch-migration" />,
+          <MenuItem
+            key="sketch-v2-migration"
+            disabled={sketchV2Migration === undefined}
+            onClick={() => setMigrationOpen(true)}
+          >
+            {t('partStudio.sketchMigration.menuItem')}
+          </MenuItem>,
+        ]
+      : []),
     <MenuItem
       key="view-only"
       onClick={toggleViewOnly}
@@ -251,6 +279,29 @@ export function DocumentMenuBar({
 
       {/* gated 项能力引导（os-24 规划项，文案取 CAPABILITY_GUIDANCE）。 */}
       <CapabilityDialog capability={gatedCapability} onClose={() => setGatedCapability(null)} />
+
+      {/* C4 迁移 HITL（default-off）：仅 enforce 构建且上下文就绪时挂载。
+          打开即只读 dry-run；提交必须显式确认；不做备份/自动重试。 */}
+      {migrationUi.mode === 'enforce' && sketchV2Migration !== undefined && (
+        <SketchV2MigrationDialog
+          isOpen={migrationOpen}
+          onClose={() => setMigrationOpen(false)}
+          iModelKey={sketchV2Migration.iModelKey}
+          sessionId={sketchV2Migration.sessionId}
+          canApply={sketchV2Migration.canApply}
+        />
+      )}
+      {/* 非法 env 的稳定诊断（fail-closed 到 off；默认构建无此元素）。 */}
+      {migrationUi.issue !== undefined && (
+        <span
+          hidden
+          data-testid="sketch-v2-migration-ui-config-issue"
+          data-code={migrationUi.issue.code}
+          data-path={migrationUi.issue.path}
+        >
+          {migrationUi.issue.message}
+        </span>
+      )}
     </>
   );
 }

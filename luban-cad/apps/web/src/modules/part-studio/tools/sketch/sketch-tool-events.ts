@@ -20,14 +20,75 @@
  */
 export type SketchDimensionKind = 'distance' | 'radius' | 'diameter' | 'length' | 'angle';
 
+import type {
+  DimensionSubfamily,
+  PersistedExpression,
+  SketchRef,
+} from '@luban-cad/shared';
+
 /** Onshape 值确认框的屏幕锚点（view 坐标；标注放置点/偏移定侧点）。 */
 export interface SketchToolAnchor { x: number; y: number }
+
+/**
+ * Phase A（default off；`VITE_SKETCH_V2_DIMENSION_EXPRESSIONS=enforce`）：
+ * v2 尺寸候选的表达式通道。
+ *
+ * 仅在 `expression` 字段在场时值弹层才按表达式解释非纯数字文本；不在场时
+ * 既有 v2 行为逐字不变（表达式输入仍稳定拒绝）。`commit` 的三态与
+ * `updateConstraintDimension.expression` 一致：
+ * - `undefined` = 纯数值提交（无既有表达式时保持缺省；有既有表达式时不会
+ *   到达此处——弹层会显式传 `null`）；
+ * - `null` = 显式清除既有表达式（数值编辑/清除操作）；
+ * - 对象 = 设置表达式（metadata 由 shared helper 构造；nominal 是求值快照）。
+ */
+export interface SketchDimensionV2ExpressionCandidate {
+  readonly subfamily: DimensionSubfamily;
+  /** 打开时既有持久表达式（预填原文 + 清除入口）；创建候缺省。 */
+  readonly existing?: PersistedExpression;
+  readonly commit: (
+    value: number,
+    expression?: PersistedExpression | null,
+  ) => Promise<string | undefined>;
+}
+
+/**
+ * C2-W07（默认 off）：v2 尺寸写路径候选附带段。存在时值弹层确认走
+ * `commit(value)`（v2 `applyV2Edit` 单 createConstraint），不走 v1
+ * `applyUpdate`/`applyConstraintValue`；表达式输入在本地稳定拒绝（首切片
+ * 仅数值）。`value` 为契约单位（长度 mm / 角度 rad / rho unitless）。
+ */
+export interface SketchDimensionV2Candidate {
+  /** 值弹层单位后缀（conicRho 为 ratio，不显示 mm）。 */
+  readonly unitSuffix: 'mm' | 'deg' | 'ratio';
+  /** false = 禁用方向键 ±1 步进（无量纲 rho 不按 mm/deg 步进）。 */
+  readonly steppable: boolean;
+  /**
+   * C2-W02（内联编辑）：预填文本（显示单位、数值部分，不含单位后缀）。
+   * 缺省=按既有 `formatDimensionPopupValue` 格式化 `measuredValue`（v2 创建
+   * 候选行为不变）。内联编辑用它显示与画布标签同格式的当前 nominal。
+   */
+  readonly initialDisplayText?: string;
+  /**
+   * C2-W02（内联编辑）：打开时的契约单位 nominal。输入文本未改动时直接提交
+   * 该值，避免“标签显示舍入”改写设计值；改动后提交解析值。
+   */
+  readonly initialContractValue?: number;
+  /**
+   * C2-W02（内联编辑）：输入失焦即取消（零写）。缺省 false = 既有放置弹层
+   * 行为（失焦不关闭）。仅内联编辑候选启用。
+   */
+  readonly cancelOnBlur?: boolean;
+  /** 提交回调；undefined=成功，字符串=本地化失败文案（弹层保留可重试）。 */
+  readonly commit: (value: number) => Promise<string | undefined>;
+  /** Phase A（default off）：表达式输入/清除通道；缺省=既有数值通道。 */
+  readonly expression?: SketchDimensionV2ExpressionCandidate;
+}
 
 /** 候选尺寸约束载荷：值确认框据此在标注位置渲染，确认后构造 {kind, id, refs, value} 提交。 */
 export interface SketchDimensionCandidate {
   kind: SketchDimensionKind;
   /** 求解器槽位引用（结构化 refs：点/线/弧/圆子实体）。 */
-  refs: import('@luban-cad/shared').SketchRef[];
+  refs: SketchRef[];
   /** 用户拾取顺序的可见实体 id（origin 无实体，省略）。 */
   entityIds: number[];
   /** 标注位置屏幕锚点（Onshape 在放置位置弹出值确认框）。 */
@@ -46,6 +107,12 @@ export interface SketchDimensionCandidate {
    * 与 `existingConstraintId` 成对出现；不参与提交契约（提交按输入文本）。
    */
   existingValue?: number;
+  /**
+   * C2-W07：v2 写路径候选。存在时确认走 v2 `commit`（一次 applyV2Edit 单
+   * createConstraint dimension），且值弹层拒绝表达式输入；`refs`/`entityIds`
+   * 对 v2 候选为空（v2 身份在 commit 闭包内以 canonical ID 复验）。
+   */
+  v2?: SketchDimensionV2Candidate;
 }
 
 /**

@@ -115,3 +115,24 @@
   margin-inline-start: 0;
   padding-block-start: 2px;
 }
+
+/* Phase A（default off）：表达式清除控件——产品扩展（live 无证据），
+ * 绝对定位在对话框下方右侧，不参与可见对话框几何。 */
+.part-studio-dimension-editor-dialog > .part-studio-dimension-editor-clear-expression {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 0 3px;
+  border: 1px solid #cccccc;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #39414a;
+  font-size: 10px;
+  line-height: 14px;
+  cursor: pointer;
+}
+
+.part-studio-dimension-editor-dialog > .part-studio-dimension-editor-clear-expression:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

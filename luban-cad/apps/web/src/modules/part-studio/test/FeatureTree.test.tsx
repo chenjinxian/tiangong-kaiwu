@@ -21,8 +21,13 @@ import type { JSX } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LubanFeatureRpcInterface } from '@luban-cad/shared';
 import type { BodyInfo, FeatureTreeEntry, SketchEntityDto, VariableDto } from '@luban-cad/shared';
 import { clearSketchClipboard, copySketchById } from '../internal/sketch-clipboard.js';
+import {
+  sketchV2OutputDesignRead,
+  sketchV2OutputDesignUnavailable,
+} from './sketch-v2-output-fixtures.js';
 
 const mocks = vi.hoisted(() => ({
   emphasizeElements: vi.fn(),
@@ -1918,5 +1923,306 @@ describe('R2-WEB-WRITE：特征编辑入口三态门（VITE_RPC_V2_WRITE_MODE）
     const menu = screen.getByRole('menu', { name: '特征菜单' });
     const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
     expect(edit.disabled).toBe(true);
+  });
+});
+
+// ── W-16（default-off）：v2 草图编辑入口 ─────────────────────────────────────
+// 仅当 VITE_SKETCH_V2_EDITOR=enforce 且 VITE_SKETCH_V2_MODE≠off 时启用：
+// 三路编辑入口（双击 / 右键「编辑…」/ 特征行「编辑 <基础草图>…」）先经只读
+// getSketchDesign 探针；v2 → enterSketch + v2 design 平面、不开 legacy 对话框；
+// not-v2/migration-required → legacy 原路径；其它不可读/非法 → 本地化错误、
+// 零进入。默认/off/shadow 构建零探针、逐字不变。
+describe('W-16：v2 草图编辑入口（default-off）', () => {
+  const DESIGN_FRAME = {
+    origin: { x: 1, y: 2, z: 3 },
+    xAxis: { x: 1, y: 0, z: 0 },
+    yAxis: { x: 0, y: 1, z: 0 },
+    normal: { x: 0, y: 0, z: 1 },
+  };
+  const OTHER_FRAME = {
+    origin: { x: 4, y: 5, z: 6 },
+    xAxis: { x: 1, y: 0, z: 0 },
+    yAxis: { x: 0, y: 1, z: 0 },
+    normal: { x: 0, y: 0, z: 1 },
+  };
+  /** v2 design read 平面帧 → SketchPlaneDto（yAxis 由既有右手系重建，不发布）。 */
+  const DESIGN_PLANE_DTO = {
+    origin: { x: 1, y: 2, z: 3 },
+    normal: { x: 0, y: 0, z: 1 },
+    xDir: { x: 1, y: 0, z: 0 },
+  };
+
+  function designWithResolvedFrame(frame: Record<string, unknown>): Record<string, unknown> {
+    const base = sketchV2OutputDesignRead();
+    const definition = base.definition as Record<string, unknown>;
+    const plane = definition.plane as Record<string, unknown>;
+    return { ...base, definition: { ...definition, plane: { ...plane, resolvedFrame: frame } } };
+  }
+
+  interface RpcClientStub {
+    readonly getSketchDesign: ReturnType<typeof vi.fn>;
+    readonly getSketch: ReturnType<typeof vi.fn>;
+    readonly applyOp: ReturnType<typeof vi.fn>;
+  }
+
+  function stubFeatureRpc(getSketchDesign: ReturnType<typeof vi.fn>): RpcClientStub {
+    const stub: RpcClientStub = {
+      getSketchDesign,
+      getSketch: vi.fn(async () => undefined),
+      applyOp: vi.fn(async () => ({ ok: true })),
+    };
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue(
+      stub as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>,
+    );
+    return stub;
+  }
+
+  function stubDesign(design: unknown): RpcClientStub {
+    return stubFeatureRpc(vi.fn(async () => design));
+  }
+
+  function enableV2EditEntry(): void {
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+  }
+
+  const W16_ENTRIES: FeatureTreeEntry[] = [
+    {
+      id: 'v2sk', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0,
+      // 故意带 legacy params.plane：v2 入口必须忽略它，改用 design 平面帧。
+      params: { plane: FRONT_PLANE_DTO }, paramsVersion: 2,
+    },
+    {
+      id: 'v1sk', featureType: 'sketch', orderKey: 2, suppressed: false, status: 0,
+      params: { plane: FRONT_PLANE_DTO },
+    },
+    {
+      id: 'v2other', featureType: 'sketch', orderKey: 3, suppressed: false, status: 0,
+      params: {}, paramsVersion: 2,
+    },
+    {
+      id: 'f1', featureType: 'extrude', orderKey: 4, suppressed: false, status: 0,
+      params: { sketchId: 'v2sk' },
+    },
+  ];
+
+  function renderTree(): void {
+    render(<FeatureTree entries={W16_ENTRIES} connection={partsConnection([]) as never} />);
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('默认 off：v2 行仍禁入、零 getSketchDesign；v1 双击走原对话框（逐字不变）', async () => {
+    const user = userEvent.setup();
+    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
+    renderTree();
+    fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(true);
+    expect(edit.getAttribute('title')).toBeTruthy();
+    fireEvent.mouseDown(document.body);
+    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
+    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v1sk');
+    expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(FRONT_PLANE_DTO);
+    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'v1sk' });
+    expect(stub.getSketchDesign).not.toHaveBeenCalled();
+  });
+
+  it('editor shadow：零探针、v2 行仍禁入（行为逐字不变）', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'shadow');
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+    const user = userEvent.setup();
+    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
+    renderTree();
+    fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    expect((within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement).disabled)
+      .toBe(true);
+    fireEvent.mouseDown(document.body);
+    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
+    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'v1sk' });
+    expect(stub.getSketchDesign).not.toHaveBeenCalled();
+  });
+
+  it('editor enforce 但只读 VITE_SKETCH_V2_MODE=off：零探针、v2 行仍禁入', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'off');
+    const user = userEvent.setup();
+    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
+    renderTree();
+    fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    expect((within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement).disabled)
+      .toBe(true);
+    fireEvent.mouseDown(document.body);
+    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
+    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'v1sk' });
+    expect(stub.getSketchDesign).not.toHaveBeenCalled();
+  });
+
+  it('双击 v2 行：enterSketch + v2 design 平面；不开 legacy 对话框、零 legacy 写', async () => {
+    enableV2EditEntry();
+    const user = userEvent.setup();
+    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
+    const enterSketchSpy = vi.spyOn(usePartStudioStore.getState(), 'enterSketch');
+    const openSketchDialogSpy = vi.spyOn(usePartStudioStore.getState(), 'openSketchDialog');
+    renderTree();
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+    const sketch = usePartStudioStore.getState().sketch;
+    expect(enterSketchSpy).toHaveBeenCalledWith('v2sk');
+    expect(sketch.activeSketchId).toBe('v2sk');
+    // 平面来自 v2 design read，不是树行 legacy params.plane（FRONT）。
+    expect(sketch.activeSketchPlane).toEqual(DESIGN_PLANE_DTO);
+    expect(sketch.activeSketchPlane).not.toEqual(FRONT_PLANE_DTO);
+    expect(openSketchDialogSpy).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(stub.getSketchDesign).toHaveBeenCalledWith('test.bim', 'v2sk');
+    expect(stub.getSketch).not.toHaveBeenCalled();
+    expect(stub.applyOp).not.toHaveBeenCalled();
+  });
+
+  it('右键「编辑…」v2 行：同一 helper/同一 v2 直达（菜单收合、不开对话框）', async () => {
+    enableV2EditEntry();
+    const user = userEvent.setup();
+    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
+    renderTree();
+    fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(false);
+    await user.click(edit);
+    await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v2sk');
+    expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(DESIGN_PLANE_DTO);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(stub.getSketchDesign).toHaveBeenCalledWith('test.bim', 'v2sk');
+  });
+
+  it('特征行「编辑 <基础草图>…」指向 v2：同一 v2 直达，不开 legacy 对话框', async () => {
+    enableV2EditEntry();
+    const user = userEvent.setup();
+    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
+    renderTree();
+    fireEventContextMenu(screen.getByTestId('tree-row-f1'));
+    const menu = screen.getByRole('menu', { name: '特征菜单' });
+    const editProfile = within(menu).getByTestId('tree-menu-edit-profile-sketch') as HTMLButtonElement;
+    expect(editProfile.disabled).toBe(false);
+    await user.click(editProfile);
+    await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v2sk');
+    expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(DESIGN_PLANE_DTO);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(stub.getSketchDesign).toHaveBeenCalledWith('test.bim', 'v2sk');
+  });
+
+  it.each(['sketch/not-v2', 'sketch/migration-required'])(
+    'enforce 下 v1 探针为 %s → legacy 原路径（params 平面 + SketchDialog）',
+    async (code) => {
+      enableV2EditEntry();
+      const user = userEvent.setup();
+      const stub = stubDesign(sketchV2OutputDesignUnavailable(code));
+      renderTree();
+      await user.dblClick(screen.getByTestId('tree-row-v1sk'));
+      await waitFor(() => expect(usePartStudioStore.getState().dialog)
+        .toMatchObject({ active: 'sketch', sketchId: 'v1sk' }));
+      expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
+      expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v1sk');
+      expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(FRONT_PLANE_DTO);
+      expect(stub.getSketchDesign).toHaveBeenCalledWith('test.bim', 'v1sk');
+      expect(stub.getSketch).not.toHaveBeenCalled();
+      expect(stub.applyOp).not.toHaveBeenCalled();
+    },
+  );
+
+  it('v2 设计不可读：本地化稳定错误、零进入、不开 legacy 对话框、零写', async () => {
+    enableV2EditEntry();
+    const user = userEvent.setup();
+    const stub = stubDesign(sketchV2OutputDesignUnavailable('sketch/format-unavailable'));
+    renderTree();
+    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-output/design-unavailable');
+    expect(error.getAttribute('data-v2-error-path')).toBe('sketchDesign:v1sk.code');
+    expect(error.textContent).toContain('v2 草图设计不可读');
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().sketch.activeSketchId).toBeNull();
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(stub.getSketch).not.toHaveBeenCalled();
+    expect(stub.applyOp).not.toHaveBeenCalled();
+  });
+
+  it('v2 设计结构非法：fail-closed 本地化错误、零进入', async () => {
+    enableV2EditEntry();
+    const user = userEvent.setup();
+    const stub = stubDesign({ kind: 'v2', extra: true });
+    renderTree();
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-output/design-invalid');
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(stub.getSketchDesign).toHaveBeenCalledTimes(1);
+  });
+
+  it('显式 v2 行探针报 legacy（身份矛盾）：fail-closed，不按 legacy 进入', async () => {
+    enableV2EditEntry();
+    const user = userEvent.setup();
+    stubDesign(sketchV2OutputDesignUnavailable('sketch/not-v2'));
+    renderTree();
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/identity-mismatch');
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+  });
+
+  it('重复点击防抖：同节点在途只发一次探针', async () => {
+    enableV2EditEntry();
+    let resolveProbe: ((design: unknown) => void) | undefined;
+    const getSketchDesign = vi.fn(() => new Promise<unknown>((resolve) => {
+      resolveProbe = resolve;
+    }));
+    const stub = stubFeatureRpc(getSketchDesign);
+    const user = userEvent.setup();
+    renderTree();
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    expect(stub.getSketchDesign).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveProbe?.(designWithResolvedFrame(DESIGN_FRAME));
+    });
+    await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+    expect(stub.getSketchDesign).toHaveBeenCalledTimes(1);
+  });
+
+  it('竞态：新点击取代旧探针，迟到的旧结果不落地', async () => {
+    enableV2EditEntry();
+    const resolvers = new Map<string, (design: unknown) => void>();
+    const getSketchDesign = vi.fn((_key: string, sketchId: string) => new Promise<unknown>((resolve) => {
+      resolvers.set(sketchId, resolve);
+    }));
+    stubFeatureRpc(getSketchDesign);
+    const user = userEvent.setup();
+    renderTree();
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    await user.dblClick(screen.getByTestId('tree-row-v2other'));
+    expect(getSketchDesign).toHaveBeenCalledTimes(2);
+    // 旧节点结果迟到：epoch 已过期 → 丢弃。
+    await act(async () => {
+      resolvers.get('v2sk')?.(designWithResolvedFrame(OTHER_FRAME));
+    });
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    // 最新节点结果落地。
+    await act(async () => {
+      resolvers.get('v2other')?.(designWithResolvedFrame(DESIGN_FRAME));
+    });
+    await waitFor(() => expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v2other'));
+    expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(DESIGN_PLANE_DTO);
   });
 });

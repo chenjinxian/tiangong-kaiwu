@@ -25,8 +25,19 @@ import {
 } from '@itwin/core-frontend';
 import { useTranslation } from 'react-i18next';
 import { DialogHeaderButtons } from './DialogHeaderButtons.js';
-import type { BodyInfo, FeatureOp, FeatureOpResult, HoleVertexRef, PreviewResult, VariableDto } from '@luban-cad/shared';
-import { LubanFeatureRpcInterface } from '@luban-cad/shared';
+import type {
+  BodyInfo,
+  FeatureOp,
+  FeatureOpResult,
+  HolePositionRefV2,
+  HoleVertexRef,
+  PreviewResult,
+  VariableDto,
+} from '@luban-cad/shared';
+import {
+  LubanFeatureRpcInterface,
+  validateHolePositionRefsV2,
+} from '@luban-cad/shared';
 import { useWorkspaceRef } from '../../../common/workspace/use-workspace-ref.js';
 import { FeaturePreviewOverlay } from '../canvas/FeaturePreviewOverlay.js';
 import { useDialogCommandHandler } from '../internal/dialog-commands.js';
@@ -52,6 +63,28 @@ import {
   planRpcV2Preview,
   planRpcV2Write,
 } from '../internal/rpc-v2-write-gate.js';
+import {
+  buildSketchV2OutputView,
+  classifySketchV2DesignRead,
+  currentSketchV2OutputUiMode,
+  formatSketchV2OutputUiIssue,
+  parseSketchV2OutputRead,
+  sketchV2HolePositionRefsFromView,
+  sketchV2HoleSelectedKeysFromStoredRefs,
+  sketchV2SelectionPins,
+  sketchV2SelectionPinsChanged,
+  type SketchV2HolePositionRefsBuildResult,
+  type SketchV2HolePositionView,
+  type SketchV2OutputUiIssue,
+  type SketchV2OutputView,
+  type SketchV2SelectionPins,
+} from '../internal/sketch-v2-output-ui.js';
+import {
+  currentSketchV2CanvasPickMode,
+  sketchV2CanvasPickIssueMessage,
+  useSketchV2CanvasPick,
+  type SketchV2CanvasPickIssue,
+} from '../internal/sketch-v2-canvas-pick.js';
 import { V2CreateDeclarationHint, V2WriteDeclarationHint } from './V2WriteDeclarationHint.js';
 
 const INCH_MM = 25.4;
@@ -65,6 +98,12 @@ interface HoleLocationOption {
   label: string;
   pointId?: number;
   vertex?: HoleVertexRef;
+  /** v2 候选的 canonical 身份（只用于显示/测试定位；写载荷由 output 视图生成）。 */
+  v2?: {
+    readonly kind: 'point' | 'vertex';
+    readonly entityId: string;
+    readonly vertexId?: string;
+  };
 }
 
 export interface HoleDialogSketchOption {
@@ -150,6 +189,34 @@ function numberText(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toFixed(4))) : '';
 }
 
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** 编辑回显的 v2 孔位结构引用（严格 shared validator；缺省=无 v2 结构引用）。 */
+type InitialHolePositionRefs =
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'v2'; readonly refs: readonly HolePositionRefV2[] }
+  | { readonly kind: 'invalid'; readonly issue: SketchV2OutputUiIssue };
+
+function readInitialHolePositionRefs(value: unknown): InitialHolePositionRefs {
+  if (!isRecordValue(value) || value.positionRefsV2 === undefined) return { kind: 'absent' };
+  const validated = validateHolePositionRefsV2(value, 'params');
+  if (!validated.ok || validated.value?.positionRefsV2 === undefined) {
+    const first = validated.diagnostics[0];
+    return {
+      kind: 'invalid',
+      issue: {
+        code: first?.code ?? 'rpc-v2/invalid-envelope',
+        path: first?.path === undefined || first.path === '' ? 'params.positionRefsV2' : first.path,
+        message: first?.message ?? 'invalid positionRefsV2',
+      },
+    };
+  }
+  return { kind: 'v2', refs: validated.value.positionRefsV2 };
+}
+
+
 export function HoleDialog({
   featureName, featureId, initialParams, paramsVersion, paramsDigest, paramsIdentityError,
   featureInstanceId, refVersion,
@@ -160,8 +227,18 @@ export function HoleDialog({
 }: HoleDialogProps): React.JSX.Element {
   const { t } = useTranslation();
   const partStudioId = useWorkspaceRef()?.modelId;
+  // C3-W15（build-time 默认 off）：enforce 下先严格判定 v2；v2 草图的孔位
+  // 引用仍是数字 entityId/pointId 契约，canonical output 身份无法映射 →
+  // fail-closed（不伪造 pointIds/vertexRefs，不回退 legacy 坐标）。
+  const v2OutputUiMode = currentSketchV2OutputUiMode();
   const variablesDialogActive = usePartStudioStore((s) => s.variablesDialog.active);
   const initial = React.useMemo(() => readInitialParams(initialParams), [initialParams]);
+  // C3 v1.90 hole additive：编辑回显的 positionRefsV2 走 shared 严格 validator
+  // （unknown key/kind/数字 id/与 legacy 互斥），仅 v2 路径消费；v1 逐字不变。
+  const initialPositionRefs = React.useMemo(
+    () => readInitialHolePositionRefs(initialParams),
+    [initialParams],
+  );
   const editMode = featureId !== undefined;
   // R1-FIX：已落库 params 含 v2 面/体身份或树行声明 v2 → web 不做 v2 编辑
   //（禁提交/禁预览，避免 stale 引用转发或静默 strip 后按 v1 改写）；非法
@@ -202,7 +279,21 @@ export function HoleDialog({
   const [sketchId, setSketchId] = React.useState<string>(() => initial.sketchId ?? sketches[0]?.id ?? '');
   const [options, setOptions] = React.useState<HoleLocationOption[] | undefined>(undefined);
   const [pointsError, setPointsError] = React.useState<string | undefined>(undefined);
+  const [v2Issue, setV2Issue] = React.useState<SketchV2OutputUiIssue | undefined>(undefined);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  // C3 v1.90 hole（output UI enforce 且草图 v2 时才有值）：孔位候选/提交只来自
+  // 同一严格 output 视图；undefined = v1 路径（既有 getSketch 语义逐字不变）。
+  const [sketchV2Output, setSketchV2Output] = React.useState<SketchV2OutputView | undefined>(undefined);
+  // v2 选择绑定 design/output pins；重读头变化 → 清空选择并要求重选。
+  const v2SelectionPinsRef = React.useRef<SketchV2SelectionPins | undefined>(undefined);
+  const [v2PinsChanged, setV2PinsChanged] = React.useState<
+    { readonly previous: SketchV2SelectionPins; readonly next: SketchV2SelectionPins } | undefined
+  >(undefined);
+  // R-SKETCH-19（默认 off）：受控画布拾取——只在显式武装时监听画布，命中只回调
+  // 既有候选键（与列表 checkbox 同一 setSelected），不写模型/选择权威。
+  const canvasPickMode = currentSketchV2CanvasPickMode();
+  const [canvasPickActive, setCanvasPickActive] = React.useState(false);
+  const [canvasPickIssue, setCanvasPickIssue] = React.useState<SketchV2CanvasPickIssue | undefined>(undefined);
   const [unit, setUnit] = React.useState<HoleUnit>('mm');
   const [diameter, setDiameter] = React.useState(() => numberText(initial.diameterMm ?? 5) || '5');
   const [holeStyle, setHoleStyle] = React.useState<HoleStyle>(() => initial.holeStyle ?? 'simple');
@@ -277,77 +368,325 @@ export function HoleDialog({
   const initialSelectionPending = React.useRef(
     featureId !== undefined && (initial.pointIds !== undefined || initial.vertexRefs !== undefined),
   );
+  // 初始回显只在挂载时语义有效（与既有 v1 预选一致）；用 ref 固定，避免
+  // 父级重建 initialParams 对象导致 effect 重复读取。
+  const initialRef = React.useRef(initial);
+  const initialPositionRefsRef = React.useRef(initialPositionRefs);
+
+  /** v2 孔位候选的可读标签 + canonical 身份（entityId / vertexId）。 */
+  const v2VertexRoleLabel = React.useCallback(
+    (role: NonNullable<SketchV2HolePositionView['role']>): string => {
+      if (typeof role === 'string') {
+        switch (role) {
+          case 'start': return t('partStudio.holeDialog.v2RoleStart');
+          case 'end': return t('partStudio.holeDialog.v2RoleEnd');
+          case 'center': return t('partStudio.holeDialog.v2RoleCenter');
+          case 'point': return t('partStudio.holeDialog.v2RolePoint');
+          case 'anchor': return t('partStudio.holeDialog.v2RoleAnchor');
+          case 'majorAxis': return t('partStudio.holeDialog.v2RoleMajorAxis');
+          default: return t('partStudio.holeDialog.v2RoleMinorAxis');
+        }
+      }
+      if ('vertex' in role) return t('partStudio.holeDialog.v2RoleVertex', { index: String(role.vertex) });
+      if ('corner' in role) return t('partStudio.holeDialog.v2RoleCorner', { index: String(role.corner) });
+      if ('controlPoint' in role) return t('partStudio.holeDialog.v2RoleControlPoint', { index: String(role.controlPoint) });
+      return t('partStudio.holeDialog.v2RoleFitPoint', { index: String(role.fitPoint) });
+    },
+    [t],
+  );
+  const v2HolePositionLabel = React.useCallback((position: SketchV2HolePositionView): string => {
+    if (position.kind === 'point') {
+      return t('partStudio.holeDialog.v2IdentityLabel', {
+        label: t('partStudio.holeDialog.pointLabel', { index: position.entityOrdinal }),
+        id: position.entityId,
+      });
+    }
+    const entityName = position.entityKind === 'line'
+      ? t('partStudio.holeDialog.lineName', { id: position.entityId })
+      : position.entityKind === 'arc'
+        ? t('partStudio.holeDialog.arcName', { id: position.entityId })
+        : position.entityKind === 'circle'
+          ? t('partStudio.holeDialog.circleName', { id: position.entityId })
+          : t('partStudio.holeDialog.splineName', { id: position.entityId });
+    const roleName = position.role === undefined ? '' : v2VertexRoleLabel(position.role);
+    return t('partStudio.holeDialog.v2IdentityLabel', {
+      label: `${entityName} ${roleName}`.trim(),
+      id: position.vertexId ?? position.entityId,
+    });
+  }, [t, v2VertexRoleLabel]);
+  // v2 提交载荷计划：选择键 → positionRefsV2（全 pin canonical 身份）；空/非法
+  // 选择时 kind!=ready（✓ 禁用，confirm/preview 零写）。
+  const v2PositionRefsPlan: SketchV2HolePositionRefsBuildResult | undefined = React.useMemo(
+    () => (sketchV2Output === undefined
+      ? undefined
+      : sketchV2HolePositionRefsFromView(sketchV2Output, selected)),
+    [sketchV2Output, selected],
+  );
 
   React.useEffect(() => {
+    // 重读/换草图/换连接：清旧诊断；**不**在重读开始时强制退出拾取——
+    // 新 output 到达后由 useSketchV2CanvasPick 的 pins 比对给 stale 稳定错误
+    // （否则先卸载监听会吞掉 stale 证据）。换草图入口显式复位（handleSketchChange）。
+    setCanvasPickIssue(undefined);
     if (!sketchId || !connectionKey) {
       setOptions(undefined);
       setPointsError(undefined);
+      setV2Issue(undefined);
       setSelected(new Set());
+      setSketchV2Output(undefined);
+      setV2PinsChanged(undefined);
+      v2SelectionPinsRef.current = undefined;
       return;
     }
     const epoch = ++epochRef.current;
     setPointsError(undefined);
+    setV2Issue(undefined);
+    setV2PinsChanged(undefined);
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
-    LubanFeatureRpcInterface.getClient()
-      .getSketch(connectionKey, sketchId, ...scopeArgs)
-      .then((rawSketch) => {
-        if (epochRef.current !== epoch) return;
-        // R2-WEB：孔位读面统一走 readSketchOrThrow；非法 v2 草图整张拒收
-        //（抛稳定 code/path → catch 置 pointsError，候选为空 → 零写）。
-        const sketch = rawSketch === undefined
-          ? undefined
-          : readSketchOrThrow(rawSketch, `sketch:${sketchId}`).sketch;
-        // Onshape「要放置孔的点」= 草图 point + 曲线顶点（线/弧端点、圆/弧中心）。
-        const next: HoleLocationOption[] = [];
-        let pointIndex = 0;
-        for (const e of sketch?.entities ?? []) {
-          if (e.kind === 'point') {
-            pointIndex += 1;
-            next.push({
-              key: `p:${e.id}`,
-              label: t('partStudio.holeDialog.pointLabel', { index: pointIndex }),
-              pointId: e.id,
-            });
-          } else if (e.kind === 'line') {
-            const name = t('partStudio.holeDialog.lineName', { id: e.id });
-            next.push({ key: `${e.id}:start`, label: t('partStudio.holeDialog.vertexStart', { name }), vertex: { entityId: e.id, part: 'start' } });
-            next.push({ key: `${e.id}:end`, label: t('partStudio.holeDialog.vertexEnd', { name }), vertex: { entityId: e.id, part: 'end' } });
-          } else if (e.kind === 'arc') {
-            const name = t('partStudio.holeDialog.arcName', { id: e.id });
-            next.push({ key: `${e.id}:start`, label: t('partStudio.holeDialog.vertexStart', { name }), vertex: { entityId: e.id, part: 'start' } });
-            next.push({ key: `${e.id}:end`, label: t('partStudio.holeDialog.vertexEnd', { name }), vertex: { entityId: e.id, part: 'end' } });
-            next.push({ key: `${e.id}:center`, label: t('partStudio.holeDialog.vertexCenter', { name }), vertex: { entityId: e.id, part: 'center' } });
-          } else if (e.kind === 'circle') {
-            const name = t('partStudio.holeDialog.circleName', { id: e.id });
-            next.push({ key: `${e.id}:center`, label: t('partStudio.holeDialog.vertexCenter', { name }), vertex: { entityId: e.id, part: 'center' } });
-          } else {
-            const name = t('partStudio.holeDialog.splineName', { id: e.id });
-            next.push({ key: `${e.id}:start`, label: t('partStudio.holeDialog.vertexStart', { name }), vertex: { entityId: e.id, part: 'start' } });
-            next.push({ key: `${e.id}:end`, label: t('partStudio.holeDialog.vertexEnd', { name }), vertex: { entityId: e.id, part: 'end' } });
-          }
-        }
-        setOptions(next);
-        // Onshape 不预选孔位；edit 模式仅回显落库的 pointIds/vertexRefs（一次）。
-        if (initialSelectionPending.current) {
-          const available = new Set(next.map((x) => x.key));
-          const keys = [
-            ...(initial.pointIds ?? []).map((id) => `p:${id}`),
-            ...(initial.vertexRefs ?? []).map((r) => `${r.entityId}:${r.part}`),
-          ];
-          setSelected(new Set(keys.filter((key) => available.has(key))));
-          initialSelectionPending.current = false;
+    const client = LubanFeatureRpcInterface.getClient();
+    const failClosed = (issue: SketchV2OutputUiIssue): void => {
+      setOptions(undefined);
+      setSelected(new Set());
+      setSketchV2Output(undefined);
+      setV2Issue(issue);
+      setPointsError(issue.reason === undefined
+        ? t('partStudio.holeDialog.v2Unavailable', { code: issue.code, path: issue.path })
+        : t('partStudio.holeDialog.v2UnavailableReason', {
+          code: issue.code,
+          path: issue.path,
+          reason: issue.reason,
+        }));
+    };
+    const applySketch = (rawSketch: unknown, enforceV2: boolean): void => {
+      // R2-WEB：孔位读面统一走 readSketchOrThrow；非法 v2 草图整张拒收
+      //（抛稳定 code/path → catch 置 pointsError，候选为空 → 零写）。
+      const read = rawSketch === undefined
+        ? undefined
+        : readSketchOrThrow(rawSketch, `sketch:${sketchId}`);
+      // C3-W15：enforce 下 getSketch 报 v2 身份与 design 判定矛盾 → fail-closed
+      //（绝不用 legacy entities 伪造孔位）。
+      if (enforceV2 && read?.identity.kind === 'v2') {
+        failClosed({
+          code: 'web-sketch-v2-output/design-invalid',
+          path: `sketch:${sketchId}`,
+          message: 'getSketch reports v2 fields while the v2 design read reported a legacy row',
+        });
+        return;
+      }
+      // 离开 v2（legacy 行/off 构建）：孔位恢复既有 legacy 语义。
+      setSketchV2Output(undefined);
+      v2SelectionPinsRef.current = undefined;
+      const sketch = read?.sketch;
+      // Onshape「要放置孔的点」= 草图 point + 曲线顶点（线/弧端点、圆/弧中心）。
+      const next: HoleLocationOption[] = [];
+      let pointIndex = 0;
+      for (const e of sketch?.entities ?? []) {
+        if (e.kind === 'point') {
+          pointIndex += 1;
+          next.push({
+            key: `p:${e.id}`,
+            label: t('partStudio.holeDialog.pointLabel', { index: pointIndex }),
+            pointId: e.id,
+          });
+        } else if (e.kind === 'line') {
+          const name = t('partStudio.holeDialog.lineName', { id: e.id });
+          next.push({ key: `${e.id}:start`, label: t('partStudio.holeDialog.vertexStart', { name }), vertex: { entityId: e.id, part: 'start' } });
+          next.push({ key: `${e.id}:end`, label: t('partStudio.holeDialog.vertexEnd', { name }), vertex: { entityId: e.id, part: 'end' } });
+        } else if (e.kind === 'arc') {
+          const name = t('partStudio.holeDialog.arcName', { id: e.id });
+          next.push({ key: `${e.id}:start`, label: t('partStudio.holeDialog.vertexStart', { name }), vertex: { entityId: e.id, part: 'start' } });
+          next.push({ key: `${e.id}:end`, label: t('partStudio.holeDialog.vertexEnd', { name }), vertex: { entityId: e.id, part: 'end' } });
+          next.push({ key: `${e.id}:center`, label: t('partStudio.holeDialog.vertexCenter', { name }), vertex: { entityId: e.id, part: 'center' } });
+        } else if (e.kind === 'circle') {
+          const name = t('partStudio.holeDialog.circleName', { id: e.id });
+          next.push({ key: `${e.id}:center`, label: t('partStudio.holeDialog.vertexCenter', { name }), vertex: { entityId: e.id, part: 'center' } });
         } else {
-          setSelected(new Set());
+          const name = t('partStudio.holeDialog.splineName', { id: e.id });
+          next.push({ key: `${e.id}:start`, label: t('partStudio.holeDialog.vertexStart', { name }), vertex: { entityId: e.id, part: 'start' } });
+          next.push({ key: `${e.id}:end`, label: t('partStudio.holeDialog.vertexEnd', { name }), vertex: { entityId: e.id, part: 'end' } });
         }
-        if (next.length === 0) setPointsError(t('partStudio.holeDialog.noPoints'));
-      })
-      .catch((e: unknown) => {
-        if (epochRef.current !== epoch) return;
-        setOptions(undefined);
+      }
+      setOptions(next);
+      setV2Issue(undefined);
+      // Onshape 不预选孔位；edit 模式仅回显落库的 pointIds/vertexRefs（一次）。
+      if (initialSelectionPending.current) {
+        const available = new Set(next.map((x) => x.key));
+        const keys = [
+          ...(initialRef.current.pointIds ?? []).map((id) => `p:${id}`),
+          ...(initialRef.current.vertexRefs ?? []).map((r) => `${r.entityId}:${r.part}`),
+        ];
+        setSelected(new Set(keys.filter((key) => available.has(key))));
+        initialSelectionPending.current = false;
+      } else {
         setSelected(new Set());
-        setPointsError(e instanceof Error ? e.message : String(e));
-      });
-  }, [sketchId, connectionKey, partStudioId, t]);
+      }
+      if (next.length === 0) setPointsError(t('partStudio.holeDialog.noPoints'));
+    };
+    const applyReadError = (e: unknown): void => {
+      setOptions(undefined);
+      setSelected(new Set());
+      setV2Issue(undefined);
+      setSketchV2Output(undefined);
+      setPointsError(e instanceof Error ? e.message : String(e));
+    };
+    const fetchLegacy = (enforceV2: boolean): void => {
+      client.getSketch(connectionKey, sketchId, ...scopeArgs).then(
+        (rawSketch) => {
+          if (epochRef.current !== epoch) return;
+          // 原实现 `.then(...).catch(...)`：readSketchOrThrow 的稳定异常也走
+          // 同一错误面；改成双参 then 后必须在 fulfilled 内显式捕获。
+          try {
+            applySketch(rawSketch, enforceV2);
+          } catch (e) {
+            applyReadError(e);
+          }
+        },
+        (e: unknown) => {
+          if (epochRef.current !== epoch) return;
+          applyReadError(e);
+        },
+      );
+    };
+    // C3 v1.90 hole：严格 output → 孔位候选/选择；候选只来自同一 output 视图。
+    const applyV2Output = (view: SketchV2OutputView): void => {
+      const nextOptions: HoleLocationOption[] = view.holePositions.map((position) => ({
+        key: position.key,
+        label: v2HolePositionLabel(position),
+        v2: {
+          kind: position.kind,
+          entityId: position.entityId,
+          ...(position.vertexId === undefined ? {} : { vertexId: position.vertexId }),
+        },
+      }));
+      // 编辑回显：仅当当前草图是初始草图时消费 stored positionRefsV2；结构引用
+      // 解析不到当前 output / 与 legacy refs 混用 → fail-closed（不提供非法编辑）。
+      let storedKeys: readonly string[] | undefined;
+      const initialParamsForSelection = initialRef.current;
+      const initialRefs = initialPositionRefsRef.current;
+      if (initialParamsForSelection.sketchId === sketchId) {
+        if (initialRefs.kind === 'invalid') {
+          failClosed(initialRefs.issue);
+          return;
+        }
+        if (initialRefs.kind === 'v2') {
+          const matched = sketchV2HoleSelectedKeysFromStoredRefs(
+            view,
+            initialRefs.refs,
+            'params.positionRefsV2',
+          );
+          if (matched.kind !== 'ready') {
+            failClosed(matched.issue);
+            return;
+          }
+          storedKeys = matched.selectedKeys;
+        } else if (initialParamsForSelection.pointIds !== undefined
+          || initialParamsForSelection.vertexRefs !== undefined) {
+          failClosed({
+            code: 'web-sketch-v2-output/hole-position-selection-invalid',
+            path: 'params.pointIds',
+            message: 'legacy pointIds/vertexRefs have no stable meaning on a v2 sketch row; re-select hole positions',
+          });
+          return;
+        }
+      }
+      setSketchV2Output(view);
+      setV2Issue(undefined);
+      setOptions(nextOptions);
+      setPointsError(nextOptions.length === 0 ? t('partStudio.holeDialog.noPoints') : undefined);
+      const nextPins = sketchV2SelectionPins(view);
+      const previous = v2SelectionPinsRef.current;
+      const sameSketch = previous !== undefined && previous.sketchId === nextPins.sketchId;
+      const pinsChanged = sameSketch && sketchV2SelectionPinsChanged(previous!, nextPins);
+      v2SelectionPinsRef.current = nextPins;
+      if (pinsChanged) {
+        // design/output 头已变化：旧选择指向 stale pins → 清空并要求重选。
+        setV2PinsChanged({ previous: previous!, next: nextPins });
+        setSelected(new Set());
+        return;
+      }
+      if (sameSketch) {
+        // 同一 sketch 同 pins 的重读：保留仍存在的选择（不隐式全选孔位）。
+        const available = new Set(nextOptions.map((option) => option.key));
+        setSelected((prev) => new Set([...prev].filter((key) => available.has(key))));
+        return;
+      }
+      // 首次装载 / 切换草图：edit 回显 stored v2 refs（一次），否则不预选。
+      setSelected(new Set(storedKeys ?? []));
+    };
+    const outputUiMode = currentSketchV2OutputUiMode();
+    if (outputUiMode.mode !== 'enforce') {
+      fetchLegacy(false);
+      return;
+    }
+    void (async () => {
+      let rawDesign: unknown;
+      try {
+        rawDesign = await client.getSketchDesign(connectionKey, sketchId, ...scopeArgs);
+      } catch (e) {
+        if (epochRef.current !== epoch) return;
+        failClosed({
+          code: 'web-sketch-v2-output/design-read-failed',
+          path: `sketchDesign:${sketchId}`,
+          message: e instanceof Error ? e.message : String(e),
+        });
+        return;
+      }
+      if (epochRef.current !== epoch) return;
+      const design = classifySketchV2DesignRead(rawDesign, `sketchDesign:${sketchId}`);
+      if (design.kind === 'legacy') {
+        // v1 行：既有 getSketch 路径（enforce 下唯一允许的 legacy 回退面）。
+        fetchLegacy(true);
+        return;
+      }
+      if (design.kind !== 'v2') {
+        failClosed(design.issue);
+        return;
+      }
+      // v2：孔位候选只来自 getSketchV2Output（shared 严格 parser）；不可用/
+      // stale/under-constrained/身份矛盾 → fail-closed，绝不回退 getSketch。
+      let rawOutput: unknown;
+      try {
+        rawOutput = await client.getSketchV2Output(connectionKey, sketchId, ...scopeArgs);
+      } catch (e) {
+        if (epochRef.current !== epoch) return;
+        failClosed({
+          code: 'web-sketch-v2-output/output-read-failed',
+          path: `sketchV2Output:${sketchId}`,
+          message: e instanceof Error ? e.message : String(e),
+        });
+        return;
+      }
+      if (epochRef.current !== epoch) return;
+      const output = parseSketchV2OutputRead(rawOutput, `sketchV2Output:${sketchId}`);
+      if (output.kind !== 'ready') {
+        failClosed(output.issue);
+        return;
+      }
+      // 防御（非权威）：即便响应自称 ready，也只接受 downstream-consumable 的
+      // solved/eligible output；under-constrained/ineligible → fail-closed。
+      const validity = output.result.output.validity;
+      if (validity.outputEligible !== true || validity.solveStatus !== 'solved') {
+        failClosed({
+          code: 'web-sketch-v2-output/output-unavailable',
+          path: `sketchV2Output:${sketchId}.output.validity`,
+          reason: validity.solveStatus === 'underConstrained' ? 'under-constrained' : 'output-ineligible',
+          message: 'sketch v2 output is not downstream consumable for hole placement',
+        });
+        return;
+      }
+      const built = buildSketchV2OutputView(
+        design.outcome.design,
+        output.result,
+        `sketchV2Output:${sketchId}`,
+      );
+      if (built.kind !== 'ready') {
+        failClosed(built.issue);
+        return;
+      }
+      if (epochRef.current !== epoch) return;
+      applyV2Output(built.view);
+    })();
+  }, [sketchId, connectionKey, partStudioId, t, v2HolePositionLabel]);
 
   /** 契约 mm 值 → 当前单位显示文本（4 位小数；仅显示投影，快照恒 mm）。 */
   const formatMmInUnit = (valueMm: number): string =>
@@ -508,8 +847,12 @@ export function HoleDialog({
   const countersinkValid = holeStyle !== 'countersink'
     || (Number.isFinite(countersinkDiameterMm) && countersinkDiameterMm > diameterMm
       && Number.isFinite(countersinkAngleDeg) && countersinkAngleDeg > 0 && countersinkAngleDeg < 180);
+  // C3 v1.90 hole：v2 路径必须拿到合法的 positionRefsV2 计划才可提交/预览；
+  // 空选择/未知候选/超上限/身份非法 → ✓ 禁用（零写、无 legacy 回退）。
+  const v2PositionRefsReady = sketchV2Output === undefined
+    || (v2PositionRefsPlan !== undefined && v2PositionRefsPlan.kind === 'ready');
   const submitDisabled = !canEdit || busy || !applyOp || !sketchId || selected.size === 0
-    || expressionFieldInvalid || v2EditBlocked || createBlocked
+    || expressionFieldInvalid || v2EditBlocked || createBlocked || !v2PositionRefsReady
     || !Number.isFinite(diameterMm) || diameterMm <= 0
     || (endBound === 'blind' && (!Number.isFinite(depthMm) || depthMm <= 0))
     || !counterboreValid || !countersinkValid;
@@ -518,10 +861,19 @@ export function HoleDialog({
     const selectedOptions = (options ?? []).filter((o) => selected.has(o.key));
     const pointIds = selectedOptions.flatMap((o) => (o.pointId === undefined ? [] : [o.pointId]));
     const vertexRefs = selectedOptions.flatMap((o) => (o.vertex === undefined ? [] : [o.vertex]));
+    // v2 行只发 positionRefsV2（canonical 身份），与 legacy pointIds/vertexRefs
+    // 互斥；v1 行逐字不变。
+    const v2Refs = sketchV2Output !== undefined && v2PositionRefsPlan?.kind === 'ready'
+      ? v2PositionRefsPlan.positionRefsV2
+      : undefined;
     return {
       sketchId,
-      ...(pointIds.length > 0 ? { pointIds } : {}),
-      ...(vertexRefs.length > 0 ? { vertexRefs } : {}),
+      ...(sketchV2Output !== undefined
+        ? (v2Refs === undefined ? {} : { positionRefsV2: [...v2Refs] })
+        : {
+            ...(pointIds.length > 0 ? { pointIds } : {}),
+            ...(vertexRefs.length > 0 ? { vertexRefs } : {}),
+          }),
       ...(holeStyle === 'counterbore'
         ? {
             holeStyle,
@@ -562,7 +914,8 @@ export function HoleDialog({
       tipAngleDeg,
       ...(direction === 'backward' ? { direction } : {}),
     };
-  }, [options, selected, sketchId, holeStyle, counterboreDiameterMm, counterboreDepthMm,
+  }, [options, selected, sketchId, sketchV2Output, v2PositionRefsPlan, holeStyle,
+    counterboreDiameterMm, counterboreDepthMm,
     countersinkDiameterMm, countersinkAngleDeg, diameterMm, endBound, depthMm, tipAngleDeg, direction,
     diameterExpressionActive, depthExpressionActive, diameterField, depthField,
     counterboreDiameterExpressionActive, counterboreDepthExpressionActive,
@@ -571,6 +924,63 @@ export function HoleDialog({
 
   // 预览宿主/动态几何（2026-11-08：后端 hole 影子求值 → TileRpc；失败静默无预览）。
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  // R-SKETCH-19（默认 off）：受控画布拾取。可用性 = flag enforce + v2 output 严格
+  // 可用（平面/候选/无 pin 变化）+ 可编辑 + 有 viewport；否则入口禁用/不渲染。
+  const canvasPickViews = React.useMemo(
+    () => (sketchV2Output === undefined ? [] : [sketchV2Output]),
+    [sketchV2Output],
+  );
+  const canvasPickAllowedKeys = React.useMemo(
+    () => new Set((options ?? []).map((option) => option.key)),
+    [options],
+  );
+  const canvasPickAvailable = canvasPickMode.mode === 'enforce'
+    && canEdit
+    && viewport != null
+    && sketchV2Output !== undefined
+    && sketchV2Output.plane !== undefined
+    && v2Issue === undefined
+    && v2PinsChanged === undefined
+    && (options?.length ?? 0) > 0;
+  React.useEffect(() => {
+    if (!canvasPickActive || canvasPickAvailable) return;
+    setCanvasPickActive(false);
+    // 拾取会话期间 design/output 头移动：稳定 stale 诊断（零写；不清旧选择由
+    // applyV2Output 的 pins-changed 路径负责）。
+    if (v2PinsChanged !== undefined) {
+      setCanvasPickIssue({
+        code: 'web-sketch-v2-canvas-pick/stale-output',
+        path: `sketchV2Output:${v2PinsChanged.next.sketchId}`,
+        message: 'the sketch output head changed after the canvas pick session armed',
+      });
+    }
+  }, [canvasPickActive, canvasPickAvailable, v2PinsChanged]);
+  useSketchV2CanvasPick({
+    // 会话存活以显式武装为准；output 换代由 hook 的 pins 比对给 stale 诊断
+    //（若与可用性 AND，则新 output 到达同帧 availability 变 false，stale 会被吞）。
+    active: canvasPickActive,
+    viewport,
+    views: canvasPickViews,
+    // 既有候选键（point:<entityId> / vertex:<vertexId>）——身份语义不因画布
+    // 拾取而改变；提交仍走同一 sketchV2HolePositionRefsFromView(selected)。
+    keyFor: (_view, position) => position.key,
+    allowedKeys: canvasPickAllowedKeys,
+    ignoreRef: rootRef,
+    onPick: (key) => {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.add(key);
+        return next;
+      });
+      setCanvasPickActive(false);
+      setCanvasPickIssue(undefined);
+    },
+    onIssue: (issue) => {
+      setCanvasPickIssue(issue);
+      setCanvasPickActive(false);
+    },
+    onCancel: () => setCanvasPickActive(false),
+  });
   const [previewHost, setPreviewHost] = React.useState<HTMLElement | null>(null);
   React.useEffect(() => {
     setPreviewHost((rootRef.current?.closest('.part-studio-canvas') as HTMLElement | null) ?? null);
@@ -638,6 +1048,15 @@ export function HoleDialog({
       return;
     }
     if (submitDisabled || !applyOp) return;
+    // C3 v1.90 hole 防御兜底（Enter/命令出口）：v2 路径缺合法 positionRefsV2
+    // 计划时绝不发 op（✓ 已禁用；此处保证零 applyOp，不回退 legacy refs）。
+    if (sketchV2Output !== undefined && selected.size > 0
+      && (v2PositionRefsPlan === undefined || v2PositionRefsPlan.kind !== 'ready')) {
+      setError(v2PositionRefsPlan === undefined
+        ? t('partStudio.holeDialog.noPoints')
+        : formatSketchV2OutputUiIssue(v2PositionRefsPlan.issue));
+      return;
+    }
     if (v2Gate.kind === 'v2-shadow' || createShadow) {
       setError(t('partStudio.rpcV2.shadowNoWrite'));
       return;
@@ -727,6 +1146,21 @@ export function HoleDialog({
     disabled ? 'part-studio-feature-dialog__tab--disabled' : '',
   ].filter(Boolean).join(' ');
 
+  // v2 视图下切换草图：同步清空 v2 候选/选择，避免旧 output refs 在新 sketchId
+  // 下短暂可提交；v1/off（sketchV2Output 恒 undefined）行为逐字不变。
+  const handleSketchChange = (next: string): void => {
+    setCanvasPickActive(false);
+    setCanvasPickIssue(undefined);
+    if (sketchV2Output !== undefined) {
+      setSketchV2Output(undefined);
+      setV2PinsChanged(undefined);
+      setOptions(undefined);
+      setSelected(new Set());
+      setV2Issue(undefined);
+    }
+    setSketchId(next);
+  };
+
   return (
     <div
       ref={rootRef}
@@ -808,25 +1242,106 @@ export function HoleDialog({
                 <path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" strokeLinecap="round" />
               </svg>
             </button>
+            {/* R-SKETCH-19（default off）：从画布拾取当前 v2 output 孔位候选。 */}
+            {canvasPickMode.mode === 'enforce' && sketchV2Output !== undefined && (
+              <button
+                type="button"
+                className={`part-studio-hole-dialog__canvas-pick${canvasPickActive ? ' is-active' : ''}`}
+                data-testid="hole-canvas-pick"
+                aria-pressed={canvasPickActive}
+                disabled={!canvasPickAvailable}
+                title={t('partStudio.sketchV2CanvasPick.prompt')}
+                onClick={() => {
+                  if (canvasPickActive) {
+                    setCanvasPickActive(false);
+                    return;
+                  }
+                  setCanvasPickIssue(undefined);
+                  setCanvasPickActive(true);
+                }}
+              >
+                {canvasPickActive
+                  ? t('partStudio.sketchV2CanvasPick.prompt')
+                  : t('partStudio.sketchV2CanvasPick.button')}
+              </button>
+            )}
           </div>
           {sketches.length > 1 && (
             <select id="hole-sketch" data-testid="hole-sketch-select" className="part-studio-feature-dialog__select part-studio-hole-dialog__sketch"
-              value={sketchId} onChange={(e) => setSketchId(e.target.value)}>
+              value={sketchId} onChange={(e) => handleSketchChange(e.target.value)}>
               {sketches.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           )}
           {sketches.length === 1 && (
             <select id="hole-sketch" data-testid="hole-sketch-select" aria-label={t('partStudio.holeDialog.locations')}
               className="part-studio-hole-dialog__hidden-select" tabIndex={-1} value={sketchId}
-              onChange={(e) => setSketchId(e.target.value)}>
+              onChange={(e) => handleSketchChange(e.target.value)}>
               {sketches.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           )}
-          {pointsError && <span className="part-studio-feature-dialog__hint">{pointsError}</span>}
+          {pointsError && (
+            <span
+              className="part-studio-feature-dialog__hint"
+              data-testid="hole-points-error"
+              data-v2-code={v2Issue?.code}
+              data-v2-path={v2Issue?.path}
+              data-v2-reason={v2Issue?.reason}
+            >
+              {pointsError}
+            </span>
+          )}
+          {canvasPickMode.issue !== undefined && (
+            <span
+              className="part-studio-feature-dialog__hint"
+              data-testid="hole-canvas-pick-mode-error"
+              data-v2-code={canvasPickMode.issue.code}
+              data-v2-path={canvasPickMode.issue.path}
+            >
+              {sketchV2CanvasPickIssueMessage(canvasPickMode.issue)}
+            </span>
+          )}
+          {canvasPickIssue !== undefined && (
+            <span
+              className="part-studio-feature-dialog__hint"
+              data-testid="hole-canvas-pick-error"
+              data-v2-code={canvasPickIssue.code}
+              data-v2-path={canvasPickIssue.path}
+            >
+              {sketchV2CanvasPickIssueMessage(canvasPickIssue)}
+            </span>
+          )}
+          {v2OutputUiMode.issue !== undefined && (
+            <span
+              className="part-studio-feature-dialog__hint"
+              data-testid="hole-v2-output-mode-error"
+              data-v2-code={v2OutputUiMode.issue.code}
+              data-v2-path={v2OutputUiMode.issue.path}
+            >
+              {formatSketchV2OutputUiIssue(v2OutputUiMode.issue)}
+            </span>
+          )}
+          {v2PinsChanged !== undefined && (
+            <span
+              className="part-studio-feature-dialog__hint"
+              data-testid="hole-v2-pins-changed"
+              data-v2-previous-revision={v2PinsChanged.previous.sketchRevision}
+              data-v2-next-revision={v2PinsChanged.next.sketchRevision}
+              data-v2-previous-design-hash={v2PinsChanged.previous.designHash}
+              data-v2-next-design-hash={v2PinsChanged.next.designHash}
+            >
+              {t('partStudio.holeDialog.v2PinsChanged')}
+            </span>
+          )}
           {locationsOpen && options && options.length > 0 && (
             <div data-testid="hole-points" className="part-studio-hole-dialog__locations-list">
               {options.map((o) => (
-                <label key={o.key} className="part-studio-hole-dialog__location-row">
+                <label
+                  key={o.key}
+                  className="part-studio-hole-dialog__location-row"
+                  data-v2-kind={o.v2?.kind}
+                  data-v2-entity-id={o.v2?.entityId}
+                  data-v2-vertex-id={o.v2?.vertexId}
+                >
                   <input type="checkbox" checked={selected.has(o.key)} onChange={(e) => {
                     setSelected((prev) => {
                       const next = new Set(prev);

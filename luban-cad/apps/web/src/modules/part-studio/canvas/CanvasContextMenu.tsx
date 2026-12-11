@@ -59,6 +59,11 @@ import {
 } from '@itwin/itwinui-icons-react';
 import { isGated } from '../internal/capabilities.js';
 import { runDialogCommand, useDialogCommandConfirmLabel } from '../internal/dialog-commands.js';
+import type {
+  SketchV2RelationMenuModel,
+  SketchV2RelationRemoveAction,
+  SketchV2RelationSkipOp,
+} from '../internal/sketch-v2-relation-target.js';
 import {
   fitView,
   standardView,
@@ -100,7 +105,18 @@ export type CanvasMenuAction =
   // gated：真实动作未实现（菜单项仍渲染，点击走能力引导）。
   | { kind: 'select-filter' }
   | { kind: 'create-selection' }
-  | { kind: 'select-other' };
+  | { kind: 'select-other' }
+  // 草图工具激活时的首项（Onshape live context-menus-20261113）= 退出 <工具>。
+  | { kind: 'exit-tool' }
+  // P1-A 关系管理（default off）：仅宿主在 relations enforce + v2 可写 +
+  // canEdit 时提供 relationMenu；这些动作不改变非关系选择的行为。
+  | {
+      kind: 'edit-relation';
+      relationId: string;
+      relationKind: 'linearPattern' | 'circularPattern' | 'mirror';
+    }
+  | { kind: 'skip-relation-instances'; ops: readonly SketchV2RelationSkipOp[] }
+  | { kind: 'delete-relation'; target: SketchV2RelationRemoveAction };
 
 export interface CanvasMenuItem {
   id: string;
@@ -151,6 +167,13 @@ export interface CanvasMenuState {
   featureDialogLabel?: string;
   /** 是否存在会话隐藏实体（决定「全部显示」可用性）。 */
   hasHidden?: boolean;
+  /** 草图工具显示名；激活时前置「退出 <工具>」（v1 由 SketchEntityPicker 负责，v2 用本菜单）。 */
+  activeToolLabel?: string;
+  /**
+   * P1-A 关系管理（default off）：宿主按唯一选择权威 + 当前 v2 设计账本解析
+   * 的受支持动作。缺省=不显示任何关系项（非关系选择逐字不变）。
+   */
+  relationMenu?: SketchV2RelationMenuModel;
 }
 
 /** 具名菜单项（nameOverride=对话框/草图/工具名）。 */
@@ -184,6 +207,21 @@ export function buildCanvasMenu(
   state: CanvasMenuState = {},
 ): CanvasMenuEntry[] {
   const primary = selection.length > 0 ? selection[selection.length - 1] : undefined;
+
+  // ── 草图工具激活（Onshape：退出 <工具> 前置；v2 模式的唯一菜单权威）────
+  if (state.activeToolLabel !== undefined && state.featureDialogLabel === undefined) {
+    const { activeToolLabel, ...restState } = state;
+    const exitItem = namedItem(
+      'exit-tool',
+      'blankMenuExitTool',
+      SvgClose,
+      { kind: 'exit-tool' },
+      activeToolLabel,
+    );
+    // namedItem prefixes partStudio.canvasMenu.*; the shared live string lives under sketch.
+    exitItem.labelKey = 'partStudio.sketch.blankMenuExitTool';
+    return [exitItem, 'separator', ...buildCanvasMenu(selection, restState)];
+  }
 
   // ── 特征对话框打开（Onshape：确认 <特征> / 取消 前置）───────────────────
   if (state.featureDialogLabel !== undefined) {
@@ -236,7 +274,7 @@ export function buildCanvasMenu(
   }
 
   // ── 选择驱动菜单：Onshape 选中态前置「清除选定内容」────────────────────
-  const selectionMenu = buildSelectionMenu(primary, selection);
+  const selectionMenu = buildSelectionMenu(primary, selection, state);
   if (selectionMenu.length === 0)
     return selectionMenu;
   return [
@@ -250,6 +288,7 @@ export function buildCanvasMenu(
 function buildSelectionMenu(
   primary: CanvasSelection,
   _selection: readonly CanvasSelection[],
+  state: CanvasMenuState = {},
 ): CanvasMenuEntry[] {
   switch (primary.kind) {
     case 'feature':
@@ -335,6 +374,45 @@ function buildSelectionMenu(
       // ADR-0018 S1b/S1d：草图实体/尺寸右键菜单独立切片；当前不弹菜单，
       // 避免暴露未实现的条目（选择/Delete 由草图拾取层处理）。
       return [];
+    // V2-B01：v2 design-nominal 选择本身无写工具/动作；P1-A 关系管理
+    // （default off）只在宿主提供 relationMenu 时显示受支持的关系项，
+    // 不暴露假动作。
+    case 'sketchV2Entity':
+    case 'sketchV2Vertex':
+    case 'sketchV2Constraint': {
+      const relationMenu = state.relationMenu;
+      if (relationMenu === undefined)
+        return [];
+      const entries: CanvasMenuEntry[] = [];
+      if (relationMenu.edit !== undefined) {
+        // Mirror 用「Edit mirror…」（仅换轴）；Pattern 保持「Edit pattern…」。
+        entries.push(item(
+          'edit-relation',
+          relationMenu.edit.relationKind === 'mirror' ? 'editMirror' : 'editPattern',
+          SvgEdit,
+          {
+            kind: 'edit-relation',
+            relationId: relationMenu.edit.relationId,
+            relationKind: relationMenu.edit.relationKind,
+          },
+        ));
+      }
+      if (relationMenu.skip !== undefined) {
+        entries.push(item('skip-relation-instance', 'skipInstance', SvgSelection, {
+          kind: 'skip-relation-instances',
+          ops: relationMenu.skip.ops,
+        }));
+      }
+      if (relationMenu.remove !== undefined) {
+        entries.push(item(
+          'delete-relation',
+          relationMenu.remove.relationKind === 'mirror' ? 'deleteMirror' : 'deletePattern',
+          SvgDelete,
+          { kind: 'delete-relation', target: relationMenu.remove },
+        ));
+      }
+      return entries;
+    }
   }
 }
 
@@ -409,6 +487,27 @@ export interface CanvasContextMenuProps {
    * undefined=不校验（测试/壳期；生产宿主由 PartStudioCanvas 按树身份注入）。
    */
   featureEditBlockedReason?: (featureId: string) => string | undefined;
+  /** v2 草图工具激活时的显示名；提供时菜单首项为「退出 <工具>」。 */
+  activeToolLabel?: string;
+  /** 「退出 <工具>」动作（宿主退出当前 iTwin 工具）；缺省仅关闭菜单。 */
+  onExitTool?: () => void;
+  /**
+   * P1-A 关系管理（default off）：宿主解析的受支持关系动作。仅当
+   * relations enforce + v2 可写 + canEdit 时传入；缺省=非关系选择逐字不变。
+   */
+  relationMenu?: SketchV2RelationMenuModel;
+  /**
+   * 「Edit pattern / Edit mirror」：宿主经既有 store 会话进入编辑模式
+   * （Pattern = 同一 gizmo；Mirror = `Sketch.Mirror` 仅换轴一次性 handoff）。
+   */
+  onEditRelation?: (target: {
+    readonly relationId: string;
+    readonly relationKind: 'linearPattern' | 'circularPattern' | 'mirror';
+  }) => void;
+  /** 「Skip instance」：宿主同批 skip（一次 undo）。 */
+  onSkipRelationInstances?: (ops: readonly SketchV2RelationSkipOp[]) => void;
+  /** 「Delete pattern / Delete mirror」确认后：宿主一次 deleteRelation。 */
+  onDeleteRelation?: (target: SketchV2RelationRemoveAction) => void;
 }
 
 /** 选中实体显示名（label 缺省回退 id）。 */
@@ -426,6 +525,12 @@ export function CanvasContextMenu({
   connection,
   onFitView,
   featureEditBlockedReason,
+  activeToolLabel,
+  onExitTool,
+  relationMenu,
+  onEditRelation,
+  onSkipRelationInstances,
+  onDeleteRelation,
 }: CanvasContextMenuProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const selection = usePartStudioStore((s) => s.canvas.selection);
@@ -451,6 +556,9 @@ export function CanvasContextMenu({
   }, [dialogState, registeredConfirmLabel, t]);
   const [gatedCapability, setGatedCapability] = React.useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState(false);
+  // P1-A 关系管理（default off）：删除整条关系的 HITL 确认（P0-10 破坏性操作）。
+  const [pendingRelationDelete, setPendingRelationDelete] =
+    React.useState<SketchV2RelationRemoveAction | null>(null);
   // 视口边缘钳制（终审 T5-④）：anchor 落在右/下边缘时菜单被截出视口外——
   // 渲染后实测菜单尺寸，layout effect（绘制前）钳制到视口内，无闪现。
   const menuRef = React.useRef<HTMLDivElement | null>(null);
@@ -583,6 +691,30 @@ export function CanvasContextMenu({
             onClose();
           }
           return;
+        case 'edit-relation':
+          runAndClose(() => {
+            if (onEditRelation !== undefined)
+              onEditRelation({
+                relationId: action.relationId,
+                relationKind: action.relationKind,
+              });
+            else
+              console.warn('[part-studio] 编辑关系入口未接线（onEditRelation 缺失）');
+          });
+          return;
+        case 'skip-relation-instances':
+          runAndClose(() => {
+            if (onSkipRelationInstances !== undefined)
+              onSkipRelationInstances(action.ops);
+            else
+              console.warn('[part-studio] 跳过实例入口未接线（onSkipRelationInstances 缺失）');
+          });
+          return;
+        case 'delete-relation':
+          // 关系删除是级联 HITL：先关菜单，确认框独立存活；确认前零写。
+          onClose();
+          setPendingRelationDelete(action.target);
+          return;
         case 'delete':
           // B6 M-A5 T2：canEdit=false 防御性拒收（菜单项已禁用，此处兜底——
           // HITL 不打开，删除回调不可能发起）。
@@ -602,6 +734,9 @@ export function CanvasContextMenu({
           onClose();
           return;
         // ── 2026-11-13 状态相关命令（Onshape live context-menus-20261113）──
+        case 'exit-tool':
+          runAndClose(() => onExitTool?.());
+          return;
         case 'confirm-dialog':
           runAndClose(() => {
             if (!runDialogCommand('confirm'))
@@ -646,8 +781,8 @@ export function CanvasContextMenu({
     },
     [
       canEdit, connection, featureEditBlockedReason, hiddenIds, hideNodes, onClose,
-      onSelectOwner, openDock, primary, runAndClose, selection, setDockTab,
-      openFeatureDialog, showNodes,
+      onEditRelation, onExitTool, onSelectOwner, onSkipRelationInstances, openDock,
+      primary, runAndClose, selection, setDockTab, openFeatureDialog, showNodes,
     ],
   );
 
@@ -719,10 +854,63 @@ export function CanvasContextMenu({
     </div>
   ) : null;
 
+  // P1-A 关系管理（default off）：删除整条关系的确认框（P0-10）。取消/失败
+  // 零写；确认后由宿主发一次 deleteRelation（一次 undo）。
+  const relationDeleteTitleKey = pendingRelationDelete?.relationKind === 'mirror'
+    ? 'partStudio.canvasMenu.relationDeleteMirrorTitle'
+    : 'partStudio.canvasMenu.relationDeletePatternTitle';
+  const relationDeleteDialog = pendingRelationDelete === null ? null : (
+    <div className="part-studio-dialog-backdrop">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(relationDeleteTitleKey)}
+        className="part-studio-capability-dialog"
+        data-testid="relation-delete-dialog"
+      >
+        <h2 className="part-studio-capability-dialog__title">
+          {t(relationDeleteTitleKey)}
+        </h2>
+        <p className="part-studio-capability-dialog__message">
+          {t('partStudio.canvasMenu.relationDeleteMessage', {
+            count: pendingRelationDelete.generatedEntityCount,
+          })}
+        </p>
+        <div className="part-studio-capability-dialog__actions part-studio-capability-dialog__actions--split">
+          <button
+            type="button"
+            className="part-studio-capability-dialog__secondary"
+            onClick={() => setPendingRelationDelete(null)}
+          >
+            {t('partStudio.canvasMenu.cancel')}
+          </button>
+          <button
+            type="button"
+            className="part-studio-capability-dialog__danger"
+            data-testid="relation-delete-confirm"
+            onClick={() => {
+              const target = pendingRelationDelete;
+              setPendingRelationDelete(null);
+              if (!canEdit) return;
+              if (onDeleteRelation !== undefined) {
+                onDeleteRelation(target);
+              } else {
+                console.warn('[part-studio] 删除关系入口未接线（onDeleteRelation 缺失）');
+              }
+            }}
+          >
+            {t('partStudio.canvasMenu.relationDeleteConfirm')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   if (!anchor) {
     return (
       <>
         {deleteDialog}
+        {relationDeleteDialog}
         <CapabilityDialog capability={gatedCapability} onClose={() => setGatedCapability(null)} />
       </>
     );
@@ -731,6 +919,8 @@ export function CanvasContextMenu({
   const entries = buildCanvasMenu(selection, {
     featureDialogLabel,
     hasHidden: hiddenIds.length > 0,
+    ...(activeToolLabel === undefined ? {} : { activeToolLabel }),
+    ...(relationMenu === undefined ? {} : { relationMenu }),
   });
 
   return (
@@ -783,6 +973,7 @@ export function CanvasContextMenu({
       </div>
 
       {deleteDialog}
+      {relationDeleteDialog}
 
       <CapabilityDialog capability={gatedCapability} onClose={() => setGatedCapability(null)} />
     </>

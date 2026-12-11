@@ -49,7 +49,6 @@ import {
 } from './ribbon-registry.js';
 import type { RibbonIcon, RibbonTool } from './ribbon-registry.js';
 import {
-  SKETCH_PLACEHOLDER_IDS,
   SKETCH_RIBBON_TOOLS,
   SKETCH_TOOL_GROUP_ORDER,
   sketchToolGroupFor,
@@ -117,8 +116,6 @@ export function useToolActivation(
       const command = findCommand(id);
       if (!isGated(command?.capability ?? id)) return;
     }
-    // 2026-11-02：Onshape 草图工具栏里尚未实现的按钮/变体——保留 UI，点击无行为。
-    if (SKETCH_PLACEHOLDER_IDS.has(id)) return;
     // AIRR 2026-11-12：阵列 gizmo 活跃时启动其它工具/命令 → 先取消阵列，
     // 避免 gizmo 与工具共享画布指针。
     const patternIds = new Set(['sketchLinearPattern', 'sketchCircularPattern', 'sketchTransform', 'sketchUse']);

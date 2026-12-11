@@ -45,6 +45,7 @@ import { ShareDocumentDialog, type DocumentMode, type DocumentSummary } from '@m
 import { useTheme } from '@app/providers/ThemeContext.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
 import { DocumentMenuBar } from './DocumentMenuBar.js';
+import type { SketchV2MigrationLaunch } from '../dialogs/SketchV2MigrationDialog.js';
 
 export interface PartStudioTopBarProps {
   iTwinId: string;
@@ -76,6 +77,8 @@ export interface PartStudioTopBarProps {
   onRedo?: () => void;
   /** 保存版本回调（宿主开 Named Version 对话框；命名/pushChanges 通道由页面层持有）。 */
   onSave?: () => void;
+  /** C4 迁移 HITL 上下文（default-off；缺省=入口禁用）。 */
+  sketchV2Migration?: SketchV2MigrationLaunch;
 }
 
 export function PartStudioTopBar({
@@ -84,6 +87,7 @@ export function PartStudioTopBar({
   mode,
   canManageShare = false,
   canManageDocument = false,
+  sketchV2Migration,
 }: PartStudioTopBarProps): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -170,6 +174,7 @@ export function PartStudioTopBar({
             mode={mode}
             documentName={mode === 'B' ? imodelName : itwinName}
             canManage={canManageDocument}
+            sketchV2Migration={sketchV2Migration}
           />
           <div className="part-studio-crumbs" aria-label={t('partStudio.topBar.breadcrumb.label')}>
             <button

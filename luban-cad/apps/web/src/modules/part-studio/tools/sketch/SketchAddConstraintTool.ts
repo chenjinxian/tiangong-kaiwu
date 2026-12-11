@@ -1,8 +1,9 @@
 /**
  * Copyright (c) LubanCAD. All rights reserved.
  *
- * 草图约束创建工具×6（M6-b T5）：coincident / horizontal / vertical /
- * parallel / perpendicular / equal——槽位驱动拾取 + 满槽乐观提交。
+ * 草图约束创建工具（M6-b T5；C2-W06 扩展 v2 写路径）：coincident /
+ * horizontal / vertical / parallel / perpendicular / equal / midpoint /
+ * tangent / concentric / symmetric / fixed——槽位驱动拾取 + 满槽乐观提交。
  *
  * 语义骨架移植自退役仓 apps/web/features/sketch/tools/SketchAddConstraintTool.ts
  * （M3-b T5，溯源注记）：槽位规则（SolverTypes 冻结契约，槽形表/槽位判定/
@@ -50,6 +51,23 @@ import {
   pickPrompt,
   resolveNearestPick,
 } from './sketch-constraint-logic.js';
+import {
+  pickSketchV2ConstraintTargetAt,
+  sketchV2ConstraintPickKey,
+  sketchV2ConstraintPickSlotKinds,
+} from '../../internal/sketch-v2-constraint-pick.js';
+import type { SketchV2ConstraintPick } from '../../internal/sketch-v2-constraint-pick.js';
+import {
+  acceptSketchElementaryConstraintPick,
+  commitSketchElementaryConstraint,
+  isSketchElementarySlotComplete,
+  resolveSketchElementaryConstraintAvailability,
+  resolveSketchElementaryConstraintPlan,
+  sketchElementaryConstraintOutcomeMessageKey,
+  sketchElementaryConstraintWriteTargetChanged,
+} from './sketch-elementary-constraint-v2-logic.js';
+import type { SketchElementaryConstraintKind } from './sketch-elementary-constraint-v2-logic.js';
+import { sketchPlaneFramesMatch } from './sketch-v2-write-logic.js';
 import { clearSketchToolFeedback, publishSketchToolHint } from './sketch-tool-feedback.js';
 import type { PickVerdict, SketchConstraintKind, SketchPick, SketchPickKind } from './sketch-constraint-logic.js';
 import { PierceAddTool } from './SketchPierceTool.js';
@@ -80,6 +98,11 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
 
   /** 约束种类（子类固定）。 */
   protected abstract readonly constraintKind: SketchConstraintKind;
+  /**
+   * v2 约束种类：由已迁移子类覆盖；Pierce（外部引用）保持 undefined →
+   * 永不进入 v2 路径（v1 逐字不变）。
+   */
+  protected readonly v2ConstraintKind?: SketchElementaryConstraintKind;
   public static override iconSpec = 'icon-constraint';
 
   /** 已拾取结构化引用序（满槽即提交/退出；失败清空重选）。 */
@@ -88,6 +111,16 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
   private _pickedKinds: SketchPickKind[] = [];
   /** 草图平面架（onPostInstall 解析：store 当前活动草图 plane → 缺省 XY@z=0）。 */
   private _plane!: SketchPlaneFrame;
+  /** 当前工具实例是否已进入 v2 写路径（post-install 一次性分派）。 */
+  private _v2Mode = false;
+  /** v2 已拾取目标序（canonical entity/vertex 身份；与 v1 picks 分离）。 */
+  private _v2Picks: SketchV2ConstraintPick[] = [];
+  /** v2 写目标 pin（启动时 store 活动草图元素 id）。 */
+  private _v2PinnedSketchId?: string;
+  /** 服务端/网络失败后保留满槽 picks，下一次点击重试同一提交。 */
+  private _v2CommitFailed = false;
+  /** v2 提交在途守卫。 */
+  private _v2Committing = false;
   /** 光标视口坐标（标注提示跟随光标）。 */
   private _cursorView?: { x: number; y: number };
   /** 当前阶段提示文本（onMouseMotion 重发）。 */
@@ -97,6 +130,28 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
+    if (this.v2ConstraintKind !== undefined) {
+      const plan = resolveSketchElementaryConstraintPlan(
+        getSketchSystem(),
+        usePartStudioStore.getState().sketch.activeSketchId,
+      );
+      if (plan.kind === 'blocked') {
+        this._notify(
+          i18next.t(plan.failure.messageKey, { code: plan.failure.code }),
+          OutputMessagePriority.Error,
+        );
+        await this.exitTool();
+        return;
+      }
+      if (plan.kind === 'v2') {
+        this._v2Mode = true;
+        this._v2PinnedSketchId = usePartStudioStore.getState().sketch.activeSketchId ?? undefined;
+        this._plane = plan.frame;
+        this.initLocateElements(false, true);
+        this._outputPrompt(pickPrompt(this.constraintKind, []));
+        return;
+      }
+    }
     this._plane = resolveSketchPlaneFrame();
     // 不 locate 元素（无定位圈）但开启 AccuSnap 吸附——端点吸附精确并列 →
     // point 实体凭 kind 优先获胜（initLocateElements(false) 缺省会关吸附，
@@ -106,6 +161,11 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
   }
 
   public override async onCleanup(): Promise<void> {
+    this._v2Mode = false;
+    this._v2Picks = [];
+    this._v2PinnedSketchId = undefined;
+    this._v2CommitFailed = false;
+    this._v2Committing = false;
     clearSketchToolFeedback(this.toolId);
     await super.onCleanup();
   }
@@ -118,6 +178,9 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
   }
 
   public override async onDataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
+    if (this._v2Mode)
+      return this._onV2DataButtonDown(ev);
+
     const sketchSystem = getSketchSystem();
     const sketch = sketchSystem?.activeSketch;
     if (!sketchSystem || !sketch || sketch.entities.length === 0) {
@@ -180,6 +243,14 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
   }
 
   public override async onResetButtonUp(_ev: BeButtonEvent): Promise<EventHandled> {
+    if (this._v2Mode) {
+      if (this._v2Picks.length > 0) {
+        this._clearV2Picks();
+        this._outputPrompt(pickPrompt(this.constraintKind, []));
+        return EventHandled.Yes;
+      }
+      return EventHandled.Yes;
+    }
     if (this._picks.length > 0) {
       // 取消进行中的拾取序列，工具保持存活（退出工具用右键菜单「退出 <工具>」或 Esc）——M3-b 两层语义。
       this._clearPicks();
@@ -204,6 +275,183 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
     this._pickedKinds = [];
   }
 
+  /** v2 已拾取目标快照（测试/诊断只读）。 */
+  public get pickedV2Targets(): readonly SketchV2ConstraintPick[] {
+    return this._v2Picks;
+  }
+
+  /** 当前实例是否已进入 v2 写路径（测试/诊断只读）。 */
+  public get isV2ConstraintMode(): boolean {
+    return this._v2Mode;
+  }
+
+  private _clearV2Picks(): void {
+    this._v2Picks = [];
+    this._v2CommitFailed = false;
+  }
+
+  /**
+   * v2 点击：写目标 pin/可用性/帧一致性守卫 → design-nominal 拾取 → 槽位判定
+   * → 满槽一次 `applyV2Edit`。服务端/网络失败保留满槽 picks（下一次点击重试）；
+   * 成功清空并退出（与 v1 六工具「满槽即提交/退出」一致）。
+   */
+  private async _onV2DataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
+    const kind = this.v2ConstraintKind;
+    if (kind === undefined) return EventHandled.Yes;
+
+    const activeSketchId = usePartStudioStore.getState().sketch.activeSketchId;
+    if (this._v2PinnedSketchId !== undefined && activeSketchId !== this._v2PinnedSketchId) {
+      const changed = sketchElementaryConstraintWriteTargetChanged();
+      this._notify(i18next.t(changed.messageKey, { code: changed.code }), OutputMessagePriority.Error);
+      this._clearV2Picks();
+      await this.exitTool();
+      return EventHandled.Yes;
+    }
+
+    const availability = resolveSketchElementaryConstraintAvailability(
+      getSketchSystem(),
+      activeSketchId,
+    );
+    if (!availability.ok) {
+      this._notify(
+        i18next.t(availability.messageKey, { code: availability.code }),
+        OutputMessagePriority.Error,
+      );
+      this._clearV2Picks();
+      if (
+        availability.code === 'web-sketch-constraint-v2/write-target-changed'
+        || availability.code === 'web-sketch-constraint-v2/design-not-active'
+      ) {
+        await this.exitTool();
+      }
+      return EventHandled.Yes;
+    }
+    if (!sketchPlaneFramesMatch(this._plane, availability.frame)) {
+      const changed = sketchElementaryConstraintWriteTargetChanged();
+      this._notify(i18next.t(changed.messageKey, { code: changed.code }), OutputMessagePriority.Error);
+      this._clearV2Picks();
+      await this.exitTool();
+      return EventHandled.Yes;
+    }
+
+    // 服务端/网络失败后 picks 保留满槽：下一次点击直接重试同一提交。
+    if (
+      this._v2CommitFailed
+      && isSketchElementarySlotComplete(kind, sketchV2ConstraintPickSlotKinds(this._v2Picks))
+    ) {
+      await this._commitV2Picks();
+      return EventHandled.Yes;
+    }
+
+    const local = pickSketchPlaneLocal(ev, this._plane);
+    if (!Number.isFinite(local.u) || !Number.isFinite(local.v)) {
+      this._notify(
+        i18next.t('partStudio.sketch.constraint.toasts.v2NoTarget'),
+        OutputMessagePriority.Info,
+      );
+      return EventHandled.Yes;
+    }
+    const target = pickSketchV2ConstraintTargetAt(availability.design, { x: local.u, y: local.v });
+    if (!target.ok) {
+      this._notify(
+        target.code === 'web-sketch-constraint-v2/unstable-identity'
+          ? i18next.t('partStudio.sketch.constraint.toasts.v2UnstableIdentity')
+          : i18next.t('partStudio.sketch.constraint.toasts.v2NoTarget'),
+        target.code === 'web-sketch-constraint-v2/unstable-identity'
+          ? OutputMessagePriority.Error
+          : OutputMessagePriority.Info,
+      );
+      return EventHandled.Yes;
+    }
+    const pick = target.pick;
+    if (this._v2Picks.some(
+      (existing) => sketchV2ConstraintPickKey(existing) === sketchV2ConstraintPickKey(pick),
+    )) {
+      this._notify(i18next.t('partStudio.sketch.toasts.alreadyPicked'), OutputMessagePriority.Info);
+      return EventHandled.Yes;
+    }
+    const verdict = acceptSketchElementaryConstraintPick(
+      kind,
+      sketchV2ConstraintPickSlotKinds(this._v2Picks),
+      pick.slotKind,
+    );
+    if (!verdict.ok) {
+      // 拒收不消耗点击：拾取状态原样，继续等待下一次合法输入。
+      this._notify(
+        verdict.message ?? i18next.t('partStudio.sketch.constraint.reject.slotMismatch'),
+        OutputMessagePriority.Info,
+      );
+      return EventHandled.Yes;
+    }
+
+    this._v2Picks.push(pick);
+    this._v2CommitFailed = false;
+    if (!verdict.complete) {
+      this._outputPrompt(pickPrompt(kind, sketchV2ConstraintPickSlotKinds(this._v2Picks)));
+      return EventHandled.Yes;
+    }
+
+    await this._commitV2Picks();
+    return EventHandled.Yes;
+  }
+
+  /**
+   * v2 唯一提交：一次 `applyV2Edit`（单个 createConstraint）。本地/身份失败
+   * 清空 picks；服务端/网络失败保留满槽 picks 并提示点击重试（零写）。
+   */
+  private async _commitV2Picks(): Promise<void> {
+    if (this._v2Committing) return;
+    const kind = this.v2ConstraintKind;
+    if (kind === undefined) return;
+    this._v2Committing = true;
+    try {
+      const result = await commitSketchElementaryConstraint({
+        system: getSketchSystem(),
+        activeSketchId: usePartStudioStore.getState().sketch.activeSketchId,
+        constraintKind: kind,
+        picks: this._v2Picks,
+        pickedFrame: this._plane,
+      });
+      if (!result.ok) {
+        this._notify(
+          i18next.t(result.failure.messageKey, { code: result.failure.code }),
+          OutputMessagePriority.Error,
+        );
+        this._clearV2Picks();
+        if (
+          result.failure.code === 'web-sketch-constraint-v2/write-target-changed'
+          || result.failure.code === 'web-sketch-constraint-v2/design-not-active'
+        ) {
+          await this.exitTool();
+        }
+        return;
+      }
+      if (!result.outcome.ok) {
+        this._v2CommitFailed = true;
+        this._notify(
+          i18next.t(sketchElementaryConstraintOutcomeMessageKey(result.outcome), {
+            code: result.outcome.code,
+            error: result.outcome.error,
+          }),
+          OutputMessagePriority.Error,
+        );
+        this._outputPrompt({ key: 'partStudio.sketch.constraint.prompts.v2RetryOrCancel' });
+        return;
+      }
+      this._clearV2Picks();
+      await this.exitTool();
+    } catch (error) {
+      // 传输层异常：零本地推进，保留满槽 picks 供重试。
+      this._v2CommitFailed = true;
+      this._notify(
+        error instanceof Error ? error.message : String(error),
+        OutputMessagePriority.Error,
+      );
+    } finally {
+      this._v2Committing = false;
+    }
+  }
+
   private _outputPrompt(prompt: { key: string; params?: Record<string, unknown> }): void {
     const text = i18next.t(prompt.key, prompt.params);
     this._hintText = text;
@@ -223,6 +471,7 @@ export class CoincidentAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Coincident';
   public static override iconSpec = 'icon-constraint-coincident';
   protected readonly constraintKind = 'coincident';
+  protected override readonly v2ConstraintKind = 'coincident';
   protected createInstance(): SketchAddConstraintTool { return new CoincidentAddTool(); }
 }
 
@@ -231,6 +480,7 @@ export class HorizontalAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Horizontal';
   public static override iconSpec = 'icon-constraint-horizontal';
   protected readonly constraintKind = 'horizontal';
+  protected override readonly v2ConstraintKind = 'horizontal';
   protected createInstance(): SketchAddConstraintTool { return new HorizontalAddTool(); }
 }
 
@@ -239,6 +489,7 @@ export class VerticalAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Vertical';
   public static override iconSpec = 'icon-constraint-vertical';
   protected readonly constraintKind = 'vertical';
+  protected override readonly v2ConstraintKind = 'vertical';
   protected createInstance(): SketchAddConstraintTool { return new VerticalAddTool(); }
 }
 
@@ -247,6 +498,7 @@ export class ParallelAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Parallel';
   public static override iconSpec = 'icon-constraint-parallel';
   protected readonly constraintKind = 'parallel';
+  protected override readonly v2ConstraintKind = 'parallel';
   protected createInstance(): SketchAddConstraintTool { return new ParallelAddTool(); }
 }
 
@@ -255,6 +507,7 @@ export class PerpendicularAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Perpendicular';
   public static override iconSpec = 'icon-constraint-perpendicular';
   protected readonly constraintKind = 'perpendicular';
+  protected override readonly v2ConstraintKind = 'perpendicular';
   protected createInstance(): SketchAddConstraintTool { return new PerpendicularAddTool(); }
 }
 
@@ -263,46 +516,52 @@ export class EqualAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Equal';
   public static override iconSpec = 'icon-constraint-equal';
   protected readonly constraintKind = 'equal';
+  protected override readonly v2ConstraintKind = 'equal';
   protected createInstance(): SketchAddConstraintTool { return new EqualAddTool(); }
 }
 
-/** 中点：point+line（点在线中点）或 3 point（首点为后两点连线中点）。 */
+/** 中点：point+line（点在线中点）或 3 point（v2 切片仅 point+line）。 */
 export class MidpointAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Midpoint';
   public static override iconSpec = 'icon-constraint-midpoint';
   protected readonly constraintKind = 'midpoint';
+  protected override readonly v2ConstraintKind = 'midpoint';
   protected createInstance(): SketchAddConstraintTool { return new MidpointAddTool(); }
 }
 
-/** 相切：弧/样条 + 线（顺序不限；曲线成对亦支持）。 */
+/** 相切：line/circle/arc 任意两实体（v2 不含 fitSpline/conic）。 */
 export class TangentAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Tangent';
   public static override iconSpec = 'icon-constraint-tangent';
   protected readonly constraintKind = 'tangent';
+  protected override readonly v2ConstraintKind = 'tangent';
   protected createInstance(): SketchAddConstraintTool { return new TangentAddTool(); }
 }
 
-/** 同心：2 circle（v1 就近分辨只解析圆；arc/混合待解析器扩展）。 */
+/** 同心：circle/arc 任意两实体（v2；v1 就近分辨只解析圆）。 */
 export class ConcentricAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Concentric';
   public static override iconSpec = 'icon-constraint-concentric';
   protected readonly constraintKind = 'concentric';
+  protected override readonly v2ConstraintKind = 'concentric';
   protected createInstance(): SketchAddConstraintTool { return new ConcentricAddTool(); }
 }
 
-/** 对称：两个同型 point/line/arc/spline + 一条轴线（v1.81 / ADR-0022 S1）。 */
+/** 对称：两个同型 point/line/arc + 一条轴线（v1.81 / ADR-0022 S1）。 */
 export class SymmetricAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Symmetric';
   public static override iconSpec = 'icon-constraint-symmetric';
   protected readonly constraintKind = 'symmetric';
+  protected override readonly v2ConstraintKind = 'symmetric';
   protected createInstance(): SketchAddConstraintTool { return new SymmetricAddTool(); }
 }
 
-/** 固定：1 point（锁参数；origin 归一化也走此路径）。 */
+/** 固定：1 point（锁参数；origin 归一化也走此路径；shared kind=`fix`）。 */
 export class FixedAddTool extends SketchAddConstraintTool {
   public static override toolId = 'Sketch.Constraint.Fixed';
   public static override iconSpec = 'icon-constraint-fixed';
   protected readonly constraintKind = 'fixed';
+  protected override readonly v2ConstraintKind = 'fixed';
   protected createInstance(): SketchAddConstraintTool { return new FixedAddTool(); }
 }
 

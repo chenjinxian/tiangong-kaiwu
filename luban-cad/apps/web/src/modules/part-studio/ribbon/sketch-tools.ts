@@ -83,12 +83,6 @@ export const SKETCH_TOOL_GROUP_ORDER: readonly SketchRibbonGroup[] = [
 ];
 
 /**
- * 尚未实现的 Onshape 草图工具/变体（2026-11-13 起统一登记 gated 能力，点击开
- * 能力引导说明真实原因；空集保留以兼容既有引用）。
- */
-export const SKETCH_PLACEHOLDER_IDS: ReadonlySet<string> = new Set<string>();
-
-/**
  * 20 个可见草图工具（2026-11-13 live 逐字对拍：标签/快捷键/飞菜单变体）。
  * 飞菜单父行由 RibbonDropdown 自动前置（=主工具），以下数组只列变体。
  * `menuLabelKey` 仅用于 live 中工具栏 tooltip 与菜单父行文案不同的四项。

@@ -50,6 +50,12 @@
  *   对 sketch 节点隐藏（草图不走特征对话框）；非 sketch 节点双击无行为（不动
  *   既有面）；M6-b T1 起编辑入口回显树行 params.plane 到 activeSketchPlane
  *   （进草图模式后 AccuDraw/绘制投影即用落库真平面——T7 平面归零挂账清偿）；
+ * - W-16（default-off）：`VITE_SKETCH_V2_EDITOR=enforce` 且
+ *   `VITE_SKETCH_V2_MODE≠off` 时，草图编辑三路先经只读 `getSketchDesign`
+ *   探针：v2 → enterSketch + v2 design 平面（**不开 legacy SketchDialog**）；
+ *   元素 id 寻址的 `sketch/not-v2`/`migration-required` → legacy 原路径
+ *   （canonical 寻址同码=已删除/不存在 v2，fail-closed）；其它不可读/非法 →
+ *   本地化稳定错误行、零进入（保持选择态）。默认/off/shadow 逐字不变；
  * - 数据注入：entries（useFeatureSystem.tree 直通）经 useFeatureTree 映射；
  *   变异出口为回调（onRename/onEdit/onSuppress/onDelete——RPC 变异层接线面）；
  * - 菜单监听一次注册（M4-T8 收 M3 终审 T5-⑤ 同款：挂载期一次到位，menu 经
@@ -82,6 +88,13 @@ import {
   pasteSketchTargetGate,
   pasteSketchTargetGateIssue,
 } from '../internal/sketch-paste-target.js';
+import {
+  isSketchV2EditEntryEnabled,
+  readSketchV2EditEntryDesign,
+  sketchV2EditEntryConnectionUnavailable,
+  sketchV2EditEntryIdentityMismatch,
+  type SketchV2EditEntryIssue,
+} from '../internal/sketch-v2-edit-entry.js';
 import {
   SvgDelete,
 } from '@itwin/itwinui-icons-react';
@@ -357,7 +370,9 @@ function featureIdentityInvalid(node: FeatureNode): boolean {
 
 /**
  * R2-WEB：编辑入口门。非法 v2 身份 → fail-closed；`paramsVersion:2`（ParamsEnvelope
- * v2）行 web 尚未接线 v2 写 → 同样禁编辑，避免用 legacy UI 把 v2 载荷改写成 v1。
+ * v2）特征行的 v2 写路径已按三态门接线（默认 off）。v2 草图在默认/off/shadow
+ * 下仍禁止用 legacy UI 把 v2 载荷改写成 v1；W-16 enforce 组合下由
+ * `sketchEditEntryBlocked`/handleEditSketch 路由到 v2 直达入口（不开 legacy 对话框）。
  * 选择/隐藏不受影响；删除/抑制等不改写 params 的行仍按既有合法性判定。
  */
 function featureEditBlocked(node: FeatureNode): boolean {
@@ -368,6 +383,29 @@ function featureEditBlocked(node: FeatureNode): boolean {
 function featureEditBlockedTitle(node: FeatureNode, t: (key: string) => string): string | undefined {
   if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
   if (featureEditBlocked(node)) return t('partStudio.rpcV2.editBlocked');
+  return undefined;
+}
+
+/**
+ * W-16（default-off）：草图行编辑入口门。默认/off/shadow（或只读 v2 模式
+ * off）下与 `featureEditBlocked` **逐字相同**——v2 行仍禁入 legacy 对话框。
+ * 仅当 `VITE_SKETCH_V2_EDITOR=enforce` 且 `VITE_SKETCH_V2_MODE≠off`（两个
+ * 既有 resolver 的组合）时放行合法 v2 身份行——由 handleEditSketch 的
+ * `getSketchDesign` 探针决定 v2 直达或 legacy 原路径；非法 v2 身份恒
+ * fail-closed。双击/右键「编辑…」/特征行「编辑 <基础草图>…」三路同门。
+ */
+function sketchEditEntryBlocked(node: FeatureNode): boolean {
+  if (featureIdentityInvalid(node)) return true;
+  if (isSketchV2EditEntryEnabled()) return false;
+  return featureEditBlocked(node);
+}
+
+function sketchEditEntryBlockedTitle(
+  node: FeatureNode,
+  t: (key: string) => string,
+): string | undefined {
+  if (featureIdentityInvalid(node)) return t('partStudio.rpcV2.writeBlocked');
+  if (sketchEditEntryBlocked(node)) return t('partStudio.rpcV2.editBlocked');
   return undefined;
 }
 
@@ -846,19 +884,26 @@ export function FeatureTree({
   );
 
   // M6-a T7：编辑既有草图 = 进草图模式编辑该草图（enterSketch 真 id）。
-  // M6-b T1（挂账清偿）：平面回显自树行 params.plane 读（后端 insertSketch 落库
+  // M6-b T1：legacy 平面回显自树行 params.plane 读（后端 insertSketch 落库
   // params={entities,constraints,plane?}，getTree 草图行 params 随 JSON 下发）——
   // enterSketch 恒归零 activeSketchPlane（防上一草图会话残留串场）后紧跟回显：
   // 有 plane → setActiveSketchPlane(dto)，进草图模式后 AccuDraw/绘制投影即用真平面；
   // 无 plane（旧库/未携平面）→ null=契约缺省 XY@z=0（与新建未选平面同语义）。
+  // W-16（default-off）：`VITE_SKETCH_V2_EDITOR=enforce` 且
+  // `VITE_SKETCH_V2_MODE≠off` 时，本入口先经只读 `getSketchDesign` 探针判定：
+  // v2 → enterSketch + v2 design 平面，**不打开 legacy SketchDialog**（其 ✓ 走
+  // legacy updateSketch，会改写 v2 载荷）；元素 id 寻址的
+  // `sketch/not-v2`/`migration-required` → legacy 原路径（canonical 寻址同码=
+  // v2 已删除/不存在，fail-closed）；其它不可读/非法 → 稳定错误行、零进入。
+  // 三路（双击/右键「编辑…」/特征行「编辑 <基础草图>…」）统一走本 helper。
   const setActiveSketchPlane = usePartStudioStore((s) => s.setActiveSketchPlane);
-  const handleEditSketch = React.useCallback(
-    (node: TreeNode) => {
-      // R2-WEB（review2 P0）：草图编辑=legacy updateSketch 写通道——v2 身份
-      //（paramsVersion:2）或非法 v2 身份行一律不得进入（双击/右键/特征行
-      // 「编辑 <基础草图>…」三路同门；不把 v2 载荷按 legacy UI 改写）。
-      if (isFeatureNode(node) && featureEditBlocked(node))
-        return;
+  const [editEntryIssue, setEditEntryIssue] = React.useState<SketchV2EditEntryIssue | undefined>(undefined);
+  // 竞态/重复点击：epoch 丢弃过期探针结果；同节点在途点击直接忽略（不重发）。
+  const editEntryEpochRef = React.useRef(0);
+  const editEntryPendingRef = React.useRef<string | null>(null);
+  const connectionKey = connection?.key;
+  const openLegacySketchEdit = React.useCallback(
+    (node: FeatureNode) => {
       const entry = entries?.find((e) => e.id === node.id);
       const plane = (entry?.params as { plane?: SketchPlaneDto } | undefined)?.plane;
       enterSketch(node.id);
@@ -867,15 +912,63 @@ export function FeatureTree({
     },
     [enterSketch, setActiveSketchPlane, openSketchDialog, entries],
   );
+  const handleEditSketch = React.useCallback(
+    (node: TreeNode) => {
+      if (!isFeatureNode(node) || !isSketchNode(node)) return;
+      // R2-WEB（review2 P0）：草图编辑曾=legacy updateSketch 写通道——v2 身份
+      // 行在默认/off/shadow 仍一律不得进入；W-16 门只在显式 enforce 组合下
+      // 放行合法 v2 行（非法身份恒 fail-closed）。
+      if (sketchEditEntryBlocked(node)) return;
+      if (!isSketchV2EditEntryEnabled()) {
+        setEditEntryIssue(undefined);
+        openLegacySketchEdit(node);
+        return;
+      }
+      if (editEntryPendingRef.current === node.id) return;
+      const epoch = ++editEntryEpochRef.current;
+      editEntryPendingRef.current = null;
+      if (connectionKey === undefined) {
+        setEditEntryIssue(sketchV2EditEntryConnectionUnavailable(node.id));
+        return;
+      }
+      editEntryPendingRef.current = node.id;
+      setEditEntryIssue(undefined);
+      void (async () => {
+        const probe = await readSketchV2EditEntryDesign(connectionKey, node.id, partStudioId);
+        if (editEntryEpochRef.current !== epoch) return; // 迟写丢弃（更新点击已取代）
+        editEntryPendingRef.current = null;
+        if (probe.kind === 'legacy') {
+          // 显式 v2 身份而设计读面报 legacy（版本/serving 不一致）→ fail-closed，
+          // 绝不按 legacy 对话框进入。
+          if (node.identity?.kind === 'v2') {
+            setEditEntryIssue(sketchV2EditEntryIdentityMismatch(node.id));
+            return;
+          }
+          openLegacySketchEdit(node);
+          return;
+        }
+        if (probe.kind === 'blocked') {
+          setEditEntryIssue(probe.issue);
+          return;
+        }
+        // v2：进 v2 编辑模式；平面只取 v2 design read（不读 legacy params.plane，
+        // 避免旧平面串场）；不打开 legacy SketchDialog。
+        enterSketch(node.id);
+        setActiveSketchPlane(probe.plane);
+      })();
+    },
+    [connectionKey, partStudioId, enterSketch, openLegacySketchEdit, setActiveSketchPlane],
+  );
 
-  // 双击路由（Onshape 语义=双击进编辑）：草图 → 进草图模式 + 草图对话框；
-  // 特征 → 打开 FeatureDialog edit（updateParams 二次编辑）。
+  // 双击路由（Onshape 语义=双击进编辑）：草图 → 进草图模式（W-16 门内 v2
+  // 直达 / legacy 对话框）；特征 → 打开 FeatureDialog edit（updateParams 二次编辑）。
   const handleRowDoubleClick = React.useCallback(
     (node: TreeNode) => {
-      // R2-WEB：草图编辑=legacy updateSketch（严格禁 v2）；特征编辑=FeatureDialog
+      // R2-WEB：草图编辑=legacy updateSketch（默认严格禁 v2；W-16 enforce 组合
+      // 下合法 v2 行走 v2 直达，见 handleEditSketch）；特征编辑=FeatureDialog
       // （off 禁 v2；shadow/enforce 下合法 v2 身份可进入，载荷安全由对话框复核）。
       if (isSketchNode(node)) {
-        if (isFeatureNode(node) && featureEditBlocked(node)) return;
+        if (isFeatureNode(node) && sketchEditEntryBlocked(node)) return;
         handleEditSketch(node);
         return;
       }
@@ -1117,9 +1210,10 @@ export function FeatureTree({
     })()
     : undefined;
   // R2-WEB（review2 P0）：基础草图行本身若为 v2/非法身份，菜单项同样禁入
-  //（特征行菜单不得绕过草图编辑写门）。
+  //（特征行菜单不得绕过草图编辑写门）。W-16：入口 enforce 组合下合法 v2 基础
+  // 草图经同一 handleEditSketch v2 直达；默认/off/shadow 仍按原严格门。
   const profileSketchEditBlocked = profileSketchNode !== undefined
-    && featureEditBlocked(profileSketchNode);
+    && sketchEditEntryBlocked(profileSketchNode);
 
   return (
     <div className="part-studio-tree" data-testid="part-studio-tree">
@@ -1197,6 +1291,24 @@ export function FeatureTree({
                         'part-studio-feature',
                         model.featureIdentityCounts,
                         model.featureIdentityIssues,
+                      )}
+                      {/* W-16：v2 编辑入口探针失败（不可读/非法/平面非法/身份矛盾）
+                          ——本地化稳定错误行；选择态保持，绝不打开 legacy 对话框。 */}
+                      {editEntryIssue !== undefined && (
+                        <li
+                          className="part-studio-tree__error"
+                          role="alert"
+                          data-testid="part-studio-sketch-edit-entry-error"
+                          data-v2-error={editEntryIssue.code}
+                          data-v2-error-path={editEntryIssue.path}
+                        >
+                          <span className="part-studio-tree__error-text">
+                            {t('partStudio.tree.sketchV2EditUnavailable', {
+                              code: editEntryIssue.code,
+                              path: editEntryIssue.path,
+                            })}
+                          </span>
+                        </li>
                       )}
                       {/* Onshape 默认几何图元组：位于用户特征之前；过滤态下隐藏。 */}
                       {filterInput === '' && <DefaultGeometryGroup />}
@@ -1376,11 +1488,11 @@ export function FeatureTree({
               type="button"
               role="menuitem"
               className="part-studio-tree-menu__item"
-              disabled={featureEditBlocked(menuNode)}
-              title={featureEditBlockedTitle(menuNode, t)}
+              disabled={sketchEditEntryBlocked(menuNode)}
+              title={sketchEditEntryBlockedTitle(menuNode, t)}
               onClick={() => {
-                // R2-WEB（review2 P0）：草图编辑菜单与双击同一 fail-closed 门。
-                if (featureEditBlocked(menuNode)) return;
+                // R2-WEB（review2 P0）/ W-16：草图编辑菜单与双击同一门。
+                if (sketchEditEntryBlocked(menuNode)) return;
                 setMenu(null);
                 handleEditSketch(menuNode);
               }}
@@ -1418,7 +1530,7 @@ export function FeatureTree({
               data-testid="tree-menu-edit-profile-sketch"
               disabled={profileSketchEditBlocked}
               title={profileSketchEditBlocked
-                ? featureEditBlockedTitle(profileSketchNode, t)
+                ? sketchEditEntryBlockedTitle(profileSketchNode, t)
                 : undefined}
               onClick={() => {
                 if (profileSketchEditBlocked) return;

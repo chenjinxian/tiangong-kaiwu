@@ -10,8 +10,10 @@
  *   off 并给出可见稳定诊断（`web-sketch-v2-editor/invalid-mode`）。本开关
  *   **不改变**既有只读 `VITE_SKETCH_V2_MODE` 行为；编辑器写只在开关非 off
  *   **且**当前设计是 v2（`getSketchDesign` 严格解析成功）时可达。
- * - 批次只由六类已批准 op 组成（createEntity/updateEntity/deleteEntity/
- *   createConstraint/updateConstraintDimension/deleteConstraint），三基点
+ * - 批次只由六类已批准 op（createEntity/updateEntity/deleteEntity/
+ *   createConstraint/updateConstraintDimension/deleteConstraint）与 SK-C13
+ *   additive（`transferVertexLineage`；C2-W08 A1 追加 web-only
+ *   `mergeVertices` 暴露）组成，三基点
  *   （`baseRevision`/`baseDesignHash`/`baseJournalSeq`）取自当前 v2 设计 head；
  *   `opId` 批次内唯一，`create*` 的 `draftKey` 只是批次内关联名（不持久、
  *   不跨批次、**不是**身份）。本模块**不铸造任何持久 ID**：稳定 ID 只来自
@@ -30,6 +32,7 @@
 
 import {
   type ManualConstraintKind,
+  type PersistedExpression,
   type Quantity,
   type RpcV2FieldErrorCode,
   RpcV2FieldError,
@@ -46,9 +49,13 @@ import {
   type SketchEditOpV2,
   type SketchEditRequestV2,
   type SketchEditResultV2,
+  type SketchEditVertexAttachmentV2,
   type SketchEntityClass,
   type SketchEntityGeometry,
   type SketchEntityId,
+  type SketchRelationId,
+  type SketchRelationKind,
+  type SketchRelationParametersV1,
   type SketchRevision,
   type SketchConstraintId,
   type SketchId,
@@ -57,6 +64,7 @@ import {
   parseSketchEditRequestV2,
   parseSketchEditResultV2,
 } from '@luban-cad/shared';
+import type { SketchV2DesignView } from './sketch-v2-readsurface.js';
 
 // =============================================================================
 // Flag (VITE_SKETCH_V2_EDITOR)
@@ -74,7 +82,11 @@ export type SketchV2EditorErrorCode =
   | 'web-sketch-v2-editor/shadow-no-write'
   | 'web-sketch-v2-editor/transport-failed'
   | 'web-sketch-v2-editor/invalid-result'
-  | 'web-sketch-v2-editor/id-map-conflict';
+  | 'web-sketch-v2-editor/id-map-conflict'
+  // P1-A relations web slice（Draft ADR 2026-12-10，default off）：
+  // 工具侧关系批次稳定码；不新增第二写入/契约通道。
+  | 'web-sketch-v2-relations/system-unavailable'
+  | 'web-sketch-v2-relations/missing-id-map';
 
 /** Locale-neutral 稳定诊断（UI 以 code/path 呈现，message 只作细节）。 */
 export interface SketchV2EditorIssue {
@@ -166,9 +178,30 @@ export interface SketchEditBindingInputV2 {
   readonly side?: SketchBindingSide;
 }
 
+/**
+ * SK-C13 additive（shared v1.90，默认 off）：createEntity 的创建期顶点附着输入。
+ * 目标必须是稳定 vertex（`lbid_`）或同批更早的 draftVertex；本模块不铸造 ID。
+ */
+export type SketchEditVertexAttachmentTargetInputV2 =
+  | {
+      readonly kind: 'vertex';
+      readonly entityId: string;
+      readonly vertexId: string;
+      readonly role: SketchEditVertexRole;
+    }
+  | { readonly kind: 'draftVertex'; readonly draftKey: string; readonly role: SketchEditVertexRole };
+
+export interface SketchEditVertexAttachmentInputV2 {
+  /** 新实体自身的结构角色（line: start/end）。 */
+  readonly role: SketchEditVertexRole;
+  readonly target: SketchEditVertexAttachmentTargetInputV2;
+}
+
 export interface CreateEntityOpInput {
   readonly entityClass: SketchEntityClass;
   readonly geometry: SketchEntityGeometry;
+  /** 创建期顶点附着（缺省=全部新建单 owner 顶点）；build() 经 shared 严格复验。 */
+  readonly vertexAttachments?: readonly SketchEditVertexAttachmentInputV2[];
 }
 
 export interface CreateConstraintOpInput {
@@ -182,6 +215,23 @@ export interface CreateConstraintOpInput {
 export interface UpdateConstraintDimensionOpInput {
   readonly nominal?: Quantity;
   readonly driving?: boolean;
+  /**
+   * v1.90 additive（Phase A，default off）：表达式三态——缺省=保持；
+   * `null`=显式清除；对象=设置（必须同批 nominal、driving!==false）。
+   * shared `parseSketchEditRequestV2` 在 build() 时严格复验。
+   */
+  readonly expression?: PersistedExpression | null;
+}
+
+/**
+ * v1.90 relation op 输入（Draft ADR 2026-12-10，default off）：Mirror + Pattern。
+ * 参数形状直接复用 shared 设计 schema；`build()` 经 shared `parseSketchEditRequestV2`
+ * 复验 canonical seed/参数 kind 一致性/reserved kind（稳定 `rpc-v2/*` 拒收）。
+ */
+export interface CreateRelationOpInput {
+  readonly relationKind: SketchRelationKind;
+  readonly seedEntityIds: readonly string[];
+  readonly parameters: SketchRelationParametersV1;
 }
 
 /** 可选的显式 key；缺省由 builder 生成（批次内唯一、非持久）。 */
@@ -267,9 +317,13 @@ function pushOp(ops: SketchEditOpV2[], op: SketchEditOpV2): void {
 let batchSequence = 0;
 
 /**
- * 有序批次构造器。只暴露六个已批准的 op 方法 + `build()`；不提供 drag、
- * 不提供第二写 API、不铸造持久 ID。所有映射在 `build()` 时经 shared 严格
- * 解析器复验。
+ * 有序批次构造器。暴露 ADR-MAP-21 D-21.6 六个已批准 op 方法、SK-C13
+ * additive 的显式 `transferVertexLineage`/`mergeVertices`（默认 off；后者为
+ * C2-W08 A1 端点身份合并的 web-only additive 暴露，shared 契约 1.90.0 既有
+ * op，不新增契约）、v1.90 relation op（`createRelation`/`updateRelation`/
+ * `deleteRelation`/`skipRelationInstance`；shared 契约已存在，web 仅暴露调用面）
+ * 与 `build()`；不提供 drag、不提供第二写 API、不铸造持久 ID。所有映射在
+ * `build()` 时经 shared 严格解析器复验。
  */
 export class SketchEditBatchBuilder {
   private readonly pins: SketchEditBatchPins;
@@ -308,6 +362,25 @@ export class SketchEditBatchBuilder {
       draftKey: allocateDraftKey(this.keyState, index, keys?.draftKey),
       entityClass: input.entityClass,
       geometry: input.geometry,
+      ...(input.vertexAttachments === undefined
+        ? {}
+        : {
+            vertexAttachments: input.vertexAttachments.map((attachment) => ({
+              role: attachment.role,
+              target: attachment.target.kind === 'vertex'
+                ? {
+                    kind: 'vertex' as const,
+                    entityId: attachment.target.entityId as SketchEntityId,
+                    vertexId: attachment.target.vertexId as SketchVertexId,
+                    role: attachment.target.role,
+                  }
+                : {
+                    kind: 'draftVertex' as const,
+                    draftKey: attachment.target.draftKey,
+                    role: attachment.target.role,
+                  },
+            })),
+          }),
     };
     pushOp(this.ops, op);
     return op as Extract<SketchEditOpV2, { readonly kind: 'createEntity' }>;
@@ -374,6 +447,7 @@ export class SketchEditBatchBuilder {
       constraintId: constraintId as SketchConstraintId,
       ...(input.nominal === undefined ? {} : { nominal: input.nominal }),
       ...(input.driving === undefined ? {} : { driving: input.driving }),
+      ...(input.expression === undefined ? {} : { expression: input.expression }),
     };
     pushOp(this.ops, op);
     return op as Extract<SketchEditOpV2, { readonly kind: 'updateConstraintDimension' }>;
@@ -391,6 +465,133 @@ export class SketchEditBatchBuilder {
     };
     pushOp(this.ops, op);
     return op as Extract<SketchEditOpV2, { readonly kind: 'deleteConstraint' }>;
+  }
+
+  /**
+   * v1.90 relation op（Draft ADR 2026-12-10，default off；Mirror 首切片）：
+   * 一条 `createRelation` 由服务端在同一事务内生成整组实例；本方法**不**生成
+   * 独立几何副本、不铸造 ID。seed 只接受稳定 `lbid_`（同批 draft 不在本切片）。
+   * `build()` 经 shared 严格 parser 复验；reserved kind/external mirror line
+   * 稳定拒收。
+   */
+  public createRelation(
+    input: CreateRelationOpInput,
+    keys?: SketchEditOpKeyOptions,
+  ): Extract<SketchEditOpV2, { readonly kind: 'createRelation' }> {
+    const index = this.ops.length;
+    const op: SketchEditOpV2 = {
+      kind: 'createRelation',
+      opId: allocateOpId(this.keyState, index, keys?.opId),
+      draftKey: allocateDraftKey(this.keyState, index, keys?.draftKey),
+      relationKind: input.relationKind,
+      seedEntityIds: input.seedEntityIds.map((entityId) => entityId as SketchEntityId),
+      parameters: input.parameters,
+    };
+    pushOp(this.ops, op);
+    return op as Extract<SketchEditOpV2, { readonly kind: 'createRelation' }>;
+  }
+
+  /**
+   * v1.90 relation op（Draft ADR 2026-12-10 §4.1，default off）：参数**全量
+   * 替换**；kind/seed 集不可变（Phase 1）。一条 op 一次 undo；count 增大的
+   * 新实例由服务端在同一事务内分配。`build()` 经 shared 严格 parser 复验。
+   */
+  public updateRelation(
+    relationId: string,
+    parameters: SketchRelationParametersV1,
+    keys?: SketchEditOpKeyOptions,
+  ): Extract<SketchEditOpV2, { readonly kind: 'updateRelation' }> {
+    const index = this.ops.length;
+    const op: SketchEditOpV2 = {
+      kind: 'updateRelation',
+      opId: allocateOpId(this.keyState, index, keys?.opId),
+      relationId: relationId as SketchRelationId,
+      parameters,
+    };
+    pushOp(this.ops, op);
+    return op as Extract<SketchEditOpV2, { readonly kind: 'updateRelation' }>;
+  }
+
+  /**
+   * v1.90 relation op（default off）：删除整条关系；服务端级联 tombstone 生成
+   * 实体/顶点/约束，seed 保留。下游引用守卫失败由服务端稳定码透出（零写）。
+   */
+  public deleteRelation(
+    relationId: string,
+    keys?: SketchEditOpKeyOptions,
+  ): Extract<SketchEditOpV2, { readonly kind: 'deleteRelation' }> {
+    const index = this.ops.length;
+    const op: SketchEditOpV2 = {
+      kind: 'deleteRelation',
+      opId: allocateOpId(this.keyState, index, keys?.opId),
+      relationId: relationId as SketchRelationId,
+    };
+    pushOp(this.ops, op);
+    return op as Extract<SketchEditOpV2, { readonly kind: 'deleteRelation' }>;
+  }
+
+  /**
+   * v1.90 relation op（default off）：跳过 Pattern 生成实例（index 1..999；
+   * index 0 是 seed 槽，shared parser 拒绝）。skipped 记录/ID 保留、永不复活；
+   * 一次用户动作 = 同批多条去重 skip = 一次 undo。
+   */
+  public skipRelationInstance(
+    relationId: string,
+    instanceIndex: number,
+    keys?: SketchEditOpKeyOptions,
+  ): Extract<SketchEditOpV2, { readonly kind: 'skipRelationInstance' }> {
+    const index = this.ops.length;
+    const op: SketchEditOpV2 = {
+      kind: 'skipRelationInstance',
+      opId: allocateOpId(this.keyState, index, keys?.opId),
+      relationId: relationId as SketchRelationId,
+      instanceIndex,
+    };
+    pushOp(this.ops, op);
+    return op as Extract<SketchEditOpV2, { readonly kind: 'skipRelationInstance' }>;
+  }
+
+  /**
+   * SK-C13 additive（默认 off）：显式转移 shared vertex 的 lineage root 给
+   * 既有 co-owner。只接受稳定 ID；不移动几何/nominal，不铸造 ID。调用方须在
+   * 同批次内先 transfer 再 delete 旧 root（顺序即 ops 顺序）。
+   */
+  public transferVertexLineage(
+    vertexId: string,
+    newOwnerEntityId: string,
+    keys?: SketchEditOpKeyOptions,
+  ): Extract<SketchEditOpV2, { readonly kind: 'transferVertexLineage' }> {
+    const index = this.ops.length;
+    const op: SketchEditOpV2 = {
+      kind: 'transferVertexLineage',
+      opId: allocateOpId(this.keyState, index, keys?.opId),
+      vertexId: vertexId as SketchVertexId,
+      newOwnerEntityId: newOwnerEntityId as SketchEntityId,
+    };
+    pushOp(this.ops, op);
+    return op as Extract<SketchEditOpV2, { readonly kind: 'transferVertexLineage' }>;
+  }
+
+  /**
+   * SK-C13 additive（默认 off；C2-W08 A1 web-only 暴露）：显式合并既有顶点。
+   * `survivingVertexId` 保留 ID/lineage owner/role；`sourceVertexIds` 非空、
+   * 唯一、不含 survivor（shared `parseSketchEditRequestV2` 在 `build()` 时复验）。
+   * 不移动几何/nominal，不铸造 ID；调用方负责同批先 `updateEntity` 再 merge。
+   */
+  public mergeVertices(
+    survivingVertexId: string,
+    sourceVertexIds: readonly string[],
+    keys?: SketchEditOpKeyOptions,
+  ): Extract<SketchEditOpV2, { readonly kind: 'mergeVertices' }> {
+    const index = this.ops.length;
+    const op: SketchEditOpV2 = {
+      kind: 'mergeVertices',
+      opId: allocateOpId(this.keyState, index, keys?.opId),
+      survivingVertexId: survivingVertexId as SketchVertexId,
+      sourceVertexIds: sourceVertexIds.map((vertexId) => vertexId as SketchVertexId),
+    };
+    pushOp(this.ops, op);
+    return op as Extract<SketchEditOpV2, { readonly kind: 'mergeVertices' }>;
   }
 
   /** 生成并严格复验请求；空批次/非法 key/未知 draft 引用在此 fail closed。 */
@@ -489,6 +690,12 @@ export interface SketchV2EditSuccessOutcome {
   readonly idMap: readonly SketchEditIdMapEntryV2[];
   /** 既有 map + 本次 idMap 的合并结果（新 Map）。 */
   readonly mergedIdMap: SketchV2IdMap;
+  /**
+   * 提交成功后、`UseSketchSystem.applyV2Edit` 刷新得到的最新设计视图
+   * （工具据此按稳定 entityId 解析新建实体的顶点身份；`commitSketchV2Edit`
+   * 纯逻辑不产生本字段）。读面刷新失败时缺省。
+   */
+  readonly designView?: SketchV2DesignView;
 }
 
 export interface SketchV2EditFailureOutcome {

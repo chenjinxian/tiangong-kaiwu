@@ -28,7 +28,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { computeParamsDigest } from '@luban-cad/shared';
-import type { BodyInfo, FeatureOp, FeatureOpGroupResult, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult } from '@luban-cad/shared';
+import type {
+  BodyInfo, CreateSketchV2RequestV1, CreateSketchV2ResultV1, CreateSketchV2SuccessV1,
+  DeleteSketchV2RequestV1, DeleteSketchV2ResultV1,
+  FeatureOp, FeatureOpGroupResult, FeatureOpResult, FeatureTreeEntry, PreviewResult, RenameResult,
+} from '@luban-cad/shared';
 import { FEATURE_OP_TIMEOUT_MS, useFeatureSystem } from '../hooks/useFeatureSystem.js';
 import { useEditorSession } from '../hooks/useEditorSession.js';
 import { DOC_VERSION_WRITE_DENIAL_CODES, docVersionDenialMessage } from './doc-version-denial.js';
@@ -67,6 +71,35 @@ const fakeClient = vi.hoisted(() => {
     })),
     renameFeature: vi.fn(async (_key: string, _id: string, name: string, _sessionId: string): Promise<RenameResult> => ({ ok: true, name })),
     renameBody: vi.fn(async (_key: string, _id: string, name: string, _sessionId: string): Promise<RenameResult> => ({ ok: true, name })),
+    createSketchV2: vi.fn(async (
+      _key: string,
+      _request: CreateSketchV2RequestV1,
+      _sessionId: string,
+    ): Promise<CreateSketchV2ResultV1> => ({
+      ok: true,
+      kind: 'v2',
+      sketchElementId: '0x20000000099',
+      sketchId: 'lbid_00000000000000000000000000000077' as CreateSketchV2SuccessV1['sketchId'],
+      sketchRevision: 1,
+      designHash: `sha256:${'c'.repeat(64)}`,
+      journalSeq: 5,
+      baseRevision: 0,
+      idMap: [],
+      solve: { status: 'solved', dof: 0, outputEligible: true, diagnostics: [] },
+    })),
+    deleteSketchV2: vi.fn(async (
+      _key: string,
+      request: DeleteSketchV2RequestV1,
+      _sessionId: string,
+    ): Promise<DeleteSketchV2ResultV1> => ({
+      ok: true,
+      kind: 'v2',
+      sketchId: request.sketchId,
+      deletedRevision: request.baseRevision,
+      deletedDesignHash: request.baseDesignHash,
+      journalSeq: 6,
+      tombstonedIdentityCount: 2,
+    })),
     acquireWriteLease: vi.fn(async (_key: string, _sessionId: string): Promise<{ ok: boolean; holder?: string }> => ({ ok: true, holder: 'tester' })),
     releaseWriteLease: vi.fn(async (_key: string, _sessionId: string): Promise<void> => undefined),
   };
@@ -409,6 +442,103 @@ describe('useFeatureSystem（旧 useFeatureSystem.ts 子集移植）', () => {
     });
     expect(fakeClient.acquireWriteLease).not.toHaveBeenCalled();
     expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
+  });
+
+  it('W-03 createSketchV2：同写租约通道转发，成功后刷新树；readonly 前置拒收', async () => {
+    const connection = createMockConnection();
+    const { result } = renderFeatureSystem(connection);
+    await waitFor(() => expect(result.current.bodiesLoaded).toBe(true));
+    const treeCallsBefore = fakeClient.getFeatureTree.mock.calls.length;
+
+    const request: CreateSketchV2RequestV1 = {
+      requestVersion: 1,
+      plane: {
+        origin: { x: 0, y: 0, z: 0 },
+        xAxis: { x: 1, y: 0, z: 0 },
+        yAxis: { x: 0, y: 0, z: -1 },
+        normal: { x: 0, y: 1, z: 0 },
+      },
+      idempotencyKey: 'hook-key-1',
+    };
+    let created: CreateSketchV2ResultV1 | undefined;
+    await act(async () => {
+      created = await result.current.createSketchV2(request);
+    });
+    expect(created).toMatchObject({ ok: true, sketchElementId: '0x20000000099' });
+    expect(fakeClient.createSketchV2).toHaveBeenCalledWith(
+      'test-model.bim',
+      request,
+      expect.any(String),
+    );
+    await waitFor(() =>
+      expect(fakeClient.getFeatureTree.mock.calls.length).toBeGreaterThan(treeCallsBefore),
+    );
+
+    // readonly 连接：零租约、零派发。
+    const readonlyConnection = createMockConnection({ isReadonly: true });
+    const readonlyHook = renderFeatureSystem(readonlyConnection);
+    await waitFor(() => expect(readonlyHook.result.current.tree).toEqual(fakeClient.makeTree()));
+    fakeClient.createSketchV2.mockClear();
+    let denied: CreateSketchV2ResultV1 | undefined;
+    await act(async () => {
+      denied = await readonlyHook.result.current.createSketchV2(request);
+    });
+    expect(denied).toMatchObject({ ok: false, code: 'sketch/not-authorized' });
+    expect(fakeClient.createSketchV2).not.toHaveBeenCalled();
+  });
+
+  it('D3 deleteSketchV2：同写租约通道转发，成功后刷新树；失败不刷新；readonly 前置拒收', async () => {
+    const connection = createMockConnection();
+    const { result } = renderFeatureSystem(connection);
+    await waitFor(() => expect(result.current.bodiesLoaded).toBe(true));
+    const treeCallsBefore = fakeClient.getFeatureTree.mock.calls.length;
+
+    const request: DeleteSketchV2RequestV1 = {
+      requestVersion: 1,
+      sketchId: `lbid_${'b'.repeat(32)}` as DeleteSketchV2RequestV1['sketchId'],
+      baseRevision: 3,
+      baseDesignHash: `sha256:${'a'.repeat(64)}`,
+      idempotencyKey: 'hook-delete-key-1',
+    };
+    let deleted: DeleteSketchV2ResultV1 | undefined;
+    await act(async () => {
+      deleted = await result.current.deleteSketchV2(request);
+    });
+    expect(deleted).toMatchObject({ ok: true, kind: 'v2' });
+    expect(fakeClient.deleteSketchV2).toHaveBeenCalledWith(
+      'test-model.bim',
+      request,
+      expect.any(String),
+    );
+    await waitFor(() =>
+      expect(fakeClient.getFeatureTree.mock.calls.length).toBeGreaterThan(treeCallsBefore),
+    );
+
+    // 失败（backend gate off）→ 原样稳定结果，不刷新树。
+    fakeClient.deleteSketchV2.mockResolvedValueOnce({
+      ok: false,
+      code: 'sketch/delete-v2-disabled',
+      error: 'backend off',
+    });
+    const treeCallsAfterSuccess = fakeClient.getFeatureTree.mock.calls.length;
+    let failed: DeleteSketchV2ResultV1 | undefined;
+    await act(async () => {
+      failed = await result.current.deleteSketchV2({ ...request, idempotencyKey: 'hook-delete-key-2' });
+    });
+    expect(failed).toMatchObject({ ok: false, code: 'sketch/delete-v2-disabled' });
+    expect(fakeClient.getFeatureTree.mock.calls.length).toBe(treeCallsAfterSuccess);
+
+    // readonly 连接：零租约、零派发。
+    const readonlyConnection = createMockConnection({ isReadonly: true });
+    const readonlyHook = renderFeatureSystem(readonlyConnection);
+    await waitFor(() => expect(readonlyHook.result.current.tree).toEqual(fakeClient.makeTree()));
+    fakeClient.deleteSketchV2.mockClear();
+    let denied: DeleteSketchV2ResultV1 | undefined;
+    await act(async () => {
+      denied = await readonlyHook.result.current.deleteSketchV2(request);
+    });
+    expect(denied).toMatchObject({ ok: false, code: 'sketch/not-authorized' });
+    expect(fakeClient.deleteSketchV2).not.toHaveBeenCalled();
   });
 
   it('B2 现场复刻：同页双会话（readonly，StrictMode 双挂载）——applyOp 即返不进租约环，会话间零租约竞争', async () => {

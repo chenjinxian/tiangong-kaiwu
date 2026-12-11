@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SketchEntityDto } from '@luban-cad/shared';
 import { buildMirrorDraft, resolveNearestMirrorSeedId } from '../tools/sketch/sketch-mirror-logic.js';
-import { SKETCH_PLACEHOLDER_IDS, SKETCH_RIBBON_TOOLS } from '../ribbon/sketch-tools.js';
+import { SKETCH_RIBBON_TOOLS } from '../ribbon/sketch-tools.js';
 
 const axis: SketchEntityDto = { kind: 'line', id: 1, p1: { x: 0, y: -10 }, p2: { x: 0, y: 10 }, construction: true };
 const line: SketchEntityDto = { kind: 'line', id: 2, p1: { x: 3, y: 0 }, p2: { x: 3, y: 5 } };
@@ -95,10 +95,9 @@ describe('buildMirrorDraft（草图镜像首切片）', () => {
       .toEqual({ ok: false, error: 'degenerateAxis' });
   });
 
-  it('ribbon：Sketch.Mirror 已入册且不再占位', () => {
+  it('ribbon：Sketch.Mirror 已入册', () => {
     const tool = SKETCH_RIBBON_TOOLS.find((t) => t.id === 'Sketch.Mirror');
     expect(tool).toBeDefined();
-    expect(SKETCH_PLACEHOLDER_IDS.has('Sketch.Mirror')).toBe(false);
   });
 
   it('构造几何/数字端点引用均可解析', () => {

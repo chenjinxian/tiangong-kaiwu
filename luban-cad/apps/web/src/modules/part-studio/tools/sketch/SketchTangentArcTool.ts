@@ -44,6 +44,19 @@ import {
   publishSketchToolHint,
 } from './sketch-tool-feedback.js';
 import type { SketchToolDrawLabel } from './sketch-tool-feedback.js';
+import {
+  commitSketchTangentArcV2,
+  findTangentArcAnchorV2,
+  type SketchV2TangentAnchor,
+} from './sketch-arc-polygon-v2-logic.js';
+import {
+  attemptSketchV2ShapeCommit,
+  resolveSketchV2WritePlan,
+  sketchV2WriteTargetChangedFailure,
+  type SketchV2WriteFailure,
+  type SketchV2WritePlan,
+  type SketchV2WriteSystem,
+} from './sketch-v2-write-logic.js';
 
 const PREVIEW_COLOR = ColorDef.from(0, 120, 215);
 const PICK_TOL = 3.0;
@@ -64,6 +77,13 @@ export class SketchTangentArcTool extends PrimitiveTool {
   private _plane!: SketchPlaneFrame;
   private _nextId = 1;
   private _start?: LineAnchor;
+  /**
+   * C2-W04：v2 锚点（活动 v2 设计中 line 端点的持久身份）。与 v1 的
+   * `_start`（v1 数字实体 id）互斥使用，按分派门选择；两者都不按坐标猜身份。
+   */
+  private _v2Start?: SketchV2TangentAnchor;
+  /** v2 写目标 pin（onPostInstall 记录 store 活动草图元素 id；同其它工具口径）。 */
+  private _pinnedSketchId?: string;
   private _cursorView?: { x: number; y: number };
   private _hintText?: string;
 
@@ -71,7 +91,16 @@ export class SketchTangentArcTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
-    this._plane = resolveSketchPlaneFrame();
+    const store = usePartStudioStore.getState();
+    this._pinnedSketchId = store.sketch.activeSketchId ?? undefined;
+    // C2-W04：活动 v2 设计使用严格 resolvedFrame；v1 design / editor 非
+    // enforce 时保持既有 store 平面语义逐字不变。
+    const plan = resolveSketchV2WritePlan(
+      getSketchSystem() as SketchV2WriteSystem | undefined,
+      this._pinnedSketchId,
+      'tangentArc',
+    );
+    this._plane = plan.kind === 'v2' ? plan.frame : resolveSketchPlaneFrame();
     this._seedNextId();
     this.beginDynamics();
     this._outputPrompt('start');
@@ -81,6 +110,7 @@ export class SketchTangentArcTool extends PrimitiveTool {
     if (this.isDynamicsStarted) this.endDynamics();
     clearSketchToolFeedback(this.toolId);
     this._start = undefined;
+    this._v2Start = undefined;
     await super.onCleanup();
   }
 
@@ -100,6 +130,15 @@ export class SketchTangentArcTool extends PrimitiveTool {
   }
 
   public override async onDataButtonDown(ev: BeButtonEvent): Promise<EventHandled> {
+    // C2-W04：active v2 design + editor enforce + v2 mode≠off → v2 锚点/批次；
+    // 其余情形下方既有 v1 流程逐字不变（v1 design / editor off·shadow）。
+    const v2System = getSketchSystem() as SketchV2WriteSystem | undefined;
+    const activeSketchId = usePartStudioStore.getState().sketch.activeSketchId;
+    const v2Plan = resolveSketchV2WritePlan(v2System, activeSketchId, 'tangentArc');
+    if (v2Plan.kind !== 'v1') {
+      return this._onDataButtonDownV2(ev, v2System, activeSketchId, v2Plan);
+    }
+
     const sketchSystem = getSketchSystem();
     const sketch = sketchSystem?.activeSketch;
     if (!sketchSystem || !sketch) {
@@ -154,11 +193,93 @@ export class SketchTangentArcTool extends PrimitiveTool {
     return EventHandled.Yes;
   }
 
+  /**
+   * v2 相切弧交互（活动 v2 设计 + editor enforce + v2 mode≠off）：
+   * - 首击：只认设计中 **line 持久顶点**（owner/shared role 精确，nominal
+   *   有限）；未命中 → 与 v1 同一 `startOnEndpoint` toast，零写；
+   * - 次击：一次 `applyV2Edit` 批次（arc start 附着到该持久顶点 + tangent
+   *   约束）；失败零写并保留锚点，可重试；
+   * - 写目标 pin 切换 → 零写 + 退出工具（conic/图元同口径）。
+   */
+  private async _onDataButtonDownV2(
+    ev: BeButtonEvent,
+    system: SketchV2WriteSystem | undefined,
+    activeSketchId: string | null | undefined,
+    plan: Exclude<SketchV2WritePlan, { readonly kind: 'v1' }>,
+  ): Promise<EventHandled> {
+    if (this._pinnedSketchId !== undefined && activeSketchId !== this._pinnedSketchId) {
+      this._notify(
+        i18next.t(sketchV2WriteTargetChangedFailure('tangentArc').messageKey),
+        OutputMessagePriority.Error,
+      );
+      this._v2Start = undefined;
+      await this.exitTool();
+      return EventHandled.Yes;
+    }
+    if (plan.kind === 'blocked') {
+      this._notifyV2Failure(plan.failure);
+      return EventHandled.Yes;
+    }
+
+    const hit = pickHitLocal(ev, this._plane);
+    const start = this._v2Start;
+    if (start === undefined) {
+      const anchor = findTangentArcAnchorV2(plan.design, hit);
+      if (anchor === undefined) {
+        this._notify(
+          i18next.t('partStudio.sketch.tangentArc.toasts.startOnEndpoint'),
+          OutputMessagePriority.Info,
+        );
+        return EventHandled.Yes;
+      }
+      this._v2Start = anchor;
+      this._start = undefined;
+      this._outputPrompt('end');
+      return EventHandled.Yes;
+    }
+
+    const construction = usePartStudioStore.getState().sketch.constructionMode;
+    await attemptSketchV2ShapeCommit({
+      kind: 'tangentArc',
+      system,
+      activeSketchId,
+      pinnedSketchId: this._pinnedSketchId,
+      pickedFrame: this._plane,
+      commit: (context) => commitSketchTangentArcV2({
+        system: context.system,
+        activeSketchId: context.activeSketchId,
+        anchor: start,
+        end: hit,
+        ...(construction ? { entityClass: 'construction' as const } : {}),
+      }),
+      callbacks: {
+        notifyFailure: (failure) => this._notifyV2Failure(failure),
+        notifyError: (message) => this._notify(message, OutputMessagePriority.Error),
+        writeTargetChanged: async () => {
+          this._v2Start = undefined;
+          await this.exitTool();
+        },
+        // 失败零写：保留锚点供重试（不推进、不改切向、不伪造顶点身份）。
+        failed: () => { /* zero local state to roll back */ },
+        succeeded: () => {
+          this._v2Start = undefined;
+          this._start = undefined;
+          this._outputPrompt('start');
+        },
+      },
+    });
+    return EventHandled.Yes;
+  }
+
+  private _notifyV2Failure(failure: SketchV2WriteFailure): void {
+    this._notify(i18next.t(failure.messageKey), OutputMessagePriority.Error);
+  }
+
   public override onDynamicFrame(ev: BeButtonEvent, context: DynamicsContext): void {
     const builder = context.createGraphic({ type: GraphicType.WorldOverlay });
     builder.setSymbology(PREVIEW_COLOR, PREVIEW_COLOR, 2, LinePixels.Solid);
     const hit = pickHitLocal(ev, this._plane);
-    const start = this._start;
+    const start = this._activeAnchor;
     if (start) {
       builder.addLineString([this._plane.toWorld(start.point), this._plane.toWorld(start.point)]);
       const built = this._buildArc(start, hit);
@@ -194,7 +315,7 @@ export class SketchTangentArcTool extends PrimitiveTool {
    * undefined（不发标签；本工具 `measures` 恒空，无白卡片可抑制）。
    */
   private _drawLabels(ev: BeButtonEvent): readonly SketchToolDrawLabel[] | undefined {
-    const start = this._start;
+    const start = this._activeAnchor;
     if (!start) return undefined;
     const hit = pickHitLocal(ev, this._plane);
     const built = this._buildArc(start, hit);
@@ -210,6 +331,15 @@ export class SketchTangentArcTool extends PrimitiveTool {
       point: sketchPointLabelCenter(startView, endView),
       prefix: 'R',
     }];
+  }
+
+  /**
+   * 当前锚点（v1 数字实体端点 / v2 持久顶点）统一为几何视图：预览与 R 读数
+   * 只消费 point+direction，不新增第二条预览路径。
+   */
+  private get _activeAnchor(): { readonly point: Pt; readonly direction: Pt } | undefined {
+    if (this._v2Start !== undefined) return this._v2Start;
+    return this._start;
   }
 
   private _pickLineEndpoint(entities: readonly SketchEntityDto[], hit: Pt): LineAnchor | undefined {
@@ -239,7 +369,7 @@ export class SketchTangentArcTool extends PrimitiveTool {
     return best;
   }
 
-  private _buildArc(start: LineAnchor, end: Pt): {
+  private _buildArc(start: { readonly point: Pt; readonly direction: Pt }, end: Pt): {
     center: Pt; radius: number; startAngle: number; sweepAngle: number;
   } | undefined {
     const dx = end.u - start.point.u;

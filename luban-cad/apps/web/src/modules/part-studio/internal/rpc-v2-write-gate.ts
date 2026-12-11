@@ -42,6 +42,9 @@ import {
   PersistentRefV2Error,
   validateBodyRefV2Fields,
   validateFaceRefsV2Alignment,
+  validateLoftSectionFieldsV2,
+  validateSweepPathRefFieldsV2,
+  validateSweepProfileRegionRefsV2,
 } from '@luban-cad/shared';
 import type {
   BodyRef,
@@ -481,11 +484,17 @@ export function canonicalFaceTargetRefs(
  * 这些类型在 enforce 下携带 `paramsVersion:2` + canonical digest；需要拓扑/体
  * 引用的类型见 `RPC_V2_TOPOLOGY_CREATE_FEATURE_TYPES`（能否放行取决于对话框
  * 能否把全部目标 canonical 化）。
+ *
+ * v1.90 C3：loft/sweep 的 v2 写载荷只携带草图区域/路径 line 引用（不是拓扑/体
+ * 引用），由对话框产出 sectionRefs/profileRegionRefs/pathRefV2；共享严格
+ * parser 在 `validateRpcV2CreateTargetRefs` 中复验，故列入安全创建类型。
  */
 export const RPC_V2_SAFE_CREATE_FEATURE_TYPES: readonly string[] = Object.freeze([
   'extrude',
   'revolve',
   'hole',
+  'loft',
+  'sweep',
 ]);
 
 const RPC_V2_SAFE_CREATE_SET = new Set(RPC_V2_SAFE_CREATE_FEATURE_TYPES);
@@ -796,6 +805,55 @@ export function validateRpcV2CreateTargetRefs(
     }
     const result = canonicalBodyTargetRefs(record.mergeScope, 'params.mergeScope');
     return result.ok ? undefined : result.issue;
+  }
+  if (featureType === 'loft') {
+    // v1.90 C3 loft：v2 有序 sectionRefs 或 legacy sketchIds 恰一；共享严格
+    // parser 是唯一形状权威（有序/≥2/唯一/同 scope/全 pin/legacy 互斥）。
+    if (hasRpcV2WriteMarkers(params)) {
+      return rpcV2WriteIssue(
+        'web-v2/ref-kind-unsupported',
+        'op.params',
+        'a v2 loft creation payload only accepts sectionRefs sketch-region refs',
+      );
+    }
+    const result = validateLoftSectionFieldsV2(params, 'params');
+    if (result.ok) return undefined;
+    const first = result.diagnostics[0];
+    return rpcV2WriteIssue(
+      first?.code ?? 'rpc-v2/invalid-envelope',
+      first?.path ?? 'params.sectionRefs',
+      first?.message ?? 'invalid loft section refs',
+    );
+  }
+  if (featureType === 'sweep') {
+    // v1.90 C3 sweep：profileRegionRefs（v2 轮廓）与 pathRefV2（v2 路径）各自
+    // 可选、可混合；共享严格 parser 复验全 pin/恰 1/两键 canonical ID。
+    if (hasRpcV2WriteMarkers(params)) {
+      return rpcV2WriteIssue(
+        'web-v2/ref-kind-unsupported',
+        'op.params',
+        'a v2 sweep creation payload only accepts profileRegionRefs/pathRefV2 sketch refs',
+      );
+    }
+    const profile = validateSweepProfileRegionRefsV2(params, 'params');
+    if (!profile.ok) {
+      const first = profile.diagnostics[0];
+      return rpcV2WriteIssue(
+        first?.code ?? 'rpc-v2/invalid-envelope',
+        first?.path ?? 'params.profileRegionRefs',
+        first?.message ?? 'invalid sweep profile refs',
+      );
+    }
+    const path = validateSweepPathRefFieldsV2(params, 'params');
+    if (!path.ok) {
+      const first = path.diagnostics[0];
+      return rpcV2WriteIssue(
+        first?.code ?? 'rpc-v2/invalid-envelope',
+        first?.path ?? 'params.pathRefV2',
+        first?.message ?? 'invalid sweep path ref',
+      );
+    }
+    return undefined;
   }
   if (hasRpcV2WriteMarkers(params)) {
     return rpcV2WriteIssue(

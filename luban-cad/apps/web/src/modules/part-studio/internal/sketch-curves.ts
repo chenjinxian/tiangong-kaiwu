@@ -241,8 +241,16 @@ export function sketchEntriesToWorldPolylines(entries: readonly FeatureTreeEntry
   for (const entry of entries) {
     if (entry.featureType !== 'sketch' || entry.suppressed)
       continue;
+    // V2-B01（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：v1 显示通道只服务 legacy
+    // 草图。行级 `paramsVersion===2` 或 params 内 `paramsVersion:2` 的 v2 行
+    // 一律跳过——v1 转换器不得处理 v2 数据，也不做伪显示（v2 由 S1 显示层
+    // 单独消费严格 `getSketchDesign`）。
+    if (entry.paramsVersion === 2)
+      continue;
     const params = asSketchParams(entry.params);
     if (!params || !Array.isArray(params.entities))
+      continue;
+    if ((params as { paramsVersion?: unknown }).paramsVersion === 2)
       continue;
     for (const entityPolyline of sketchEntitiesToWorldPolylines(params.entities, params.plane)) {
       polylines.push({

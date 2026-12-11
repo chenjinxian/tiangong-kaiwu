@@ -33,6 +33,8 @@ import type { BriefcaseConnection, ScreenViewport } from '@itwin/core-frontend';
 import { LubanFeatureRpcInterface } from '@luban-cad/shared';
 import type {
   BodyInfo,
+  DeleteSketchV2RequestV1,
+  DeleteSketchV2ResultV1,
   FeatureOp,
   FeatureOpResult,
   FeatureTreeEntry,
@@ -56,6 +58,17 @@ import {
   pasteSketchTargetGateIssue,
 } from '../internal/sketch-paste-target.js';
 import { isFeatureNode, isSketchNode, type TreeNode } from '../tree/TreeRow.js';
+import {
+  buildDeleteSketchV2Request,
+  deleteSketchV2FailureIssue,
+  formatSketchV2DeleteIssue,
+  newSketchV2DeleteIdempotencyKey,
+  parseDeleteSketchV2Result,
+  readSketchV2DeleteTarget,
+  resolveSketchV2DeleteGate,
+  type SketchV2DeleteIssue,
+  type SketchV2DeleteTarget,
+} from '../internal/sketch-v2-delete.js';
 import {
   removeVariable, variableWriteBlockI18nKey, variableWriteBlockReason,
 } from '../internal/variables.js';
@@ -97,6 +110,13 @@ export interface PartStudioSidebarProps {
    * applyOp 内部 onCommitted 触发）。缺省=未接线（console.warn 兜底）。
    */
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
+  /**
+   * D3（default-off）：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2
+   * 直通）。v2 UI gate 开启时树草图删除先经 `getSketchDesign` 分类：v2 →
+   * HITL 确认 → `deleteSketchV2`（canonical id + 当前设计 pins + 新 key）；legacy
+   * → 原 `applyOp({kind:'deleteSketch'})` 逐字不变。缺省=legacy 行为不变。
+   */
+  deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
   /**
    * B6 M-A5 T2：编辑面总门（canEdit 单点合流）。false 时本组件 handlers 防御性
    * 拒收（不发 applyOp）；FeatureTree 侧另以同一门禁用删除/抑制菜单项。
@@ -164,6 +184,7 @@ export function PartStudioSidebar({
   bodiesError,
   viewport,
   applyOp,
+  deleteSketchV2,
   readSketch,
   scopeMode,
   canEdit = true,
@@ -216,6 +237,17 @@ export function PartStudioSidebar({
       IModelApp.notifications.outputMessage(new NotifyMessageDetails(priority, message));
     },
     [],
+  );
+
+  // D3：v2 删除的稳定错误面（code/path/refs 原样展示，绝不吞错）。
+  const notifyDeleteIssue = React.useCallback(
+    (issue: SketchV2DeleteIssue) => {
+      notify(
+        OutputMessagePriority.Error,
+        t('partStudio.tree.deleteFailed', { message: formatSketchV2DeleteIssue(t, issue) }),
+      );
+    },
+    [notify, t],
   );
 
   /**
@@ -470,22 +502,125 @@ export function PartStudioSidebar({
     [applyOp, canEdit, connection?.key, entries, notify, partStudioId, readSketch, scopeMode, t],
   );
 
+  // D3：v2 草图行删除的 HITL 目标（分类完成、待确认）。只在该 pending 行
+  // 仍未被确认/取消前有效；确认后一律重新分类（新命令=新 pins/key）。
+  const [pendingV2SketchDelete, setPendingV2SketchDelete] = React.useState<{
+    readonly node: TreeNode;
+    readonly target: Extract<SketchV2DeleteTarget, { kind: 'v2' }>;
+  } | undefined>(undefined);
+  // HITL 确认重入守卫：双击/连点只能发一次 deleteSketchV2（一次删除=一次 undo）。
+  const deletingV2SketchRef = React.useRef(false);
+
   /**
-   * 特征删除（HITL 已在 FeatureTree 确认）：草图行走 shared v1.3 `deleteSketch`
-   *（私有后端 `checkSketchDeletable` 校验存在性 + 被特征引用即诚实拒收；
-   * `applyDeleteSketch` 清投影驱动边后删元素）；其余行走 `deleteFeature`，
-   * targetBodyId 仅在映射存在时携带（N≤1 legacy 缺省）。成功/失败 toast，
-   * 不乐观改树（refresh 归 applyOp 内 onCommitted）。canEdit=false 防御性拒收。
+   * D3：HITL 确认后的 v2 草图删除。每确认一次 = 一个新命令：新 idempotencyKey
+   *（不缓存、失败后重试也是新命令）、当前分类 pins、恰好一次 `deleteSketchV2`
+   *（后端单事务 = 一次 undo）。成功/失败 toast；不乐观改树。
+   */
+  const confirmPendingV2SketchDelete = React.useCallback(async (): Promise<void> => {
+    if (deletingV2SketchRef.current) return;
+    const pending = pendingV2SketchDelete;
+    setPendingV2SketchDelete(undefined);
+    if (pending === undefined || !canEdit) return;
+    deletingV2SketchRef.current = true;
+    try {
+      if (!deleteSketchV2) {
+        notifyDeleteIssue({
+          code: 'web-sketch-v2-delete/connection-unavailable',
+          path: `sketch:${pending.node.id}`,
+          message: 'v2 delete transport is not wired; the sketch was not deleted',
+        });
+        return;
+      }
+      const built = buildDeleteSketchV2Request({
+        sketchId: pending.target.sketchId,
+        sketchElementId: pending.node.id,
+        baseRevision: pending.target.sketchRevision,
+        baseDesignHash: pending.target.designHash,
+        idempotencyKey: newSketchV2DeleteIdempotencyKey(),
+      });
+      if (built.ok === false) {
+        notifyDeleteIssue(built.issue);
+        return;
+      }
+      try {
+        const raw = await deleteSketchV2(built.request);
+        const parsed = parseDeleteSketchV2Result(raw);
+        if (parsed.ok === false) {
+          notifyDeleteIssue(parsed.issue);
+          return;
+        }
+        if (parsed.result.ok) {
+          notify(OutputMessagePriority.Success, t('partStudio.tree.deleteSuccess', { name: pending.node.name }));
+        } else {
+          notifyDeleteIssue(deleteSketchV2FailureIssue(parsed.result));
+        }
+      } catch (err) {
+        notifyDeleteIssue({
+          code: 'web-sketch-v2-delete/transport-failed',
+          path: 'deleteSketchV2',
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    } finally {
+      deletingV2SketchRef.current = false;
+    }
+  }, [canEdit, deleteSketchV2, notify, notifyDeleteIssue, pendingV2SketchDelete, t]);
+
+  /**
+   * 特征删除（草图行 HITL：Onshape live 直接删除；D3 v2 gate 开启时 v2 行先
+   * 经 `getSketchDesign` 分类并追加 HITL 确认，v1 行仍直接 legacy）：
+   * - gate off：现有 legacy `deleteSketch`/`deleteFeature` 路径逐字不变；
+   * - gate on + v2 行：分类 → HITL 确认 → `deleteSketchV2`（稳定错误含
+   *   referrers；绝不回退 legacy）；
+   * - gate on + v1 行：走原 legacy `deleteSketch`（分类为 `sketch/not-v2`）；
+   * - 分类失败/无连接/无删除传输：稳定错误 + 零写（不按 legacy 猜）。
+   * 成功/失败 toast，不乐观改树。canEdit=false 防御性拒收。
    */
   const handleDelete = React.useCallback(
     async (node: TreeNode, targetBodyId?: string): Promise<void> => {
       if (!canEdit) return;
+      const sketchNode = isSketchNode(node);
+      if (sketchNode && resolveSketchV2DeleteGate().enabled) {
+        const connectionKey = connection?.key;
+        if (connectionKey === undefined) {
+          notifyDeleteIssue({
+            code: 'web-sketch-v2-delete/connection-unavailable',
+            path: `sketch:${node.id}`,
+            message: 'no connection; the sketch was not deleted',
+          });
+          return;
+        }
+        const classified = await readSketchV2DeleteTarget(
+          connectionKey,
+          node.id,
+          sketchReadScopeArgs(scopeMode, partStudioId),
+        );
+        if (classified.kind === 'blocked') {
+          // 树行/设计读不可判定：fail-closed，不按 legacy 进入删除。
+          notifyDeleteIssue(classified.issue);
+          return;
+        }
+        if (classified.kind === 'v2') {
+          if (!deleteSketchV2) {
+            notifyDeleteIssue({
+              code: 'web-sketch-v2-delete/connection-unavailable',
+              path: `sketch:${node.id}`,
+              message: 'v2 delete transport is not wired; the sketch was not deleted',
+            });
+            return;
+          }
+          // HITL：不立即删除；确认后重新构建新 key/pins 的单个删除命令。
+          setPendingV2SketchDelete({ node, target: classified });
+          return;
+        }
+        // legacy 行 → 落到下方 legacy 路径（逐字不变）。
+      }
       if (!applyOp) {
         console.warn(`[part-studio] 删除 ${node.name}（applyOp 未接线）`);
         return;
       }
       try {
-        const op: FeatureOp = isSketchNode(node)
+        const op: FeatureOp = sketchNode
           ? { kind: 'deleteSketch', sketchId: node.id }
           : {
             kind: 'deleteFeature',
@@ -505,7 +640,10 @@ export function PartStudioSidebar({
         );
       }
     },
-    [applyOp, canEdit, notify, t],
+    [
+      applyOp, canEdit, connection?.key, deleteSketchV2, notify, notifyDeleteIssue,
+      partStudioId, scopeMode, t,
+    ],
   );
 
   /**
@@ -649,6 +787,45 @@ export function PartStudioSidebar({
       >
         <OnshapeIcon name="treelist-button" size={20} />
       </button>
+      {/* D3：v2 草图行删除 HITL（gate 开启且 getSketchDesign 分类为 v2）。
+          确认 = 一次 deleteSketchV2（单事务/一次 undo）；被特征引用等失败
+          以稳定 toast 呈现（含 referrers），树行保留。 */}
+      {pendingV2SketchDelete && (
+        <div className="part-studio-dialog-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('partStudio.tree.deleteV2SketchTitle', { name: pendingV2SketchDelete.node.name })}
+            className="part-studio-capability-dialog"
+            data-testid="v2-sketch-delete-dialog"
+          >
+            <h2 className="part-studio-capability-dialog__title">
+              {t('partStudio.tree.deleteV2SketchTitle', { name: pendingV2SketchDelete.node.name })}
+            </h2>
+            <p className="part-studio-capability-dialog__message">
+              {t('partStudio.tree.deleteV2SketchMessage', { name: pendingV2SketchDelete.node.name })}
+            </p>
+            <div className="part-studio-capability-dialog__actions part-studio-capability-dialog__actions--split">
+              <button
+                type="button"
+                className="part-studio-capability-dialog__secondary"
+                data-testid="v2-sketch-delete-cancel"
+                onClick={() => setPendingV2SketchDelete(undefined)}
+              >
+                {t('partStudio.tree.cancel')}
+              </button>
+              <button
+                type="button"
+                className="part-studio-capability-dialog__danger"
+                data-testid="v2-sketch-delete-confirm"
+                onClick={() => { void confirmPendingV2SketchDelete(); }}
+              >
+                {t('partStudio.tree.deleteV2SketchConfirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

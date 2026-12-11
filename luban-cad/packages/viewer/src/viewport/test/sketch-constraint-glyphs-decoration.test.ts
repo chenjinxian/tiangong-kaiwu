@@ -132,11 +132,23 @@ describe('layoutSketchConstraintGlyphs', () => {
 
 describe('drawConstraintGlyphSymbol', () => {
   it('所有种类都落在方块内且产生笔画（不抛错）', () => {
-    for (const kind of ['coincident', 'horizontal', 'vertical', 'parallel', 'perpendicular', 'equal', 'midpoint', 'mirror', 'tangent', 'concentric', 'fixed', 'offset'] as const) {
+    for (const kind of ['coincident', 'horizontal', 'vertical', 'parallel', 'perpendicular', 'equal', 'midpoint', 'mirror', 'tangent', 'concentric', 'fixed', 'offset', 'normal'] as const) {
       const ctx = makeCtx();
       expect(() => drawConstraintGlyphSymbol(ctx as unknown as CanvasRenderingContext2D, kind, 20, 20)).not.toThrow();
       expect(ctx.stroke.mock.calls.length + ctx.fill.mock.calls.length).toBeGreaterThan(0);
     }
+  });
+
+  it('normal 与 perpendicular 不是同一符号（normal 含弧，perpendicular 纯直线）', () => {
+    const normalCtx = makeCtx();
+    drawConstraintGlyphSymbol(normalCtx as unknown as CanvasRenderingContext2D, 'normal', 20, 20);
+    expect(normalCtx.arc).toHaveBeenCalledTimes(1);
+    expect(normalCtx.lineTo).toHaveBeenCalledTimes(1);
+
+    const perpendicularCtx = makeCtx();
+    drawConstraintGlyphSymbol(perpendicularCtx as unknown as CanvasRenderingContext2D, 'perpendicular', 20, 20);
+    expect(perpendicularCtx.arc).not.toHaveBeenCalled();
+    expect(perpendicularCtx.lineTo.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
   it('符号颜色 #555555（live 2026-11-16 采样，不再是深色）', () => {

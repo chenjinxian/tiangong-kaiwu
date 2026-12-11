@@ -319,21 +319,22 @@ describe('planRpcV2Write / planRpcV2Preview', () => {
 });
 
 describe('evaluateRpcV2CreateGate：创建三态门', () => {
-  it('allowlist 常量：extrude/revolve/hole 安全；fillet/chamfer/shell 需拓扑引用', () => {
-    expect([...RPC_V2_SAFE_CREATE_FEATURE_TYPES]).toEqual(['extrude', 'revolve', 'hole']);
+  it('allowlist 常量：extrude/revolve/hole/loft/sweep 安全；fillet/chamfer/shell 需拓扑引用', () => {
+    expect([...RPC_V2_SAFE_CREATE_FEATURE_TYPES])
+      .toEqual(['extrude', 'revolve', 'hole', 'loft', 'sweep']);
     expect([...RPC_V2_TOPOLOGY_CREATE_FEATURE_TYPES]).toEqual(['fillet', 'chamfer', 'shell']);
   });
 
-  it.each(['extrude', 'revolve', 'hole'] as const)('off + %s → legacy（v1 创建不变）', (featureType) => {
+  it.each(['extrude', 'revolve', 'hole', 'loft', 'sweep'] as const)('off + %s → legacy（v1 创建不变）', (featureType) => {
     expect(evaluateRpcV2CreateGate({ mode: 'off', featureType })).toEqual({ kind: 'legacy' });
   });
 
-  it.each(['extrude', 'revolve', 'hole'] as const)('shadow + %s → v2-shadow', (featureType) => {
+  it.each(['extrude', 'revolve', 'hole', 'loft', 'sweep'] as const)('shadow + %s → v2-shadow', (featureType) => {
     expect(evaluateRpcV2CreateGate({ mode: 'shadow', featureType }))
       .toEqual({ kind: 'v2-shadow' });
   });
 
-  it.each(['extrude', 'revolve', 'hole'] as const)('enforce + %s → v2-enforce', (featureType) => {
+  it.each(['extrude', 'revolve', 'hole', 'loft', 'sweep'] as const)('enforce + %s → v2-enforce', (featureType) => {
     expect(evaluateRpcV2CreateGate({ mode: 'enforce', featureType }))
       .toEqual({ kind: 'v2-enforce' });
   });
@@ -353,7 +354,7 @@ describe('evaluateRpcV2CreateGate：创建三态门', () => {
     },
   );
 
-  it.each(['cPlane', 'pattern', 'mirror', 'loft', 'sweep', 'booleanBodies', 'transform', 'splitPart', 'draft', 'moveFace'])(
+  it.each(['cPlane', 'pattern', 'mirror', 'booleanBodies', 'transform', 'splitPart', 'draft', 'moveFace'])(
     'shadow/enforce + 未支持类型 %s → blocked create-unsupported',
     (featureType) => {
       for (const mode of ['shadow', 'enforce'] as const) {
@@ -440,6 +441,96 @@ describe('planRpcV2CreateWrite / planRpcV2CreatePreview', () => {
     expect(plan.kind).toBe('no-write');
     if (plan.kind !== 'no-write') return;
     expect(plan.issue.code).toBe('web-v2/topology-refs-unsupported');
+  });
+
+  // v1.90 C3：loft/sweep 创建载荷经 shared 严格 parser 复验。
+  const regionRef = {
+    kind: 'region',
+    refVersion: 2,
+    scope,
+    sketchId: `lbid_${'4'.repeat(32)}`,
+    regionId: `lbid_${'5'.repeat(32)}`,
+    signature: 'sig-1',
+    sketchRevision: 3,
+    designHash: `sha256:${'c'.repeat(64)}`,
+    paramsVersion: 2,
+  } as const;
+  const regionRef2 = {
+    ...regionRef,
+    sketchId: `lbid_${'6'.repeat(32)}`,
+    regionId: `lbid_${'7'.repeat(32)}`,
+  } as const;
+
+  it('enforce：合法 v2 loft sectionRefs → v2 声明（digest 覆盖载荷）', () => {
+    const loftParams = {
+      sectionRefs: [regionRef, regionRef2],
+      bodyType: 'SOLID',
+    };
+    const plan = planRpcV2CreateWrite({ kind: 'v2-enforce' }, loftParams, 'loft');
+    expect(plan.kind).toBe('v2');
+    if (plan.kind !== 'v2') return;
+    expect(plan.declaration.paramsDigest).toBe(computeParamsDigest(loftParams));
+  });
+
+  it('enforce：loft sectionRefs 与 legacy sketchIds 同给 → no-write legacy-overlap', () => {
+    const plan = planRpcV2CreateWrite(
+      { kind: 'v2-enforce' },
+      { sketchIds: ['sk-1'], sectionRefs: [regionRef, regionRef2], bodyType: 'SOLID' },
+      'loft',
+    );
+    expect(plan.kind).toBe('no-write');
+    if (plan.kind !== 'no-write') return;
+    expect(plan.issue.code).toBe('rpc-v2/loft-section-refs-legacy-overlap');
+  });
+
+  it('enforce：loft 只有 1 个 sectionRef → no-write（≥2 稳定拒绝）', () => {
+    const plan = planRpcV2CreateWrite(
+      { kind: 'v2-enforce' },
+      { sectionRefs: [regionRef], bodyType: 'SOLID' },
+      'loft',
+    );
+    expect(plan.kind).toBe('no-write');
+    if (plan.kind !== 'no-write') return;
+    expect(plan.issue.code).toBe('rpc-v2/invalid-envelope');
+    expect(plan.issue.path).toBe('params.sectionRefs');
+  });
+
+  it('enforce：合法 v2 sweep 混合代际 refs → v2 声明', () => {
+    const sweepParams = {
+      profileSketchId: 'sk-1',
+      pathSketchId: 'sk-2',
+      bodyType: 'SOLID',
+      profileRegionRefs: [regionRef],
+      pathRefV2: {
+        sketchId: `lbid_${'8'.repeat(32)}`,
+        entityId: `lbid_${'9'.repeat(32)}`,
+      },
+    };
+    const plan = planRpcV2CreateWrite({ kind: 'v2-enforce' }, sweepParams, 'sweep');
+    expect(plan.kind).toBe('v2');
+    if (plan.kind !== 'v2') return;
+    expect(plan.declaration.paramsDigest).toBe(computeParamsDigest(sweepParams));
+  });
+
+  it('enforce：sweep profileRegionRefs 2 项 → no-write（恰 1 稳定拒绝）', () => {
+    const sameSketchRegion = {
+      ...regionRef,
+      regionId: `lbid_${'7'.repeat(32)}`,
+    } as const;
+    const plan = planRpcV2CreateWrite(
+      { kind: 'v2-enforce' },
+      {
+        profileSketchId: 'sk-1',
+        pathSketchId: 'sk-2',
+        bodyType: 'SOLID',
+        profileRegionRefs: [regionRef, sameSketchRegion],
+      },
+      'sweep',
+    );
+    expect(plan.kind).toBe('no-write');
+    if (plan.kind !== 'no-write') return;
+    expect(plan.issue.code).toBe('rpc-v2/invalid-envelope');
+    expect(plan.issue.path).toBe('params.profileRegionRefs');
   });
 });
 

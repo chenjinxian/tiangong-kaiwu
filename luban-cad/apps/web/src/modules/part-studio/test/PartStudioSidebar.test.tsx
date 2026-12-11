@@ -14,9 +14,12 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LubanFeatureRpcInterface } from '@luban-cad/shared';
 import type {
   BodyInfo,
+  DeleteSketchV2RequestV1,
+  DeleteSketchV2ResultV1,
   FeatureOp,
   FeatureOpResult,
   FeatureTreeEntry,
@@ -76,6 +79,13 @@ import {
   hasSketchClipboard,
   pasteSketchClipboard,
 } from '../internal/sketch-clipboard.js';
+import {
+  sketchV2OutputDesignRead,
+  sketchV2OutputDesignUnavailable,
+  V2_OUTPUT_DESIGN_HASH,
+  V2_OUTPUT_REVISION,
+  V2_OUTPUT_SKETCH_ID,
+} from './sketch-v2-output-fixtures.js';
 
 /** 特征段条目（与 FeatureTree.test 同形；拉伸 1/拉伸 2/倒角 1/拉伸 3）。 */
 const ENTRIES: FeatureTreeEntry[] = [
@@ -103,8 +113,11 @@ function resetStore(): void {
 
 function renderSidebar(opts?: {
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
+  deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
   canEdit?: boolean;
   entries?: FeatureTreeEntry[];
+  connection?: { key: string };
+  partStudioId?: string;
   renameFeature?: (featureId: string, name: string) => Promise<RenameResult>;
   renameBody?: (bodyId: string, name: string) => Promise<RenameResult>;
   readSketch?: (sketchId: string) => Promise<SketchDto | undefined>;
@@ -114,6 +127,9 @@ function renderSidebar(opts?: {
       entries={opts?.entries ?? ENTRIES}
       bodies={BODIES}
       applyOp={opts?.applyOp}
+      deleteSketchV2={opts?.deleteSketchV2}
+      connection={opts?.connection as never}
+      partStudioId={opts?.partStudioId}
       canEdit={opts?.canEdit ?? true}
       renameFeature={opts?.renameFeature}
       renameBody={opts?.renameBody}
@@ -140,6 +156,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
   clearSketchClipboard();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe('B6 M-A5 T2：树变异 applyOp 接线（Sidebar handlers）', () => {
@@ -886,5 +907,245 @@ describe('W44 S13：树草图行粘贴到草图中（新鲜读面 + 一次 updat
     fireEvent.click(paste);
     expect(readSketch).not.toHaveBeenCalled();
     expect(applyOp).not.toHaveBeenCalled();
+  });
+});
+
+// D3（default-off）：树草图删除在 v2 UI gate 开启时先 getSketchDesign 分类——
+// v2 → HITL 确认 → deleteSketchV2（canonical id + 当前设计 pins + 每次新 key）；
+// v1 → 原 legacy deleteSketch；blocked → 稳定错误、零写；失败（disabled/
+// referenced-by-feature + referrers）无 legacy 回退。gate off 逐字不变。
+describe('D3：v2 草图树删除（gate-enforce）', () => {
+  const V2_SKETCH_ENTRY: FeatureTreeEntry = {
+    id: 'v2sk', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0,
+    params: {}, paramsVersion: 2,
+  };
+
+  function enableV2(): void {
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+  }
+
+  function stubGetSketchDesign(impl: () => Promise<unknown>): ReturnType<typeof vi.fn> {
+    const getSketchDesign = vi.fn(impl);
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue(
+      { getSketchDesign } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>,
+    );
+    return getSketchDesign;
+  }
+
+  async function triggerDelete(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+    fireEvent.contextMenu(screen.getByTestId('tree-row-v2sk'));
+    await user.click(screen.getByRole('menuitem', { name: '删除' }));
+  }
+
+  function v2DeleteSuccess(): DeleteSketchV2ResultV1 {
+    return {
+      ok: true,
+      kind: 'v2',
+      sketchId: V2_OUTPUT_SKETCH_ID as never,
+      deletedRevision: V2_OUTPUT_REVISION,
+      deletedDesignHash: V2_OUTPUT_DESIGN_HASH,
+      journalSeq: 44,
+      tombstonedIdentityCount: 3,
+    };
+  }
+
+  it('v2 行：HITL 确认前零删除；确认 → 一次 deleteSketchV2（canonical id/pins/新 key），零 legacy', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => v2DeleteSuccess());
+    const getSketchDesign = stubGetSketchDesign(async () => sketchV2OutputDesignRead());
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+
+    await triggerDelete(user);
+    expect(await screen.findByTestId('v2-sketch-delete-dialog')).toBeDefined();
+    expect(getSketchDesign).toHaveBeenCalledWith('test.bim', 'v2sk');
+    expect(deleteSketchV2).not.toHaveBeenCalled();
+    expect(applyOp).not.toHaveBeenCalled();
+
+    // HITL 取消 = 零删除。
+    await user.click(screen.getByTestId('v2-sketch-delete-cancel'));
+    expect(screen.queryByTestId('v2-sketch-delete-dialog')).toBeNull();
+    expect(deleteSketchV2).not.toHaveBeenCalled();
+
+    await triggerDelete(user);
+    await screen.findByTestId('v2-sketch-delete-dialog');
+    await user.click(screen.getByTestId('v2-sketch-delete-confirm'));
+    await waitFor(() => expect(deleteSketchV2).toHaveBeenCalledTimes(1));
+    expect(deleteSketchV2.mock.calls[0]![0]).toEqual({
+      requestVersion: 1,
+      sketchId: V2_OUTPUT_SKETCH_ID,
+      sketchElementId: 'v2sk',
+      baseRevision: V2_OUTPUT_REVISION,
+      baseDesignHash: V2_OUTPUT_DESIGN_HASH,
+      idempotencyKey: expect.any(String),
+    });
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(lastToast()).toMatchObject({ priority: 1, briefMessage: '已删除 草图 1' });
+  });
+
+  it('HITL 双击确认只发一次 deleteSketchV2（一次删除 = 一次 undo）', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    let release: ((result: DeleteSketchV2ResultV1) => void) | undefined;
+    const deleteSketchV2 = vi.fn((_request: DeleteSketchV2RequestV1) =>
+      new Promise<DeleteSketchV2ResultV1>((resolve) => {
+        release = resolve;
+      }));
+    stubGetSketchDesign(async () => sketchV2OutputDesignRead());
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+    await triggerDelete(user);
+    await screen.findByTestId('v2-sketch-delete-dialog');
+    const confirm = screen.getByTestId('v2-sketch-delete-confirm');
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(deleteSketchV2).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      release?.(v2DeleteSuccess());
+    });
+    expect(deleteSketchV2).toHaveBeenCalledTimes(1);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('v1 行（sketch/not-v2）→ legacy deleteSketch 逐字；零 deleteSketchV2', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => v2DeleteSuccess());
+    stubGetSketchDesign(async () => sketchV2OutputDesignUnavailable('sketch/not-v2'));
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+    await triggerDelete(user);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toEqual({ kind: 'deleteSketch', sketchId: 'v2sk' });
+    expect(screen.queryByTestId('v2-sketch-delete-dialog')).toBeNull();
+    expect(deleteSketchV2).not.toHaveBeenCalled();
+  });
+
+  it('分类 blocked（设计不可读）→ 稳定错误、零写（不按 legacy 猜）', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => v2DeleteSuccess());
+    stubGetSketchDesign(async () => sketchV2OutputDesignUnavailable('sketch/format-unavailable'));
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+    await triggerDelete(user);
+    await waitFor(() => expect(lastToast().priority).toBe(10));
+    expect(lastToast().briefMessage).toContain('web-sketch-v2-output/design-unavailable');
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(deleteSketchV2).not.toHaveBeenCalled();
+  });
+
+  it('referenced-by-feature → toast 含 code + referrers；树保留、零 legacy', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => ({
+      ok: false,
+      code: 'sketch/referenced-by-feature',
+      error: 'referenced',
+      referrers: ['0x5', '0x6'],
+    }));
+    stubGetSketchDesign(async () => sketchV2OutputDesignRead());
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+    await triggerDelete(user);
+    await screen.findByTestId('v2-sketch-delete-dialog');
+    await user.click(screen.getByTestId('v2-sketch-delete-confirm'));
+    await waitFor(() => expect(lastToast().priority).toBe(10));
+    expect(lastToast().briefMessage).toContain('sketch/referenced-by-feature');
+    expect(lastToast().briefMessage).toContain('0x5, 0x6');
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('tree-row-v2sk')).toBeDefined();
+  });
+
+  it('backend disabled → toast 稳定码、零 legacy；再次删除是新 key（失败不缓存）', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => ({
+      ok: false,
+      code: 'sketch/delete-v2-disabled',
+      error: 'backend off',
+    }));
+    stubGetSketchDesign(async () => sketchV2OutputDesignRead());
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+
+    await triggerDelete(user);
+    await screen.findByTestId('v2-sketch-delete-dialog');
+    await user.click(screen.getByTestId('v2-sketch-delete-confirm'));
+    await waitFor(() => expect(lastToast().priority).toBe(10));
+    expect(lastToast().briefMessage).toContain('sketch/delete-v2-disabled');
+    expect(applyOp).not.toHaveBeenCalled();
+
+    await triggerDelete(user);
+    await screen.findByTestId('v2-sketch-delete-dialog');
+    await user.click(screen.getByTestId('v2-sketch-delete-confirm'));
+    await waitFor(() => expect(deleteSketchV2).toHaveBeenCalledTimes(2));
+    const firstKey = deleteSketchV2.mock.calls[0]![0].idempotencyKey;
+    const secondKey = deleteSketchV2.mock.calls[1]![0].idempotencyKey;
+    expect(secondKey).not.toBe(firstKey);
+  });
+
+  it('gate on 但删除传输缺失：v2 行 → 稳定错误、零 legacy（不留假成功）', async () => {
+    enableV2();
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    stubGetSketchDesign(async () => sketchV2OutputDesignRead());
+    renderSidebar({ entries: [V2_SKETCH_ENTRY], applyOp, connection: { key: 'test.bim' } });
+    await triggerDelete(user);
+    await waitFor(() => expect(lastToast().priority).toBe(10));
+    expect(lastToast().briefMessage).toContain('web-sketch-v2-delete/connection-unavailable');
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('默认 off：零 getSketchDesign/零 deleteSketchV2，legacy deleteSketch 逐字不变', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'off');
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'off');
+    const user = userEvent.setup();
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => v2DeleteSuccess());
+    const getSketchDesign = stubGetSketchDesign(async () => sketchV2OutputDesignRead());
+    renderSidebar({
+      entries: [V2_SKETCH_ENTRY],
+      applyOp,
+      deleteSketchV2,
+      connection: { key: 'test.bim' },
+    });
+    await triggerDelete(user);
+    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
+    expect(applyOp.mock.calls[0]![0]).toEqual({ kind: 'deleteSketch', sketchId: 'v2sk' });
+    expect(getSketchDesign).not.toHaveBeenCalled();
+    expect(deleteSketchV2).not.toHaveBeenCalled();
   });
 });

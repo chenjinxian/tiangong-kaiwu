@@ -1,0 +1,123 @@
+/**
+ * C4 v1→v2 sketch migration HITL dialog（default-off）。
+ * 只做布局/可读性；颜色全部走 iTwinUI Text 语义色。
+ */
+
+.sketch-v2-migration-dialog {
+  max-width: min(760px, 92vw);
+}
+
+.sketch-v2-migration-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iui-size-s);
+  max-height: min(68vh, 640px);
+  overflow-y: auto;
+}
+
+.sketch-v2-migration-dialog__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--iui-size-s);
+  margin: 0;
+}
+
+.sketch-v2-migration-dialog__count {
+  min-width: 112px;
+  padding: var(--iui-size-xs) var(--iui-size-s);
+  border: 1px solid var(--iui-color-border-subtle);
+  border-radius: var(--iui-border-radius-1);
+}
+
+.sketch-v2-migration-dialog__count dt {
+  margin: 0;
+  font-size: var(--iui-font-size-0);
+}
+
+.sketch-v2-migration-dialog__count dd {
+  margin: 0;
+  font-size: var(--iui-font-size-2);
+  font-weight: var(--iui-font-weight-semibold);
+}
+
+.sketch-v2-migration-dialog__sketches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iui-size-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sketch-v2-migration-dialog__sketch {
+  padding: var(--iui-size-xs);
+  border: 1px solid var(--iui-color-border-subtle);
+  border-radius: var(--iui-border-radius-1);
+}
+
+.sketch-v2-migration-dialog__sketch-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--iui-size-xs);
+  align-items: baseline;
+}
+
+.sketch-v2-migration-dialog__sketch-id {
+  font-family: var(--iui-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.sketch-v2-migration-dialog__hash {
+  overflow-wrap: anywhere;
+}
+
+.sketch-v2-migration-dialog__reason {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.sketch-v2-migration-dialog__items {
+  margin-top: var(--iui-size-xs);
+}
+
+.sketch-v2-migration-dialog__items ul {
+  margin: var(--iui-size-xs) 0 0;
+  padding-left: var(--iui-size-m);
+}
+
+.sketch-v2-migration-dialog__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iui-size-xs);
+  padding-top: var(--iui-size-s);
+  border-top: 1px solid var(--iui-color-border-subtle);
+}
+
+.sketch-v2-migration-dialog__failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iui-size-2xs);
+}
+
+.sketch-v2-migration-dialog__raw {
+  font-family: var(--iui-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.sketch-v2-migration-dialog__diagnostics {
+  margin: 0;
+  padding-left: var(--iui-size-m);
+}
+
+.sketch-v2-migration-dialog__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iui-size-xs);
+  padding-top: var(--iui-size-s);
+  border-top: 1px solid var(--iui-color-border-subtle);
+}
+
+.sketch-v2-migration-dialog__apply-sketches {
+  margin: 0;
+  padding-left: var(--iui-size-m);
+}
