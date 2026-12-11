@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-08T07:35:53.808Z",
+  "generatedAt": "2026-12-11T08:09:06.641Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "6805a22a9b3119729a8d43b7ba30b4baa417a0ee",
-    "commitTime": "2026-12-08T15:33:39+08:00",
+    "commit": "9cef2fd90b0c000935871a318e8ad5d185f07cec",
+    "commitTime": "2026-12-08T17:11:41+08:00",
     "dirty": true,
-    "dirtyEntryCount": 10
+    "dirtyEntryCount": 631
   },
   "shared": {
     "package": "@luban-cad/shared",
@@ -16,8 +16,8 @@
   },
   "rpc": {
     "interface": "LubanFeatureRpcInterface",
-    "version": "1.89.0",
-    "sourceHash": "sha256:64103460179180000fd5dde8b07688da2789fc8a3b42bbce3800b0e9b38ce5ea",
+    "version": "1.92.0",
+    "sourceHash": "sha256:e12ab768dd65e3f0fe719f372f88b475d3d4a9647ef760a5ab78561b3042afdc",
     "legacy": {
       "interface": "LubanRpcInterface",
       "version": "1.1.0",
@@ -46,7 +46,11 @@
       "luban-cad/packages/shared/src/modeling/gs-feature-spi.ts",
       "luban-cad/packages/shared/src/modeling/gs-protocol.ts",
       "luban-cad/packages/shared/src/modeling/history-contract.ts",
+      "luban-cad/packages/shared/src/modeling/history-ports.ts",
+      "luban-cad/packages/shared/src/modeling/history-schema.ts",
+      "luban-cad/packages/shared/src/modeling/history-sketch-owner-v192.ts",
       "luban-cad/packages/shared/src/modeling/history-storage-mapping.ts",
+      "luban-cad/packages/shared/src/modeling/history-tree-read.ts",
       "luban-cad/packages/shared/src/modeling/identity-v2.ts",
       "luban-cad/packages/shared/src/modeling/identity.ts",
       "luban-cad/packages/shared/src/modeling/interop.ts",
@@ -65,26 +69,28 @@
       "luban-cad/packages/shared/src/modeling/recipe.ts",
       "luban-cad/packages/shared/src/modeling/reference-target.ts",
       "luban-cad/packages/shared/src/modeling/security.ts",
+      "luban-cad/packages/shared/src/modeling/sketch-dimension-expression.ts",
       "luban-cad/packages/shared/src/modeling/sketch-ir.ts",
+      "luban-cad/packages/shared/src/modeling/sketch-relations.ts",
       "luban-cad/packages/shared/src/modeling/version-gate.ts",
       "luban-cad/packages/shared/src/modeling/workspace.ts"
     ],
-    "moduleCount": 35,
-    "sourceHash": "sha256:765da562dc9ddaa633722f90b185da0e38384deb3662abbaf739d4802305b30c"
+    "moduleCount": 41,
+    "sourceHash": "sha256:33b61c222b6d34d4417ce432888097dde5b51e0dd9e3863bee3741a3ba289186"
   },
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:b85373df160830571552bc7463f26631a0107dc74cec99266e8ce853d60bfbd6"
+      "fileSha256": "sha256:6456226fe99e14de2fbfbe189ebf2f91052a3f379dfb953221d76e3600b1890a"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
-      "fileSha256": "sha256:daed8070ad67bd95b555bf2eb52bbdf3521d8d71ac842da8429bc2daa25f9557"
+      "fileSha256": "sha256:1c69324d1ec083746e1034fee628a8c8e8db3f51f36d533ddc4235777d5d458e"
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:a50a3583529e54a4c50b2c8cac19951e50a5282c9f8660caec4e1ad030882cd0",
-      "declaredSourceHash": "70b27449beb71119fa18072c0415f422cda3fbb1fb8131cb73c9cd551e418f6b",
+      "fileSha256": "sha256:3a4cf78ff6aeb9fd29ba449bbc843bc4f8242aaf643fe86e8fe0f578914d1105",
+      "declaredSourceHash": "c06f8b7be3ee6166cc37565e758e459be0fde9e679cea46433e2e2cc0817f5be",
       "counts": {
         "total": 126,
         "byStatus": {

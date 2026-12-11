@@ -4,8 +4,9 @@
  *
  * v1.89 Q-7 `resolveQuerySpec` RPC surface tests (ADR-MAP-17 §3.1/§3.3–§3.5).
  *
- * Shared-only contract tests: method presence/argument shape, unchanged
- * interfaceVersion (same 1.89.0 train; no second bump), strict request/response
+ * Shared-only contract tests: method presence/argument shape, interfaceVersion
+ * now on the 1.92.0 train (the method was added in 1.89.0 without a second
+ * bump), strict request/response
  * parsing through the existing `modeling/query-resolve.ts` parsers (no second
  * Query DTO), preview/compile mode semantics, and legacy DTO/method
  * compatibility. These tests do not register an MS handler, wire RPC/backend/
@@ -153,10 +154,10 @@ function codeOf(fn: () => unknown): string {
 // Method surface / version train
 // ---------------------------------------------------------------------------
 
-describe("v1.89 Q-7 resolveQuerySpec RPC surface", () => {
-  it("keeps the Feature RPC interfaceVersion at 1.89.0 (same train; no second bump)", () => {
+describe("v1.90 Q-7 resolveQuerySpec RPC surface", () => {
+  it("moves the Feature RPC interfaceVersion to 1.92.0 (method unchanged since 1.89.0)", () => {
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.89.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
   });
 
   it("adds exactly one read-only resolveQuerySpec method on the prototype", () => {

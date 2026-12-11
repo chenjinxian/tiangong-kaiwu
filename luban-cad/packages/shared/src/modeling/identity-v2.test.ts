@@ -487,6 +487,27 @@ describe("PersistentRefV2: refVersion:2 + complete scope", () => {
     expectV2Error(() => parsePersistentRefV2(regionRef({ area: 12.5 })), "persistent-ref-v2/legacy-field");
   });
 
+  it("accepts an optional canonical designHash pin on RegionRefV2 (v1.90 C3 additive)", () => {
+    const designHash = `sha256:${"a".repeat(64)}`;
+    const parsed = parseRegionRefV2(regionRef({ designHash, signature: "signature-1", sketchRevision: 3 }));
+    expect(parsed).toMatchObject({ designHash, signature: "signature-1", sketchRevision: 3 });
+    expect(serializePersistentRefV2(parsed)).toContain(`"designHash":"${designHash}"`);
+    // Existing refs without the additive pin stay valid.
+    expect(parseRegionRefV2(regionRef()).designHash).toBeUndefined();
+    for (const value of [
+      `sha256:${"A".repeat(64)}`,
+      `sha256:${"a".repeat(63)}`,
+      "sha1:abc",
+      "not-a-hash",
+      42,
+    ]) {
+      expectV2Error(
+        () => parsePersistentRefV2(regionRef({ designHash: value })),
+        "persistent-ref-v2/invalid-ref",
+      );
+    }
+  });
+
   it("rejects legacy storage/positional identity fields and bare topology tuples", () => {
     const cases: readonly [Record<string, unknown>, string][] = [
       [{ bodyKey: "0x1f" }, "persistent-ref-v2/legacy-field"],

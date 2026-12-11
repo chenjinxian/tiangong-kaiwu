@@ -246,7 +246,7 @@ test("the generated set satisfies every materialized invariant", () => {
 
 test("anchor uses the frozen interfaceVersion and shared package version", () => {
   const { set } = buildShadow();
-  assert.equal(set.contractAnchor.interfaceVersion, "1.89.0");
+  assert.equal(set.contractAnchor.interfaceVersion, "1.91.0");
   assert.equal(set.contractAnchor.sharedPackageVersion, "1.0.0");
   assert.equal(set.contractAnchor.registryVersion, "0.1.0");
   assert.equal(set.manifestSchemaVersion, FEATURE_MANIFEST_SCHEMA_VERSION);

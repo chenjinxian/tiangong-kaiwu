@@ -1,6 +1,6 @@
 # 接口冻结矩阵（公开版）
 
-- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复；2026-12-07 DOCS-FINAL2 复核：branch HEAD=origin=06cb818307、已 push，契约门 ci/release 复跑 PASS，仍未 release；2026-12-07 增补持久拓扑 id cardinality（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07：native op32/33/36 默认 Unique、`allowMultiple` 显式 Any，editor/backend 下游迁移已实现，未真栈/未发布）；2026-12-07 DOCS-X31 增补独立 RPC v2 validator freeze gate（冻结 `v2-fields.ts` 完整模块 token 流；X-31 关闭；不改本矩阵 contract-freeze/bundle 语义）；2026-12-08 SKETCH-V2-RPC 增补 `LubanFeatureRpcInterface` **1.89.0**（D-2026-12-08-06 / ADR-MAP-21 §10：additive `getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`，严格 v2 DTO/validator，designHash 收紧；shared-only、default-off、未接 backend/web/真栈、未发布；Q-7 `resolveQuerySpec` 同 1.89.0 列车待其切片）；2026-12-08 Q-7-RPC 增补 `resolveQuerySpec` 已随同一 **1.89.0** 列车落地（ADR-MAP-17 Q7-A：唯一 additive 只读方法 `(iModelKey, request, sessionId)`，复用 Q-7 DTO/严格 parser，无第二 Query DTO、无 handler；shared-only/default-off、未接 backend/web/真栈、未冻结/未发布））
+- 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复；2026-12-07 DOCS-FINAL2 复核：branch HEAD=origin=06cb818307、已 push，契约门 ci/release 复跑 PASS，仍未 release；2026-12-07 增补持久拓扑 id cardinality（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07：native op32/33/36 默认 Unique、`allowMultiple` 显式 Any，editor/backend 下游迁移已实现，未真栈/未发布）；2026-12-07 DOCS-X31 增补独立 RPC v2 validator freeze gate（冻结 `v2-fields.ts` 完整模块 token 流；X-31 关闭；不改本矩阵 contract-freeze/bundle 语义）；2026-12-08 SKETCH-V2-RPC 增补 `LubanFeatureRpcInterface` **1.89.0**（D-2026-12-08-06 / ADR-MAP-21 §10：additive `getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`，严格 v2 DTO/validator，designHash 收紧；shared + backend handler + web 只读/编辑路径已落地，default-off；隔离真栈 e2e PASS；未配对发布/未 release；Q-7 `resolveQuerySpec` 同 1.89.0 列车待其切片）；2026-12-08 Q-7-RPC 增补 `resolveQuerySpec` 已随同一 **1.89.0** 列车落地（ADR-MAP-17 Q7-A：唯一 additive 只读方法 `(iModelKey, request, sessionId)`，复用 Q-7 DTO/严格 parser，无第二 Query DTO、无 handler；shared-only/default-off、未接 backend/web/真栈、未冻结/未发布）；2026-12-09 SKETCH-V2-C13/K10 增补 `LubanFeatureRpcInterface` **1.90.0**（Owner 2026-12-09 最优路线；**CCB 未签字、未 commit/push、未发布、未启用**）：SK-C13 批不新增 RPC 方法，仅 additive `SketchEditOpV2.createEntity.vertexAttachments` + `mergeVertices` + v2 `conic` 可写白名单 + caps 32/256；2026-12-09 C4-MIGRATION-RPC 同列车追加 `getSketchV2MigrationReport`/`applySketchV2Migration`/`verifySketchV2Migration`（default-off；隔离真栈 75 checks/0 fail；无 Web UI/真实数据迁移）；K10 fitSpline A1 为 shared 包根导出（纯函数，不改 RPC 方法面；包根导出仍无独立 freeze，D2 待 CCB）。`contract-freeze.json` Feature `1.90.0` / `sha256:1532c2a4b5f8…`（含 transferVertexLineage/conicRho、C4 migration 与 C3 只读 output 方法）；`rpc-validator-freeze.json` `sha256:b0abdfaefcc4…`；modeling freeze 35 modules 未变（`sha256:31ee40ec4a84…`）；contract bundle `--mode ci` PASS（dirty 警告）、`--mode release` 仍 FAIL（`source.dirty`）；2026-12-09 C3-OUTPUT-READ-RPC 同列车追加只读 `getSketchV2Output`（`SketchV2OutputReadResultV1`：ready=`sketchId/sketchRevision/designHash/outputRevision`+共享 `SketchOutput`；unavailable=`sketch/output-unavailable`+精确 reason；default-off `SKETCH_V2_OUTPUT_RPC`；只读已持久化 1.0.5 记录，不生成/不 solve/不写；隔离真栈证据；无 Web 消费、未发布）；2026-12-09 C3-REVOLVE 同列车追加 additive `RevolveParams.axisRefV2`（与 legacy `axis` 恰一、仅 v2 草图行、strict parser、default-off 私有消费、legacy 语义不变、无新 RPC 方法；隔离真栈 45/45；contract-freeze `sha256:1532c2a4b5f8…`、rpc-validator-freeze `sha256:b0abdfaefcc4…`）。握手术语：1.89 backend 不能服务 1.90 web；1.90 backend 可服务 1.89 web；R2 应用层门仍未实现）
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
 - 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
   backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
@@ -26,11 +26,11 @@
 
 | 接口 | Owner | 当前版本/形态 | 冻结级别 | 变更流程 | 验收证据 |
 |---|---|---|---|---|---|
-| `LubanFeatureRpcInterface` | 平台/后端 | **1.89.0**；**v1.89（2026-12-08 D-2026-12-08-06 / ADR-MAP-21 §10；shared-only contract，default-off，未接 backend/web/真栈/未发布）additive `getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`**（严格 v2 DTO/validator；`designHash` 收紧 `^sha256:[0-9a-f]{64}$`；legacy `getSketch`/`updateSketch` 不变；**Q-7 `resolveQuerySpec` 已随同一 1.89.0 列车落地**（ADR-MAP-17 Q7-A：唯一 additive 只读方法 `(iModelKey, request, sessionId)`；复用 Q-7 DTO/严格 parser；无第二 Query DTO、无 handler；default-off、未接 backend/web/真栈/未发布））；`FeatureOp` 12 种；Feature 类型 21 种（含 `draft`；2026-11-26 勘误：D2 已补 `opDsl` 21/21，原记 20 种）（+featurePattern/featureMirror/transform/splitPart/moveFace；faceExtrude/cPlane/hole 沿用）；v1.35 `insertSketch.projections` 草图→草图投影（ADR-0009 切片 1a）、v1.36 transform（ADR-0010 切片 1）、v1.37 `MirrorParams.planeLine` 任意平面（ADR-0011 切片 1）、v1.38 `TransformParams.scale/scaleOrigin` 均匀缩放（ADR-0010 切片 2）、v1.39 splitPart 单侧世界平面（ADR-0012 切片 1）、v1.40 `CPlaneParams.line/angleDeg` LINE_ANGLE（ADR-0013 切片 1）、v1.41 `MirrorParams.faceRef` 面镜像（ADR-0011 切片 2）、v1.42 moveFace 面偏移（ADR-0014 切片 1）、v1.43 `CPlaneParams.point` LINE_POINT（ADR-0013 切片 2）、v1.44 `CPlaneParams.threePoints` THREE_POINT（ADR-0013 切片 3）、v1.45 `TransformParams.scaleAxes` 非均匀缩放（ADR-0010 切片 3）、v1.46 `MoveFaceParams.distancesMm` 逐面距离（ADR-0014 切片 2）、v1.47 `FeatureMirrorParams` 特征级镜像（ADR-0011 切片 3）、v1.48 `MirrorParams.operation` 加入/移除/相交（ADR-0011 切片 2c）、v1.49 `FeaturePatternParams.centered` 居中线性阵列（ADR-0007 切片 6）、v1.50 `HoleParams.tipAngleDeg` 钻尖角 (0,180]（ADR-0006 切片 A5；缺省/180=平底）、v1.51 `ExtrudeParams.draftAngleDeg/draftPullDirection` 拔模（ADR-0005 Phase 4；仅 sketchId+blind）、v1.52 `ExtrudeParams.endFaceRef` + `endBound=upToSurface` 平行平面目标面（ADR-0005 Phase 5；后端动态解析面平面，非参数快照）、v1.53 `ExtrudeParams.bodyType/THIN + thinThicknessMm` 薄壁单侧（ADR-0005 Phase 6）＋同批实现 `endBound=upToNext` 最近平行面（无新字段）、v1.54 `ExtrudeParams.endOffsetMm/endOffsetOppositeDirection` upToSurface 偏移距离（ADR-0005 Phase 5 增补；仅 upToSurface）、v1.55 `ExtrudeParams.thinMidPlane` 薄壁中间平面（ADR-0005 Phase 6 增补；仅 THIN）、v1.56 `HoleParams.endBound=upToNext`（ADR-0006 切片 A6；孔轴最近平行面，支持多孔位逐位深度）、v1.57 `SketchConstraintDto.kind + "mirror"`（ADR-0004 增量；端点对/整线关于轴线镜像）、v1.58 `FeatureMirrorParams.sourceFeatureIds` 多源特征镜像（ADR-0011 切片 4；与单源恰一）、v1.59 `FeaturePatternParams.sourceFeatureIds` 多源特征阵列（ADR-0007 切片 9；与单源恰一）、v1.60 `ExtrudeParams.endVertexRef` + `endBound=upToVertex`（ADR-0005 Phase 7；草图顶点动态深度）、v1.61 `FeaturePatternParams.secondDirection` linear 第二方向网格（ADR-0007 切片 10；两方向总实例 ≤1000）、v1.62 `PatternParams.secondDirection` PART/body 线性第二方向（ADR-0007 切片 13；世界轴枚举，总实例 ≤1000）、v1.63 `PatternParams.oppositeDirection` 线性第一方向反向（ADR-0007 切片 14）、v1.64 `FaceExtrudeParams.startOffsetMm/draftAngleDeg/draftPullDirection` 起始面偏移/拔模（ADR-0016 A1/A2/A3/A4：A1 语义接线；A2 逐边解析壳体 tool 12/12 line、最终 Unite **20/20 line**、Bumper pre-fillet **657,764.787185 mm³**；A3 S10 `capFaceProfile` → faceExtrude + 起始面唯一匹配（ADD-only）；A4 Fillet 1 rb=3 oracle **16/16 = 实际选择**（底面 4 条 z=0 loop 尖边未选）、最终 **636,731.650 vs 636,731.499（+0.000024%）**、全 status=0/1 body/push+冷重开；旧 −0.374% 为审计 20 边回退多选底面 loop，已退役；A1/A2 已随 `backend-20261110`（shared 1.64.0）发布，私有 evidence 已固化；示例索引 Bumper 为第 18 例（私有 18 / 公开 strict 19）；generic resolver 12 边仍为独立 blocked-kernel）；v1.65 `FilletParams.targetBodyIds` + `FilletEdgeRef.bodyKey` 多目标 fillet 首切片（ADR-0015 B6.1）；v1.66 `FaceExtrudeParams.splitByLine` 单线 imprint 面切分 material/void + keepPoint（ADR-0006 D2）；v1.67 `FaceExtrudeParams.noOpEvidence` 源证据零变化 remove（仅 remove + 非空证据，非失败回退；ADR-0006 D2）、v1.68 `FeatureOp.insertFeature.targetBodyIds` 扩展 throughAll REMOVE extrude/hole 多目标（单特征行逐体求值 all-or-nothing；ADR-0015 B6.2）、v1.69 `LoftParams.sketchIds` 二元组→≥2 有序数组（多截面放样；BRepCore Loft 原生 N-profile，ADR-0019）、v1.70 `renameFeature`/`renameBody` RPC + `FeatureTreeEntry.name` + `RenameResult`（Onshape 树内联重命名；jsonProperties 元数据，无 schema 变更）、v1.71 `SketchConstraintDto.expression?` + `VariableDto`/`updateVariables`/`getVariables` + shared 纯表达式求值器（ADR-0020 草图表达式/Part Studio 变量 S1；schema additive 01.00.01）、v1.72 `VariableDto.type?/description?` + `collectVariableReferences`（ADR-0020 S3；缺省 type=length，后端按尺寸量纲校验变量类型；additive 兼容旧三字段载荷）、v1.73 `ExtrudeParams.distanceExpression?`（ADR-0020 S4a；仅 blind 深度，`distance` 保持必填物化快照；后端写/预览/updateVariables 物化，表达式随 params 持久化；shared→backend→web 同批，S4b 回显未触碰表达式）、v1.74 其他特征数值字段表达式（ADR-0020 S4c：`FilletParams.radiusExpression?`、`ShellParams.defaultDistanceExpression?`、`HoleParams.diameterExpression?/depthExpression?`（孔深仅 blind）、`ExtrudeParams.secondDirectionDistanceExpression?`（仅第二方向 blind）/`startOffsetExpression?`/`thinThicknessExpression?`/`draftAngleExpression?`、`RevolveParams.angleExpression?`（度书写→弧度物化，仅非 fullRevolve）；数值目标保持必填物化快照，后端 field-spec 泛化求值 + 物化后 schema 复验 + `updateVariables` 全键扫描；shell 表达式为有符号距离）、v1.75 表达式求值错误结构化（`ExpressionFailure.detail?: ExpressionErrorDetail` 17 种 locale-neutral 细节 + `attributedVariable`/`referenceChain`；`message` 逐字兼容；web 全部表达式错误点 zh/en 本地化，无 detail 时本地化兜底）、v1.76 线性阵列间距表达式（`PatternParams.spacingExpression?` 与 `FeaturePatternParams.spacingExpression?`；仅 kind=linear，`spacing` 保持必填物化快照且写/预览载荷须携带占位键，circular 显式拒收；第二方向/角度/count 表达式不在列）、v1.77 倒角数值字段表达式（`ChamferParams.values1Expression?/values2Expression?`；仅标量目标、mode 1/2/3；mode 2 values2 为 length、mode 3 为 angleRadFromDeg（度→弧度）；mode 0/4 与数组目标显式拒收）、v1.78 孔特殊样式表达式（`HoleParams.counterboreDiameterExpression?/counterboreDepthExpression?`（仅 counterbore，length）、`countersinkDiameterExpression?`（仅 countersink，length）、`countersinkAngleExpression?`（仅 countersink，angleDeg 度）；数值目标保持物化快照，样式不适用显式拒收；tipAngle 不接）、v1.79 阵列第二方向间距表达式（嵌套 `PatternSecondDirection.spacingExpression?`/`FeaturePatternSecondDirection.spacingExpression?`；目标 secondDirection.spacing，length，占位必需；与顶层第一方向同名键按路径区分；物化保留 count/centered/axis）、v1.80 环形阵列角度表达式（`PatternParams.angleExpression?`/`FeaturePatternParams.angleExpression?`；仅 circular、kind angleDeg 度、angle 占位必需；linear 携带拒收；count 表达式不支持）、v1.81 `SketchConstraintDto.kind + "symmetric"`（ADR-0022 S1；refs 恰 3=[实体A,实体B,轴线 line]，A/B 同型 point/line/arc/spline；后端复用 SLVS_C_SYMMETRIC_LINE）、v1.82 独立拔模特征 `draft`（ADR-0021 / AX-01，TaperFaces；`DraftParams` 面集+中性面+拉方向+角度，面集相对中性面沿轴拔模，中性面须为上游平面面）、v1.83 `SketchConstraintDto.kind + "slotWidth"` + `slotMode: "concentric"|"ring"`（ADR-0023；concentric refs=[中线圆/弧,内,外]、value=径向宽度；ring refs=[N 中线(line),N 外边界,N 内边界]、value=槽宽；一个可见尺寸同时驱动两侧；后端 solver-neutral 补内部 parallel/有符号垂距/隐藏径向构造；旧后端遇未知 kind 明确拒收零变更）、v1.84 `slotWidth` ring 中线扩展 **line/arc、N≥2**（ADR-0022 §2.12 / ADR-0023 §2.4：线中线 parallel+有符号垂距 ±w/2；弧中线同心+隐藏径向构造径向间距 w/2（10 条内部方程）；闭合 line+arc 混合环槽与单毂分支链槽；旧全 line/N≥3 载荷不变；弧型 ring 被旧后端按类型门拒收零变更）、v1.85 草图外部引用 S1（AIRR `2026-11-21-sketch-external-references-airr.md`）：`SketchExternalRef` 单形态 interface → **三分支判别联合**（`sketchEntity` 旧形态逐字保留 / `bodyEdge` / `bodyFace`）、`SketchExternalRefKind`（project/projectEndpoint/pierce/intersect/silhouette）、`SketchExternalReferenceDto`（持久引用行：id/kind/source/entityIds/localEntityId/options/construction）、`SketchProjectionErrorCode`（14 码）+ `SketchProjectionErrorDto`/`SketchProjectionStatusDto`（读面 fail closed）、`SketchDto.externalRefs/projection`、`FeatureOp.insertSketch/updateSketch.externalRefs`（updateSketch 省略库内已有引用 → `projection-external-refs-omitted` 零变更）、`SketchProjectedMarker.refId/derivation`、`SketchProjectionRequest` 旧 `{sourceSketchId,sourceEntityId}` 与新 `{source}` 双分支。**TS 源码级不兼容**（联合窄化，消费者同批；JSON/运行时 additive）。S1 **bodyEdge**、S2 **PIERCE**、S3 **bodyFace**（平面面边界 `loops=outer|all`，外环/孔环逐边精确 line/arc/整圆，曲面/样条/椭圆整面拒收）通道已落地并真栈验收；INTERSECTED（S4a：精确面×平面切片 API 未暴露 → blocked-kernel）与 SILHOUETTED（S4b：无产品级精确轮廓接口 → blocked-design）及约束引用投影曲线仍 op 边界 `projection-unsupported` 拒收，不提供假入口；v1.86 新增 `applyFeatureOps`/`FeatureOpGroupResult`（C7 operation group，服务层+公共 RPC+UI/Agent 入口）、v1.87 `FeatureTreeEntry.stableId?/visible?/properties?`（P0/P1 stable feature identity + active-config tree projection：stableId=显式 `LubanCAD.Feature.stableId`（1.0.3），旧 1.0.2 只读回退 BIS FederationGuid，缺省回退 `id`；visible 缺省 true；properties 缺省=无 active config 投影且过滤 `luban.*`；旧客户端/旧后端载荷逐字兼容）；**v1.88（2026-12-07 R1，ADR-MAP-16 DRAFT）Feature RPC additive optional v2 字段**（不改方法签名/不新增方法；**不新增 `resolveQuerySpec`**——Q-7 未批）：`FeatureTreeEntry.featureInstanceId?/refVersion?/paramsVersion?/paramsDigest?`、`FeatureOp.insertFeature/updateParams.paramsVersion?/paramsDigest?`、`BodyRef/BodyInfo.bodyId?/partId?/refVersion?`、`SketchDto.paramsVersion?/sketchRevision?/designHash?`、`SketchSummaryDto.paramsVersion?/sketchRevision?`、`SketchRegionDto.regionId?/signature?/sketchRevision?/paramsVersion?`、拓扑 v2 字段 `FilletEdgeRef.edgeRefV2?`/`ShellParams.faceRefsV2?`/`MoveFaceParams.faceRefsV2?`/`DraftParams.faceRefsV2?/neutralFaceRefV2?`/`MirrorParams.faceRefV2?`/`ExtrudeParams.endFaceRefV2?`/`FaceExtrudeParams.faceRefV2?`（canonical `EdgeRefV2`/`FaceRefV2`）；旧字段逐字保留、v2 在场以 v2 为准且失效 fail-closed（无 legacy 静默回退）；shared→backend→web 配对；**1.87 backend 不能服务 1.88 web，但 1.88 backend 可服务 1.87 web**（不得声称精确握手保护；v2 下发须应用层版本能力门/等值 pin=**R2 门**）；R1-FIX 新增 `src/rpc/v2-fields.ts` shared 校验入口（canonical ID/refVersion/paramsVersion/digest 配对、`faceRefsV2` 等长/同序/重复/scope；backend 必须调用）；backend/web 未接线、未发布 | P0 | ADR + shared 版本 bump + 双端 PR + 兼容矩阵；`contract-freeze.json`/contract bundle 同 PR；发布前 clean bundle | shared 单测（R1-FIX 后 47 files/1619 tests；含 opDsl/projectFeatureOp/v2-fields 负例）、web tsc、backend 契约测试、真栈 e2e（均未由本切片执行 backend/web/真栈） |
+| `LubanFeatureRpcInterface` | 平台/后端 | **1.91.0（AF-2 W1；工作树；additive 只读 `getHistoryTree`，default off；旧 `getFeatureTree` 逐字不变；**CCB/ARB 2026-12-11 签署为 Approved（solo-project exception X-35）**；未 commit/push、未发布、未启用、未 Shipped）**；上一未发布列车 **1.90.0**（Owner 2026-12-09 最优路线；**CCB 未签字、未 commit/push、未发布、未启用**）：**v1.90（2026-12-09 SK-C13 additive，default-off；SK-C13 批不新增 RPC 方法；2026-12-09 C4 批在同一未发布列车追加 `getSketchV2MigrationReport`/`applySketchV2Migration`/`verifySketchV2Migration` 三个 additive 方法，default-off、CCB 未签收、无 Web UI/真实数据迁移）；2026-12-09 C3 批同列车追加只读 `getSketchV2Output`（`SketchV2OutputReadResultV1`：ready=`sketchId/sketchRevision/designHash/outputRevision`+共享 `SketchOutput`（RegionId/signature/loops/curves/validity）；unavailable=`sketch/output-unavailable`+精确 reason；default-off `SKETCH_V2_OUTPUT_RPC`；只读已持久化 1.0.5 记录，不生成/不 solve/不写；无 Web 消费）；2026-12-09 C3 revolve 同列车追加 additive `RevolveParams.axisRefV2`（与 legacy `axis` 恰一、仅 v2 草图行、strict parser、default-off 私有消费）** `SketchEditOpV2.createEntity.vertexAttachments`（既有/同批 draft 顶点附着；survivor ID/owner/role 不变）、`mergeVertices`（`survivingVertexId` + 非空/唯一来源；source tombstone 不复用；同实体双 role/自闭合 conic 拒绝）与 `transferVertexLineage`（显式 lineage root 转移给既有 co-owner；`lineageAlreadyOwnedByEntity` 等 fail-closed）；`v2-fields.ts` 可写 entity kind 增 `conic`；`conicRho` dimensionless ratio 尺寸（0<rho<1，每 conic 一个，nominal 与 geometry.rho 单一事实一致）；caps `SKETCH_EDIT_MAX_VERTEX_ATTACHMENTS_V2=32`/`SKETCH_EDIT_MAX_MERGE_SOURCES_V2=256`；K10 fitSpline A1 为 shared 包根导出（纯函数，不改 RPC 方法面；根导出仍无独立 freeze，D2 待 CCB）；legacy `getSketch`/`updateSketch`/`insertSketch` 逐字不变；1.89 backend 不能服务 1.90 web，1.90 backend 可服务 1.89 web（R2 应用层门未实现）。此前 **v1.89（2026-12-08 D-2026-12-08-06 / ADR-MAP-21 §10；shared-only contract，default-off，未接 backend/web/真栈/未发布）additive `getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`**（严格 v2 DTO/validator；`designHash` 收紧 `^sha256:[0-9a-f]{64}$`；legacy `getSketch`/`updateSketch` 不变；**Q-7 `resolveQuerySpec` 已随同一 1.89.0 列车落地**（ADR-MAP-17 Q7-A：唯一 additive 只读方法 `(iModelKey, request, sessionId)`；复用 Q-7 DTO/严格 parser；无第二 Query DTO、无 handler；default-off、未接 backend/web/真栈/未发布））；`FeatureOp` 12 种；Feature 类型 21 种（含 `draft`；2026-11-26 勘误：D2 已补 `opDsl` 21/21，原记 20 种）（+featurePattern/featureMirror/transform/splitPart/moveFace；faceExtrude/cPlane/hole 沿用）；v1.35 `insertSketch.projections` 草图→草图投影（ADR-0009 切片 1a）、v1.36 transform（ADR-0010 切片 1）、v1.37 `MirrorParams.planeLine` 任意平面（ADR-0011 切片 1）、v1.38 `TransformParams.scale/scaleOrigin` 均匀缩放（ADR-0010 切片 2）、v1.39 splitPart 单侧世界平面（ADR-0012 切片 1）、v1.40 `CPlaneParams.line/angleDeg` LINE_ANGLE（ADR-0013 切片 1）、v1.41 `MirrorParams.faceRef` 面镜像（ADR-0011 切片 2）、v1.42 moveFace 面偏移（ADR-0014 切片 1）、v1.43 `CPlaneParams.point` LINE_POINT（ADR-0013 切片 2）、v1.44 `CPlaneParams.threePoints` THREE_POINT（ADR-0013 切片 3）、v1.45 `TransformParams.scaleAxes` 非均匀缩放（ADR-0010 切片 3）、v1.46 `MoveFaceParams.distancesMm` 逐面距离（ADR-0014 切片 2）、v1.47 `FeatureMirrorParams` 特征级镜像（ADR-0011 切片 3）、v1.48 `MirrorParams.operation` 加入/移除/相交（ADR-0011 切片 2c）、v1.49 `FeaturePatternParams.centered` 居中线性阵列（ADR-0007 切片 6）、v1.50 `HoleParams.tipAngleDeg` 钻尖角 (0,180]（ADR-0006 切片 A5；缺省/180=平底）、v1.51 `ExtrudeParams.draftAngleDeg/draftPullDirection` 拔模（ADR-0005 Phase 4；仅 sketchId+blind）、v1.52 `ExtrudeParams.endFaceRef` + `endBound=upToSurface` 平行平面目标面（ADR-0005 Phase 5；后端动态解析面平面，非参数快照）、v1.53 `ExtrudeParams.bodyType/THIN + thinThicknessMm` 薄壁单侧（ADR-0005 Phase 6）＋同批实现 `endBound=upToNext` 最近平行面（无新字段）、v1.54 `ExtrudeParams.endOffsetMm/endOffsetOppositeDirection` upToSurface 偏移距离（ADR-0005 Phase 5 增补；仅 upToSurface）、v1.55 `ExtrudeParams.thinMidPlane` 薄壁中间平面（ADR-0005 Phase 6 增补；仅 THIN）、v1.56 `HoleParams.endBound=upToNext`（ADR-0006 切片 A6；孔轴最近平行面，支持多孔位逐位深度）、v1.57 `SketchConstraintDto.kind + "mirror"`（ADR-0004 增量；端点对/整线关于轴线镜像）、v1.58 `FeatureMirrorParams.sourceFeatureIds` 多源特征镜像（ADR-0011 切片 4；与单源恰一）、v1.59 `FeaturePatternParams.sourceFeatureIds` 多源特征阵列（ADR-0007 切片 9；与单源恰一）、v1.60 `ExtrudeParams.endVertexRef` + `endBound=upToVertex`（ADR-0005 Phase 7；草图顶点动态深度）、v1.61 `FeaturePatternParams.secondDirection` linear 第二方向网格（ADR-0007 切片 10；两方向总实例 ≤1000）、v1.62 `PatternParams.secondDirection` PART/body 线性第二方向（ADR-0007 切片 13；世界轴枚举，总实例 ≤1000）、v1.63 `PatternParams.oppositeDirection` 线性第一方向反向（ADR-0007 切片 14）、v1.64 `FaceExtrudeParams.startOffsetMm/draftAngleDeg/draftPullDirection` 起始面偏移/拔模（ADR-0016 A1/A2/A3/A4：A1 语义接线；A2 逐边解析壳体 tool 12/12 line、最终 Unite **20/20 line**、Bumper pre-fillet **657,764.787185 mm³**；A3 S10 `capFaceProfile` → faceExtrude + 起始面唯一匹配（ADD-only）；A4 Fillet 1 rb=3 oracle **16/16 = 实际选择**（底面 4 条 z=0 loop 尖边未选）、最终 **636,731.650 vs 636,731.499（+0.000024%）**、全 status=0/1 body/push+冷重开；旧 −0.374% 为审计 20 边回退多选底面 loop，已退役；A1/A2 已随 `backend-20261110`（shared 1.64.0）发布，私有 evidence 已固化；示例索引 Bumper 为第 18 例（私有 18 / 公开 strict 19）；generic resolver 12 边仍为独立 blocked-kernel）；v1.65 `FilletParams.targetBodyIds` + `FilletEdgeRef.bodyKey` 多目标 fillet 首切片（ADR-0015 B6.1）；v1.66 `FaceExtrudeParams.splitByLine` 单线 imprint 面切分 material/void + keepPoint（ADR-0006 D2）；v1.67 `FaceExtrudeParams.noOpEvidence` 源证据零变化 remove（仅 remove + 非空证据，非失败回退；ADR-0006 D2）、v1.68 `FeatureOp.insertFeature.targetBodyIds` 扩展 throughAll REMOVE extrude/hole 多目标（单特征行逐体求值 all-or-nothing；ADR-0015 B6.2）、v1.69 `LoftParams.sketchIds` 二元组→≥2 有序数组（多截面放样；BRepCore Loft 原生 N-profile，ADR-0019）、v1.70 `renameFeature`/`renameBody` RPC + `FeatureTreeEntry.name` + `RenameResult`（Onshape 树内联重命名；jsonProperties 元数据，无 schema 变更）、v1.71 `SketchConstraintDto.expression?` + `VariableDto`/`updateVariables`/`getVariables` + shared 纯表达式求值器（ADR-0020 草图表达式/Part Studio 变量 S1；schema additive 01.00.01）、v1.72 `VariableDto.type?/description?` + `collectVariableReferences`（ADR-0020 S3；缺省 type=length，后端按尺寸量纲校验变量类型；additive 兼容旧三字段载荷）、v1.73 `ExtrudeParams.distanceExpression?`（ADR-0020 S4a；仅 blind 深度，`distance` 保持必填物化快照；后端写/预览/updateVariables 物化，表达式随 params 持久化；shared→backend→web 同批，S4b 回显未触碰表达式）、v1.74 其他特征数值字段表达式（ADR-0020 S4c：`FilletParams.radiusExpression?`、`ShellParams.defaultDistanceExpression?`、`HoleParams.diameterExpression?/depthExpression?`（孔深仅 blind）、`ExtrudeParams.secondDirectionDistanceExpression?`（仅第二方向 blind）/`startOffsetExpression?`/`thinThicknessExpression?`/`draftAngleExpression?`、`RevolveParams.angleExpression?`（度书写→弧度物化，仅非 fullRevolve）；数值目标保持必填物化快照，后端 field-spec 泛化求值 + 物化后 schema 复验 + `updateVariables` 全键扫描；shell 表达式为有符号距离）、v1.75 表达式求值错误结构化（`ExpressionFailure.detail?: ExpressionErrorDetail` 17 种 locale-neutral 细节 + `attributedVariable`/`referenceChain`；`message` 逐字兼容；web 全部表达式错误点 zh/en 本地化，无 detail 时本地化兜底）、v1.76 线性阵列间距表达式（`PatternParams.spacingExpression?` 与 `FeaturePatternParams.spacingExpression?`；仅 kind=linear，`spacing` 保持必填物化快照且写/预览载荷须携带占位键，circular 显式拒收；第二方向/角度/count 表达式不在列）、v1.77 倒角数值字段表达式（`ChamferParams.values1Expression?/values2Expression?`；仅标量目标、mode 1/2/3；mode 2 values2 为 length、mode 3 为 angleRadFromDeg（度→弧度）；mode 0/4 与数组目标显式拒收）、v1.78 孔特殊样式表达式（`HoleParams.counterboreDiameterExpression?/counterboreDepthExpression?`（仅 counterbore，length）、`countersinkDiameterExpression?`（仅 countersink，length）、`countersinkAngleExpression?`（仅 countersink，angleDeg 度）；数值目标保持物化快照，样式不适用显式拒收；tipAngle 不接）、v1.79 阵列第二方向间距表达式（嵌套 `PatternSecondDirection.spacingExpression?`/`FeaturePatternSecondDirection.spacingExpression?`；目标 secondDirection.spacing，length，占位必需；与顶层第一方向同名键按路径区分；物化保留 count/centered/axis）、v1.80 环形阵列角度表达式（`PatternParams.angleExpression?`/`FeaturePatternParams.angleExpression?`；仅 circular、kind angleDeg 度、angle 占位必需；linear 携带拒收；count 表达式不支持）、v1.81 `SketchConstraintDto.kind + "symmetric"`（ADR-0022 S1；refs 恰 3=[实体A,实体B,轴线 line]，A/B 同型 point/line/arc/spline；后端复用 SLVS_C_SYMMETRIC_LINE）、v1.82 独立拔模特征 `draft`（ADR-0021 / AX-01，TaperFaces；`DraftParams` 面集+中性面+拉方向+角度，面集相对中性面沿轴拔模，中性面须为上游平面面）、v1.83 `SketchConstraintDto.kind + "slotWidth"` + `slotMode: "concentric"|"ring"`（ADR-0023；concentric refs=[中线圆/弧,内,外]、value=径向宽度；ring refs=[N 中线(line),N 外边界,N 内边界]、value=槽宽；一个可见尺寸同时驱动两侧；后端 solver-neutral 补内部 parallel/有符号垂距/隐藏径向构造；旧后端遇未知 kind 明确拒收零变更）、v1.84 `slotWidth` ring 中线扩展 **line/arc、N≥2**（ADR-0022 §2.12 / ADR-0023 §2.4：线中线 parallel+有符号垂距 ±w/2；弧中线同心+隐藏径向构造径向间距 w/2（10 条内部方程）；闭合 line+arc 混合环槽与单毂分支链槽；旧全 line/N≥3 载荷不变；弧型 ring 被旧后端按类型门拒收零变更）、v1.85 草图外部引用 S1（AIRR `2026-11-21-sketch-external-references-airr.md`）：`SketchExternalRef` 单形态 interface → **三分支判别联合**（`sketchEntity` 旧形态逐字保留 / `bodyEdge` / `bodyFace`）、`SketchExternalRefKind`（project/projectEndpoint/pierce/intersect/silhouette）、`SketchExternalReferenceDto`（持久引用行：id/kind/source/entityIds/localEntityId/options/construction）、`SketchProjectionErrorCode`（14 码）+ `SketchProjectionErrorDto`/`SketchProjectionStatusDto`（读面 fail closed）、`SketchDto.externalRefs/projection`、`FeatureOp.insertSketch/updateSketch.externalRefs`（updateSketch 省略库内已有引用 → `projection-external-refs-omitted` 零变更）、`SketchProjectedMarker.refId/derivation`、`SketchProjectionRequest` 旧 `{sourceSketchId,sourceEntityId}` 与新 `{source}` 双分支。**TS 源码级不兼容**（联合窄化，消费者同批；JSON/运行时 additive）。S1 **bodyEdge**、S2 **PIERCE**、S3 **bodyFace**（平面面边界 `loops=outer|all`，外环/孔环逐边精确 line/arc/整圆，曲面/样条/椭圆整面拒收）通道已落地并真栈验收；INTERSECTED（S4a：精确面×平面切片 API 未暴露 → blocked-kernel）与 SILHOUETTED（S4b：无产品级精确轮廓接口 → blocked-design）及约束引用投影曲线仍 op 边界 `projection-unsupported` 拒收，不提供假入口；v1.86 新增 `applyFeatureOps`/`FeatureOpGroupResult`（C7 operation group，服务层+公共 RPC+UI/Agent 入口）、v1.87 `FeatureTreeEntry.stableId?/visible?/properties?`（P0/P1 stable feature identity + active-config tree projection：stableId=显式 `LubanCAD.Feature.stableId`（1.0.3），旧 1.0.2 只读回退 BIS FederationGuid，缺省回退 `id`；visible 缺省 true；properties 缺省=无 active config 投影且过滤 `luban.*`；旧客户端/旧后端载荷逐字兼容）；**v1.88（2026-12-07 R1，ADR-MAP-16 DRAFT）Feature RPC additive optional v2 字段**（不改方法签名/不新增方法；**不新增 `resolveQuerySpec`**——Q-7 未批）：`FeatureTreeEntry.featureInstanceId?/refVersion?/paramsVersion?/paramsDigest?`、`FeatureOp.insertFeature/updateParams.paramsVersion?/paramsDigest?`、`BodyRef/BodyInfo.bodyId?/partId?/refVersion?`、`SketchDto.paramsVersion?/sketchRevision?/designHash?`、`SketchSummaryDto.paramsVersion?/sketchRevision?`、`SketchRegionDto.regionId?/signature?/sketchRevision?/paramsVersion?`、拓扑 v2 字段 `FilletEdgeRef.edgeRefV2?`/`ShellParams.faceRefsV2?`/`MoveFaceParams.faceRefsV2?`/`DraftParams.faceRefsV2?/neutralFaceRefV2?`/`MirrorParams.faceRefV2?`/`ExtrudeParams.endFaceRefV2?`/`FaceExtrudeParams.faceRefV2?`（canonical `EdgeRefV2`/`FaceRefV2`）；旧字段逐字保留、v2 在场以 v2 为准且失效 fail-closed（无 legacy 静默回退）；shared→backend→web 配对；**1.87 backend 不能服务 1.88 web，但 1.88 backend 可服务 1.87 web**（不得声称精确握手保护；v2 下发须应用层版本能力门/等值 pin=**R2 门**）；R1-FIX 新增 `src/rpc/v2-fields.ts` shared 校验入口（canonical ID/refVersion/paramsVersion/digest 配对、`faceRefsV2` 等长/同序/重复/scope；backend 必须调用）；backend/web 未接线、未发布 | P0 | ADR + shared 版本 bump + 双端 PR + 兼容矩阵；`contract-freeze.json`/contract bundle 同 PR；发布前 clean bundle | shared 单测（1.90 工作树 shared full PASS（见最新证据文档）；含 SK-C13 attach/merge/transfer、conic/conicRho、C4 migration DTO、v2-fields 负例与版本握手）、web capability-ledger 6/6、shared build/lint PASS；freeze 1.90.0 `sha256:1532c2a4b5f8…`；backend 契约测试/真栈 e2e 见 C13 Region 240/240 与 C4 migration 75/75 证据 |
 | `FeatureOp` / `FeatureParams` | 平台/后端 | 12 种 op、20 个参数联合（含 `DraftParams`；2026-11-26 勘误：原记 19）（+DraftParams/FeaturePatternParams/TransformParams/SplitPartParams/MoveFaceParams/FeatureMirrorParams） | P0 | 单源生成 schema/白名单；禁止手工双写 | shared 契约测试、`opDsl` 白名单一致性 |
 | `LubanRpcInterface` | 平台 | **1.1.0**；15 方法；旧 edit-command 三方法已删除（X-01） | P0 | 变更需 bump + 双端同发布；编辑一律走 `EditTools`/FeatureOp | 调用图检查（旧三方法 0 调用）、真栈 e2e |
 | `LubanIpcInterface` | 平台 | **1.1.0**（`LUBAN_IPC_INTERFACE_VERSION`）；`downloadBriefcase`（latest-head，1.0.0 行为/签名不变）+ `downloadVersionBriefcase`（G1 D5 additive：`VersionOpenRequest{changesetId|changesetIndex|namedVersionId}` → `VersionOpenResult`，`briefcaseId:0`、`mode=readonly`、服务端目标键缓存、无写租约/head 变更；无会话/未 ready/shared 布局 fail closed）+ `createAssembly`/`listAssemblies` | P1 | additive only；bump `LUBAN_IPC_INTERFACE_VERSION` + shared → backend → web 同批；禁止修改既有方法/DTO（改动须 major + 兼容矩阵） | shared `LubanIpcInterface.test.ts`、MS version-open/日志脱敏单测（4 files/42 tests）、真栈版本打开（blocked until canary，X-25） |
-| `@luban-cad/shared` 总契约 | 平台 | 1.89.0（Feature RPC `interfaceVersion`；包 semver 仍 1.0.0；1.89.0 = sketch v2 RPC contract slice + Q-7 列车）；`strict:false` 待修 | P0 | 契约先行；运行时版本握手；禁止并行 REST DTO | shared tsc/单测、双端兼容测试 |
+| `@luban-cad/shared` 总契约 | 平台 | 1.91.0（Feature RPC `interfaceVersion`，工作树 AF-2 W1；additive 只读 `getHistoryTree`、default off；**CCB/ARB 2026-12-11 签署为 Approved（solo-project exception X-35）**；未 commit/push/未发布/未 Shipped；包 semver 仍 1.0.0；上一未发布列车 1.90.0 = SK-C13 vertexAttachments/mergeVertices + conic v2 写读 + C4 migration RPC + C3 只读 output RPC + C3 revolve `RevolveParams.axisRefV2`（与 legacy axis 恰一；default-off 后端消费）+ C3 regionRefs 持久面域选择 + C3 hole `HoleParams.positionRefsV2`（v2 稳定孔位；与 legacy pointIds/vertexRefs 互斥；default-off 后端消费）+ K10 根导出列车；1.89.0 = sketch v2 RPC contract slice + Q-7 列车）；`strict:false` 待修 | P0 | 契约先行；运行时版本握手；禁止并行 REST DTO | shared tsc/单测、双端兼容测试 |
 | GS shared protocol（`gsContract`: `EvalRequest`/`ArtifactManifest`/`GsQueryNodeV2`/`GsFeatureOpV2`；`gsFeatureSpi`: 21 特征 SPI，ADR-MAP-19） | 平台/架构（shared-only 契约；MS↔GS wire） | **gsProtocolVersion 2 = 唯一 product family**（v1 legacy read-only conformance）；`resolverVersion` request/manifest echo + 写回重查；op-local query 只接受严格 `GsQueryNodeV2{nodeVersion:2,kind,spec:QuerySpecV2}`（闭集/未知键拒绝/跨 plan 唯一 nodeId/重算 queryHash）；`queryResolutionDigest` 覆盖实际 QuerySpec 子树 + V2 anchor/output bindings；`materializedParams` op-owned `ParamsEnvelope`（顶层禁止）；**GSP-P0（2026-12-08 shared 契约已实现）**：`GsOpPlanV2` additive `feature` op（`GsFeatureOpV2`），21/21 per-feature named+typed field table + `paramsVersion`/`paramsSchemaId` pins、显式 21 supported/57 unsupported registry interfaces、unknown feature/op/field/pin 稳定码；无第二协议/DTO family、无 untyped field kind。**无 GS/MS runtime、无 backend/web 接线、无真栈/发布** | P0（MS↔GS wire） | ADR-MAP-19 + shared additive 契约 + `modeling-contract-freeze.json`/contract bundle 同 PR；GSP-P0/GSP-P1 shared 已落地；runtime 接线前须完成 GSP-P0Q/P1 conformance 与 GSP-P0 runtime（in-MS）；不得恢复 v1-only GS 或静默重解释 v1 | shared **52 files/1822 tests**；modeling freeze 35 modules `sha256:765da562…`（manifest `daed8070…`）；contract freeze/validator freeze 未变；contract bundle `--mode ci` PASS（`78763afe…`，dirty；非发布证据） |
 | 编辑器流程默认值 / autosave / 版本（ADR-0017，2026-11-12） | 平台/后端 | `shared/src/render/render-defaults.ts`（additive 常量，无 RPC 方法）；autosave 复用现有 `connection.pushChanges`；版本复用现有 Named Version/changesets；无 schema/REST DTO 变更 | P0 | ADR-0017 + AIRR `2026-11-12-editor-flow-parity-airr.md`；shared → backend → web 同批；旧 iModel 不迁移 | shared/viewer 单测、真栈 `editor-first-frame`/`new-part-studio`/`sketch-face-plane`/`autosave-version`、`verify-stack` |
 | `LubanCAD` schema / `params` | 后端 | 当前 schema 版本与 `params` JSON 形态 | P0 | ADR + 迁移 + 旧数据 fixture | schema/migration 测试、真栈旧库回归 |
@@ -92,6 +92,11 @@
    拦截，必须在 backend 接线时增加应用层显式版本能力门/等值 pin（**R2 门**，未实现、
    不宣称已保护）。backend 不得对 v2 字段静默 strip（CC-1）；shared → backend → web
    仍须同批发布，配对发布不能替代该应用层门。
+   **2026-12-09 1.90.0 沿用同一握手语义**：1.89 backend 不能服务 1.90 web；1.90
+   backend 可服务 1.89 web；R2 应用层门仍未实现。
+   **2026-12-11 AF-2 W1 1.91.0（CCB/ARB 已签）沿用同一握手语义**：1.90 backend 不能服务
+   1.91 web；1.91 backend 可服务 1.90 web（旧 `getFeatureTree` 逐字兼容；旧 web
+   不调用新方法）；R2 应用层门仍未实现。
 
 ---
 
@@ -111,13 +116,20 @@
 
 ### 4.1 Public 契约冻结清单（J1.2，2026-11-23）
 
-- 清单：`docs/architecture/contract-freeze.json`（committed；当前冻结
-  `LubanFeatureRpcInterface` **1.89.0** 与 `LubanRpcInterface` **1.1.0**）。
-  1.89.0 为 2026-12-08 sketch v2 RPC contract slice（D-2026-12-08-06 / ADR-MAP-21 §10；
-  additive `getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`；default-off、
-  未接 backend/web、未发布）；Feature sourceHash `sha256:bbdd96419177…`；legacy RPC
-  sourceHash `sha256:f0992a0c79ed…` 未变。此前 1.88.0 为 2026-12-07 R1 additive v2 字段
-  （ADR-MAP-16 DRAFT；Feature sourceHash `sha256:b284cad9e259…`）。
+- 清单：`docs/architecture/contract-freeze.json`（本工作树冻结（未 commit）
+  `LubanFeatureRpcInterface` **1.90.0** 与 `LubanRpcInterface` **1.1.0**）。
+  1.90.0 为 2026-12-09 SK-C13 additive + C4 migration RPC 列车（Owner 2026-12-09
+  最优路线；**CCB 未签字、未 commit/push、未发布**；default-off）：SK-C13 批不新增
+  RPC 方法（`createEntity.vertexAttachments`/`mergeVertices` + v2 `conic` 可写白名单）；
+  C4 批在同一未发布列车追加 `getSketchV2MigrationReport`/`applySketchV2Migration`/
+  `verifySketchV2Migration`（`SKETCH_V2_MIGRATION_RPC` 默认 off；无 Web UI/真实数据迁移）；
+  C3 批同列车追加只读 `getSketchV2Output`（`SKETCH_V2_OUTPUT_RPC` 默认 off；读取已持久化
+  1.0.5 `SketchOutputRecord`，不生成/不 solve/不写；无 Web 消费）；
+  Feature sourceHash `sha256:1532c2a4b5f8…`；legacy RPC sourceHash
+  `sha256:f0992a0c79ed…` 未变。此前 1.89.0 为 2026-12-08 sketch v2 RPC contract slice +
+  Q-7 同列车（最终 Feature sourceHash `sha256:641034601791…`；初切片 `bbdd96419177…`）；
+  1.88.0 为 2026-12-07 R1 additive v2 字段（ADR-MAP-16 DRAFT；Feature sourceHash
+  `sha256:b284cad9e259…`）。
   R1-FIX（2026-12-07）只改注释/测试并新增 `src/rpc/v2-fields.ts` 校验入口，
   未改导出面，Feature sourceHash/版本不变；backend 消费 v2 字段必须调用该入口。
   **X-31 已关闭（2026-12-07 DOCS-X31）**：该入口的校验语义由独立
@@ -249,10 +261,349 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   **无 GS/MS runtime、无 backend/web 接线、无真栈、无 commit/push/release；Gate/Stage
   不变。**
 
+- **2026-12-09 SK-C13/K10/C4 1.90.0 additive 列车（Owner 最优路线；工作树未
+  commit/push；CCB 未签字；未发布/未启用）**：Feature RPC **1.90.0**（SK-C13 批
+  新增 `vertexAttachments`/`mergeVertices`/`transferVertexLineage` op 与
+  `conic`/`conicRho` 可写面；C4 批追加三个 migration 方法）；K10 fitSpline A1
+  为 shared 包根导出（纯函数，默认 off/gated）。当前工作树
+  `contract-freeze.json` Feature sourceHash `sha256:1532c2a4b5f8…`；
+  `rpc-validator-freeze.json` v2-fields `sha256:b0abdfaefcc4…`；modeling freeze
+  未回归（35 modules `sha256:31ee40ec4a84…`）；capability ledger 未因本列车
+  变更（无能力翻转）；contract bundle `source.commit=9cef2fd9…`、
+  `source.dirty=true`。`check-contract-freeze`/`check-modeling-freeze`/
+  `check-rpc-validator-freeze`/`check-contract-bundle --mode ci` **PASS**；
+  `--mode release` **FAIL（`source.dirty`）**。
+  shared **54 files/1877 tests PASS**、build/lint PASS；web capability-ledger **6/6**；
+  contract tooling node tests **76/76**。**本公共切片未新增 backend/web 接线；私有
+  backend C13 default-off 状态不变（仓外，未复跑）；未真栈、未 commit/push/release；
+  能力 default-off/不注册；Gate/Stage 不变。** conic/fitSpline 包根导出仍无独立
+  freeze（D2 待 CCB）。
+
+- **2026-12-09 C4 v1→v2 迁移 RPC additive（Owner C4 决策；工作树未 commit/push；
+  CCB 未签字；未发布/未启用；无 Web UI/真实数据迁移）**：Feature RPC **1.90.0
+  同列车扩大 scope，不二次 bump、不改变握手**；新增
+  `getSketchV2MigrationReport`（只读 dry-run 报告）/`applySketchV2Migration`
+  （reportHash + confirm:true + 可选 scope；每草图 EditTxn，只写 mappable；
+  `scope:"recreate-only"` 显式零写；幂等基于 reportHash 派生 migrationId；
+  needs-review/recreate-only/already-v2 一律不写）/`verifySketchV2Migration`
+  （只读回读校验）三个 additive 方法，方法门 `SKETCH_V2_MIGRATION_RPC=off|on`
+  默认 off（off 稳定 `sketch/migration-disabled` 零写）。严格 shared parser：
+  own-data/unknown-key 拒绝、canonical `sha256:<64hex>` reportHash、`confirm:true`
+  必填、report 计数一致性校验。`contract-freeze.json` Feature sourceHash
+  `sha256:d275e1718be6640bbf297b3edbbb4c03cdc913db98bff5fcb2a3a12a1204ebdd`
+  （文件 LF `ad6ee9d1…`）；`rpc-validator-freeze.json` v2-fields
+  `sha256:d68853bb456d55363e96dab69c41501bffcdc59df021318239b780b4d5c32a0b`
+  （文件 LF `1b58c939…`）；modeling freeze 35 modules `sha256:31ee40ec4a84…`
+  （本切片未改 modeling）；contract bundle 文件 `05038c21…`
+  （`source.commit=9cef2fd9…`、`source.dirty=true`、`dirtyEntryCount=283`）。
+  `check-contract-freeze`/`check-rpc-validator-freeze`/`check-modeling-freeze`/
+  `check-contract-bundle --mode ci` **PASS**；`--mode release` **FAIL（`source.dirty`）**。
+  shared 59 files/**2026 tests** PASS；private focused **141/141**（含新增 9/9）；
+  隔离真栈（291xx）**75 checks / 0 fail**（off/on、HITL、幂等、verify、
+  迁移后编辑生成 output/Region、cold reopen、CLI plan/apply/verify/rollback）。
+  **无 Web UI、无真实用户数据迁移、无 commit/push/release；Gate/Stage 不变。**
+  capability ledger/feature manifest 未改。
+
+- **2026-12-09 C3 只读 v2 SketchOutput RPC additive（Owner 2026-12-09 最优路线；工作树
+  未 commit/push；CCB 未签字；未发布/未启用；无 Web 消费）**：Feature RPC **1.90.0
+  同列车扩大 scope，不二次 bump、不改变握手**；新增只读
+  `getSketchV2Output(iModelKey, sketchId, partStudioId?)`，返回
+  `SketchV2OutputReadResultV1`：ready=`kind/sketchId/sketchRevision/designHash/
+  outputRevision`+共享 `SketchOutput`（RegionId/signature/loops/curves/validity），
+  unavailable=`kind/code:"sketch/output-unavailable"/reason/diagnostics?`。严格 shared
+  parser（`parse/validateSketchV2OutputReadResultV1`）拒绝 unknown key、非 canonical
+  sketchId/RegionId/edge token ID、非法 Region/loop 形状、非正整数 outputRevision，
+  且 `output` 必须通过 shared `validateSketchOutput` 并与信封 pins 一致。方法门
+  `SKETCH_V2_OUTPUT_RPC=off|on` 默认 off（off 稳定 `sketch/output-unavailable` +
+  `rpc-disabled`，不解析 sketchId、不打开/读取文档）；on 路径 = 读 ACL/读屏障/
+  v2 格式门/目标解析/当前 design head + 唯一 1.0.5 `SketchOutputRecord` 严格校验
+  （recordJson byte-canonical + pin 列镜像 + stale/missing/ambiguous/invalid/
+  under/ineligible 精确 reason）+ shared `consumeSketchOutput` 门；零生成/零 solve/
+  零写/零 legacy fallback。`contract-freeze.json` Feature sourceHash
+  `sha256:1532c2a4b5f8…`；`rpc-validator-freeze.json` v2-fields `sha256:b0abdfaefcc4…`；
+  modeling freeze 35 modules 未变；contract bundle `--mode ci` PASS、
+  `--mode release` 仅 `source.dirty` FAIL。证据见
+  `docs/architecture/C3-V2-OUTPUT-READ-RPC-EVIDENCE-2026-12-09.md`（shared/private
+  单测 + 隔离真栈 291xx checks）。**无 Web FeatureDialog 接线、无 capability 翻转、
+  无产品启用、无 commit/push/release；Gate/Stage 不变。**
+
+- **2026-12-09 C3 revolve v2 轴 additive（默认 off；工作树未 commit/push；CCB 未签字；
+  未发布/未启用；无 Web UI）**：Feature RPC **1.90.0** 同列车扩大 scope，不二次 bump、
+  不改握手；`RevolveParams` 增 optional `axisRefV2`（canonical `lbid_` sketchId+entityId
+  稳定 line 轴引用），与 legacy `axis` **恰一**（都缺/都给稳定拒收；`axis` 变为可选只为
+  可表达恰一形状，legacy 语义逐字不变）；只对 `paramsVersion=2` 草图行合法；`v2-fields.ts`
+  增严格 `parseRevolveAxisRefV2`/`validateRevolveAxisFieldsV2`（own-data/unknown-key、
+  canonical ID、恰一）。私有后端复用 C3 extrude 的单一 v2 profile resolver（strict
+  design/output/extractor/plane）+ v2 line 轴（solved start→end、同一 plane 变换），
+  `SKETCH_V2_FEATURE_CONSUME=off` 默认关；失败零写/零 body、无 legacy/数字 id 回退。
+  `contract-freeze.json` Feature sourceHash `sha256:1532c2a4b5f8…`；
+  `rpc-validator-freeze.json` v2-fields `sha256:b0abdfaefcc4…`；modeling freeze 未变
+  （`sha256:31ee40ec4a84…`）；contract bundle `--mode ci` PASS、`--mode release` 仅
+  `source.dirty` FAIL。shared **61 files/2141 tests PASS**（+6）；私有新 suite **14/14**、
+  全量 **4608 pass +1 expected +24 skipped**（1 次既有 IPC 测试并发超时，单文件复跑 3/3）；
+  隔离真栈 291xx **45 checks/0 fail**（全周 3141.5613 mm³≈1000π、π/2 785.3877 mm³≈250π、
+  cold reopen 精确；off/under/legacy-axis 零写负例）。证据见
+  `docs/architecture/C3-V2-REVOLVE-PROFILE-EVIDENCE-2026-12-09.md`。**无 Web UI、
+  无 loft/sweep/hole、无 capability 翻转、无 commit/push/release；Gate/Stage 不变。**
+
+- **2026-12-09 C3 v2 RegionRef 持久面域选择 additive（默认 off；工作树未 commit/push；
+  CCB 未签字；未发布/未启用）**：Feature RPC **1.90.0** 同列车扩大 scope，不二次 bump、
+  不改握手；`ExtrudeParams`/`RevolveParams`/`BooleanParams` 增 optional `regionRefs`
+  （唯一 `RegionRefV2` DTO；每项全 pin `scope`/`sketchId`/`regionId`/`signature`/
+  `sketchRevision`/`designHash`/`paramsVersion:2`）；`RegionRefV2` 增 additive optional
+  canonical `designHash`；非空/上限 256/regionId 唯一/同一 sketch pins；与 legacy
+  `regions`/`regionIndex` 互斥；仅 `paramsVersion=2` 草图行合法；`v2-fields.ts` 增
+  `parseFeatureRegionRefsV2`/`validateExtrudeRegionRefsV2`/`validateRevolveRegionRefsV2`/
+  `validateBooleanRegionRefsV2`。私有后端在同一严格 design head + 持久 1.0.5 output 上
+  做 ID-first 选择（signature 一致性、stored order），`SKETCH_V2_FEATURE_CONSUME=off`
+  默认关；失败零写/零 body、无 area/index/legacy 回退。Web `VITE_SKETCH_V2_OUTPUT_UI=
+  enforce` 下 v2 区域默认全选、多选提交 `regionRefs`（scope 来自 output）、pin 变化清空
+  选择并提示；v1/off 逐字不变。`contract-freeze.json` Feature sourceHash
+  `sha256:1532c2a4b5f8…`；`rpc-validator-freeze.json` v2-fields `sha256:b0abdfaefcc4…`；
+  modeling freeze 35 modules `sha256:31ee40ec4a84…`；contract bundle `--mode ci` PASS、
+  `--mode release` 仅 `source.dirty` FAIL。shared **61 files/2152 tests PASS**；web
+  **242 files/4303 tests PASS**；私有全量 **4617 pass +1 expected +24 skipped**；隔离真栈
+  291xx **70 checks/0 fail**（默认全选 10π vs 单 RegionRef 5π、stale/未知 ID 零写、
+  cold reopen + 原始特征冷依赖重建精确复现）。证据见
+  `docs/architecture/C3-V2-REGION-REF-SELECTION-EVIDENCE-2026-12-09.md`。**v2 revolve/edit
+  Web 仍 fail-closed；无视觉/live、无 capability 翻转、无 commit/push/release；
+  Gate/Stage 不变。**
+
+- **2026-12-09 C3 hole positionRefsV2 additive（默认 off；工作树未 commit/push；CCB 未签字；
+  未发布/未启用；Web 默认 off 接线已做（jsdom））**：Feature RPC **1.90.0** 同列车扩大 scope，
+  不二次 bump、不改握手；`HoleParams` 增 optional `positionRefsV2`（`HolePositionRefV2`：
+  显式 `kind:"point"|"vertex"`、canonical `sketchId`/`entityId`、vertex 行必填 canonical
+  `vertexId`、可选 `role` 结构匹配）；与 legacy `pointIds`/`vertexRefs` **互斥**（legacy
+  行携带 = 后端稳定拒收）；非空、上限 256、位置身份唯一、全部 ref 同一 sketchId；仅
+  `paramsVersion=2` 草图行合法；孔样式/深度/端条件/表达式/merge/operation 语义逐字复用
+  v1；`v2-fields.ts` 增严格 `parseHolePositionRefsV2`/`validateHolePositionRefsV2`。私有
+  后端在同一严格 design head + 持久 1.0.5 output 上解析 point 实体/稳定顶点 solved
+  位置（同一 plane 变换；缺/歧义/非有限/under/stale/off 稳定
+  `sketch/output-unavailable` 或 `hole/position-invalid|unavailable`），
+  `SKETCH_V2_FEATURE_CONSUME=off` 默认关；cold rebuild 预认证把 hole 输入纳入 output
+  消费过滤（hole-only 草图走 output pins/validity + 严格平面预检，无 profile 需求）。
+  `contract-freeze.json` Feature sourceHash
+  `sha256:1532c2a4b5f8…`；`rpc-validator-freeze.json` v2-fields `sha256:b0abdfaefcc4…`；
+  modeling freeze 35 modules `sha256:31ee40ec4a84…`；contract bundle `--mode ci` PASS、
+  `--mode release` 仅 `source.dirty` FAIL。shared **61 files/2161 tests PASS**（+9）；
+  Web HoleDialog 定向 **93/93 PASS**、web 全量 **242 files/4330 tests PASS**（2026-12-10
+  Web 接线切片；jsdom）；私有
+  定向 **128/128 PASS**；私有全量 **4625 pass +1 expected +24 skipped**（基线 4617，
+  +8）；隔离真栈 291xx **45 checks/0 fail**（板 500 mm³、3 孔 throughAll
+  452.8784513≈500−15π、updateParams d2.5 426.3725802≈500−23.4375π、cold reopen +
+  冷依赖重建精确复现；off/under/unknown/stale/legacy-ref 零写负例）。证据见
+  `docs/architecture/C3-V2-HOLE-POSITIONS-EVIDENCE-2026-12-09.md`、
+  `C3-V2-HOLE-WEB-EVIDENCE-2026-12-10.md`（Web 默认 off 接线；jsdom，无真栈 UI）。
+  **无 v2 revolve/edit 开启、无 capability 翻转、无 commit/push/release；Gate/Stage 不变。**
+
+- **2026-12-10 C3 loft/sweep v2 消费 additive（默认 off；工作树未 commit/push；CCB 未签字；
+  未发布/未启用；无 Web UI）**：Feature RPC **1.90.0** 同列车扩大 scope，不二次 bump、
+  不改握手；`LoftParams.sketchIds` 变为 optional 且与 `sectionRefs?: readonly
+  RegionRefV2[]` **恰一**（≥2、≤256、无稀疏数组、`(sketchId, regionId)` 唯一、全部
+  fully-pinned 同一 scope、允许同一草图多 region 作为有序截面；缺省 `sketchIds` 走
+  legacy 每草图最大面域）；`SweepParams` 增 optional `profileRegionRefs`（恰 1 项全
+  pin RegionRefV2，仅 v2 轮廓行）与 `pathRefV2?: SweepPathRefV2`
+  （`{sketchId, entityId}` canonical line，仅 v2 路径行；legacy `pathSketchId` 不变）；
+  严格 parser/validator 在 `v2-fields.ts`（`parseLoftSectionRefsV2`/
+  `validateLoftSectionFieldsV2`/`validateSweepProfileRegionRefsV2`/
+  `parseSweepPathRefV2`/`validateSweepPathRefFieldsV2`；新增
+  `rpc-v2/loft-section-refs-legacy-overlap`）；不新增 RPC 方法、不新增 modeling schema；
+  私有同一 materializer ID-first 解析，错误码 `loft/section-*`、`sweep/profile-*`、
+  `sweep/path-*`，`SKETCH_V2_FEATURE_CONSUME=off` 默认关；cold rebuild 预认证按角色
+  区分 profile/输出消费。freeze：contract `sha256:1532c2a4b5f8…`、rpc-validator
+  `sha256:b0abdfaefcc4…`、modeling 未变 `sha256:31ee40ec4a84…`；bundle `--mode ci`
+  PASS、`--mode release` 仅 `source.dirty` FAIL。shared **61 files/2173 tests PASS**；
+  私有定向 **95/95 PASS**（含新增 consumption/revolve/registry）；私有全量 **4634
+  pass +1 expected fail +24 skipped，0 failed**（基线 4625，+9）；隔离真栈 295xx/296xx
+  **63 checks/0 fail**（sweep 499.99999999999994≈500 mm³、two-section loft
+  583.3333333333334≈1750/3、改顶面 region 999.9999999999999≈1000、stale/未知 pin
+  零写、cold reopen 精确）。证据 `C3-V2-LOFT-SWEEP-PROFILE-EVIDENCE-2026-12-10.md`、
+  Draft AIRR `AIRR-2026-12-C3-LOFT-SWEEP-V2-CONSUMPTION-DRAFT.md`。**无 Web
+  loft/sweep UI、无 v2 行编辑开启、无 capability 翻转、无 commit/push/release；
+  Gate/Stage 不变。**
+
+- **2026-12-10 C3 extrude upToVertex v2 additive（默认 off；工作树未 commit/push；
+  CCB 未签字；未发布/未启用；无 Web 拾取）**：Feature RPC **1.90.0** 同列车扩大
+  scope，不二次 bump、不改握手；`ExtrudeParams.endVertexRefV2?: ExtrudeVertexRefV2`
+  （`kind:"point"|"vertex"`、canonical `sketchId`/`entityId`、vertex 行必填 canonical
+  `vertexId`、可选 `role`；point 行禁止 `vertexId`/`role`）；仅
+  `endBound:"upToVertex"` 合法；与 legacy `endVertexRef` 键级互斥；仅 v2 目标草图行；
+  严格 `parseExtrudeEndVertexRefV2`/`validateExtrudeEndVertexRefFieldsV2`；新码
+  `rpc-v2/extrude-end-vertex-pin-incomplete`、`rpc-v2/extrude-end-vertex-legacy-overlap`；
+  不新增 RPC 方法、不新增 modeling schema。私有同一 hole 身份解析（class/ownership/
+  role/duplicate/non-finite fail-closed）+ 严格 `resolvedFrame` 投影求深度，专用
+  `extrude/end-vertex-unavailable|invalid` 零写，gate `SKETCH_V2_FEATURE_CONSUME=off`；
+  cold rebuild 按 output-only 角色过滤目标草图。freeze：contract
+  `sha256:1532c2a4b5f8…`、rpc-validator `sha256:b0abdfaefcc4…`、modeling 未变
+  `sha256:31ee40ec4a84…`；bundle `--mode ci` PASS、`--mode release` 仅 `source.dirty`
+  FAIL。shared **62 files/2202 tests PASS**；私有定向 **83/83 PASS**（consumption +
+  sketchV2 RPC）、全量 **4639 pass +1 expected +24 skipped，0 failed**；隔离真栈
+  297xx **65 checks/0 fail**（10×10 轮廓到 z=5 → 499.99999999999994≈500、
+  updateParams 重定向到 z=8 point → 800.0000000000001、负例零写、cold reopen 精确）。
+  证据 `C3-V2-EXTRUDE-UPTOVERTEX-EVIDENCE-2026-12-10.md`、Draft AIRR
+  `AIRR-2026-12-C3-EXTRUDE-UPTOVERTEX-V2-CONSUMPTION-DRAFT.md`。**无 Web 目标拾取、
+  无 v2 行编辑开启、无 capability 翻转、无 commit/push/release；Gate/Stage 不变。**
+
+- **2026-12-10 v2 删除生命周期 `deleteSketchV2` additive（默认 off；工作树未 commit/push；
+  CCB 未签字；未发布/未启用；无 Web 接线）**：Feature RPC **1.90.0** 同列车新增单一
+  方法 `deleteSketchV2`（不二次 bump、不改握手）。请求严格：canonical `sketchId`、
+  可选 `sketchElementId` 一致性、必填 `baseRevision`/`baseDesignHash`/
+  `idempotencyKey`、可选 `workspaceId`/`workspaceKind=partStudio`；unknown key/
+  accessor/非 plain/非法 ID/长度拒收。gate `SKETCH_V2_DELETE=off|on`（仅精确 `on`
+  启用）；私有单 `EditTxn`：引用守卫（结构化扫描 feature params 的 `regionRefs`/
+  `positionRefsV2`/`endVertexRefV2`/`axisRefV2`/`pathRefV2`/`sectionRefs`/
+  `profileRegionRefs` + legacy sketch 引用/投影，`sketch/referenced-by-feature` +
+  referrers 零写）→ 清 drive 边 → 删 solved cache → 身份 owned-closure tombstone →
+  `deleteElement`（design/solve-receipt/output aspects 级联）→ CommandJournal 事件 →
+  一次 save；失败零写、一次删除=一次 undo；journal-only 幂等（D-5）。legacy
+  `deleteSketch` gate-on 对 v2 行稳定拒收 `sketch/delete-v2-required`，gate-off 逐字
+  不变。freeze：contract `sha256:1532c2a4b5f8…`、rpc-validator
+  `sha256:b0abdfaefcc4…`、modeling 未变 `sha256:31ee40ec4a84…`；bundle `--mode ci`
+  PASS、`--mode release` 仅 `source.dirty` FAIL。shared **63 files/2213 tests PASS**；
+  私有定向 **30/30 PASS**；私有全量 **4709 pass +1 expected fail +24 skipped，0 failed**；
+  隔离真栈 291xx **82 checks/0 fail**（off 零写、create→delete 零残留、幂等 replay、
+  undo 恢复、cold reopen、extrude regionRefs 引用负例、legacy gate 拒收）。证据
+  `V2-SKETCH-DELETE-IMPLEMENTATION-EVIDENCE-2026-12-10.md`。**无 Web 删除接线、
+  无 capability 翻转、无 commit/push/release；Gate/Stage 不变。**
+
+- **2026-12-10 design unavailable 信封 additive 扩展（默认 off；工作树未 commit/push；
+  CCB 未签字；未发布/未启用）**：Feature RPC **1.90.0** 同列车，
+  `SketchDesignReadUnavailable` 由必填 `sketchId` 改为 **`sketchId?` + 新
+  `sketchElementId?` 恰一**（canonical 仍严格 `^lbid_`；元素 id 走 BIS 形状
+  `^0x[0-9a-f]{1,16}$`；双给/都缺/非法 → `rpc-v2/invalid-id`）；新增
+  `isSketchElementIdRef`/`makeSketchDesignReadUnavailable`；私有 unavailable 分支
+  删除 `as SketchId` 强转，已知 canonical 写 canonical、否则回显元素 id，且
+  unavailable 自校验；Web 消费点适配，W-16 对 legacy 行（元素 id + `sketch/not-v2`）
+  分类为 legacy（修复误判 invalid），已删除 v2 canonical 仍 fail-closed。freeze：
+  contract `sha256:1532c2a4b5f8…`、rpc-validator `sha256:b0abdfaefcc4…`、modeling
+  未变 `sha256:31ee40ec4a84…`；bundle `--mode ci` PASS。shared **63 files/2218
+  tests PASS**；私有定向 **49/49 PASS**；Web 定向 **196 PASS**、全量 **244 files/
+  4446 tests PASS**。证据 `V2-SKETCH-DESIGN-UNAVAILABLE-ENVELOPE-FIX-EVIDENCE-2026-12-10.md`。
+  无真栈 e2e、无 capability 翻转、无 commit/push/release；Gate/Stage 不变。
+
+- **2026-12-10 v2 尺寸表达式 Phase A（默认 off；工作树未 commit/push；CCB 未签字；
+  未发布/未启用；无 Web 输入）**：Feature RPC **1.90.0** 同列车；shared
+  `SketchDimensionConstraint.expression?: PersistedExpression`（`nominal` 仍为求值
+  快照；expression 进 designHash；11 子族 `SKETCH_DIMENSION_EXPRESSION_SPECS`
+  域门）；`updateConstraintDimension.expression` 三态（缺省保持/null 清除/对象设置；
+  设置需 driving 且同 op nominal）；新纯 helper `sketch-dimension-expression.ts`
+  复用 v1 表达式求值；私有 gate `SKETCH_V2_DIMENSION_EXPRESSION=off|shadow|enforce`
+  权威求值（覆盖客户端 nominal；未知变量/循环/类型/单位/非有限/超限/漂移稳定零写；
+  `expressionStale`/`expressionNominalRequiresClear`/`expressionClearRequiredForDriven`）；
+  `updateVariables` Phase A 整体拒收可能漂移的 v2 表达式（不传播）。freeze：contract
+  `sha256:1532c2a4b5f8…`、rpc-validator `sha256:b0abdfaefcc4…`、modeling
+  `sha256:31ee40ec4a84…`（36 modules）；bundle `--mode ci` PASS。shared **64 files/
+  2241 tests PASS**；私有定向 **394 PASS**（Phase A StandaloneDb 8 + real-worker 1 +
+  RPC/持久化/变量组）；真实 worker 证据 `#len=10` 驱动 10×10 矩形 → 1 Region/
+  area≈100、IR nominal [10,10] 无 expression。证据
+  `V2-SKETCH-DIMENSION-EXPRESSIONS-PHASE-A-EVIDENCE-2026-12-10.md`。**无 Web 输入/
+  driven/auto-driven/传播、无真栈 Hub/MS、无 capability 翻转、无 commit/push/release；
+  Gate/Stage 不变。**
+
+- **2026-12-10 relations shared 契约骨架 + Mirror 展开（默认 off；工作树未 commit/push；
+  CCB 未签字；未发布/未启用；仅 shared）**：Feature RPC **1.90.0** 同列车；
+  `SketchDefinitionV2.editRelations?` additive（本切片仅 mirror 实现；
+  linearPattern/circularPattern 当时类型预留 fail-closed，随后由下方
+  2026-12-10 pattern 扩展条目实现；slot 仍类型预留 fail-closed）；
+  `SketchRelationInstanceRecordV1{index,instanceKey,state,seedEntityIds,entityIds,
+  vertexIds,constraintIds}`（active/skipped/tombstoned；`relationId:index`）；
+  `origin:"relation"` additive；账本不变量（canonical/唯一、无孤儿、非嵌套 seed、
+  Mirror 轴为同草图 line 且不在 seed 集）；`expandSketchRelationPlan` 确定性反射
+  point/line/circle/arc（arc unwrapped 角度）、仅 seed 内部约束复制、失败零计划；
+  RPC additive `createRelation/updateRelation/deleteRelation/skipRelationInstance`
+  + `idMap.kind:"relation"`（严格 parser；不新增 RPC 方法）。freeze：contract
+  `sha256:1532c2a4b5f8…`、rpc-validator `sha256:b0abdfaefcc4…`、modeling
+  `sha256:31ee40ec4a84…`（37 modules）；bundle `--mode ci` PASS。shared **70 files/
+  2407 tests PASS**（+37）。证据 `R-SKETCH-RELATIONS-SHARED-MIRROR-EVIDENCE-2026-12-10.md`。
+  **无私有 materializer/持久化/solver-IR 过滤/Region、无 Web 工具、无 RPC handler、
+  无 capability 翻转、无 commit/push/release；Gate/Stage 不变。**
+
+- **2026-12-10 relations pattern shared 扩展（默认 off；仅 shared；未 commit/push；
+  CCB 未签）**：`linearPattern`（direction line/angle、distance/count 2..100、
+  可选 second、centered 暂拒绝）/`circularPattern`（center point/angle/count/
+  equalSpacing/reverse）schema + 实例账本（index 从 1、gridTotal、
+  缺槽/越界/count 缩小语义）+ `expandSketchRelationPlan` 多实例平移/旋转
+  （顶点共享/约束复制/active 过滤）+ RPC create/update parser；slot 仍
+  fail-closed；interfaceVersion 1.90.0；freeze modeling `sha256:31ee40ec4a84…`、
+  rpc-validator `sha256:b0abdfaefcc4…`、contract 未变 `sha256:1532c2a4b5f8…`；
+  bundle `--mode ci` PASS。shared **70 files/2428 tests PASS**（+21）。证据
+  `R-SKETCH-RELATIONS-PATTERN-SHARED-EVIDENCE-2026-12-10.md`。**无私有/Web/真栈、
+  无 capability 翻转、无 release；Gate/Stage 不变。**
+
+- **2026-12-11 AF-2 W1 1.91.0（`getHistoryTree` additive、只读、default off；
+  工作树未 commit/push；**CCB/ARB 2026-12-11 签署为 Approved（solo-project
+  exception X-35）**；未发布/未启用/未 Shipped）**：
+  `LubanFeatureRpcInterface` 从 1.90.0 工作树 bump 为 **1.91.0**（AF-2 W1 Owner
+  方向已于 2026-12-11 记录；本条目是契约登记，CCB/ARB 签署不改变实现/证据
+  状态，**不构成 G2 契约冻结、不是实现完成/证据、不是产品启用**）。唯一新增方法为
+  additive 只读 `getHistoryTree(iModelKey, partStudioId?)`，返回共享
+  `modeling/history-tree-read.ts` 的 `HistoryTreeReadResultV1`：canonical
+  `rows`（S2-01 feature/sketch/plane/variable）+ 显式 `deferredRows`（五类
+  deferred canonical 行保留完整 `HistoryRow`，不静默丢弃）+ `legacyRows`
+  （legacy 只读投影，不升格 canonical）+ 只读 `base`
+  （`map-history-preview-base/1`，与命令 base 同形同版本，不是写权限/租约/命令
+  token，也不是 rebuild 触发器）+ display-only `order`/`display` + 非致命
+  `diagnostics` + 诚实 `source` 分类。shared 公共读面只显式导出结果形状、
+  最小传递类型闭包（`HistoryTreeRowV1`/`HistoryPortV1`/`LegacyHistoryRowV1`/
+  `HistoryPortRole`/`HistoryPortCardinalityV1`/`HistoryPortFeatureIdKind` 等）、
+  纯 builder `buildHistoryTreeReadResultV1` 与结果式 validator
+  `validateHistoryTreeReadResultV1`；**不 `export *`、不导出内部 parser/legacy
+  投影实现**；`feature-port-read.ts`/`feature-op-command.ts` 继续保持
+  internal。**旧 `getFeatureTree` 返回形状/字段/语义逐字不变**。读路径零
+  rebuild/几何求值/ID 分配/params/BIS/journal/cache/undo/push/ACL 写。
+  default off：backend 尚未注册 handler；未启用/无 canonical base 时必须返回
+  显式不可用（稳定码 `history/read-disabled`；CCB/ARB 2026-12-11 签署三码词表，见 CCB-20261211-001 决策记录），不得返回
+  空树、假 canonical rows 或伪造 base。未接 backend/web、无真栈、未发布、
+  未 commit/push；1.90 backend 不能服务 1.91 web，1.91 backend 可服务 1.90 web
+  （R2 应用层精确门仍未实现）。冻结面：`contract-freeze.json` Feature
+  **1.91.0** + 新 sourceHash；modeling freeze 增 `history-tree-read.ts`（及按
+  图收录的传递 `history-schema.ts`/`history-ports.ts`）；`rpc-validator-freeze.json`
+  未变（`v2-fields.ts` 无改动）；contract bundle 由生成器重算（工作树 dirty，
+  非发布证据）。Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、
+  Stage 1 未启动、无 release；W0 reviewed=5、accepted=0；能力账本 full=0；
+  v1 仍是产品默认写路径。** AF-2 后续 backend/web 波次须另行授权与取证。
+  2026-12-11 工作树后续（CCB/ARB 已签；未 Shipped/未启用）：私有 backend
+  default-off 外壳与 web default-off hook 已存在；CCB 条目
+  [`CCB-20261211-001`](./CONTRACT-CHANGE-BOARD.md)；Owner 2026-12-11 批准
+  六项方向与 W4 诊断/真栈范围
+  （[`AF-2-W4-OWNER-DECISION-2026-12-11.md`](./AF-2-W4-OWNER-DECISION-2026-12-11.md)），
+  **CCB/ARB 2026-12-11 签署为 Approved（单人项目例外，EXCEPTIONS X-35）**；
+  W3 隔离真栈 PASS（40 checks；disabled/零写/
+  授权/旧方法兼容；typed rows 未证明）；W4 隔离真栈 e2e PASS
+  （off/shadow/on；disabled/unavailable、零写、产品树单源；typed rows 未
+  证明）；证据见
+  [`AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`](./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md)。
+
+- **2026-12-11 AF-2 1.92.0（sketch owner/ports/input additive；default off；
+  工作树未 commit/push；CCB-20261211-003 仍 Proposed/未签；未发布/未启用/
+  未迁移/未回填）**：`LubanFeatureRpcInterface` 从工作树 1.91.0 bump 为
+  **1.92.0**；`getHistoryTree` 返回类型扩宽为
+  `HistoryTreeReadResultV1 | HistorySketchTreeReadResultV192`；新增 shared
+  模块 `history-sketch-owner-v192.ts` 显式导出 V192 行/owner（`SketchId`）、
+  `SketchOutputRefV1`、`HistoryPortV192`（owner kind `'sketchId'`、kind
+  region/curve/wire/point、无 `main`）、sketch input 边、独立
+  `SketchOutputRevision`、`history/sketch-*` 错误码（待 CCB）、
+  `history-tree-read/2` 与严格 parser/validator；**不修改** 1.91
+  `HistoryRow`/`HistoryPortV1`/`HistoryTreeReadResultV1`。冻结面：
+  contract freeze **1.92.0** `sha256:e12ab768dd65…`；modeling freeze
+  **41 modules** `sha256:43a0aa53f8ca…`；rpc-validator/v1 freeze 不变；
+  bundle 1.92.0 `source.dirty=true`（release 拒绝）。证据：shared 全量
+  75/2625、1.91 数据/V1 结果逐字兼容、五 checker exit 0；私有 backend
+  1.92 映射与 web union 适配进行中，未跑 1.92 真栈。1.92 web 必须配
+  1.92 backend；未重建 live 栈前不得用新 web 对旧 1.91 backend；无回填/
+  迁移、无产品启用。CCB 条目
+  [`CCB-20261211-003`](./CONTRACT-CHANGE-BOARD.md)；证据
+  [`AF-2-SKETCH-OWNER-1.92-EXPORT-EVIDENCE-2026-12-11.md`](./AF-2-SKETCH-OWNER-1.92-EXPORT-EVIDENCE-2026-12-11.md)。
+  Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1
+  未启动、无 release；W0 reviewed=5、accepted=0；能力账本 full=0；v1
+  仍是产品默认写路径。**
+
 **未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
-`interfaceVersion` 为 **1.89.0**。本矩阵表中的“1.88.0/1.89.0”指 interfaceVersion，不是
-包 semver。两者是否对齐、包 semver 采用何种 bump 规则属版本语义决策；bundle 只
-同时记录两者，不强制相等，也不擅自改 `package.json`。
+`interfaceVersion` 工作树为 **1.92.0**（AF-2 1.92 导出；1.91.0 为已签列车，
+CCB/ARB 2026-12-11 签署，见 CCB-20261211-001 决策记录）。本矩阵表中的
+“1.88.0/1.89.0/1.90.0/1.91.0”指 interfaceVersion，不是包 semver。两者是否对齐、包 semver
+采用何种 bump 规则属版本语义决策；bundle 只同时记录两者，不强制相等，也不擅自改
+`package.json`。
 
 ### 4.3 RPC v2 validator freeze（X-31，2026-12-07）
 

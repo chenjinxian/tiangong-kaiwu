@@ -4,7 +4,7 @@
     "generator": "scripts/generate-feature-manifest.mjs",
     "mode": "shadow",
     "hashNormalization": "feature-manifest-canonical-json/v2",
-    "manifestHash": "sha256:0d8648e1f1cdd3e22136a017fa223d4913b827780efdb03a2aa89101ee402f88",
+    "manifestHash": "sha256:c68e832007d61b4dda4d64c0d61313ec00bb3a1e6eefac0d7965cb0ffcee6cb1",
     "registryVersion": "0.1.0",
     "registryRootHash": "sha256:ed01cfdd8c478ebd1e9e85f67104684e04eda578aa1678b8da65d8cde1a2e76a",
     "entryCount": 21,
@@ -17,7 +17,7 @@
   "manifestSchemaVersion": "0",
   "manifestVersion": "0.1.0",
   "contractAnchor": {
-    "interfaceVersion": "1.89.0",
+    "interfaceVersion": "1.92.0",
     "sharedPackageVersion": "1.0.0",
     "registryVersion": "0.1.0",
     "registryRootHash": "sha256:ed01cfdd8c478ebd1e9e85f67104684e04eda578aa1678b8da65d8cde1a2e76a"

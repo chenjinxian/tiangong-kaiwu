@@ -34,6 +34,7 @@ import {
   selectSketchOutputRegion,
   SKETCH_CONSTRAINT_CATALOG,
   SKETCH_CONTINUITY_LEVELS,
+  SKETCH_DIMENSION_SUBFAMILY_SPECS,
   SKETCH_ENTITY_KIND_INFO,
   SKETCH_ENTITY_KINDS,
   SKETCH_SOLVE_STATUSES,
@@ -59,6 +60,7 @@ import {
   type SketchSolveResult,
   type SketchSolveResultInput,
   type SketchTextGlyphContourInput,
+  validateSketchConstraint,
   validateSketchConstraintCatalog,
   validateSketchDefinition,
   validateSketchEntity,
@@ -260,16 +262,23 @@ function allKindEntities(): SketchEntity[] {
       ],
       closed: false,
     }),
+    makeEntity("conic", {
+      kind: "conic",
+      start: { x: 0, y: 0 },
+      end: { x: 10, y: 0 },
+      control: { x: 5, y: 5 },
+      rho: 0.5,
+    }),
   ];
 }
 
 // ---------------------------------------------------------------------------
-// 13 entity kinds and classes
+// 14 entity kinds and classes
 // ---------------------------------------------------------------------------
 
-describe("13 sketch entity kinds", () => {
-  it("declares exactly the ADR-MAP-05 kinds", () => {
-    expect(SKETCH_ENTITY_KINDS).toHaveLength(13);
+describe("14 sketch entity kinds", () => {
+  it("declares exactly the ADR-MAP-05 kinds plus the additive SK-C13 conic", () => {
+    expect(SKETCH_ENTITY_KINDS).toHaveLength(14);
     expect([...SKETCH_ENTITY_KINDS]).toEqual([
       "point",
       "line",
@@ -284,16 +293,17 @@ describe("13 sketch entity kinds", () => {
       "text",
       "image",
       "polyline",
+      "conic",
     ]);
     for (const kind of SKETCH_ENTITY_KINDS) {
       expect(SKETCH_ENTITY_KIND_INFO[kind]).toBeDefined();
     }
   });
 
-  it("validates a definition containing all 13 kinds and round-trips JSON", () => {
+  it("validates a definition containing all 14 kinds and round-trips JSON", () => {
     const definition = makeDefinition(allKindEntities());
     const validated = unwrap(validateSketchDefinition(definition));
-    expect(validated.entities).toHaveLength(13);
+    expect(validated.entities).toHaveLength(14);
     const roundTripped = JSON.parse(JSON.stringify(validated)) as unknown;
     expect(unwrap(validateSketchDefinition(roundTripped))).toEqual(validated);
   });
@@ -360,20 +370,89 @@ describe("13 sketch entity kinds", () => {
   });
 });
 
+describe("SK-C13 conic schema", () => {
+  function conicGeometry(rho: unknown = 0.5): Record<string, unknown> {
+    return {
+      kind: "conic",
+      start: { x: 0, y: 0 },
+      end: { x: 10, y: 0 },
+      control: { x: 5, y: 5 },
+      rho,
+    };
+  }
+
+  it("accepts conic in v2 and rejects it in paramsVersion 1", () => {
+    const conic = makeEntity("conic", conicGeometry() as never);
+    expect(unwrap(validateSketchDefinition(makeDefinition([conic]))).entities).toHaveLength(1);
+
+    const legacy = validateSketchDefinition(
+      makeDefinition([conic], { paramsVersion: 1 }),
+    );
+    expect(failureCodes(legacy)).toContain("sketch/unsupported-legacy-kind");
+  });
+
+  it("requires finite 0<rho<1 without clamping and rejects start=end", () => {
+    for (const rho of [0.3, 0.5, 0.7]) {
+      expect(validateSketchEntity(makeEntity("conic", conicGeometry(rho) as never)).ok).toBe(true);
+    }
+    for (const rho of [0, 1, -0.1, 1.1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(
+        failureCodes(validateSketchEntity(makeEntity("conic", conicGeometry(rho) as never))),
+        `rho=${String(rho)}`,
+      ).toContain("sketch/invalid-value");
+    }
+    const missingRho = conicGeometry();
+    delete missingRho.rho;
+    expect(
+      failureCodes(validateSketchEntity(makeEntity("conic", missingRho as never))),
+    ).toContain("sketch/invalid-value");
+
+    const closed = makeEntity("conic", {
+      kind: "conic",
+      start: { x: 1, y: 1 },
+      end: { x: 1, y: 1 },
+      control: { x: 2, y: 2 },
+      rho: 0.5,
+    });
+    expect(failureCodes(validateSketchEntity(closed))).toContain("sketch/invalid-value");
+  });
+
+  it("is profile-eligible as an open normal curve (never closed by kind)", () => {
+    const conic = makeEntity("conic", conicGeometry() as never);
+    expect(SKETCH_ENTITY_KIND_INFO.conic).toMatchObject({
+      annotationClass: false,
+      profileEligibleByKind: true,
+      profileReason: "normalCurve",
+      closedByKind: false,
+    });
+    expect(entityProfileEligibility(conic)).toEqual({
+      eligible: true,
+      reason: "normalCurve",
+      kindRule: true,
+    });
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Constraint catalog
 // ---------------------------------------------------------------------------
 
 describe("constraint catalog", () => {
-  it("has 16 manual rows including dimension, 10 subfamilies and G1/G2/G3", () => {
+  it("has 16 manual rows including dimension, 11 subfamilies and G1/G2/G3", () => {
     expect(MANUAL_CONSTRAINT_KINDS).toHaveLength(16);
     expect([...MANUAL_CONSTRAINT_KINDS]).toContain("dimension");
     expect(SKETCH_CONSTRAINT_CATALOG).toHaveLength(16);
-    expect(DIMENSION_SUBFAMILIES).toHaveLength(10);
+    expect(DIMENSION_SUBFAMILIES).toHaveLength(11);
     expect([...SKETCH_CONTINUITY_LEVELS]).toEqual(["G1", "G2", "G3"]);
+    expect(SKETCH_DIMENSION_SUBFAMILY_SPECS.conicRho).toMatchObject({
+      dimension: "ratio",
+      bindingShape: "conicEntity",
+      bindingCount: 1,
+      toleranceApplicable: false,
+    });
     const catalog = unwrap(validateSketchConstraintCatalog());
     expect(catalog.manualConstraintCount).toBe(16);
-    expect(catalog.dimensionSubfamilyCount).toBe(10);
+    expect(catalog.dimensionSubfamilyCount).toBe(11);
   });
 
   it("maps continuity to tangent=G1, curvature=G2, flow=G3 only", () => {
@@ -429,6 +508,170 @@ function firstLoop(chains: readonly SketchProfileChainInput[]): SketchProfileLoo
   const classification = classifySketchProfileChains(chains);
   expect(classification.loops).toHaveLength(1);
   return classification.loops[0];
+}
+
+describe("SK-K10 normal target policy (v2 contract slice)", () => {
+  const lineTarget = makeEntity(
+    "line",
+    { kind: "line", start: { x: 0, y: 0 }, end: { x: 10, y: 0 } },
+    { id: "ent_normal_line" },
+  );
+  const secondLineTarget = makeEntity(
+    "line",
+    { kind: "line", start: { x: 10, y: 0 }, end: { x: 10, y: 10 } },
+    { id: "ent_normal_line_2" },
+  );
+  const splineTarget = makeEntity(
+    "fitSpline",
+    {
+      kind: "fitSpline",
+      points: [
+        { x: 10, y: 0 },
+        { x: 12, y: 2 },
+        { x: 14, y: 0 },
+      ],
+      closed: false,
+    },
+    { id: "ent_normal_spline" },
+  );
+  const context = { entities: [lineTarget, secondLineTarget, splineTarget] };
+
+  function normalConstraint(
+    bindings: readonly unknown[],
+    extra: Record<string, unknown> = {},
+  ): Record<string, unknown> {
+    return {
+      id: "cons_normal",
+      kind: "normal",
+      bindings,
+      origin: "user",
+      ...extra,
+    };
+  }
+
+  function entityBinding(id: string): Record<string, unknown> {
+    return { ref: { kind: "entity", entityId: id }, role: "target" };
+  }
+
+  function validateNormal(
+    raw: unknown,
+    ctx: { readonly entities: readonly SketchEntity[] } = context,
+  ): SketchContractResult<unknown> {
+    return validateSketchConstraint(raw, ctx, "constraint", {
+      enforceNormalTargetPolicy: true,
+    });
+  }
+
+  it("accepts line + fitSpline in either order", () => {
+    for (const bindings of [
+      [entityBinding("ent_normal_line"), entityBinding("ent_normal_spline")],
+      [entityBinding("ent_normal_spline"), entityBinding("ent_normal_line")],
+    ]) {
+      const result = validateNormal(normalConstraint(bindings));
+      expect(result.ok, JSON.stringify(failureCodesIfAny(result))).toBe(true);
+    }
+  });
+
+  it("rejects line+line and non-entity targets", () => {
+    expect(
+      failureCodes(
+        validateNormal(
+          normalConstraint([
+            entityBinding("ent_normal_line"),
+            entityBinding("ent_normal_line_2"),
+          ]),
+        ),
+      ),
+    ).toContain("sketch/unsupported-binding");
+
+    const vertexBinding = {
+      ref: {
+        kind: "vertex",
+        entityId: "ent_normal_line",
+        vertexId: "vtx_normal_start",
+        role: "start",
+      },
+      role: "point",
+    };
+    const originBinding = { ref: { kind: "origin" }, role: "point" };
+    const externalBinding = {
+      ref: { kind: "external", externalRefId: "ext_normal_plane" },
+      role: "plane",
+    };
+    for (const bindings of [
+      [entityBinding("ent_normal_spline"), vertexBinding],
+      [originBinding, entityBinding("ent_normal_spline")],
+      [externalBinding, entityBinding("ent_normal_line")],
+    ]) {
+      expect(
+        failureCodes(validateNormal(normalConstraint(bindings))),
+      ).toContain("sketch/unsupported-binding");
+    }
+  });
+
+  it("rejects wrong cardinality, missing targets and non-finite geometry", () => {
+    expect(
+      failureCodes(
+        validateNormal(normalConstraint([entityBinding("ent_normal_line")])),
+      ),
+    ).toContain("sketch/constraint-cardinality");
+    expect(
+      failureCodes(
+        validateNormal(
+          normalConstraint([
+            entityBinding("ent_normal_line"),
+            entityBinding("ent_normal_spline"),
+            entityBinding("ent_normal_line_2"),
+          ]),
+        ),
+      ),
+    ).toContain("sketch/constraint-cardinality");
+
+    expect(
+      failureCodes(
+        validateNormal(
+          normalConstraint([
+            entityBinding("ent_normal_missing"),
+            entityBinding("ent_normal_spline"),
+          ]),
+        ),
+      ),
+    ).toContain("sketch/missing-binding");
+
+    const nonFiniteLine = makeEntity(
+      "line",
+      { kind: "line", start: { x: Number.NaN, y: 0 }, end: { x: 10, y: 0 } },
+      { id: "ent_normal_nonfinite" },
+    );
+    expect(
+      failureCodes(
+        validateNormal(
+          normalConstraint([
+            entityBinding("ent_normal_nonfinite"),
+            entityBinding("ent_normal_spline"),
+          ]),
+          { entities: [nonFiniteLine, splineTarget] },
+        ),
+      ),
+    ).toContain("sketch/invalid-value");
+  });
+
+  it("rejects continuity on normal", () => {
+    expect(
+      failureCodes(
+        validateNormal(
+          normalConstraint(
+            [entityBinding("ent_normal_line"), entityBinding("ent_normal_spline")],
+            { continuity: "G1" },
+          ),
+        ),
+      ),
+    ).toContain("sketch/continuity-kind-mismatch");
+  });
+});
+
+function failureCodesIfAny<T>(result: SketchContractResult<T>): string[] {
+  return result.ok ? [] : result.diagnostics.map((entry) => entry.code);
 }
 
 describe("profile eligibility", () => {

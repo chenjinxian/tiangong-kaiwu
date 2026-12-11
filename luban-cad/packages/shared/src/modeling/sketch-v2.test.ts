@@ -194,6 +194,56 @@ function v2Definition(overrides: Record<string, unknown> = {}): unknown {
   };
 }
 
+const conicEntityId = cid("c1") as SketchEntityId;
+const conicStartVertexId = cid("c2") as SketchVertexId;
+const conicEndVertexId = cid("c3") as SketchVertexId;
+const conicControlVertexId = cid("c4") as SketchVertexId;
+
+function conicDefinition(rho: number = 0.5): unknown {
+  return v2Definition({
+    entities: [
+      {
+        id: conicEntityId,
+        kind: "conic",
+        class: "normal",
+        origin: "user",
+        vertexIds: [conicStartVertexId, conicEndVertexId, conicControlVertexId],
+        geometry: {
+          kind: "conic",
+          start: { x: 0, y: 0 },
+          end: { x: 10, y: 0 },
+          control: { x: 5, y: 5 },
+          rho,
+        },
+      },
+    ],
+    vertices: [
+      {
+        id: conicStartVertexId,
+        ownerEntityId: conicEntityId,
+        role: "start",
+        nominal: { x: 0, y: 0 },
+        nominalSource: "user",
+      },
+      {
+        id: conicEndVertexId,
+        ownerEntityId: conicEntityId,
+        role: "end",
+        nominal: { x: 10, y: 0 },
+        nominalSource: "user",
+      },
+      {
+        id: conicControlVertexId,
+        ownerEntityId: conicEntityId,
+        role: { controlPoint: 0 },
+        nominal: { x: 5, y: 5 },
+        nominalSource: "user",
+      },
+    ],
+    constraints: [],
+  });
+}
+
 function unwrap<T>(result: SketchContractResult<T>): T {
   if (result.ok === false) {
     throw new Error(
@@ -323,6 +373,309 @@ describe("SketchDefinitionV2 schema", () => {
     expect(
       failureCodes(parseSketchDefinitionV2({ ...(v2Definition() as object), entities: [referenceClass] })),
     ).toContain("sketch/reference-class-forbidden");
+  });
+
+  it("accepts the additive SK-C13 conic kind and cold-opens it", () => {
+    const parsed = unwrap(parseSketchDefinitionV2(conicDefinition()));
+    expect(parsed.entities).toHaveLength(1);
+    const conic = parsed.entities[0];
+    expect(conic.kind).toBe("conic");
+    expect(conic.vertexIds).toEqual([
+      conicStartVertexId,
+      conicEndVertexId,
+      conicControlVertexId,
+    ]);
+    expect(entityProfileEligibility(conic)).toMatchObject({
+      eligible: true,
+      reason: "normalCurve",
+      kindRule: true,
+    });
+
+    const cold = JSON.parse(JSON.stringify(parsed)) as unknown;
+    const reopened = unwrap(parseSketchDefinitionV2(cold));
+    expect(reopened.entities[0].kind).toBe("conic");
+    expect(sketchContentDigest(reopened)).toBe(sketchContentDigest(parsed));
+  });
+
+  it("rejects invalid conic rho and start=end in v2 design params", () => {
+    for (const rho of [0, 1, 2.9, Number.NaN]) {
+      expect(failureCodes(parseSketchDefinitionV2(conicDefinition(rho))), `rho=${rho}`).toContain(
+        "sketch/invalid-value",
+      );
+    }
+    const closed = JSON.parse(JSON.stringify(conicDefinition())) as {
+      entities: Array<Record<string, unknown>>;
+    };
+    closed.entities[0].geometry = {
+      kind: "conic",
+      start: { x: 1, y: 1 },
+      end: { x: 1, y: 1 },
+      control: { x: 5, y: 5 },
+      rho: 0.5,
+    };
+    expect(failureCodes(parseSketchDefinitionV2(closed))).toContain("sketch/invalid-value");
+  });
+
+  it("accepts an SK-C13 conicRho dimension bound to a conic (single design fact)", () => {
+    const rhoConstraintId = cid("e1") as SketchConstraintId;
+    const rhoDimension = (value: unknown, overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+      id: rhoConstraintId,
+      kind: "dimension",
+      bindings: [{ ref: { kind: "entity", entityId: conicEntityId }, role: "rho" }],
+      dimension: {
+        subfamily: "conicRho",
+        driving: true,
+        nominal: { value, unit: "unitless", dimension: {} },
+      },
+      origin: "user",
+      deletable: true,
+      ...overrides,
+    });
+    const conicWithRho = (rho: number, constraint: Record<string, unknown>): unknown => {
+      const definition = conicDefinition(rho) as { constraints: unknown[] };
+      definition.constraints = [constraint];
+      return definition;
+    };
+
+    const parsed = unwrap(parseSketchDefinitionV2(conicWithRho(0.3, rhoDimension(0.3))));
+    expect(parsed.constraints).toHaveLength(1);
+    expect(parsed.constraints[0]?.dimension?.subfamily).toBe("conicRho");
+    expect(parsed.constraints[0]?.dimension?.nominal).toEqual({
+      value: 0.3,
+      unit: "unitless",
+      dimension: {},
+    });
+    const reopened = unwrap(
+      parseSketchDefinitionV2(JSON.parse(JSON.stringify(parsed)) as unknown),
+    );
+    expect(sketchContentDigest(reopened)).toBe(sketchContentDigest(parsed));
+  });
+
+  it("rejects invalid conicRho targets, ranges, units, tolerance and duplicates", () => {
+    const rhoConstraintId = cid("e1") as SketchConstraintId;
+    const secondConstraintId = cid("e2") as SketchConstraintId;
+    const rhoDimension = (
+      value: unknown,
+      options: { readonly bindingEntityId?: string; readonly tolerance?: unknown } = {},
+    ): Record<string, unknown> => ({
+      id: rhoConstraintId,
+      kind: "dimension",
+      bindings: [
+        { ref: { kind: "entity", entityId: options.bindingEntityId ?? conicEntityId }, role: "rho" },
+      ],
+      dimension: {
+        subfamily: "conicRho",
+        driving: true,
+        nominal: { value, unit: "unitless", dimension: {} },
+        ...(options.tolerance === undefined ? {} : { tolerance: options.tolerance }),
+      },
+      origin: "user",
+      deletable: true,
+    });
+    const conicWithConstraints = (
+      rho: number,
+      constraints: readonly Record<string, unknown>[],
+    ): unknown => {
+      const definition = conicDefinition(rho) as { constraints: unknown[] };
+      definition.constraints = [...constraints];
+      return definition;
+    };
+
+    // Nominal must equal the persisted conic rho (one scalar, not two facts).
+    expect(
+      failureCodes(parseSketchDefinitionV2(conicWithConstraints(0.5, [rhoDimension(0.3)]))),
+    ).toContain("sketch/invalid-dimension");
+    // 0 and 1 are outside the strict rho range.
+    for (const bad of [0, 1, 2.9, Number.NaN]) {
+      expect(
+        failureCodes(parseSketchDefinitionV2(conicWithConstraints(0.5, [rhoDimension(bad)]))),
+        `rho=${String(bad)}`,
+      ).toContain("sketch/invalid-dimension");
+    }
+    // Length quantities are not ratios.
+    const lengthNominal = {
+      subfamily: "conicRho",
+      driving: true,
+      nominal: { value: 0.5, unit: "mm", dimension: { length: 1 } },
+    };
+    const lengthConstraint = {
+      id: rhoConstraintId,
+      kind: "dimension",
+      bindings: [{ ref: { kind: "entity", entityId: conicEntityId }, role: "rho" }],
+      dimension: lengthNominal,
+      origin: "user",
+      deletable: true,
+    };
+    expect(
+      failureCodes(parseSketchDefinitionV2(conicWithConstraints(0.5, [lengthConstraint]))),
+    ).toContain("sketch/invalid-dimension");
+    // Vertex bindings are not entity bindings.
+    const vertexBinding = {
+      ...rhoDimension(0.5),
+      bindings: [
+        {
+          ref: { kind: "vertex", entityId: conicEntityId, vertexId: conicStartVertexId, role: "start" },
+          role: "rho",
+        },
+      ],
+    };
+    expect(
+      failureCodes(parseSketchDefinitionV2(conicWithConstraints(0.5, [vertexBinding]))),
+    ).toContain("sketch/invalid-dimension");
+    // Tolerance is not applicable to a dimensionless ratio.
+    expect(
+      failureCodes(
+        parseSketchDefinitionV2(
+          conicWithConstraints(0.5, [rhoDimension(0.5, { tolerance: { value: 1e-3, unit: "mm" } })]),
+        ),
+      ),
+    ).toContain("sketch/tolerance-not-applicable");
+    // A conic entity owns at most one rho dimension.
+    expect(
+      failureCodes(
+        parseSketchDefinitionV2(
+          conicWithConstraints(0.5, [
+            rhoDimension(0.5),
+            { ...rhoDimension(0.5), id: secondConstraintId },
+          ]),
+        ),
+      ),
+    ).toContain("sketch/invalid-dimension");
+    // A non-conic entity target is rejected in the design parser.
+    const lineTarget = { ...rhoDimension(0.5, { bindingEntityId: entityId }) };
+    expect(
+      failureCodes(
+        parseSketchDefinitionV2(
+          v2Definition({
+            entities: [lineEntity],
+            vertices: [v2Vertex(startVertexId, "start", 0), v2Vertex(endVertexId, "end", 10)],
+            constraints: [lineTarget],
+          }),
+        ),
+      ),
+    ).toContain("sketch/invalid-dimension");
+  });
+
+  it("fails closed on conic entity-level constraints with a stable binding code", () => {
+    const constraintId = cid("e3") as SketchConstraintId;
+    const entityConstraint = (kind: string, bindings: readonly unknown[]): Record<string, unknown> => ({
+      id: constraintId,
+      kind,
+      bindings,
+      origin: "user",
+      deletable: true,
+    });
+    const definitions = [
+      // tangent conic + line (no exact/grounded entity mapping in this slice)
+      entityConstraint("tangent", [
+        { ref: { kind: "entity", entityId: conicEntityId }, role: "curve" },
+        { ref: { kind: "entity", entityId }, role: "line" },
+      ]),
+      // whole-curve fix on the conic entity
+      entityConstraint("fix", [
+        { ref: { kind: "entity", entityId: conicEntityId }, role: "curve" },
+      ]),
+      // vertex+entity coincident still carries an unsupported conic entity ref
+      entityConstraint("coincident", [
+        {
+          ref: { kind: "vertex", entityId: conicEntityId, vertexId: conicStartVertexId, role: "start" },
+          role: "point",
+        },
+        { ref: { kind: "entity", entityId: conicEntityId }, role: "curve" },
+      ]),
+    ];
+    for (const constraint of definitions) {
+      const definition = conicDefinition() as { constraints: unknown[] };
+      definition.constraints = [constraint];
+      const result = parseSketchDefinitionV2(definition);
+      expect(result.ok).toBe(false);
+      if (result.ok) continue;
+      expect(result.diagnostics.map((entry) => entry.code)).toContain("sketch/unsupported-binding");
+      expect(
+        result.diagnostics.some(
+          (entry) =>
+            entry.details?.reason === "conicEntityConstraintUnsupported"
+            || entry.details?.reason === "normalTargetKindsUnsupported",
+        ),
+      ).toBe(true);
+    }
+    // The rho dimension remains the only allowed conic entity binding.
+    const rhoAllowed = conicDefinition(0.5) as { constraints: unknown[] };
+    rhoAllowed.constraints = [{
+      id: constraintId,
+      kind: "dimension",
+      bindings: [{ ref: { kind: "entity", entityId: conicEntityId }, role: "rho" }],
+      dimension: {
+        subfamily: "conicRho",
+        driving: true,
+        nominal: { value: 0.5, unit: "unitless", dimension: {} },
+      },
+      origin: "user",
+      deletable: true,
+    }];
+    expect(parseSketchDefinitionV2(rhoAllowed).ok).toBe(true);
+  });
+
+  it("enforces the SK-K10 normal target policy in v2 design params", () => {
+    const splineEntityId = cid("d1") as SketchEntityId;
+    const normalConstraintId = cid("d2") as SketchConstraintId;
+    const fitSplineEntity = {
+      id: splineEntityId,
+      kind: "fitSpline",
+      class: "normal",
+      origin: "user",
+      vertexIds: [],
+      geometry: {
+        kind: "fitSpline",
+        points: [
+          { x: 10, y: 0 },
+          { x: 15, y: 5 },
+          { x: 20, y: 0 },
+        ],
+        closed: false,
+      },
+    };
+    const normal = (first: string, second: string): Record<string, unknown> => ({
+      id: normalConstraintId,
+      kind: "normal",
+      origin: "user",
+      bindings: [
+        { ref: { kind: "entity", entityId: first }, role: "target" },
+        { ref: { kind: "entity", entityId: second }, role: "target" },
+      ],
+    });
+
+    for (const bindings of [
+      normal(entityId, splineEntityId),
+      normal(splineEntityId, entityId),
+    ]) {
+      expect(
+        unwrap(
+          parseSketchDefinitionV2(
+            v2Definition({ entities: [lineEntity, fitSplineEntity], constraints: [bindings] }),
+          ),
+        ).constraints,
+      ).toHaveLength(1);
+    }
+
+    expect(
+      failureCodes(
+        parseSketchDefinitionV2(
+          v2Definition({ constraints: [normal(entityId, entityId)] }),
+        ),
+      ),
+    ).toContain("sketch/unsupported-binding");
+
+    expect(
+      failureCodes(
+        parseSketchDefinitionV2(
+          v2Definition({
+            entities: [lineEntity, fitSplineEntity],
+            constraints: [{ ...normal(entityId, splineEntityId), continuity: "G1" }],
+          }),
+        ),
+      ),
+    ).toContain("sketch/continuity-kind-mismatch");
   });
 });
 
@@ -1428,6 +1781,133 @@ describe("SolverNeutralSketchIR", () => {
     expect(ir.tolerances.solverLengthTolerance).toBe(1e-7);
     expect(ir.modelingToleranceDigest).toBe("modeling-tolerance-digest-1");
     expect(unwrap(parseSolverNeutralSketchIR(JSON.parse(JSON.stringify(ir))))).toEqual(ir);
+  });
+
+  it("accepts a conic entity with start/end/controlPoint vertices", () => {
+    const parsed = unwrap(
+      parseSolverNeutralSketchIR(
+        solverNeutralIR({
+          entities: [
+            {
+              id: conicEntityId,
+              kind: "conic",
+              params: {
+                kind: "conic",
+                start: { x: 0, y: 0 },
+                end: { x: 10, y: 0 },
+                control: { x: 5, y: 5 },
+                rho: 0.5,
+              },
+              vertices: [
+                { id: conicStartVertexId, role: "start" },
+                { id: conicEndVertexId, role: "end" },
+                { id: conicControlVertexId, role: { controlPoint: 0 } },
+              ],
+              construction: false,
+            },
+          ],
+          constraints: [],
+        }),
+      ),
+    );
+    expect(parsed.entities).toHaveLength(1);
+    expect(parsed.entities[0].kind).toBe("conic");
+    expect(parsed.entities[0].vertices.map((vertex) => vertex.role)).toEqual([
+      "start",
+      "end",
+      { controlPoint: 0 },
+    ]);
+
+    expect(
+      failureCodes(
+        parseSolverNeutralSketchIR(
+          solverNeutralIR({
+            entities: [
+              {
+                id: conicEntityId,
+                kind: "conic",
+                params: {
+                  kind: "conic",
+                  start: { x: 0, y: 0 },
+                  end: { x: 10, y: 0 },
+                  control: { x: 5, y: 5 },
+                  rho: 1,
+                },
+                vertices: [
+                  { id: conicStartVertexId, role: "start" },
+                  { id: conicEndVertexId, role: "end" },
+                  { id: conicControlVertexId, role: { controlPoint: 0 } },
+                ],
+                construction: false,
+              },
+            ],
+            constraints: [],
+          }),
+        ),
+      ),
+    ).toContain("sketch/invalid-value");
+  });
+
+  it("accepts a conicRho dimension in the solver-neutral IR and rejects non-ratio/range values", () => {
+    const conicEntity = {
+      id: conicEntityId,
+      kind: "conic",
+      params: {
+        kind: "conic",
+        start: { x: 0, y: 0 },
+        end: { x: 10, y: 0 },
+        control: { x: 5, y: 5 },
+        rho: 0.5,
+      },
+      vertices: [
+        { id: conicStartVertexId, role: "start" },
+        { id: conicEndVertexId, role: "end" },
+        { id: conicControlVertexId, role: { controlPoint: 0 } },
+      ],
+      construction: false,
+    };
+    const rhoConstraint = (nominal: unknown): Record<string, unknown> => ({
+      id: constraintId,
+      kind: "dimension",
+      bindings: [{ ref: { kind: "entity", entityId: conicEntityId }, role: "rho" }],
+      dimension: { subfamily: "conicRho", driving: true, nominal },
+      origin: "user",
+    });
+    const ir = unwrap(
+      parseSolverNeutralSketchIR(
+        solverNeutralIR({
+          entities: [conicEntity],
+          constraints: [
+            rhoConstraint({ value: 0.5, unit: "unitless", dimension: {} }),
+          ],
+        }),
+      ),
+    );
+    expect(ir.constraints[0]?.dimension?.subfamily).toBe("conicRho");
+    expect(
+      failureCodes(
+        parseSolverNeutralSketchIR(
+          solverNeutralIR({
+            entities: [conicEntity],
+            constraints: [
+              rhoConstraint({ value: 0.5, unit: "mm", dimension: { length: 1 } }),
+            ],
+          }),
+        ),
+      ),
+    ).toContain("sketch/invalid-dimension");
+    expect(
+      failureCodes(
+        parseSolverNeutralSketchIR(
+          solverNeutralIR({
+            entities: [conicEntity],
+            constraints: [
+              rhoConstraint({ value: 1.5, unit: "unitless", dimension: {} }),
+            ],
+          }),
+        ),
+      ),
+    ).toContain("sketch/invalid-dimension");
   });
 
   it("resolves a shared vertex per owning entity and role", () => {
@@ -2706,7 +3186,7 @@ describe("B1-SKETCH-FIX3 v1 compatibility, non-own-data short-circuit and scalar
 });
 
 describe("B1 implementation gates", () => {
-  it("marks X-05/X-11/S-4/AT-12/NR-008/009/010/conic and A8/A10 blocked", () => {
+  it("marks X-05/X-11/S-4/AT-12/NR-008/009/010/conic/conicRho and A8/A10 blocked", () => {
     expect(SKETCH_B1_IMPLEMENTATION_GATES).toEqual({
       x05: "blocked",
       x11: "blocked",
@@ -2715,6 +3195,7 @@ describe("B1 implementation gates", () => {
       nr009: "pending",
       nr010: "pending",
       conic: "pending",
+      conicRho: "pending",
       a8: "blocked",
       a10: "blocked",
     });
@@ -2727,5 +3208,222 @@ describe("B1 implementation gates", () => {
       expect(key).not.toMatch(/acceptSketchDimensionAsDriven|inferSketchConstraints/);
       expect(key).not.toMatch(/reversibleSketchOp|sketchHitl/);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// v2 dimension expression Phase A (additive; parser/design facts only)
+// ---------------------------------------------------------------------------
+
+function lengthExpression(text = "10", overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    text,
+    parserVersion: 1,
+    expectedDimension: { length: 1 },
+    defaultUnit: "mm",
+    ...overrides,
+  };
+}
+
+function dimensionWithExpression(
+  expression: Record<string, unknown>,
+  dimensionOverrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    ...horizontalDimension,
+    dimension: {
+      subfamily: "horizontal",
+      driving: true,
+      nominal: { value: 10, unit: "mm", dimension: { length: 1 } },
+      expression,
+      ...dimensionOverrides,
+    },
+  };
+}
+
+function firstDiagnostic<T>(result: SketchContractResult<T>): SketchDiagnostic {
+  if (result.ok) throw new Error("Expected failure");
+  const diagnostic = result.diagnostics[0];
+  if (diagnostic === undefined) throw new Error("Expected at least one diagnostic");
+  return diagnostic;
+}
+
+describe("v2 dimension expression design facts", () => {
+  it("round-trips a driving expression and keeps nominal as the snapshot", () => {
+    const parsed = unwrap(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10"))],
+    })));
+    const dimension = parsed.constraints[0].dimension;
+    expect(dimension?.driving).toBe(true);
+    expect(dimension?.nominal).toEqual({ value: 10, unit: "mm", dimension: { length: 1 } });
+    expect(dimension?.expression).toEqual({
+      text: "10",
+      parserVersion: 1,
+      expectedDimension: { length: 1 },
+      defaultUnit: "mm",
+    });
+    const reopened = unwrap(parseSketchDefinitionV2(JSON.parse(sketchCanonicalJson(parsed))));
+    expect(reopened.constraints[0].dimension?.expression).toEqual(dimension?.expression);
+  });
+
+  it("changes the canonical design digest when only the expression text changes", () => {
+    const left = unwrap(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10"))],
+    })));
+    const right = unwrap(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("5*2"))],
+    })));
+    // Same evaluated nominal and subfamily; the design intent changed.
+    expect(left.constraints[0].dimension?.nominal).toEqual(right.constraints[0].dimension?.nominal);
+    expect(sketchCanonicalJson(left)).not.toBe(sketchCanonicalJson(right));
+    expect(sketchContentDigest(left)).not.toBe(sketchContentDigest(right));
+  });
+
+  it("rejects an expression on a driven dimension", () => {
+    const diagnostic = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression(), { driving: false })],
+    })));
+    expect(diagnostic.code).toBe("sketch/invalid-dimension");
+    expect(diagnostic.details?.reason).toBe("expressionRequiresDriving");
+  });
+
+  it("rejects AST/unknown expression keys, empty and over-limit text", () => {
+    const ast = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression({ ...lengthExpression(), astJson: {} })],
+    })));
+    expect(ast.details?.reason).toBe("expressionShapeInvalid");
+    expect(ast.details?.expressionCode).toBe("invalidField");
+
+    const empty = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("  "))],
+    })));
+    expect(empty.details?.reason).toBe("expressionEmpty");
+
+    const tooLong = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("1".repeat(1025)))],
+    })));
+    expect(tooLong.details?.reason).toBe("expressionLengthLimit");
+    expect(tooLong.details?.expressionCode).toBe("lengthLimit");
+  });
+
+  it("rejects unknown parserVersion and missing/inconsistent metadata", () => {
+    const unknownVersion = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10", { parserVersion: 3 }))],
+    })));
+    expect(unknownVersion.details?.reason).toBe("expressionParserVersionUnsupported");
+    expect(unknownVersion.details?.expressionCode).toBe("PARAMS_VERSION_UNSUPPORTED");
+
+    const missingDimension = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression({
+        text: "10", parserVersion: 1, defaultUnit: "mm",
+      })],
+    })));
+    expect(missingDimension.details?.reason).toBe("expressionMetadataRequired");
+    expect(missingDimension.details?.field).toBe("expectedDimension");
+
+    const missingUnit = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression({
+        text: "10", parserVersion: 1, expectedDimension: { length: 1 },
+      })],
+    })));
+    expect(missingUnit.details?.reason).toBe("expressionMetadataRequired");
+    expect(missingUnit.details?.field).toBe("defaultUnit");
+
+    const wrongDimension = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10", {
+        expectedDimension: { angle: 1 }, defaultUnit: "deg",
+      }))],
+    })));
+    expect(wrongDimension.details?.reason).toBe("expressionExpectedDimensionMismatch");
+
+    const wrongUnit = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10", { defaultUnit: "cm" }))],
+    })));
+    expect(wrongUnit.details?.reason).toBe("expressionDefaultUnitMismatch");
+  });
+
+  it("rejects a sourceHash that does not match the expression text", () => {
+    const diagnostic = firstDiagnostic(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10", {
+        sourceHash: `sha256:${"0".repeat(64)}`,
+      }))],
+    })));
+    expect(diagnostic.code).toBe("sketch/invalid-dimension");
+    expect(diagnostic.details?.reason).toBe("expressionSourceHashMismatch");
+  });
+
+  it("defines the frozen 11-subfamily expression metadata/type/domain map", () => {
+    const specs = sketchModule.SKETCH_DIMENSION_EXPRESSION_SPECS;
+    expect(Object.keys(specs)).toHaveLength(11);
+    for (const subfamily of sketchModule.DIMENSION_SUBFAMILIES) {
+      const spec = specs[subfamily];
+      expect(spec.subfamily).toBe(subfamily);
+      expect(spec.acceptedVariableTypes.length).toBeGreaterThan(0);
+      if (subfamily === "angle") {
+        expect(spec.dimension).toBe("angle");
+        expect(spec.expectedDimension).toEqual({ angle: 1 });
+        expect(spec.defaultUnit).toBe("deg");
+        expect(spec.acceptedVariableTypes).toEqual(["angle", "number"]);
+      } else if (subfamily === "conicRho") {
+        expect(spec.dimension).toBe("ratio");
+        expect(spec.expectedDimension).toEqual({});
+        expect(spec.defaultUnit).toBe("unitless");
+        expect(spec.acceptedVariableTypes).toEqual(["number"]);
+      } else {
+        expect(spec.dimension).toBe("length");
+        expect(spec.expectedDimension).toEqual({ length: 1 });
+        expect(spec.defaultUnit).toBe("mm");
+        expect(spec.acceptedVariableTypes).toEqual(["length", "number"]);
+      }
+    }
+  });
+
+  it("does not leak the expression into the solver-neutral IR", () => {
+    const definition = unwrap(parseSketchDefinitionV2(v2Definition({
+      constraints: [dimensionWithExpression(lengthExpression("10"))],
+    })));
+    const ir = {
+      irVersion: SOLVER_NEUTRAL_SKETCH_IR_VERSION,
+      sketchRevision: 1,
+      designHash: `sha256:${"a".repeat(64)}`,
+      paramsVersion: 2,
+      plane: planeFrame,
+      unitSystem: { length: "mm", angle: "rad" },
+      seed: 0,
+      tolerances: { solverLengthTolerance: 1e-9, solverAngleTolerance: 1e-12 },
+      iterationBudget: 1000,
+      entities: definition.entities.map((entity) => ({
+        id: entity.id,
+        kind: entity.kind,
+        params: entity.geometry,
+        vertices: (entity.vertexIds ?? []).map((id) => ({
+          id,
+          role: definition.vertices.find((vertex) => vertex.id === id)?.role,
+        })),
+        construction: entity.class === "construction",
+      })),
+      constraints: definition.constraints.map((constraint) => ({
+        id: constraint.id,
+        kind: constraint.kind,
+        bindings: constraint.bindings,
+        dimension: {
+          subfamily: constraint.dimension?.subfamily,
+          nominal: constraint.dimension?.nominal,
+          driving: constraint.dimension?.driving,
+          ...(constraint.dimension?.branch === undefined ? {} : { branch: constraint.dimension.branch }),
+        },
+        origin: constraint.origin,
+      })),
+      draggedSet: [],
+      initialParams: Object.fromEntries(definition.vertices.map((vertex) => [vertex.id, vertex.nominal])),
+    };
+    const parsed = unwrap(parseSolverNeutralSketchIR(ir));
+    const dimension = parsed.constraints[0]?.dimension as unknown as Record<string, unknown> | undefined;
+    expect(dimension).toEqual({
+      subfamily: "horizontal",
+      nominal: { value: 10, unit: "mm", dimension: { length: 1 } },
+      driving: true,
+    });
+    expect(dimension?.expression).toBeUndefined();
   });
 });

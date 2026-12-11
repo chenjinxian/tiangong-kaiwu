@@ -813,6 +813,118 @@ export {
 } from "./history-storage-mapping.js";
 
 // =============================================================================
+// history-tree-read — AF-2 WP-02 read-only history tree DTO (1.91 proposal)
+// =============================================================================
+//
+// Additive read surface only. The Owner approved the AF-2 W1 direction on
+// 2026-12-11 (docs/architecture/AF-2-W1-OWNER-DECISION-2026-12-11.md); CCB/ARB
+// contract registration is still pending. No product default/flag changes and
+// no backend/web wiring are implied. Internal parsers/projection helpers stay
+// unexported; only the result shapes, the minimal pass-through type closure,
+// the pure builder and the result-style validator are public.
+
+export type {
+  HistoryTreeReadResultV1,
+  HistoryTreeReadBaseV1,
+  DeferredHistoryTreeRowV1,
+  HistoryTreeReadDeferredRowV1,
+  HistoryTreeDisplayV1,
+  HistoryTreeReadSourceV1,
+  HistoryTreeReadResultEnvelopeV1,
+  HistoryTreeReadBuildInputV1,
+  HistoryTreeReadErrorCode,
+  HistoryTreeReadIssueCode,
+  HistoryTreeReadVersionCode,
+} from "./history-tree-read.js";
+export {
+  HISTORY_TREE_READ_SCHEMA_VERSION,
+  HISTORY_TREE_READ_BASE_SCHEMA_VERSION,
+  buildHistoryTreeReadResultV1,
+  validateHistoryTreeReadResultV1,
+} from "./history-tree-read.js";
+export type {
+  S2HistoryRow,
+  S2HistoryRowKind,
+  DeferredHistoryRowKind,
+  HistoryTreeRowV1,
+  HistoryPortV1,
+  HistoryPortCardinalityV1,
+  HistoryPortRole,
+  HistoryPortFeatureIdKind,
+  LegacyHistoryRowV1,
+  LegacyHistoryFeatureOwner,
+  HistorySchemaIssueCode,
+  HistorySchemaErrorCode,
+} from "./history-schema.js";
+export type {
+  HistoryPortSchemaIssueCode,
+  HistoryPortSchemaErrorCode,
+} from "./history-ports.js";
+
+// =============================================================================
+// history-sketch-owner-v192 — AF-2 1.92 additive sketch owner/ports/input
+// =============================================================================
+//
+// Public additive 1.92 slice authorized by
+// `AF-2-SKETCH-OWNER-1.92-EXPORT-OWNER-DECISION-2026-12-11.md` (D-EX-1..5).
+// Named exports only: this is the minimal public surface (row/owner/ports/
+// output ref/input ref, V2 read result, strict parsers/validators, necessary
+// constants). Internal helpers stay unexported. No `export *` here. The
+// 1.91 history-tree-read exports above and their semantics are unchanged;
+// `getHistoryTree` widens to `HistoryTreeReadResultV1 |
+// HistorySketchTreeReadResultV192` while old data still reads as
+// `history-tree-read/1`. Default off; no product enablement, no backend/web
+// wiring implied.
+
+export type {
+  HistorySketchOwnerIssueCode,
+  HistorySketchOwnerErrorCode,
+  HistorySketchRowValidationResultV192,
+  HistorySketchRowsValidationResultV192,
+  HistorySketchTreeRowValidationResultV192,
+  HistorySketchTreeReadResultEnvelopeV192,
+  SketchOutputRevision,
+  SketchOutputPortKind,
+  SketchOutputPortId,
+  SketchOutputRefV1,
+  HistoryOutputRefV192,
+  HistoryRowOutputRefV192,
+  SketchSourceRegionRefV1,
+  HistoryRowInputRefV192,
+  HistoryRowV192,
+  HistoryPortV192,
+  HistoryTreePortV192,
+  HistorySketchTreeRowV192,
+  HistorySketchTreeReadResultV192,
+  HistorySketchTreeReadBuildInputV192,
+} from "./history-sketch-owner-v192.js";
+export {
+  HISTORY_SKETCH_OWNER_SCHEMA_VERSION,
+  HISTORY_SKETCH_OWNER_READ_SCHEMA_VERSION,
+  SKETCH_OUTPUT_PORT_KINDS,
+  SKETCH_OUTPUT_PORT_IDS,
+  SKETCH_PORT_CARDINALITY,
+  SKETCH_PORT_ROLE,
+  HistorySketchOwnerContractError,
+  isSketchOutputRevision,
+  parseSketchOutputRevision,
+  parseSketchOutputRefV1,
+  isSketchOutputRefV1,
+  outputRefOwnerKindV192,
+  parseHistoryPortV192,
+  isHistoryPortV192,
+  parseHistoryRowV192,
+  validateHistoryRowV192,
+  validateHistoryRowsV192,
+  parseHistoryRowsV192,
+  parseHistorySketchTreeRowV192,
+  validateHistorySketchTreeRowV192,
+  parseHistorySketchTreeReadResultV192,
+  validateHistorySketchTreeReadResultV192,
+  buildHistorySketchTreeReadResultV192,
+} from "./history-sketch-owner-v192.js";
+
+// =============================================================================
 // Runtime contracts（pure, in-memory; no RPC/BIS/backend wiring）
 // =============================================================================
 
@@ -822,6 +934,8 @@ export * from "./query-engine.js";
 export * from "./param-eval.js";
 export * from "./feature-executor.js";
 export * from "./sketch-ir.js";
+export * from "./sketch-relations.js";
+export * from "./sketch-dimension-expression.js";
 export * as gsContract from "./gs-protocol.js";
 export * as gsFeatureSpi from "./gs-feature-spi.js";
 export * as mateContract from "./mate.js";

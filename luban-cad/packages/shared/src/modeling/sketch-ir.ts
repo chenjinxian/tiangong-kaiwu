@@ -11,8 +11,11 @@
  *
  * # Hard invariants
  *
- * - **13 entity kinds** (point, line, circle, arc, ellipse, ellipticalArc,
- *   bezier, fitSpline, regularPolygon, rectangle, text, image, polyline).
+ * - **14 entity kinds** (point, line, circle, arc, ellipse, ellipticalArc,
+ *   bezier, fitSpline, regularPolygon, rectangle, text, image, polyline,
+ *   conic). `conic` is a v2-only additive kind (SK-C13): `paramsVersion:1`
+ *   rows reject it with `sketch/unsupported-legacy-kind`, and the B1 conic
+ *   implementation gate remains `pending`.
  *   Persisted `class` is only `normal | construction | annotation`; there is no
  *   `class:"reference"`. Projected/imported provenance lives in `origin` plus
  *   `externalRefs` (ADR-MAP-15 MAP15-D11 / CH-S3-05).
@@ -66,7 +69,16 @@ import {
   PersistentRefV2Error,
   type RegionRefV2,
 } from "./identity-v2.js";
-import type { Quantity, Tolerance } from "./params.js";
+import {
+  type Dimension,
+  dimensionEquals,
+  type PersistedExpression,
+  type Quantity,
+  type Tolerance,
+  type Unit,
+  validatePersistedExpression,
+} from "./params.js";
+import { sourceHashOf } from "./expression-v2.js";
 import {
   parseQuerySpecV2,
   type QuerySpecV2,
@@ -80,6 +92,11 @@ import {
   type WritePlan,
   type WriterCapabilities,
 } from "./version-gate.js";
+import {
+  parseSketchEditRelationsV1,
+  type SketchEditRelationV1,
+} from "./sketch-relations.js";
+import { isValidConicRho } from "../sketch/conic.js";
 
 // =============================================================================
 // Opaque sketch-domain IDs
@@ -169,7 +186,21 @@ export type SketchDiagnosticCode =
   | "sketch/legacy-unresolved"
   | "sketch/invalid-legacy-ref"
   | "sketch/unsupported-legacy-kind"
-  | "sketch/invalid-value";
+  | "sketch/invalid-value"
+  // P1-A sketch relations (Draft ADR 2026-12-10; default off). Stable draft
+  // codes for parser/expansion; product-level wiring and CCB approval remain
+  // open. `sketch/unsupported-relation-kind` is the literal "unsupported
+  // relation kind" fail-closed code for reserved-but-not-implemented kinds.
+  | "sketch/relation-seed-missing"
+  | "sketch/relation-seed-unsupported"
+  | "sketch/relation-cycle"
+  | "sketch/relation-limit"
+  | "sketch/relation-invalid"
+  | "sketch/relation-regeneration-failed"
+  | "sketch/relation-owned-edit"
+  | "sketch/relation-skipped-reference"
+  | "sketch/relation-disabled"
+  | "sketch/unsupported-relation-kind";
 
 export interface SketchDiagnostic {
   readonly code: SketchDiagnosticCode;
@@ -327,7 +358,7 @@ export function sketchContentDigest(value: unknown): string {
 }
 
 // =============================================================================
-// 13 sketch entity kinds and classes
+// 14 sketch entity kinds and classes
 // =============================================================================
 
 export const SKETCH_ENTITY_KINDS = Object.freeze([
@@ -344,6 +375,7 @@ export const SKETCH_ENTITY_KINDS = Object.freeze([
   "text",
   "image",
   "polyline",
+  "conic",
 ] as const);
 
 export type SketchEntityKind = (typeof SKETCH_ENTITY_KINDS)[number];
@@ -357,12 +389,18 @@ export const SKETCH_ENTITY_CLASSES = Object.freeze([
 
 export type SketchEntityClass = (typeof SKETCH_ENTITY_CLASSES)[number];
 
-/** Provenance of an entity; projected/imported entities must carry externalRefId. */
+/**
+ * Provenance of an entity; projected/imported entities must carry externalRefId.
+ * `relation` is the additive P1-A origin for relation-owned generated entities
+ * (Draft ADR 2026-12-10, default off): such entities are owned exclusively by a
+ * `SketchDefinitionV2.editRelations[]` instance ledger and are never seeds.
+ */
 export const SKETCH_ENTITY_ORIGINS = Object.freeze([
   "user",
   "constructor",
   "projected",
   "imported",
+  "relation",
 ] as const);
 
 export type SketchEntityOrigin = (typeof SKETCH_ENTITY_ORIGINS)[number];
@@ -677,6 +715,20 @@ export interface PolylineEntityGeometry {
   readonly closed: boolean;
 }
 
+/**
+ * SK-C13 rational quadratic Bézier conic. `rho` is persisted explicitly with
+ * `0 < rho < 1`; the UI default 0.5 is not a schema default and is never
+ * clamped. Classification is display/diagnostic only. `start` and `end` must
+ * be distinct; closure is never implied by this kind.
+ */
+export interface ConicEntityGeometry {
+  readonly kind: "conic";
+  readonly start: SketchPoint2;
+  readonly end: SketchPoint2;
+  readonly control: SketchPoint2;
+  readonly rho: number;
+}
+
 export interface SketchEntityGeometryMap {
   readonly point: PointEntityGeometry;
   readonly line: LineEntityGeometry;
@@ -691,6 +743,7 @@ export interface SketchEntityGeometryMap {
   readonly text: TextEntityGeometry;
   readonly image: ImageEntityGeometry;
   readonly polyline: PolylineEntityGeometry;
+  readonly conic: ConicEntityGeometry;
 }
 
 export type SketchEntityGeometry = SketchEntityGeometryMap[SketchEntityKind];
@@ -771,6 +824,7 @@ const KIND_INFO_LIST: readonly SketchEntityKindInfo[] = Object.freeze([
   { kind: "text", annotationClass: true, profileEligibleByKind: true, profileReason: "textKindEligible", closedByKind: false },
   { kind: "image", annotationClass: true, profileEligibleByKind: false, profileReason: "imageProfileNotEligible", closedByKind: false },
   { kind: "polyline", annotationClass: false, profileEligibleByKind: true, profileReason: "normalCurve", closedByKind: false },
+  { kind: "conic", annotationClass: false, profileEligibleByKind: true, profileReason: "normalCurve", closedByKind: false },
 ]);
 
 export const SKETCH_ENTITY_KIND_INFO: Readonly<Record<SketchEntityKind, SketchEntityKindInfo>> =
@@ -967,11 +1021,12 @@ export const DIMENSION_SUBFAMILIES = Object.freeze([
   "splinePoint",
   "sketchToPlane",
   "centerline",
+  "conicRho",
 ] as const);
 
 export type DimensionSubfamily = (typeof DIMENSION_SUBFAMILIES)[number];
 
-export type DimensionQuantityKind = "length" | "angle";
+export type DimensionQuantityKind = "length" | "angle" | "ratio";
 
 export type DimensionBindingShape =
   | "twoVertices"
@@ -981,7 +1036,8 @@ export type DimensionBindingShape =
   | "arcOnly"
   | "twoSplineVertices"
   | "vertexExternalPlane"
-  | "twoEntitiesCenterline";
+  | "twoEntitiesCenterline"
+  | "conicEntity";
 
 export interface SketchDimensionSubfamilySpec {
   readonly subfamily: DimensionSubfamily;
@@ -1010,9 +1066,13 @@ function dimensionSpec(
 }
 
 /**
- * 10 dimension subfamilies. Tolerance applicability follows CH-S3-04: arc
+ * 11 dimension subfamilies. Tolerance applicability follows CH-S3-04: arc
  * length is not applicable; minimum-distance degrades to "single-line distance"
- * only through the explicit form flag.
+ * only through the explicit form flag. `conicRho` is the SK-C13 additive
+ * dimensionless rational-weight dimension (default off; the conic B1 gate
+ * stays `pending`). `conicRho` is not a solver variable: the backend applies
+ * the nominal to the conic geometry and the rational quadratic is rebuilt from
+ * the unchanged control points, so no vertex/curve DOF is invented.
  */
 export const SKETCH_DIMENSION_SUBFAMILY_SPECS: Readonly<
   Record<DimensionSubfamily, SketchDimensionSubfamilySpec>
@@ -1027,6 +1087,64 @@ export const SKETCH_DIMENSION_SUBFAMILY_SPECS: Readonly<
   splinePoint: dimensionSpec("splinePoint", "length", "twoSplineVertices", 2),
   sketchToPlane: dimensionSpec("sketchToPlane", "length", "vertexExternalPlane", 2),
   centerline: dimensionSpec("centerline", "length", "twoEntitiesCenterline", 3),
+  conicRho: dimensionSpec("conicRho", "ratio", "conicEntity", 1, { toleranceApplicable: false }),
+});
+
+/** Variable type accepted by a dimension expression type gate. */
+export type SketchDimensionExpressionVariableType = "length" | "angle" | "number";
+
+/**
+ * Per-subfamily dimension-expression contract. The envelope metadata is
+ * explicit (no silent field-unit fallback): a persisted v2 dimension
+ * expression must declare exactly this `expectedDimension`/`defaultUnit`, and
+ * its evaluated canonical value must satisfy `dimension`'s domain:
+ * length > 0 (mm), 0 < angle < pi (rad), 0 < rho < 1 (unitless).
+ *
+ * `acceptedVariableTypes` is the direct-reference type gate; legacy `any`
+ * variables are never numeric and are rejected separately.
+ */
+export interface SketchDimensionExpressionSpec {
+  readonly subfamily: DimensionSubfamily;
+  readonly dimension: DimensionQuantityKind;
+  readonly expectedDimension: Dimension;
+  readonly defaultUnit: Unit;
+  readonly acceptedVariableTypes: readonly SketchDimensionExpressionVariableType[];
+}
+
+const LENGTH_DIMENSION: Dimension = Object.freeze({ length: 1 });
+const ANGLE_DIMENSION: Dimension = Object.freeze({ angle: 1 });
+const RATIO_DIMENSION: Dimension = Object.freeze({});
+
+function dimensionExpressionSpec(
+  subfamily: DimensionSubfamily,
+  dimension: DimensionQuantityKind,
+  expectedDimension: Dimension,
+  defaultUnit: Unit,
+  acceptedVariableTypes: readonly SketchDimensionExpressionVariableType[],
+): SketchDimensionExpressionSpec {
+  return Object.freeze({
+    subfamily,
+    dimension,
+    expectedDimension,
+    defaultUnit,
+    acceptedVariableTypes: Object.freeze([...acceptedVariableTypes]),
+  });
+}
+
+export const SKETCH_DIMENSION_EXPRESSION_SPECS: Readonly<
+  Record<DimensionSubfamily, SketchDimensionExpressionSpec>
+> = Object.freeze({
+  horizontal: dimensionExpressionSpec("horizontal", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  vertical: dimensionExpressionSpec("vertical", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  minimumDistance: dimensionExpressionSpec("minimumDistance", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  angle: dimensionExpressionSpec("angle", "angle", ANGLE_DIMENSION, "deg", ["angle", "number"]),
+  diameter: dimensionExpressionSpec("diameter", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  radius: dimensionExpressionSpec("radius", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  arcLength: dimensionExpressionSpec("arcLength", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  splinePoint: dimensionExpressionSpec("splinePoint", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  sketchToPlane: dimensionExpressionSpec("sketchToPlane", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  centerline: dimensionExpressionSpec("centerline", "length", LENGTH_DIMENSION, "mm", ["length", "number"]),
+  conicRho: dimensionExpressionSpec("conicRho", "ratio", RATIO_DIMENSION, "unitless", ["number"]),
 });
 
 /**
@@ -1117,8 +1235,19 @@ export interface SketchDimensionConstraint {
    * modeling Tolerance is not applicable (CH-S3-04).
    */
   readonly minimumDistanceForm?: "two-entities" | "single-line-distance";
-  /** Nominal evaluated quantity (canonical mm/rad). */
+  /**
+   * Nominal evaluated quantity (canonical mm/rad/unitless). With an
+   * `expression` this is the backend-authoritative evaluated snapshot; a
+   * client-supplied value is never trusted as a second design fact.
+   */
   readonly nominal: Quantity;
+  /**
+   * Persisted design intent (text + parserVersion + explicit metadata). Only a
+   * driving dimension may carry it; `driving=false` + expression is rejected.
+   * The AST is derived and never persisted. See
+   * `SKETCH_DIMENSION_EXPRESSION_SPECS` for the per-subfamily metadata/domain.
+   */
+  readonly expression?: PersistedExpression;
   /** Modeling/annotation metadata only; never a solver/kernel input. */
   readonly tolerance?: Tolerance;
 }
@@ -1188,9 +1317,9 @@ export function validateSketchConstraintCatalog(): SketchContractResult<SketchCo
   if (!seen.has("dimension")) {
     diagnostics.push(diag("sketch/invalid-envelope", "dimension row is required"));
   }
-  if (DIMENSION_SUBFAMILIES.length !== 10) {
+  if (DIMENSION_SUBFAMILIES.length !== 11) {
     diagnostics.push(
-      diag("sketch/invalid-envelope", `expected 10 dimension subfamilies, found ${String(DIMENSION_SUBFAMILIES.length)}`),
+      diag("sketch/invalid-envelope", `expected 11 dimension subfamilies, found ${String(DIMENSION_SUBFAMILIES.length)}`),
     );
   }
   if (SKETCH_CONTINUITY_LEVELS.join(",") !== "G1,G2,G3") {
@@ -1640,6 +1769,7 @@ const SKETCH_ENTITY_GEOMETRY_KEYS: Readonly<Record<SketchEntityKind, readonly st
     text: ["kind", "text", "fontName", "fontSize", "placement"],
     image: ["kind", "imageRef", "placement"],
     polyline: ["kind", "points", "closed"],
+    conic: ["kind", "start", "end", "control", "rho"],
   });
 
 const SKETCH_TEXT_PLACEMENT_KEYS: readonly string[] = Object.freeze([
@@ -1718,6 +1848,7 @@ const SKETCH_DIMENSION_KEYS: readonly string[] = Object.freeze([
   "branch",
   "minimumDistanceForm",
   "nominal",
+  "expression",
   "tolerance",
 ]);
 
@@ -1783,6 +1914,11 @@ const SKETCH_VERTEX_SHARED_OWNER_KEYS: readonly string[] = Object.freeze([
   "role",
 ]);
 
+/**
+ * v1/v2 dual-read definition keys. `editRelations` is deliberately **not** in
+ * this list: the legacy read path must reject relation rows fail-closed
+ * (ADR §7.2), and only the strict v2 parser accepts the additive key.
+ */
 const SKETCH_DEFINITION_KEYS: readonly string[] = Object.freeze([
   "sketchId",
   "paramsVersion",
@@ -1794,6 +1930,12 @@ const SKETCH_DEFINITION_KEYS: readonly string[] = Object.freeze([
   "externalRefs",
   "origin",
   "migration",
+]);
+
+/** Strict v2 definition keys (v1 list + additive relation ledger). */
+const SKETCH_DEFINITION_V2_KEYS: readonly string[] = Object.freeze([
+  ...SKETCH_DEFINITION_KEYS,
+  "editRelations",
 ]);
 
 const SKETCH_IR_KEYS: readonly string[] = Object.freeze([
@@ -2197,6 +2339,33 @@ function validateSketchGeometry(
       }
       break;
     }
+    case "conic": {
+      const startOk = requirePoint2(geometry.start, `${path}.start`, diagnostics);
+      requirePoint2(geometry.control, `${path}.control`, diagnostics);
+      const endOk = requirePoint2(geometry.end, `${path}.end`, diagnostics);
+      if (!isValidConicRho(geometry.rho)) {
+        pushGeomDiagnostic(
+          diagnostics,
+          `${path}.rho`,
+          "conic rho must be a finite number with 0 < rho < 1",
+        );
+      }
+      if (
+        startOk &&
+        endOk &&
+        isSamePoint(geometry.start as SketchPoint2, geometry.end as SketchPoint2)
+      ) {
+        pushGeomDiagnostic(
+          diagnostics,
+          `${path}.end`,
+          "conic start and end must be distinct points",
+        );
+      }
+      // Control coincidence/collinearity is not rejected here; the shared
+      // sampler flags it as degenerate so it is never silently turned into a
+      // Region (SK-C13 degenerate acceptance is still an Owner decision).
+      break;
+    }
     default:
       diagnostics.push(
         diag("sketch/unknown-kind", `unknown sketch entity kind ${String(kind)}`, { path }),
@@ -2471,8 +2640,15 @@ function quantityDimensionKey(quantity: unknown): DimensionQuantityKind | undefi
   if (!isPlainObject(dimension)) return undefined;
   const length = dimension.length === 1;
   const angle = dimension.angle === 1;
+  const noExponents =
+    (dimension.length === undefined || dimension.length === 0)
+    && (dimension.angle === undefined || dimension.angle === 0);
   if (length && !angle) return "length";
   if (angle && !length) return "angle";
+  // SK-C13: `rho` is a dimensionless number, never a length/angle. Only the
+  // canonical unitless unit is accepted; a fabricated empty dimension on some
+  // other unit string is not a ratio quantity.
+  if (!length && !angle && noExponents && quantity.unit === "unitless") return "ratio";
   return undefined;
 }
 
@@ -2504,6 +2680,13 @@ interface BindingRefValidationOptions {
    * dual representation are rejected.
    */
   readonly requireV2External?: boolean;
+  /**
+   * SK-K10 v2 design parser only: enforce the Normal first-slice target
+   * policy (exactly two entity bindings, line + fitSpline). The v1 dual-read
+   * path keeps its existing structural behavior, and the shape-only RPC
+   * createConstraint parser has no entity table.
+   */
+  readonly enforceNormalTargetPolicy?: boolean;
 }
 
 function validateBindingRef(
@@ -2680,6 +2863,118 @@ function validateBindingRef(
   return false;
 }
 
+/**
+ * Validate the additive `dimension.expression` envelope. The PersistedExpression
+ * shape is reused; on top of it a v2 dimension expression must declare the
+ * subfamily's exact expectedDimension/defaultUnit (no silent field-unit
+ * fallback), must be driving, and its sourceHash (when present) must match the
+ * text. Evaluator semantics/domain are enforced by
+ * `sketch-dimension-expression.ts` at write time; this parser only checks the
+ * persisted design facts.
+ */
+function validateDimensionExpressionEnvelope(
+  raw: unknown,
+  spec: SketchDimensionExpressionSpec,
+  driving: unknown,
+  diagnostics: SketchDiagnostic[],
+  path: string,
+): void {
+  if (driving === false) {
+    diagnostics.push(
+      diag("sketch/invalid-dimension", "a driven dimension must not carry an expression", {
+        path,
+        details: { reason: "expressionRequiresDriving", subfamily: spec.subfamily },
+      }),
+    );
+  }
+  const checked = validatePersistedExpression(raw);
+  if (checked.ok === false) {
+    const code = checked.error.code;
+    const reason =
+      code === "empty"
+        ? "expressionEmpty"
+        : code === "lengthLimit"
+          ? "expressionLengthLimit"
+          : code === "PARAMS_VERSION_UNSUPPORTED"
+            ? "expressionParserVersionUnsupported"
+            : "expressionShapeInvalid";
+    diagnostics.push(
+      diag("sketch/invalid-dimension", checked.error.message, {
+        path,
+        details: {
+          reason,
+          expressionCode: code,
+          subfamily: spec.subfamily,
+          ...(checked.error.detail === undefined ? {} : { detail: checked.error.detail }),
+        },
+      }),
+    );
+    return;
+  }
+  const expression = checked.value;
+  if (expression.expectedDimension === undefined) {
+    diagnostics.push(
+      diag("sketch/invalid-dimension", "dimension expression requires an explicit expectedDimension", {
+        path: `${path}.expectedDimension`,
+        details: { reason: "expressionMetadataRequired", field: "expectedDimension", subfamily: spec.subfamily },
+      }),
+    );
+  } else if (!dimensionEquals(expression.expectedDimension, spec.expectedDimension)) {
+    diagnostics.push(
+      diag(
+        "sketch/invalid-dimension",
+        `dimension expression expectedDimension does not match subfamily ${spec.subfamily}`,
+        {
+          path: `${path}.expectedDimension`,
+          details: {
+            reason: "expressionExpectedDimensionMismatch",
+            subfamily: spec.subfamily,
+            expected: spec.expectedDimension,
+            actual: expression.expectedDimension,
+          },
+        },
+      ),
+    );
+  }
+  if (expression.defaultUnit === undefined) {
+    diagnostics.push(
+      diag("sketch/invalid-dimension", "dimension expression requires an explicit defaultUnit", {
+        path: `${path}.defaultUnit`,
+        details: { reason: "expressionMetadataRequired", field: "defaultUnit", subfamily: spec.subfamily },
+      }),
+    );
+  } else if (expression.defaultUnit !== spec.defaultUnit) {
+    diagnostics.push(
+      diag(
+        "sketch/invalid-dimension",
+        `dimension expression defaultUnit must be ${spec.defaultUnit} for subfamily ${spec.subfamily}`,
+        {
+          path: `${path}.defaultUnit`,
+          details: {
+            reason: "expressionDefaultUnitMismatch",
+            subfamily: spec.subfamily,
+            expected: spec.defaultUnit,
+            actual: expression.defaultUnit,
+          },
+        },
+      ),
+    );
+  }
+  if (expression.sourceHash !== undefined && expression.sourceHash !== sourceHashOf(expression.text)) {
+    diagnostics.push(
+      diag("sketch/invalid-dimension", "dimension expression sourceHash does not match its text", {
+        path: `${path}.sourceHash`,
+        details: {
+          reason: "expressionSourceHashMismatch",
+          subfamily: spec.subfamily,
+          expected: sourceHashOf(expression.text),
+          actual: expression.sourceHash,
+        },
+      }),
+    );
+  }
+}
+
 function validateDimensionConstraint(
   raw: unknown,
   bindings: readonly SketchConstraintBinding[],
@@ -2710,6 +3005,15 @@ function validateDimensionConstraint(
       }),
     );
   }
+  if (raw.expression !== undefined) {
+    validateDimensionExpressionEnvelope(
+      raw.expression,
+      SKETCH_DIMENSION_EXPRESSION_SPECS[subfamily],
+      raw.driving,
+      diagnostics,
+      `${path}.expression`,
+    );
+  }
   const dimensionKind = quantityDimensionKey(raw.nominal);
   if (dimensionKind === undefined) {
     diagnostics.push(
@@ -2720,6 +3024,14 @@ function validateDimensionConstraint(
       diag("sketch/invalid-dimension", `dimension subfamily ${subfamily} requires ${spec.dimension}`, {
         path: `${path}.nominal.dimension`,
         details: { expected: spec.dimension, actual: dimensionKind },
+      }),
+    );
+  } else if (subfamily === "conicRho" && isPlainObject(raw.nominal) && !isValidConicRho(raw.nominal.value)) {
+    // SK-C13: rho is strictly inside (0, 1); 0 and 1 are not legal limits.
+    diagnostics.push(
+      diag("sketch/invalid-dimension", "conicRho requires a finite nominal with 0 < rho < 1", {
+        path: `${path}.nominal.value`,
+        details: { reason: "conicRhoRange" },
       }),
     );
   }
@@ -2871,8 +3183,214 @@ function validateDimensionConstraint(
       }
       break;
     }
+    case "conicEntity": {
+      if (!kindsMatch(["entity"])) {
+        diagnostics.push(
+          diag("sketch/invalid-dimension", "conicRho binds exactly one conic entity", { path }),
+        );
+        break;
+      }
+      // The shape-only parser (v2 RPC createConstraint) has no entity table;
+      // the design parser and the backend enforce the kind/equality rules.
+      if (context.entities === undefined) break;
+      const binding = bindings[0];
+      if (binding.ref.kind !== "entity") break;
+      const boundEntityId = binding.ref.entityId;
+      const entity = context.entities.find((candidate) => candidate.id === boundEntityId);
+      // validateBindingRef already reports unknown ids as sketch/missing-binding.
+      if (entity === undefined) break;
+      if (entity.kind !== "conic") {
+        diagnostics.push(
+          diag("sketch/invalid-dimension", "conicRho must bind a conic entity", {
+            path,
+            details: { reason: "conicRhoTargetNotConic", kind: entity.kind },
+          }),
+        );
+        break;
+      }
+      // Single fact: the dimension nominal and the persisted geometry rho are
+      // the same scalar. The backend design path writes both together; a
+      // persisted design that disagrees fails closed (never a second fact).
+      if (dimensionKind === "ratio" && isPlainObject(raw.nominal)) {
+        const nominalValue = raw.nominal.value;
+        if (isValidConicRho(nominalValue) && entity.geometry.rho !== nominalValue) {
+          diagnostics.push(
+            diag(
+              "sketch/invalid-dimension",
+              "conicRho nominal must equal the conic geometry rho (single design fact)",
+              {
+                path: `${path}.nominal.value`,
+                details: {
+                  reason: "conicRhoMismatch",
+                  entityId: boundEntityId,
+                  entityRho: entity.geometry.rho,
+                },
+              },
+            ),
+          );
+        }
+      }
+      break;
+    }
     default:
       break;
+  }
+}
+
+/**
+ * Entity id targeted by a `conicRho` dimension, or undefined for any other
+ * constraint. Used to reject a second rho dimension on the same conic (the
+ * scalar has one owning dimension; duplicates would create two names for one
+ * design fact).
+ */
+function conicRhoDimensionTarget(constraint: SketchConstraint): string | undefined {
+  if (constraint.kind !== "dimension" || constraint.dimension?.subfamily !== "conicRho") {
+    return undefined;
+  }
+  const binding = constraint.bindings[0];
+  return binding?.ref.kind === "entity" ? String(binding.ref.entityId) : undefined;
+}
+
+/**
+ * SK-K10 Normal first-slice target policy (v2 contract slice only).
+ *
+ * A Normal row must bind exactly two **entity** refs whose entities are
+ * `line` + `fitSpline` in either order. Vertex/origin/external bindings,
+ * line+line (or any other pair) and non-finite target geometry fail closed.
+ * `parseSketchDefinitionV2` enables this policy (`enforceNormalTargetPolicy`)
+ * because it always supplies the entity table. The shape-only RPC request
+ * parser has no entity table and skips the kind/finiteness refinement, and
+ * the v1 dual-read validator keeps its existing behavior (v1 semantics are
+ * unchanged). This is validation only: the solver mapping is still
+ * unsupported in the backend, `continuity` remains inapplicable (the existing
+ * continuity check rejects it), and the v1 `SketchConstraintDto` kind list is
+ * intentionally untouched (no v1 normal route was selected).
+ */
+function normalTargetGeometryIsFinite(entity: SketchEntity): boolean {
+  if (entity.kind === "line") {
+    return isFinitePoint2(entity.geometry.start) && isFinitePoint2(entity.geometry.end);
+  }
+  if (entity.kind === "fitSpline") {
+    const geometry = entity.geometry;
+    return (
+      Array.isArray(geometry.points) &&
+      geometry.points.length >= 2 &&
+      geometry.points.every((point) => isFinitePoint2(point)) &&
+      (geometry.startDerivative === undefined || isFinitePoint2(geometry.startDerivative)) &&
+      (geometry.endDerivative === undefined || isFinitePoint2(geometry.endDerivative))
+    );
+  }
+  return false;
+}
+
+/**
+ * SK-C13 entity-level conic constraint policy (default off).
+ *
+ * The first slice supports conic VERTEX bindings only; a constraint that
+ * binds the conic ENTITY (tangent/normal/coincident/fix/pierce/...) has no
+ * grounded live/ADR semantics or exact solver mapping. It fails closed with
+ * the existing stable `sketch/unsupported-binding` code instead of being
+ * approximated by a chord/bezier/point stand-in. The only entity binding a
+ * design may carry is the `conicRho` dimension (a design scalar, not a curve
+ * equation). This policy can be relaxed only with accepted SK-C13 evidence,
+ * solver conformance and an ADR/CCB decision.
+ */
+function validateConicEntityConstraintPolicy(
+  kind: ManualConstraintKind,
+  bindings: readonly SketchConstraintBinding[],
+  dimension: unknown,
+  diagnostics: SketchDiagnostic[],
+  path: string,
+  context: SketchValidationContext,
+): void {
+  if (context.entities === undefined) return;
+  const rhoDimension =
+    kind === "dimension"
+    && isPlainObject(dimension)
+    && dimension.subfamily === "conicRho";
+  if (rhoDimension) return;
+  for (const [index, binding] of bindings.entries()) {
+    if (binding.ref.kind !== "entity") continue;
+    const boundEntityId = binding.ref.entityId;
+    const entity = context.entities.find((candidate) => candidate.id === boundEntityId);
+    if (entity?.kind !== "conic") continue;
+    diagnostics.push(
+      diag(
+        "sketch/unsupported-binding",
+        "conic entity-level constraints are not supported in this slice; bind conic vertices or use a conicRho dimension",
+        {
+          path: `${path}.bindings[${index}]`,
+          details: {
+            reason: "conicEntityConstraintUnsupported",
+            constraintKind: kind,
+            entityId: boundEntityId,
+          },
+        },
+      ),
+    );
+  }
+}
+
+function validateNormalConstraintTargets(
+  bindings: readonly SketchConstraintBinding[],
+  diagnostics: SketchDiagnostic[],
+  path: string,
+  context: SketchValidationContext,
+): void {
+  // Cardinality (exactly 2) is already reported by the catalog check; avoid
+  // duplicating it and only refine the two-binding target policy.
+  if (bindings.length !== 2) return;
+  if (bindings.some((binding) => binding.ref.kind !== "entity")) {
+    diagnostics.push(
+      diag(
+        "sketch/unsupported-binding",
+        "normal first slice requires exactly two entity bindings (line + fitSpline)",
+        { path, details: { reason: "normalTargetNotEntity" } },
+      ),
+    );
+    return;
+  }
+  // Shape-only validation (the v2 RPC createConstraint parser) has no entity
+  // table; cardinality/non-entity checks above still apply. The design parser
+  // always passes entities and enforces the target kinds below.
+  if (context.entities === undefined) return;
+  const targets = bindings.map((binding) => {
+    const entityId = binding.ref.kind === "entity" ? binding.ref.entityId : undefined;
+    return entityId === undefined
+      ? undefined
+      : context.entities?.find((entity) => entity.id === entityId);
+  });
+  // validateBindingRef already reported unknown ids as sketch/missing-binding.
+  if (targets.some((target) => target === undefined)) return;
+  const first = targets[0];
+  const second = targets[1];
+  if (!normalTargetGeometryIsFinite(first) || !normalTargetGeometryIsFinite(second)) {
+    diagnostics.push(
+      diag(
+        "sketch/invalid-value",
+        "normal targets require finite line/fitSpline geometry",
+        { path, details: { reason: "normalTargetNonFinite" } },
+      ),
+    );
+    return;
+  }
+  const supported =
+    (first.kind === "line" && second.kind === "fitSpline") ||
+    (first.kind === "fitSpline" && second.kind === "line");
+  if (!supported) {
+    diagnostics.push(
+      diag(
+        "sketch/unsupported-binding",
+        "normal first slice supports only line + fitSpline targets (order independent)",
+        {
+          path,
+          details: {
+            reason: "normalTargetKindsUnsupported",
+            kinds: [first.kind, second.kind],
+          },
+        },
+      ),
+    );
   }
 }
 
@@ -2986,6 +3504,9 @@ export function validateSketchConstraint(
       bindings.push(binding as unknown as SketchConstraintBinding);
     }
   }
+  if (kind === "normal" && options.enforceNormalTargetPolicy === true) {
+    validateNormalConstraintTargets(bindings, diagnostics, `${path}.bindings`, context);
+  }
   if (kind === "dimension") {
     if (raw.dimension === undefined) {
       diagnostics.push(diag("sketch/invalid-dimension", "dimension constraint requires a dimension object", { path }));
@@ -2999,6 +3520,7 @@ export function validateSketchConstraint(
       }),
     );
   }
+  validateConicEntityConstraintPolicy(kind, bindings, raw.dimension, diagnostics, path, context);
   const expectedContinuity = sketchConstraintEffectiveContinuity(kind);
   if (raw.continuity !== undefined) {
     if (!(SKETCH_CONTINUITY_LEVELS as readonly string[]).includes(toDisplayText(raw.continuity))) {
@@ -3358,6 +3880,32 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
       diagnostics.push(...validated.diagnostics);
       continue;
     }
+    if (raw.paramsVersion === 1 && validated.value.kind === "conic") {
+      diagnostics.push(
+        diag(
+          "sketch/unsupported-legacy-kind",
+          "conic is a v2-only entity kind; paramsVersion 1 rows cannot carry conic",
+          {
+            path: `entities[${index}].kind`,
+            details: { kind: "conic", paramsVersion: 1 },
+          },
+        ),
+      );
+      continue;
+    }
+    if (raw.paramsVersion !== 2 && validated.value.origin === "relation") {
+      diagnostics.push(
+        diag(
+          "sketch/unsupported-legacy-kind",
+          "origin relation is a v2-only additive origin; legacy rows cannot carry it",
+          {
+            path: `entities[${index}].origin`,
+            details: { origin: "relation", paramsVersion: raw.paramsVersion ?? null },
+          },
+        ),
+      );
+      continue;
+    }
     if (entityIds.has(validated.value.id)) {
       diagnostics.push(
         diag("sketch/duplicate-id", `duplicate entity id ${String(validated.value.id)}`, {
@@ -3523,6 +4071,7 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
 
   const constraints: SketchConstraint[] = [];
   const constraintIds = new Set<string>();
+  const conicRhoTargets = new Map<string, string>();
   const context: SketchValidationContext = { entities, vertices, externalRefs };
   for (const [index, entry] of (constraintRaw as unknown[]).entries()) {
     const validated = validateSketchConstraint(entry, context, `constraints[${index}]`);
@@ -3538,6 +4087,20 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
       );
     }
     constraintIds.add(validated.value.id);
+    const conicRhoTarget = conicRhoDimensionTarget(validated.value);
+    if (conicRhoTarget !== undefined) {
+      const prior = conicRhoTargets.get(conicRhoTarget);
+      if (prior !== undefined) {
+        diagnostics.push(
+          diag("sketch/invalid-dimension", "a conic entity has at most one rho dimension", {
+            path: `constraints[${index}].dimension`,
+            details: { reason: "duplicateConicRhoDimension", entityId: conicRhoTarget, firstConstraintId: prior },
+          }),
+        );
+      } else {
+        conicRhoTargets.set(conicRhoTarget, String(validated.value.id));
+      }
+    }
     constraints.push(validated.value);
   }
 
@@ -3606,6 +4169,14 @@ export interface SketchDefinitionV2 {
   readonly externalRefs: readonly SketchExternalRefV2[];
   readonly origin: SketchOrigin;
   readonly migration?: SketchMigrationInfo;
+  /**
+   * Additive P1-A relation ledger (Draft ADR 2026-12-10; default off).
+   * Relation-owned generated entities carry `origin:"relation"` and are owned
+   * exclusively by one instance record (or the relation-level shared lists).
+   * Absent and `[]` are equivalent; canonical parse output omits the key when
+   * empty so relation-free designHash input does not drift.
+   */
+  readonly editRelations?: readonly SketchEditRelationV1[];
 }
 
 function pushInvalidEnvelope(
@@ -3964,7 +4535,7 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
       "namingRecordSchemaVersion",
     );
   }
-  rejectUnknownKeys(raw, SKETCH_DEFINITION_KEYS, "definition", diagnostics, [
+  rejectUnknownKeys(raw, SKETCH_DEFINITION_V2_KEYS, "definition", diagnostics, [
     "schemaVersion",
     "namingRecordSchemaVersion",
   ]);
@@ -4260,10 +4831,12 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
 
   const constraints: SketchConstraint[] = [];
   const constraintIds = new Set<string>();
+  const conicRhoTargets = new Map<string, string>();
   const context: SketchValidationContext = { entities, vertices, externalRefs };
   for (const [index, entry] of raw.constraints.entries()) {
     const validated = validateSketchConstraint(entry, context, `constraints[${index}]`, {
       requireV2External: true,
+      enforceNormalTargetPolicy: true,
     });
     if (!validated.ok) {
       diagnostics.push(...validated.diagnostics);
@@ -4285,7 +4858,43 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
       );
     }
     constraintIds.add(constraint.id);
+    const conicRhoTarget = conicRhoDimensionTarget(constraint);
+    if (conicRhoTarget !== undefined) {
+      const prior = conicRhoTargets.get(conicRhoTarget);
+      if (prior !== undefined) {
+        diagnostics.push(
+          diag("sketch/invalid-dimension", "a conic entity has at most one rho dimension", {
+            path: `constraints[${index}].dimension`,
+            details: {
+              reason: "duplicateConicRhoDimension",
+              entityId: conicRhoTarget,
+              firstConstraintId: prior,
+            },
+          }),
+        );
+      } else {
+        conicRhoTargets.set(conicRhoTarget, String(constraint.id));
+      }
+    }
     constraints.push(constraint);
+  }
+
+  // Additive P1-A relation ledger (Draft ADR 2026-12-10; default off). The
+  // strict parser cross-checks every generated ID against the parsed entities/
+  // vertices/constraints and rejects orphans/nesting/duplicates fail-closed.
+  // An empty array is canonicalized to an omitted key (hash stability).
+  let editRelations: readonly SketchEditRelationV1[] | undefined;
+  if (raw.editRelations !== undefined) {
+    const parsedRelations = parseSketchEditRelationsV1(
+      raw.editRelations,
+      { entities, vertices, constraints },
+      "editRelations",
+    );
+    if (parsedRelations.ok === false) {
+      diagnostics.push(...parsedRelations.diagnostics);
+    } else if (parsedRelations.value.length > 0) {
+      editRelations = parsedRelations.value;
+    }
   }
 
   if (diagnostics.length > 0 || plane === undefined) return failResult(diagnostics);
@@ -4302,6 +4911,7 @@ export function parseSketchDefinitionV2(raw: unknown): SketchContractResult<Sket
     ...(raw.migration === undefined
       ? {}
       : { migration: sanitizeOwnData(raw.migration, "migration") as SketchMigrationInfo }),
+    ...(editRelations === undefined ? {} : { editRelations }),
   });
 }
 
@@ -8284,6 +8894,15 @@ export function parseSolverNeutralSketchIR(
                 path: `${path}.dimension.nominal.dimension`,
               }));
             }
+            if (
+              entry.dimension.subfamily === "conicRho"
+              && !isValidConicRho((entry.dimension.nominal as { readonly value?: unknown }).value)
+            ) {
+              diagnostics.push(diag("sketch/invalid-dimension", "IR conicRho requires 0 < rho < 1", {
+                path: `${path}.dimension.nominal.value`,
+                details: { reason: "conicRhoRange" },
+              }));
+            }
           }
           if (
             entry.dimension.branch !== undefined &&
@@ -8586,6 +9205,8 @@ export function matchSketchOutputRegionRef(
  * implementation here: X-05/X-11 remain blocked, S-4/AT-12 is Not Runnable
  * until Owner-approved budgets exist, NR-008/009/010 and conic are pending
  * field decisions, and A8/A10 cannot be recorded as PASS before X-05 closes.
+ * `conicRho` (SK-C13 rho dimension) is additive schema only; the product
+ * capability stays gated/default off until solver conformance + CCB/live.
  */
 export const SKETCH_B1_IMPLEMENTATION_GATES = Object.freeze({
   x05: "blocked",
@@ -8595,6 +9216,7 @@ export const SKETCH_B1_IMPLEMENTATION_GATES = Object.freeze({
   nr009: "pending",
   nr010: "pending",
   conic: "pending",
+  conicRho: "pending",
   a8: "blocked",
   a10: "blocked",
 } as const);

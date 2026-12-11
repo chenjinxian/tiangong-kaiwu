@@ -269,6 +269,111 @@
  * **1.89.0 版本列车**（ADR-MAP-17 Q7-A；2026-12-08 追加）：唯一 additive 只读方法，
  * 复用 `modeling/query-resolve.ts` DTO/严格 parser，不二次 bump、无 MS handler、
  * 默认 off；方法面落地不等于接线/冻结/发布。
+ * v1.90（Owner 2026-12-09 最优路线；SK-C13 additive + C4 migration RPC，
+ * default-off；CCB 未签字）：SK-C13 批不新增 RPC 方法，在同批 `applySketchEdit`
+ * 的 v2 op/DTO 上做 additive 扩展（C4 migration 批在同一**未发布** 1.90.0 列车
+ * 追加 `getSketchV2MigrationReport`/`applySketchV2Migration`/
+ * `verifySketchV2Migration` 三个 additive 方法；C3 下游消费批又在同一列车追加
+ * 只读 `getSketchV2Output`（读取已持久化 1.0.5 `SketchOutputRecord`，不生成/
+ * 不重建/不求解/不写），见文件下方 C3 section；不二次 bump、不改变握手语义；
+ * CCB 需签收扩大的 1.90.0 scope）：
+ *  - `SketchEditOpV2.createEntity` 增 optional `vertexAttachments`（创建期把新实体结构
+ *    角色附着到既有顶点或同批更早 draft 顶点；target/survivor 身份与 owner role 不变，
+ *    新实体成为 co-owner；缺省=现状全部新建单 owner 顶点）；
+ *  - 新增 `SketchEditOpV2.mergeVertices`（`survivingVertexId` + 非空/唯一/不含 survivor
+ *    的 `sourceVertexIds`；survivor ID/lineage owner/role 不变，source tombstone 不复用，
+ *    不建 alias 表；同实体双 role/自闭合 conic 拒绝）；
+ *  - 新增 `SketchEditOpV2.transferVertexLineage`（显式 lineage root 转移；`vertexId`
+ *    必须是 shared vertex，`newOwnerEntityId` 必须是既有 co-owner；旧 root 变 co-owner
+ *    并按 entityId code-unit 重排；不移动几何/nominal；不得隐式接任）；
+ *  - `v2-fields.ts` 可写 entity kind 增 `conic`（严格几何 parser；旧 backend 未配对时
+ *    稳定 `rpc-v2/unsupported-entity-kind` 零写拒收）；
+ *  - 新增硬上限 `SKETCH_EDIT_MAX_VERTEX_ATTACHMENTS_V2=32`、
+ *    `SKETCH_EDIT_MAX_MERGE_SOURCES_V2=256`；
+ *  - **D-C13-5 additive（default off）**：`SketchDimensionConstraint.subfamily` 增
+ *    dimensionless `conicRho`（binding 恰 1 个 conic entity；`0<rho<1`；nominal 必须与
+ *    `conic.geometry.rho` 单一事实一致；驱动尺寸由 backend 设计路径写 rho，不是 solver
+ *    vertex/DOF；表达式未接）。conic entity-level 约束仍以 `sketch/unsupported-binding`
+ *    稳定 fail-closed。CCB 需在同一 1.90.0 未发布列车内签收该 scope。
+ *  - **C3 revolve additive（default off）**：`RevolveParams.axisRefV2` 可选稳定 v2 轴引用
+ *    （`{sketchId, entityId}`，canonical `lbid_`）；与 legacy `axis` **恰一**（都缺/都给 =
+ *    稳定失败）。仅 `paramsVersion=2` 草图行合法（legacy 草图拒收该字段）；legacy `axis`
+ *    语义逐字不变。严格 unknown-key/ID 校验在 `v2-fields.ts`
+ *    （`parseRevolveAxisRefV2`/`validateRevolveAxisFieldsV2`）；不新增 RPC 方法。后端消费
+ *    仍受 `SKETCH_V2_FEATURE_CONSUME=off` 默认门控，CCB 需签收该扩大 scope。
+ *  - **C3 regionRefs additive（default off）**：`ExtrudeParams.regionRefs`/
+ *    `RevolveParams.regionRefs`/`BooleanParams.regionRefs` 可选持久面域选择（唯一
+ *    `RegionRefV2` DTO，不新增第二 Region 引用形状）；每项必须全 pin
+ *    `scope`/`sketchId`/`regionId`/`signature`/`sketchRevision`/`designHash`/
+ *    `paramsVersion:2`（`RegionRefV2.designHash` 为同一未发布列车内的 additive 可选字段）。
+ *    非空、上限 256、regionId 唯一、全部 ref 同一 sketch pins；与 legacy
+ *    `regions`/`regionIndex` 互斥；仅 `paramsVersion=2` 草图行合法（legacy 行携带 = 后端稳定
+ *    拒收）。缺省=全部 stored regions（不改变既有 v2 默认）；legacy 下标语义逐字不变。三种
+ *    草图驱动轮廓特征共用同一 profile materializer/失败码。严格 parser/validator 在
+ *    `v2-fields.ts`（`parseFeatureRegionRefsV2`/`validateExtrudeRegionRefsV2`/
+ *    `validateRevolveRegionRefsV2`/`validateBooleanRegionRefsV2`）；后端消费仍受
+ *    `SKETCH_V2_FEATURE_CONSUME=off` 门控，CCB 需签收该扩大 scope。不新增 RPC 方法。
+ *  - **C3 hole positionRefs additive（default off）**：`HoleParams.positionRefsV2` 可选
+ *    稳定 v2 孔位引用（`HolePositionRefV2`：显式 `kind:"point"|"vertex"`、canonical
+ *    `sketchId`/`entityId`、vertex 行必填 canonical `vertexId`、可选 `role` 结构匹配）。
+ *    与 legacy `pointIds`/`vertexRefs` **互斥**（v2 行仅用本字段；legacy 行携带 = 后端稳定
+ *    拒收）；非空、上限 256、位置身份唯一、全部 ref 同一 sketchId。仅 `paramsVersion=2`
+ *    草图行合法；孔样式/深度/端条件/表达式/merge/operation 语义逐字复用 v1。严格
+ *    parser/validator 在 `v2-fields.ts`（`parseHolePositionRefsV2`/
+ *    `validateHolePositionRefsV2`）；后端消费仍受 `SKETCH_V2_FEATURE_CONSUME=off` 门控，
+ *    CCB 需签收该扩大 scope。不新增 RPC 方法。
+ *  - **C3 loft sectionRefs additive（default off）**：`LoftParams.sectionRefs` 可选
+ *    **有序** v2 截面选择（≥2、≤256，唯一 `RegionRefV2` DTO；逐项全 pin
+ *    `scope`/`sketchId`/`regionId`/`signature`/`sketchRevision`/`designHash`/
+ *    `paramsVersion:2`）。与 legacy `sketchIds` **恰一**（`sketchIds` 变为可选但不改变
+ *    legacy 语义）；`(sketchId, regionId)` 唯一、全部 ref 同一 fully-pinned scope，
+ *    允许同一草图多个 region 作为不同截面（顺序=数组序）。缺省 `sketchIds` 仍走 legacy
+ *    最大面域。严格 parser/validator 在 `v2-fields.ts`
+ *    （`parseLoftSectionRefsV2`/`validateLoftSectionFieldsV2`）；后端消费仍受
+ *    `SKETCH_V2_FEATURE_CONSUME=off` 门控，CCB 需签收该扩大 scope。不新增 RPC 方法。
+ *  - **C3 sweep profile/path additive（default off）**：`SweepParams.profileRegionRefs`
+ *    可选**恰 1 项** `RegionRefV2`（仅 v2 轮廓草图；单闭合面域语义）；`SweepParams.pathRefV2`
+ *    可选稳定路径线引用 `{sketchId, entityId}`（canonical `lbid_`；仅 v2 路径草图；与
+ *    legacy `pathSketchId` 一致由后端/数据检查）。两者可同场（双 v2）或单侧（混合代际）；
+ *    legacy `profileSketchId`/`pathSketchId` 语义逐字不变。严格 parser/validator 在
+ *    `v2-fields.ts`（`validateSweepProfileRegionRefsV2`/`parseSweepPathRefV2`/
+ *    `validateSweepPathRefFieldsV2`）；后端消费仍受 `SKETCH_V2_FEATURE_CONSUME=off`
+ *    门控，CCB 需签收该扩大 scope。不新增 RPC 方法。
+ *  - **C3 extrude upToVertex additive（default off）**：`ExtrudeParams.endVertexRefV2`
+ *    可选稳定 v2 目标顶点引用（`ExtrudeVertexRefV2`：显式 `kind:"point"|"vertex"`、
+ *    canonical `sketchId`/`entityId`、vertex 行必填 canonical `vertexId`、可选 `role`
+ *    结构匹配；恰一目标）。与 legacy `endVertexRef` **互斥**，仅
+ *    `endBound="upToVertex"` 合法；仅 `paramsVersion=2` 目标草图行合法（legacy 目标行
+ *    被 legacy ref 引用 / v2 目标行携带 legacy ref 由后端稳定拒收）。深度语义逐字沿用
+ *    v1（目标顶点世界坐标沿拉伸方向投影）。严格 parser/validator 在 `v2-fields.ts`
+ *    （`parseExtrudeEndVertexRefV2`/`validateExtrudeEndVertexRefFieldsV2`）；后端消费仍受
+ *    `SKETCH_V2_FEATURE_CONSUME=off` 门控，CCB 需签收该扩大 scope。不新增 RPC 方法。
+ * K10 fitSpline A1 求值/conformance 为 shared 包根导出（纯函数，默认 off/gated），
+ * 不改 RPC 方法面；包根导出（conic/fitSpline sampler）仍无独立 freeze（D2 待 CCB）。
+ * 1.90 不启用任何产品能力；legacy `getSketch`/`updateSketch`/`insertSketch` 逐字不变；
+ * 握手仍按 `isVersionCompatible(backend, frontend)`：**1.89 backend 不能服务 1.90 web**，
+ * **1.90 backend 可服务 1.89 web**（应用层 R2 精确门仍未实现）。
+ * v1.91（AF-2 W1；2026-12-11 Owner 已批准方向；**CCB/ARB 正式登记待签**；default off，
+ * 未接 backend/web、未发布、未启用）：新增唯一 additive 只读方法 `getHistoryTree`，
+ * 返回 `HistoryTreeReadResultV1`（canonical rows + deferredRows + legacyRows +
+ * 只读 base + display + diagnostics + source；共享 `modeling/history-tree-read.ts`
+ * 读面，内部 parser/投影实现不导出）。**旧 `getFeatureTree` 返回形状/语义逐字不变**；
+ * 读路径零 rebuild/零写。握手：**1.90 backend 不能服务 1.91 web**；**1.91 backend
+ * 可服务 1.90 web**（旧方法逐字兼容；R2 应用层精确门仍未实现）。1.91 未发布、
+ * 未冻结、不改变 v1 默认、不启用任何 v2 能力。
+ * v1.92（AF-2 1.92 sketch owner 导出；2026-12-11 Owner 已批准 D-EX-1..5；
+ * **CCB-20261211-003 受理/未签**；default off，未接 backend/web、未发布、未启用）：
+ * 把 shared 内部 1.92 sketch owner 切片导出为公共 additive 契约——
+ * `HistoryRowV192`/`SketchOutputRefV1`/`HistoryPortV192`/`HistoryRowInputRefV192`/
+ * V2 读结果类型、严格 parser/validator、独立 `SketchOutputRevision`、
+ * `history/sketch-*` 错误码命名空间（最终词表待 CCB）与
+ * `history-tree-read/2` + `map-history-sketch-owner/1`。**不新增 RPC 方法**；
+ * `getHistoryTree` 返回类型扩宽为
+ * `HistoryTreeReadResultV1 | HistorySketchTreeReadResultV192`（旧数据仍为
+ * `history-tree-read/1`）；旧 `getFeatureTree` 形状/语义逐字不变。握手：
+ * **1.91 backend 不能服务 1.92 web**；**1.92 backend 可服务 1.91 web**
+ * （旧方法/旧数据逐字兼容；R2 应用层精确门仍未实现）。1.92 未冻结、未发布、
+ * 未启用任何 v2 能力。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
@@ -283,8 +388,8 @@ import type {
   SketchVertexId,
   StableId,
 } from "../modeling/identity.js";
-import type { EdgeRefV2, FaceRefV2 } from "../modeling/identity-v2.js";
-import type { Quantity } from "../modeling/params.js";
+import type { EdgeRefV2, FaceRefV2, RegionRefV2 } from "../modeling/identity-v2.js";
+import type { PersistedExpression, Quantity } from "../modeling/params.js";
 import type {
   QueryResolveRequestV2,
   QueryResolveResponseV2,
@@ -299,9 +404,26 @@ import type {
   SketchDimensionConstraint,
   SketchEntityClass,
   SketchEntityGeometry,
+  SketchOutput,
+  SketchPlaneFrame,
   SketchRevision,
+  SketchSolveStatus,
   SketchVertexRole,
 } from "../modeling/sketch-ir.js";
+import type {
+  SketchCircularPatternParametersV1,
+  SketchLinearPatternParametersV1,
+  SketchMirrorParametersV1,
+  SketchRelationId,
+  SketchRelationKind,
+  SketchSlotParametersV1,
+} from "../modeling/sketch-relations.js";
+// AF-2 W1/1.92: read-only history tree DTOs from the public modeling read
+// surface (`src/modeling/index.ts`). Type-only; no runtime edge.
+import type {
+  HistorySketchTreeReadResultV192,
+  HistoryTreeReadResultV1,
+} from "../modeling/index.js";
 
 /** 特征类型（M1：拉伸 + 布尔；M3-a 增 fillet；RW2-T6 增 chamfer；RW2-T7 增 shell；M6-b T2 增 revolve；
  * B2 v1.11 增 loft；B3 v1.12 增 sweep；B4 v1.13 增 mirror；B5 v1.14 增 pattern；
@@ -345,6 +467,23 @@ export interface HoleVertexRef {
   /** line/arc：start/end；circle/arc/封闭样条：center；point：center。 */
   part: "start" | "end" | "center";
 }
+/**
+ * v1.90（C3 hole additive，default off）：v2 草图孔的稳定位置引用。
+ * `sketchId` 是 v2 设计的 canonical `lbid_` 草图身份；`entityId` 是该草图内实体的
+ * canonical 身份。`kind:"point"` 取该 point 实体的 solved 位置；`kind:"vertex"` 取
+ * `entityId` 所拥有、身份为 `vertexId` 的稳定顶点 solved 位置（如圆心）。`role` 只是
+ * 结构一致性匹配，`vertexId` 为权威身份。只允许用于 `paramsVersion=2` 草图行，且与
+ * legacy `pointIds`/`vertexRefs` 互斥。
+ */
+export interface HolePositionRefV2 {
+  readonly kind: "point" | "vertex";
+  readonly sketchId: SketchId;
+  readonly entityId: SketchEntityId;
+  /** `kind:"vertex"` 必填；`kind:"point"` 禁止携带。 */
+  readonly vertexId?: SketchVertexId;
+  /** `kind:"vertex"` 可选的结构角色匹配（`vertexId` 权威）；`kind:"point"` 禁止携带。 */
+  readonly role?: SketchVertexRole;
+}
 export interface HoleParams {
   sketchId: string;
   /** 选中的草图 point 实体 id；缺省=草图内全部 point。
@@ -352,6 +491,11 @@ export interface HoleParams {
   pointIds?: number[];
   /** v1.27：草图曲线顶点孔位。至少 pointIds 或 vertexRefs 之一非空。 */
   vertexRefs?: HoleVertexRef[];
+  /** v1.90（C3 hole additive，default off）：v2 草图行的稳定孔位引用；与 legacy
+   * `pointIds`/`vertexRefs` **互斥**（v2 行仅用本字段）。非空、上限 256、位置身份唯一、
+   * 全部 ref 同一 `sketchId`；仅 `paramsVersion=2` 草图行合法。严格解析见 shared
+   * `validateHolePositionRefsV2`。缺省=legacy 语义（默认全部 point）。 */
+  positionRefsV2?: readonly HolePositionRefV2[];
   /** v1.28（ADR-0006 切片 A3）：simple（缺省）| counterbore（沉头孔）。
    *  v1.32（切片 A4）：countersink（倒角孔/锥口）。 */
   holeStyle?: "simple" | "counterbore" | "countersink";
@@ -415,6 +559,24 @@ export interface ExtrudeVertexRef {
   part: "start" | "end" | "center";
 }
 
+/**
+ * v1.90（C3 extrude upToVertex additive，default off）：v2 草图目标顶点的稳定引用。
+ * `sketchId` 是 v2 设计的 canonical `lbid_` 草图身份；`entityId` 是该草图内实体的
+ * canonical 身份。`kind:"point"` 取该 point 实体的 solved 位置；`kind:"vertex"` 取
+ * `entityId` 所拥有、身份为 `vertexId` 的稳定顶点 solved 位置（如端点/圆心）。`role`
+ * 只是结构一致性匹配，`vertexId` 为权威身份。仅用于 `endBound="upToVertex"` 且
+ * 目标草图是 `paramsVersion=2` 行；与 legacy `endVertexRef` **互斥**。
+ */
+export interface ExtrudeVertexRefV2 {
+  readonly kind: "point" | "vertex";
+  readonly sketchId: SketchId;
+  readonly entityId: SketchEntityId;
+  /** `kind:"vertex"` 必填；`kind:"point"` 禁止携带。 */
+  readonly vertexId?: SketchVertexId;
+  /** `kind:"vertex"` 可选的结构角色匹配（`vertexId` 权威）；`kind:"point"` 禁止携带。 */
+  readonly role?: SketchVertexRole;
+}
+
 export interface ExtrudeParams {
   profile: Array<{ x: number; y: number }>;
   /** 深度（mm）。**必填**：无 `distanceExpression` 时即设计值；有表达式时是后端在写入/
@@ -453,6 +615,18 @@ export interface ExtrudeParams {
    * 动态求深度（草图改参后重建即重算）。目标顶点可在另一张草图；不支持
    * symmetric/draft/THIN/secondDirection 组合，失效引用/深度非正诚实 status=1。 */
   endVertexRef?: ExtrudeVertexRef;
+  /** v1.90（C3 extrude upToVertex additive，default off）：v2 草图行的稳定目标顶点
+   * 引用（`ExtrudeVertexRefV2`：canonical `sketchId`/`entityId`、point/vertex kind、
+   * vertex 行必填 `vertexId`、可选 `role` 结构匹配；恰一目标）。
+   *  - 与 legacy `endVertexRef` **互斥**（键在场即互斥，无静默优先级）；
+   *  - 仅 `endBound="upToVertex"` 合法；
+   *  - 仅 `paramsVersion=2` 目标草图行合法（legacy 目标行被 legacy ref 引用 / v2 目标行
+   *    携带 legacy ref 由后端稳定拒收，无跨代际回退）；
+   *  - 深度语义逐字沿用 v1：目标顶点世界坐标沿拉伸方向投影（草图改参后重建即重算）；
+   *  - 严格解析在 shared `v2-fields.ts`（`parseExtrudeEndVertexRefV2`/
+   *    `validateExtrudeEndVertexRefFieldsV2`）；后端消费受
+   *    `SKETCH_V2_FEATURE_CONSUME=off` 门控。 */
+  endVertexRefV2?: ExtrudeVertexRefV2;
   /** v1.54（ADR-0005 Phase 5 增补）：upToSurface 偏移距离（mm，>0）——终点平面沿
    * 拉伸方向再偏移该距离（Onshape「偏移距离」+「反向」）。仅 upToSurface 合法；
    * 与 `endOffsetOppositeDirection` 成对（缺省 false=沿拉伸方向继续，true=朝起始端回退）。
@@ -488,6 +662,16 @@ export interface ExtrudeParams {
    * 非负整数（形态校验），越界裁决在服务端 op 边界/求值层（面域数是库态语义，与 regionIndex
    * 同口径）；重复下标按集语义去重（并集幂等）。缺省（与 regionIndex 皆不在场）=[0]=最大面域。 */
   regions?: number[];
+  /** v1.90（C3 regionRefs additive，default off）：v2 草图行的持久面域选择。
+   *  - 每项是严格 `RegionRefV2`（唯一 Region 引用 DTO）：canonical `sketchId`/`regionId`、
+   *    fully-pinned `scope`、`sketchRevision`/`signature`/`designHash` 全 pin、`paramsVersion:2`；
+   *  - 与 legacy `regions`/`regionIndex` **互斥**（同给稳定拒收，无静默优先级）；
+   *  - 非空、上限 256、regionId 唯一、全部 ref 同一 sketch/scope/revision/designHash；
+   *  - 仅 `paramsVersion=2` 草图行合法（legacy 行携带由后端稳定拒收）；
+   *  - 缺省=全部 stored regions（v2 既有语义）；legacy `regions`/`regionIndex` 语义逐字不变。
+   *  - 严格解析在 shared `v2-fields.ts`（`parseFeatureRegionRefsV2`/
+   *    `validateExtrudeRegionRefsV2`）；后端消费受 `SKETCH_V2_FEATURE_CONSUME=off` 门控。 */
+  regionRefs?: readonly RegionRefV2[];
   /** M6-b v1.7（T3）：对称拉伸——`distance` 为总深，实体沿拉伸方向两侧各半（跨 [−d/2, +d/2]，
    * 中面=草图平面）；sketchId 模式语义与内联 profile 模式同效。缺省 false=单向拉伸（既有行为）。 */
   symmetric?: boolean;
@@ -634,6 +818,13 @@ export interface BooleanParams {
    * `regions`，两键同给由 zod 拒收（无静默优先级）。 */
   regionIndex?: number;
   regions?: number[];
+  /** v1.90（C3 regionRefs additive，default off）：v2 草图行的持久面域选择。
+   * 草图驱动布尔与 extrude/revolve 共用同一 profile materializer，语义完全一致：
+   * 严格 `RegionRefV2`（scope/sketchId/regionId/signature/sketchRevision/designHash/
+   * paramsVersion:2 全 pin）、与 legacy `regions`/`regionIndex` 互斥、非空/上限 256/
+   * regionId 唯一/同一 sketch pins；仅 `paramsVersion=2` 草图行合法；缺省=全部
+   * stored regions。严格解析见 shared `validateBooleanRegionRefsV2`。 */
+  regionRefs?: readonly RegionRefV2[];
   distance: number;
   operation: "unite" | "subtract";
 }
@@ -651,7 +842,22 @@ export interface BooleanParams {
  * 语义，同 revolve），单 body 写回。截面须平行（守卫，内核裁决兜底）。
  */
 export interface LoftParams {
-  sketchIds: string[];
+  /** Legacy 有序截面草图元素 id（≥2；与 `sectionRefs` **恰一**）。缺省=走既有
+   *  最大面域 legacy 路径，语义逐字不变。v1.90 C3 起变为可选（仅为了让 v2 恰一
+   *  形状可表达；legacy 载荷仍必须携带本键）。 */
+  sketchIds?: string[];
+  /** v1.90（C3 loft additive，default off）：**有序** v2 截面选择。
+   *  - 每项严格 `RegionRefV2`（唯一 Region 引用 DTO）：canonical `sketchId`/`regionId`、
+   *    fully-pinned `scope`、`sketchRevision`/`signature`/`designHash` 全 pin、
+   *    `paramsVersion:2`；
+   *  - ≥2、上限 `FEATURE_REGION_REFS_MAX_V2=256`、无稀疏数组；
+   *  - `(sketchId, regionId)` 唯一；全部 ref 同一 fully-pinned scope（同一 Part Studio）；
+   *    允许同一草图多个 region 作为不同截面（数组序=截面顺序）；
+   *  - 与 legacy `sketchIds` 恰一（同给/都不给 = 稳定失败）；
+   *  - 仅 `paramsVersion=2` 草图行合法（legacy 行引用由后端稳定拒收）；
+   *  - 严格解析在 shared `v2-fields.ts`（`parseLoftSectionRefsV2`/
+   *    `validateLoftSectionFieldsV2`）；后端消费受 `SKETCH_V2_FEATURE_CONSUME=off` 门控。 */
+  sectionRefs?: readonly RegionRefV2[];
   sections?: number;
   bodyType: "SOLID";
 }
@@ -672,9 +878,36 @@ export interface LoftParams {
  * 草图（同 id 由 zod 拒收——同一草图不能同时充当轮廓与路径；不同草图但同/平行平面的
  * 面内路径另由方向守卫拒收，两处文案不混用）。
  */
+/**
+ * v1.90（C3 sweep additive，default off）：v2 路径直线实体的稳定引用。
+ * `sketchId` 是 v2 设计的 canonical `lbid_` 草图身份；`entityId` 是该草图内
+ * canonical line 实体身份。只允许用于 `paramsVersion=2` 路径草图行，且
+ * `sketchId` 必须与 legacy `pathSketchId`（草图元素 id）解析出的严格设计
+ * sketchId 一致；legacy 行携带由后端稳定拒收。
+ */
+export interface SweepPathRefV2 {
+  readonly sketchId: SketchId;
+  readonly entityId: SketchEntityId;
+}
+
 export interface SweepParams {
+  /** 轮廓草图元素 id（结构引用；首版 legacy 取最大面域外环）。 */
   profileSketchId: string;
+  /** 路径草图元素 id（结构引用；首版 legacy 路径草图须恰为一条直线）。 */
   pathSketchId: string;
+  /** v1.90（C3 sweep additive，default off）：v2 轮廓草图的单闭合面域选择。
+   *  - **恰 1 项**严格 `RegionRefV2`（全 pin + `paramsVersion:2`；单闭合面域语义）；
+   *  - 仅 v2 轮廓草图合法；legacy 轮廓草图携带由后端稳定拒收（legacy 无面域选择键，
+   *    不存在与 legacy 字段的互斥对）；
+   *  - 缺省且轮廓为 v2 行 = 后端稳定拒收（v2 sweep 不能默认最大面域）；
+   *  - 严格解析在 shared `v2-fields.ts`（`validateSweepProfileRegionRefsV2`）。 */
+  profileRegionRefs?: readonly RegionRefV2[];
+  /** v1.90（C3 sweep additive，default off）：v2 路径草图内的稳定 line 实体引用
+   *  （`{sketchId, entityId}` canonical `lbid_`）。仅 v2 路径草图合法；legacy 路径
+   *  草图或 v2 行缺本键 = 后端稳定拒收。与 legacy `pathSketchId` 的一致性/代际为
+   *  后端/数据检查（wire-shape 只校验 ID 形状）。严格解析在 shared `v2-fields.ts`
+   *  （`parseSweepPathRefV2`/`validateSweepPathRefFieldsV2`）。 */
+  pathRefV2?: SweepPathRefV2;
   bodyType: "SOLID";
 }
 
@@ -1157,13 +1390,27 @@ export interface ShellParams {
   distances: number | number[];
 }
 
+/**
+ * v1.90（C3 revolve additive，default off）：v2 草图内旋转轴的稳定引用。
+ * `sketchId` 是 v2 设计的 canonical `lbid_` 草图身份（不是 legacy 元素 id），`entityId`
+ * 是该草图内 line 实体的 canonical `lbid_` 身份。方向按 line start→end；轴必须与轮廓
+ * 同草图。与 legacy `axis` 恰一；只允许用于 `paramsVersion=2` 草图行。
+ */
+export interface RevolveAxisRefV2 {
+  readonly sketchId: SketchId;
+  readonly entityId: SketchEntityId;
+}
+
 /** M6-b v1.7（T2）：旋转参数——草图面域绕草图内轴线旋转成体。
  * `axis` = 草图内 line 实体 id（须与面域共面——结构上草图线恒在草图面内，服务端求值期
  * 守卫兜底）；`fullRevolve=true` 走 360° 全周（`angle` 忽略），否则 `angle` 弧度制必填。
  * `regions` 语义与 extrude 同（SketchDto.regions 下标数组，面积降序；多选逐域旋转并 Unite）。
  * M6-c T2 起语义=ADD（Onshape Add 同语义：有上游=与上游布尔并为单一并集体——离群两体为
  * 多 lump 单体，合法；无上游=新建体直出）。v1 的「只 NEW」挂账已清偿——服务端裁决见
- * modeling-server AsyncFeatureEval.evaluateRevolveAsync 头注。 */
+ * modeling-server AsyncFeatureEval.evaluateRevolveAsync 头注。
+ * v1.90（C3 revolve additive）：`axis`/`axisRefV2` **恰一**——v2 草图行必须用
+ * `axisRefV2`（legacy 数字 id 对 v2 无稳定含义），legacy 草图行必须用 `axis`。
+ * 两者都缺/都给由服务端 zod 与 shared `validateRevolveAxisFieldsV2` 稳定拒收。 */
 export interface RevolveParams {
   sketchId: string;
   /** @deprecated v1.30 起被 `regions` 取代（单面域简写，兼容保留）；服务端 zod
@@ -1174,7 +1421,19 @@ export interface RevolveParams {
    * 逐域旋转（含孔域沿用域内 CSG）后 Unite 为单一工具实体；重复下标按集语义去重。
    * 缺省（与 regionIndex 皆不在场）=[0]=最大面域。 */
   regions?: number[];
-  axis: { sketchEntityId: number };
+  /** v1.90（C3 regionRefs additive，default off）：v2 草图行的持久面域选择；语义与
+   * `ExtrudeParams.regionRefs` 完全一致（同一严格 parser/materializer/失败码）：
+   * 严格 `RegionRefV2`（scope/sketchId/regionId/signature/sketchRevision/designHash/
+   * paramsVersion:2 全 pin）、与 legacy `regions`/`regionIndex` 互斥、非空/上限 256/
+   * regionId 唯一/同一 sketch pins；仅 `paramsVersion=2` 草图行合法；缺省=全部
+   * stored regions。严格解析见 shared `validateRevolveRegionRefsV2`。 */
+  regionRefs?: readonly RegionRefV2[];
+  /** Legacy 草图行（`paramsVersion` 缺失/1）的轴：草图内 line 实体数字 id。语义逐字不变。
+   * v1.90 起与 `axisRefV2` 恰一；v2 草图行拒收本字段。 */
+  axis?: { sketchEntityId: number };
+  /** v1.90（C3 revolve additive）：v2 草图行的稳定轴引用；与 `axis` 恰一。
+   * 仅 `paramsVersion=2` 草图行可用；后端默认 off（`SKETCH_V2_FEATURE_CONSUME`）。 */
+  axisRefV2?: RevolveAxisRefV2;
   fullRevolve: boolean;
   angle?: number;
   /** v1.74（ADR-0020 S4c）：旋转角表达式（UI/表达式按**度**书写；物化 `angle` 为弧度）。
@@ -1631,11 +1890,14 @@ export interface SketchPlaneDto {
  * `draftKey` 只是客户端/批次内关联名，不是身份、不持久、不跨批次复用；
  * `stableId` 必须是 canonical `lbid_`（只由服务端 NamingService 在写事务内分配，
  * 客户端不得铸造）。`kind` 区分实体/顶点/约束三类新身份。
+ * v1.90 additive（Draft ADR 2026-12-10，default off）：`relation` 表示
+ * `createRelation.draftKey → relationId`；实例键 `instanceKey` 不是 StableId，
+ * 不进入 idMap（生成实体/顶点/约束身份走设计读面）。
  */
 export interface SketchEditIdMapEntryV2 {
   readonly draftKey: string;
   readonly stableId: StableId;
-  readonly kind: "entity" | "vertex" | "constraint";
+  readonly kind: "entity" | "vertex" | "constraint" | "relation";
 }
 
 /**
@@ -1673,10 +1935,25 @@ export interface SketchDesignV2Read {
   readonly definition: SketchDefinitionV2;
 }
 
-/** v1.89：`getSketchDesign` 的不可用分支（不含 definition，不返回部分设计）。 */
+/**
+ * v1.89：`getSketchDesign` 的不可用分支（不含 definition，不返回部分设计）。
+ *
+ * v1.90 additive（2026-12-10，default off）：请求身份可以是 canonical
+ * `lbid_` 设计身份，也可以是既有 legacy 读面暴露的 BIS `LubanCAD.Sketch`
+ * 元素 id（bootstrap 路径）。因此不可用信封必须能合法表达“非身份请求
+ * 引用”，同时**不放宽** canonical 校验：
+ *
+ * - `sketchId?: SketchId`：目标解析到 v2 设计身份（行/定义已知 canonical）
+ *   时给出；仍是严格 `^lbid_[0-9a-f]{32}$`；
+ * - `sketchElementId?: string`：目标只能按存储身份寻址（legacy 行、不存在
+ *   或已删除草图）时回显 BIS 元素 id；形状为 `^0x[0-9a-f]{1,16}$`；
+ * - **二者恰有其一**（shared 严格 parser 强制）；都缺/双给/形状非法一律
+ *   fail-closed，绝不伪造 canonical。
+ */
 export interface SketchDesignReadUnavailable {
   readonly kind: "unavailable";
-  readonly sketchId: SketchId;
+  readonly sketchId?: SketchId;
+  readonly sketchElementId?: string;
   readonly code: SketchDesignReadErrorCode;
   readonly diagnostics?: readonly SketchDiagnostic[];
 }
@@ -1712,11 +1989,56 @@ export interface SketchEditBindingV2 {
 }
 
 /**
- * v1.89：有序 sketch 编辑 op（ADR-MAP-21 D-21.6 已批准 op 集）。
+ * SK-C13 additive（默认 off；ADR-P1A shared-vertex/merge）：`createEntity`
+ * 的创建期顶点附着目标。
+ * - `vertex`：既有设计顶点（稳定身份）；`role` 必须是 target entity 对该顶点的
+ *   owner role；
+ * - `draftVertex`：只能引用**同一有序批次中更早**的 `createEntity` 顶点。
+ * 目标顶点保留原 `SketchVertexId`/lineage owner/role；新实体成为 co-owner。
+ * 不得用于跨草图引用或自动 weld。
+ */
+export type SketchEditVertexAttachmentTargetV2 =
+  | {
+      readonly kind: "vertex";
+      readonly entityId: SketchEntityId;
+      readonly vertexId: SketchVertexId;
+      /** target entity 对该顶点的 owner role；必须与持久 owner role 一致。 */
+      readonly role: SketchVertexRole;
+    }
+  | {
+      readonly kind: "draftVertex";
+      /** 仅引用同批次更早的 createEntity。 */
+      readonly draftKey: string;
+      readonly role: SketchVertexRole;
+    };
+
+/**
+ * SK-C13 additive（默认 off）：新实体的某个结构角色附着到既有/同批顶点。
+ * `role` 必须是新实体 kind/geometry 的合法结构角色；同一 op 内不得重复。
+ * 位置必须与 target nominal 在 `geometricClosureTolerance` 内一致；服务端不会
+ * 为通过校验而移动既有顶点/几何。缺省该字段 = 现状（全部新建单 owner 顶点）。
+ */
+export interface SketchEditVertexAttachmentV2 {
+  readonly role: SketchVertexRole;
+  readonly target: SketchEditVertexAttachmentTargetV2;
+}
+
+/**
+ * v1.89 有序 sketch 编辑 op（ADR-MAP-21 D-21.6 已批准 op 集）；v1.90 在其上做
+ * SK-C13 additive（`vertexAttachments`/`mergeVertices`，默认 off）。
  * - `createEntity`：首切片仅 point/line/circle/arc/fitSpline（其余 kind 稳定码零写）；
  *   `entityClass` 显式，不出现 `class:"reference"`；几何直接复用 shared
  *   `SketchEntityGeometry`，不接受 solved/region/index/局部 int。
- * - `updateEntity`：首切片只允许名义几何更新；kind/顶点角色结构变化走 delete+create。
+ *   SK-C13 additive（默认 off）：可选 `vertexAttachments` 在创建期把结构角色附着到
+ *   既有/同批顶点（共享顶点身份；survivor ID 不变）。
+ * - `updateEntity`：首切片只允许名义几何更新；kind/顶点角色结构变化走 delete+create；
+ *   移动 shared vertex 必须走显式顶点移动语义（本契约切片不含该 op），否则零写拒绝。
+ * - `mergeVertices`：SK-C13 additive（默认 off）显式合并既有顶点；survivor 保留
+ *   ID/lineage owner/role，source ID tombstone 且永不复用（无 alias 表）；同批重写
+ *   `vertexIds` 与约束/尺寸绑定；不允许同实体 start/end 合并（含 conic 自闭合）。
+ * - `transferVertexLineage`：SK-C13 additive（默认 off）显式转移 shared vertex 的
+ *   lineage root；target 必须是既有 co-owner（精确 role 查表）；旧 root 变 co-owner；
+ *   不移动几何/nominal，无 implicit 接任；同批须先 transfer 再 delete 旧 root。
  * - `createConstraint`：手工约束/尺寸；`dimension` 仅 `constraintKind="dimension"` 合法，
  *   driving 显式；Tolerance 适用性由 shared 校验。约束 origin 由服务端记为 user，
  *   projected/imported 约束不在本切片。
@@ -1725,6 +2047,87 @@ export interface SketchEditBindingV2 {
  *   `deleteConstraint` 显式删除约束。
  * `opId` 是调用方关联/审计 id（批次内唯一），不是幂等键。
  */
+/**
+ * SK-C13 additive（默认 off）：shared vertex 的 lineage root 显式转移。
+ * - `vertexId` 必须是当前设计中的 shared vertex（lineage root + 至少一个 co-owner）；
+ * - `newOwnerEntityId` 必须是该顶点**既有 co-owner**；新 root 的 role 取该 entity
+ *   在持久 owner 表中的精确 role；
+ * - 旧 root 变为 co-owner，并按 `entityId` code-unit 升序重排；
+ * - 不移动几何/`nominal`，不产生新 ID；不得隐式接任或转移给非 owner；
+ * - 转移给当前 root → 稳定拒绝（`sketch/invalid-value`，reason
+ *   `lineageAlreadyOwnedByEntity`），不是静默 no-op；
+ * - 同一批次须先 transfer 再 `deleteEntity` 旧 root；批次全有或全无，一次 undo。
+ */
+export interface SketchEditTransferVertexLineageOpV2 {
+  readonly kind: "transferVertexLineage";
+  readonly opId: string;
+  readonly vertexId: SketchVertexId;
+  /** 必须是该顶点的既有 co-owner（其 owner role 取精确持久 role）。 */
+  readonly newOwnerEntityId: SketchEntityId;
+}
+
+/**
+ * v1.90 additive（Draft ADR `ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10` §3.2/§4，
+ * default off；CCB 未签收）：relation 参数判别联合。几何/身份形状直接复用 shared
+ * `sketch-relations` 设计类型，避免第二套 relation DTO。
+ *
+ * Phase 1 shared 切片接受 `mirror`（同草图 line 轴）、`linearPattern`（同草图
+ * line / angle 方向，可选第二方向）与 `circularPattern`（同草图 point 或 nominal
+ * 圆心）；`slot` 仍是**类型预留**，严格 parser 以
+ * `rpc-v2/unsupported-relation-kind` fail-closed。`transform` 不是 relation
+ * （一次性 op，ADR M-03/R-10），不在本 union。
+ */
+export type SketchRelationKindV2 = SketchRelationKind;
+export type SketchMirrorRelationParametersV2 = SketchMirrorParametersV1;
+export type SketchLinearPatternRelationParametersV2 = SketchLinearPatternParametersV1;
+export type SketchCircularPatternRelationParametersV2 = SketchCircularPatternParametersV1;
+export type SketchSlotRelationParametersV2 = SketchSlotParametersV1;
+export type SketchRelationParametersV2 =
+  | SketchMirrorRelationParametersV2
+  | SketchLinearPatternRelationParametersV2
+  | SketchCircularPatternRelationParametersV2
+  | SketchSlotRelationParametersV2;
+
+/**
+ * v1.90 additive relation op（默认 off）。`createRelation` 一次 op 生成整组实例；
+ * 服务端在事务内分配 relationId 与生成实体/顶点/约束身份，`idMap` 只回填
+ * `draftKey → relationId`（`kind:"relation"`），生成身份从设计读面读取。
+ * seed 只接受稳定 `SketchEntityId`（同批 draft 不在本切片）；kind/seed 集在
+ * `updateRelation` 中不可变（Phase 1），参数全量替换。
+ */
+export type SketchEditRelationOpV2 =
+  | {
+      readonly kind: "createRelation";
+      readonly opId: string;
+      /** 仅批次内关联；不是身份、不持久，成功后映射为 relationId。 */
+      readonly draftKey: string;
+      readonly relationKind: SketchRelationKindV2;
+      readonly seedEntityIds: readonly SketchEntityId[];
+      readonly parameters: SketchRelationParametersV2;
+    }
+  | {
+      readonly kind: "updateRelation";
+      readonly opId: string;
+      readonly relationId: SketchRelationId;
+      /** 全量参数替换；kind/seed 集不可变（Phase 1）。 */
+      readonly parameters: SketchRelationParametersV2;
+    }
+  | {
+      readonly kind: "deleteRelation";
+      readonly opId: string;
+      readonly relationId: SketchRelationId;
+    }
+  | {
+      readonly kind: "skipRelationInstance";
+      readonly opId: string;
+      readonly relationId: SketchRelationId;
+      /**
+       * 必须是既有生成实例（`index >= 1`；index 0 是 seed 槽，不可 skip）。
+       * Pattern 首批语义；其它 kind 看 live。
+       */
+      readonly instanceIndex: number;
+    };
+
 export type SketchEditOpV2 =
   | {
       readonly kind: "createEntity";
@@ -1732,7 +2135,18 @@ export type SketchEditOpV2 =
       readonly draftKey: string;
       readonly entityClass: SketchEntityClass;
       readonly geometry: SketchEntityGeometry;
+      /** SK-C13 additive：创建期顶点附着（默认缺省=全部新建顶点）。 */
+      readonly vertexAttachments?: readonly SketchEditVertexAttachmentV2[];
     }
+  | {
+      readonly kind: "mergeVertices";
+      readonly opId: string;
+      /** 显式 survivor；id/lineage owner/role 不变。 */
+      readonly survivingVertexId: SketchVertexId;
+      /** 被合并的既有顶点；非空、唯一、不得包含 survivor。 */
+      readonly sourceVertexIds: readonly SketchVertexId[];
+    }
+  | SketchEditTransferVertexLineageOpV2
   | {
       readonly kind: "updateEntity";
       readonly opId: string;
@@ -1761,12 +2175,19 @@ export type SketchEditOpV2 =
       readonly nominal?: Quantity;
       /** 显式 driving 变更；求解器不得自动翻转。 */
       readonly driving?: boolean;
+      /**
+       * v1.90 additive（Phase A，默认 off）：设计表达式三态——
+       * 缺省=保持现有 expression；`null`=显式清除；对象=设置新表达式
+       * （同一 op 必须携带 nominal 求值快照）。driving=false 禁止设置表达式。
+       */
+      readonly expression?: PersistedExpression | null;
     }
   | {
       readonly kind: "deleteConstraint";
       readonly opId: string;
       readonly constraintId: SketchConstraintId;
-    };
+    }
+  | SketchEditRelationOpV2;
 
 /**
  * v1.89：`applySketchEdit` 严格请求。三个 base pin 全部必填，必须同时等于当前行
@@ -1783,7 +2204,12 @@ export interface SketchEditRequestV2 {
   readonly ops: readonly SketchEditOpV2[];
 }
 
-/** v1.89：`applySketchEdit` 产品级稳定失败码（DTO 语法错误由 shared `rpc-v2/*` 码拒收）。 */
+/**
+ * v1.89：`applySketchEdit` 产品级稳定失败码（DTO 语法错误由 shared `rpc-v2/*` 码拒收）。
+ * v1.90 additive（Draft ADR 2026-12-10，default off）：`sketch/relation-*` /
+ * `sketch/unsupported-relation-kind` 是关系切片的草案失败码，CCB 需在实现/发布
+ * 前签收；本切片只冻结形状，不启用任何产品路径。
+ */
 export type SketchEditErrorCode =
   | "sketch/invalid-request"
   | "sketch/not-v2"
@@ -1798,7 +2224,18 @@ export type SketchEditErrorCode =
   | "sketch/output-unavailable"
   | "sketch/not-authorized"
   | "sketch/lease-required"
-  | "sketch/internal";
+  | "sketch/internal"
+  // P1-A relations (Draft; CCB pending).
+  | "sketch/relation-seed-missing"
+  | "sketch/relation-seed-unsupported"
+  | "sketch/relation-cycle"
+  | "sketch/relation-limit"
+  | "sketch/relation-invalid"
+  | "sketch/relation-regeneration-failed"
+  | "sketch/relation-owned-edit"
+  | "sketch/relation-skipped-reference"
+  | "sketch/relation-disabled"
+  | "sketch/unsupported-relation-kind";
 
 /**
  * v1.89：成功结果。`idMap` 必填（无新建身份时为空数组）；`sketchRevision`/
@@ -1826,6 +2263,584 @@ export interface SketchEditFailureV2 {
 
 export type SketchEditResultV2 = SketchEditSuccessV2 | SketchEditFailureV2;
 
+// =============================================================================
+// v1.90 additive: C4 v1→v2 sketch migration RPC (default off)
+// =============================================================================
+//
+// Owner 2026-12-09 decision (docs/architecture/OWNER-DECISION-OPTIMAL-PATH-
+// 2026-12-09.md): implement mappable migration + X-30 recreate-only, with
+// inventory/dry-run/report first and HITL migration after. The private
+// migration service (`SketchV2Migration.ts`) existed default-off before this
+// slice; these three additive methods exposed it over the SAME 1.90.0 train
+// which was unpublished at that time, so that train stayed 1.90.0 — the scope
+// was widened, not re-versioned (the later AF-2 W1 `getHistoryTree`
+// declaration is the separate 1.91.0 additive train). CCB must sign the
+// widened 1.90.0 scope; until then the methods are default-off and this is not
+// a product enablement, release or Gate/Stage change.
+//
+// Methods:
+// - `getSketchV2MigrationReport`: read-only dry-run (zero write, no ID
+//   allocation, no solver/output, no EditTxn); returns the classification
+//   counts, stable per-sketch items and a content-derived `reportHash`.
+// - `applySketchV2Migration`: HITL commit. The request must carry the exact
+//   dry-run `reportHash` and `confirm:true`; only `mappable` sketches are
+//   written (one EditTxn per sketch), `needs-review`/`recreate-only` stay
+//   legacy read-only. The caller is responsible for the pre-migration
+//   backup; the CLI/file backup + rollback remains the supported restore
+//   path (failures are reported per sketch, never as whole-batch success).
+// - `verifySketchV2Migration`: read-only read-back verification (design
+//   hash/revision, migration evidence, output record consistency); zero
+//   write. It does not generate output/Region — C3 owns that.
+
+/** Stable code vocabulary for the C4 migration RPC slice (default off). */
+export type SketchMigrationErrorCode =
+  | "sketch/migration-disabled"
+  | "sketch/not-authorized"
+  | "sketch/lease-required"
+  | "sketch/invalid-request"
+  | "sketch/format-unavailable"
+  | "sketch/migration-required"
+  | "sketch/base-stale"
+  | "sketch/invalid-design"
+  | "sketch/internal";
+
+/** Per-sketch C4 classification (C4 inventory §3.2). */
+export type SketchMigrationClassification =
+  | "mappable"
+  | "needs-review"
+  | "recreate-only"
+  | "already-v2";
+
+/** Document-level worst-of classification (`empty` = no sketch rows). */
+export type SketchMigrationDocumentClassification = SketchMigrationClassification | "empty";
+
+/** ADR-MAP-15 §4.5 resolution states, exposed as stable per-item results. */
+export type SketchMigrationReportResolution =
+  | "mapped"
+  | "ambiguous"
+  | "missing"
+  | "unsupported"
+  | "legacy-unresolved";
+
+export type SketchMigrationReportItemKind =
+  | "entity"
+  | "vertex"
+  | "constraint"
+  | "dimension"
+  | "plane"
+  | "externalRef"
+  | "region"
+  | "featureRef"
+  | "document"
+  | "sketch";
+
+/** Apply scope. `recreate-only` is explicit and always zero-write. */
+export type SketchMigrationScope = "mappable" | "recreate-only";
+
+/**
+ * One stable diagnostic item. `reason` is a locale-neutral kebab code
+ * (C4 inventory §3.3); free-form internal messages are not part of the
+ * public DTO.
+ */
+export interface SketchMigrationReportItem {
+  readonly itemKind: SketchMigrationReportItemKind;
+  readonly legacyKey?: number | string;
+  readonly legacyKind?: string;
+  readonly resolution: SketchMigrationReportResolution;
+  readonly reason: string;
+  readonly reselectRequired: boolean;
+}
+
+export interface SketchMigrationReportCounts {
+  readonly total: number;
+  readonly mappable: number;
+  readonly needsReview: number;
+  readonly recreateOnly: number;
+  readonly alreadyV2: number;
+  readonly legacy: number;
+  readonly blocked: number;
+  readonly entities: number;
+  readonly vertices: number;
+  readonly constraints: number;
+  readonly dimensions: number;
+  readonly externalRefs: number;
+  readonly regions: number;
+  readonly unresolvedItems: number;
+}
+
+export interface SketchMigrationSketchCounts {
+  readonly entities: number;
+  readonly vertices: number;
+  readonly constraints: number;
+  readonly dimensions: number;
+  readonly externalRefs: number;
+  readonly regions: number;
+  readonly unresolved: number;
+  readonly entitiesByKind: Readonly<Record<string, number>>;
+  readonly constraintsByKind: Readonly<Record<string, number>>;
+}
+
+export interface SketchMigrationSketchReport {
+  readonly sketchElementId: string;
+  readonly workspaceId: string;
+  readonly workspaceKind: string;
+  readonly paramsVersion: 1 | 2 | null;
+  readonly classification: SketchMigrationClassification;
+  readonly designResolution: "mapped" | "legacy-unresolved" | "missing" | "unsupported" | "already-v2";
+  readonly reason?: string;
+  readonly reselectRequired: boolean;
+  /** True only for mappable sketches on a writable, unblocked 1.0.4/1.0.5 document. */
+  readonly commitAllowed: boolean;
+  readonly planeKind: "explicit" | "defaultXY" | "unresolved";
+  /** `legacy-params-v1:sha256:<hex>` over the frozen legacy snapshot. */
+  readonly sourceParamsHash?: string;
+  /** `sha256:<hex>` over the exact stored legacy `Sketch.params` bytes. */
+  readonly preMigrationHash?: string;
+  /**
+   * Deterministic probe hash of the would-be design (placeholder IDs/scope);
+   * not the persisted designHash. The commit result carries the real one.
+   */
+  readonly plannedDesignHash?: string;
+  /** Existing persisted design hash (already-v2 rows only). */
+  readonly designHash?: string;
+  /** Migration batch id recorded in the design evidence (already-v2 rows only). */
+  readonly migrationId?: string;
+  readonly counts: SketchMigrationSketchCounts;
+  readonly items: readonly SketchMigrationReportItem[];
+}
+
+export interface SketchMigrationReportIssue {
+  readonly code: string;
+  readonly message: string;
+  readonly sketchElementId?: string;
+  readonly count?: number;
+}
+
+/**
+ * Read-only C4 dry-run report. `reportHash` is content-derived (excludes
+ * `generatedAt`/`reportId`) and is the HITL confirmation token an apply
+ * request must present. It is NOT a security/anti-tamper proof (SHA-256 is
+ * a migration/rollback pin only).
+ */
+export interface SketchMigrationReport {
+  readonly reportVersion: 1;
+  readonly tool: string;
+  readonly mode: "dry-run";
+  readonly zeroWrite: true;
+  readonly reportId: string;
+  readonly generatedAt: string;
+  /** Opaque document token (never a private path). */
+  readonly documentToken: string;
+  readonly schemaVersion?: string;
+  readonly formatReady: boolean;
+  readonly documentStatus: "disabled" | "ready" | "blocked" | "up-to-date" | "unsupported";
+  readonly classification: SketchMigrationDocumentClassification;
+  readonly counts: SketchMigrationReportCounts;
+  readonly sketches: readonly SketchMigrationSketchReport[];
+  readonly issues: readonly SketchMigrationReportIssue[];
+  readonly reportHash: string;
+}
+
+export interface SketchMigrationReportSuccess {
+  readonly ok: true;
+  readonly report: SketchMigrationReport;
+}
+
+/** Stable failure envelope shared by the three migration methods. */
+export interface SketchMigrationFailure {
+  readonly ok: false;
+  readonly code: SketchMigrationErrorCode;
+  readonly error: string;
+  readonly diagnostics?: readonly string[];
+  readonly path?: string;
+}
+
+export type SketchMigrationReportResult = SketchMigrationReportSuccess | SketchMigrationFailure;
+
+/**
+ * HITL apply request. Exact shape (strict parser, no unknown keys):
+ * - `reportHash`: the dry-run report's token; must equal the CURRENT dry-run
+ *   report hash before anything is written (`sketch/base-stale` otherwise);
+ * - `confirm: true`: explicit human confirmation; missing/false is rejected
+ *   as `sketch/invalid-request`;
+ * - `scope`: `"mappable"` (default, migrates report-mappable sketches) or
+ *   `"recreate-only"` (explicitly acknowledges X-30 recreate-only items and
+ *   performs zero writes). Recreate-only/needs-review are never written.
+ *
+ * A successful apply is per-sketch atomic, not document-level all-or-nothing.
+ * Callers must create a backup before calling (CLI/file backup + rollback is
+ * the supported restore path); this RPC cannot create or restore a file
+ * backup. Idempotency: retrying the SAME confirmed `reportHash` after a
+ * successful apply returns a verified no-op (no writes). If the migrated
+ * design was edited, retry fails closed (`sketch/base-stale`).
+ */
+export interface SketchV2MigrationApplyRequest {
+  readonly reportHash: string;
+  readonly confirm: true;
+  readonly scope?: SketchMigrationScope;
+}
+
+export type SketchMigrationApplyStatus =
+  | "migrated"
+  | "already-migrated"
+  | "skipped-not-mappable"
+  | "recreate-only";
+
+export interface SketchMigrationApplySketch {
+  readonly sketchElementId: string;
+  readonly classification: SketchMigrationClassification;
+  readonly status: SketchMigrationApplyStatus;
+  readonly sourceParamsHash?: string;
+  readonly designHash?: string;
+  readonly sketchStableId?: string;
+  readonly migrationIdMatches?: boolean;
+  readonly reason?: string;
+}
+
+export interface SketchMigrationApplySuccess {
+  readonly ok: true;
+  /** True only when this call wrote at least one sketch. */
+  readonly applied: boolean;
+  /** True when the confirmed batch was already fully migrated (verified no-op). */
+  readonly alreadyMigrated: boolean;
+  readonly reportHash: string;
+  /** Deterministic idempotency/batch id derived from `reportHash`. */
+  readonly migrationId: string;
+  readonly scope: SketchMigrationScope;
+  readonly sketches: readonly SketchMigrationApplySketch[];
+  /** Post-commit read-back verification succeeded (false never accompanies applied writes). */
+  readonly verified: boolean;
+  readonly errors: readonly string[];
+}
+
+export type SketchMigrationApplyResult = SketchMigrationApplySuccess | SketchMigrationFailure;
+
+/** Read-only verify request: binds the check to the confirmed dry-run report. */
+export interface SketchV2MigrationVerifyRequest {
+  readonly reportHash: string;
+}
+
+export interface SketchMigrationVerifyCheck {
+  readonly name: string;
+  readonly ok: boolean;
+  readonly detail?: string;
+}
+
+export interface SketchMigrationVerifySketch {
+  readonly sketchElementId: string;
+  readonly classification: SketchMigrationClassification;
+  readonly paramsVersion: 1 | 2 | null;
+  readonly sketchRevision?: number;
+  readonly designHash?: string;
+  readonly migrationId?: string;
+  /** True when the design evidence carries the batch id derived from `reportHash`. */
+  readonly migrationIdMatches: boolean;
+}
+
+/** Read-only projection of an existing `SketchOutputRecord` (no Region extraction). */
+export interface SketchMigrationVerifyOutput {
+  readonly sketchElementId: string;
+  readonly ownerId?: string;
+  readonly sketchRevision?: number;
+  readonly designHash?: string;
+  readonly outputRevision?: number;
+  readonly extractorVersion?: string;
+  readonly regionCount?: number;
+}
+
+export interface SketchMigrationVerifySuccess {
+  readonly ok: true;
+  /** Overall verification result (operation completed even when false). */
+  readonly verified: boolean;
+  readonly reportHash: string;
+  /** Current dry-run hash (differs after a commit). */
+  readonly currentReportHash: string;
+  /** Batch id derived deterministically from `reportHash`. */
+  readonly migrationId: string;
+  readonly checks: readonly SketchMigrationVerifyCheck[];
+  readonly errors: readonly string[];
+  readonly sketches: readonly SketchMigrationVerifySketch[];
+  readonly outputs: readonly SketchMigrationVerifyOutput[];
+}
+
+export type SketchMigrationVerifyResult = SketchMigrationVerifySuccess | SketchMigrationFailure;
+
+// =============================================================================
+// v1.90 additive: read-only v2 SketchOutput RPC (default off)
+// =============================================================================
+//
+// C3 downstream consumption (W-15) requires the persisted v2 `SketchOutput`
+// (RegionId/signature/loops/curves/validity) to be readable by feature/UI
+// consumers. `getSketchV2Output` exposes the ALREADY persisted 1.0.5
+// `SketchOutputRecord` as strict shared DTOs. It is a **read-only** method:
+// it never generates/rebuilds output, never solves, never writes, never
+// allocates IDs and never falls back to legacy `Sketch.params`. The backend
+// handler is default-off (`SKETCH_V2_OUTPUT_RPC=off`) and returns the stable
+// `sketch/output-unavailable` envelope with reason `rpc-disabled` before any
+// request parsing or document read. This is not a product enablement, release,
+// Gate/Stage change or 1:1 claim.
+
+/**
+ * Stable reason vocabulary for `getSketchV2Output` unavailability
+ * (locale-neutral). The reason is diagnostic; every failure withholds the
+ * output entirely (no partial `SketchOutput`).
+ *
+ * - `rpc-disabled`: `SKETCH_V2_OUTPUT_RPC` is off (default);
+ * - `not-authorized`: the doc.read ACL/session gate denied the call;
+ * - `not-v2` / `format-unavailable`: legacy row or document format gate;
+ * - `missing` / `ambiguous`: no / more than one stored output record;
+ * - `unsupported-version` / `invalid-envelope`: record version/payload fails
+ *   the strict 1.0.5 envelope validation (including a 1.0.4 legacy stub);
+ * - `scope-mismatch` / `stale-revision` / `stale-design-hash`: stored pins do
+ *   not match the current design head;
+ * - `not-solved` / `under-constrained` / `output-ineligible` / `solve-mismatch`:
+ *   solve/output gate rejection;
+ * - `internal`: unexpected backend failure (details stay in diagnostics logs).
+ */
+export type SketchV2OutputUnavailableReason =
+  | "rpc-disabled"
+  | "not-authorized"
+  | "not-v2"
+  | "format-unavailable"
+  | "missing"
+  | "ambiguous"
+  | "unsupported-version"
+  | "invalid-envelope"
+  | "scope-mismatch"
+  | "stale-revision"
+  | "stale-design-hash"
+  | "not-solved"
+  | "under-constrained"
+  | "output-ineligible"
+  | "solve-mismatch"
+  | "internal";
+
+/**
+ * v1.90 C3 additive: strict ready branch. `output` is the shared persisted
+ * `SketchOutput` (the same value the 1.0.5 record embeds; no second output
+ * DTO). Envelope pins mirror the record/design head; `outputRevision` is the
+ * advisory per-sketch output generation (positive integer).
+ */
+export interface SketchV2OutputReadReady {
+  readonly kind: "ready";
+  readonly sketchId: SketchId;
+  readonly sketchRevision: SketchRevision;
+  readonly designHash: string;
+  readonly outputRevision: number;
+  readonly output: SketchOutput;
+}
+
+/** v1.90 C3 additive: stable unavailable branch (never carries a partial output). */
+export interface SketchV2OutputReadUnavailable {
+  readonly kind: "unavailable";
+  readonly code: "sketch/output-unavailable";
+  readonly reason: SketchV2OutputUnavailableReason;
+  readonly diagnostics?: readonly SketchDiagnostic[];
+}
+
+/** v1.90 C3 additive: `getSketchV2Output` response. */
+export type SketchV2OutputReadResultV1 =
+  | SketchV2OutputReadReady
+  | SketchV2OutputReadUnavailable;
+
+// =============================================================================
+// v1.90 additive: default-off v2 sketch CREATION RPC (W-03)
+// =============================================================================
+//
+// Cutover W-03: the legacy `insertSketch` FeatureOp creates an empty legacy
+// row that has no v2 design, so a new document cannot enter the v2 editor.
+// This additive method creates the sketch element AND the empty v2 design in
+// ONE server-side `EditTxn` (one undo removes both). It does NOT change the
+// legacy `insertSketch` contract/behavior and does NOT write the v2 design
+// into legacy `params`.
+//
+// The backend method is default-off (`SKETCH_V2_CREATE=off`): an off/invalid
+// gate returns the stable `sketch/create-v2-disabled` envelope before parsing
+// the request, with zero writes. `on` still requires the standard session/ACL
+// /write-lease/document-version/format/CommandJournal gates. Same unpublished
+// 1.90.0 train as the other additive methods; CCB must sign the widened
+// scope. This is not a product enablement, release or Gate/Stage change.
+
+/** Stable create-v2 failure vocabulary (locale-neutral). */
+export type CreateSketchV2ErrorCode =
+  | "sketch/create-v2-disabled"
+  | "sketch/invalid-request"
+  | "sketch/not-authorized"
+  | "sketch/lease-required"
+  | "sketch/format-unavailable"
+  | "sketch/workspace-mismatch"
+  | "sketch/solver-unavailable"
+  | "sketch/idempotency-conflict"
+  | "sketch/idempotency-corrupt"
+  | "sketch/internal";
+
+/**
+ * Strict creation request (unknown keys are rejected):
+ * - `plane`: complete finite orthonormal right-handed `SketchPlaneFrame`
+ *   (the persisted v2 design plane snapshot);
+ * - `name?`: optional sketch display name (trimmed, 1..120 chars);
+ * - `workspaceId?`/`workspaceKind?`: optional scope declaration. When
+ *   `partStudioId` is supplied, `workspaceId` must equal it when present;
+ *   `workspaceKind` currently accepts only `partStudio`;
+ * - `idempotencyKey?`: retry key; same key + same request returns the original
+ *   committed receipt with zero writes, a different payload fails closed;
+ * - `seed?`: test/embedding seed hint. A production solver port may override
+ *   it with a server-derived seed; clients cannot force solver determinism.
+ */
+export interface CreateSketchV2RequestV1 {
+  readonly requestVersion: 1;
+  readonly plane: SketchPlaneFrame;
+  readonly name?: string;
+  readonly workspaceId?: string;
+  readonly workspaceKind?: "partStudio";
+  readonly idempotencyKey?: string;
+  readonly seed?: number;
+}
+
+/** Solver summary on the create success branch (mirrors the write-success shape). */
+export interface CreateSketchV2SolveSummary {
+  readonly status: SketchSolveStatus;
+  readonly dof: number;
+  readonly outputEligible: boolean;
+  readonly diagnostics: readonly SketchDiagnostic[];
+}
+
+/**
+ * Success branch. `sketchElementId` is the BIS `LubanCAD.Sketch` element id
+ * used by the existing sketch open/read path; `sketchId` is the canonical
+ * `lbid_` design identity. `baseRevision` is always 0 (a create has no prior
+ * revision). `idMap` is always empty for a create and is reserved so callers
+ * can share the write-success shape.
+ */
+export interface CreateSketchV2SuccessV1 {
+  readonly ok: true;
+  readonly kind: "v2";
+  readonly sketchElementId: string;
+  readonly sketchId: SketchId;
+  readonly sketchRevision: SketchRevision;
+  readonly designHash: string;
+  readonly journalSeq: number;
+  readonly baseRevision: 0;
+  readonly idMap: readonly SketchEditIdMapEntryV2[];
+  readonly solve: CreateSketchV2SolveSummary;
+}
+
+/** Failure branch: never carries a design/revision (no partial success). */
+export interface CreateSketchV2FailureV1 {
+  readonly ok: false;
+  readonly code: CreateSketchV2ErrorCode;
+  readonly error: string;
+  readonly path?: string;
+  readonly opIndex?: number;
+  readonly diagnostics?: readonly SketchDiagnostic[];
+}
+
+export type CreateSketchV2ResultV1 = CreateSketchV2SuccessV1 | CreateSketchV2FailureV1;
+
+// =============================================================================
+// v1.90 additive: default-off v2 sketch DELETION RPC (D1)
+// =============================================================================
+//
+// The v2 sketch lifecycle already has create (W-03) and ordered edit
+// (`applySketchEdit`) but no deletion. The legacy `deleteSketch` FeatureOp has
+// no design pin, no stable error vocabulary, no idempotency and no v2 design/
+// output/identity cleanup; it must not be the v2 deletion path. This additive
+// method is the ONLY v2 deletion transport:
+//
+// - strict request (canonical `lbid_` sketchId, optional element-id
+//   consistency, mandatory revision/designHash pins, mandatory retry key);
+// - fail-closed reference guard (any persisted feature row that structurally
+//   references the sketch rejects the delete with stable referrers);
+// - one server-side `EditTxn` (drive edges + solved cache + identity tombstones
+//   + element/aspect cascade + CommandJournal delete event + one save);
+// - replay of the same key + payload returns the original receipt with zero
+//   writes; a different payload fails closed;
+// - legacy `deleteSketch` keeps serving legacy rows; when the backend
+//   `SKETCH_V2_DELETE` gate is on it must reject v2 rows with
+//   `sketch/delete-v2-required` instead of deleting them.
+//
+// Same unpublished 1.90.0 train at that time (no interfaceVersion bump in that
+// train); CCB must sign the widened scope. Backend default is off; this is not
+// a product enablement, release or Gate/Stage change.
+
+/** Stable delete-v2 failure vocabulary (locale-neutral). */
+export type DeleteSketchV2ErrorCode =
+  | "sketch/delete-v2-disabled"
+  | "sketch/invalid-request"
+  | "sketch/not-authorized"
+  | "sketch/lease-required"
+  | "sketch/format-unavailable"
+  | "sketch/not-v2"
+  | "sketch/not-found"
+  | "sketch/sketch-id-mismatch"
+  | "sketch/base-stale"
+  | "sketch/referenced-by-feature"
+  | "sketch/delete-reference-scan-failed"
+  | "sketch/workspace-mismatch"
+  | "sketch/idempotency-conflict"
+  | "sketch/idempotency-corrupt"
+  | "sketch/journal-unavailable"
+  | "sketch/invalid-design"
+  | "sketch/internal";
+
+/**
+ * Strict deletion request (unknown keys are rejected):
+ * - `sketchId`: canonical `lbid_` design identity (never a legacy element id);
+ * - `sketchElementId?`: optional consistency check; when present it must
+ *   resolve to the same row;
+ * - `baseRevision`/`baseDesignHash`: the design head the user is deleting;
+ *   either mismatch is `sketch/base-stale` with zero writes;
+ * - `idempotencyKey`: required retry key; same key + same canonical payload
+ *   returns the original receipt, a different payload fails closed;
+ * - `workspaceId?`/`workspaceKind?`: optional scope declaration (only
+ *   `partStudio`), must agree with the call's `partStudioId` when both exist.
+ */
+export interface DeleteSketchV2RequestV1 {
+  readonly requestVersion: 1;
+  readonly sketchId: SketchId;
+  readonly sketchElementId?: string;
+  readonly baseRevision: SketchRevision;
+  readonly baseDesignHash: string;
+  readonly idempotencyKey: string;
+  readonly workspaceId?: string;
+  readonly workspaceKind?: "partStudio";
+}
+
+/**
+ * Success receipt. `deletedRevision`/`deletedDesignHash` are the design head
+ * that was actually deleted (never a fabricated post-delete revision).
+ * `journalSeq` is the ADR-MAP-09 CommandJournal delete-event seq (not a design
+ * revision). `tombstonedIdentityCount` is the number of naming records moved
+ * to `tombstoned` by this command (top-level sketch + owned plane/feature/
+ * entity/vertex/constraint/region closure).
+ */
+export interface DeleteSketchV2SuccessV1 {
+  readonly ok: true;
+  readonly kind: "v2";
+  readonly sketchId: SketchId;
+  readonly deletedRevision: SketchRevision;
+  readonly deletedDesignHash: string;
+  readonly journalSeq: number;
+  readonly tombstonedIdentityCount: number;
+}
+
+/**
+ * Failure branch: never carries a deleted revision/hash/journal seq (no
+ * partial success). `referrers` is present only for
+ * `sketch/referenced-by-feature`: deduplicated, bounded feature/sketch ids
+ * (no free-text design data).
+ */
+export interface DeleteSketchV2FailureV1 {
+  readonly ok: false;
+  readonly code: DeleteSketchV2ErrorCode;
+  readonly error: string;
+  readonly path?: string;
+  readonly referrers?: readonly string[];
+  readonly diagnostics?: readonly SketchDiagnostic[];
+}
+
+export type DeleteSketchV2ResultV1 = DeleteSketchV2SuccessV1 | DeleteSketchV2FailureV1;
+
 export abstract class LubanFeatureRpcInterface extends RpcInterface {
   /**
    * 接口名必须是干净标识符：BentleyCloudRpcProtocol 的 URL 操作路径按 "-" 与 "/"
@@ -1834,7 +2849,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.89.0";
+  public static interfaceVersion = "1.92.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {
@@ -1868,6 +2883,32 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
 
   /** B-model v1.17：可选 `partStudioId`——缺省=legacy 单工作室读面（旧行为逐字）。 */
   public async getFeatureTree(_iModelKey: string, _partStudioId?: string): Promise<FeatureTreeEntry[]> { return this.forward(arguments); }
+
+  /**
+   * v1.91/v1.92（AF-2 W1 + 1.92 sketch owner 导出；Owner 已批准方向；
+   * **CCB-20261211-003 受理/未签**；additive 只读，default off）：历史树 typed
+   * 只读面。**方法名/参数不变，不新增 RPC 方法**。
+   *
+   * 返回共享读面的 additive union：
+   * - 旧数据（纯 feature/legacy、无 canonical sketch 行）→
+   *   `HistoryTreeReadResultV1`（`history-tree-read/1`；`base` 只读快照 pin +
+   *   canonical `rows` + 显式 `deferredRows` + `legacyRows` + display-only
+   *   `order`/`display` + 非致命 `diagnostics` + 诚实 `source`）；
+   * - 含 canonical sketch 行 → `HistorySketchTreeReadResultV192`
+   *   （`history-tree-read/2` + `contractVersion 'map-history-sketch-owner/1'`；
+   *   canonical `HistoryRowV192` + feature/sketch 端口 union）。
+   * 两种结果不会混版本；`history-tree-read/1` 的语义逐字不变（D-EX-5）。
+   *
+   * **只读/零写**：不触发 rebuild/几何求值，不分配 ID，不写 params/BIS/journal/
+   * cache/undo/push/ACL，不获取写租约。**旧 `getFeatureTree` 逐字不变**，本方法
+   * 不替换它；scope 参数语义与 `getFeatureTree` 相同（缺省=legacy 单工作室读面）。
+   * 未启用/无 canonical base 时必须是显式不可用（稳定码，建议
+   * `history/read-disabled`），不得返回空树或伪造 canonical rows/base。
+   *
+   * 方法面落地不等于 backend handler、能力启用、冻结或发布；backend 实现与
+   * web 接线按 AF-2 后续波次另行授权。
+   */
+  public async getHistoryTree(_iModelKey: string, _partStudioId?: string): Promise<HistoryTreeReadResultV1 | HistorySketchTreeReadResultV192> { return this.forward(arguments); }
   /** B-model v1.17：可选 `partStudioId`——缺省=legacy 写路径（含 legacy 写保护：库内有 scoped 分区即拒收）。 */
   public async applyFeatureOp(_iModelKey: string, _op: FeatureOp, _sessionId: string, _partStudioId?: string): Promise<FeatureOpResult> { return this.forward(arguments); }
   /**
@@ -1938,8 +2979,146 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * `opIndex`/`opId`/稳定 code。写路径仍须经 FeatureOp/写租约/ACL/事务/审计边界
    * （`sessionId` 必填且须持写租约）；ID 只由服务端 NamingService 在事务内分配并回传
    * `idMap`。不提供 drag、不提供第二草图写 API、不写 legacy `updateSketch` 通道。
+   * v1.90 additive（Draft ADR `ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10`，
+   * default off）：同一有序批次可含 `createRelation`/`updateRelation`/
+   * `deleteRelation`/`skipRelationInstance`（Mirror 首切片；其它 kind 稳定
+   * `rpc-v2/unsupported-relation-kind`）与 `idMap.kind:"relation"`；不新增
+   * 第二写方法、不接产品入口。
    */
   public async applySketchEdit(_iModelKey: string, _request: SketchEditRequestV2, _sessionId: string, _partStudioId?: string): Promise<SketchEditResultV2> { return this.forward(arguments); }
+
+  /**
+   * v1.90 additive（W-03 cutover；default-off，CCB 未签收）：新建 v2 草图。
+   *
+   * 单一服务端 `EditTxn` 内创建草图元素 + 空 v2 design（entities/vertices/
+   * constraints/externalRefs 为空；plane 为请求的完整有限正交右手架；revision=1；
+   * designHash/journalSeq 由服务端写入）——一次标准 undo 删除整张草图。
+   * 设计提交后按既有 WithOutput 语义尝试生成 output（独立内部事务；失败不
+   * 回滚已提交设计，也不把创建变成失败）。
+   *
+   * 门：`SKETCH_V2_CREATE=off`（默认/非法 fail-closed）直接返回稳定
+   * `sketch/create-v2-disabled`（不解析请求、零写）；`on` 仍须 session/ACL/
+   * 写租约/文档版本门/格式门/CommandJournal authority。请求与响应都必须经
+   * 接收端 shared 严格 parser 校验（unknown key/非 plain 对象/非正交右手架/
+   * 非法 name 一律 fail-closed）。
+   *
+   * 不修改 legacy `insertSketch` 契约/行为；不把 v2 design 写入 legacy `params`
+   * （元素仅保留空 bootstrap params）；不提供第二套写 API。
+   * `partStudioId` 为可选 scope；缺省=legacy 单工作室读写面（逐字旧行为）。
+   */
+  public async createSketchV2(
+    _iModelKey: string,
+    _request: CreateSketchV2RequestV1,
+    _sessionId: string,
+    _partStudioId?: string,
+  ): Promise<CreateSketchV2ResultV1> { return this.forward(arguments); }
+
+  /**
+   * v1.90 additive（D1 v2 sketch delete lifecycle；default-off，CCB 未签收）：
+   * 删除一张 v2 草图（唯一 v2 删除语义）。
+   *
+   * 门：`SKETCH_V2_DELETE=off`（默认/非法 fail-closed）在解析请求、寻址/读文档
+   * 之前返回稳定 `sketch/delete-v2-disabled`，零写；`on` 仍须 session/ACL/
+   * 写租约/文档版本门/格式门/CommandJournal authority。
+   *
+   * 请求与响应都必须由接收端 shared 严格 parser 校验（unknown key/非 plain/
+   * 非 canonical id/非法 pins/非法 retry key 一律 fail-closed）。服务端语义：
+   * 引用守卫（任一 feature 行结构引用该草图 -> `sketch/referenced-by-feature`
+   * + referrers，零写）→ 单一 `EditTxn`（清 drive/投影边、删 solved cache、
+   * 身份账本 tombstone、`deleteElement` 随元素级联 design/solve/output
+   * aspects、追加 CommandJournal 删除事件、一次 save）。一次删除 = 一次标准
+   * undo；失败零部分成功。幂等：同 key + 同 payload 返回原 receipt（零写），
+   * 不同 payload `sketch/idempotency-conflict`；receipt 与当前文档矛盾时
+   * `sketch/idempotency-corrupt`（绝不二次删除）。
+   *
+   * legacy `deleteSketch` 不变；`SKETCH_V2_DELETE=on` 时 legacy 对 v2 行稳定
+   * 拒收 `sketch/delete-v2-required`（错误文本承载稳定码）。不新增第二套
+   * 通用元素删除入口；不写 legacy `Sketch.params`。
+   */
+  public async deleteSketchV2(
+    _iModelKey: string,
+    _request: DeleteSketchV2RequestV1,
+    _sessionId: string,
+    _partStudioId?: string,
+  ): Promise<DeleteSketchV2ResultV1> { return this.forward(arguments); }
+
+  /**
+   * v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）：
+   * C4 v1→v2 草图迁移只读 dry-run 报告。
+   *
+   * 零写：不分配 ID、不 solver/output、不发事务、不写 journal/cache；报告只
+   * 分类现有草图行为 mappable / needs-review / recreate-only / already-v2，
+   * 返回逐树形计数、稳定 items 与内容派生的 `reportHash`（HITL 确认令牌）。
+   * 报告是文档级的（覆盖全部草图行）；`partStudioId` 只作 scope 提示，必须
+   * 指向存在的 Part Studio，当前不缩小报告范围。`sessionId` 只读可省略。
+   * 方法门：`SKETCH_V2_MIGRATION_RPC=off`（默认）返回稳定
+   * `sketch/migration-disabled`，不解析参数、不读设计。
+   */
+  public async getSketchV2MigrationReport(
+    _iModelKey: string,
+    _partStudioId?: string,
+    _sessionId?: string,
+  ): Promise<SketchMigrationReportResult> { return this.forward(arguments); }
+
+  /**
+   * v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）：
+   * HITL 确认后的 C4 迁移提交。
+   *
+   * `request.reportHash` 必须等于调用时重新计算的 dry-run `reportHash`，
+   * 且 `confirm:true`；每个 mappable 草图一个 EditTxn，needs-review/
+   * recreate-only 一律不写。逐项报告，绝不整批假成功；失败/部分应用由调用方
+   * 用迁移前备份回滚（本方法不创建/恢复文件备份）。幂等：同一 `reportHash`
+   * 成功后重试返回已验证 no-op；迁移后用户已编辑（nominalSource 已清除）时
+   * 重试 `sketch/base-stale` 零写。写路径沿用写租约/ACL/session/审计
+   * （`sessionId` 必填且须持写租约）。
+   */
+  public async applySketchV2Migration(
+    _iModelKey: string,
+    _request: SketchV2MigrationApplyRequest,
+    _sessionId: string,
+    _partStudioId?: string,
+  ): Promise<SketchMigrationApplyResult> { return this.forward(arguments); }
+
+  /**
+   * v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）：
+   * C4 迁移只读回读校验。
+   *
+   * 校验当前 v2 行的设计 hash/revision、迁移证据（migrationId/sourceParamsHash）、
+   * NamedRecord 身份与已存在的 SketchOutputRecord 的 designHash/revision 一致性；
+   * `reportHash` 绑定被确认的 dry-run 批次（提交后当前报告 hash 变化，因此按
+   * 派生 batch id 查找迁移证据）。零写：不重算 output/Region、不重建、不迁移。
+   */
+  public async verifySketchV2Migration(
+    _iModelKey: string,
+    _request: SketchV2MigrationVerifyRequest,
+    _sessionId: string,
+    _partStudioId?: string,
+  ): Promise<SketchMigrationVerifyResult> { return this.forward(arguments); }
+
+  /**
+   * v1.90 additive（Owner 2026-12-09 C3 read slice；default-off，CCB 未签收）：
+   * 只读读取已持久化的 v2 `SketchOutput`（1.0.5 `SketchOutputRecord`）。
+   *
+   * 返回 ready（sketchId / sketchRevision / designHash / outputRevision +
+   * 共享 `SketchOutput`，含 RegionId/signature/loops/curves/validity）或稳定
+   * `sketch/output-unavailable`（reason 见 `SketchV2OutputUnavailableReason`）。
+   * 响应必须由接收端用 shared `validateSketchV2OutputReadResultV1` 严格校验
+   * （unknown key、canonical ID、Region/loop 形状、outputRevision 正整数；
+   * 不合法 fail-closed）。
+   *
+   * **只读/零写**：不生成/重建 output、不 solve、不写 BIS/journal/cache、
+   * 不分配 RegionId、不迁移、不回退 legacy `Sketch.params`。stored record 必须
+   * 与当前 design head（revision/designHash/scope）严格一致且通过
+   * `consumeSketchOutput` 门；否则不返回任何部分输出。方法门：
+   * `SKETCH_V2_OUTPUT_RPC=off`（默认）返回 `rpc-disabled`，不解析 sketchId、
+   * 不打开/读取文档。`partStudioId` 为可选 scope 提示（语义同既有读面）；
+   * `sessionId` 不适用（只读）。
+   */
+  public async getSketchV2Output(
+    _iModelKey: string,
+    _sketchId: string,
+    _partStudioId?: string,
+  ): Promise<SketchV2OutputReadResultV1> { return this.forward(arguments); }
 
   /** v1.71（ADR-0020）：读当前 Part Studio 变量表（缺省=legacy scope 读面）。纯读，无租约门禁；
    * 变量表元素按需创建，旧库无该元素时返回空数组。 */

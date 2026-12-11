@@ -763,6 +763,13 @@ export interface SurfaceRefV2 extends RefEnvelopeV2 {
  * never a candidate-search key. `paramsVersion` is required so the exported
  * type matches the new-write strict parser (G-10); v1 read compatibility stays
  * on `identity.RegionRef` where `paramsVersion` remains optional.
+ *
+ * v1.90 C3 region selection (unpublished 1.90.0 train): the optional
+ * `designHash` is the canonical `sha256:<64 lowercase hex>` design-head pin a
+ * FeatureOp `regionRefs` entry may carry. It never participates in candidate
+ * search (ID-first stays `sketchId` + `regionId`); it is a consistency pin the
+ * feature consumer checks against the strict design head. Existing v1.90
+ * region refs remain valid without it.
  */
 export interface RegionRefV2 extends RefEnvelopeV2 {
   readonly kind: "region";
@@ -770,6 +777,8 @@ export interface RegionRefV2 extends RefEnvelopeV2 {
   readonly regionId: RegionId;
   readonly signature?: string;
   readonly sketchRevision?: number;
+  /** Canonical design-head pin (`sha256:<64 lowercase hex>`) when present. */
+  readonly designHash?: string;
   readonly paramsVersion: 1 | 2;
 }
 
@@ -872,7 +881,7 @@ const REF_V2_KEYS: Readonly<Record<PersistentRefV2Kind, readonly string[]>> = Ob
   plane: ["kind", "refVersion", "scope", "planeId"],
   curve: ["kind", "refVersion", "scope", "curveId"],
   surface: ["kind", "refVersion", "scope", "surfaceId"],
-  region: ["kind", "refVersion", "scope", "sketchId", "regionId", "signature", "sketchRevision", "paramsVersion"],
+  region: ["kind", "refVersion", "scope", "sketchId", "regionId", "signature", "sketchRevision", "designHash", "paramsVersion"],
   part: ["kind", "refVersion", "scope", "partId"],
   feature: ["kind", "refVersion", "scope", "featureInstanceId", "portId"],
   sketch: ["kind", "refVersion", "scope", "sketchId"],
@@ -899,6 +908,9 @@ const SKETCH_VERTEX_POINT_ROLES = Object.freeze([
   "fitPoint",
   "handle",
 ] as const);
+
+/** Canonical v2 design hash pin (`sha256:<64 lowercase hex>`). */
+const REGION_DESIGN_HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
 /**
  * Parse a sketch-vertex role and return a own-data copy. A plain object role
@@ -1075,6 +1087,17 @@ export function parsePersistentRefV2(value: unknown, path = "persistentRef"): Pe
         }
         signature = record.signature;
       }
+      let designHash: string | undefined;
+      if (record.designHash !== undefined) {
+        if (typeof record.designHash !== "string" || !REGION_DESIGN_HASH_PATTERN.test(record.designHash)) {
+          fail(
+            "persistent-ref-v2/invalid-ref",
+            `${path}.designHash`,
+            "designHash must be sha256:<64 lowercase hex>",
+          );
+        }
+        designHash = record.designHash;
+      }
       return ownRecord<RegionRefV2>({
         kind,
         refVersion: 2,
@@ -1084,6 +1107,7 @@ export function parsePersistentRefV2(value: unknown, path = "persistentRef"): Pe
         paramsVersion: record.paramsVersion,
         ...(sketchRevision === undefined ? {} : { sketchRevision }),
         ...(signature === undefined ? {} : { signature }),
+        ...(designHash === undefined ? {} : { designHash }),
       });
     }
 
