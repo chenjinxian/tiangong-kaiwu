@@ -597,9 +597,8 @@ preview=commit 是已冻结设计，不因 B-lite/1.0.7 的实现而变成产品
 ## 9. 旧代码处置原则
 
 > 本节只给原则与分类，不授权任何删除；实际删除须独立审计、证据与 HITL。
-> 详细清理清单/链接计划由另一任务产出；本文仅留占位：
-> `docs/architecture/OLD-CODE-CLEANUP-PLAN-2026-12-11.md`（预期路径，
-> 本文不创建、不预判其结论）。
+> 详细清理清单见 `docs/architecture/OLD-CODE-CLEANUP-PLAN-2026-12-11.md`
+>（Proposed，2026-12-11；基于只读盘点，非执行/非批准；本文不预判其结论）。
 
 ### 9.1 总原则
 
