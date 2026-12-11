@@ -1,5 +1,10 @@
 # Onshape 草图/约束/特征全量严格复刻 + 全语料示例验证 Implementation Plan
 
+> **状态：Superseded（2026-12-08）**。本计划不再作为现行执行路线；当前 Phase 1 以
+> [`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](../../architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)
+> 与 145 行矩阵/437 任务 backlog 为准。本文件保留为历史计划与 ADR/AIRR 引用
+> （ADR-0021..0025 等），不得据此新增 v1 能力或作为当前排期依据。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把草图、约束、特征全部按 Onshape 严格对齐（UI/交互/契约/后端/求解器/几何内核/持久化/撤销逐项验收），并把私有语料中的全部 Onshape 示例（526 文档 / 1,505 PS 目录 / 1,685 API Part Studio）建成 strict/approx/blocked 三态测试资产。

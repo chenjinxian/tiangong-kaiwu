@@ -1,0 +1,5437 @@
+{
+  "schemaVersion": 1,
+  "kind": "phase1-onshape-parity-matrix",
+  "status": "proposed-planning-only",
+  "ownerDecision": {
+    "decision": "A",
+    "date": "2026-12-08",
+    "scope": "two-ring Phase 1 (P1-A core + P1-B 1C/config)",
+    "oneToOneOnshape": true,
+    "freecadRole": "implementation-reference-only"
+  },
+  "normativeSource": "Onshape live 1:1; Onshape Help secondary; FreeCAD not normative",
+  "freecadBoundary": "FreeCAD answers how to implement, not what to build; conflicts resolve to Onshape",
+  "gate": "G0 NO-GO; G1 formal 0/15; G2 not frozen; G3 not started; Stage 1 not started; no release",
+  "sourceMarkdown": "docs/architecture/PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md",
+  "sourceSha256": "e5ab796f06f8ab77a3429d038d5376a039d188f980491ecc5af501fab519e50d",
+  "counts": {
+    "total": 145,
+    "byPrefix": {
+      "sketch.creation": 21,
+      "sketch.edit": 10,
+      "sketch.constraints": 18,
+      "sketch.dimensions": 10,
+      "sketch.diagnostics": 11,
+      "features": 53,
+      "featureTree": 12,
+      "uiFramework": 10
+    },
+    "byPhase": {
+      "P1A": 124,
+      "P1B": 20,
+      "P2": 2
+    }
+  },
+  "rows": [
+    {
+      "id": "SK-C01",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Line",
+      "xjStatus": "U（Sketch.Line）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C02",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Midpoint line",
+      "xjStatus": "U（Sketch.Midline）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C03",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Rectangle (corner)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C04",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Center rectangle",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C05",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Aligned rectangle",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A/B",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C06",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Circle (center)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C07",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Circle (3-point perimeter)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C08",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Ellipse",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI",
+        "KN"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C09",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Elliptical arc",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI",
+        "KN"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C10",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Arc (3-point)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C11",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Center arc",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C12",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Tangent arc",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C13",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Conic",
+      "xjStatus": "M（gated；shared 无 conic kind）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI",
+        "KN"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "reviewed",
+        "pointer": "OS-LIVE-SK-C13-01",
+        "types": [
+          "OS-UI",
+          "OS-DEF",
+          "OS-BEH",
+          "OS-GEO"
+        ],
+        "notes": "Default rho=0.5; 0.3/0.7 accepted with different shapes. Owner confirmed 2026-12-08 (reviewed; accepted pending). Gap capture OS-LIVE-SK-C13-02 (captured operator trace, not accepted): only 0<rho<1 accepted; 1.0/2.0/2.9/3.0/10/0/negative/blank/non-numeric rejected silently (green check disabled, no error text); delete+undo restores; degenerate case succeeds (sub-cases pending); screenshot/DOM pending; no second-person review. Owner 2026-12-08 waived C1 for implementation start (reviewed + Owner general behavior/C13 operator trace); not accepted/F; C2-C6 remain applicable."
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C14",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Polygon (inscribed)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A/B",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C15",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Polygon (circumscribed)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A/B",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C16",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Spline",
+      "xjStatus": "U（v1 4 控制点）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C17",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Bezier",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C18",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Spline control point",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C19",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Point",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C20",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Text",
+      "xjStatus": "M（gated；需字体轮廓引擎）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI",
+        "KN"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "reviewed",
+        "pointer": "OS-LIVE-SK-C20-01",
+        "types": [
+          "OS-UI",
+          "OS-DEF",
+          "OS-BEH",
+          "OS-GEO"
+        ],
+        "notes": "Default Open Sans/250; many fonts; Bold/Italic normal; =1+1/=#foo accepted but on-canvas =#foo literal; expression semantics unresolved; failures pending Owner confirmed 2026-12-08; accepted pending known gaps. Owner directive 2026-12-08: stop further gap capture; general observed behavior: reasonable operations succeed, unreasonable operations are rejected silently with no prompt; per-row error/undo/conflict (or exact font/expression/failure) not individually captured; stays reviewed, not accepted. Owner 2026-12-08 waived C1 for implementation start (reviewed + Owner general behavior/C13 operator trace); not accepted/F; C2-C6 remain applicable."
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-C21",
+      "section": "2. 矩阵 A：草图创建实体（Onshape 21 工具）",
+      "onshapeBenchmark": "Slot",
+      "xjStatus": "U（多模式）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A/B",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E01",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Trim",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E02",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Extend",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E03",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Split",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E04",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Offset",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E05",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Fillet",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E06",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Chamfer",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E07",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Mirror",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E08",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Linear/Circular Pattern",
+      "xjStatus": "U（独立副本，非参数化关系）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E09",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Transform (move/rotate/scale)",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-E10",
+      "section": "3.1 编辑工具（Onshape 10 工具）",
+      "onshapeBenchmark": "Use/Project",
+      "xjStatus": "U（use/projection）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A/B",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K01",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Coincident",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K02",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Concentric",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K03",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Parallel",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K04",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Tangent",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K05",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Horizontal",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K06",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Vertical",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K07",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Perpendicular",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K08",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Equal",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K09",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Midpoint",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K10",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Normal",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "reviewed",
+        "pointer": "OS-LIVE-SK-K10-01",
+        "types": [
+          "OS-UI",
+          "OS-DEF",
+          "OS-BEH"
+        ],
+        "notes": "Manual apply captured: line became normal to spline, glyph visible; error/undo pending Owner confirmed 2026-12-08; accepted pending known gaps. Owner directive 2026-12-08: stop further gap capture; general observed behavior: reasonable operations succeed, unreasonable operations are rejected silently with no prompt; per-row error/undo/conflict (or exact font/expression/failure) not individually captured; stays reviewed, not accepted. Owner 2026-12-08 waived C1 for implementation start (reviewed + Owner general behavior/C13 operator trace); not accepted/F; C2-C6 remain applicable."
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K11",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Pierce",
+      "xjStatus": "U（line/arc；spline/ellipse fail-closed）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K12",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Symmetric",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K13",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Fix",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K14",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Curvature",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "reviewed",
+        "pointer": "OS-LIVE-SK-K14-01",
+        "types": [
+          "OS-UI",
+          "OS-DEF",
+          "OS-BEH"
+        ],
+        "notes": "Manual apply captured: two splines G2, geometry changed, glyphs visible; error/undo pending Owner confirmed 2026-12-08; accepted pending known gaps. Owner directive 2026-12-08: stop further gap capture; general observed behavior: reasonable operations succeed, unreasonable operations are rejected silently with no prompt; per-row error/undo/conflict (or exact font/expression/failure) not individually captured; stays reviewed, not accepted. Owner 2026-12-08 waived C1 for implementation start (reviewed + Owner general behavior/C13 operator trace); not accepted/F; C2-C6 remain applicable."
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K15",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Flow",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "reviewed",
+        "pointer": "OS-LIVE-SK-K15-01",
+        "types": [
+          "OS-UI",
+          "OS-DEF",
+          "OS-BEH"
+        ],
+        "notes": "Manual apply captured: G3 flow glyph near spline junction; error/undo pending Owner confirmed 2026-12-08; accepted pending known gaps. Owner directive 2026-12-08: stop further gap capture; general observed behavior: reasonable operations succeed, unreasonable operations are rejected silently with no prompt; per-row error/undo/conflict (or exact font/expression/failure) not individually captured; stays reviewed, not accepted. Owner 2026-12-08 waived C1 for implementation start (reviewed + Owner general behavior/C13 operator trace); not accepted/F; C2-C6 remain applicable."
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K16",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Auto inference/auto constraints",
+      "xjStatus": "P（仅 1.0mm 端点焊接）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K17",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Intersection",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-K18",
+      "section": "3.2 约束（Onshape 15 手动 + 自动推断/交点/象限）",
+      "onshapeBenchmark": "Quadrant（椭圆/圆弧象限点）",
+      "xjStatus": "M（catalog 无 Quadrant kind）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D01",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Linear/distance",
+      "xjStatus": "U/P",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U",
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D02",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Angle",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D03",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Radius",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D04",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Diameter",
+      "xjStatus": "U",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D05",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Arc length",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D06",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Spline point spacing",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D07",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Sketch-to-plane",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D08",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Centerline",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D09",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Horizontal/vertical/min-distance variants",
+      "xjStatus": "U/P",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U",
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-D10",
+      "section": "3.3 尺寸（Onshape 9 类）",
+      "onshapeBenchmark": "Driven/driving + tolerance/units/negative rules",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "DA",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G01",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "DOF/Fully/Under/Over 展示",
+      "xjStatus": "P（仅颜色/status，无面板）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G02",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Constraint manager（Type/Mode/Status）",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G03",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Profile inspector / open loops",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G04",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Conflict/redundant/partial redundant 定位",
+      "xjStatus": "P（仅 status；无完整诊断）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G05",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Auto-inference/auto-constraint on draw/drag",
+      "xjStatus": "P（1.0mm 焊接；无完整推断）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G06",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Drag solving（拖拽时连续求解）",
+      "xjStatus": "P（客户端预览 + 一次整表提交）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G07",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Accept-as-driven",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G08",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Session grouping/undo/cancel",
+      "xjStatus": "P（逐工具事务；取消不回滚子工具）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G09",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "Variables/expressions/units",
+      "xjStatus": "U/P（v1 算术；v2 单位感知但草图尺寸未持久表达式）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U",
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "DA",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G10",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "External refs/projection",
+      "xjStatus": "U/P（fail-closed；同文档）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U",
+        "P"
+      ],
+      "freecadReference": "A/B",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "SO",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "SK-G11",
+      "section": "3.4 诊断与生命周期（Onshape 诊断/会话）",
+      "onshapeBenchmark": "v2 design/persist/edit batch",
+      "xjStatus": "S（default off；隔离真栈 PASS）",
+      "xjStatusCode": "S",
+      "xjStatusCodes": [
+        "S"
+      ],
+      "freecadReference": "C",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "ID",
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-1",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Feature framework/dialog/tree",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "C",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-2-01",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Extrude",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-2-02",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Revolve",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-2-03",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Sweep",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-2-04",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Loft",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-2-05",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Thicken",
+      "xjStatus": "B（blocked-license）",
+      "xjStatusCode": "B",
+      "xjStatusCodes": [
+        "B"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-2-06",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Enclose",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-3-01",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Fillet（含 variable/partial/full round）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-3-02",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Face Blend",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-3-03",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Chamfer（含 distance-angle 等）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-3-04",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Draft",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-3-05",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Body Draft",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-4-01",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Rib",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-4-02",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Shell（含 hollow）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-4-03",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Hole（含标准孔径/钻表/螺纹）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-4-04",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "External Thread",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-01",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Linear Pattern",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-02",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Circular Pattern",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-03",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Curve Pattern",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "EX",
+        "KN"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-04",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Mirror（part/feature/face/new body）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-05",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Boolean（Union/Subtract/Intersect/Bodies）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-06",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Split（both sides/surface/keep tools）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "EX",
+        "KN"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-5-07",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Transform（7 modes）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-6-01",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Wrap",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-6-02",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Emboss",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-6-03",
+      "section": "4.1 框架、基础造体、Blend、壁/孔/螺纹、Pattern/Boolean",
+      "onshapeBenchmark": "Decal",
+      "xjStatus": "M（gated；非几何）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-7-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Delete Part",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-7-02",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Delete Face（Heal/Cap/Leave open）",
+      "xjStatus": "B（blocked-kernel；edge-only）",
+      "xjStatusCode": "B",
+      "xjStatusCodes": [
+        "B"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-7-03",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Move Face（offset/translate/rotate）",
+      "xjStatus": "P（仅 offset）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-7-04",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Replace Face",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-7-05",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Modify Fillet",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-8-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Plane（任意面/边参考）",
+      "xjStatus": "P（cPlane 基准面/偏移）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "ID",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-8-02",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Helix",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-8-03",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Mate Connector",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "ID",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-9-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Derived",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-9-02",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Variable（Variable Studio/文档级）",
+      "xjStatus": "P（per-PS 变量表）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-9-03",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Query Variable",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-9-04",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Composite Part",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-9-05",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Tag",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-9-06",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Add Custom Features（FeatureScript）",
+      "xjStatus": "M / out-of-scope",
+      "xjStatusCode": "X",
+      "xjStatusCodes": [
+        "X"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P2",
+      "phases": [
+        "P2"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-10-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Surface 7 tools（Offset/Boundary/Fill/Move Boundary/Ruled/Mutual Trim/Constrained）",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "C",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "KN",
+        "EX",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-10-02",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Curve 11 tools（Projected/3D Fit/Bridging/Composite/Intersection/Trim/Isocline/Offset/Isoparametric/Edit/Routing）",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "C",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "KN",
+        "EX",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-11-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Sheet Metal（14+ 工具/表/展开图）",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-11-02",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Frames（profile/path/corner/cut list）",
+      "xjStatus": "M（gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-11-03",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Flex PCB",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "KN",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-12-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "MBD/PMI/GD&T/Inspection",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-12-02",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Materials/Appearance",
+      "xjStatus": "M（部分 gated）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-12-03",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Tables（Hole/Variable/Inspection/Custom）",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-13-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Creation type / result operation / end conditions 矩阵",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "A",
+      "freecadLevel": "A",
+      "structuralPrerequisites": [
+        "EX",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-14-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Outputs/ports/多输出/多 body/merge scope",
+      "xjStatus": "P（无 ports）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-15-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Feature state/rebuild/rollback/suppression",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "C",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-16-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Configurations",
+      "xjStatus": "M（按钮占位）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "F-17-01",
+      "section": "4.2 直接编辑、构造/参考、参数化复用",
+      "onshapeBenchmark": "Custom Features/FeatureScript",
+      "xjStatus": "out-of-scope",
+      "xjStatusCode": "X",
+      "xjStatusCodes": [
+        "X"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P2",
+      "phases": [
+        "P2"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-01",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "持久有序树 + typed rows",
+      "xjStatus": "P（扁平 FeatureTreeEntry）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "C（Group/claimChildren）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "DA"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-02",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "任意位置 insert",
+      "xjStatus": "M（永远 append）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "C（Body::insertObject）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-03",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "任意中间 delete",
+      "xjStatus": "M（tail-only）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "C（Body::removeObject）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-04",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "任意 reorder（依赖守卫）",
+      "xjStatus": "C（RPC 有；UI 无；纯链被拒）",
+      "xjStatusCode": "C",
+      "xjStatusCodes": [
+        "C"
+      ],
+      "freecadReference": "C（MoveFeatureInTree/拖拽）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-05",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "Rollback cursor/Final 预览",
+      "xjStatus": "M（装饰条）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "C（Tip）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-06",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "Suppression 透明跳过/级联",
+      "xjStatus": "P（boolean；NEW-body 冻结旧几何）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "C（Suppressed=BaseFeature 形状）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-07",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "查看依赖/依赖边",
+      "xjStatus": "M（禁用）",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "C（BaseFeature/FeatureDrives）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-08",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "诊断/warning/fault 状态",
+      "xjStatus": "P（仅 status 红显）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B（错误过滤/Tip 图标）",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-09",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "Variables/Variable Studio 行",
+      "xjStatus": "P（独立变量段）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B（VarSet/Spreadsheet）",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "DA",
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A/P1B",
+      "phases": [
+        "P1A",
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-10",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "Configurations",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "DA",
+        "EX",
+        "UI"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-11",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "一组=一次 undo；push 边界",
+      "xjStatus": "P（C7 组未接产品；push 清 undo）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "C（booked tx/命令组）",
+      "freecadLevel": "C",
+      "structuralPrerequisites": [
+        "EX",
+        "ID"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "FT-12",
+      "section": "5.1 特征树/历史",
+      "onshapeBenchmark": "ports/多输出消费",
+      "xjStatus": "C（参考模型）",
+      "xjStatusCode": "C",
+      "xjStatusCodes": [
+        "C"
+      ],
+      "freecadReference": "B（AddSubShape 折中）",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "EX"
+      ],
+      "evidence": [
+        "E0",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-01",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "Ribbon/命令/能力门禁",
+      "xjStatus": "U（76 项：25 full/51 gated）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-02",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "特征对话框全选项/默认值",
+      "xjStatus": "P（大量 disabled）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI",
+        "EX"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-03",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "草图工具条/约束/尺寸",
+      "xjStatus": "U/P（12 约束；5 尺寸）",
+      "xjStatusCode": "U",
+      "xjStatusCodes": [
+        "U",
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI",
+        "SO"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-04",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "草图诊断三面板",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "B（Messages/Constraints/Elements）",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI",
+        "SO"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-05",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "特征树交互（insert/delete/reorder/rollback/suppress）",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B/C",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI",
+        "EX"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-06",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "选择/预览/HITL/失败恢复",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI",
+        "EX"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-07",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "变量/表达式/单位 UI",
+      "xjStatus": "P",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI",
+        "DA"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-08",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "配置 UI",
+      "xjStatus": "M",
+      "xjStatusCode": "M",
+      "xjStatusCodes": [
+        "M"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "UI",
+        "DA"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1B",
+      "phases": [
+        "P1B"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-09",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "v2 sketch read/edit UI",
+      "xjStatus": "S（默认 off；无 React 调用）",
+      "xjStatusCode": "S",
+      "xjStatusCodes": [
+        "S"
+      ],
+      "freecadReference": "D",
+      "freecadLevel": "D",
+      "structuralPrerequisites": [
+        "UI",
+        "EX"
+      ],
+      "evidence": [
+        "E3",
+        "E5"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    },
+    {
+      "id": "UI-10",
+      "section": "5.2 UI 框架（全部 UI 的前提）",
+      "onshapeBenchmark": "全量入口覆盖（含 gated 诚实禁用）",
+      "xjStatus": "P（25/76 可用）",
+      "xjStatusCode": "P",
+      "xjStatusCodes": [
+        "P"
+      ],
+      "freecadReference": "B",
+      "freecadLevel": "B",
+      "structuralPrerequisites": [
+        "UI"
+      ],
+      "evidence": [
+        "E3"
+      ],
+      "phase": "P1A",
+      "phases": [
+        "P1A"
+      ],
+      "normativeSource": "Onshape live 1:1 (Onshape Help secondary)",
+      "freecadRole": "implementation-reference-only",
+      "onshapeEvidence": {
+        "status": "not-collected",
+        "pointer": null,
+        "types": []
+      },
+      "acceptanceStatus": "not-started",
+      "notes": ""
+    }
+  ]
+}

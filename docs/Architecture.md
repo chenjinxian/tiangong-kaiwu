@@ -4,7 +4,7 @@
 >
 > **代码归属**：本文所述后端服务 `modeling-server`（:5401）与 `webhook-agent`（:5402）的源码在私有仓 **luban-backend**，文中以组件/符号名（如 `main.ts`）指代该私有仓模块，不写私有文件路径。本仓公开侧只**消费产物**：imodelhub / webhook-agent 以 **GHCR 镜像**进栈（`docker-compose.yml` 零后端 build），MS 以 **GitHub Releases 产物**（`scripts/fetch-backend.ps1` → `dist-backend\`）+ `scripts/start-ms-host.ps1` 宿主运行。
 >
-> **几何内核**：平台使用**真形（TrueForm）几何内核**（私有仓），只经 `SolidKernel.h` 契约接入；不使用第二套几何内核。
+> **几何内核**：受控生产基线是 **ACIS Modeler + Polyhedra**（私有仓，经 `SolidKernel.h`/Modeler 边界接入）；**真形（TrueForm）是长期自研第二后端**，契约优先，TF0；M1/TF4 前不得写入或切换（Owner D-01 A，2026-12-06，见 `architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）。不得把 TrueForm 表述为当前唯一内核。
 
 ## 系统架构
 

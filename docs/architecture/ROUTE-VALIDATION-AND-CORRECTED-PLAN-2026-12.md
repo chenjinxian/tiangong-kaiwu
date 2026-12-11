@@ -1,6 +1,10 @@
 # 技术路线验证与修正后的完整开发计划（2026-12）
 
 > 状态：**Route Validation + Corrected Plan；只读/验证结论，不是 Gate、不是 ADR 冻结、不是实现授权。**
+> **状态更新（2026-12-08）：route-validation/历史输入；执行计划已被 MAP v2.1
+> （[MODELING-ARCHITECTURE-PROGRAM-2026-12.md](./MODELING-ARCHITECTURE-PROGRAM-2026-12.md)）
+> 与 Phase 1 总计划（[PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。本文保留为路线验证证据，不是当前执行计划。**
 > 依据：四份独立只读审计（代码迁移可行性、Onshape 全链条需求、EDE/BIS 底座能力、
 > 原生求解器集成）+ 现有架构/评估/W4 证据。未运行新栈/e2e/ctest。
 > 目标：在 iModel/BIS/EDE 上构建 Onshape 级工业云 CAD；先证明路线，再按计划实现。

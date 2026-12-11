@@ -43,7 +43,28 @@
 | X-32 | P0-06（schema 迁移）/ AG1 M3 | **ACCEPTED RESIDUAL（2026-12-07 Owner directive）**：`applyLubanCad104Migration` 直接服务调用按 schema/version/naming/params/sketch 顺序执行，**不是跨阶段 all-or-nothing**；失败可能留下已提交的前序阶段。**支持路径仅为维护 CLI/staged**（`migrate-lubancad --apply --backup`：本地备份 + manifest + staging 同目录 copy + 成功原子替换；失败目标零写/备份保留）；直接调用服务 API 不在支持范围。 | 直接服务调用者可能观察到部分阶段提交；无跨阶段回滚保证 | M3/后端/数据 | 2027-03-31（季度复核；随 M3/产品迁移 UX 复核） | **已接受为残余，不做代码改动**：文档/发布说明明确只支持 CLI/staged 路径；保留阶段内单事务与失败零写；若未来直接服务 API 成为产品路径，另行 ADR 设计跨阶段事务/补偿与故障注入证据。不得宣称跨阶段全有或全无。 |
 | X-33 | P0-04/P0-06（schema）/ OD-IP-2 | **INTERIM（2026-12-07，owner-approved scoped）**：拓扑 `TopologyBinding` 的 `outputRevision` 最小权威存储在既有 `DocumentIdentity` 元素 `jsonProperties.luban.outputRevision`（版本化严格标记：文档级单调 sequence + 每 Feature 最近成功求值 revision；只在该 FeatureOp `EditTxn` 内写，undo/redo 历史回放不 stamp），而不是 AG1-BIS-SCHEMA-BACKEND-DESIGN 中的 `FeaturePort` element + `OutputRevision` aspect。原因：owner D-2026-12-07-04 要求先实现/批准权威再分配 binding，而 FeaturePort schema 形状仍属设计（ADR-G2-05 Proposed / OPEN-BIS-5，schema ADR 未批）。当前影响：只有隐式 `main` 输出 port、无 FeaturePort 元素；authority 与 binding 同事务、缺失/损坏/前向版本 fail closed；revision-scoped binding 语义（同 kernel id 不同 output revision = 不同 binding）已按 BIS B0 模型实现。 | 架构/后端 | schema ADR 批准后下一迁移窗口（不晚于 FeaturePort 落地） | 按批准的 schema ADR 迁移到 `FeaturePort`/`OutputRevision`（或正式修订该设计并登记），迁移写 id-map/回读校验/回滚 fixture；迁移前不得宣称 FeaturePort 完成或多 output port。 |
 | X-34 | P0-04/P0-06（journal/ledger）/ ADR-MAP-09 | **INTERIM（2026-12-08，owner-approved scoped）**：ADR-MAP-09 `CommandJournal` 的 durable **non-undoable high-water** 暂存在服务端 ledger（不是可被 native undo 删除的 BIS 行），保证 `journalSeq` 跨重启、native undo、失败多事务组回滚均不复用；journal 事件仍以 `OpLogEntry opType=commandJournal` 持久化，ledger 只存高水位/epoch 校验，不复制事件、不存几何/身份。落地前 Q-7/token 获取保持 disabled。 | 架构/后端 | 正式 journal/ledger schema ADR 批准后的迁移窗口 | 迁移到批准的 BIS/ledger schema；验证重启/undo/失败组 no-reuse、跨文档隔离与回滚 fixture；迁移前不得宣称 Q-7/严格 no-reuse 完成。 |
+| X-35 | CCB/ARB 非 requester 独立签署（CONTRACT-CHANGE-BOARD §4；P0-04 流程） | **单人项目治理例外（2026-12-11，Owner 指令）**：`CCB-20261211-001`（1.91.0 additive 只读 `getHistoryTree`）的 CCB Approver 与 ARB 均由 Owner `chenjinxian` 签署；requester 亦为 P1 Architecture/Platform。原因：项目无独立 CCB/ARB 评审者。类型：治理/流程例外（非技术 P0 豁免，不豁免安全/许可/数据迁移红线）。 | 该条目由同一人担任 requester/approver/owner；独立复核不可得；不得据此宣称多人治理或作为其他条目先例；1.91 未发布、未产品启用、未 Shipped。 | Owner（chenjinxian） | 一旦存在独立评审者立即失效；否则 2027-03-31（季度复核） | 一旦存在独立评审者，后续 contract change 必须由非 requester 独立签署；本例外仅覆盖 `CCB-20261211-001`；不得作为多人项目自批先例；记录角色+日期；复核本表。 |
+| X-36 | CCB/ARB 非 requester 独立签署（CONTRACT-CHANGE-BOARD §4；P0-04 流程） | **单人项目治理例外（2026-12-11，Owner 指令）**：B-lite 私有 iModel schema **1.0.6 additive**（`HistoryRowProjection`/`HistoryProjectionState`）与持久 revision 语义的 ARB/CCB 均由 Owner `chenjinxian` 签署；对应 `CCB-20261211-002`；无公共 shared/RPC/wire DTO 变化。原因：项目无独立 CCB/ARB 评审者。类型：治理/流程例外（非技术 P0 豁免，不豁免安全/许可/数据迁移红线）。 | 同一人担任 requester/approver/owner；独立复核不可得；不得据此宣称多人治理或作为其他条目先例；1.0.6 未发布、未产品启用、未回填/迁移。 | Owner（chenjinxian） | 一旦存在独立评审者立即失效；否则 2027-03-31（季度复核） | 仅覆盖 B-lite 1.0.6/revision；一旦存在独立评审者，后续 contract change 必须由非 requester 独立签署；不得作为多人项目自批先例；记录角色+日期；复核本表。 |
+| X-37 | CCB/ARB 非 requester 独立签署（CONTRACT-CHANGE-BOARD §4；P0-04 流程） | **单人项目治理例外（2026-12-11，Owner 指令延续）**：shared **1.92.0** sketch owner/ports/input additive 与私有 **1.0.7** sketch row projection schema 的 ARB/CCB 均由 Owner `chenjinxian` 签署；对应 `CCB-20261211-003`；类型：治理/流程例外（非技术 P0 豁免）。 | 同一人担任 requester/approver/owner；独立复核不可得；不得据此宣称多人治理或作为其他条目先例；1.92/1.0.7 未发布、未产品启用、未回填/迁移；真栈 42 checks 仅 default-off。 | Owner（chenjinxian） | 一旦存在独立评审者立即失效；否则 2027-03-31（季度复核） | 仅覆盖 CCB-20261211-003（1.92/1.0.7）；有独立评审者后后续 contract change 必须独立签署；不得作为多人项目自批先例；记录角色+日期；复核本表。 |
+| X-38 | CCB/ARB 非 requester 独立签署（CONTRACT-CHANGE-BOARD §4；P0-04 流程） | **单人项目治理例外（2026-12-11，Owner 指令延续）**：R2 精确版本门（私有 backend 读侧版本投影）的 ARB/CCB 由 Owner `chenjinxian` 签署；对应 `CCB-20261211-004`；无公共 RPC/DTO 变更；default off。 | 同一人担任 requester/approver/owner；独立复核不可得；不得据此宣称多人治理或作为其他条目先例；R2 未产品启用/发布；shadow 真栈未证明。 | Owner（chenjinxian） | 一旦存在独立评审者立即失效；否则 2027-03-31（季度复核） | 仅覆盖 CCB-20261211-004；有独立评审者后后续 change 必须独立签署；不得作为多人项目自批先例；记录角色+日期；复核本表。 |
 
+> 2026-12-11（单人项目治理例外）：新增 **X-35**——`CCB-20261211-001` 的
+> CCB Approver 与 ARB 均由 Owner `chenjinxian` 签署（项目无独立 CCB/ARB
+> 评审者）；仅覆盖该条目；一旦存在独立评审者，后续 contract change 必须由
+> 非 requester 独立签署；不得作为多人项目自批先例。该例外是治理/流程例外，
+> 不豁免安全/许可/数据迁移红线；1.91 未发布、未产品启用、未 Shipped；
+> Gate/Stage 不变。
+>
+> 2026-12-11（单人项目治理例外，续）：新增 **X-36**——B-lite 私有 iModel
+> schema 1.0.6 additive 与持久 revision 语义的 ARB/CCB 均由 Owner
+> `chenjinxian` 签署（对应 `CCB-20261211-002`）；仅覆盖该项；条件同 X-35；
+> 1.0.6 未发布、未产品启用、未回填/迁移；Gate/Stage 不变。
+>
+> 2026-12-11（单人项目治理例外，续）：新增 **X-37**（CCB-20261211-003；
+> shared 1.92 + 私有 1.0.7）与 **X-38**（CCB-20261211-004；R2），ARB/CCB
+> 均由 Owner `chenjinxian` 签署；仅覆盖各自条目；条件同前；均 default off、
+> 未发布/未启用/未迁移；Gate/Stage 不变。
+>
 > 2026-12-06（N8，X-29 关闭）：`BriefcaseManager.IncomingChangesetGate` 补齐文档并统一为
 > `@internal`；官方 `npm run extract-api` 重生成 core-backend API report + summary，
 > `CI=true npm run extract-api` 严格比对 exit 0；`rush build --to @itwin/core-backend`

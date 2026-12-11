@@ -2,6 +2,11 @@
 
 > 状态：**Draft v1 / Proposed；owner confirmed direction 2026-11-30；Phase 0.5
 > W1–W2 评审材料；不是冻结、不是实现授权、不是 Gate 证据。**
+> **状态更新（2026-12-08）：input/historical；v2 目标以 MAP v2.1
+> （[MODELING-ARCHITECTURE-PROGRAM-2026-12.md](./MODELING-ARCHITECTURE-PROGRAM-2026-12.md)）
+> + Phase 1 总计划（[PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 为准。本文保留为 Phase 0.5 W1–W2 评审/历史输入；不是冻结、不是实现授权、
+> 不是 Gate 证据。**
 > 依据：[D1 范围](./PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md)（owner 已批准）、
 > [Phase 0.5 计划](./PHASE-0.5-ARCHITECTURE-HARDENING-2026-12.md)、
 > [建模架构评估](./MODELING-ARCHITECTURE-ASSESSMENT-2026-11-30.md)、

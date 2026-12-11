@@ -1,6 +1,9 @@
 # 草图/约束/特征建模与完整特征树 — 技术路线评估（2026-12）
 
 > 状态：**Assessment / Proposed；只读研究，不是 Gate、不是冻结、不是实现授权。**
+> **状态更新（2026-12-08）：assessment/input only；不是当前 P1-A 求解器实施路线。
+> 当前路线为 solver-neutral worker（[`AIRR-P1A-SOLVER-WORKER-2026-12-08.md`](./AIRR-P1A-SOLVER-WORKER-2026-12-08.md)；
+> libslvs 仅纯 SaaS worker）；迁入 imodel-native 需另立 ADR。本文保留为评估输入。**
 > 范围：草图、约束、参数化特征建模、完整特征树的实现原理、数据模型、执行器、
 > 身份/依赖、undo/rebuild，以及“技术路线是否合理、是否达到 Onshape 级专业方案”。
 > 本文**不以功能数量评价成熟度**；FeatureType/工具入口数量只作规模参考。

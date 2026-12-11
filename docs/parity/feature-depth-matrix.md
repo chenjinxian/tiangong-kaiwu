@@ -1,5 +1,8 @@
 # Feature depth matrix（20 个既有 FeatureType，2026-11-19 v0）
 
+> **历史快照**：当前 FeatureType 为 **21**（含 `draft`，见 2026-12-08 Phase 1
+> 矩阵/manifest）；本表保留 2026-11-19 的 20 类型逐分支盘点，不作为当前类型清单。
+>
 > 状态口径：[`STATUS-DEFINITIONS.md`](./STATUS-DEFINITIONS.md)。
 > `full` 需要七维全绿；本表 v0 是**逐分支盘点**，不是完成声明。没有后端/内核证据
 > 的分支一律 `partial` 或 `blocked-*`，不得因 UI 入口存在而标 full。

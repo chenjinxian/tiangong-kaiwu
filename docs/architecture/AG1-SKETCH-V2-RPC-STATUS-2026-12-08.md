@@ -1,5 +1,21 @@
 # AG1 Sketch v2 RPC/Web 状态（2026-12-08）
 
+> **2026-12-09 更新（工作树；CCB 未签字/未发布）**：`LubanFeatureRpcInterface
+> .interfaceVersion` **1.90.0**（未发布列车扩大 scope）：SK-C13 additive
+> `createEntity.vertexAttachments`/`mergeVertices`/`transferVertexLineage` + v2
+> `conic` 可写白名单 + `conicRho` dimensionless ratio 尺寸；C4 批追加
+> `getSketchV2MigrationReport`/`applySketchV2Migration`/`verifySketchV2Migration`
+> 三个 default-off additive 方法；C3 批追加只读 `getSketchV2Output`
+> （default-off `SKETCH_V2_OUTPUT_RPC`，真栈 277/277 on + 252/252 off）；
+> W-03 追加 `createSketchV2`（default-off `SKETCH_V2_CREATE`，真栈 50/50；
+> 原子元素+空 design；output enforce 下 undo 2 步）；K10 fitSpline A1/A2 为
+> 包根导出。`Sketch.Conic`
+> 已 build-time 受门控注册（`VITE_SKETCH_V2_EDITOR=enforce` + v2 mode≠off；
+> capability 仍 gated）；C13 Region true-stack **240/240**、C4 migration RPC
+> true-stack **75/75**；freeze/bundle `--mode ci` **PASS**，`--mode release` 仍
+> FAIL（dirty）。shared full PASS（见最新证据文档）。下文 §1 的 1.89.0 数值为
+> 2026-12-08 历史状态；产品仍默认 off、未发布。
+
 状态：**Shared 1.89.0 契约 + 私有 backend handler + Web 只读消费已实现，全部默认 off；
 隔离真栈 e2e（v2 read + enforce create/update/delete + 零写负例 + push/reopen）
 **PASS**；1.0.5 output/Region 已接入 `applySketchEdit` 的提交后第二内部事务并在同一

@@ -27,6 +27,23 @@ git show <commit>:<path>
 
 ---
 
+## 2026-12-08 v2-only 清理（6 个文件）
+
+口径：Owner 指令 `architecture/OWNER-DIRECTIVE-V2-ONLY-2026-12-08.md`；只删除
+过期/已取代、无 ADR/AIRR/证据引用的文档。删除前已创建仓库外私有备份
+（不透明引用 `BACKUP-20261208-224522`）。ADR/AIRR/证据/历史决策不在本次删除范围。
+
+| 旧路径 | 原因 |
+|---|---|
+| `docs/tool-integrations/README.md` | 0 入链；工具集成方案过期，Markup 与当前 workspace/禁用约束冲突 |
+| `docs/tool-integrations/ACCU_DRAW_INTEGRATION.md` | 0 入链；历史 how-to，无证据链 |
+| `docs/tool-integrations/SOLID_PRIMITIVES_INTEGRATION.md` | 0 入链；历史 hook 方案，未证明采用 |
+| `docs/tool-integrations/VIEW_CLIP_INTEGRATION.md` | 0 入链；历史 hook 方案 |
+| `docs/tool-integrations/MARKUP_INTEGRATION.md` | 0 入链；依赖未在 workspace 的 `@itwin/core-markup`，与 Markup 禁用冲突 |
+| `docs/SKETCH-CONSTRAINT-WORKFLOW.md` | 仅 README 单条链接；2026-04 MongoDB + SolveSpace WASM 设计稿，已被 solver-neutral/worker/v2 路线取代 |
+
+---
+
 ## 2026-11-25 文档清理（15 篇）
 
 口径：删除**无现行入链、已被取代的纯执行计划/草稿**；被 ADR/AIRR/现行方案引用的历史证据保留。

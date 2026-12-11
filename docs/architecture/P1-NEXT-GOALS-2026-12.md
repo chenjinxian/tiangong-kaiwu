@@ -1,6 +1,11 @@
 # P1 下一阶段目标与角色规划（2026-12）
 
 > 状态：**Planning / Proposed；不是 Gate、不是排期承诺、不是实现授权。**
+> **状态更新（2026-12-08）：历史规划输入；已被 MAP v2.1
+> （[`MODELING-ARCHITECTURE-PROGRAM-2026-12.md`](./MODELING-ARCHITECTURE-PROGRAM-2026-12.md)）、
+> AG1 与 Phase 1 总计划
+> （[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。本文保留为 Phase 0.5/1C 规划输入，不是当前执行计划。**
 > 依据：[建模架构与数据管理评估](./MODELING-ARCHITECTURE-ASSESSMENT-2026-11-30.md)、
 > [能力与成熟度矩阵](./MODELING-CAPABILITY-MATRIX-2026-11-30.md)、
 > `PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md`、

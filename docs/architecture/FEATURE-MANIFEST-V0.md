@@ -10,6 +10,12 @@
 > 证据边界：只用公开、脱敏事实；不含私有源码、密钥、native 构建证据或客户数据。
 > **G1 Gate 仍未通过（0/15）；G2 未冻结；本文件不构成实现、Spike 通过或发布证据。**
 >
+> **2026-12-09 修订交叉引用（不改变原文/Proposed 状态）：** ADR-MAP-20
+> （2026-12-08）§8 的 manifest 分层/MF-A 修订提案适用于本文；ARB 确认前以最新
+> ADR-MAP-20 与
+> [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) 为准。本条不是
+> 批准、冻结或实现授权。
+>
 > 关联：`G2-CONTRACT-FREEZE-PLAN-2026-11-24.md` C1/§4.1/§5 阶段 1、
 > `G2-SPIKES-2026-11-24.md` S-G2-01、`ADR-G2-01-feature-manifest.md`、
 > `ADR-G2-02-output-topology-selection.md`、`INTERFACE-FREEZE-MATRIX.md`、

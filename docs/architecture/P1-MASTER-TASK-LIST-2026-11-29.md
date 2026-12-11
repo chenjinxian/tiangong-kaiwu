@@ -1,6 +1,9 @@
 # P1 总任务清单（2026-11-29）
 
-> **状态：文档盘点，不是 Gate 记录、不是批准、不是完成声明。**
+> **状态：历史任务盘点（2026-11-29），不是 Gate 记录、不是批准、不是完成声明。**
+> 执行状态以 [`PHASE-1-EXECUTION-BACKLOG-2026-12-08.md`](../parity/PHASE-1-EXECUTION-BACKLOG-2026-12-08.md)
+> 与 [`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)
+> 为准；本文保留历史盘点与审计引用，不再作为当前任务总表。
 > 本文件只汇总既有公开文档中的 P1 工作、证据、缺口、下一步与 owner/approver
 > 角色；不新增已实现事实，不改变默认值，不替代 AIRR/ADR/ARB，不勾选任何
 > Gate 项，也不构成发布、生产、合规或安全结论。

@@ -1,6 +1,9 @@
 # 公开仓最小 CI（2026-11-01，任务 5；G1 J1.2/J1.3a 扩展）
 #
-# 覆盖：itwinjs-core 必要依赖构建 → luban-cad workspace 基座构建 → 契约冻结门 →
+# 覆盖：itwinjs-core 必要依赖构建 → luban-cad workspace 基座构建 → 契约冻结门
+# （RPC / modeling / RPC validator / C0 v1 / contract bundle）→ 离线治理门
+# （capability ledger 生成物新鲜度、S5-06 feature-platform 交叉一致性；只读
+# 校验提交产物，CI 绝不运行 --update 或生成器）→
 # release hygiene（镜像 pin/构建脚本/契约/manifest/默认密钥，ci 模式）→
 # web 生产 build → 单测（先跑 test-script/测试文件覆盖门，防止 filter 静默
 # exit 0）→ tsc/lint；独立的 BFF typecheck/单测；运维脚本
@@ -28,9 +31,13 @@ on:
       - 'docs/architecture/contract-freeze.json'
       - 'docs/architecture/modeling-contract-freeze.json'
       - 'docs/architecture/rpc-validator-freeze.json'
+      - 'docs/architecture/v1-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
       - 'docs/contracts/**'
       - 'docs/parity/capability-ledger.json'
+      - 'docs/parity/CAPABILITY-LEDGER.md'
+      - 'docs/parity/capability-overrides.json'
+      - 'docs/parity/feature-manifest-overlay.json'
       - 'docs/parity/part-studio-interface-registry.schema.json'
       - 'docs/parity/part-studio-interface-registry.json'
       - 'docs/parity/part-studio-interface-page-map.json'
@@ -51,9 +58,13 @@ on:
       - 'docs/architecture/contract-freeze.json'
       - 'docs/architecture/modeling-contract-freeze.json'
       - 'docs/architecture/rpc-validator-freeze.json'
+      - 'docs/architecture/v1-freeze.json'
       - 'docs/architecture/release-manifest.schema.json'
       - 'docs/contracts/**'
       - 'docs/parity/capability-ledger.json'
+      - 'docs/parity/CAPABILITY-LEDGER.md'
+      - 'docs/parity/capability-overrides.json'
+      - 'docs/parity/feature-manifest-overlay.json'
       - 'docs/parity/part-studio-interface-registry.schema.json'
       - 'docs/parity/part-studio-interface-registry.json'
       - 'docs/parity/part-studio-interface-page-map.json'
@@ -126,18 +137,41 @@ jobs:
         # the contract bundle.
         run: node scripts/check-rpc-validator-freeze.mjs
 
+      - name: C0 v1 freeze (no new v1 capability)
+        # Cutover C0 mechanical guard: freezes v1 sketch entity/constraint/
+        # FeatureOp kinds, LubanFeatureType, v1 RPC methods, ribbon tool ids
+        # and unconditional tool registrations. Read-only; --update is a
+        # reviewed local action and must never run in CI.
+        run: node scripts/check-v1-freeze.mjs
+
       - name: Contract bundle (T1-A)
         # Recomputes shared semver, Feature/legacy RPC versions + hashes, IPC
         # version/channel, modeling hash and capability/schema manifest hashes.
         # Fails closed on drift, missing fields and unknown higher versions.
         run: node scripts/check-contract-bundle.mjs --mode ci
 
+      - name: Capability ledger freshness (generated artifact)
+        # Read-only: rebuilds the ledger in memory and compares it with the
+        # committed docs/parity/capability-ledger.json (+ markdown freshness in
+        # the S5-06 step). The generator (scripts/parity/build-capability-ledger.mjs)
+        # is an updater and is deliberately NOT run here.
+        run: node scripts/parity/verify-capability-ledger.mjs
+
+      - name: Feature-platform consistency (S5-06)
+        # Read-only cross-check: generated Feature Manifest projection vs
+        # committed artifact, manifest vs capability ledger, manifest vs
+        # curated interface registry, version/hash/count anchors. Exit 1 on
+        # data drift, exit 2 on missing/invalid inputs (fail closed).
+        run: node scripts/verify-feature-platform-consistency.mjs
+
       - name: Ops script tests
         run: |
           node --test scripts/check-contract-freeze.test.mjs
           node --test scripts/check-modeling-freeze.test.mjs
           node --test scripts/check-rpc-validator-freeze.test.mjs
+          node --test scripts/check-v1-freeze.test.mjs
           node --test scripts/check-contract-bundle.test.mjs
+          node --test scripts/feature-platform-consistency/verify.test.mjs
           node --test scripts/release-manifest.test.mjs
           node --test scripts/test/release-evidence.test.mjs
           node --test scripts/e2e-baseline.test.mjs

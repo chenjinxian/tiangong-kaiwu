@@ -5,6 +5,22 @@
 本文件记录 2026-12-07 RPC v2 写/创建/拓扑引用/topology seed 切片与 X-07 残余守卫的**当前事实**，
 不替代 ADR/AIRR，也不构成发布或架构冻结。
 
+> **2026-12-08 状态校正**：C7/`applyFeatureOps` 的组 RPC/服务层已落地；这里“operation
+> groups 未做”应读作 **v2 成员组（memory-model refs）未接/未产品启用**，不是“组机制
+> 不存在”。sketch v2 持久化/Web 启用见独立状态文档；不得用本行否定已有切片。
+>
+> **2026-12-10 状态校正**：C3 1.90 未发布列车落地后，私有写安全清单同日同步为
+> extrude/revolve/hole/fillet/chamfer/shell + **booleanAdd/booleanSubtract/loft/sweep**
+> （草图驱动 v2 字段；声明校验后置载荷规则，夹带 v2 body/face/edge refs 仍
+> `RPC_V2_WRITE_UNSUPPORTED_FEATURE`；boolean 仅接受 `sketchId` 形态、无内联
+> `profile`）。`RPC_V2_WRITE_MODE=off` 下**直调服务**对这几类 v2 声明由
+> `RPC_V2_WRITE_UNSUPPORTED_FEATURE` 变为 `RPC_V2_WRITE_INTENT_REQUIRED`（仍零写、
+> fail-closed）；RPC 边界 off 行为不变。测试与类别级证据见
+> `C3-V2-WRITE-SAFETY-LOFT-SWEEP-EVIDENCE-2026-12-10.md`（定向 71/71、相关 102、
+> 服务簇 198、`src/feature` 230 files/2627 passed +1 expected fail +8 skipped；
+> `tsc --noEmit` PASS）。消费门 `SKETCH_V2_FEATURE_CONSUME` 仍 off；未启用能力、
+> 未配对发布、不勾 Gate/Stage。
+
 ## 0. 效力与不宣称
 
 - 本文只登记代码路径与可复现测试结果；未 commit/push 的改动仍是工作树状态。
@@ -36,7 +52,9 @@
 - v2 拓扑/body 引用：`V2RefAuthority` 在 warm/rebuild/EditTxn 前对 Naming ledger 与 scope-limited
   body elements 做只读 fail-closed 解析；body ref 要求过渡性非空 `bodyKey`。
 - 引用只存于 `ParamsEnvelope.params`（无第二几何存储）；digest 对表达式物化后的有效 params 计算。
-- operation groups 与 sketch v2 持久化仍拒绝/未做。
+- operation groups：组 RPC/`applyFeatureOps` 服务层已落地；未接的是 v2 成员组
+  （memory-model refs）与产品启用。sketch v2 持久化/Web 启用见独立状态文档；
+  不得把“成员组未接”读成“组机制不存在”。
 
 ### 1.2 稳定码
 

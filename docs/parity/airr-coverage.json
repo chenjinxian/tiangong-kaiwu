@@ -1,0 +1,1557 @@
+{
+  "kind": "airr-coverage",
+  "status": "proposed-planning-only",
+  "date": "2026-12-08",
+  "sourceMatrix": "docs/parity/phase1-parity-matrix.json",
+  "sourceSha256": "cf676852d3dcd4231180542d0fb8073edf603fb67f46e84c10925e435f3997ec",
+  "note": "Coverage means a Draft AIRR names the row as in scope. It is not approval, implementation, accepted evidence, or Gate progress.",
+  "summary": {
+    "total": 145,
+    "covered": 145,
+    "uncovered": 0,
+    "evidence": {
+      "not-collected": 140,
+      "reviewed": 5
+    },
+    "byAirr": {
+      "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08": 26,
+      "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08": 6,
+      "AIRR-P1A-F3-BLEND-DRAFT-2026-12-08": 5,
+      "AIRR-P1A-F4-WALL-HOLE-THREAD-2026-12-08": 4,
+      "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08": 7,
+      "AIRR-P1A-F7-DIRECT-EDIT-2026-12-08": 5,
+      "AIRR-P1A-F8-CONSTRUCTION-REFERENCE-2026-12-08": 3,
+      "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08": 6,
+      "AIRR-P1A-FEATURE-PLATFORM-2026-12-08": 2,
+      "AIRR-P1A-HISTORY-EDIT-2026-12-08": 13,
+      "AIRR-P1A-HISTORY-SCHEMA-2026-12-08": 2,
+      "AIRR-P1A-PORTS-MULTIOUTPUT-2026-12-08": 1,
+      "AIRR-P1A-S4-CONSTRAINTS-2026-12-08": 18,
+      "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08": 9,
+      "AIRR-P1A-S4-DIMENSIONS-2026-12-08": 10,
+      "AIRR-P1A-S4-EDIT-2026-12-08": 10,
+      "AIRR-P1A-S4-ENTITIES-2026-12-08": 21,
+      "AIRR-P1A-S4-EXTERNAL-2026-12-08": 1,
+      "AIRR-P1A-S4-MIGRATION-2026-12-08": 1,
+      "AIRR-P1A-S4-OUTPUT-2026-12-08": 1,
+      "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08": 13,
+      "AIRR-P1A-UI-FRAMEWORK-2026-12-08": 24,
+      "AIRR-P1B-F10-SURFACES-CURVES-2026-12-08": 2,
+      "AIRR-P1B-F11-SHEETMETAL-FRAMES-FLEXPCB-2026-12-08": 3,
+      "AIRR-P1B-F12-MBD-MATERIALS-TABLES-2026-12-08": 3,
+      "AIRR-P1B-F16-CONFIGURATIONS-2026-12-08": 1,
+      "AIRR-P1B-F6-WRAP-EMBOSS-DECAL-2026-12-08": 3,
+      "AIRR-P2-F17-FEATURESCRIPT-BOUNDARY-2026-12-08": 2
+    }
+  },
+  "uncovered": [],
+  "rows": [
+    {
+      "id": "SK-C01",
+      "benchmark": "Line",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C02",
+      "benchmark": "Midpoint line",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C03",
+      "benchmark": "Rectangle (corner)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C04",
+      "benchmark": "Center rectangle",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C05",
+      "benchmark": "Aligned rectangle",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C06",
+      "benchmark": "Circle (center)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C07",
+      "benchmark": "Circle (3-point perimeter)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C08",
+      "benchmark": "Ellipse",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C09",
+      "benchmark": "Elliptical arc",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C10",
+      "benchmark": "Arc (3-point)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C11",
+      "benchmark": "Center arc",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C12",
+      "benchmark": "Tangent arc",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C13",
+      "benchmark": "Conic",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "reviewed"
+    },
+    {
+      "id": "SK-C14",
+      "benchmark": "Polygon (inscribed)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C15",
+      "benchmark": "Polygon (circumscribed)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C16",
+      "benchmark": "Spline",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C17",
+      "benchmark": "Bezier",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C18",
+      "benchmark": "Spline control point",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C19",
+      "benchmark": "Point",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-C20",
+      "benchmark": "Text",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "reviewed"
+    },
+    {
+      "id": "SK-C21",
+      "benchmark": "Slot",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-ENTITIES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E01",
+      "benchmark": "Trim",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E02",
+      "benchmark": "Extend",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E03",
+      "benchmark": "Split",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E04",
+      "benchmark": "Offset",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E05",
+      "benchmark": "Fillet",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E06",
+      "benchmark": "Chamfer",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E07",
+      "benchmark": "Mirror",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E08",
+      "benchmark": "Linear/Circular Pattern",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E09",
+      "benchmark": "Transform (move/rotate/scale)",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-E10",
+      "benchmark": "Use/Project",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K01",
+      "benchmark": "Coincident",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K02",
+      "benchmark": "Concentric",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K03",
+      "benchmark": "Parallel",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K04",
+      "benchmark": "Tangent",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K05",
+      "benchmark": "Horizontal",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K06",
+      "benchmark": "Vertical",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K07",
+      "benchmark": "Perpendicular",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K08",
+      "benchmark": "Equal",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K09",
+      "benchmark": "Midpoint",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K10",
+      "benchmark": "Normal",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "reviewed"
+    },
+    {
+      "id": "SK-K11",
+      "benchmark": "Pierce",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K12",
+      "benchmark": "Symmetric",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K13",
+      "benchmark": "Fix",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K14",
+      "benchmark": "Curvature",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "reviewed"
+    },
+    {
+      "id": "SK-K15",
+      "benchmark": "Flow",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "reviewed"
+    },
+    {
+      "id": "SK-K16",
+      "benchmark": "Auto inference/auto constraints",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K17",
+      "benchmark": "Intersection",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-K18",
+      "benchmark": "Quadrant（椭圆/圆弧象限点）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-CONSTRAINTS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D01",
+      "benchmark": "Linear/distance",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D02",
+      "benchmark": "Angle",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D03",
+      "benchmark": "Radius",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D04",
+      "benchmark": "Diameter",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D05",
+      "benchmark": "Arc length",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D06",
+      "benchmark": "Spline point spacing",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D07",
+      "benchmark": "Sketch-to-plane",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D08",
+      "benchmark": "Centerline",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D09",
+      "benchmark": "Horizontal/vertical/min-distance variants",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-D10",
+      "benchmark": "Driven/driving + tolerance/units/negative rules",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIMENSIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G01",
+      "benchmark": "DOF/Fully/Under/Over 展示",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G02",
+      "benchmark": "Constraint manager（Type/Mode/Status）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G03",
+      "benchmark": "Profile inspector / open loops",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G04",
+      "benchmark": "Conflict/redundant/partial redundant 定位",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G05",
+      "benchmark": "Auto-inference/auto-constraint on draw/drag",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G06",
+      "benchmark": "Drag solving（拖拽时连续求解）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G07",
+      "benchmark": "Accept-as-driven",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G08",
+      "benchmark": "Session grouping/undo/cancel",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G09",
+      "benchmark": "Variables/expressions/units",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-DIAGNOSTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G10",
+      "benchmark": "External refs/projection",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-EXTERNAL-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "SK-G11",
+      "benchmark": "v2 design/persist/edit batch",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-S4-OUTPUT-2026-12-08",
+        "AIRR-P1A-S4-MIGRATION-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-1",
+      "benchmark": "Feature framework/dialog/tree",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08",
+        "AIRR-P1A-FEATURE-PLATFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-2-01",
+      "benchmark": "Extrude",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-2-02",
+      "benchmark": "Revolve",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-2-03",
+      "benchmark": "Sweep",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-2-04",
+      "benchmark": "Loft",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-2-05",
+      "benchmark": "Thicken",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-2-06",
+      "benchmark": "Enclose",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F2-BASIC-SOLIDS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-3-01",
+      "benchmark": "Fillet（含 variable/partial/full round）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F3-BLEND-DRAFT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-3-02",
+      "benchmark": "Face Blend",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F3-BLEND-DRAFT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-3-03",
+      "benchmark": "Chamfer（含 distance-angle 等）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F3-BLEND-DRAFT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-3-04",
+      "benchmark": "Draft",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F3-BLEND-DRAFT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-3-05",
+      "benchmark": "Body Draft",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F3-BLEND-DRAFT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-4-01",
+      "benchmark": "Rib",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F4-WALL-HOLE-THREAD-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-4-02",
+      "benchmark": "Shell（含 hollow）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F4-WALL-HOLE-THREAD-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-4-03",
+      "benchmark": "Hole（含标准孔径/钻表/螺纹）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F4-WALL-HOLE-THREAD-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-4-04",
+      "benchmark": "External Thread",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-F4-WALL-HOLE-THREAD-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-01",
+      "benchmark": "Linear Pattern",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-02",
+      "benchmark": "Circular Pattern",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-03",
+      "benchmark": "Curve Pattern",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-04",
+      "benchmark": "Mirror（part/feature/face/new body）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-05",
+      "benchmark": "Boolean（Union/Subtract/Intersect/Bodies）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-06",
+      "benchmark": "Split（both sides/surface/keep tools）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-5-07",
+      "benchmark": "Transform（7 modes）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F5-PATTERN-MIRROR-BOOLEAN-SPLIT-TRANSFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-6-01",
+      "benchmark": "Wrap",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F6-WRAP-EMBOSS-DECAL-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-6-02",
+      "benchmark": "Emboss",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F6-WRAP-EMBOSS-DECAL-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-6-03",
+      "benchmark": "Decal",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F6-WRAP-EMBOSS-DECAL-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-7-01",
+      "benchmark": "Delete Part",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F7-DIRECT-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-7-02",
+      "benchmark": "Delete Face（Heal/Cap/Leave open）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F7-DIRECT-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-7-03",
+      "benchmark": "Move Face（offset/translate/rotate）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F7-DIRECT-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-7-04",
+      "benchmark": "Replace Face",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F7-DIRECT-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-7-05",
+      "benchmark": "Modify Fillet",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F7-DIRECT-EDIT-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-8-01",
+      "benchmark": "Plane（任意面/边参考）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F8-CONSTRUCTION-REFERENCE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-8-02",
+      "benchmark": "Helix",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F8-CONSTRUCTION-REFERENCE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-8-03",
+      "benchmark": "Mate Connector",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F8-CONSTRUCTION-REFERENCE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-9-01",
+      "benchmark": "Derived",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-9-02",
+      "benchmark": "Variable（Variable Studio/文档级）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-9-03",
+      "benchmark": "Query Variable",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-9-04",
+      "benchmark": "Composite Part",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-9-05",
+      "benchmark": "Tag",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-9-06",
+      "benchmark": "Add Custom Features（FeatureScript）",
+      "phase": "P2",
+      "airrs": [
+        "AIRR-P1A-F9-PARAMETRIC-REUSE-2026-12-08",
+        "AIRR-P2-F17-FEATURESCRIPT-BOUNDARY-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-10-01",
+      "benchmark": "Surface 7 tools（Offset/Boundary/Fill/Move Boundary/Ruled/Mutual Trim/Constrained）",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F10-SURFACES-CURVES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-10-02",
+      "benchmark": "Curve 11 tools（Projected/3D Fit/Bridging/Composite/Intersection/Trim/Isocline/Offset/Isoparametric/Edit/Routing）",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F10-SURFACES-CURVES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-11-01",
+      "benchmark": "Sheet Metal（14+ 工具/表/展开图）",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F11-SHEETMETAL-FRAMES-FLEXPCB-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-11-02",
+      "benchmark": "Frames（profile/path/corner/cut list）",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F11-SHEETMETAL-FRAMES-FLEXPCB-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-11-03",
+      "benchmark": "Flex PCB",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F11-SHEETMETAL-FRAMES-FLEXPCB-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-12-01",
+      "benchmark": "MBD/PMI/GD&T/Inspection",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F12-MBD-MATERIALS-TABLES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-12-02",
+      "benchmark": "Materials/Appearance",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F12-MBD-MATERIALS-TABLES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-12-03",
+      "benchmark": "Tables（Hole/Variable/Inspection/Custom）",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F12-MBD-MATERIALS-TABLES-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-13-01",
+      "benchmark": "Creation type / result operation / end conditions 矩阵",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08",
+        "AIRR-P1A-FEATURE-PLATFORM-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-14-01",
+      "benchmark": "Outputs/ports/多输出/多 body/merge scope",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08",
+        "AIRR-P1A-PORTS-MULTIOUTPUT-2026-12-08",
+        "AIRR-P1A-HISTORY-SCHEMA-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-15-01",
+      "benchmark": "Feature state/rebuild/rollback/suppression",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08",
+        "AIRR-P1A-HISTORY-SCHEMA-2026-12-08",
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-16-01",
+      "benchmark": "Configurations",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1B-F16-CONFIGURATIONS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "F-17-01",
+      "benchmark": "Custom Features/FeatureScript",
+      "phase": "P2",
+      "airrs": [
+        "AIRR-P2-F17-FEATURESCRIPT-BOUNDARY-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-01",
+      "benchmark": "持久有序树 + typed rows",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-02",
+      "benchmark": "任意位置 insert",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-03",
+      "benchmark": "任意中间 delete",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-04",
+      "benchmark": "任意 reorder（依赖守卫）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-05",
+      "benchmark": "Rollback cursor/Final 预览",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-06",
+      "benchmark": "Suppression 透明跳过/级联",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-07",
+      "benchmark": "查看依赖/依赖边",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-08",
+      "benchmark": "诊断/warning/fault 状态",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-09",
+      "benchmark": "Variables/Variable Studio 行",
+      "phase": "P1A/P1B",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-10",
+      "benchmark": "Configurations",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-11",
+      "benchmark": "一组=一次 undo；push 边界",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "FT-12",
+      "benchmark": "ports/多输出消费",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-HISTORY-EDIT-2026-12-08",
+        "AIRR-P1A-SUPPRESSION-FAULT-2026-12-08",
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-01",
+      "benchmark": "Ribbon/命令/能力门禁",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-02",
+      "benchmark": "特征对话框全选项/默认值",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-03",
+      "benchmark": "草图工具条/约束/尺寸",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-04",
+      "benchmark": "草图诊断三面板",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-05",
+      "benchmark": "特征树交互（insert/delete/reorder/rollback/suppress）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-06",
+      "benchmark": "选择/预览/HITL/失败恢复",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-07",
+      "benchmark": "变量/表达式/单位 UI",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-08",
+      "benchmark": "配置 UI",
+      "phase": "P1B",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-09",
+      "benchmark": "v2 sketch read/edit UI",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    },
+    {
+      "id": "UI-10",
+      "benchmark": "全量入口覆盖（含 gated 诚实禁用）",
+      "phase": "P1A",
+      "airrs": [
+        "AIRR-P1A-UI-FRAMEWORK-2026-12-08",
+        "AIRR-P1A-F13-F15-FEATURE-SEMANTICS-2026-12-08"
+      ],
+      "covered": true,
+      "evidenceStatus": "not-collected"
+    }
+  ]
+}

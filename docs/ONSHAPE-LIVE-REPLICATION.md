@@ -1,5 +1,9 @@
 # Onshape 示例实时复刻通道（规则与经验）
 
+> **状态更新（2026-12-08）：操作规则/历史经验；所属 2026-11-19 full-parity 主线
+> 已由 Phase 1 总计划（[`docs/architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。本文保留为 live 复刻操作经验/历史参考，不是当前执行计划。**
+
 本文是公共仓的**操作规则/参考经验**，不记录逐例进度或私有证据。当前示例
 清单、体积与跳过项以私有 `onshape-parity-data/docs/LIVE-UI-SPECS.md` 和
 `docs/superpowers/plans/2026-11-11-live-onshape-ui-replication.md` 为准。

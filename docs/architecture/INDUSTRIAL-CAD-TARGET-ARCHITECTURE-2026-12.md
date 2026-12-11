@@ -3,6 +3,10 @@
 > 状态：**Proposed Architecture / Implementation Plan；不是 Gate、不是冻结、不是实现授权。
 > 已由 `ROUTE-VALIDATION-AND-CORRECTED-PLAN-2026-12.md` 修正**（历史有序 DAG、
 > EDE 非执行器、实例/part/config/fault、原生 solver 边界），以修正版为准。
+> **状态更新（2026-12-08）：route-validation/历史输入；执行计划已被 MAP v2.1
+> （[MODELING-ARCHITECTURE-PROGRAM-2026-12.md](./MODELING-ARCHITECTURE-PROGRAM-2026-12.md)）
+> 与 Phase 1 总计划（[PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。本文保留为目标架构评估输入。**
 > 目标：在 iModel/BIS/EDE 上构建 Onshape 级工业云 CAD；本文给出完整技术架构、
 > 模块边界与每个模块的实现方案、数据/契约/原生 ABI、实施顺序和验收门禁。
 > 约束求解器按“与 BRepCore/真形同等的一等原生子系统”设计：核心在

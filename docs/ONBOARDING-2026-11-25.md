@@ -3,10 +3,9 @@
 > 受众：P1（平台/架构）、P2（AI 建模）、P3（Onshape 建模/验证）。
 > 本文是入门操作包，不是 Gate 记录、不是发布证据，也不改变任何能力状态。
 > 现行事实：**G0 = NO-GO，G1 = 0/15**；预研/试点/默认 off 切片不勾 Gate。
-> 团队分工与节奏以
-> [`architecture/TEAM-EXECUTION-PLAN-2026-11-25.md`](./architecture/TEAM-EXECUTION-PLAN-2026-11-25.md)
-> 为准，任务状态看
-> [`architecture/TEAM-BOARD-2026-11-25.md`](./architecture/TEAM-BOARD-2026-11-25.md)。
+> 现行执行以
+> [`architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)
+> 与 437 任务 backlog 为准；TEAM-EXECUTION-PLAN-2026-11-25 / TEAM-BOARD 为历史分工参考。
 
 ---
 
@@ -129,8 +128,8 @@ compose 的 nginx 单入口，使用公开 web 镜像/本地重建镜像，不�
 1. 根 [`CLAUDE.md`](../CLAUDE.md)：架构基线、P0 红线、仓库布局与运行流水线。
 2. [`DEVELOPMENT-RULES.md`](./DEVELOPMENT-RULES.md)：**开发规则唯一权威**
    （P0 平台宪法 10 条 + P1 架构/工程规则 12 条 + AIRR/例外/执行机制）。
-3. [`architecture/TEAM-EXECUTION-PLAN-2026-11-25.md`](./architecture/TEAM-EXECUTION-PLAN-2026-11-25.md)：
-   现行分工、P1/P2/P3 边界与协作节奏。
+3. [`architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)：
+   现行 v2 执行计划、W0–W7、门禁与证据；TEAM-EXECUTION-PLAN-2026-11-25 为历史分工参考。
 4. [`architecture/G1-EXECUTION-PLAN.md`](./architecture/G1-EXECUTION-PLAN.md)：
    会话/身份/账本/灾备/CI 的 G1 工作包、DoD 与 15 项验收。
 5. [`architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md`](./architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md)：
@@ -159,9 +158,10 @@ compose 的 nginx 单入口，使用公开 web 镜像/本地重建镜像，不�
   [`parity/STATUS-DEFINITIONS.md`](./parity/STATUS-DEFINITIONS.md)：
   能力账本/三态 registry 的生成校验命令与状态判定单一权威。
 - [`parity/feature-depth-matrix.md`](./parity/feature-depth-matrix.md)：
-  20 个 FeatureType 的逐分支缺口。
+  2026-11-19 快照（20 FeatureType）；当前为 21 类型，见 Phase 1 矩阵/manifest。
 - [`superpowers/plans/2026-11-19-onshape-full-parity.md`](./superpowers/plans/2026-11-19-onshape-full-parity.md)：
-  现行全量对齐主线；`full` 需七项全绿，公共 `/examples` 只收 strict。
+  历史全量对齐主线（superseded）；现行 Phase 1 v2 总计划见
+  `architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`。
 
 ### 4.4 P2（AI 建模）追加
 

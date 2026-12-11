@@ -5,6 +5,9 @@
 > 勘误）；其余 evidence/ARB/appointment gate 仍开放。本包对 22 项决策给出建议、
 > 分类与顺序，**不等于 ADR/schema 冻结**。
 > 不实现、不改 shared/RPC/schema/UI、不启动栈/e2e/ctest、不勾 Gate。
+> **状态更新（2026-12-08）：Phase 0.5/1C 决策输入保留；执行顺序由 Phase 1 总计划
+> （[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代（1C 对应 P1-B）；本文不是当前开工门。**
 >
 > 关联：`PHASE-0.5-1C-M-SHEET-METAL-FRAMES-FLEX-2026-12.md`、
 > `PHASE-0.5-1C-B-MBD-PMI-MATERIALS-TABLES-2026-12.md`、

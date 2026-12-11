@@ -1,6 +1,10 @@
 # 建模架构与数据管理评估（2026-11-30）
 
 > 状态：**Assessment / Proposed；不是 Gate、不是冻结、不是完成证据。**
+> **2026-11-30 评估快照**：当前矩阵/计划见
+> [`PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md`](./PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md)
+> 与 [`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)；
+> 本文保留为评估输入，不是当前缺口表。
 > 范围：Onshape 对标下的草图、约束、参数化特征建模，以及文档/版本/分支/配置/
 > 引用/发布/PLM 的完整数据管理流程。
 > 关联：[草图/约束/特征树路线深度评估](./SKETCH-CONSTRAINT-FEATURE-TREE-ROUTE-ASSESSMENT-2026-12.md)、

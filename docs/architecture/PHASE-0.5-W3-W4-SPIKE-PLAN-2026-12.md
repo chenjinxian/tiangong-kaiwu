@@ -3,6 +3,10 @@
 > 状态：**W3/W4 本轮完成 — 5 语义/结构原型 + ID 真实集成 + CACHE 原始 FAIL / D20 slice full-stack UI PASS（C3/C7 仍缺） + DM isolated-stack PASS；
 > 不勾 Gate。** 结果见
 > [`PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md`](./PHASE-0.5-W4-SPIKE-RESULTS-2026-12.md)。
+> **状态更新（2026-12-08）：Phase 0.5 W3–W4 证据保留；执行顺序由 Phase 1 总计划
+> （[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代；本文不是当前开工门。C3/C7 后续已合并（见 `docs/README.md` 索引中的
+> `AIRR-2026-12-C3-C7-UNDO-BOUNDARY-OPERATION-GROUP` 条目）。**
 > 依据：D1（owner-approved）、Phase 0.5 计划、参考架构 v1、Sketch/Region AIRR、
 > C1–C4 决策草案、MCP 骨架。
 > 目的：在 W3–W4 把每个 Spike 的输入、环境、步骤、证据格式、失败动作固定下来；

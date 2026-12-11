@@ -1,6 +1,10 @@
 # 建模能力与架构成熟度矩阵（2026-11-30）
 
 > 状态：**Assessment / Proposed；不是 Gate、不是冻结、不是完成证据。**
+> **2026-11-30 评估快照**（126 行/AML 口径）：当前能力/矩阵以
+> [`PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md`](./PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md)
+> 与 [`docs/parity/CAPABILITY-LEDGER.md`](../parity/CAPABILITY-LEDGER.md) 为准；新矩阵沿用
+> 本文 F 家族编号。本文保留为评估输入。
 > 证据截止：2026-11-30；能力账本快照为 2026-11-19（overrides 至 2026-11-21）。
 > **版本口径（2026-12-06）：本文件主体是 2026-11-30 历史快照；正文中标注“2026-12-06”
 > 的补充为当前账本/契约增量（RPC 1.85.0→1.87.0；gated 51→49、blocked-kernel 1→2、

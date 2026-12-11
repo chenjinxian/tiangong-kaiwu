@@ -1,5 +1,9 @@
 # Onshape UI 对齐（2026-11-02）
 
+> **状态更新（2026-12-08）：2026-11-02 历史 UI 对齐记录；所属 parity 计划已被
+> Phase 1 总计划（[`docs/architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。本文保留为历史经验/证据，不是当前执行入口。**
+
 本轮按 Onshape live 采集（Chrome 手动登录会话）逐项对齐用户可见差距：
 ViewCube 与相机/渲染菜单、默认几何图元实时可见性、视口渲染与 BRep 拾取高亮、
 特征树密度与图标。公开仓只消费后端产物；后端内核面片/拾取修正的记录留在

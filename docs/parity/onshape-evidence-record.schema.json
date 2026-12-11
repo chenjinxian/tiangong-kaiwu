@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "onshape-evidence-record.schema.json",
+  "title": "Onshape live evidence record (private channel)",
+  "description": "Public, path-free schema for a single Onshape live evidence record. Raw DOM/screenshots/traces/geometry oracles stay in the private evidence channel; this record only carries opaque IDs and a redacted summary.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidenceId",
+    "rowId",
+    "status",
+    "types",
+    "capturedAt",
+    "capturedBy",
+    "environment",
+    "privateArtifactRef",
+    "summary"
+  ],
+  "properties": {
+    "evidenceId": {
+      "type": "string",
+      "pattern": "^OS-LIVE-[A-Za-z0-9-]+-[0-9]{2}$"
+    },
+    "rowId": {
+      "type": "string",
+      "pattern": "^(SK-[A-Z][0-9]{2}|F-[0-9]+(-[0-9]{2})?|FT-[0-9]{2}|UI-[0-9]{2})$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "captured",
+        "reviewed",
+        "accepted",
+        "blocked-evidence",
+        "superseded"
+      ]
+    },
+    "types": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["OS-UI", "OS-DEF", "OS-BEH", "OS-ERR", "OS-GEO", "OS-PERF"]
+      }
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "capturedBy": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "Opaque pseudonym; no email/account data."
+    },
+    "reviewedBy": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "reviewedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["onshapeSurface", "browser", "locale", "units"],
+      "properties": {
+        "onshapeSurface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._ -]+$"
+        },
+        "browser": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._ -]+$"
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "units": {
+          "type": "string",
+          "enum": ["mm", "inch", "mixed"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "privateArtifactRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "Opaque private-channel reference; never a URL, absolute path, token, or account."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "resolution"],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["Onshape Help", "FreeCAD", "internal-convention", "example-export"]
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "blockedReason": {
+      "type": "string",
+      "enum": ["permission", "rate-limit", "session", "mobile-only", "doc-missing", "other"]
+    },
+    "supersededBy": {
+      "type": "string",
+      "pattern": "^OS-LIVE-[A-Za-z0-9-]+-[0-9]{2}$"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": { "enum": ["captured", "reviewed", "accepted", "superseded"] }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": { "types": { "minItems": 1 } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "reviewed" } },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["reviewedBy", "reviewedAt"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "accepted" } },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["reviewedBy", "reviewedAt"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "blocked-evidence" } },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["blockedReason"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "status": { "const": "superseded" } },
+        "required": ["status"]
+      },
+      "then": {
+        "required": ["supersededBy"]
+      }
+    }
+  ]
+}

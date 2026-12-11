@@ -1,7 +1,9 @@
 # 团队任务看板（2026-11-25）
 
-> 状态：**活文档**。执行方案见 [`TEAM-EXECUTION-PLAN-2026-11-25.md`](./TEAM-EXECUTION-PLAN-2026-11-25.md)；
-> 本看板只跟踪任务状态与证据，不替代 Gate/AIRR/ADR。
+> 状态：**历史团队看板（截至 2026-11-25；已被 Phase 1 backlog 取代）**。
+> 现行执行状态见 [`PHASE-1-EXECUTION-BACKLOG-2026-12-08.md`](../parity/PHASE-1-EXECUTION-BACKLOG-2026-12-08.md)；
+> 历史分工见 [`TEAM-EXECUTION-PLAN-2026-11-25.md`](./TEAM-EXECUTION-PLAN-2026-11-25.md)。
+> 本看板只保留历史任务状态与证据，不替代 Gate/AIRR/ADR。
 >
 > 状态：⚪ 未开始 · 🟡 进行中 · ✅ 完成（有证据） · 🚫 阻塞 · ⏸ 暂缓。
 > 完成定义：代码/文档 + 可复现证据；默认 off 切片不等于完成；P2/P3 预研/试点不勾 Gate。

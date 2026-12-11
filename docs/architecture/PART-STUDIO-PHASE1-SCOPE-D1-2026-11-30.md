@@ -28,6 +28,21 @@
 >
 > 未签字前，Phase 1 只能用“候选范围”表述；不得对外称“全部 Part Studio 已完成”。
 
+### 0.1 标签交叉表（2026-12-08）
+
+> 2026-12-08 `D-P1-01` 选项 A 把 Phase 1 定义为两环（P1-A 核心 / P1-B 全量）；
+> 本文仍用 owner-approved 的 1A/1B/1C 标签。两套标签不冲突，对应关系如下：
+
+| D1 标签（本文） | 本文内容 | 2026-12-08 两环（`D-P1-01` A） |
+|---|---|---|
+| 1A | 草图/约束地基（21 创建实体、15 手动约束、10 尺寸行（9 类 + SK-D10）、编辑/诊断、Region 身份） | **P1-A**（含 v2 身份/求解器/UI/数据最小集结构层） |
+| 1B | 核心实体/特征与数据复用 | 核心实体特征（F-1..F-5、F-7、F-8、F-13..F-15）与特征树/UI/数据最小集归 **P1-A**；Derived/Variable/Query Variable/Composite/Tag、Configurations、Wrap/Emboss/Decal、External Thread 归 **P1-B** |
+| 1C | 曲面/曲线、钣金/框架/Flex PCB、MBD/PMI/材料/表格 | **P1-B**（两环均属 Phase 1；P1-A 通过前 P1-B 不得产品化） |
+
+> 标签映射不改变本文 Owner-approved 范围；行级矩阵与执行计划见
+> [`PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md`](./PHASE-1-ONSHAPE-PARITY-MATRIX-2026-12-08.md)
+> 与 [`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md) §2。
+
 ---
 
 ## 1. Owner 指令与解释

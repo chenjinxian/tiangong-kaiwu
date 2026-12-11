@@ -11,6 +11,13 @@
 > 表单模型、ribbon/capability、AI tool spec、旧 `params` 兼容、CI 契约门、双端发布。
 > 本 ADR 只使用公开、脱敏事实；不包含私有源码、密钥或 native 构建证据。
 >
+> **2026-12-09 修订交叉引用（不改变原文/Proposed 状态）：** ADR-MAP-20
+> （2026-12-08）§8 已记录对本文的修订提案（manifest 分层/MF-A，详见
+> [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md)）；在 ARB 确认前，本文
+> 保留历史原文，冲突以最新 ADR-MAP-20 决策与
+> [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) 为准。本条不是
+> 批准、冻结或实现授权。
+>
 > **2026-11-26 事实勘误（仅事实，不改决策/冻结状态）：** D2（2026-11-25）已把
 > `opDsl.FEATURE_TYPES` 补到 **21/21**（含 `draft`），并把 `opDsl.test.ts` 纳入
 > `packages/shared/tsconfig.test.json` 的 typecheck。§1.1/§1.3 与 §6 证据表中

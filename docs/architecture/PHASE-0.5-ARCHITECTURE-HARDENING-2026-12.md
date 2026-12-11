@@ -2,6 +2,9 @@
 
 > 状态：**Owner-approved plan（2026-11-30）；W1–W4 已授权启动；不是排期承诺、
 > 不是实现授权、不是 Gate 证据。**
+> **状态更新（2026-12-08）：Phase 0.5 证据（W1–W4/1C 规划）保留；执行顺序由
+> Phase 1 总计划（[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。本文的 Exit Gate 不是当前开工门，也不证明 Phase 1 已启动。**
 > 依据：[D1 Phase 1 范围](./PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md)、
 > [建模架构评估](./MODELING-ARCHITECTURE-ASSESSMENT-2026-11-30.md)、
 > [能力矩阵](./MODELING-CAPABILITY-MATRIX-2026-11-30.md)、

@@ -1,5 +1,10 @@
 # AG1 Q-7 QueryResolve 状态（2026-12-08）
 
+> **2026-12-09 更新（工作树；CCB 未签字/未发布）**：Feature RPC
+> `interfaceVersion` 已进入 **1.90.0** 列车（SK-C13 additive）。
+> `resolveQuerySpec` 方法自 1.89.0 起未变、无第二次 bump；其契约/行为不受
+> 1.90.0 影响。下文 1.89.0/freeze hash 为 2026-12-08 历史状态。
+
 状态：**Shared 1.89.0 方法 + 私有内部 resolver + RPC handler 已实现（默认 off）；
 未产品启用、未真栈、未发布；不勾 Gate/Stage。**
 

@@ -6,6 +6,9 @@
 > 数据契约、内核/许可差距、分阶段与验收规划；**不实现 1C-M、不新增 FeatureType/
 > DTO/schema、不改 shared/RPC/UI、不启动真栈/e2e/ctest、不访问私有 native 源码、
 > 不宣称 Onshape 等价**。G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始不变。
+> **状态更新（2026-12-08）：Phase 0.5/1C 规划输入保留；执行顺序由 Phase 1 总计划
+> （[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代（1C 对应 P1-B）；本文不是当前开工门。**
 >
 > **2026-12-06 N3 状态补充**：本文中“ThickenSheet fail-open”等表述是 N3 前审计
 > 时点事实；当前 public core/editor/web 入口已 fail-closed（Thicken=

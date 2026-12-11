@@ -1,6 +1,10 @@
 # AG1 执行计划（2026-12-06，工作版）
 
 > 状态：**Proposed 工作计划；不是 Gate、不是实现授权、不是 Owner 签字。**
+> **状态更新（2026-12-08）：历史工作版；当前实施入口为
+> [`AG1-IMPLEMENTATION-KICKOFF-2026-12-06.md`](./AG1-IMPLEMENTATION-KICKOFF-2026-12-06.md)
+> 与 [`AG1-PHASE-B-STATUS-2026-12-06.md`](./AG1-PHASE-B-STATUS-2026-12-06.md)。
+> 本文保留 Phase A 计划时点基线；§1 的 2026-12-07 追加说明已注明时点。**
 > 输入：MAP v2.1（`MODELING-ARCHITECTURE-PROGRAM-2026-12.md`）、AG0 决策包、
 > ADR-MAP-01..14（Owner 2026-12-05 批准）、registry 对账计划、P0 harness。
 > 关联：`scripts/map-harness/`、`docs/parity/part-studio-interface-registry.json`。

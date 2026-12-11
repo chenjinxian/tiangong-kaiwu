@@ -6,7 +6,8 @@
 > - `docs/parity/capability-ledger.json`：126 行，2026-11-19 生成；状态 `partial=73 / gated=51 / blocked-kernel=1 / blocked-design=1`，**`full=0`**。
 > - `luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts`：25 个 `full` key + 51 个 `gated` key（共 76）。
 > - `luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`：21 个 `LubanFeatureType`。
-> - `docs/superpowers/plans/2026-11-19-onshape-full-parity.md`：当前唯一主线，范围明确为草图/约束/特征 + 全语料示例。
+> - `docs/superpowers/plans/2026-11-19-onshape-full-parity.md`：历史主线（superseded）；
+>   现行 Phase 1 v2 计划见 `docs/architecture/PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`。
 >
 > **本文只做差距事实与范围建议，不修改能力账本、不改代码、不做发布。**
 

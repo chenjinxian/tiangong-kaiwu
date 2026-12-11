@@ -1,6 +1,9 @@
 # 工业级特征树建模与约束求解器原生集成 — 技术方案与路线（2026-12）
 
 > 状态：**Assessment / Proposed Architecture；只读研究，不是 Gate、不是冻结、不是实现授权。**
+> **状态更新（2026-12-08）：assessment/input only；不是当前 P1-A 求解器实施路线。
+> 当前路线为 solver-neutral worker（[`AIRR-P1A-SOLVER-WORKER-2026-12-08.md`](./AIRR-P1A-SOLVER-WORKER-2026-12-08.md)；
+> libslvs 仅纯 SaaS worker）；迁入 imodel-native 需另立 ADR。本文保留为评估输入。**
 > 范围：从草图/约束到特征图、特征树、重建、undo、数据契约的完整建模流程；以及
 > 约束求解器从“私有后端 node-gyp addon”迁移为 **imodel-native 原生子系统** 的目标
 > 架构、ABI、线程模型、许可与迁移路线。

@@ -7,6 +7,9 @@
 > DTO/schema、不改 shared/RPC/UI、不启动真栈/e2e/ctest、不访问私有 backend/native、
 > 不宣称 MBD/PMI/STEP 或 Onshape 等价**。G0 NO-GO、G1 0/15、G2 未冻结、G3 未开始
 > 不变。
+> **状态更新（2026-12-08）：Phase 0.5/1C 规划输入保留；执行顺序由 Phase 1 总计划
+> （[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代（1C 对应 P1-B）；本文不是当前开工门。**
 >
 > 关联：`PART-STUDIO-PHASE1-SCOPE-D1-2026-11-30.md`（1C 纳入 Phase 1，owner-approved）、
 > `PHASE-0.5-ARCHITECTURE-HARDENING-2026-12.md`（1C 只规划）、

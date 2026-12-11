@@ -1,6 +1,12 @@
 # Phase 0.5 W4 Spike 执行记录（prototype + runtime evidence，2026-12）
 
 > 状态：**W4 本轮执行完成 — 7/7 有分类结果：5 个语义/结构原型，ID-01 真实集成证据（R1 确认 + 签名设计缺口），CACHE-01 runtime FAIL（D20 最小切片已修，full-stack UI T1/T2 2/2 PASS），DM-01 isolated-stack PASS（required 20/20，55/55）；D20 slice + DM-01 有 full-stack/隔离 PASS，CACHE 整体 C3/C7 仍缺，无 Gate/发布声明。**
+> **状态更新（2026-12-08）：Phase 0.5 历史快照/证据；文中“C3/C7 仍缺”是本快照
+> 时点状态，C3/C7 后续已合并（见 `docs/README.md` 索引中的
+> `AIRR-2026-12-C3-C7-UNDO-BOUNDARY-OPERATION-GROUP` 条目）。本文保留为 W4
+> 证据；执行顺序由 Phase 1 总计划
+> （[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)）
+> 取代。**
 > 本文件只记录可分类的 `PROTOTYPE-PASS` / `EXECUTED-FAIL` / `NOT-RUN`，不把原型结果写成 Spike 通过，
 > 不冻结 C1–C4，不勾 G2/Gate，不宣称 Onshape 等价或发布就绪。
 > 执行日期：2026-11-30。Owner 已授权 W4；spike 产物限定临时目录，spike 本身未改产品源码/测试/配置或 live 栈；后续 D20/DM 修复在私有分支，见对应文档。

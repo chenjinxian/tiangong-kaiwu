@@ -16,6 +16,11 @@
 > Feature RPC DTO；shared 冻结清单/contract bundle/capability ledger；backend/web 的
 > 配对发布门。**只使用公开/脱敏信息；不含私有仓路径、源码、密钥或 native 证据。**
 > 现行状态不变：**G0 NO-GO、G1 formal 0/15、Stage 1 未启动；无 release；Legal 保持 blocked。**
+>
+> **2026-12-08 修订（ADR-MAP-17 Q7-A）**：ADR-MAP-17 已由 Owner-acting ARB
+> 2026-12-08 签核，唯一新增只读 `resolveQuerySpec(iModelKey, request, sessionId)`；
+> 本 ADR 中“`resolveQuerySpec` 未获批准/不新增”的表述仅代表当时状态，现由
+> ADR-MAP-17 的单方法决定替代。其余非目标不变；本节为修订记录，不重写历史结论。
 
 ---
 
