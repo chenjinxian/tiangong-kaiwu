@@ -49,7 +49,7 @@ describe("X-07 residual non-op BRep entries against the real native addon", () =
     return "function" === typeof native?.getPSBRepInterfaceVersion
       && 2 === native.getPSBRepInterfaceVersion()
       && "function" === typeof native?.getPSBRepOperationCount
-      && 38 === native.getPSBRepOperationCount();
+      && 39 === native.getPSBRepOperationCount();
   }
 
   before(function () {

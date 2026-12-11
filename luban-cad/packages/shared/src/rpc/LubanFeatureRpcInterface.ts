@@ -259,6 +259,20 @@
  * `src/rpc/v2-fields.ts` 的 `validate*V2Fields` 入口（canonical ID/refVersion/
  * paramsVersion/digest 配对、faceRefsV2 对齐）；shared → backend → web 仍须同批发布。
  * 消费方：modeling-server FeatureRpcImpl（服务端）、web part-studio（树/对话框）。
+ * v1.86（ADR-2026-12-04-loft-sweep-new-body，Phase 1 loft）：`LoftParams.operation?`——
+ * `"new" | "add" | "remove"`，缺省 `"add"`（旧载荷逐字兼容）。`"new"`=放样体写入新建的独立
+ * body（不读/不并入上游，可由 booleanBodies 消费）；`"add"`=有上游时 Unite（既有行为）；
+ * `"remove"`=从上游 Subtract（须有上游；op 边界拒收无上游，冷重建/求值 status=1）。
+ * loft **不接受** `mergeScope`/`newBody`/旧别名——后端 zod 严格原始键守卫拒收一切未知键
+ * （不依赖 zod strip），shared 为类型级契约、无运行时 zod。`operation` 是结构键，
+ * `updateParams` 不得翻转。本版仅 loft；`SweepParams.operation` 属 Phase 2（1.87.0）。
+ * v1.87（同一 ADR，Phase 2）：`SweepParams.operation?`（缺省 `add`；new/add/remove 同
+ * loft 口径）+ `SweepParams.path`（世界系 polyline/spline3d/helix；与旧 `pathSketchId`
+ * 类型级 XOR）+ `SweepParams.isFrenet?`（缺省 true）。
+ * v1.88（ADR-0026 Phase 3）：`LubanFeatureType + "twistExtrude"` 与 `TwistExtrudeParams`——
+ * 草图面域沿草图平面法向的直线路径拉伸并绕 **草图平面原点轴** 扭转（op29 `SweepPath`
+ * 承载度制 `twistAngleDeg`）；`combine` 缺省 **`"new"`**（首体独立，add/remove 须有上游）。
+ * 仅 additive：旧类型/旧载荷逐字不变。
  * v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off，公共方法默认关闭）：
  * 新增 additive **`getSketchDesign`**（严格 v2 设计读面）与 **`applySketchEdit`**
  * （有序 all-or-nothing 编辑批次 + base pins + service 分配 ID/idMap）；`FeatureOpResult.ok`
@@ -306,7 +320,7 @@ import type {
 /** 特征类型（M1：拉伸 + 布尔；M3-a 增 fillet；RW2-T6 增 chamfer；RW2-T7 增 shell；M6-b T2 增 revolve；
  * B2 v1.11 增 loft；B3 v1.12 增 sweep；B4 v1.13 增 mirror；B5 v1.14 增 pattern；
  * B6 M-A4.1 v1.16 增 booleanBodies（body boolean）） */
-export type LubanFeatureType = "extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft";
+export type LubanFeatureType = "extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude";
 
 /** 拉伸/布尔共用参数：XY 平面闭合多边形轮廓 + Z 向距离。
  * `sketchId`（M2 T4.5）：轮廓改由草图元素几何流供给（已解算轮廓）；存在时 `profile` 须为空数组
@@ -654,28 +668,147 @@ export interface LoftParams {
   sketchIds: string[];
   sections?: number;
   bodyType: "SOLID";
+  /** v1.86（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
+   * - `"new"`：放样体写入**新建的独立 body**——不读/不并入上游，按 bodyKey/body count 可寻址，
+   *   可作 booleanBodies 的目标/工具；无上游时直接建体（首体场景）。
+   * - `"add"`：有上游时与上游 Unite（既有行为）；无上游时放样体直出。
+   * - `"remove"`：从上游 Subtract（须有非空上游；无上游由 op 边界在 txn 前拒收，冷重建/
+   *   绕过 op 边界的求值以 status=1 诚实失败，不静默回退 add/new）。
+   * 结构键：`updateParams` 不得翻转本键（改操作需删除特征后重建）。
+   * loft 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
+   * shared 仅类型级契约（无运行时 zod）；后端 zod 为运行时权威。 */
+  operation?: "new" | "add" | "remove";
 }
 
 /**
- * sweep 扫掠参数（B3 v1.12）：单闭合轮廓沿单条直线路径扫掠成单一实体。
- * - `profileSketchId`：轮廓草图——首版取该草图最大面域（regions[0]）外环；含孔截面
- *   诚实拒收（同 loft 首版口径，不做静默丢孔降级）。
- * - `pathSketchId`：路径草图——首版**曲线实体恰为一条直线**（含圆/弧/多段/闭合均拒收）
- *   且长度非零、**方向须沿轮廓平面法向有非零投影**（路径落于轮廓平面内=退化扫掠，内核
- *   会退化出零体积 sheet）——服务端 op 边界 txn 之前拒收，文案见
- *   SketchRegions.resolveSweepPathForProfile；一般倾斜/斜交直线路径合法。
- * - `bodyType`：首版只产实体（`'SOLID'`；曲面/薄壁扫掠不在此契约内）。
- * 求值语义（服务端）：轮廓外环经草图 plane 变换到世界系、路径直线经其草图 plane
- * 变换到世界系，两条目作 entryArray 送 BRepGeometryOperation.Sweep=8；有上游时与
- * 上游 Unite（ADD 语义，同 revolve/loft），单 body 写回。
- * 首版范围裁决（B3 控制器）：无 twist/scale/lock/guides；profile 与 path 不得是同一
- * 草图（同 id 由 zod 拒收——同一草图不能同时充当轮廓与路径；不同草图但同/平行平面的
- * 面内路径另由方向守卫拒收，两处文案不混用）。
+ * sweep 世界系路径点（v1.87，ADR-2026-12-04-sweep-path-frenet §2.2）：毫米。
+ * 三坐标均为有限数（NaN/Infinity 由后端 zod 运行时拒收）。
  */
-export interface SweepParams {
+export interface SweepPathPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * sweep 世界系路径（v1.87，ADR-2026-12-04-sweep-path-frenet §2.2）——与旧 `pathSketchId`
+ * 恰一（类型级 XOR 见 `SweepParams`；后端 zod superRefine 为运行时权威）。
+ * 三 kind 判别：
+ * - `polyline`：显式折线（近似路径，须走独立 fidelity gate）——2..4096 点；`closed` 缺省 false。
+ * - `spline3d`：3D 样条——4..4096 点；`pointMode` 缺省 `"interpolate"`（CadQuery
+ *   `Workplane.spline` 拟合点语义），`"control"` 表示点即控制点；无法构造时失败闭合，
+ *   绝不静默降级为 polyline。
+ * - `helix`：螺旋——`origin` 为第一站点（轴向起点）；`axis` 为非零轴向（服务端归一化）；
+ *   `radius`/`pitch` > 0，`turns` (0, 4096]（pitch=每整圈轴向推进，turns 可小数，
+ *   总高=pitch×turns）；`handedness` 右/左旋；`startDirection` 可选（非零且垂直于轴向，
+ *   覆盖起始相位）。螺旋恒为开放路径（不接受 `closed`）。
+ * 坐标为世界系毫米；点数/圈数上界（4096）是后端 zod 运行时强制的安全/性能边界
+ * （ADR §7.1；shared 类型无法表达数值范围），真实语料线圈约 100 点、螺旋数十圈。
+ * 路径解析/连续性/退化校验属 Phase 2 Task 2.4-2.6 的解析器，本契约只承载载荷形态。
+ */
+export type SweepPathSpec =
+  | { kind: "polyline"; points: SweepPathPoint[]; closed?: boolean }
+  | { kind: "spline3d"; points: SweepPathPoint[]; pointMode?: "interpolate" | "control"; closed?: boolean }
+  | {
+    kind: "helix"; origin: SweepPathPoint; axis: SweepPathPoint;
+    radius: number; pitch: number; turns: number;
+    handedness: "right" | "left"; startDirection?: SweepPathPoint;
+  };
+
+/** sweep 旧路径形态：`pathSketchId`（路径草图）——与 `path` 恰一（v1.87 类型级 XOR）。 */
+export interface SweepParamsBySketch {
   profileSketchId: string;
   pathSketchId: string;
+  /** 本形态不得携带 `path`（编译期禁止；后端 zod superRefine 运行时拒收 both-present）。 */
+  path?: never;
   bodyType: "SOLID";
+  /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
+   * 语义见 `SweepParams` 共同注（new/add/remove；结构键不可经 updateParams 翻转）。 */
+  operation?: "new" | "add" | "remove";
+  /** v1.87 Task 2.6（ADR-2026-12-04-sweep-path-frenet §2.5）：Frenet 帧请求；
+   * 缺省 `true`（旧载荷按 true 解释）。`false`=CadQuery/OCCT 的修正 Frenet（固定参考）
+   * 帧。两种模式均由产品侧帧保真门（`tolFrameAngleRad=1e-3`、
+   * `tolLateralMm=max(1e-3,epsilon)`）校验，超限诚实失败闭合
+   * （`residual:frenet_approximation_rejected`），绝不静默忽略；值参数，可经
+   * `updateParams` 切换。 */
+  isFrenet?: boolean;
+}
+
+/** sweep 新路径形态：世界系 `path`——与 `pathSketchId` 恰一（v1.87 类型级 XOR）。 */
+export interface SweepParamsByPath {
+  profileSketchId: string;
+  /** 本形态不得携带 `pathSketchId`（编译期禁止；后端 zod superRefine 运行时拒收 both-present）。 */
+  pathSketchId?: never;
+  path: SweepPathSpec;
+  bodyType: "SOLID";
+  /** v1.87（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
+   * 语义见 `SweepParams` 共同注（new/add/remove；结构键不可经 updateParams 翻转）。 */
+  operation?: "new" | "add" | "remove";
+  /** v1.87 Task 2.6（ADR-2026-12-04-sweep-path-frenet §2.5）：Frenet 帧请求；
+   * 缺省 `true`（旧载荷按 true 解释）。`false`=CadQuery/OCCT 的修正 Frenet（固定参考）
+   * 帧。两种模式均由产品侧帧保真门（`tolFrameAngleRad=1e-3`、
+   * `tolLateralMm=max(1e-3,epsilon)`）校验，超限诚实失败闭合
+   * （`residual:frenet_approximation_rejected`），绝不静默忽略；值参数，可经
+   * `updateParams` 切换。 */
+  isFrenet?: boolean;
+}
+
+/**
+ * sweep 扫掠参数（B3 v1.12；v1.87 path 契约）：单闭合轮廓沿单条路径扫掠成单一实体。
+ * - `profileSketchId`：轮廓草图——首版取该草图最大面域（regions[0]）外环；含孔截面
+ *   诚实拒收（同 loft 首版口径，不做静默丢孔降级）。
+ * - 路径二形态**恰一**（v1.87，ADR-2026-12-04-sweep-path-frenet）：
+ *   - 旧 `pathSketchId`：路径草图——首版**曲线实体恰为一条直线**（含圆/弧/多段/闭合均拒收）
+ *     且长度非零、**方向须沿轮廓平面法向有非零投影**（路径落于轮廓平面内=退化扫掠，内核
+ *     会退化出零体积 sheet）——服务端 op 边界 txn 之前拒收，文案见
+ *     SketchRegions.resolveSweepPathForProfile；一般倾斜/斜交直线路径合法。旧载荷逐字兼容。
+ *   - 新 `path`：世界系 `SweepPathSpec`（polyline/spline3d/helix）——3D 路径（164 spline3d /
+ *     45 helix）与显式 polyline 回退形态；解析器属 Phase 2 Task 2.4-2.6。
+ *   `pathSketchId` 与 `path` 同时携带/同时缺席均由**后端 zod superRefine**在 txn 之前拒收；
+ *   shared 只提供类型级 XOR（`SweepParamsBySketch | SweepParamsByPath`），不声称运行时校验。
+ * - `bodyType`：首版只产实体（`'SOLID'`；曲面/薄壁扫掠不在此契约内）。
+ * - `isFrenet`：v1.87 Task 2.6 帧模式（缺省 true；两形态通用）；见两形态接口注。
+ * 求值语义（服务端）：轮廓外环经草图 plane 变换到世界系、路径经其草图 plane（旧形态）或
+ * 世界系 `path`（新形态）解析，作条目送 BRepGeometryOperation.Sweep=8；随后按 `operation`
+ * （v1.87 起，缺省 add）并入/去除上游：new=独立新体（不并上游），add=有上游时 Unite
+ * （既有行为），remove=从上游 Subtract（须有上游）。
+ * 结构引用：`profileSketchId`/`pathSketchId`/`path` 均不可经 `updateParams` 更换（含跨形态
+ * 切换；变更唯一入口=删除特征后重建）。首版范围裁决（B3 控制器）：无 twist/scale/lock/guides；
+ * 旧形态 profile 与 path 不得是同一草图（同 id 由 zod 拒收；不同草图但同/平行平面的面内路径
+ * 另由方向守卫拒收，两处文案不混用）。
+ * sweep 不接受 `mergeScope`/`newBody`/旧别名；后端 zod 严格原始键守卫拒收一切未知键。
+ */
+export type SweepParams = SweepParamsBySketch | SweepParamsByPath;
+
+/**
+ * twistExtrude 扭转拉伸参数（v1.88，ADR-0026 §2.2-2.3；Phase 3 Task 3.2）。
+ * 单个草图面域（可含孔）沿 **草图平面原点沿法向的直线路径** 拉伸 `distance`，并在拉伸
+ * 过程中绕该轴按 `twistAngleDeg` 扭转（CadQuery `twistExtrude` 语义；右手正向、符号保留、
+ * `|angle|` 可超 360°，产品上限 2160°=720 个 3° 站位，超限 fail closed）。
+ * - `sketchId`：轮廓草图元素 id（面域经 `regions`/`regionIndex` 选择，缺省 `[0]` 最大面域）。
+ * - `regions`：多面域下标数组；`regionIndex`：单面域简写（deprecated，与 `regions` 互斥，
+ *   后端 zod superRefine 运行时拒收同给）。
+ * - `distance`：沿草图平面法向的拉伸长度（mm，>0；不支持反向/双向/sheet）。
+ * - `twistAngleDeg`：扭转角（**度**；有限数，符号保留，0=无扭转）。后端换算为弧度经
+ *   op29 `SweepPath.twistAngle` 传入；不静默 clamp 到 ±360。
+ * - `combine`：`"new" | "add" | "remove"`，**缺省 `"new"`**（156 首体语义）：
+ *   `new`=独立新 body（不读/不并入上游）；`add`=与上游 Unite（须有上游）；`remove`=从
+ *   上游 Subtract（须有上游）。结构键：`updateParams` 不得翻转（删除特征后重建）。
+ * 本类型仅产 SOLID；不做 sheet/thin/双向/scale/lockDirection/alignParallel，不接受
+ * `mergeScope`/`newBody`/旧别名（后端 zod 严格原始键守卫拒收一切未知键）。
+ */
+export interface TwistExtrudeParams {
+  sketchId: string;
+  /** 多面域选择（SketchDto.regions 下标，面积降序）；与 `regionIndex` 互斥，缺省 `[0]`。 */
+  regions?: number[];
+  /** @deprecated 单面域简写（与 `regions` 互斥；缺省 `[0]`=最大面域）。 */
+  regionIndex?: number;
+  /** 沿草图平面法向的拉伸长度（mm，>0）。 */
+  distance: number;
+  /** 扭转角（**度**制，有限数，符号保留；0=无扭转；产品上限 |angle| ≤ 2160=720 个 3° 站位，超限由后端 fail closed，不静默 clamp 到 ±360）。 */
+  twistAngleDeg: number;
+  /** 特征内布尔操作，缺省 `"new"`（独立新体）；add/remove 须有上游。 */
+  combine?: "new" | "add" | "remove";
 }
 
 /**
@@ -1222,7 +1355,7 @@ export interface CPlaneParams {
   ];
 }
 
-export type FeatureParams = ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | TransformParams | SplitPartParams | MoveFaceParams | FeatureMirrorParams | DraftParams;
+export type FeatureParams = ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | TransformParams | SplitPartParams | MoveFaceParams | FeatureMirrorParams | DraftParams | TwistExtrudeParams;
 
 /** v1.72（ADR-0020 S3）：变量类型（Onshape 变量对话框四类型）。
  * 缺省（旧变量/旧载荷无 `type`）= `length`；后端按消费尺寸量纲校验兼容性：

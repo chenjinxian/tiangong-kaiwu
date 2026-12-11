@@ -73,10 +73,13 @@ alpha;interface;BRepGeometryCreate
 alpha;type;BRepGeometryFunction
 alpha;interface;BRepGeometryInfo
 alpha;enum;BRepGeometryOperation
+alpha;interface;BRepGeometrySweepFrameParameters
+alpha;interface;BRepGeometrySweepHelixParameters
 alpha;interface;BRepHollowProps
 alpha;interface;BRepOffsetProps
 public;interface;BRepPrimitive
 alpha;interface;BRepRoundProps
+alpha;interface;BRepSweepProps
 public;interface;BriefcaseConnectionProps
 public;interface;BriefcaseDownloader
 public;type;BriefcaseId

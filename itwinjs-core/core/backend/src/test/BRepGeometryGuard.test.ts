@@ -51,7 +51,7 @@ function captureError(fn: () => unknown): any {
 // addon is exercised by tools/smoke-psbrep-handshake.js in imodel-native and
 // by the standalone suite.
 const PSBREP_INTERFACE_VERSION = 2;
-const PSBREP_OPERATION_COUNT = 38;
+const PSBREP_OPERATION_COUNT = 39;
 
 function matchingNativePlatform(): any {
   return {

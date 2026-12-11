@@ -46,7 +46,10 @@ const ALL_FEATURE_TYPES: Record<LubanFeatureType, true> = {
   transform: true,
   splitPart: true,
   moveFace: true,
+  // v1.82（ADR-0021 / AX-01）：独立拔模特征（补齐 21/21，ADR-G2-01 §1.1）。
   draft: true,
+  // v1.88（ADR-0026 Phase 3）
+  twistExtrude: true,
 };
 
 describe("op DSL 白名单 × LubanFeatureType 全集", () => {
@@ -412,7 +415,7 @@ describe("op DSL × B6 M-A3.2a（targetBodyId 双向）", () => {
           { edge: { nodeId: 1, entityId: 1 }, bodyKey: "b1" },
           { edge: { nodeId: 2, entityId: 1 }, bodyKey: "b2" },
         ],
-      },
+      } as unknown as FeatureParams,
       targetBodyIds: ["b1", "b2"],
     };
     const dsl = opsToDsl([op]);
@@ -440,6 +443,32 @@ describe("op DSL × B6 M-A3.2a（targetBodyId 双向）", () => {
       .toThrow(/targetBodyId/);
     expect(() => dslToOps('op insertFeature extrude {"params":{"profile":[],"distance":1},"targetBodyId":42}'))
       .toThrow(/targetBodyId/);
+  });
+});
+
+describe("op DSL × v1.82（FEATURE_TYPES 白名单补 draft）", () => {
+  /** draft 全参样本（shared v1.82 DraftParams：body + 面集 + 中性面 + 拉方向 + 角度）。 */
+  const draftOp: FeatureOp = {
+    kind: "insertFeature",
+    featureType: "draft",
+    params: {
+      bodyId: "0x2000000000a",
+      faces: [{ nodeId: 1, entityId: 6 }],
+      neutralFace: { nodeId: 1, entityId: 5 },
+      pullDirection: "Z",
+      angleDeg: 5,
+      addStep: true,
+    },
+  };
+
+  it("`op insertFeature draft {...}` 结构 parse 放行（白名单与 LubanFeatureType 全集对齐）", () => {
+    expect(dslToOps(opsToDsl([draftOp]))).toEqual([draftOp]);
+  });
+
+  it("draft 往返恒等 + 文本级稳定", () => {
+    const dsl = opsToDsl([draftOp]);
+    expect(dsl.startsWith("op insertFeature draft {")).toBe(true);
+    expect(opsToDsl(dslToOps(dsl))).toBe(dsl);
   });
 });
 

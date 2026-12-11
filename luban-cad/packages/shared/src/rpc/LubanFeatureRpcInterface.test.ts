@@ -53,6 +53,13 @@ import type {
   LoftParams,
   // B3 v1.12
   SweepParams,
+  // v1.87（Task 2.3：sweep 世界系路径 path；pathSketchId XOR path）
+  SweepPathPoint,
+  SweepPathSpec,
+  SweepParamsBySketch,
+  SweepParamsByPath,
+  // v1.88（ADR-0026 Phase 3：twistExtrude 扭转拉伸）
+  TwistExtrudeParams,
   // B4 v1.13
   MirrorParams,
   MoveFaceParams,
@@ -121,7 +128,7 @@ describe("M3-a v1.1 类型契约", () => {
   it("fillet 已入特征类型联合（编译期逐字断言）", () => {
     const t: LubanFeatureType = "fillet";
     expect(t).toBe("fillet");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
   });
 
   it("FilletParams：边自身 id 单引用（M6-d v1.9 纯换；LubanTopologyId/FilletEdgeRef 形状）", () => {
@@ -138,7 +145,7 @@ describe("M3-a v1.1 类型契约", () => {
   });
 
   it("FeatureParams = ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams；新 FeatureOp 变体可构造", () => {
-    expectTypeOf<FeatureParams>().toEqualTypeOf<ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | FeatureMirrorParams | TransformParams | SplitPartParams | MoveFaceParams | DraftParams>();
+    expectTypeOf<FeatureParams>().toEqualTypeOf<ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | FeatureMirrorParams | TransformParams | SplitPartParams | MoveFaceParams | DraftParams | TwistExtrudeParams>();
     const insertFillet: FeatureOp = { kind: "insertFeature", featureType: "fillet", params: { radius: 1, propagateSmooth: false, edges: [] } };
     const insertChamfer: FeatureOp = { kind: "insertFeature", featureType: "chamfer", params: { mode: 1, propagateSmooth: true, edges: [], values1: 0.1 } };
     const insertShell: FeatureOp = { kind: "insertFeature", featureType: "shell", params: { defaultDistance: 0.1, faces: [{ nodeId: 1, entityId: 2 }], distances: 0 } };
@@ -407,7 +414,7 @@ describe("M6-b v1.7 契约（revolve 特征——T2 旋转通道）", () => {
   it("revolve 已入特征类型联合（编译期逐字断言）", () => {
     const t: LubanFeatureType = "revolve";
     expect(t).toBe("revolve");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
   });
 
   it("RevolveParams：全周（angle 忽略）与部分角度（angle 必填形态）均可构造；regions 多面域与旧 regionIndex 兼容", () => {
@@ -443,15 +450,15 @@ describe("M6-b v1.7 契约（revolve 特征——T2 旋转通道）", () => {
     const update: FeatureOp = { kind: "updateParams", featureId: "f1", params: { sketchId: "sk-1", axis: { sketchEntityId: 11 }, fullRevolve: false, angle: Math.PI / 2 } };
     expect(insert.featureType).toBe("revolve");
     expect(update.kind).toBe("updateParams");
-    expectTypeOf<FeatureParams>().toEqualTypeOf<ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | FeatureMirrorParams | TransformParams | SplitPartParams | MoveFaceParams | DraftParams>();
+    expectTypeOf<FeatureParams>().toEqualTypeOf<ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | FeatureMirrorParams | TransformParams | SplitPartParams | MoveFaceParams | DraftParams | TwistExtrudeParams>();
   });
 });
 
 describe("B2 v1.11 契约（loft 多截面放样——LoftParams）", () => {
-  it("loft 已入特征类型联合 + LoftParams 形状（sketchIds 二元组 / sections 可选 / bodyType SOLID）", () => {
+  it("loft 已入特征类型联合 + LoftParams 形状（sketchIds 二元组 / sections 可选 / bodyType SOLID / operation 可选）", () => {
     const t: LubanFeatureType = "loft";
     expect(t).toBe("loft");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
     const minimal: LoftParams = { sketchIds: ["sk-1", "sk-2"], bodyType: "SOLID" };
     const withSections: LoftParams = { sketchIds: ["sk-1", "sk-2"], sections: 2, bodyType: "SOLID" };
     expect(minimal.sketchIds).toEqual(["sk-1", "sk-2"]);
@@ -461,11 +468,27 @@ describe("B2 v1.11 契约（loft 多截面放样——LoftParams）", () => {
       sketchIds: string[];
       sections?: number;
       bodyType: "SOLID";
+      operation?: "new" | "add" | "remove";
     }>();
     const threeSections: LoftParams = { sketchIds: ["sk-1", "sk-2", "sk-3"], bodyType: "SOLID" };
     expect(threeSections.sketchIds).toHaveLength(3);
     // JSON 序列化往返保持（RPC 载荷形态）
     expect(JSON.parse(JSON.stringify(withSections))).toEqual(withSections);
+  });
+
+  it("v1.86：operation 三值可构造；缺省=add（旧载荷兼容，键可省略）；loft 无 mergeScope/newBody 字段", () => {
+    const values: NonNullable<LoftParams["operation"]>[] = ["new", "add", "remove"];
+    for (const operation of values) {
+      const params: LoftParams = { sketchIds: ["sk-1", "sk-2"], bodyType: "SOLID", operation };
+      expect(params.operation).toBe(operation);
+      expect(JSON.parse(JSON.stringify(params))).toEqual(params);
+    }
+    // 旧载荷（无 operation）类型合法——运行时按 add 解释（后端 zod/求值器权威）。
+    const legacy: LoftParams = { sketchIds: ["sk-1", "sk-2"], bodyType: "SOLID" };
+    expect("operation" in legacy).toBe(false);
+    // 结构约束（类型级）：LoftParams 不含 mergeScope/newBody（禁止的错误拼写不能被类型接受）。
+    expectTypeOf<LoftParams>().not.toHaveProperty("mergeScope");
+    expectTypeOf<LoftParams>().not.toHaveProperty("newBody");
   });
 
   it("insertFeature op 携带 loft params 可构造（FeatureParams 联合扩展回归锁）", () => {
@@ -482,18 +505,34 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
   it("sweep 已入特征类型联合 + SweepParams 形状（轮廓草图/路径草图 + bodyType SOLID）", () => {
     const t: LubanFeatureType = "sweep";
     expect(t).toBe("sweep");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
     const params: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID" };
     expect(params.profileSketchId).toBe("sk-profile");
     expect(params.pathSketchId).toBe("sk-path");
     expect(params.bodyType).toBe("SOLID");
-    expectTypeOf<SweepParams>().toEqualTypeOf<{
-      profileSketchId: string;
-      pathSketchId: string;
-      bodyType: "SOLID";
-    }>();
+    // v1.87 Task 2.3：类型级 XOR——旧 `pathSketchId` 形态或新世界系 `path` 形态恰一。
+    expectTypeOf<SweepParams>().toEqualTypeOf<SweepParamsBySketch | SweepParamsByPath>();
+    expectTypeOf<SweepParams>().toEqualTypeOf<
+      | { profileSketchId: string; pathSketchId: string; path?: never; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
+      | { profileSketchId: string; pathSketchId?: never; path: SweepPathSpec; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
+    >();
     // JSON 序列化往返保持（RPC 载荷形态）
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
+  });
+
+  it("v1.87：operation 三值可构造；缺省=add（旧载荷兼容，键可省略）；sweep 无 mergeScope/newBody 字段", () => {
+    const values: NonNullable<SweepParams["operation"]>[] = ["new", "add", "remove"];
+    for (const operation of values) {
+      const params: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID", operation };
+      expect(params.operation).toBe(operation);
+      expect(JSON.parse(JSON.stringify(params))).toEqual(params);
+    }
+    // 旧载荷（无 operation）类型合法——运行时按 add 解释（后端 zod/求值器权威）。
+    const legacy: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID" };
+    expect("operation" in legacy).toBe(false);
+    // 结构约束（类型级）：SweepParams 不含 mergeScope/newBody（禁止的错误拼写不能被类型接受）。
+    expectTypeOf<SweepParams>().not.toHaveProperty("mergeScope");
+    expectTypeOf<SweepParams>().not.toHaveProperty("newBody");
   });
 
   it("insertFeature op 携带 sweep params 可构造（FeatureParams 联合扩展回归锁）", () => {
@@ -503,6 +542,139 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
     };
     expect(insert.featureType).toBe("sweep");
     expect((insert.params as SweepParams).pathSketchId).toBe("sk-path");
+    const newBody: FeatureOp = {
+      kind: "insertFeature", featureType: "sweep",
+      params: { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID", operation: "new" },
+    };
+    expect((newBody.params as SweepParams).operation).toBe("new");
+  });
+
+  // v1.87 Task 2.3（ADR-2026-12-04-sweep-path-frenet §2.2）：世界系 path 三 kind。
+  // shared 仅类型级契约（无运行时 zod）；后端 zod superRefine 为运行时恰一权威。
+  it("v1.87 Task 2.3：path polyline/spline3d/helix 三 kind 类型可构造（世界系点/控制点/螺旋参数）", () => {
+    const point: SweepPathPoint = { x: 0, y: 0, z: 0 };
+    const polyline: SweepParams = {
+      profileSketchId: "sk-profile", bodyType: "SOLID",
+      path: { kind: "polyline", points: [{ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 5 }], closed: false },
+    };
+    const spline: SweepParams = {
+      profileSketchId: "sk-profile", bodyType: "SOLID", operation: "new",
+      path: {
+        kind: "spline3d", pointMode: "interpolate", closed: false,
+        points: [point, { x: 5, y: 0, z: 5 }, { x: 10, y: 5, z: 5 }, { x: 15, y: 10, z: 0 }],
+      },
+    };
+    const helix: SweepParams = {
+      profileSketchId: "sk-profile", bodyType: "SOLID",
+      path: {
+        kind: "helix", origin: { x: 5, y: 0, z: 0 }, axis: { x: 0, y: 0, z: 1 },
+        radius: 5, pitch: 10, turns: 2.5, handedness: "right",
+        startDirection: { x: 0, y: 1, z: 0 },
+      },
+    };
+    expect(polyline.path?.kind).toBe("polyline");
+    expect(spline.path?.kind).toBe("spline3d");
+    expect(helix.path?.kind).toBe("helix");
+    // 旧 pathSketchId-only 载荷仍合法（additive；shared 类型级不破坏旧载荷）。
+    const legacy: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID" };
+    expect(JSON.parse(JSON.stringify([polyline, spline, helix, legacy]))).toEqual([polyline, spline, helix, legacy]);
+    expectTypeOf<SweepPathSpec>().toEqualTypeOf<
+      | { kind: "polyline"; points: SweepPathPoint[]; closed?: boolean }
+      | { kind: "spline3d"; points: SweepPathPoint[]; pointMode?: "interpolate" | "control"; closed?: boolean }
+      | {
+        kind: "helix"; origin: SweepPathPoint; axis: SweepPathPoint;
+        radius: number; pitch: number; turns: number;
+        handedness: "right" | "left"; startDirection?: SweepPathPoint;
+      }
+    >();
+  });
+
+  it("v1.87 Task 2.3：pathSketchId 与 path 类型级恰一（both/neither 编译期拒收）", () => {
+    // @ts-expect-error -- pathSketchId 与 path 不得同时出现（后端 zod superRefine 运行时同拒）
+    const both: SweepParams = {
+      profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID",
+      path: { kind: "polyline", points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }] },
+    };
+    // @ts-expect-error -- pathSketchId 与 path 必须恰一（两者都缺不合法）
+    const neither: SweepParams = { profileSketchId: "sk-profile", bodyType: "SOLID" };
+    expect(both).toBeDefined();
+    expect(neither).toBeDefined();
+  });
+
+  it("v1.87 Task 2.6：isFrenet 两模式在两形态上可构造；缺省键省略（运行时默认 true）", () => {
+    for (const isFrenet of [true, false]) {
+      const sketchForm: SweepParams = {
+        profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID", isFrenet,
+      };
+      const pathForm: SweepParams = {
+        profileSketchId: "sk-profile", bodyType: "SOLID", isFrenet,
+        path: { kind: "helix", origin: { x: 0, y: 0, z: 0 }, axis: { x: 0, y: 0, z: 1 },
+          radius: 5, pitch: 10, turns: 2, handedness: "right" },
+      };
+      expect(sketchForm.isFrenet).toBe(isFrenet);
+      expect(pathForm.isFrenet).toBe(isFrenet);
+      expect(JSON.parse(JSON.stringify(sketchForm))).toEqual(sketchForm);
+      expect(JSON.parse(JSON.stringify(pathForm))).toEqual(pathForm);
+    }
+    const omitted: SweepParams = { profileSketchId: "sk-profile", pathSketchId: "sk-path", bodyType: "SOLID" };
+    expect("isFrenet" in omitted).toBe(false);
+    expectTypeOf<SweepParams["isFrenet"]>().toEqualTypeOf<boolean | undefined>();
+  });
+});
+
+describe("v1.88 契约（twistExtrude 扭转拉伸——TwistExtrudeParams）", () => {
+  it("twistExtrude 已入特征类型联合 + TwistExtrudeParams 形状（combine 缺省 new 的类型级表达）", () => {
+    const t: LubanFeatureType = "twistExtrude";
+    expect(t).toBe("twistExtrude");
+    const minimal: TwistExtrudeParams = { sketchId: "sk-1", distance: 5, twistAngleDeg: 90 };
+    // 缺省 combine 由后端求值器解释为 "new"（类型层无运行时默认值）。
+    expect(minimal.combine).toBeUndefined();
+    expectTypeOf<TwistExtrudeParams>().toEqualTypeOf<{
+      sketchId: string;
+      regions?: number[];
+      regionIndex?: number;
+      distance: number;
+      twistAngleDeg: number;
+      combine?: "new" | "add" | "remove";
+    }>();
+    // 结构约束（类型级）：不接受 mergeScope/newBody（后端严格原始键守卫另拒）。
+    expectTypeOf<TwistExtrudeParams>().not.toHaveProperty("mergeScope");
+    expectTypeOf<TwistExtrudeParams>().not.toHaveProperty("newBody");
+    expectTypeOf<TwistExtrudeParams["combine"]>().toEqualTypeOf<"new" | "add" | "remove" | undefined>();
+    // 三种 combine、单/多面域、负/超 360 度角均可构造且 JSON 往返（RPC 载荷形态）。
+    const complete: TwistExtrudeParams = {
+      sketchId: "sk-1", regions: [0, 1], distance: 5, twistAngleDeg: -540, combine: "remove",
+    };
+    expect(complete.regions).toEqual([0, 1]);
+    expect(JSON.parse(JSON.stringify(complete))).toEqual(complete);
+    for (const combine of ["new", "add", "remove"] as const) {
+      const params: TwistExtrudeParams = { sketchId: "sk-1", distance: 2, twistAngleDeg: 0, combine };
+      expect(params.combine).toBe(combine);
+      expect(JSON.parse(JSON.stringify(params))).toEqual(params);
+    }
+    // deprecated 单面域简写可构造（与 regions 互斥的运行时裁决归后端 zod）。
+    const shorthand: TwistExtrudeParams = { sketchId: "sk-1", regionIndex: 0, distance: 2, twistAngleDeg: 45 };
+    expect(shorthand.regionIndex).toBe(0);
+  });
+
+  it("FeatureOp insert/update 可携带 twistExtrude；旧类型载荷逐字不变（additive）", () => {
+    const insert: FeatureOp = {
+      kind: "insertFeature", featureType: "twistExtrude",
+      params: { sketchId: "sk-1", distance: 5, twistAngleDeg: 90 },
+    };
+    const update: FeatureOp = {
+      kind: "updateParams", featureId: "f1",
+      params: { sketchId: "sk-1", distance: 8, twistAngleDeg: -90, combine: "new" },
+    };
+    expect(insert.featureType).toBe("twistExtrude");
+    expect((insert.params as TwistExtrudeParams).twistAngleDeg).toBe(90);
+    expect((update.params as TwistExtrudeParams).combine).toBe("new");
+    // 旧类型载荷形状不因新联合成员变化：sweep/loft 不出现 twistExtrude 键。
+    const oldSweep: SweepParams = { profileSketchId: "p", pathSketchId: "q", bodyType: "SOLID" };
+    expect(JSON.parse(JSON.stringify(oldSweep)))
+      .toEqual({ profileSketchId: "p", pathSketchId: "q", bodyType: "SOLID" });
+    expect("combine" in oldSweep).toBe(false);
+    expect("twistAngleDeg" in oldSweep).toBe(false);
   });
 });
 
@@ -510,7 +682,7 @@ describe("B4 v1.13 契约（mirror 平面镜像——MirrorParams）", () => {
   it("mirror 已入特征类型联合 + MirrorParams 形状（世界平面三选一 + keepOriginal 字面量 true）", () => {
     const t: LubanFeatureType = "mirror";
     expect(t).toBe("mirror");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
     const params: MirrorParams = { plane: "XZ", keepOriginal: true };
     expect(params.plane).toBe("XZ");
     expect(params.keepOriginal).toBe(true);
@@ -559,7 +731,7 @@ describe("B5 v1.14 契约（pattern PART 级阵列——PatternParams）", () =>
   it("pattern 已入特征类型联合 + PatternParams 形状（kind/count/spacing?/angle?/axis）", () => {
     const t: LubanFeatureType = "pattern";
     expect(t).toBe("pattern");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
     // 线性：count 含原件、spacing 沿 axis（世界 X/Y/Z）
     const linear: PatternParams = { kind: "linear", count: 3, spacing: 10, axis: "X" };
     expect(linear.kind).toBe("linear");
@@ -841,7 +1013,7 @@ describe("B6 M-A4.1 v1.16 契约（body boolean——BooleanBodiesParams）", ()
   it("booleanBodies 已入特征类型联合（编译期逐字断言）", () => {
     const t: LubanFeatureType = "booleanBodies";
     expect(t).toBe("booleanBodies");
-    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft">();
+    expectTypeOf<LubanFeatureType>().toEqualTypeOf<"extrude" | "booleanAdd" | "booleanSubtract" | "fillet" | "chamfer" | "shell" | "revolve" | "loft" | "sweep" | "mirror" | "pattern" | "featurePattern" | "featureMirror" | "booleanBodies" | "hole" | "cPlane" | "faceExtrude" | "transform" | "splitPart" | "moveFace" | "draft" | "twistExtrude">();
   });
 
   it("BooleanBodiesParams：targets/tools BodyRef 数组 + operation 三值（v1 服务端拒 intersect）+ keepTools 精确形状", () => {
@@ -880,7 +1052,7 @@ describe("B6 M-A4.1 v1.16 契约（body boolean——BooleanBodiesParams）", ()
     expect(insert.featureType).toBe("booleanBodies");
     expect((insert.params as BooleanBodiesParams).targets[0].bodyKey).toBe("0x15");
     expect((update.params as BooleanBodiesParams).keepTools).toBe(true);
-    expectTypeOf<FeatureParams>().toEqualTypeOf<ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | FeatureMirrorParams | TransformParams | SplitPartParams | MoveFaceParams | DraftParams>();
+    expectTypeOf<FeatureParams>().toEqualTypeOf<ExtrudeParams | FilletParams | ChamferParams | ShellParams | RevolveParams | BooleanParams | LoftParams | SweepParams | MirrorParams | PatternParams | BooleanBodiesParams | HoleParams | CPlaneParams | FaceExtrudeParams | FeaturePatternParams | FeatureMirrorParams | TransformParams | SplitPartParams | MoveFaceParams | DraftParams | TwistExtrudeParams>();
   });
 });
 

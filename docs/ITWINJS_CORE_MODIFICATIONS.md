@@ -5,7 +5,7 @@
 > `luban-cad/apps/web` + `luban-cad/packages/{shared,viewer,editor}`，见
 > `docs/MIGRATION-2026-10-29.md`。
 
-**最后更新**: 2026-12-06
+**最后更新**: 2026-12-08
 **基准**: upstream master 8bdef3e3cd（5.15.0-dev.2；2026-10-03 同步后基线）
 **汇总**: 20 个文件，+10,963 行 / -58 行（2026-09-22 基线快照；5.15 同步后未重算，以逐文件明细为准；不含 `luban-cad/` 与 lockfile）
 
@@ -380,6 +380,32 @@ X-07 关闭、S-11 关闭或 Gate/Stage 通过。回滚：删除 3 个源码文�
 
 ---
 
+## 0.10 2026-12-10：PSBRep 操作基线追加 op 38 `MeasureFaceMassProperties`
+
+**动机**：native 侧落地面向运行时的逐面面积/质心测量（ADR-2026-12-10-face-mass-properties；
+`BRepUtil::FaceMassProperties` 公开契约 + PSBRep op 38 `MeasureFaceMassProperties`；操作数
+38→39，interfaceVersion 保持 2——精确握手同时钉版本与操作数，旧 2/38 addon 被
+`blocked-unknown-capability` 拒绝）。public core 的 checked-in baseline 不追加该 op 时，
+`elementGeometryCacheOperation` 会在 native 前把 op 38 判为未知 op。
+
+**改动（1 源码 + 5 测试；无 public 签名/wire/ABI/schema 变化）**：
+
+| 文件 | 改动 |
+|---|---|
+| `core/backend/src/internal/PSBRepRuntime.ts` | `PSBREP_BASELINE_OPERATION_NAMES` 追加 `"MeasureFaceMassProperties"`（index 38）；版本保持 2，注释记录“末尾追加 op 只抬操作数、改/删既有 op 才 bump 版本”的规则。 |
+| `core/backend/src/test/BRepGeometryGuard.test.ts` / `NonOpBRepEntryHandshake.test.ts` / `ElementGeometryCacheOperationGuard.test.ts` / `ElementGeometryWriteHandshake.test.ts` | fake matching platform 改 2/39；“上一基线”负例改 opCount 38（旧 addon 必须拒绝）；baseline end + 1 改为 39；相关用例标题同步 2/39。 |
+| `core/backend/src/test/standalone/NonOpBRepResidualHandshake.test.ts` | `addonMatchesBaseline()` 的真实 addon 操作数 38→39（旧 addon 上整组 skip，与既有残余策略一致）。 |
+
+**未改 public API/契约**：仅 checked-in 防御基线与其测试；不改 `IModelDb` 方法签名、RPC、
+schema、native ABI。native 侧变更（op/冻结清单/manifest/ADR/`NativeLibrary.ts`）在
+`imodel-native` 同一 feature 系列，Task 5 下游回归与 addon 重建后验证。
+
+**验证状态**：native ctest（`PSBRepGeometryTest`/`BRepCoreTest`）与 freeze/manifest/
+static-gate 在 native worktree 全绿；本公开 worktree 未安装 rush/node_modules，核心
+baseline 测试未在本机执行；Task 5 的 addon 重建 + 下游回归覆盖（真实 addon 需为 2/39）。
+
+---
+
 ## 1. 修改性质分类
 
 文件数 5 + 1 + 14 = 20；变更行 7,631 + 583 + 2,807 = 11,021（与汇总对账 ✓）。
@@ -504,3 +530,5 @@ X-07 关闭、S-11 关闭或 Gate/Stage 通过。回滚：删除 3 个源码文�
 | 2026-10-11 | 0219efe4d0 | `rush.json`（尾部追加 `eventHooks`，+10 行） | fork 本地接线·纯追加 | rush postInstall 自动接线：`eventHooks.postRushInstall` 挂本地守卫包装脚本（非 Windows 跳过），消灭 rush update 重装后回退官方包的手工纪律。具体私有依赖处理细节不在公开文档展开。同步风险：**rush.json 按仓规与上游逐字节一致，subtree 同步冲突时取上游版本后须重新追加本块**（块内注释已自标记）；守卫脚本在 subtree 之外（仓库根 scripts/），不受同步影响 |
 | 2026-10-15 | `6a3ff3d3ef` | `editor/backend/src/EditBuiltInCommand.ts`（+45/-3 行） | 上游文件修补·侵入式小改 | RW2-T4 D7 直改守卫挂钩：模块级 `bindDirectEditGuard(hooks)` DI 出口（形态仿 LubanCadSchema.bindFeatureEngine，导出 `DirectEditOp`/`DirectEditGuardHooks`）+ `applyDirectEditGuard` 统一调用入口（无挂钩 no-op、挂钩异常吞掉——隔离带故障不得阻断直改工具可用性）；BasicManipulationCommand 四写点接入：deleteElements（循环首行，无 props 形态）/transformPlacement/rotatePlacement（`element.toJSON()` 就地取 props、守卫改写后 updateElement）/updateGeometricElement（收口全部几何改写，SolidModelingCommand writeChanges 分支经此自动覆盖）。侵入面：两个 placement 循环体各 +2 行、deleteElements 循环 +1 行、updateGeometricElement +1 行——同步冲突面与 §1.3 同类：上游若改这几个方法的循环体/写点上下文即需手工重放本块（块首注释已自标记，冲突时按 bindDirectEditGuard 符号检索即可定位） |
 | 2026-10-22 | 本提交 | `editor/`（frontend/backend/common 全目录）+ `rush.json` 三条目 + `full-stack-tests/core`、`test-apps/display-test-app` 的 editor 依赖 | **归属变更·整体迁出** | editor 模块收编 luban-cad（用户裁决）：§1 全部 editor 面（复活工具 + 接口扩展 + 修补，约 1.3 万行——editor 三包 src 13,306 行 + luban 随迁工具/测试 2,141 行）随 `itwinjs-core/editor/*` 原样迁入 `luban-cad/packages/editor/{frontend,backend,common}`（包名暂保 `@itwin/editor-*`，最小化私有仓 modeling-server 的 link: 搅动），成为 **luban-cad 第一方建模基座**——fork 内不再维护；web-next M4-T3 移植的四建模工具连同测试自 viewer-next 迁入其 `src/luban/`。fork 侧同步删除：rush.json 三条 editor 项目、两个 rush 测试应用的 `@itwin/editor-*` workspace 依赖（其后 fork 内这两应用不再可编译，属上游本地测试壳，已知搁置）。后续 subtree pull 会带回上游 editor/——删除流程见 `docs/UPSTREAM_SYNC.md`「editor/ 收编检查单」。§3 战略建议自此落地 |
+| 2026-12-06 | 本提交（P1 任务 2） | `itwinjs-core/core/common/src/geometry/ElementGeometry.ts`（+`BRepGeometrySweepHelixParameters`/`BRepSweepProps`，`BRepGeometryCreate.parameters` 追加联合成员）、`core/common/src/test/ElementGeometry.test.ts`（新增）、`common/api/core-common.api.md` 与 `common/api/summary/core-common.exports.csv`（`extract-api` 重生成） | 上游文件修补·纯追加 | P1 exact-helix 公共传输：`BRepGeometryCreate.parameters` 追加 sweep 专用联合成员 `BRepSweepProps { sweepHelix?: BRepGeometrySweepHelixParameters }`（`@alpha`；origin/axis/radius/pitch/turns/handedness/startDirection，product metres），不把 `sweepHelix` 分散到既有 Cut/Thicken/Hollow/Round/Offset 变体；无运行时行为改动，无版本 bump/RPC/`@luban-cad/shared` 变更。配对私有变更（后续任务）：后端 `BRepGeometryCreate.parameters` transport（`AsyncFeatureEval`/`kernelOp` exact-then-fallback）与 native op 8 `parameters.sweepHelix` 严格解析（内部 `AcisCreate` 导出；AIRR `docs/architecture/2026-12-06-exact-helix*` 已批准）。私有 native 的 `iModelJsNodeAddon/api_package/ts/src/NativeLibrary.ts` 从 core-common 导入 `BRepGeometryCreate`，本公共契约变更后须按既有 `scripts/replace-imodeljs-native.ps1`/`copy-native.ps1` 流程重建并替换 typings（任务 5；公共仓无 `NativeLibrary.ts`，无公共运行时改动）。同步风险：上游若改 `BRepGeometryCreate.parameters` 联合或 `BRepGeometryOperation` 尾部，需按符号 `BRepSweepProps` 定位并手工重放本次追加 |
+| 2026-12-08 | 本提交（P2 任务 4） | `itwinjs-core/core/common/src/geometry/ElementGeometry.ts`（+`BRepGeometrySweepFrameParameters`，`BRepSweepProps.sweepFrame?:`）、`core/common/src/test/ElementGeometry.test.ts`（追加 frame 用例）、`common/api/core-common.api.md` 与 `common/api/summary/core-common.exports.csv`（`extract-api` 重生成） | 上游文件修补·纯追加 | P2/Frenet frame 公共传输（P2/Frenet frame AIRR 已批准）：`BRepSweepProps` 追加可选 `sweepFrame?: BRepGeometrySweepFrameParameters { mode: "frenet"; helix: BRepGeometrySweepHelixParameters; chordBound: number }`（`@alpha`；product metres）。`sweepFrame` 与 `sweepHelix` 是独立可选成员，mutual exclusion 由 native op-8 严格解析器执行（两者同现=参数错误）；无运行时行为改动，无版本 bump/RPC/`@luban-cad/shared` 变更。配对私有变更：native op 8 `parameters.sweepFrame` 严格解析 + 内部 frame helper/actual-output gate（P2 任务 3，native P2/Frenet frame-mode commit；私有符号不在公共仓登记）、后端 frame 资格/门降级/`sweep.frameRouteUsed` route 值（P2 任务 4）；私有 `NativeLibrary.ts` 从 core-common 导入 `BRepGeometryCreate`，经既有 `scripts/replace-imodeljs-native.ps1`/`copy-native.ps1` 自产 typings 同步。同步风险：上游若改 `BRepSweepProps`/`BRepGeometryCreate.parameters` 联合或 `BRepGeometryOperation` 尾部，需按符号 `BRepSweepProps` 定位并手工重放本次追加 |

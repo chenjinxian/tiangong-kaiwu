@@ -152,6 +152,7 @@ const NON_WRITING_METHODS = new Set<string>([
   "getClosestFace",
   "getClosestPoint",
   "isPointInside",
+  "getFaceMassProperties",
   "topologyIdFromSubEntity",
   "facesFromId",
   "edgesFromId",
