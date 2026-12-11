@@ -1402,13 +1402,18 @@ function checkManifestLedger(state, collector) {
     }
     featureRows.set(type, row);
   }
-  for (const type of featureRows.keys()) {
-    if (!manifestTypes.has(type)) {
+  for (const [type, row] of featureRows) {
+    // A contract-only FeatureType may exist in the RPC union before the
+    // product/manifest wiring lands. Only an executable ledger claim
+    // (STATUS-DEFINITIONS §1 full/partial) contradicts the executable set;
+    // gated/planned/blocked-* rows are legal ledger-only states and are
+    // already reported through the `ledger.legal-*` info findings.
+    if (!manifestTypes.has(type) && EXECUTABLE.has(row.status)) {
       collector.add(
         "ledger.orphan-feature-row",
         "error",
         `${LEDGER}.rows[feature.${type}]`,
-        `feature ledger row "feature.${type}" has no executable manifest entry`,
+        `executable feature ledger row "feature.${type}" has no manifest entry`,
       );
     }
   }

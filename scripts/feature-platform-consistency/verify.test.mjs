@@ -163,7 +163,12 @@ test("baseline real repository has no cross-consistency errors", () => {
   assert.equal(report.summary.manifest.entryCount, 21);
   assert.equal(report.summary.manifest.mode, "shadow");
   assert.equal(report.summary.manifest.frozenCount, 0);
-  assert.equal(report.summary.ledger.featureRowCount, 21);
+  assert.equal(report.summary.ledger.featureRowCount, 22);
+  assert.ok(
+    finding(report, "ledger.legal-planned")?.details.ids.includes(
+      "feature.twistExtrude",
+    ),
+  );
   assert.equal(report.summary.registry.nonXRows, 122);
   assert.equal(report.summary.registry.xRows, 4);
   assert.equal(report.summary.drift, false);
@@ -234,6 +239,33 @@ test("orphan feature ledger row without a manifest type is an error", () => {
   assert.equal(report.status, "fail");
   assert.ok(codes(report).has("ledger.orphan-feature-row"));
   assert.equal(report.summary.orphans, true);
+});
+
+test("contract-only feature ledger row without a manifest entry is legal", () => {
+  const ledger = clone(REAL.ledger);
+  ledger.rows.push({
+    id: "feature.contractOnlyDemo",
+    family: "feature",
+    onshapeEntry: "contractOnlyDemo",
+    status: "planned",
+    scopeNote: "fixture: contract landed, product/manifest wiring pending",
+    missing: ["fixture"],
+    contractRef: null,
+    uiRef: null,
+    backendRef: null,
+    kernelRef: null,
+    evidence: [],
+    wave: "W5",
+    owner: "fixture",
+    lastUpdated: null,
+  });
+  recount(ledger);
+  const report = evaluate({ ledger });
+  assert.ok(!codes(report).has("ledger.orphan-feature-row"));
+  assert.equal(report.summary.orphans, false);
+  const legal = finding(report, "ledger.legal-planned");
+  assert.ok(legal);
+  assert.ok(legal.details.ids.includes("feature.contractOnlyDemo"));
 });
 
 test("fake full: an explicit full claim cannot sit on a partial ledger row", () => {

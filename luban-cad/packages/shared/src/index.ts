@@ -235,6 +235,13 @@ export type {
   SweepPathRefV2,
   // B3 v1.12（sweep 轮廓沿路径）
   SweepParams,
+  // v1.87（Task 2.3：sweep 世界系路径 path；pathSketchId XOR path）
+  SweepPathPoint,
+  SweepPathSpec,
+  SweepParamsBySketch,
+  SweepParamsByPath,
+  // v1.88（ADR-0026 Phase 3：twistExtrude 扭转拉伸）
+  TwistExtrudeParams,
   // B4 v1.13（mirror 平面镜像）
   MirrorParams,
   MirrorPlaneLine,

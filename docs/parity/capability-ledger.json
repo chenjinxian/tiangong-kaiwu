@@ -7,21 +7,22 @@
     "uiFile": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
     "overridesFile": "docs/parity/capability-overrides.json",
     "uiCapabilities": 76,
-    "featureTypes": 21,
+    "featureTypes": 22,
     "constraintKinds": 19,
     "entityKinds": 5
   },
   "counts": {
-    "total": 126,
+    "total": 127,
     "byStatus": {
       "blocked-design": 1,
       "blocked-kernel": 2,
       "blocked-license": 1,
       "gated": 49,
-      "partial": 73
+      "partial": 73,
+      "planned": 1
     }
   },
-  "sourceHash": "c06f8b7be3ee6166cc37565e758e459be0fde9e679cea46433e2e2cc0817f5be",
+  "sourceHash": "fec48e18cd68efd39e2546ff877dfdb75bf03abc7f75254e49492aac30c09830",
   "rows": [
     {
       "id": "constraint.angle",
@@ -32,7 +33,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -50,7 +51,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -68,7 +69,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -86,7 +87,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -104,7 +105,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -122,7 +123,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -140,7 +141,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -158,7 +159,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -176,7 +177,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -194,7 +195,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -212,7 +213,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -230,7 +231,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -248,7 +249,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -266,7 +267,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -284,7 +285,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -326,7 +327,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -344,7 +345,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -362,7 +363,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1801",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1939",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -380,7 +381,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1793",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1931",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -398,7 +399,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1792",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1930",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -416,7 +417,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1791",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1929",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -434,7 +435,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1790",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1928",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -452,7 +453,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1797",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:1935",
       "uiRef": null,
       "backendRef": null,
       "kernelRef": null,
@@ -470,7 +471,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:64",
       "backendRef": null,
       "kernelRef": null,
@@ -488,7 +489,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:64",
       "backendRef": null,
       "kernelRef": null,
@@ -506,7 +507,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:64",
       "backendRef": null,
       "kernelRef": null,
@@ -524,7 +525,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:53",
       "backendRef": null,
       "kernelRef": null,
@@ -542,7 +543,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:116",
       "backendRef": null,
       "kernelRef": null,
@@ -562,7 +563,7 @@
         "线性/中面/分型线等其余拔模模式",
         "受影响 Onshape 示例 strict 晋升（当前无 strict 示例依赖 draft）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/dialogs/DraftDialog.tsx:104",
       "backendRef": "私有后端：draft registry schema + evaluator（W4 审计；证据留在私有仓）",
       "kernelRef": "docs/parity/KERNEL-BOUNDARIES.md#2-操作边界2026-11-19-v0（TaperFaces）",
@@ -583,7 +584,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:48",
       "backendRef": null,
       "kernelRef": null,
@@ -601,7 +602,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:48",
       "backendRef": null,
       "kernelRef": null,
@@ -619,7 +620,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:63",
       "backendRef": null,
       "kernelRef": null,
@@ -637,7 +638,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:60",
       "backendRef": null,
       "kernelRef": null,
@@ -655,7 +656,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:49",
       "backendRef": null,
       "kernelRef": null,
@@ -673,7 +674,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:59",
       "backendRef": null,
       "kernelRef": null,
@@ -691,7 +692,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:56",
       "backendRef": null,
       "kernelRef": null,
@@ -709,7 +710,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:63",
       "backendRef": null,
       "kernelRef": null,
@@ -727,7 +728,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:111",
       "backendRef": null,
       "kernelRef": null,
@@ -745,7 +746,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:60",
       "backendRef": null,
       "kernelRef": null,
@@ -763,7 +764,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:54",
       "backendRef": null,
       "kernelRef": null,
@@ -781,7 +782,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:122",
       "backendRef": null,
       "kernelRef": null,
@@ -799,7 +800,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:65",
       "backendRef": null,
       "kernelRef": null,
@@ -817,7 +818,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:55",
       "backendRef": null,
       "kernelRef": null,
@@ -835,7 +836,7 @@
       "missing": [
         "未按七维 full 门审计（W0 基线）"
       ],
-      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:431",
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:66",
       "backendRef": null,
       "kernelRef": null,
@@ -843,6 +844,27 @@
       "wave": "W3",
       "owner": "parity-program",
       "lastUpdated": null
+    },
+    {
+      "id": "feature.twistExtrude",
+      "family": "feature",
+      "onshapeEntry": "twistExtrude",
+      "status": "planned",
+      "scopeNote": "CadQuery twistExtrude 对齐（ADR-0026 Proposed）：shared 1.88 契约与 web 产体分类已落地；产品 UI/executable feature manifest/私有 evaluator 与 native op29 twist 接线未开工，账本仅登记，不对外宣称。",
+      "missing": [
+        "无产品 UI 入口/feature dialog",
+        "未纳入 21 型 executable feature manifest（无 registry/overlay 条目）",
+        "私有 evaluator/native op29 twist 接线未实现/未验证",
+        "无真栈 e2e 与冷重开证据"
+      ],
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts (TwistExtrudeParams, v1.88)",
+      "uiRef": null,
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [],
+      "wave": "W5",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-11"
     },
     {
       "id": "sketch.externalRefs.bodyFace",

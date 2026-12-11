@@ -21,6 +21,8 @@ describe('BODY_PRODUCING_FEATURE_TYPES', () => {
       'faceExtrude',
       'transform',
       'splitPart',
+      // v1.88（ADR-0026 Phase 3）：公共 API/adapter 可落 twistExtrude 行。
+      'twistExtrude',
     ] as const) {
       expect(BODY_PRODUCING_FEATURE_TYPES, type).toContain(type);
     }

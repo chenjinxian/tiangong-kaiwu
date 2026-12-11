@@ -53,6 +53,8 @@ const BODY_PRODUCING_TYPES: ReadonlySet<string> = new Set([
   'extrude', 'revolve', 'booleanAdd', 'booleanSubtract', 'booleanBodies',
   'loft', 'sweep', 'faceExtrude', 'splitPart', 'pattern', 'mirror', 'transform',
   'cPlane', 'hole', 'shell', 'fillet', 'chamfer', 'moveFace', 'draft',
+  // v1.88（ADR-0026 Phase 3）：twistExtrude 产体（combine add/remove 另可改体）。
+  'twistExtrude',
 ]);
 
 /** 树内是否存在可能产出/编辑实体的特征（与页面 BODY_PRODUCING_FEATURE_TYPES 同口径子集）。 */

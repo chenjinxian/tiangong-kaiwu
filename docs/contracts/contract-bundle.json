@@ -2,13 +2,13 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-11T08:09:06.641Z",
+  "generatedAt": "2026-12-11T09:13:23.725Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "9cef2fd90b0c000935871a318e8ad5d185f07cec",
-    "commitTime": "2026-12-08T17:11:41+08:00",
+    "commit": "fb8e8bacf28a4f02b0466c9eacb7ffd726de474d",
+    "commitTime": "2026-12-11T17:08:01+08:00",
     "dirty": true,
-    "dirtyEntryCount": 631
+    "dirtyEntryCount": 38
   },
   "shared": {
     "package": "@luban-cad/shared",
@@ -17,7 +17,7 @@
   "rpc": {
     "interface": "LubanFeatureRpcInterface",
     "version": "1.92.0",
-    "sourceHash": "sha256:e12ab768dd65e3f0fe719f372f88b475d3d4a9647ef760a5ab78561b3042afdc",
+    "sourceHash": "sha256:eaaadec6dd5973c4e155001f19bddcafd05a820aa2981b9419a1a90e80624efd",
     "legacy": {
       "interface": "LubanRpcInterface",
       "version": "1.1.0",
@@ -81,7 +81,7 @@
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:6456226fe99e14de2fbfbe189ebf2f91052a3f379dfb953221d76e3600b1890a"
+      "fileSha256": "sha256:7d3f4d9dc9ddaf2ef8cb190970706db08fd288c82d6dfc029aa41289c05e3be8"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
@@ -89,16 +89,17 @@
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:3a4cf78ff6aeb9fd29ba449bbc843bc4f8242aaf643fe86e8fe0f578914d1105",
-      "declaredSourceHash": "c06f8b7be3ee6166cc37565e758e459be0fde9e679cea46433e2e2cc0817f5be",
+      "fileSha256": "sha256:1c761d505440de83cb061d9ed0c5cb9cdbfd93cbcc56484f896a424b8921c197",
+      "declaredSourceHash": "fec48e18cd68efd39e2546ff877dfdb75bf03abc7f75254e49492aac30c09830",
       "counts": {
-        "total": 126,
+        "total": 127,
         "byStatus": {
           "blocked-design": 1,
           "blocked-kernel": 2,
           "blocked-license": 1,
           "gated": 49,
-          "partial": 73
+          "partial": 73,
+          "planned": 1
         }
       }
     },

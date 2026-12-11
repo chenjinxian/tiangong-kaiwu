@@ -23,7 +23,7 @@ import { RpcTrace } from "../rpc/tracing";
 const nativeDbSymbol = Symbol.for("nativeDb_core-backend_INTERNAL_ONLY_DO_NOT_USE");
 
 const PSBREP_INTERFACE_VERSION = 2;
-const PSBREP_OPERATION_COUNT = 38;
+const PSBREP_OPERATION_COUNT = 39;
 
 interface NativeCall {
   readonly method: string;
@@ -345,9 +345,9 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
       getPSBRepOperationCount: () => PSBREP_OPERATION_COUNT,
       isPSBRepCompatible: () => false,
     }],
-    ["operation count 37", {
+    ["operation count 38", {
       getPSBRepInterfaceVersion: () => PSBREP_INTERFACE_VERSION,
-      getPSBRepOperationCount: () => 37,
+      getPSBRepOperationCount: () => 38,
       isPSBRepCompatible: () => true,
     }],
   ];
@@ -366,7 +366,7 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
         });
       }
 
-      it("reaches native exactly once when the loaded addon matches 2/38", async () => {
+      it("reaches native exactly once when the loaded addon matches 2/39", async () => {
         _setNativePlatformForTesting(matchingNativePlatform());
         const { db, native } = makeFakeIModel();
 
@@ -379,7 +379,7 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
     });
   }
 
-  it("accepts the real loaded native addon (2/38) on all gated entry points", async function () {
+  it("accepts the real loaded native addon (2/39) on all gated entry points", async function () {
     let addon: any;
     try {
       addon = NativeLibrary.load();
@@ -389,7 +389,7 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
     }
 
     // Official/Linux addons without PSBRep exports are the documented X-07
-    // residual; the local rebuilt addon must expose the matched 2/38 identity.
+    // residual; the local rebuilt addon must expose the matched 2/39 identity.
     if ("function" !== typeof addon.getPSBRepInterfaceVersion || "function" !== typeof addon.getPSBRepOperationCount)
       this.skip();
     assert.strictEqual(addon.getPSBRepInterfaceVersion(), PSBREP_INTERFACE_VERSION);
@@ -443,7 +443,7 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
       });
     }
 
-    it("reaches the native SnapRequest exactly once when the loaded addon matches 2/38", async () => {
+    it("reaches the native SnapRequest exactly once when the loaded addon matches 2/39", async () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { db, native } = makeFakeIModel();
       const snap = stubSnapPlatform();
@@ -500,7 +500,7 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
       });
     }
 
-    it("reaches native exactly once when the loaded addon matches 2/38", async () => {
+    it("reaches native exactly once when the loaded addon matches 2/39", async () => {
       _setNativePlatformForTesting(matchingNativePlatform());
       const { db, calls } = makeFakeMeshesIModel();
 
@@ -510,7 +510,7 @@ describe("IModelDb non-op BRep entry points require the native PSBRep runtime ha
       assert.deepEqual(calls, [elementMeshRequest]);
     });
 
-    it("accepts the real loaded native addon (2/38)", async function () {
+    it("accepts the real loaded native addon (2/39)", async function () {
       let addon: any;
       try {
         addon = NativeLibrary.load();

@@ -13,7 +13,7 @@
  */
 
 export const CHECKED_IN_PSBREP_BASELINE_VERSION: number = 2;
-export const CHECKED_IN_PSBREP_BASELINE_OPERATION_COUNT: number = 38;
+export const CHECKED_IN_PSBREP_BASELINE_OPERATION_COUNT: number = 39;
 
 export interface CheckedInPsBRepOperationDescriptor {
   readonly name: string;
@@ -59,4 +59,5 @@ export const CHECKED_IN_PSBREP_BASELINE_OPERATIONS: readonly CheckedInPsBRepOper
   { name: "ValidateBody", value: 35 },
   { name: "EdgesFromOwnId", value: 36 },
   { name: "TaperFaces", value: 37 },
+  { name: "MeasureFaceMassProperties", value: 38 },
 ]);

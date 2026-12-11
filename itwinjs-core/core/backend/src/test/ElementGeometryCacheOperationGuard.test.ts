@@ -55,7 +55,7 @@ function captureError(fn: () => unknown): any {
 // X-07: the public gate also validates the loaded native addon's PSBRep
 // runtime identity. Unit tests install a matching fake platform.
 const PSBREP_INTERFACE_VERSION = 2;
-const PSBREP_OPERATION_COUNT = 38;
+const PSBREP_OPERATION_COUNT = 39;
 
 function matchingNativePlatform(): any {
   return {
@@ -151,7 +151,7 @@ describe("IModelDb.elementGeometryCacheOperation capability guard", () => {
   }
 
   const unknownOps: ReadonlyArray<readonly [string, unknown]> = [
-    ["baseline end + 1", 38],
+    ["baseline end + 1", 39],
     ["large number", 99],
     ["negative", -1],
     ["fractional", 1.5],
@@ -210,12 +210,25 @@ describe("IModelDb.elementGeometryCacheOperation capability guard", () => {
     assert.strictEqual(native.calls.length, 1);
   });
 
-  it("keeps the last checked-in baseline op (37 TaperFaces) on the native path exactly once", () => {
+  // The tail of the checked-in baseline is the off-by-one boundary this guard exists to
+  // catch: the highest accepted op must reach native (op 38), while baseline end + 1 (39)
+  // is rejected below. Pinned independently of the fake platform's operation count.
+  it("keeps the last checked-in baseline op (38 MeasureFaceMassProperties) on the native path exactly once", () => {
+    const { db, native } = makeFakeIModel();
+    const status = IModelDb.prototype.elementGeometryCacheOperation.call(db, makeProps(38, {}));
+
+    assert.strictEqual(status, 0);
+    assert.strictEqual(native.calls.length, 1);
+    assert.strictEqual(native.calls[0].op, 38);
+  });
+
+  it("keeps the previous baseline op (37 TaperFaces) on the native path exactly once", () => {
     const { db, native } = makeFakeIModel();
     const status = IModelDb.prototype.elementGeometryCacheOperation.call(db, makeProps(37, {}));
 
     assert.strictEqual(status, 0);
     assert.strictEqual(native.calls.length, 1);
+    assert.strictEqual(native.calls[0].op, 37);
   });
 
   // N3D (N3-REVIEW2 P2): the request must be snapshotted once into plain data
@@ -459,8 +472,8 @@ describe("IModelDb.elementGeometryCacheOperation native PSBRep runtime handshake
 
   it("rejects a runtime version/opCount mismatch before native dispatch", () => {
     for (const platform of [
-      { getPSBRepInterfaceVersion: () => 3, getPSBRepOperationCount: () => 38, isPSBRepCompatible: () => false },
-      { getPSBRepInterfaceVersion: () => 2, getPSBRepOperationCount: () => 37, isPSBRepCompatible: () => true },
+      { getPSBRepInterfaceVersion: () => 3, getPSBRepOperationCount: () => 39, isPSBRepCompatible: () => false },
+      { getPSBRepInterfaceVersion: () => 2, getPSBRepOperationCount: () => 38, isPSBRepCompatible: () => true },
     ]) {
       _setNativePlatformForTesting(platform as any);
       const { db, native } = makeFakeIModel();

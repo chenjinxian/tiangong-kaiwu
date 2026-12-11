@@ -3,8 +3,8 @@
 // （expectTypeOf 断言真正被 tsc 校验）。构建产物仍由 tsconfig.json 生成。
 //
 // 范围说明：当前纳入 Feature RPC 契约测试、表达式求值器测试与 op DSL 测试
-// （三者均无既有类型债；opDsl 的编译期穷举 + draft 白名单修复后纳入，见
-// P1-STATUS-2026-11-25.md §2）。
+// （opDsl.test.ts 的 `Record<LubanFeatureType, true>` 穷举守卫依赖 tsc 才生效；三者均无既有类型债；
+// opDsl 的编译期穷举 + draft 白名单修复后纳入，见 P1-STATUS-2026-11-25.md §2）。
 // 全量 src/**/*.test.ts 暂不可行——其余测试存在本任务之外的既有类型债（缺 @types/node
 // 导致 node:* 无法解析、openapiGenerator.test 引入 rootDir 外的 scripts/ 等），
 // 不在本 spike 修复（见 task-4-report.md「Concerns」）。扩范围时改 include 即可。

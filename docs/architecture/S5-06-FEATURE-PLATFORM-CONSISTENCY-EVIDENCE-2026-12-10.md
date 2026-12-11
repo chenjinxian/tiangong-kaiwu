@@ -204,3 +204,45 @@ stale again; the same mechanical regeneration was repeated each time
 contract-bundle regeneration. Final checks: `verify-capability-ledger` OK,
 `check-contract-bundle --mode ci` OK, `verify-feature-platform-consistency`
 PASS (0 errors).
+
+## 8. Addendum (2026-12-11 merge integration: contract-only FeatureType)
+
+The public-branch merge brought the v1.88 `twistExtrude` contract (ADR-0026
+Proposed) into the same tree as this verifier for the first time. The generated
+ledger creates one row per `LubanFeatureType`, so it produced
+`feature.twistExtrude` with the default `partial` status, while the executable
+manifest remains the reviewed 21-type set (no registry/overlay entry exists for
+this non-Onshape CadQuery-parity feature; the private evaluator/native op29
+twist path is not wired). That combination was reported as
+`ledger.orphan-feature-row`.
+
+Resolution (integration data/tooling, **no new executable capability claim**):
+
+- `docs/parity/capability-overrides.json` now records `feature.twistExtrude`
+  as `planned` with explicit missing items (UI, executable manifest,
+  evaluator/native wiring, true-stack e2e). The shared contract and web
+  body-producing classification are real; the product capability is not.
+- `scripts/feature-platform-consistency/core.mjs` now raises
+  `ledger.orphan-feature-row` only when the feature ledger row claims an
+  executable status (`full`/`partial`, STATUS-DEFINITIONS §1). A
+  `gated`/`planned`/`blocked-*` contract-only row is reported through the
+  existing `ledger.legal-*` info finding instead. This matches the verifier's
+  own manifest-membership rule ("manifest = executable set").
+- `scripts/feature-platform-consistency/verify.test.mjs` adds the
+  contract-only-row case and updates the baseline count (21 executable
+  entries, 22 feature ledger rows).
+
+Re-run results (2026-12-11 work tree):
+
+- `node scripts/parity/build-capability-ledger.mjs` → 127 rows
+  (`partial=73`, `gated=49`, `blocked-kernel=2`, `blocked-design=1`,
+  `blocked-license=1`, `planned=1`);
+- `node scripts/parity/verify-capability-ledger.mjs` → OK;
+- `node scripts/verify-feature-platform-consistency.mjs` → **PASS**
+  (0 errors, 1 warning, 7 info; `orphans=false`);
+- `node --test scripts/feature-platform-consistency/verify.test.mjs` →
+  22/22 pass.
+
+This does not approve ADR-0026, promote `twistExtrude` to the executable
+manifest, change any capability to `full`, or move any Gate/Stage/release
+state.

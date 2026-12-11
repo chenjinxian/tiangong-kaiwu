@@ -243,6 +243,19 @@
       ],
       "wave": "W2",
       "lastUpdated": "2026-11-21"
+    },
+    "feature.twistExtrude": {
+      "status": "planned",
+      "scopeNote": "CadQuery twistExtrude 对齐（ADR-0026 Proposed）：shared 1.88 契约与 web 产体分类已落地；产品 UI/executable feature manifest/私有 evaluator 与 native op29 twist 接线未开工，账本仅登记，不对外宣称。",
+      "missing": [
+        "无产品 UI 入口/feature dialog",
+        "未纳入 21 型 executable feature manifest（无 registry/overlay 条目）",
+        "私有 evaluator/native op29 twist 接线未实现/未验证",
+        "无真栈 e2e 与冷重开证据"
+      ],
+      "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts (TwistExtrudeParams, v1.88)",
+      "wave": "W5",
+      "lastUpdated": "2026-12-11"
     }
   }
 }

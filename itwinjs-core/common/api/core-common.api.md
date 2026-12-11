@@ -803,7 +803,7 @@ export interface BRepGeometryCreate {
     entryArray: ElementGeometryDataEntry[];
     onResult: BRepGeometryFunction;
     operation: BRepGeometryOperation;
-    parameters?: BRepCutProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps;
+    parameters?: BRepCutProps | BRepHollowProps | BRepRoundProps | BRepOffsetProps | BRepSweepProps;
     separateDisjoint?: boolean;
 }
 
@@ -831,6 +831,24 @@ export enum BRepGeometryOperation {
 }
 
 // @alpha
+export interface BRepGeometrySweepFrameParameters {
+    chordBound: number;
+    helix: BRepGeometrySweepHelixParameters;
+    mode: "frenet";
+}
+
+// @alpha
+export interface BRepGeometrySweepHelixParameters {
+    axis: XYZProps;
+    handedness: "right" | "left";
+    origin: XYZProps;
+    pitch: number;
+    radius: number;
+    startDirection?: XYZProps;
+    turns: number;
+}
+
+// @alpha
 export interface BRepHollowProps {
     distance: number;
 }
@@ -852,6 +870,13 @@ export interface BRepPrimitive {
 export interface BRepRoundProps {
     radius: number;
 }
+
+// @alpha
+export interface BRepSweepProps {
+    sweepFrame?: BRepGeometrySweepFrameParameters;
+    sweepHelix?: BRepGeometrySweepHelixParameters;
+}
+
 
 // @public
 export interface BriefcaseConnectionProps extends IModelConnectionProps {
