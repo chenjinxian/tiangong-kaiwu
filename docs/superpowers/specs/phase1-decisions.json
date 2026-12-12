@@ -1,0 +1,922 @@
+{
+  "schema": "phase1-owner-decision-resolution/v1",
+  "generatedAt": "2026-12-12",
+  "ownerDirective": "按推荐默认裁决全部 29 项 Phase 1 决策",
+  "boundary": "Owner 决策记录；不是 CCB/ARB 会签、不是 Legal 书面结论、不是 AIRR/ADR 批准、不是接口冻结、不是实现授权、不是排期、不是证据、不是验收、不是能力账本升级、不是 Gate/Stage/Release 结论。Owner 裁决不等于 CCB/ARB/Legal/证据/实现/Gate。",
+  "gateSnapshot": {
+    "G0": "NO-GO",
+    "G1": "formal 0/15",
+    "G2": "未冻结",
+    "G3": "未开始",
+    "Stage1": "未启动",
+    "capabilityLedger": "127 行 / full=0",
+    "release": "无",
+    "W0": "reviewed=5 / accepted=0",
+    "defaultWritePath": "v1",
+    "newCapabilities": "default off",
+    "S0": "CONDITIONAL（仅有限子集）",
+    "S1-S4": "NO-GO",
+    "SolverCore": "不存在",
+    "玄机几何内核": "未立项/M0",
+    "Legal": "未闭合",
+    "PERF": "全 TBD-BM",
+    "PAR": "未执行",
+    "P-17": "B",
+    "P-18": "A"
+  },
+  "counts": {
+    "canonical": {
+      "packages": 46,
+      "rows": 330,
+      "baseIds": 295,
+      "subtasks": 35
+    },
+    "candidate": {
+      "packages": 49,
+      "rows": 354,
+      "baseIds": 319,
+      "subtasks": 35
+    },
+    "dCandChoice": "C",
+    "d43709Choice": "C",
+    "canonicalAfter": "46/330 (unchanged)",
+    "candidateAfter": "49/354 (unchanged; not merged)"
+  },
+  "summary": {
+    "total": 29,
+    "byGroup": {
+      "D-CAND": 1,
+      "D-NOFINE": 1,
+      "D-437": 10,
+      "D-R0-SK": 3,
+      "D-R0-EX": 8,
+      "D-R0-FT": 3,
+      "D-LEDGER": 1,
+      "D-192": 1,
+      "D-WAVE": 1
+    },
+    "statusCounts": {
+      "OWNER_DECIDED": 2,
+      "PENDING_CCB": 25,
+      "PENDING_EVIDENCE": 2,
+      "PENDING_LEGAL": 0
+    },
+    "ownerDefaultCount": 12,
+    "pendingGateDecisions": 27,
+    "legalPendingDecisions": 4,
+    "evidenceExecuted": 0,
+    "implementation": 0,
+    "schedule": 0,
+    "slotChanges": 0,
+    "gateChanged": false
+  },
+  "decisions": [
+    {
+      "decisionId": "D-CAND-01",
+      "group": "D-CAND",
+      "question": "是否把 24 个候选（3 包/16 任务 + 8 个 NO-FINE 新任务）并入 canonical；采用哪种计数方案与范围？",
+      "chosen": "C — 暂不并入。canonical 保持 46 包 / 330 行 = 295 基础 ID + 35 子任务；候选保持 49 包 / 354 行 = 319 基础 ID + 35 子任务，状态 Proposed-pending-approval，不删除、不改写。",
+      "rationale": "决策包无预设；候选批准包也不推荐单一选项。按 Owner 指令，无推荐时取最小范围/保守选项。C 不新增包/ID/行，不触发 354 节点图重跑与并表同步；A 会把 canonical 变为 49/354；B 的子集需逐项选择并重算。故标 Owner 默认。",
+      "impact": {
+        "counts": "canonical 46/330=295+35 不变；candidate 49/354=319+35 保持候选；不得把 49/354 当作 canonical。",
+        "scope": "G02/G27/G28 仍 missing；A-01/A-02/A-03/A-08 仍缺；E-07 仍 CONDITIONAL（未转 PASS）；E-08/E-09/E-11/E-12/E-15 仍开放。",
+        "evidence": "0 条 E0–E4；候选全部 0 实现/0 排期/0 证据。",
+        "slots": "19 槽不变；候选不进入活动负载。"
+      },
+      "pendingGates": [
+        "CCB/ARB：仅在重开并入时 pending",
+        "E-07/E-11 证据：重开条件",
+        "每候选 AIRR/ADR、复用矩阵、跨仓影响/回滚、P-12 证据计划：仅在并入时 pending"
+      ],
+      "docChanges": [
+        "候选册、WBS 附录 A.3、P-15 §12 保持 Proposed-pending-approval",
+        "记录重开条件；不修改 330",
+        "若未来改为 A/B，须同步 WBS/P-15/登记册/phase1-task-registry.json/基线/crosswalk/账本，并重跑 354 节点图确认 0 个新非平凡 SCC"
+      ],
+      "status": "OWNER_DECIDED",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-NOFINE-01",
+      "group": "D-NOFINE",
+      "question": "是否批准 40 map-to-group / 10 new-task（8 ID）/ 7 defer-disposition 的 NO-FINE 归位方案？",
+      "chosen": "A — 全部批准。40 map 挂既有任务；10 new 对应 8 个候选 ID（B-171..B-176、C-071、N-137）；7 defer 保留 excluded/deferred/out-of-scope/blocked-license 与重开条件。",
+      "rationale": "Owner 指令明确要求 40 map/10 new/7 defer 批准。来源文档要求 map 不等于完成、10 new 就是候选 8 个 ID 所覆盖的 10 个 interface 不得再加 10 行、defer 必须保留处置与重开条件。",
+      "impact": {
+        "counts": "40 map（P1 28 / P2 12）与 7 defer（P1 7）不新增 ID/行；10 new（P1 1 / P2 9）对应 8 个候选 ID，已含于候选 49/354；canonical 仍 46/330。",
+        "scope": "40 map 挂既有任务；10 new 走 D-CAND（当前 C，候选未并入）；7 defer 保留处置；6 个 C-C0 Disposition 仍须逐项批准。",
+        "evidence": "每个 interface 必须 normal/boundary/failure + 独立 evidenceId；组级/包级通过不能替代；0 条 E0–E4 已执行。",
+        "slots": "不新增槽位；候选未并入前不进入活动负载。"
+      },
+      "pendingGates": [
+        "CCB：归位方案批准记录 pending",
+        "ARB/Legal：blocked-license/Disposition 重开另需记录",
+        "E-11：逐 interface evidenceId 与证据 pending",
+        "6 个 C-C0 Disposition：逐项批准 pending"
+      ],
+      "docChanges": [
+        "P-15 §12.3/§12.5",
+        "WBS 附录 A.3",
+        "AIRR 索引",
+        "C-C0",
+        "registry",
+        "候选册映射",
+        "逐 interface evidenceId 规则"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "owner-explicit",
+      "packetRecommendation": "无预设；Owner 指令明确批准 40/10/7"
+    },
+    {
+      "decisionId": "D-437-01",
+      "group": "D-437",
+      "question": "290 个旧矩阵/证据行采用能力/C-C0/包级映射，还是为 143 个 C-C0 无 fine task 行补 fine task？",
+      "chosen": "A — 能力/C-C0/包级映射。不为 143 行补 fine task；330 不扩容；290 行仍无唯一 330 taskId，但登记 sourceTaskIds/sourceDisposition/oldAcceptanceRef/oldEvidenceRef 与显式 no-fine-task 标记。",
+      "rationale": "决策包无预设。B 会扩容 330 并触发计数/图重算；C 仍需逐项判断并部分扩容。A 是范围最小、可逆性最强且不新增 taskId 的选项，故标 Owner 默认。代价是 E-15 只能做范围级/taskId 级混合对账，不能宣称 290 行已唯一映射。",
+      "impact": {
+        "counts": "330 不扩容；46/330 不变；290 行仍无唯一 taskId；143/147 C-C0 行继续 fine=[]。",
+        "scope": "E-15 重审只能接受能力/C-C0/包级 + 显式 no-fine-task 口径；不能宣称 437 个旧任务已唯一映射。",
+        "evidence": "290 行 acceptance/evidence 字段映射仍 pending；0 条 E0–E4。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB：对账粒度与字段规则 pending",
+        "A0/C1：registry 字段规则与 C-C0 no-fine-task 标记 pending",
+        "证据：acceptance/evidence 字段级映射与 E-15 重审 pending",
+        "仍需 Owner 数据/映射：C-C0/包级来源、旧 acceptance/evidence 引用"
+      ],
+      "docChanges": [
+        "437 对账/E-15 记录",
+        "C-C0 增加 no-fine-task 标记",
+        "master registry 与 phase1-task-registry.json 增加 sourceTaskIds/sourceDisposition/oldSourceKind/newScopeReason/oldAcceptanceRef/oldEvidenceRef 字段",
+        "不改 330 taskId"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-02",
+      "group": "D-437",
+      "question": "F-6 Wrap/Decal（4 行 + AIRR + enabler + Decal ADR）是补任务还是显式 out-of-scope？",
+      "chosen": "B — 显式 out-of-scope/deferred + 重开条件。不新增 330 Wrap/Decal feature/evidence task；Wrap/Decal 行、AIRR、enabler、Decal 显示管线 ADR 进入排除/deferred 登记并保留重开条件。",
+      "rationale": "决策包无预设。A 新增 330 任务并扩大范围；C 保留 ambiguous，不能关闭 9 个 ambiguous 中的 7 个，也不能支撑 E-15 重审。B 以最小范围关闭 7/9 ambiguous，且不虚构 Decal 显示管线实现，故标 Owner 默认。",
+      "impact": {
+        "counts": "9 ambiguous 中 7 个（4 行任务 + AIRR-F6 + EN-F6 + KL-DECAL-DISPLAY）转为 deferred/out-of-scope；剩余 2 个 release 项由 D-437-06 处置；330 不变。",
+        "scope": "PartStudio/decal 等保持覆盖/排除登记，不新增 330 行；Decal 显示管线 ADR 归属仍待 ARB。",
+        "evidence": "0 条；不得宣称 Wrap/Decal 已支持。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "ARB：Decal 显示管线 ADR 归属 pending",
+        "CCB：排除/deferred 登记 pending",
+        "E-15：ambiguous 登记与重审 pending",
+        "仍需 Owner/ARB 数据：Wrap/Decal 落点、Decal 显示管线职责"
+      ],
+      "docChanges": [
+        "437 对账 §3.5.1",
+        "C-C0 PartStudio/decal/Wrap 行注记",
+        "registry N-134/B-144/C-035 注记",
+        "排除/deferred 登记与重开条件",
+        "E-15 记录"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-03",
+      "group": "D-437",
+      "question": "装配 45 行（B-C6 31 + C-C5 14）是否属于 Phase 1？旧 437 仅 Part Studio。",
+      "chosen": "A — 纳入 Phase 1 新范围（维持当前已登记 330 现状）。45 行继续作为 Phase 1 的 new scope；不标 out-of-scope、不缩减 106 new、不改 taskId。",
+      "rationale": "决策包无预设。45 行已在 canonical 330 登记，A 不新增/不删除任何 taskId，是计数与登记变更最小的选项；B 会减少 106 new 并触发 330/C-002/E-07 重算；C 需另行列明限定切片。故标 Owner 默认（维持 330 已登记范围）。范围确认不等于实现、排期或证据。",
+      "impact": {
+        "counts": "45 行（B-C6 31 + C-C5 14）确认；106 new 不变；330 不变。",
+        "scope": "C-002 48 行装配矩阵仍为覆盖映射，不升级为能力完成；E-01/E-07 不因本决策自动改变。",
+        "evidence": "0 条；装配 0 实现/0 证据。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB：Phase 1 装配范围确认 pending",
+        "证据：E-01/E-07 与装配验收目标 pending",
+        "C-002 逐行证据 pending"
+      ],
+      "docChanges": [
+        "437 对账 §3.6",
+        "C-002 装配矩阵注记",
+        "WBS/P-15 装配范围注记",
+        "E-07/E-01 审计记录",
+        "不新增/删除 taskId"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-04",
+      "group": "D-437",
+      "question": "35 AIRR + 5 ADR 如何映射到 11 卷/120 项？审批工件是否必须有 330 task 行？",
+      "chosen": "A — 卷/主题级 crosswalk，不新增 330 AIRR/ADR 任务行。建立旧 35 AIRR + 5 ADR 到新 11 卷/120 项 + 27 detailed 的卷/主题级映射，不伪造 1:1。",
+      "rationale": "决策包无预设。B 新增 330 AIRR/ADR 行会扩大 taskId 结构并触发重算；C 混合仍需逐项判断。A 避免虚构 1:1，且不改变 330 计数，是范围最小选项，故标 Owner 默认。",
+      "impact": {
+        "counts": "40 个审批工件；330 不变；35 到 120 crosswalk 仍待填充。",
+        "scope": "AIRR 索引增加卷/主题级 crosswalk；E-09/E-15 仍待重审。",
+        "evidence": "0 条；AIRR 正式评审仍 0 批准。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "ARB/AIRR Owner：卷/主题 crosswalk 与 35 到 120 映射数据 pending",
+        "CCB：是否需 task 行的书面规则 pending",
+        "E-09/E-15 重审 pending",
+        "仍需 Owner 数据/映射：旧 35 AIRR/5 ADR 的卷/主题归属"
+      ],
+      "docChanges": [
+        "AIRR 索引 crosswalk",
+        "437 对账 §3.5/§5.2",
+        "WBS/P-15 注记",
+        "E-15 记录",
+        "不新增 330 AIRR 行"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-05",
+      "group": "D-437",
+      "question": "是否确认 11 个 dropped（FeatureScript、Flex PCB、X30/X31/DEMO）？",
+      "chosen": "A — 确认全部 11 个。8 个 out-of-scope（F-9-06/F-11-03/F-17-01 含证据行、AIRR-F17、EN-F17）+ 3 个 closed/decided（CO-X30、CO-X31、CO-DEMO）。",
+      "rationale": "来源文档记录这些为显式排除/关闭，事实基础支持 A；仍需 Owner/CCB 书面确认，不能静默 drop。",
+      "impact": {
+        "counts": "11 个 dropped 确认；330 不变。",
+        "scope": "排除/关闭登记与 C-C0 更新；E-15 缺口列表减少 11 项潜在缺口。",
+        "evidence": "0 条；确认不等于能力实现。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB：确认记录 pending",
+        "排除/关闭登记更新 pending",
+        "E-15 重审 pending"
+      ],
+      "docChanges": [
+        "437 对账 §3.5.2",
+        "排除/关闭登记",
+        "C-C0",
+        "E-15 记录",
+        "不得静默 drop"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "source-facts-support-A",
+      "packetRecommendation": "源文件记录为显式排除/关闭，事实基础支持 A"
+    },
+    {
+      "decisionId": "D-437-06",
+      "group": "D-437",
+      "question": "P1-REL-GATE-DECLARATION 与 P1-REL-X30-NOTES 的 330 Owner/落点？",
+      "chosen": "B — 挂既有任务并写明父任务验收。P1-REL-GATE-DECLARATION 挂 X-001/C-003g；P1-REL-X30-NOTES 挂 SCH-002（X30 notes 只部分落 SCH-002）；不新增 330 release-notes/gate-declaration task。",
+      "rationale": "决策包无预设。A 新增 330 task；C 标 out-of-scope/deferred；B 以不新增 ID 的方式关闭剩余 2 个 ambiguous，并保留父任务验收文本，是最小变更选项，故标 Owner 默认。",
+      "impact": {
+        "counts": "剩余 2 ambiguous 关闭；330 不变；不新增 taskId。",
+        "scope": "release 登记与 X-001/C-003g/SCH-002 父任务验收文本更新；E-15 缺口减少 2 项。",
+        "evidence": "0 条；release 仍无 manifest/SBOM/签名/attestation。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Release owner：落点与父任务验收 pending",
+        "CCB：登记 pending",
+        "证据：父任务验收与 release 状态记录 pending"
+      ],
+      "docChanges": [
+        "release 登记",
+        "X-001/C-003g/SCH-002 父任务验收文本",
+        "437 对账 §3.5.1",
+        "E-15 记录"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-07",
+      "group": "D-437",
+      "question": "106 个 new 行是否全部批准为 Phase 1 范围（尤其 45 装配、38 AI/MCP/SEC/STF）？",
+      "chosen": "A — 全部 106 确认。45 装配 + 14 AI/MCP/Harness + 14 SEC/STF + 26 DM/IO/QN/SOL + 7 Hub/API/平台治理，全部维持为 Phase 1 已登记范围。",
+      "rationale": "决策包无预设。106 行已在 canonical 330 登记；A 不新增/不删除 taskId，不触发 330 重算，是登记变更最小的选项；B 的子集与 C 的 out-of-scope 都需逐项列明并改变已登记范围。故标 Owner 默认（维持 330 已登记范围）。范围确认不等于实现/排期/证据；P2 预研与 Legal 边界仍按各自门。",
+      "impact": {
+        "counts": "106 行确认；330 不变；不新增 taskId。",
+        "scope": "45 装配、14 AI/MCP、14 SEC/STF、26 DM/IO/QN/SOL、7 Hub/平台治理保持 Phase 1 范围登记；不改变 C-002/C-C0 覆盖状态。",
+        "evidence": "0 条；E-07/E-01 不因本决策自动 PASS。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB：106 new 范围确认 pending",
+        "证据：E-07/E-01 与各组验收目标 pending",
+        "Legal：SOL/TF、AI/MCP 等边界仍按各自门 pending"
+      ],
+      "docChanges": [
+        "437 对账 §3.6",
+        "WBS/P-15 范围注记",
+        "registry scope 注记",
+        "E-07/E-01 审计记录",
+        "不新增/删除 taskId"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-08",
+      "group": "D-437",
+      "question": "旧 acceptance/evidence 提取标准是什么（源文档、字段、签收人）？",
+      "chosen": "B — 定义文档级抽取协议：源到字段到签收。明确源文档、旧字段、映射到 330 的 oldAcceptanceRef/oldEvidenceRef、抽样核对与签收人；不伪造验收/证据。",
+      "rationale": "来源文档指出无此标准无法完成字段级映射；B 是 E-15 重审的必要过程条件（非实现/批准）。A 仅用旧 JSON 字段不足；C 声明不可恢复会丢失可映射的 290 行证据状态。",
+      "impact": {
+        "counts": "437/330 acceptance/evidence 映射；290 行证据状态；330 不变。",
+        "scope": "E-15、P-12；旧 acceptance 字段缺失与 147 个非矩阵任务无验收文本的事实保留。",
+        "evidence": "0 条新证据；映射是登记/抽取，不是执行证据。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "A0/Q1/P-12 owner：抽取协议与抽样核对 pending",
+        "CCB：registry 字段规则 pending",
+        "证据：字段级映射与 E-15 重审 pending",
+        "仍需 Owner 数据/映射：源文档清单、字段、签收人"
+      ],
+      "docChanges": [
+        "抽取协议工件",
+        "registry oldAcceptanceRef/oldEvidenceRef 字段",
+        "E-15/P-12 记录",
+        "437 对账 §4.3",
+        "不得伪造验收/证据"
+      ],
+      "status": "PENDING_EVIDENCE",
+      "ownerDefault": false,
+      "selectionBasis": "source-necessary-condition-B",
+      "packetRecommendation": "源文件指出 B 是 E-15 重审的必要过程条件"
+    },
+    {
+      "decisionId": "D-437-09",
+      "group": "D-437",
+      "question": "候选 24 采用方案 A（49/354）还是方案 B（挂父任务重算），或暂不并表？",
+      "chosen": "C — 暂不并表，canonical 46/330。与 D-CAND-01 同一方案；候选保持 49/354，Proposed-pending-approval。",
+      "rationale": "决策包无预设。A 会改 canonical 为 49/354；B 需按 P-15 §1.2 逐项重算子任务；C 不改计数、可逆性最强，且与 D-CAND-01 的保守选择一致，避免双计。故标 Owner 默认。",
+      "impact": {
+        "counts": "canonical 46/330 不变；candidate 49/354 保持候选；19 槽不变。",
+        "scope": "24 候选不并表；G02/G27/G28 仍 missing；E-07/E-11 仍 CONDITIONAL。",
+        "evidence": "0 条。",
+        "slots": "不新增活动负载。"
+      },
+      "pendingGates": [
+        "CCB：仅在重开并表时 pending",
+        "E-07/E-11 证据：重开条件",
+        "候选 AIRR/ADR：并入时 pending"
+      ],
+      "docChanges": [
+        "候选册/WBS/P-15 保持 Proposed-pending-approval",
+        "记录重开条件；不修改 330；不双计"
+      ],
+      "status": "OWNER_DECIDED",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-437-10",
+      "group": "D-437",
+      "question": "旧状态词表（blocked/blocked-kernel/blocked-license 等）与新状态词表（listed/listed-blocked/pending-decision 等）的映射规则？",
+      "chosen": "A — 仅处置/阻塞原因映射，不作逐状态等值。登记旧状态到处置/阻塞原因的映射表，明确 blocked-kernel/blocked-license 等只映射原因，不映射为新状态等值。",
+      "rationale": "来源文档指出只能映射处置/阻塞原因，不能逐状态等值；A 与事实一致，需 A0/CCB 正式记录。B 的正式等值表会制造假等值；C 的统一词表迁移超出本轮最小范围。",
+      "impact": {
+        "counts": "330 状态值不变；35 pending-decision、86 listed-blocked 等保持原值。",
+        "scope": "registry 状态列增加映射说明；E-15 状态对账仍为原因级。",
+        "evidence": "0 条。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "A0/CCB：映射表或非等值声明 pending",
+        "registry 状态列更新 pending",
+        "E-15 重审 pending",
+        "仍需 Owner/A0 映射数据：逐旧状态的处置/阻塞原因"
+      ],
+      "docChanges": [
+        "registry 状态映射表",
+        "E-15 记录",
+        "437 对账 §1.3 G-06",
+        "禁止假等值"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "source-consistent-A",
+      "packetRecommendation": "源文件指出 A 与事实一致"
+    },
+    {
+      "decisionId": "D-R0-SK-01",
+      "group": "D-R0-SK",
+      "question": "SolverCore 2D 治理（X-006 ADR、接口/版本/能力握手、NS-003/004 后端选择、NS-007 benchmark、P0 例外）是否关闭或书面延后？",
+      "chosen": "B — Owner/ARB 书面延后并登记。登记延后范围、期限、责任人；X-006 ADR/P0 例外、接口/版本/能力握手、NS-003/004 选择、NS-007 benchmark 均保持 open；AIRR 保持 Conditional。",
+      "rationale": "决策包推荐 A 或 B，并明确不接受未关闭直接批准。A 需要完成 ADR、握手、后端选择、benchmark 与 P0 例外登记，当前均未发生；B 是保守的书面延后，不伪造 ready/批准，且保留 S1 求解硬前置，故在推荐范围内选 B。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "Sketch S1 求解硬前置仍开放；AP-04/AP-05；N4/SolverCore；P-15 §10.2 仍 NO-GO；E1/E2 仍为目标级。",
+        "evidence": "0 条已执行；不得用 mock 证明 native。",
+        "slots": "19 槽不变；不新增实现负载。"
+      },
+      "pendingGates": [
+        "Owner/ARB：延后登记 pending",
+        "N4/SolverCore：ADR/X-006、接口/版本/能力握手、NS-003/004、NS-007 pending",
+        "证据：E1/E2 pending",
+        "AIRR 复审 pending"
+      ],
+      "docChanges": [
+        "Sketch AIRR §18.1 AP-04/AP-05 状态",
+        "P-15 §10.2 门",
+        "EXCEPTIONS.md/ADR X-006 延后登记",
+        "Sketch R0 记录",
+        "AIRR 保持 Conditional"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommendation-range",
+      "packetRecommendation": "A 或 B"
+    },
+    {
+      "decisionId": "D-R0-SK-02",
+      "group": "D-R0-SK",
+      "question": "Sketch/coincident 语义（NR-006 多选配对、NR-008/009 绑定/ConstraintType、单对/多对范围）是否决议？",
+      "chosen": "A — ARB/CCB 决议记录。由 ARB/CCB 出具 NR-006/008/009 决议，明确 pairs 配对、绑定/ConstraintType、单对/多对范围；更新 registry/AIRR Tool Spec；完成后复审 A3。",
+      "rationale": "决策包推荐 A（或 B 带正式范围限制）。A 是完整语义决议路径；B 的单对限定仍需治理允许且会留下范围限制。选 A，但 ARB/CCB 决议本身仍 pending，本文不代签。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "6 类必需约束含 coincident；registry Sketch/coincident 仍 needs-review；B-142/C-033；A3/E2 仍待复审。",
+        "evidence": "0 条；不得宣称已 fail-closed/已支持。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "ARB/CCB：NR-006/008/009 决议记录 pending",
+        "registry/AIRR Tool Spec 更新 pending",
+        "证据：A3/E2 pending",
+        "复审 pending"
+      ],
+      "docChanges": [
+        "registry Sketch/coincident",
+        "Sketch AIRR Tool Spec/§18.1 AP-06",
+        "A3 复审记录",
+        "C-C0 相关行注记"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "A（或 B 带正式范围限制）"
+    },
+    {
+      "decisionId": "D-R0-SK-03",
+      "group": "D-R0-SK",
+      "question": "区域/端口边界（AP-07：单外环、B-142a、RegionId/ports 形状、Sketch 不验收 Extrude 消费）是否冻结或书面延后？",
+      "chosen": "B — Owner/ARB 书面显式延后，并写入 Extrude AIRR 消费前置。不冻结 rect+circle 单外环 region/端口形状；VS1 S1 同步为未冻结/不验收消费；Extrude 记录依赖。",
+      "rationale": "决策包推荐 A 或 B。A 需要冻结 region/ports 形状并同步 VS1/Extrude；B 是保守的书面延后，保留 Sketch 不验收 Extrude 消费边界，不把未冻结端口当契约，故在推荐范围内选 B。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "AP-07 仍 open；S1 区域验收/S2 接口仍待；B-142a/VS1 S1 文本待同步；Extrude PR-07 依赖记录。",
+        "evidence": "0 条 E2；不得把端口当冻结契约。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Owner/ARB：书面延后登记 pending",
+        "VS1 同步 pending",
+        "Extrude AIRR 消费前置 pending",
+        "证据：E2 pending",
+        "AIRR 复审 pending"
+      ],
+      "docChanges": [
+        "Sketch AIRR §18.1 AP-07",
+        "VS1 S1 文本",
+        "Extrude AIRR PR-07 依赖",
+        "P-15 B-142a 注记",
+        "Sketch R0 记录"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommendation-range",
+      "packetRecommendation": "A 或 B"
+    },
+    {
+      "decisionId": "D-R0-EX-01",
+      "group": "D-R0-EX",
+      "question": "F-2-01 live 采集 not-collected 如何满足（live 或 Owner blocked-evidence 签收）？",
+      "chosen": "B — Owner 书面签收 blocked-evidence。签收内容须写明范围、不宣称 1:1/aligned、最迟关闭时点、责任人；在 PR-02/W0-B 登记。",
+      "rationale": "AIRR §1.3 要求 live 采集或 Owner blocked-evidence 签收，二者必居其一；不得以 C（保持 not-collected）批准。A 需要 live 采集，当前未发生；B 是保守的可治理路径，且不伪造 live 证据。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "AIRR 批准前置；W0 reviewed=5/accepted=0 不变；PAR-004 仍 not-collected；feature.extrude/ui.extrude 仍 partial；无 1:1/aligned 宣称。",
+        "evidence": "0 条 live 证据；blocked-evidence 签收本身不是 live 证据。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Owner + QA：书面 blocked-evidence 签收 pending",
+        "W0 队列/PAR-004 登记 pending",
+        "AIRR 批准 pending",
+        "不得宣称 1:1/aligned"
+      ],
+      "docChanges": [
+        "Extrude AIRR §1.3/PR-02",
+        "W0 队列 docs/parity/ONSHAPE-1TO1-W0-QUEUE-2026-12-08.md",
+        "PAR-004",
+        "blocked-evidence 登记",
+        "Extrude R0 记录"
+      ],
+      "status": "PENDING_EVIDENCE",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommendation-range",
+      "packetRecommendation": "A 或 B"
+    },
+    {
+      "decisionId": "D-R0-EX-02",
+      "group": "D-R0-EX",
+      "question": "v2 消费 gate 姿态与产品路径（canonical / 经批准 legacy 兼容桥 / blocked）？",
+      "chosen": "A — 隔离栈 canonical v2 消费，产品默认 off 不变。A2 验收只在隔离测试栈；不启用产品路径；不建 legacy 桥。",
+      "rationale": "决策包无预设。AIRR 已写明产品默认 off、隔离测试栈显式 on；A 与已批准的 Track A 方向一致，且不扩大产品面；B 需 ARB/CCB 登记 legacy 桥；C 会阻断已规划的 v2 shadow/test 栈并使 A2 无法判定。故取 A 作为最小产品扩张的保守路径。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "A2 仅在隔离栈；Extrude S2；Sketch region 依赖；需隔离栈 flag/端口/seed；产品默认 off。",
+        "evidence": "隔离栈执行证据 pending；0 条已执行。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Owner/ARB：PR-01 书面选择 pending",
+        "隔离栈证据 pending",
+        "AIRR 批准 pending",
+        "若未来改 legacy 桥，ARB/CCB 登记 pending"
+      ],
+      "docChanges": [
+        "Extrude AIRR §5.3.1/PR-01",
+        "S2 gate 注记",
+        "隔离栈执行计划",
+        "不改变产品默认"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-R0-EX-03",
+      "group": "D-R0-EX",
+      "question": "undo 验收层是否为 v1 native BriefcaseTxns，service-side insertFeature undo 缺口归 B-014/B-018？",
+      "chosen": "A — 确认 v1 native BriefcaseTxns 为验收层；service-side 缺口归 B-014/B-018（非 B-017）。A3 标注限制；补失败插入 + undo/redo 零半写负例。",
+      "rationale": "R0 明确建议 A；v1 native 层是当前产品可观测的 undo 通道；service-side undo 不完整归 B-014/B-018，不应扩大为 service-side 完整 undo。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "A3；B-014/B-018；E2 失败插入/undo-redo 零半写；0 实现。",
+        "evidence": "native 层 E2 pending；0 条已执行。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "ARB/后端 Owner：PR-03 签署 pending",
+        "证据：native 层 E2（失败插入 + undo/redo 负例）pending",
+        "AIRR 文本更新 pending"
+      ],
+      "docChanges": [
+        "Extrude AIRR §5.4.7/PR-03",
+        "P-15 B-014/B-018 映射注记",
+        "A3 验收文本"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "A"
+    },
+    {
+      "decisionId": "D-R0-EX-04",
+      "group": "D-R0-EX",
+      "question": "wire 唯一 DTO 是否为 ExtrudeParams，ExtrudeTarget 仅 registry 目标名，manifest 保持 shadow？",
+      "chosen": "A — 确认 ExtrudeParams 唯一 wire DTO；ExtrudeTarget 仅 registry 目标名；manifest 保持 shadow、不作运行时权威。manifest/form/AI 入口保持 off。",
+      "rationale": "R0 记录该边界；A 避免 ExtrudeTarget 另立 DTO 或过早冻结 manifest；单一契约是当前最小可治理方案。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "单一契约；CCB/shared/manifest；AI/form 入口 off；OD-03/OD-04；E2。",
+        "evidence": "入口 off 证据与 manifest-wire 对齐 pending；0 条已执行。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB + shared/Manifest Owner：PR-04 决策记录 pending",
+        "manifest-wire 对齐或明确不 freeze pending",
+        "入口 off 证据 pending"
+      ],
+      "docChanges": [
+        "Extrude AIRR §5.3/PR-04",
+        "registry ExtrudeTarget 注记",
+        "manifest shadow 注记",
+        "OD-03/OD-04 状态"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "A"
+    },
+    {
+      "decisionId": "D-R0-EX-05",
+      "group": "D-R0-EX",
+      "question": "内核路径：复用 v1 extrude/sweep 通道，或 N-105 交付前不进入 S2？",
+      "chosen": "B — N-105 交付前不进入 S2。S2 保持不开工；N-101/102/105 未交付；E1 ctest/op conformance + E2 真实 addon 2/39 握手未执行；op 8/29 保持 TBD。",
+      "rationale": "决策包无预设。A 需要引用既有 v1 E1/E2 与限制；B 是更保守的路径：在 N-105 未交付、E1/E2 未执行前不进入 S2，避免重复实现或绕过 native 证据。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "S2 不开工；native；许可；N-101/102/105；E1/E2；op 8/29 不预设。",
+        "evidence": "0 条；不得宣称 N-105 已交付。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "ARB/内核 Owner：PR-05 路径决定 pending",
+        "Legal/许可：ACIS/native 边界 pending",
+        "证据：E1 ctest/op conformance + E2 2/39 exact-match + native 负例 pending"
+      ],
+      "docChanges": [
+        "Extrude AIRR §10.5/PR-05",
+        "P-15 W3/S2 门",
+        "N-105 证据计划",
+        "许可登记注记"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-R0-EX-06",
+      "group": "D-R0-EX",
+      "question": "FeatureOp 采用 v1（产品默认）还是 v2 信封（internal/test-only）？",
+      "chosen": "A — v1 产品写路径。v1 为产品默认；不启用 v2 信封作产品写路径；若未来启用 v2，须版本列车 + 证明无第二写管道。",
+      "rationale": "R0 建议 v1，未签；v1 是当前产品默认且不形成第二写管道。B 需要版本列车与额外证明；C 暂不选择会保留写管道不确定性。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "写管道/幂等/receipt/版本；CCB/ARB；S2。",
+        "evidence": "不形成第二写管道的证明 pending；0 条已执行。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB/ARB：PR-06 签署 pending",
+        "不形成第二写管道的证明 pending",
+        "若未来 v2，版本列车 pending"
+      ],
+      "docChanges": [
+        "Extrude AIRR PR-06",
+        "FeatureOp 版本列车注记",
+        "写管道证明计划"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "A"
+    },
+    {
+      "decisionId": "D-R0-EX-07",
+      "group": "D-R0-EX",
+      "question": "S2 开工前置（Sketch 正式批准 + S1/B-142a 闭合 region/端口证据，或 PR-01 legacy 桥）是否满足？",
+      "chosen": "A — 完成 Sketch 正式批准 + S1/B-142a E2 证据。当前未满足：AIRR-Sketch 仅 Owner Approved/未实现，CCB/ARB 签收与 S1 闭合 region 证据未产生；S2 不开工。",
+      "rationale": "决策包推荐 A 或 B；B 需要 PR-01 legacy 桥登记，而 D-R0-EX-02 选 A（无 legacy 桥）；C 明确禁止未满足即开 S2。故选 A 作为正式入口路径，并明确当前门未满足、S2 不启动。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "S2 开工；B-101/N-105/C-040；E-07；Sketch Conditional 继承。",
+        "evidence": "Sketch 正式批准与 S1/B-142a E2 pending；0 条已执行。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Sketch CCB/ARB：正式批准 pending",
+        "证据：S1/B-142a 闭合 region/端口 E2 pending",
+        "Owner/A0：PR-07 记录 pending",
+        "S2 门保持关闭"
+      ],
+      "docChanges": [
+        "Extrude AIRR PR-07",
+        "P-15 W3 门",
+        "Sketch/Extrude 跨 AIRR 依赖记录",
+        "证据计划"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommendation-range",
+      "packetRecommendation": "A 或 B"
+    },
+    {
+      "decisionId": "D-R0-EX-08",
+      "group": "D-R0-EX",
+      "question": "OD-01 family/F1 口径的 Registry Owner/CCB 治理记录（或无需记录书面决定）？",
+      "chosen": "B — 书面决定无需独立治理记录，承认 F1/interfaceId 唯一。由 Registry Owner/CCB 确认；更新 registry/P-13 注记。",
+      "rationale": "决策包无预设；A/B 均可关闭，C 不关闭。B 是不新增独立治理记录的最小工件选项；文档层已按 F1 关闭，剩余是 registry 权威确认，故标 Owner 默认。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "registry 权威；P-13/registry；非方向阻断。",
+        "evidence": "无新证据；治理确认 pending。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Registry Owner/CCB：书面确认 pending",
+        "registry/P-13 更新 pending"
+      ],
+      "docChanges": [
+        "Extrude AIRR PR-08",
+        "P-13/registry 注记",
+        "治理决定记录"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设；A/B 均可关闭"
+    },
+    {
+      "decisionId": "D-R0-FT-01",
+      "group": "D-R0-FT",
+      "question": "1.92/CCB-20261211-003 权威链如何收口（矩阵内部矛盾、board/LATEST/AIRR、机械事实、v1-freeze 漂移）？",
+      "chosen": "A — 双状态口径（与 D-192-01 选项 C 相同）。ccbApproval 与 freezeStatus 两个独立字段；机械事实按 HEAD 单列；禁止互相代理。",
+      "rationale": "决策包推荐 A（双状态），且与 D-192-01 推荐 C 一致；B/C 单一状态会丢失签署或冻结之一，无法处理矩阵内部互斥。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "E-14；G1/G2；所有 shared 消费者；Sketch/Extrude/FT R0；冻结矩阵/board/LATEST/P-01/P-04/P-15/AIRR/backfill。",
+        "evidence": "机械事实按 HEAD 记录 pending；0 条 E0–E4。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB/ARB + AIRR Owner：双状态记录 pending",
+        "冻结矩阵/board 更正 pending",
+        "v1-freeze 漂移处置 pending",
+        "E-14 重审 pending",
+        "不得宣称冻结/发布"
+      ],
+      "docChanges": [
+        "FT AIRR BK-01/P-02",
+        "INTERFACE-FREEZE-MATRIX.md 明细两字段",
+        "CONTRACT-CHANGE-BOARD.md Decision update",
+        "三份 AIRR 统一措辞",
+        "E-14 记录",
+        "不手改 freeze/bundle hash"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "A（双状态）"
+    },
+    {
+      "decisionId": "D-R0-FT-02",
+      "group": "D-R0-FT",
+      "question": "首切片子集 {v1 读取, suppress, rename, delete} 是否正式确认（排除 reorder/rollback/AI/copy-paste/group/folder/dependency repair）？",
+      "chosen": "A — 正式确认子集与排除项；完整任务保持 NO-GO。与 VS1 S3 对齐；P-15 W3 门更新。",
+      "rationale": "决策包无预设。A 确认已规划的窄子集，不扩大范围；B 扩大 FT 切片；C 拒绝子集会使 W3 无落点。A 是最小范围且与 VS1 S3 对齐，故标 Owner 默认。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "W3 门；B-015/B-017/C-024/C-026/C-027 仍 NO-GO；AIRR 批准；E-07/E-09。",
+        "evidence": "0 条；子集确认不等于完整 FT 能力。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB/ARB + C1：子集确认 pending",
+        "P-09 契约边界复核 pending",
+        "证据：E-07/E-09 pending",
+        "P-15 W3 门更新 pending"
+      ],
+      "docChanges": [
+        "FT AIRR §1/§5",
+        "P-15 W3 门",
+        "VS1 S3",
+        "B-015/B-017/C-024/C-026/C-027 状态注记"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": true,
+      "selectionBasis": "owner-default-conservative",
+      "packetRecommendation": "无预设"
+    },
+    {
+      "decisionId": "D-R0-FT-03",
+      "group": "D-R0-FT",
+      "question": "delete in-use fail-closed 与强制 HITL 是否要求？",
+      "chosen": "A — 保持 v1 现状（无 in-use 守卫；只取证）+ 默认不强制确认。不改变现有删除行为；E2 取证 v1 实际 in-use 行为；不宣称 fail-closed。",
+      "rationale": "源记录默认姿态为 A；B/C 都是行为变更，需 ADR/CCB 与实现门。A 是最小行为变更选项，保留 v1 现状并只取证。",
+      "impact": {
+        "counts": "无计数变化。",
+        "scope": "A7 验收；delete UX；E2；v1 实际 in-use 行为；无 fail-closed 宣称。",
+        "evidence": "E2 取证 pending；0 条已执行。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "Owner/ARB：决定记录 pending",
+        "证据：E2 v1 实际 in-use 行为 pending",
+        "AIRR 更新 pending",
+        "若未来 B/C，ADR/CCB pending"
+      ],
+      "docChanges": [
+        "FT AIRR A7/§5.3.2/Q9/Q18",
+        "E2 证据计划",
+        "delete UX 注记",
+        "未加守卫前不得宣称 fail-closed"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "source-default-A",
+      "packetRecommendation": "源记录默认 A"
+    },
+    {
+      "decisionId": "D-LEDGER-01",
+      "group": "D-LEDGER",
+      "question": "是否采纳 5 既有行 / 65 not-yet / 16 不适用的归位，并批准 45 个建议新增账本行、状态词表与生成器扩展？",
+      "chosen": "A — 全部采纳（方向批准，不手改账本）。采纳 5/65/16 归位；批准 45 个建议行（39 产品包 + 6 接口补充；io.dxf 共用）；扩展 family/status 语义与生成器/capability-overrides.json 方向；重新生成并 verify；任何新行不得 full。",
+      "rationale": "Owner 指令明确批准建议行/状态词表/生成器变更方向，但不手改 ledger。A 是完整方向批准；来源文档要求先扩展生成器来源与 overrides、重新生成并 verify，禁止手改 CAPABILITY-LEDGER.md/capability-ledger.json。family/status 语义仍待 A0/C1/Q1 决定。",
+      "impact": {
+        "counts": "账本仍 127 行 / full=0 直至重新生成；45 行未登记/未生成/未验证；86 = 5 既有 + 65 not-yet + 16 不适用；65 = 39 extend-now + 5 deferred + 14 unestablished + 6 measurement + 1 domain-gap；57 接口 = 46 既有 + 11 not-yet。",
+        "scope": "E-13 仍 CONDITIONAL；12 个开放对账项仍在；C-002 装配域、SOL/TF、SEC、PF、LGL、PAR、Sketch/construction、io.dxf 共用、12 包去重、86 vs 209 去重、registry 1:1 待处理。",
+        "evidence": "0 条 E0–E4。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB：状态词表/治理 pending",
+        "A0/C1/Q1：family/status 语义 pending",
+        "生成器/verify-capability-ledger：实现门 pending",
+        "Legal：blocked-license/LGL 行状态 pending"
+      ],
+      "docChanges": [
+        "扩展生成器来源（UI key/feature type/entity kind/EXTRA 或新 family）",
+        "capability-overrides.json",
+        "重新生成 CAPABILITY-LEDGER.md/capability-ledger.json",
+        "运行 verify-capability-ledger",
+        "E-13 记录",
+        "12 个开放对账项",
+        "禁止手改账本、禁止 supported/full"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "owner-explicit",
+      "packetRecommendation": "无预设；Owner 指令明确批准建议行/状态词表/生成器方向"
+    },
+    {
+      "decisionId": "D-192-01",
+      "group": "D-192",
+      "question": "CCB-20261211-003 与 LubanFeatureRpcInterface 1.92.0 采用哪种单一权威口径？",
+      "chosen": "C — 双状态。ccbApproval = Approved（按 CONTRACT-CHANGE-BOARD.md/X-37 记载：CCB/ARB signed by chenjinxian 2026-12-11；单人项目例外 X-37；default-off/test-only；范围仅 shared 1.92.0 additive sketch owner/ports/input + 私有 1.0.7 sketch projection；本记录不作签署效力认定）；freezeStatus = NotFrozen（非 G2 冻结基线）。机械事实单列并按 HEAD 记录。",
+      "rationale": "来源文档推荐 C：A/B 都会丢失签署或冻结之一，且无法处理矩阵内部互斥。C 保留 board/X-37 的 Approved 事实与冻结矩阵的 NotFrozen 事实，禁止互相代理。",
+      "impact": {
+        "counts": "无计数变化；无 release；无槽位变化。",
+        "scope": "E-14；G1/G2；所有消费 shared 的任务；冻结矩阵/board/LATEST/P-01/P-04/P-15/AIRR/backfill readiness。",
+        "evidence": "机械事实 contract eaaadec6…、modeling 41 modules 33b61c22…、rpc-validator b0abdfae…、bundle clean/ci+release PASS、v1-freeze FAIL（twistExtrude 21 vs 22）按 HEAD 记录；不手改 hash。",
+        "slots": "19 槽不变。"
+      },
+      "pendingGates": [
+        "CCB + 冻结矩阵 Owner：矩阵明细两字段与 board Decision update pending",
+        "v1-freeze 漂移处置 pending",
+        "错误码词表状态 pending",
+        "源码注释/文档状态同步 pending",
+        "E-14 重审 pending",
+        "不得宣称 1.92 已冻结/已发布/已启用"
+      ],
+      "docChanges": [
+        "INTERFACE-FREEZE-MATRIX.md 1.92 明细改为 ccbApproval=Approved (X-37) + freezeStatus=NotFrozen",
+        "CONTRACT-CHANGE-BOARD.md §11 Decision update（不改写历史签字）",
+        "v1-freeze 漂移处置或单列",
+        "错误码词表",
+        "源码注释",
+        "P-01/P-04/P-15/AIRR/Export/Gap/backfill readiness/README 状态注记",
+        "机械事实按 HEAD"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "C"
+    },
+    {
+      "decisionId": "D-WAVE-01",
+      "group": "D-WAVE",
+      "question": "是否采纳 W0-W6 仅预算/报告/分析分组、L0-L21 为唯一执行顺序？",
+      "chosen": "A — 采纳。W 不当作执行顺序；L0-L21（22 层）为唯一执行顺序；W 保留为预算/报告标签；重算 19 槽层 span/峰值。",
+      "rationale": "收口合并记录已按 A 应用于 WBS/P-15 文档层；正式批准仍待 Owner/CCB。A 与当前文档层一致，不修复 54/102 回退边或改变 deferred 到 active；B 保留 W 作执行顺序需修复回退边；C 混合仍需重算层号。",
+      "impact": {
+        "counts": "330 行不变；W 计数 68/32/22/12/90/63/38 + D5 = 330；L0-L21 22 层；54 严格/102 包级回退边；5 条 deferred 到 active；0 taskId 变化；0 证据。",
+        "scope": "E-12；19 槽层 span/峰值是拆环前基线，需按收窄后重算。",
+        "evidence": "0 条。",
+        "slots": "19 槽不变；层负载读数待重算。"
+      },
+      "pendingGates": [
+        "CCB + A0/C1：W/L 口径与排期/容量治理 pending",
+        "E-12 重审 pending",
+        "19 槽层 span/峰值重算 pending"
+      ],
+      "docChanges": [
+        "WBS §6",
+        "P-15 §5/§5.2/§8.1a",
+        "E-12 记录",
+        "19 槽层 span/峰值重算",
+        "不得把 W 当执行顺序或把 L 当可开工"
+      ],
+      "status": "PENDING_CCB",
+      "ownerDefault": false,
+      "selectionBasis": "packet-recommended",
+      "packetRecommendation": "A"
+    }
+  ]
+}

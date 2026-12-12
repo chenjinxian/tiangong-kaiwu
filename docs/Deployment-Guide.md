@@ -54,14 +54,14 @@ powershell -NoProfile -File scripts/quickstart.ps1
 | 2 | **bff** | GHCR `ghcr.io/chenjinxian/luban-bff-public:<releaseTag>` | 无 | 同源 API 网关（/api JWT/限流/CORS） |
 | 3 | **imodelhub** | GHCR `ghcr.io/chenjinxian/imodelhub-public:<releaseTag>` | 无 | iModel/项目/changeset/权限 API |
 | 4 | **webhook-agent** | GHCR `ghcr.io/chenjinxian/luban-webhook-agent-public:<releaseTag>` | 无 | Webhook + baseline 生成 |
-| 5 | **modeling-server** | GitHub Releases `modeling-server-win-x64-*.tgz` | 无 | Windows 宿主进程（含真形/ACIS 原生依赖、slvs.node；非容器） |
+| 5 | **modeling-server** | GitHub Releases `modeling-server-win-x64-*.tgz` | 无 | Windows 宿主进程（含玄机几何内核/ACIS 原生依赖、slvs.node；非容器） |
 | 6 | postgres | Docker Hub `postgres:17-alpine` | 无 | HUB 数据库 |
 | 7 | redis | Docker Hub `redis:7-alpine` | 无 | HUB 队列 |
 | 8 | maildev | Docker Hub `maildev/maildev:latest` | 无 | 本地邮件 |
 | 9 | azurite | MCR `mcr.microsoft.com/azure-storage/azurite` | 无 | Blob 存储 |
 | 10 | nginx | Docker Hub `nginx:alpine` | 无 | 单入口 :5301 |
 
-宿主侧只需 **Node.js 20.12+**（运行 modeling-server）。**没有其他需要单独下载的私有服务、原生库或求解器**：native/slvs/ACIS 均随 modeling-server 产物分发；TrueForm/绳墨尚未单独接入部署面。
+宿主侧只需 **Node.js 20.12+**（运行 modeling-server）。**没有其他需要单独下载的私有服务、原生库或求解器**：native/slvs/ACIS 均随 modeling-server 产物分发；玄机几何内核/玄机约束求解器尚未单独接入部署面。
 
 随时验证公开依赖是否完整可匿名获取：
 

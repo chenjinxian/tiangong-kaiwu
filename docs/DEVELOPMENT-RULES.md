@@ -1,4 +1,4 @@
-# 天工开物 / 鲁班CAD 开发规则（v1.0）
+# 玄镜平台开发规则（v1.0）
 
 - 状态：**已确认并生效（owner 确认：2026-11-04）**
 - 适用范围：`tiangong-kaiwu`、`luban-backend`、`imodel-native`、`imodelhub-services`、`DanQing` 及所有关联/参考仓
@@ -97,9 +97,9 @@
 
 ### P0-09 内核/求解器冻结接口与许可红线
 
-- 真形（TrueForm）几何内核只经 `SolidKernel.h` 契约接入；绳墨只经 solver-neutral 接口接入；不得把 ACIS/libslvs 类型泄漏进业务层。
+- 玄机几何内核只经 `SolidKernel.h` 契约接入；玄机约束求解器只经 solver-neutral 接口接入；不得把 ACIS/libslvs 类型泄漏进业务层。
 - ACIS 只使用授权范围（Modeler + Polyhedra）；STEP/healing 等未授权能力不得接线。
-- libslvs（GPL-3.0-only）只允许纯云 SaaS 姿态；on-prem/客户端交付前必须替换为绳墨或取得合规方案。
+- libslvs（GPL-3.0-only）只允许纯云 SaaS 姿态；on-prem/客户端交付前必须替换为玄机约束求解器或取得合规方案。
 - 所有外部代码与资料必须有合法授权、可追溯来源和许可证记录；禁止引入未获合法授权的代码或资料。
 - 执行：SBOM/许可清单 + 接口冻结 + 双后端一致性测试。
 
@@ -235,7 +235,7 @@
 3. `FeatureService` God service（生命周期/事务/迁移/租约/推送）→ P0-06。
 4. `FEATURE_TYPES` 与 `LubanFeatureType` 漂移（本次已补 `booleanBodies` 并加穷举测试）→ P0-07。
 5. 不可逆草图 op / Undo 例外 → P0-10。
-6. 原生接口静态 ABI + 真形（TrueForm）几何内核未落地 → P0-08/P0-09（证据在私有仓）。
+6. 原生接口静态 ABI + 玄机几何内核未落地 → P0-08/P0-09（证据在私有仓）。
 7. libslvs GPL/on-prem 红线、ACIS 授权范围 → P0-09。
 8. backend feature/native/editor-backend 未进托管 CI → P1-07。
 9. fork 台账/文档/测试基线漂移 → P1-09。

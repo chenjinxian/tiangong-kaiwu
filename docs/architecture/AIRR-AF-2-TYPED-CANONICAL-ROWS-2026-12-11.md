@@ -524,7 +524,7 @@ Owner 2026-12-11 已按 fail-closed/disabled-only 记录方向
 | **public `luban-cad/packages/editor/viewer`** | 无变更 | 无变更 |
 | **public `docs/`** | 仅新增本 AIRR（+ README 索引行） | 需 CCB/ARB 记录、BIS schema ADR（私有）、能力账本/冻结记录同步 |
 | **私有 backend 仓（仓外）** | test-only 测量模块/入口；默认 off；零写；不改 RPC 方法面 | 持久 canonical 投影、BIS schema ADR、同事务写入、测试/真栈；按私有仓发布流程 |
-| **itwinjs-core / native** | 无变更 | 无变更；不涉及 ACIS/TrueForm/绳墨/native ABI |
+| **itwinjs-core / native** | 无变更 | 无变更；不涉及 ACIS/玄机几何内核/玄机约束求解器/native ABI |
 | **hub/storage/ACL** | 无变更 | 无变更（读路径沿用既有授权） |
 
 **版本**：1.91 已承载 `getHistoryTree` 声明与 default-off 壳；任何
@@ -588,7 +588,7 @@ owner/端口扩展必须作为 **1.92**（或 CCB 决定的新版本）提案，
 
 ### 12.3 许可
 
-- 无 ACIS/TrueForm/绳墨/libslvs 变更；无 native/ABI 变更；无新第三方
+- 无 ACIS/玄机几何内核/玄机约束求解器/libslvs 变更；无 native/ABI 变更；无新第三方
   依赖；不涉及 blocked-license 能力接线。
 
 ---

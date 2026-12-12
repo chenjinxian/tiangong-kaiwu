@@ -583,7 +583,7 @@ fatal 边界）：
 
 ### 12.3 许可/native
 
-- 无 ACIS/TrueForm/绳墨/libslvs/native 变更；无许可边界变化；无不可逆
+- 无 ACIS/玄机几何内核/玄机约束求解器/libslvs/native 变更；无许可边界变化；无不可逆
   操作，故不需要 HITL 确认流程（default off、无用户可见入口）。
 
 ---

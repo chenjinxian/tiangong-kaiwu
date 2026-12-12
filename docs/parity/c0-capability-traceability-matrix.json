@@ -1,0 +1,4010 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T16:19:23.126Z",
+  "source": {
+    "spec": "ONSHAPE-PART-STUDIO-INTERFACE-SPEC",
+    "specVersion": "v1.1",
+    "pageCount": 158,
+    "semanticCount": 150,
+    "nonConceptCount": 122
+  },
+  "summary": {
+    "registryRows": 126,
+    "covered": 141,
+    "gap": 0,
+    "excluded": 4,
+    "excludedPending": 0,
+    "deferred": 1,
+    "outOfScope": 1,
+    "total": 147
+  },
+  "byFamily": {
+    "S1": {
+      "total": 23,
+      "covered": 23,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "S2": {
+      "total": 26,
+      "covered": 26,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "F1": {
+      "total": 33,
+      "covered": 32,
+      "gap": 0,
+      "excluded": 1,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "F2": {
+      "total": 18,
+      "covered": 18,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "F3": {
+      "total": 22,
+      "covered": 20,
+      "gap": 0,
+      "excluded": 2,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "X": {
+      "total": 4,
+      "covered": 4,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "TREE": {
+      "total": 2,
+      "covered": 2,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "EDIT": {
+      "total": 4,
+      "covered": 4,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "CONFIG": {
+      "total": 2,
+      "covered": 2,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "RENDER": {
+      "total": 2,
+      "covered": 2,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "CONTEXT": {
+      "total": 1,
+      "covered": 1,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "MBD": {
+      "total": 3,
+      "covered": 3,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "ASM": {
+      "total": 4,
+      "covered": 4,
+      "gap": 0,
+      "excluded": 0,
+      "excludedPending": 0,
+      "deferred": 0,
+      "outOfScope": 0
+    },
+    "OTHER": {
+      "total": 3,
+      "covered": 0,
+      "gap": 0,
+      "excluded": 1,
+      "excludedPending": 0,
+      "deferred": 1,
+      "outOfScope": 1
+    }
+  },
+  "gaps": [],
+  "pending": [],
+  "rows": [
+    {
+      "id": "Sketch/point",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "点 (Point)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：创建 {id:1,x:0,y:0} 并被线/圆/弧引用（§3.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/line",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "线 (Line)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两点创建线；输入长度后求解（§3.4.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/circle",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "圆 (Circle)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：圆心+半径创建圆；三点圆创建（§3.4.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/arc",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "弧 (Arc)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：四分之一弧；负扫掠；三点弧；相切弧（§3.4.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/spline",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "样条 (Spline)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：4 点 Bezier；多点样条；闭合样条（§3.4.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/coincident",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "重合 (Coincident)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两点重合、点在线上、点在圆/弧上（§3.2）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "Sketch/concentric",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "同心 (Concentric)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两个圆共享圆心后求解保持同心。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/curvature",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "曲率 (Curvature)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条曲线建立 G2 曲率连续约束并求解。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/equal",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "相等 (Equal)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条线等长；两个弧/圆等半径。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/fix",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "固定 (Fix)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：固定一条线后其自由度被移除。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/flow",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "流连续 (Flow)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条满足控制点条件的曲线建立 G3 流连续约束。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/horizontal",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "水平 (Horizontal)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：一条线变为水平；两个点变为水平。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/midpoint",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "中点 (Midpoint)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：点+线建立中点约束；3 点建立中点关系。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/normal",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "法向 (Normal)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：线与曲线建立法向约束；曲线与平面建立法向约束。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/parallel",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "平行 (Parallel)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条线平行；三条线同时平行。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/perpendicular",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "垂直 (Perpendicular)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条线建立垂直约束。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/pierce",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "穿透 (Pierce)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：草图点与外部曲线交点建立穿透约束。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/symmetric",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "对称 (Symmetric)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条线关于草图线对称；两个圆关于平面/边对称。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/tangent",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "相切 (Tangent)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条曲线建立相切约束；曲线与平面建立相切约束。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/vertical",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "竖直 (Vertical)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：一条线变为竖直；两个点变为竖直。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/dimension",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "尺寸 (Dimension)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两点间水平距离；圆直径；两线夹角（§3.5.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/automatic_inferencing",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "自动推断约束 (Automatic Inferencing)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：绘制一条接近水平的线后，求解草图中出现对应的自动水平约束。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "Sketch/quadrant",
+      "family": "S1",
+      "domain": "sketch",
+      "name": "象限 (Quadrant)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：绘制/约束圆或弧后，象限关系被自动维护并在求解结果中可见。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "Sketch/rectangle",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "矩形 (Rectangle)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：三种模式分别创建矩形；即时输入长/宽；ALT 约束为正方形（§3.6.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/ellipse",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "椭圆 (Ellipse)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：主/次轴绘制；即时直径；主轴旋转（§3.6.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/elliptical-arc",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "椭圆弧 (Elliptical Arc)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：起止点定椭圆弧；轴/象限吸附；即时主/次轴直径（§3.6.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/conic",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "圆锥曲线 (Conic)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：rho <0.5 / =0.5 / >0.5；即时 rho 输入（§3.6.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/polygon",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "多边形 (Polygon)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两种模式；边数 3/50；即时直径；拖拽调整边数（§3.6.5）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/bezier",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "Bezier",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：多点 Bezier；修改 degree；修剪/分割；控制点约束（§3.6.6）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/text",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "文本 (Text)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：文本输入；字体/粗斜体；双向翻转；表达式变量；拉伸/标注/约束（§3.6.7）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/midpoint-line",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "中点线 (Midpoint Line)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：中点+方向+长度创建线；桌面创建；移动端只读（§3.6.8）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/spline_control_point",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "样条控制点 (Spline Point)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：样条加点；Bezier 加点；按位置插入（§3.6.9）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/construction",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "构造几何 (Construction)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：新建构造实体；已有实体切换；q 键切换（§3.6.10）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/trim",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "修剪 (Trim)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：修剪到交点；无交点整条删除；拖过多条；Bezier 保留次数（§3.7.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/extend",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "延伸 (Extend)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：延伸到边界；无边界止于释放点；弧自动补全（§3.7.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/sketch-split",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "草图分割 (Sketch Split)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：开放曲线 1 点；闭合曲线 2 点；Bezier 分割（§3.7.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/offset",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "偏移 (Offset)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：单曲线；环；负距离反向；多曲线等距（§3.7.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/slot",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "槽 (Slot)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：线/弧/样条/闭合轮廓；链选；多曲线共享尺寸（§3.7.5）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "Sketch/sketch_fillet",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "草图圆角 (Sketch Fillet)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：两条草图曲线间创建指定半径圆角，并留下虚拟尖点与半径尺寸。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "Sketch/sketch_chamfer",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "草图倒角 (Sketch Chamfer)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：对顶点/两边缘创建倒角；默认 45°；两个距离字段可编辑。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "Sketch/mirror",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "草图镜像 (Sketch Mirror)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：线/平面/面/边作轴；预选/后选两种流程（§3.7.6）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/pattern_linear",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "线性草图阵列 (Sketch Linear Pattern)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：单方向；两方向；角度；编辑数量/间距；删除实例（§3.7.7）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/pattern_circular",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "圆周草图阵列 (Sketch Circular Pattern)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：闭合 360°；张开角度；绕轴/Mate connector；编辑数量/角度（§3.7.8）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/transform",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "变换草图 (Transform Sketch)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：平移；旋转+角度；缩放；球点吸附；图像/文本/DXF 变换（§3.7.9）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/use",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "Use",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：边投影；轮廓边投影；面选全部轮廓边；随几何更新。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/intersection",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "交线 (Intersection)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：曲面交线；面交线；随几何更新。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/insert_dwg_or_dxf",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "插入 DXF/DWG (Insert DXF or DWG)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：当前文档/其它文档/Import；单位选择；文件原点；首次标注缩放。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "Sketch/insert_image",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "插入图片 (Insert Image)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：当前文档/其它文档/图片库；拖放定位；保持纵横比；首尺寸缩放；旋转（§3.7.13）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "Sketch/wrap",
+      "family": "S2",
+      "domain": "sketch",
+      "name": "包覆 (Wrap)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1",
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C3"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "正常：圆柱包覆；圆锥包覆；Angle/U/V shift；实体 New/Add/Remove/Intersect；Trim to target；Anchor points（§3.7.14）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "N-C3 HLC（wrap）；B-C5/C-C3。"
+    },
+    {
+      "id": "PartStudio/extrude",
+      "family": "F1",
+      "domain": "feature",
+      "name": "拉伸 (Extrude)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Solid + Blind + New（§3.3）。",
+      "evidenceStatus": "live-required",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/revolve",
+      "family": "F1",
+      "domain": "feature",
+      "name": "旋转 (Revolve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Full revolve + New；Blind 90° + Add；Symmetric（§3.8.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sweep",
+      "family": "F1",
+      "domain": "feature",
+      "name": "扫掠 (Sweep)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：闭合轮廓 Solid/Thin；开放轮廓 Surface/Thin；Path 为多段草图/模型边（§3.8.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/loft",
+      "family": "F1",
+      "domain": "feature",
+      "name": "放样 (Loft)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：两截面 Solid；多截面；Surface/Thin；起止条件；Guides；Path + Section count（§3.8.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/thicken",
+      "family": "F1",
+      "domain": "feature",
+      "name": "加厚 (Thicken)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：曲面 New；零件面 Add；Remove/Intersect；Mid plane；Thickness1+2（§3.9.5）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/enclose",
+      "family": "F1",
+      "domain": "feature",
+      "name": "封闭 (Enclose)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2",
+          "N-C3"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：曲面+平面封闭；多面封闭；New/Add/Remove/Intersect（§3.9.6）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "B-145（B-C2）/C-C4。"
+    },
+    {
+      "id": "PartStudio/fillet",
+      "family": "F1",
+      "domain": "feature",
+      "name": "圆角 (Fillet)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：等半径 Edge fillet；Tangent propagation；Asymmetric；Conic（rho 0.25/0.5/0.999）；Curvature（§3.9.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/hole",
+      "family": "F1",
+      "domain": "feature",
+      "name": "孔 (Hole)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Simple + Drilled + Blind；Through all；Up to next + offset；Up to entity + from tip（§3.9.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/chamfer",
+      "family": "F1",
+      "domain": "feature",
+      "name": "倒角 (Chamfer)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Equal distance；Two distances；Distance and angle；Offset/Tangent；Cylindrical chamfer（§3.9.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/shell",
+      "family": "F1",
+      "domain": "feature",
+      "name": "抽壳 (Shell)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：移除一面抽壳；移除多面；Hollow；Opposite direction（§3.9.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/draft",
+      "family": "F1",
+      "domain": "feature",
+      "name": "拔模 (Draft)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：中性面拔模；分型线 One sided/Symmetric/Two sided；Tangent propagation；Reapply fillets（§3.9.7）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/body_draft",
+      "family": "F1",
+      "domain": "feature",
+      "name": "整体拔模 (Body Draft)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Parts/Faces/Edges to hold；Draft on self；Symmetric；Match faces（§3.9.8）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "B-148（B-C3）/C-C4。"
+    },
+    {
+      "id": "PartStudio/rib",
+      "family": "F1",
+      "domain": "feature",
+      "name": "加强筋 (Rib)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：法向筋；平行筋；Merge ribs；Draft；Extend profiles（§3.9.9）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/face_blend",
+      "family": "F1",
+      "domain": "feature",
+      "name": "面过渡 (Face Blend)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Rolling ball；Swept profile + Spine；Conic/Curvature/Chamfer；Walls/Short/Long/No trim（§3.9.10）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/external_thread",
+      "family": "F1",
+      "domain": "feature",
+      "name": "外螺纹 (External Thread)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：ANSI/ISO；Blind/Up to next；Chamfer；Undercut（§3.9.11）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "B-149（B-C3；N-136 blocked-license）/C-C4；Legal 前 fail-closed。"
+    },
+    {
+      "id": "PartStudio/pattern",
+      "family": "F1",
+      "domain": "feature",
+      "name": "阵列 (Pattern)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-105"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：线性单方向；线性第二方向；居中；圆周 360°；圆周部分角 + Equal spacing；Opposite direction（§3.10.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/mirror",
+      "family": "F1",
+      "domain": "feature",
+      "name": "镜像 (Mirror)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Part 镜像 + Add；Feature 镜像 + Reapply；Face 镜像；Mate connector 平面（§3.10.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/boolean",
+      "family": "F1",
+      "domain": "feature",
+      "name": "布尔 (Boolean)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Union；Subtract + Target；Intersect；Keep tools（§3.10.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/split",
+      "family": "F1",
+      "domain": "feature",
+      "name": "分割 (Split)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Part + 平面；Part + 曲面；Face + 平面；Face + 曲线（§3.10.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/transform",
+      "family": "F1",
+      "domain": "feature",
+      "name": "变换 (Transform)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Translate by line/distance/XYZ；Transform by Mate connectors；Rotate；Copy in place；Scale uniform/non-uniform（§3.10.5）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/decal",
+      "family": "F1",
+      "domain": "feature",
+      "name": "贴图 (Decal)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C9"
+        ],
+        "ui": [
+          "C-C7"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：在有效平面上放置图片贴图并可见。",
+      "evidenceStatus": "doc-implied",
+      "note": "B-C9/C-C7（材质/外观；D12 iTwin WebGL）。"
+    },
+    {
+      "id": "PartStudio/delete_part",
+      "family": "F1",
+      "domain": "feature",
+      "name": "删除零件 (Delete Part)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C8"
+        ],
+        "ui": [
+          "C-C6"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：删除选定的一个或多个实体。",
+      "evidenceStatus": "doc-implied",
+      "note": "B-C8/C-C6（body 编辑）。"
+    },
+    {
+      "id": "PartStudio/modify_fillet",
+      "family": "F1",
+      "domain": "feature",
+      "name": "修改圆角 (Modify Fillet)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：选择已有圆角特征并修改其参数。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/delete_face",
+      "family": "F1",
+      "domain": "feature",
+      "name": "删除面 (Delete Face)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：删除选定面并修复相邻几何。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/move_face",
+      "family": "F1",
+      "domain": "feature",
+      "name": "移动面 (Move Face)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：按距离偏移面或按旋转参数转动面。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/move_boundary",
+      "family": "F1",
+      "domain": "feature",
+      "name": "移动边界 (Move Boundary)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：沿目标方向移动面边界。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/replace_face",
+      "family": "F1",
+      "domain": "feature",
+      "name": "替换面 (Replace Face)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C3"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：用面或曲面替换选定面。",
+      "evidenceStatus": "doc-implied",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/plane",
+      "family": "F1",
+      "domain": "feature",
+      "name": "基准面 (Plane)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Offset（平面/面/Mate connector/圆形边）；Plane point；Line angle；Point normal；Three point；Mid plane；Curve point；Tangent（§3.10.6）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "B-146（B-C2；无内核 op）/C-C4。"
+    },
+    {
+      "id": "PartStudio/helix",
+      "family": "F1",
+      "domain": "feature",
+      "name": "螺旋 (Helix)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：以轴、螺距、圈数创建螺旋；可设置锥度。",
+      "evidenceStatus": "doc-implied",
+      "note": "B-147（B-C2；N-130 曲线）/C-C4。"
+    },
+    {
+      "id": "PartStudio/mate_connector",
+      "family": "F1",
+      "domain": "feature",
+      "name": "Mate Connector",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C10"
+        ],
+        "ui": [
+          "C-C8"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：由原点、Z 轴、X 轴创建 Mate connector。",
+      "evidenceStatus": "doc-implied",
+      "note": "Part Studio 输出；B-C10/C-C8。"
+    },
+    {
+      "id": "PartStudio/derived",
+      "family": "F1",
+      "domain": "feature",
+      "name": "派生 (Derived)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C8"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：从源零件/特征派生并随源更新。",
+      "evidenceStatus": "doc-implied",
+      "note": "B-125（B-C5）/C-C8（派生/在上下文）。"
+    },
+    {
+      "id": "PartStudio/composite_part",
+      "family": "F1",
+      "domain": "feature",
+      "name": "复合零件 (Composite Part)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C8"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：把多个实体合并为一个复合零件。",
+      "evidenceStatus": "doc-implied",
+      "note": "B-124（B-C5）/C-C8（复合件）。"
+    },
+    {
+      "id": "PartStudio/add_custom_features",
+      "family": "F1",
+      "domain": "feature",
+      "name": "添加自定义特征 (Add Custom Features)",
+      "scope": "excluded",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C2"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：以 FeatureScript 自定义特征及其参数实例化特征。",
+      "evidenceStatus": "doc-implied",
+      "note": "FeatureScript 排除（D11 #6）。"
+    },
+    {
+      "id": "PartStudio/boundary_surface",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "边界曲面 (Boundary Surface)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：U/V 各一条 None；Normal/Tangent to profile；Match tangent/curvature + Faces；Normal/Tangent direction + Magnitude（§3.11.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/fill",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "填充曲面 (Fill)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：闭合边界 Position；Tangency/Curvature；Guide 点；Guide 曲线 Sampled/Precise（§3.11.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/offset_surface",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "偏移曲面 (Offset Surface)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C3"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：单面偏移；多面偏移；曲面/草图区域；距离 0 复制（§3.11.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/constrained_surface",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "约束曲面 (Constrained Surface)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：点曲面 + 法向；网格曲面；容差；优化模式（§3.11.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/ruled_surface",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "直纹面 (Ruled Surface)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：四种类型；Angle/Distance；Vertex overrides；Cubic interpolation；Show ruled lines；四种 corner（§3.11.5）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/mutual_trim",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "互剪 (Mutual Trim)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：两组互剪；翻转保留侧；Merge/不 Merge（§3.11.6）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/curve_pattern",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "曲线阵列 (Curve Pattern)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Part/Feature/Face；多段路径；Skip；Reapply；Merge（§3.11.7）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/3d_fit_spline",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "3D 拟合样条 (3D Fit Spline)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：顶点序列；边/曲线序列；闭合；起止方向；近似（§3.11.8）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/bridging_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "桥接曲线 (Bridging Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：四种连续性；Magnitude；Control points；Edit control points（§3.11.9）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/composite_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "复合曲线 (Composite Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：相邻实体合并；多组曲线；近似；保留源实体（§3.11.10）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/edit_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "编辑曲线 (Edit Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Approximate/Elevate/Planarize/Edit control points；保持下游关联（§3.11.11）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/intersection_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "交线 (Intersection Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：两组相交；多曲线；近似（§3.11.12）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/isocline",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "等倾线 (Isocline)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：单面/多面；方向/反向；角度；Split（§3.11.13）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/isoparametric_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "等参曲线 (Isoparametric Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：U/V；等距；位置；多点（§3.11.14）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/offset_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "偏移曲线 (Offset Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Geodesic/Euclidean；Gap fill；两种 Scope；Trim/Equal trim；Targets；近似（§3.11.15）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/projected_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "投影曲线 (Projected Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：两草图；Curve to face + Normal/Direction；Target；近似（§3.11.16）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/routing_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "布线曲线 (Routing Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：插值样条；折线；Bend radius；Target length（§3.11.17）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/trim_curve",
+      "family": "F2",
+      "domain": "surface-curve",
+      "name": "修剪曲线 (Trim Curve)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Trim/Extend；Up to entity/Mate connector；Help point；Opposite direction（§3.11.18）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_model",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "钣金模型 (Sheet Metal Model)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Convert/Extrude/Thicken；折弯边/接缝；Include bends；Keep input；厚度/半径/方向；Material/Relief（§3.12.1）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_bend",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "钣金折弯 (Sheet Metal Bend)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：参考线/面；对齐六种；角度三种；自定义半径/K 因子（§3.12.2）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_bend_relief",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "折弯释放 (Sheet Metal Bend Relief)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：类型/尺寸；释放槽生成（§3.12.3）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_corner",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "钣金角 (Sheet Metal Corner)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：六种释放；Sized/Scaled；单角（§3.12.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_corner_break",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "角断裂 (Sheet Metal Corner Break)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：单角/多角；尺寸；类型（§3.12.5）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_flange",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "法兰 (Sheet Metal Flange)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：边/侧面；对齐；三种端条件；三种角度控制；Automatic miter；自定义半径；Partial；Second bound（§3.12.6）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_form",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "成形 (Sheet Metal Form)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：当前文档/其它文档/库；定位/旋转（§3.12.7）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_hem",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "折边 (Sheet Metal Hem)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：三种类型；Flattened；内半径/长度/滚角；Minimal gap；对齐/角类型（§3.12.8）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_jog",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "错折 (Sheet Metal Jog)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：参考线/面；Offset；Angle；对齐/方向（§3.12.9）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_joint",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "修改接缝 (Sheet Metal Modify Joint)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：接缝类型；Gap/Overlap（§3.12.10）。",
+      "evidenceStatus": "needs-review",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_loft",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "钣金放样 (Sheet Metal Loft)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：多截面；厚度/半径（§3.12.11）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_make_joint",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "创建接缝 (Sheet Metal Make Joint)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：单边/多边；接缝类型；Gap（§3.12.12）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_tab",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "钣金标签 (Sheet Metal Tab)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：边；长度/宽度/角度（§3.12.13）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/sheet_metal_table",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "钣金表/展开图 (Sheet Metal Table and Flat View)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Folded/Flat/Table；编辑半径/接缝类型（§3.12.14）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/finish_sheet_metal_model",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "结束钣金 (Finish Sheet Metal Model)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：结束当前钣金模型（§3.12.15）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/flex_pcb_model",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "Flex PCB 模型 (Flex PCB Model)",
+      "scope": "excluded",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：转换/加厚；厚度/材料（§3.12.16）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "D13：排除本期；后续单独立项。"
+    },
+    {
+      "id": "PartStudio/finish_flex_pcb_model",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "结束 Flex PCB (Finish Flex PCB Model)",
+      "scope": "excluded",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：结束 Flex PCB（§3.12.17）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "D13：排除本期；后续单独立项。"
+    },
+    {
+      "id": "PartStudio/frame",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "框架 (Frame)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：自定义截面/标准库截面；路径；Merge tangent；Angle；四种角；Corner override；Limit frame ends（§3.12.18）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/frame_trim",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "框架修剪 (Frame Trim)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Ordered groups；Face/Plane；Opposite；Trim to face boundaries（§3.12.19）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/gusset",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "角撑 (Gusset)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：三角/矩形；长度/厚度；居中/对齐；偏移（§3.12.20）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/end_cap",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "端盖 (End Cap)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：四种截面；厚度/偏移/反向；矩形角处理；Internal 偏移（§3.12.21）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/cut_list",
+      "family": "F3",
+      "domain": "sheet-metal-frame",
+      "name": "切割清单 (Cut List)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C2"
+        ],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：全选/逐选；复合零件；列覆盖；表编辑（§3.12.22）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/variable",
+      "family": "X",
+      "domain": "metadata",
+      "name": "变量 (Variable)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：四种类型；带单位；描述；Measured（§3.13.1）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/query_variable",
+      "family": "X",
+      "domain": "metadata",
+      "name": "查询变量 (Query Variable)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Selection/Criteria/Convexity/UpstreamFeature；并/差/交；下游联动（§3.13.2）。",
+      "evidenceStatus": "doc-explicit",
+      "note": ""
+    },
+    {
+      "id": "PartStudio/tag",
+      "family": "X",
+      "domain": "metadata",
+      "name": "标签 (Tag)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C1"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：Frame 标签；Form 标签；PCB 孔标签；自定义属性列（§3.13.3）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "元数据；B-C1/C-C4。"
+    },
+    {
+      "id": "PartStudio/variable_table",
+      "family": "X",
+      "domain": "metadata",
+      "name": "变量表 (Variable Table)",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C5"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "正常：新建/编辑变量；类型/值/描述；插入 Variable Studio；CSV 导入（§3.13.4）。",
+      "evidenceStatus": "doc-explicit",
+      "note": "变量表 UI；B-C5/C-C4。"
+    },
+    {
+      "id": "FT-READ",
+      "family": "TREE",
+      "domain": "feature-tree",
+      "name": "FeatureTree/history tree 读取与状态（9 类/5 态、ports、typed rows）",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1a"
+        ],
+        "kernel": [
+          "N-C1"
+        ],
+        "backend": [
+          "B-C1a"
+        ],
+        "ui": [
+          "C-C2a"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "行/端口/身份/状态只读 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "FT-EDIT",
+      "family": "TREE",
+      "domain": "feature-tree",
+      "name": "特征树编辑（reorder/rollback/suppress/rename/delete/copy-paste/group/folder/dependency repair）",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C1a"
+        ],
+        "ui": [
+          "C-C2a"
+        ],
+        "solver": [],
+        "fine": [
+          "C-026",
+          "B-017",
+          "C-027"
+        ]
+      },
+      "acceptance": "每操作 undo/零写 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "EDIT-FEATURE",
+      "family": "EDIT",
+      "domain": "modeling-edit",
+      "name": "编辑特征/重定义/参数编辑/依赖修复",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C8"
+        ],
+        "ui": [
+          "C-C6"
+        ],
+        "solver": [],
+        "fine": [
+          "C-028",
+          "B-018"
+        ]
+      },
+      "acceptance": "编辑→重建→undo e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "EDIT-BODY",
+      "family": "EDIT",
+      "domain": "modeling-edit",
+      "name": "delete/copy/move body",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1a"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C8"
+        ],
+        "ui": [
+          "C-C6"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "body 操作 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "VIEW-STATE",
+      "family": "EDIT",
+      "domain": "modeling-edit",
+      "name": "hide/show/isolate/section",
+      "scope": "covered",
+      "tasks": {
+        "contract": [],
+        "kernel": [],
+        "backend": [
+          "B-C8"
+        ],
+        "ui": [
+          "C-C6"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "视图状态 e2e（不进设计事实源）",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "SELECT-MEASURE",
+      "family": "EDIT",
+      "domain": "modeling-edit",
+      "name": "selection/query/measure（含质量属性）",
+      "scope": "covered",
+      "tasks": {
+        "contract": [],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C8"
+        ],
+        "ui": [
+          "C-C6"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "选择/测量 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "CONFIG-PS",
+      "family": "CONFIG",
+      "domain": "configuration",
+      "name": "Part Studio configurations/配置表/切换",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C10"
+        ],
+        "ui": [
+          "C-C8"
+        ],
+        "solver": [],
+        "fine": [
+          "B-020",
+          "C-036"
+        ]
+      },
+      "acceptance": "配置切换 e2e；不写几何",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "CONFIG-ASM",
+      "family": "CONFIG",
+      "domain": "configuration",
+      "name": "Assembly configurations",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C10"
+        ],
+        "ui": [
+          "C-C8"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "装配配置 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "MATERIAL-APPEARANCE",
+      "family": "RENDER",
+      "domain": "material",
+      "name": "Material/Appearance（body/face 材质、外观库）",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C9"
+        ],
+        "ui": [
+          "C-C7"
+        ],
+        "solver": [],
+        "fine": [
+          "B-019",
+          "C-029"
+        ]
+      },
+      "acceptance": "材质应用 e2e",
+      "evidenceStatus": "planned",
+      "note": "D12：iTwin WebGL。"
+    },
+    {
+      "id": "RENDER-ITWIN",
+      "family": "RENDER",
+      "domain": "render",
+      "name": "Render（iTwin WebGL 视口渲染/截图）",
+      "scope": "covered",
+      "tasks": {
+        "contract": [],
+        "kernel": [],
+        "backend": [],
+        "ui": [
+          "C-C7"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "视口渲染/截图 e2e",
+      "evidenceStatus": "planned",
+      "note": "D12：不做离线/DanQing。"
+    },
+    {
+      "id": "INCONTEXT",
+      "family": "CONTEXT",
+      "domain": "in-context",
+      "name": "In-context/Derived/Composite",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C10"
+        ],
+        "ui": [
+          "C-C8"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "派生/复合/在上下文 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "MBD-DIM",
+      "family": "MBD",
+      "domain": "mbd-pmi",
+      "name": "MBD 尺寸标注",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "尺寸标注 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "MBD-TOL",
+      "family": "MBD",
+      "domain": "mbd-pmi",
+      "name": "MBD 公差",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "公差 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "MBD-ANNOT",
+      "family": "MBD",
+      "domain": "mbd-pmi",
+      "name": "MBD 注释/符号",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C4"
+        ],
+        "ui": [
+          "C-C4"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "注释/符号 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "ASM-INSTANCE",
+      "family": "ASM",
+      "domain": "assembly",
+      "name": "装配实例/occurrence/变换",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C6"
+        ],
+        "ui": [
+          "C-C5"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "装配实例 e2e",
+      "evidenceStatus": "planned",
+      "note": "详细 Assembly registry 见 C-002。"
+    },
+    {
+      "id": "ASM-MATE",
+      "family": "ASM",
+      "domain": "assembly",
+      "name": "Mate/relations（10 类 + coupling）",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C6"
+        ],
+        "ui": [
+          "C-C5"
+        ],
+        "solver": [
+          "N-C6"
+        ],
+        "fine": []
+      },
+      "acceptance": "Mate/闭环 e2e",
+      "evidenceStatus": "planned",
+      "note": "SolverCore 3D。"
+    },
+    {
+      "id": "ASM-BOM",
+      "family": "ASM",
+      "domain": "assembly",
+      "name": "BOM",
+      "scope": "covered",
+      "tasks": {
+        "contract": [
+          "C-C1"
+        ],
+        "kernel": [],
+        "backend": [
+          "B-C6"
+        ],
+        "ui": [
+          "C-C5"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "BOM e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "ASM-INTERFERENCE",
+      "family": "ASM",
+      "domain": "assembly",
+      "name": "干涉/间隙",
+      "scope": "covered",
+      "tasks": {
+        "contract": [],
+        "kernel": [
+          "N-C4"
+        ],
+        "backend": [
+          "B-C6"
+        ],
+        "ui": [
+          "C-C5"
+        ],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "干涉/间隙 e2e",
+      "evidenceStatus": "planned",
+      "note": ""
+    },
+    {
+      "id": "DRAWING",
+      "family": "OTHER",
+      "domain": "drawing",
+      "name": "Drawing/工程图",
+      "scope": "deferred",
+      "tasks": {
+        "contract": [],
+        "kernel": [],
+        "backend": [],
+        "ui": [],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "",
+      "evidenceStatus": "deferred",
+      "note": "暂缓（D2/D11 #7）。"
+    },
+    {
+      "id": "FEATURESCRIPT",
+      "family": "OTHER",
+      "domain": "featurescript",
+      "name": "FeatureScript 自定义特征",
+      "scope": "excluded",
+      "tasks": {
+        "contract": [],
+        "kernel": [],
+        "backend": [],
+        "ui": [],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "",
+      "evidenceStatus": "excluded",
+      "note": "排除（D11 #6）。"
+    },
+    {
+      "id": "PDM-RELEASE",
+      "family": "OTHER",
+      "domain": "pdm",
+      "name": "PDM/Release",
+      "scope": "out-of-scope",
+      "tasks": {
+        "contract": [],
+        "kernel": [],
+        "backend": [],
+        "ui": [],
+        "solver": [],
+        "fine": []
+      },
+      "acceptance": "",
+      "evidenceStatus": "out-of-scope",
+      "note": "不在本期（D2）。"
+    }
+  ]
+}

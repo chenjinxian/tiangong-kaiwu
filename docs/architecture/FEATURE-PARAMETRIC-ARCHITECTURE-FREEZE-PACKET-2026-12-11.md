@@ -113,7 +113,7 @@
 | **FeatureOp 单管道** | 参数化建模只走 `LubanFeatureRpcInterface` FeatureOp；直改只走 `EditTools.startCommand` + 标准 IPC | 根 `CLAUDE.md`、`luban-cad/CLAUDE.md` | 所有 FZ 的写路径基线 |
 | **params 事实源** | `params` 是设计事实源，几何是派生；不把同一语义同时写 params 与 native geometry stream | 根 `CLAUDE.md` P0-06 | FZ-02/FZ-08 的数据基线 |
 
-> **不在本包重开**：TrueForm/ACIS 生产基线（D-01/D-11）、产品边界（D-09）、
+> **不在本包重开**：玄机几何内核/ACIS 生产基线（D-01/D-11）、产品边界（D-09）、
 > 内核/求解器许可。它们属于内核/许可决策，不是本包的特征参数化架构裁决；
 > 本包只在 FZ-08 保留“不得让内核/许可路线污染特征架构”的边界。
 

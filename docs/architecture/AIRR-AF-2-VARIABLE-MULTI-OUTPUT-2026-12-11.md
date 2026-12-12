@@ -869,7 +869,7 @@ per-port；把多输出硬塞进单输出 FeatureOp。
 | **public `luban-cad/packages/editor/viewer`** | 无变更 | 无变更 |
 | **public `docs/`** | 新增本 AIRR + README 索引；不登记 CCB | CCB/ARB 记录、冻结矩阵/能力账本同步（按流程） |
 | **私有 backend（仓外）** | 无代码变更；variable JSON 表/单输出 evaluator 不变 | variable canonical 投影/多输出 evaluator 另立私有 ADR/记录；同 `EditTxn`；无回填；读零写；按私有仓流程 |
-| **itwinjs-core / native** | 无变更 | 无变更；不涉及 ACIS/TrueForm/绳墨/libslvs/native ABI |
+| **itwinjs-core / native** | 无变更 | 无变更；不涉及 ACIS/玄机几何内核/玄机约束求解器/libslvs/native ABI |
 | **hub/storage/ACL** | 无变更 | 无变更（读路径沿用既有授权） |
 | **GS/Interop/query/recipe 适配器** | 无变更；不把多输出语义静默扩散到 GS wire | 未来若需多端口，按既有 adapter 边界显式映射；不新增第二 canonical |
 
@@ -920,7 +920,7 @@ per-port；把多输出硬塞进单输出 FeatureOp。
 
 ### 10.3 许可
 
-- 无 ACIS/TrueForm/绳墨/libslvs 变更；无 native/ABI 变更；无新第三方
+- 无 ACIS/玄机几何内核/玄机约束求解器/libslvs 变更；无 native/ABI 变更；无新第三方
   依赖；不涉及 blocked-license 能力接线。
 - 多输出不改变内核/求解器边界；变量求值不引入新许可面。
 

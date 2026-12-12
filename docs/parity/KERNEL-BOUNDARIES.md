@@ -6,7 +6,7 @@
 
 ## 1. 适用范围
 
-- 几何内核：真形（TrueForm，自研 BRep，当前 M0 脚手架）与过渡期 ACIS。
+- 几何内核：玄机几何内核（自研 BRep，当前 M0 脚手架）与过渡期 ACIS。
 - ACIS 授权：仅 **Modeler + Polyhedra**；InterOp、healing、STEP 等未授权能力
   一律不接线。任何依赖未授权能力的特征必须标 `blocked-license`。
 - 产品接入唯一通道：`SolidKernel.h` / PSBRep op / 标准 editor 命令；禁止第二套

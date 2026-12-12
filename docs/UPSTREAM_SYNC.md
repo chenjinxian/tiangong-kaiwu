@@ -13,7 +13,7 @@
 |------|------|
 | `tiangong-kaiwu`（本仓） | **唯一 git 仓库**（origin: `chenjinxian/tiangong-kaiwu`） |
 | `itwinjs-core/` | 依赖库源码 = iTwin 官方 + 自定义改动；以 subtree-squash 与上游同步 |
-| `luban-cad/` | 鲁班CAD 应用目录（link: 消费 itwinjs-core 源码） |
+| `luban-cad/` | 玄镜CAD 应用目录（link: 消费 itwinjs-core 源码） |
 
 上游远程：本仓 `upstream` = `https://github.com/iTwin/itwinjs-core.git`。
 

@@ -213,7 +213,7 @@ test-only。
   `SketchId`（`identity.ts` 的 `StableId` 别名），**不是
   `FeatureInstanceId`**。
 - 审计所见可映射到 canonical 树端口的 **`SketchOutputRecord` 为 0**；
-  BIS 中不存在 **`LubanCAD.FeaturePort` 类**（没有独立端口 element）。
+  BIS 中不存在 **`玄镜CAD.FeaturePort` 类**（没有独立端口 element）。
 - `orderKey` **非唯一全序**（feature `orderKey` 无唯一约束；草图 `orderKey`
   是读时推导、可重复且受 undo/discard 影响）。B-lite 已用持久
   `historyPosition`；**本波不重定义顺序**。
@@ -599,7 +599,7 @@ test-only。
 | **public `luban-cad/packages/editor/viewer`** | 无变更 | 无变更 |
 | **public `docs/`** | 新增本 AIRR + CCB 受理 + README 索引 | CCB/ARB 记录、冻结矩阵/能力账本同步（按流程） |
 | **私有 backend（仓外）** | 无代码变更 | default-off 映射：v2 sketchId/1.0.5 output → sketch 行/端口/input 边；无回填；同 `EditTxn`；读零写；另立私有 ADR/记录 |
-| **itwinjs-core / native** | 无变更 | 无变更；不涉及 ACIS/TrueForm/绳墨/libslvs/native ABI |
+| **itwinjs-core / native** | 无变更 | 无变更；不涉及 ACIS/玄机几何内核/玄机约束求解器/libslvs/native ABI |
 | **hub/storage/ACL** | 无变更 | 无变更（读路径沿用既有授权） |
 
 **版本**：1.91 已承载 `getHistoryTree`；本切片按 **1.92** 提案；不得在
@@ -643,7 +643,7 @@ test-only。
 
 ### 10.3 许可
 
-- 无 ACIS/TrueForm/绳墨/libslvs 变更；无 native/ABI 变更；无新第三方
+- 无 ACIS/玄机几何内核/玄机约束求解器/libslvs 变更；无 native/ABI 变更；无新第三方
   依赖；不涉及 blocked-license 能力接线。
 
 ---

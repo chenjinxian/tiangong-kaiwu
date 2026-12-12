@@ -1,0 +1,1001 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T15:24:46.510Z",
+  "summary": {
+    "total": 48,
+    "covered": 41,
+    "gap": 0,
+    "excluded": 3,
+    "excludedPending": 0,
+    "outOfScope": 4
+  },
+  "bySection": {
+    "2.1": {
+      "total": 5,
+      "covered": 5,
+      "pending": 0,
+      "out": 0
+    },
+    "2.2": {
+      "total": 3,
+      "covered": 0,
+      "pending": 0,
+      "out": 0
+    },
+    "2.3": {
+      "total": 4,
+      "covered": 4,
+      "pending": 0,
+      "out": 0
+    },
+    "2.4": {
+      "total": 2,
+      "covered": 2,
+      "pending": 0,
+      "out": 0
+    },
+    "2.5": {
+      "total": 10,
+      "covered": 10,
+      "pending": 0,
+      "out": 0
+    },
+    "2.6": {
+      "total": 8,
+      "covered": 8,
+      "pending": 0,
+      "out": 0
+    },
+    "2.7": {
+      "total": 5,
+      "covered": 5,
+      "pending": 0,
+      "out": 0
+    },
+    "2.8": {
+      "total": 3,
+      "covered": 3,
+      "pending": 0,
+      "out": 0
+    },
+    "2.9": {
+      "total": 4,
+      "covered": 0,
+      "pending": 0,
+      "out": 4
+    },
+    "2.10": {
+      "total": 2,
+      "covered": 2,
+      "pending": 0,
+      "out": 0
+    },
+    "D11": {
+      "total": 2,
+      "covered": 2,
+      "pending": 0,
+      "out": 0
+    }
+  },
+  "pending": [],
+  "rows": [
+    {
+      "id": "ASM-STRUCT",
+      "section": "2.1",
+      "name": "Assemblies（Assembly tab/结构/子装配/实例自由度/右键操作）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "结构/子装配/实例 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-INSERT",
+      "section": "2.1",
+      "name": "Insert Parts and Assemblies（插入零件/整 PS/子装配/配置/版本）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "插入/版本/配置 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-LINK",
+      "section": "2.1",
+      "name": "Linking Documents（跨文档版本链接）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "链接/版本 pin e2e",
+      "note": "依赖 X-003 Hub API。"
+    },
+    {
+      "id": "ASM-UPDATEREF",
+      "section": "2.1",
+      "name": "Updating References（更新/回退/选择性更新/图钉）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "引用更新/回退 e2e",
+      "note": "依赖 X-003 Hub API。"
+    },
+    {
+      "id": "ASM-INSTANCES",
+      "section": "2.1",
+      "name": "Instances List（fix/suppress/动态抑制/质心/质量/过滤）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "实例列表/状态 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-STD-CONTENT",
+      "section": "2.2",
+      "name": "Standard Content（标准件库/自动选型/插入）",
+      "scope": "excluded",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D14：排除本期；后续单独立项。"
+    },
+    {
+      "id": "ASM-STD-LIB",
+      "section": "2.2",
+      "name": "Onshape Standard Content Library（ANSI/DIN/ISO/NAS/PEM/SAE）",
+      "scope": "excluded",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D14：排除本期。"
+    },
+    {
+      "id": "ASM-STD-CUSTOM",
+      "section": "2.2",
+      "name": "Custom Standard Content Libraries（企业/个人自定义库）",
+      "scope": "excluded",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D14：排除本期。"
+    },
+    {
+      "id": "ASM-BOM",
+      "section": "2.3",
+      "name": "Bill of Materials（Structured/Flattened/子装配行为/聚合）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "BOM e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-BOM-TABLE",
+      "section": "2.3",
+      "name": "Working with the BOM Table（非几何 Items/缺失料号/抑制/排除）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "BOM 表操作 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-BOM-FORMAT",
+      "section": "2.3",
+      "name": "BOM Table formatting（列/排序/编辑）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "BOM 格式化 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-BOM-TEMPLATE",
+      "section": "2.3",
+      "name": "BOM Table Templates（保存/应用模板）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "BOM 模板 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATECONN",
+      "section": "2.4",
+      "name": "Mate Connector（显式/隐式/Reorient/Move/Flip）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "MateConnector e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATES",
+      "section": "2.4",
+      "name": "Mates（两实例一个 Mate/切换类型/Offset/Limits/Solve/Animate）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate 通用机制 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-FASTENED",
+      "section": "2.5",
+      "name": "Fastened Mate（0 DOF + Offset/旋转）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-REVOLUTE",
+      "section": "2.5",
+      "name": "Revolute Mate（Rz + Limits/Offset）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-SLIDER",
+      "section": "2.5",
+      "name": "Slider Mate（Tz + Limits/Offset）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-PLANAR",
+      "section": "2.5",
+      "name": "Planar Mate（Tx/Ty/Rz + Offset）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "id": "ASM-MATE-CYLINDRICAL",
+      "section": "2.5",
+      "name": "Cylindrical Mate（Tz/Rz + Limits）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-PINSLOT",
+      "section": "2.5",
+      "name": "Pin Slot Mate（Rz/Tx + X Limits）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "id": "ASM-MATE-BALL",
+      "section": "2.5",
+      "name": "Ball Mate（Rx/Ry/Rz + Limits）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-PARALLEL",
+      "section": "2.5",
+      "name": "Parallel Mate（Tx/Ty/Tz/Rz + Limits）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-MATE-TANGENT",
+      "section": "2.5",
+      "name": "Tangent Mate（面/边/顶点，tangent propagation）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "id": "ASM-MATE-WIDTH",
+      "section": "2.5",
+      "name": "Width Mate（Tab/Width，2 DOF）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Mate e2e",
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "id": "ASM-TOOL-GROUP",
+      "section": "2.6",
+      "name": "Group（刚性组/原点相对定位）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Group e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-SNAP",
+      "section": "2.6",
+      "name": "Snap Mode（插入/拖动自动建 Mate）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Snap e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-SHOWMATES",
+      "section": "2.6",
+      "name": "Show Mates（显示/编辑配合）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Show Mates e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-REPLICATE",
+      "section": "2.6",
+      "name": "Replicate（按相同几何批量复制+配合）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Replicate e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-REPLACE",
+      "section": "2.6",
+      "name": "Replace Instance（替换实例/保留配合）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Replace e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-LINPAT",
+      "section": "2.6",
+      "name": "Assembly Linear Pattern",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "线性阵列 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-CIRPAT",
+      "section": "2.6",
+      "name": "Assembly Circular Pattern",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "圆周阵列 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-TOOL-MIRROR",
+      "section": "2.6",
+      "name": "Assembly Mirror（Transform/Derived）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "镜像 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-RELATIONS",
+      "section": "2.7",
+      "name": "Relations（Gear/Rack and Pinion/Screw/Linear）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Relations e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-REL-GEAR",
+      "section": "2.7",
+      "name": "Gear Relation（角速度比/Reverse）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Relation e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-REL-RACK",
+      "section": "2.7",
+      "name": "Rack and Pinion Relation",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Relation e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-REL-SCREW",
+      "section": "2.7",
+      "name": "Screw Relation（同 Cylindrical Mate 内）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Relation e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-REL-LINEAR",
+      "section": "2.7",
+      "name": "Linear Relation（两个线性自由度按比例联动）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [
+        "N-C6"
+      ],
+      "acceptance": "Relation e2e",
+      "note": "P-14 B-154a/B-154b（Relations）。"
+    },
+    {
+      "id": "ASM-STATE-NAMED",
+      "section": "2.8",
+      "name": "Named Positions（DOF 值+绝对变换命名存栈）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Named Position e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-STATE-DISPLAY",
+      "section": "2.8",
+      "name": "Display States（隐藏/可见状态具名保存）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "Display State e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-CONTEXT-PS",
+      "section": "2.8",
+      "name": "Create Part Studio in Context（在装配上下文中建 PS）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C10"
+      ],
+      "ui": [
+        "C-C8"
+      ],
+      "solver": [],
+      "acceptance": "在上下文 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-SIM",
+      "section": "2.9",
+      "name": "Simulation（线性静力 FEA）",
+      "scope": "out-of-scope",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D2 Out：仿真/运动学。"
+    },
+    {
+      "id": "ASM-SIM-MODAL",
+      "section": "2.9",
+      "name": "Modal Simulation",
+      "scope": "out-of-scope",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D2 Out。"
+    },
+    {
+      "id": "ASM-SIM-ASYNC",
+      "section": "2.9",
+      "name": "Asynchronous Simulation",
+      "scope": "out-of-scope",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D2 Out。"
+    },
+    {
+      "id": "ASM-SIM-RIGID",
+      "section": "2.9",
+      "name": "Rigid Body",
+      "scope": "out-of-scope",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [],
+      "ui": [],
+      "solver": [],
+      "acceptance": "",
+      "note": "D2 Out。"
+    },
+    {
+      "id": "ASM-EXPLODE",
+      "section": "2.10",
+      "name": "Exploded Views（爆炸视图）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "爆炸视图 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-VARTABLE",
+      "section": "2.10",
+      "name": "Assembly Variable Table（装配变量表）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C10"
+      ],
+      "ui": [
+        "C-C8"
+      ],
+      "solver": [],
+      "acceptance": "装配变量 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-CONFIG",
+      "section": "D11",
+      "name": "Assembly Configurations（装配配置）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [],
+      "backend": [
+        "B-C10"
+      ],
+      "ui": [
+        "C-C8"
+      ],
+      "solver": [],
+      "acceptance": "装配配置 e2e",
+      "note": ""
+    },
+    {
+      "id": "ASM-INTERFERENCE",
+      "section": "D11",
+      "name": "Interference/Clearance（干涉/间隙）",
+      "scope": "covered",
+      "contract": [
+        "C-C1"
+      ],
+      "kernel": [
+        "N-C4"
+      ],
+      "backend": [
+        "B-C6"
+      ],
+      "ui": [
+        "C-C5"
+      ],
+      "solver": [],
+      "acceptance": "干涉/间隙 e2e",
+      "note": ""
+    }
+  ]
+}

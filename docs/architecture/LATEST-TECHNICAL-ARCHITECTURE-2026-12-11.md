@@ -454,7 +454,7 @@ preview=commit 是已冻结设计，不因 B-lite/1.0.7 的实现而变成产品
 
 | 身份 | 分配/持久 | 读取 | 禁止 |
 |---|---|---|---|
-| **`stableId`** | v1.87+ 显式 `LubanCAD.Feature.stableId`；旧 1.0.2 只读回退 BIS FederationGuid | legacy 读投影/回退 | 不当作 `FeatureInstanceId`；不用于 canonical owner |
+| **`stableId`** | v1.87+ 显式 `玄镜CAD.Feature.stableId`；旧 1.0.2 只读回退 BIS FederationGuid | legacy 读投影/回退 | 不当作 `FeatureInstanceId`；不用于 canonical owner |
 | **`featureInstanceId`** | v2 身份投影；B-lite 新 feature/cPlane 行经 Naming 分配并持久；既有行零分配/不回填 | canonical owner/ports | 不得由 `stableId`/`id`/`ECInstanceId` 合成；读时零分配 |
 | **`sketchId`（`SketchId`）** | v2 草图已持久 `lbid_`；1.92 canonical sketch owner | sketch 行/端口/RegionRef | 不新分配/不映射 stableId；与 `FeatureInstanceId` 在 wire 上靠字段判别，不靠字符串 |
 | **`RegionId` / `RegionRefV2`** | `(scope, sketchId, regionId)` ID-first；signature 是 ID 命中后的 matcher | 特征 `regionRefs`/`sectionRefs`/`profileRegionRefs` 等 | 禁止 area/index/centroid/nearest/ordinal/bbox/loop 顺序作候选或身份；禁止静默 retarget/吸收/丢弃；禁止自动 re-pin |
