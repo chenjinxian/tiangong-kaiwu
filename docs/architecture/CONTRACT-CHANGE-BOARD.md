@@ -2,11 +2,13 @@
 
 > 状态：**Process v1（2026-11-26）；已建立入口；不是冻结记录，不是 Gate 通过记录。**
 > 依据：`docs/DEVELOPMENT-RULES.md`（唯一规则权威）、
-> [`TEAM-EXECUTION-PLAN-2026-11-25.md`](./TEAM-EXECUTION-PLAN-2026-11-25.md) §1/§6
+> [`PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`](./PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) §1/§7
 > （P1 批准、P2/P3 不直接改 shared/schema、每周契约同步）、
 > [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)。
 > 本板只管理**跨仓/持久化契约变更的受理、评审与发布配对**；不替代 ADR、AIRR、ARB、
 > Gate 签字或发布审批。**G1 仍 0/15，G2 未冻结。**
+>
+> **清理注（2026-12-12）**：本板引用的部分历史 phase/AIRR/evidence 过程稿已从当前树删除；原文从 Git 或仓库外备份恢复。当前契约入口以 `INTERFACE-FREEZE-MATRIX.md`、`ADR-FREEZE-PACK-2026-12-12.md` 与 task registry 为准；失效历史链接不改变已登记的决定文本。
 >
 > 公开边界：本板只记录公开契约与脱敏结论；私有源码、密钥、native 构建证据、客户数据
 > 不入公开仓。私有仓/内部实现只以“角色 + 契约面”登记，不写私有路径。
@@ -113,7 +115,7 @@
 
 - `@luban-cad/shared` RPC：bump `interfaceVersion`（当前工作树 `1.90.0`；1.89.0 为
   上一列车；包 semver 仍 `1.0.0`，对齐机制尚未建立，见
-  [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md) §8.4）。
+  `FEATURE-MANIFEST-V0.md`（历史引用：`./FEATURE-MANIFEST-V0.md`） §8.4）。
 - `LubanIpcInterface`：bump `LUBAN_IPC_INTERFACE_VERSION`（当前 `1.1.0`）。
 - Feature params：bump 对应类型的 `paramVersion`，登记 `(type, from→to)` 迁移。
 - iModel schema：bump schema 版本 + 迁移 + 旧 fixture。
@@ -275,7 +277,7 @@
   `INTERFACE-FREEZE-MATRIX.md`
 - **Compatibility**: 未签名/旧 full-URI 签名 → 403；无生产签名方；无数据迁移；
   dev signer 默认 off；release 仍 fail-closed
-- **Evidence**: [AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md](./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md)；
+- **Evidence**: AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md（历史引用：`./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md`）；
   单元/nginx/browser 测试均 **not run**；无实现
 - **Rollback**: signer off/unset → 当前 fail-closed；回滚 release config；无数据/ACL 变更
 - **Security/license/HITL**: iModel-scoped bearer，TTL 60–300s，MD5 `secure_link`
@@ -284,7 +286,7 @@
   `^[A-Za-z0-9_-]{32,128}$` + compose comment alignment + RELEASE-EDGE rotation
   supersession + method/path tests）+ 本条批准；未满足前不得实现
 - **Decision**: 未决策；无签字；Status 仅 Proposed
-- **Links**: [AIRR](./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md)、
+- **Links**: AIRR（历史引用：`./AIRR-2026-11-28-RELEASE-EDGE-TILE-SIGNING.md`）、
   [RELEASE-EDGE](../operations/RELEASE-EDGE.md)、
   [release-edge test](../../scripts/test/release-edge.test.mjs)
 
@@ -345,9 +347,9 @@
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；K10/C13 仍
   default off/gated；产品启用需另立 CCB
 - **Decision**: 未决策；无签字；仅记录 Owner 2026-12-09 方向性授权下的工作树实现
-- **Links**: [`PHASE-1A-CONTRACT-CCB-PACKET-2026-12-08.md`](./PHASE-1A-CONTRACT-CCB-PACKET-2026-12-08.md)、
-  [`C13-OWNER-CCB-DECISION-PACKET-2026-12-09.md`](./C13-OWNER-CCB-DECISION-PACKET-2026-12-09.md)、
-  [`OWNER-DECISION-OPTIMAL-PATH-2026-12-09.md`](./OWNER-DECISION-OPTIMAL-PATH-2026-12-09.md)、
+- **Links**: `PHASE-1A-CONTRACT-CCB-PACKET-2026-12-08.md`（历史引用：`./PHASE-1A-CONTRACT-CCB-PACKET-2026-12-08.md`）、
+  `C13-OWNER-CCB-DECISION-PACKET-2026-12-09.md`（历史引用：`./C13-OWNER-CCB-DECISION-PACKET-2026-12-09.md`）、
+  `OWNER-DECISION-OPTIMAL-PATH-2026-12-09.md`（历史引用：`./OWNER-DECISION-OPTIMAL-PATH-2026-12-09.md`）、
   [`ADR-P1A-SHARED-VERTEX-MERGE-REGION-DRAFT-2026-12-08.md`](./ADR-P1A-SHARED-VERTEX-MERGE-REGION-DRAFT-2026-12-08.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
@@ -391,7 +393,7 @@
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；默认 off、
   失败零写；产品启用需另立 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`C3-V2-REVOLVE-PROFILE-EVIDENCE-2026-12-09.md`](./C3-V2-REVOLVE-PROFILE-EVIDENCE-2026-12-09.md)、
+- **Links**: `C3-V2-REVOLVE-PROFILE-EVIDENCE-2026-12-09.md`（历史引用：`./C3-V2-REVOLVE-PROFILE-EVIDENCE-2026-12-09.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 ### CCB-20261209-003 — C3 v2 RegionRef 持久面域选择 additive（同 1.90.0 列车）
@@ -436,7 +438,7 @@
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；默认 off、
   失败零写；产品启用需另立 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`C3-V2-REGION-REF-SELECTION-EVIDENCE-2026-12-09.md`](./C3-V2-REGION-REF-SELECTION-EVIDENCE-2026-12-09.md)、
+- **Links**: `C3-V2-REGION-REF-SELECTION-EVIDENCE-2026-12-09.md`（历史引用：`./C3-V2-REGION-REF-SELECTION-EVIDENCE-2026-12-09.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 ### CCB-20261209-004 — C3 v2 Hole 稳定孔位 positionRefsV2 additive（同 1.90.0 列车）
@@ -480,7 +482,7 @@
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；默认 off、
   失败零写；产品启用需另立 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`C3-V2-HOLE-POSITIONS-EVIDENCE-2026-12-09.md`](./C3-V2-HOLE-POSITIONS-EVIDENCE-2026-12-09.md)、
+- **Links**: `C3-V2-HOLE-POSITIONS-EVIDENCE-2026-12-09.md`（历史引用：`./C3-V2-HOLE-POSITIONS-EVIDENCE-2026-12-09.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 - **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签字**；
@@ -517,8 +519,8 @@
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；默认 off、失败零写；
   产品启用需另立 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`C3-V2-LOFT-SWEEP-PROFILE-EVIDENCE-2026-12-10.md`](./C3-V2-LOFT-SWEEP-PROFILE-EVIDENCE-2026-12-10.md)、
-  [`AIRR-2026-12-C3-LOFT-SWEEP-V2-CONSUMPTION-DRAFT.md`](./AIRR-2026-12-C3-LOFT-SWEEP-V2-CONSUMPTION-DRAFT.md)、
+- **Links**: `C3-V2-LOFT-SWEEP-PROFILE-EVIDENCE-2026-12-10.md`（历史引用：`./C3-V2-LOFT-SWEEP-PROFILE-EVIDENCE-2026-12-10.md`）、
+  `AIRR-2026-12-C3-LOFT-SWEEP-V2-CONSUMPTION-DRAFT.md`（历史引用：`./AIRR-2026-12-C3-LOFT-SWEEP-V2-CONSUMPTION-DRAFT.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 - **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签字**；
@@ -550,8 +552,8 @@
 - **Rollback**: 字段/parser/freeze/bundle 同批回退；无迁移/schema 变更；未产品启用
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；产品启用需 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`C3-V2-EXTRUDE-UPTOVERTEX-EVIDENCE-2026-12-10.md`](./C3-V2-EXTRUDE-UPTOVERTEX-EVIDENCE-2026-12-10.md)、
-  [`AIRR-2026-12-C3-EXTRUDE-UPTOVERTEX-V2-CONSUMPTION-DRAFT.md`](./AIRR-2026-12-C3-EXTRUDE-UPTOVERTEX-V2-CONSUMPTION-DRAFT.md)、
+- **Links**: `C3-V2-EXTRUDE-UPTOVERTEX-EVIDENCE-2026-12-10.md`（历史引用：`./C3-V2-EXTRUDE-UPTOVERTEX-EVIDENCE-2026-12-10.md`）、
+  `AIRR-2026-12-C3-EXTRUDE-UPTOVERTEX-V2-CONSUMPTION-DRAFT.md`（历史引用：`./AIRR-2026-12-C3-EXTRUDE-UPTOVERTEX-V2-CONSUMPTION-DRAFT.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 - **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签字**；
@@ -586,8 +588,8 @@
 - **Security/license/HITL**: 无许可/内核边界变化；删除属不可逆操作，gate on +
   Web 接线后必须 HITL（确认/referrers 诊断）；产品启用需 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`V2-SKETCH-DELETE-IMPLEMENTATION-EVIDENCE-2026-12-10.md`](./V2-SKETCH-DELETE-IMPLEMENTATION-EVIDENCE-2026-12-10.md)、
-  [`V2-SKETCH-DELETE-LIFECYCLE-DESIGN-2026-12-10.md`](./V2-SKETCH-DELETE-LIFECYCLE-DESIGN-2026-12-10.md)、
+- **Links**: `V2-SKETCH-DELETE-IMPLEMENTATION-EVIDENCE-2026-12-10.md`（历史引用：`./V2-SKETCH-DELETE-IMPLEMENTATION-EVIDENCE-2026-12-10.md`）、
+  `V2-SKETCH-DELETE-LIFECYCLE-DESIGN-2026-12-10.md`（历史引用：`./V2-SKETCH-DELETE-LIFECYCLE-DESIGN-2026-12-10.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 - **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签字**；
@@ -618,7 +620,7 @@
   默认 off 故无用户路径影响
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；产品启用需 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`V2-SKETCH-DESIGN-UNAVAILABLE-ENVELOPE-FIX-EVIDENCE-2026-12-10.md`](./V2-SKETCH-DESIGN-UNAVAILABLE-ENVELOPE-FIX-EVIDENCE-2026-12-10.md)、
+- **Links**: `V2-SKETCH-DESIGN-UNAVAILABLE-ENVELOPE-FIX-EVIDENCE-2026-12-10.md`（历史引用：`./V2-SKETCH-DESIGN-UNAVAILABLE-ENVELOPE-FIX-EVIDENCE-2026-12-10.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 - **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签字**；
@@ -650,8 +652,8 @@
 - **Rollback**: 字段/parser/求值/gate/freeze/bundle 同批回退；无迁移；gate 默认 off
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；产品启用需 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`V2-SKETCH-DIMENSION-EXPRESSIONS-PHASE-A-EVIDENCE-2026-12-10.md`](./V2-SKETCH-DIMENSION-EXPRESSIONS-PHASE-A-EVIDENCE-2026-12-10.md)、
-  [`V2-SKETCH-DIMENSIONS-EXPRESSIONS-DESIGN-2026-12-10.md`](./V2-SKETCH-DIMENSIONS-EXPRESSIONS-DESIGN-2026-12-10.md)、
+- **Links**: `V2-SKETCH-DIMENSION-EXPRESSIONS-PHASE-A-EVIDENCE-2026-12-10.md`（历史引用：`./V2-SKETCH-DIMENSION-EXPRESSIONS-PHASE-A-EVIDENCE-2026-12-10.md`）、
+  `V2-SKETCH-DIMENSIONS-EXPRESSIONS-DESIGN-2026-12-10.md`（历史引用：`./V2-SKETCH-DIMENSIONS-EXPRESSIONS-DESIGN-2026-12-10.md`）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 - **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签字**；
@@ -679,8 +681,8 @@
 - **Rollback**: schema/ops/parser/freeze/bundle 同批回退；无迁移；默认 off 无用户路径
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；产品启用需 CCB
 - **Decision**: 未决策；无签字；仅记录工作树实现与证据
-- **Links**: [`R-SKETCH-RELATIONS-SHARED-MIRROR-EVIDENCE-2026-12-10.md`](./R-SKETCH-RELATIONS-SHARED-MIRROR-EVIDENCE-2026-12-10.md)、
-  [`R-SKETCH-RELATIONS-PATTERN-SHARED-EVIDENCE-2026-12-10.md`](./R-SKETCH-RELATIONS-PATTERN-SHARED-EVIDENCE-2026-12-10.md)、
+- **Links**: `R-SKETCH-RELATIONS-SHARED-MIRROR-EVIDENCE-2026-12-10.md`（历史引用：`./R-SKETCH-RELATIONS-SHARED-MIRROR-EVIDENCE-2026-12-10.md`）、
+  `R-SKETCH-RELATIONS-PATTERN-SHARED-EVIDENCE-2026-12-10.md`（历史引用：`./R-SKETCH-RELATIONS-PATTERN-SHARED-EVIDENCE-2026-12-10.md`）、
   [`ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10.md`](./ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
@@ -764,11 +766,11 @@
   6. **web 读侧暴露范围**：W4 真栈 e2e 的前置是 CCB 批准 web 读侧暴露；
      建议本波仅批准 default-off hook/诊断，不批准产品树接线或 UI 入口。
 - **Links**: [`AF-2-ARCHITECTURE-CONFORMANCE-AIRR-2026-12-11.md`](./AF-2-ARCHITECTURE-CONFORMANCE-AIRR-2026-12-11.md)、
-  [`AF-2-HISTORY-TREE-BACKEND-INTEGRATION-PLAN-2026-12-11.md`](./AF-2-HISTORY-TREE-BACKEND-INTEGRATION-PLAN-2026-12-11.md)、
-  [`AF-2-W1-OWNER-DECISION-2026-12-11.md`](./AF-2-W1-OWNER-DECISION-2026-12-11.md)、
-  [`AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`](./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md)、
+  `AF-2-HISTORY-TREE-BACKEND-INTEGRATION-PLAN-2026-12-11.md`（历史引用：`./AF-2-HISTORY-TREE-BACKEND-INTEGRATION-PLAN-2026-12-11.md`）、
+  `AF-2-W1-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-W1-OWNER-DECISION-2026-12-11.md`）、
+  `AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`）、
   [`CCB-20261211-001-DECISION-RECORD-2026-12-11.md`](./CCB-20261211-001-DECISION-RECORD-2026-12-11.md)（Signed/Approved 2026-12-11；非发布/非启用）、
-  [`AF-2-BLITE-OWNER-DECISION-2026-12-11.md`](./AF-2-BLITE-OWNER-DECISION-2026-12-11.md)（B-lite Owner 决策；非 CCB/ARB 签字）、
+  `AF-2-BLITE-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-BLITE-OWNER-DECISION-2026-12-11.md`）（B-lite Owner 决策；非 CCB/ARB 签字）、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 ### CCB-20261211-002 — AF-2 B-lite 私有 iModel schema 1.0.6 additive（default off）
@@ -811,7 +813,7 @@
   StandaloneDb 验证（revision/journalSeq 2→3→4；rowsHash A→B→A），但
   未单独在真栈 wire 上证明；服务侧 JSON ledger 为 interim，正式 ledger
   schema/崩溃恢复窗口未完成**；详见
-  [`AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md`](./AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md)
+  `AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md`）
   （类别级；公共仓不可独立复现）
 - **Rollback**: flag off / 删除投影模块；additive schema forward-fix；
   不批量改写/不删历史；无回填
@@ -820,10 +822,10 @@
 - **Decision**: 2026-12-11；CCB Approver `chenjinxian` — SIGNED；ARB
   `chenjinxian` — SIGNED（X-36）；Owner `chenjinxian` — RECORDED；
   Release Owner N/A；未发布/未启用
-- **Links**: [`AF-2-BLITE-OWNER-DECISION-2026-12-11.md`](./AF-2-BLITE-OWNER-DECISION-2026-12-11.md)、
-  [`AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md`](./AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md)、
+- **Links**: `AF-2-BLITE-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-BLITE-OWNER-DECISION-2026-12-11.md`）、
+  `AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-BLITE-IMPLEMENTATION-EVIDENCE-2026-12-11.md`）、
   [`AIRR-AF-2-TYPED-CANONICAL-ROWS-2026-12-11.md`](./AIRR-AF-2-TYPED-CANONICAL-ROWS-2026-12-11.md)、
-  [`AF-2-TYPED-ROWS-C-SHADOW-EVIDENCE-2026-12-11.md`](./AF-2-TYPED-ROWS-C-SHADOW-EVIDENCE-2026-12-11.md)、
+  `AF-2-TYPED-ROWS-C-SHADOW-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-TYPED-ROWS-C-SHADOW-EVIDENCE-2026-12-11.md`）、
   [`EXCEPTIONS.md`](./EXCEPTIONS.md) X-36
 
 ### CCB-20261211-003 — AF-2 shared 1.92 additive sketch owner/ports/input 边（default off）
@@ -911,13 +913,13 @@
   Release Owner N/A（无 release）。签署只批准 default-off additive
   契约/实现范围，不构成发布、产品启用、回填/迁移或 Gate 变化。
 - **Links**: [`AIRR-AF-2-SKETCH-OWNER-1.92-2026-12-11.md`](./AIRR-AF-2-SKETCH-OWNER-1.92-2026-12-11.md)、
-  [`AF-2-SKETCH-OWNER-1.92-EXPORT-OWNER-DECISION-2026-12-11.md`](./AF-2-SKETCH-OWNER-1.92-EXPORT-OWNER-DECISION-2026-12-11.md)、
-  [`AF-2-SKETCH-OWNER-1.92-GAP-OWNER-DECISION-2026-12-11.md`](./AF-2-SKETCH-OWNER-1.92-GAP-OWNER-DECISION-2026-12-11.md)、
-  [`AF-2-SKETCH-OWNER-1.92-INTERNAL-EVIDENCE-2026-12-11.md`](./AF-2-SKETCH-OWNER-1.92-INTERNAL-EVIDENCE-2026-12-11.md)、
-  [`AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md`](./AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md)、
+  `AF-2-SKETCH-OWNER-1.92-EXPORT-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-SKETCH-OWNER-1.92-EXPORT-OWNER-DECISION-2026-12-11.md`）、
+  `AF-2-SKETCH-OWNER-1.92-GAP-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-SKETCH-OWNER-1.92-GAP-OWNER-DECISION-2026-12-11.md`）、
+  `AF-2-SKETCH-OWNER-1.92-INTERNAL-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-SKETCH-OWNER-1.92-INTERNAL-EVIDENCE-2026-12-11.md`）、
+  `AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md`（历史引用：`./AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md`）、
   [`AIRR-AF-2-TYPED-CANONICAL-ROWS-2026-12-11.md`](./AIRR-AF-2-TYPED-CANONICAL-ROWS-2026-12-11.md)、
-  [`AF-2-BLITE-OWNER-DECISION-2026-12-11.md`](./AF-2-BLITE-OWNER-DECISION-2026-12-11.md)、
-  [`AF-1-WP03-FEATURE-PORT-OUTPUT-REVISION-PROPOSAL-2026-12-11.md`](./AF-1-WP03-FEATURE-PORT-OUTPUT-REVISION-PROPOSAL-2026-12-11.md)、
+  `AF-2-BLITE-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-BLITE-OWNER-DECISION-2026-12-11.md`）、
+  `AF-1-WP03-FEATURE-PORT-OUTPUT-REVISION-PROPOSAL-2026-12-11.md`（历史引用：`./AF-1-WP03-FEATURE-PORT-OUTPUT-REVISION-PROPOSAL-2026-12-11.md`）、
   [`AF-1-ARCHITECTURE-BASELINE-R1-2026-12-11.md`](./AF-1-ARCHITECTURE-BASELINE-R1-2026-12-11.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
@@ -1000,9 +1002,9 @@
   Release Owner N/A（无 release）。签署只批准 default-off/可观测的
   R2 范围，不构成发布、产品启用或 Gate 变化；shadow 真栈仍待补。
 - **Links**: [`AIRR-AF-2-R2-VERSION-GATE-2026-12-11.md`](./AIRR-AF-2-R2-VERSION-GATE-2026-12-11.md)、
-  [`AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md`](./AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md)、
+  `AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md`（历史引用：`./AF-2-COMPLETION-OWNER-DIRECTIVE-2026-12-11.md`）、
   [`CCB-20261211-001-DECISION-RECORD-2026-12-11.md`](./CCB-20261211-001-DECISION-RECORD-2026-12-11.md)、
-  [`AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`](./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md)、
+  `AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`）、
   [`ADR-MAP-16-rpc-v2-additive-fields-DRAFT.md`](./ADR-MAP-16-rpc-v2-additive-fields-DRAFT.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
@@ -1015,9 +1017,9 @@
 | [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) | 冻结面、owner、版本、变更流程、证据的登记处 | 每条 Approved 变更必须指定要更新的行；Shipped 后同 PR 更新版本/证据 |
 | [`contract-freeze.json`](./contract-freeze.json) | `LubanFeatureRpcInterface` / `LubanRpcInterface` 的版本与导出面 hash | 有意变更：bump `interfaceVersion` → `node scripts/check-contract-freeze.mjs --update` → 与双端 PR 同批提交；CI 不跑 `--update` |
 | [`../../scripts/check-contract-freeze.mjs`](../../scripts/check-contract-freeze.mjs) | 只读漂移门（exit 0/1/2） | 本地/CI 检查；不得用 `--update` 掩盖未配对变更；hash 配方不得静默改 |
-| [`FEATURE-MANIFEST-V0.md`](./FEATURE-MANIFEST-V0.md) | C1 manifest 字段契约（Proposed） | manifest/params 变更必须同时满足其版本/迁移/握手/失败语义；未冻结前只能 shadow/off |
+| `FEATURE-MANIFEST-V0.md`（历史引用：`./FEATURE-MANIFEST-V0.md`） | C1 manifest 字段契约（Proposed） | manifest/params 变更必须同时满足其版本/迁移/握手/失败语义；未冻结前只能 shadow/off |
 | [`../operations/RELEASE-MANIFEST.md`](../operations/RELEASE-MANIFEST.md) | 发布清单的契约版本/hash/证据门 | Shipped 前记录 `contractVersion`/`manifestHash`/包版本/commit/digest；模板不是证据 |
-| [`RELEASE-MANIFEST-TEMPLATE.md`](./RELEASE-MANIFEST-TEMPLATE.md) | 发布清单模板 | 不得复制占位值当发布证据；真实发布由 Release owner 执行 |
+| `RELEASE-MANIFEST-TEMPLATE.md`（历史引用：`./RELEASE-MANIFEST-TEMPLATE.md`） | 发布清单模板 | 不得复制占位值当发布证据；真实发布由 Release owner 执行 |
 | [`EXCEPTIONS.md`](./EXCEPTIONS.md) | P0/P1 例外/债务登记 | 变更若依赖例外，必须先登记例外并写失效日期/退出计划；例外不替代契约门 |
 | [`DEVELOPMENT-RULES.md`](../DEVELOPMENT-RULES.md) | 规则唯一权威（P0/P1） | 任何冲突以规则为准；本板不创造例外 |
 
@@ -1047,17 +1049,17 @@
 ## 12. 关联
 
 - 规则：[`../DEVELOPMENT-RULES.md`](../DEVELOPMENT-RULES.md)
-- 团队分工：[`TEAM-EXECUTION-PLAN-2026-11-25.md`](./TEAM-EXECUTION-PLAN-2026-11-25.md) §1/§6
-- 看板：[`TEAM-BOARD-2026-11-25.md`](./TEAM-BOARD-2026-11-25.md)
-- 当前计划/状态：[`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`](./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md)、
-  [`../parity/PHASE-1-EXECUTION-BACKLOG-2026-12-08.md`](../parity/PHASE-1-EXECUTION-BACKLOG-2026-12-08.md)、
-  [`AG1-PHASE-B-STATUS-2026-12-06.md`](./AG1-PHASE-B-STATUS-2026-12-06.md)
-- 历史状态快照：[`P1-STATUS-2026-11-25.md`](./P1-STATUS-2026-11-25.md)（内容截至 2026-11-30）
-- G2：[`G2-CONTRACT-FREEZE-PLAN-2026-11-24.md`](./G2-CONTRACT-FREEZE-PLAN-2026-11-24.md)、
-  [`G2-SPIKES-2026-11-24.md`](./G2-SPIKES-2026-11-24.md)、
+- 团队分工：[`PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`](./PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) §1/§7
+- 看板：`TEAM-BOARD-2026-11-25.md`（历史引用：`./TEAM-BOARD-2026-11-25.md`）
+- 当前计划/状态：`PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`（历史引用：`./PHASE-1-EXECUTION-MASTER-PLAN-2026-12-08.md`）、
+  `../parity/PHASE-1-EXECUTION-BACKLOG-2026-12-08.md`（历史引用：`../parity/PHASE-1-EXECUTION-BACKLOG-2026-12-08.md`）、
+  `AG1-PHASE-B-STATUS-2026-12-06.md`（历史引用：`./AG1-PHASE-B-STATUS-2026-12-06.md`）
+- 历史状态快照：`P1-STATUS-2026-11-25.md`（历史引用：`./P1-STATUS-2026-11-25.md`）（内容截至 2026-11-30）
+- G2：`G2-CONTRACT-FREEZE-PLAN-2026-11-24.md`（历史引用：`./G2-CONTRACT-FREEZE-PLAN-2026-11-24.md`）、
+  `G2-SPIKES-2026-11-24.md`（历史引用：`./G2-SPIKES-2026-11-24.md`）、
   [`ADR-G2-01-feature-manifest.md`](./ADR-G2-01-feature-manifest.md)
 - 契约面：[`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)、
   [`contract-freeze.json`](./contract-freeze.json)、
   [`../../scripts/check-contract-freeze.mjs`](../../scripts/check-contract-freeze.mjs)
 - 发布：[`../operations/RELEASE-MANIFEST.md`](../operations/RELEASE-MANIFEST.md)、
-  [`RELEASE-MANIFEST-TEMPLATE.md`](./RELEASE-MANIFEST-TEMPLATE.md)
+  `RELEASE-MANIFEST-TEMPLATE.md`（历史引用：`./RELEASE-MANIFEST-TEMPLATE.md`）

@@ -3,7 +3,7 @@
 <p align="center"><img src="luban-cad/apps/web/public/brand/company/yunji-logo.png" alt="云基智慧" height="44"/></p>
 
 <p align="center"><strong>玄镜平台的 AI + CAD 产品。</strong><br/>
-面向工业制造的云原生参数化设计：真实 BRep、草图/约束、完整特征树、可撤销事务与 AI 建模。</p>
+面向工业制造的云原生参数化设计：真实 BRep、草图/约束、v1 特征树与标准事务撤销（已知 undo 限制见状态快照）；完整特征树与 AI 建模为目标路线。</p>
 
 <p align="center">
   <a href="luban-cad/apps/web/public/showcase">实机画面</a>&nbsp;·&nbsp;
@@ -24,7 +24,7 @@
 - **单一写管道**：参数化建模走 `LubanFeatureRpcInterface` FeatureOp；直接编辑走 `EditTools.startCommand` + 标准 IPC。
 - **单一契约**：`@luban-cad/shared` 是唯一跨仓契约；shared → backend → web 同版本消费。
 - **内核边界**：当前受控生产基线是 ACIS Modeler + Polyhedra；玄机几何内核是长期自研第二后端；玄机约束求解器保持 solver-neutral。
-- **AI 建模**：外部 MCP 与内嵌 Harness 复用同一 FeatureOp/EditTools/事务/审计，不建第二套建模 API。
+- **AI 建模（目标路线）**：外部 MCP 与内嵌 Harness 复用同一 FeatureOp/EditTools/事务/审计，不建第二套建模 API；当前仓库尚无生产 AI 路径，按 M09 分阶段实现。
 
 ## 子项目
 
@@ -115,7 +115,11 @@ corepack pnpm@10 test:e2e      # 需真实栈
 - [文档总索引](docs/README.md) · [历史删除索引](docs/HISTORY.md)
 - [开发规则总册](docs/DEVELOPMENT-RULES.md) · [根 CLAUDE.md](CLAUDE.md) · [应用开发准则](luban-cad/CLAUDE.md)
 - [团队工作安排](docs/architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) · [任务字典](docs/superpowers/specs/phase1-task-registry.json)
-- [最新技术架构](docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md)
+- [架构冻结包（7 ADR）](docs/architecture/ADR-FREEZE-PACK-2026-12-12.md)
+- [目标技术架构与建模闭环](docs/architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md)
+- [特征树全架构](docs/architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md)
+- [模块技术路线](docs/architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md)
+- [当前实现状态快照](docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md)
 - [架构评估](docs/research/lubancad-architecture-assessment/) · [Onshape Help 分析](docs/research/onshape-help-analysis/)
 
 ## 边界与许可

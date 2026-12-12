@@ -3,9 +3,9 @@
 - 状态：已接受（项目级目标；与 `docs/DEVELOPMENT-RULES.md` 同向，冲突时以 P0 规则和本文件的
   目标优先级共同裁决）。
 - 关联：`docs/architecture/AIRR-TEMPLATE.md`、`INTERFACE-FREEZE-MATRIX.md`、
-  `docs/superpowers/plans/2026-11-06-example-coverage-continuous.md`、
-  玄机几何内核（私有仓 `trueform`，仓外）、imodel-native（私有仓）。
-- 团队执行方案：`docs/architecture/TEAM-EXECUTION-PLAN-2026-11-25.md`（P1/P2/P3 分工与节奏；
+  `docs/architecture/ADR-FREEZE-PACK-2026-12-12.md`、玄机几何内核（私有仓，仓外）、
+  imodel-native（私有仓）。
+- 团队执行方案：`docs/architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`（子项目/模块/包/槽位与依赖；
   不改变本文件的目标优先级与 Gate 顺序）。
 
 ## 四条总目标

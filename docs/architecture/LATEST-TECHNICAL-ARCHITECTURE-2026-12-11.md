@@ -1,6 +1,15 @@
-# 最新技术架构（LATEST TECHNICAL ARCHITECTURE）— 2026-12-11
+# 当前实现状态（as-built/default-off）— 2026-12-11
 
-> **状态：权威最新技术架构（Owner 2026-12-11 指令收口）。**
+> **状态：as-built/default-off 状态快照（2026-12-11；2026-12-12 标注）。**
+>
+> **2026-12-12 补充**：目标技术架构/建模闭环见
+> [TECHNICAL-ARCHITECTURE-2026-12-12.md](./TECHNICAL-ARCHITECTURE-2026-12-12.md)；
+> 特征树全架构见
+> [FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./FEATURE-TREE-ARCHITECTURE-2026-12-12.md)；
+> 模块技术路线见
+> [MODULE-TECHNICAL-ROUTES-2026-12-12.md](./MODULE-TECHNICAL-ROUTES-2026-12-12.md)。
+> 本文保留为 **as-built/default-off 状态快照**；目标方案与当前实现状态冲突时，
+> 当前实现/default/版本仍以本文与证据为准，目标设计以新文档为准。
 >
 > 本文件把当前**已冻结的设计选择**与**已实现但 default-off 的能力**收敛为
 > 单一权威的“最新技术架构”视图。它是当前架构状态、数据模型、读写管道、
@@ -33,8 +42,10 @@
 
 ### 1.1 本文件是什么
 
-1. **最新技术架构的唯一总入口**：覆盖模块与依赖、数据模型、写管道、读管道、
-   身份/顺序/版本、启用/发布边界、旧代码处置原则与文档权威关系。
+1. **当前实现/default-off 状态的唯一总入口**：覆盖模块与依赖、数据模型、
+   写管道、读管道、身份/顺序/版本、启用/发布边界、旧代码处置原则与文档
+   权威关系。**目标技术架构/建模闭环以 `TECHNICAL-ARCHITECTURE-2026-12-12.md`
+   为准；本文保留为 as-built 快照。**
 2. **“已冻结 + 已实现 default-off”的收口**：设计选择以
    `AF-1-ARCHITECTURE-BASELINE-R1-2026-12-11.md`（DB-01..DB-08）为输入；
    实现状态以 AF-2 各决策/证据/CCB 记录与冻结矩阵为输入。
@@ -55,7 +66,7 @@
 
 | 顺序 | 文档类别 | 在本文中的角色 | 冲突时 |
 |---|---|---|---|
-| 1 | **本文** | 最新技术架构/当前实现与默认状态的单一权威 | 以本文为准 |
+| 1 | **本文** | as-built/当前实现与默认状态的快照 | 当前状态以本文为准；目标设计以 `TECHNICAL-ARCHITECTURE-2026-12-12.md` 为准 |
 | 2 | `CCB-20261211-001..004` 决策记录、`CONTRACT-CHANGE-BOARD.md`、`INTERFACE-FREEZE-MATRIX.md`、`EXCEPTIONS.md` | 契约批准/冻结登记/例外事实 | 其签署范围内以记录为准；当前状态以本文汇总 |
 | 3 | `AF-2-*-OWNER-DECISION`、`AF-2-COMPLETION-OWNER-DIRECTIVE`、`AF-2-W4-OWNER-DECISION` | Owner 决定/授权范围 | 决定文本以记录为准；实现状态以本文汇总 |
 | 4 | AF-2 AIRR（typed rows、sketch owner 1.92、R2、variable/多输出） | 各自切片的 AIRR/设计依据 | 未批准/未实现部分不因本文变成已批准 |
@@ -765,9 +776,11 @@ preview=commit 是已冻结设计，不因 B-lite/1.0.7 的实现而变成产品
 
 ---
 
-*最新技术架构（2026-12-11）；Owner 2026-12-11 指令收口；本文为当前技术
-架构/实现/默认状态的单一权威，与旧文档冲突时以本文为准；已签署的 CCB/
-ARB/Owner/AIRR 决定记录在其签署范围内仍有效。本文不是 Gate/release/
-产品启用，不是接口冻结或证据；所有新能力 default off，v1 仍是产品默认。
+*as-built/default-off 状态快照（2026-12-11；2026-12-12 标注）；Owner
+2026-12-11 指令收口。本文为当前实现/默认状态的快照；目标技术架构/建模闭环
+以 `TECHNICAL-ARCHITECTURE-2026-12-12.md` 为准。与旧文档冲突时，当前状态
+以本文为准；目标设计以新文档为准；已签署的 CCB/ARB/Owner/AIRR 决定记录在
+其签署范围内仍有效。本文不是 Gate/release/产品启用，不是接口冻结或证据；
+所有新能力 default off，v1 仍是产品默认。
 未修改任何其他文档/代码/测试/配置/冻结记录；未 commit/push/publish；
 Gate 不变。*

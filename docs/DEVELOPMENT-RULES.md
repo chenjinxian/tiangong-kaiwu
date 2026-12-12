@@ -1,8 +1,9 @@
-# 玄镜平台开发规则（v1.0）
+# 玄镜平台开发规则（v1.1）
 
-- 状态：**已确认并生效（owner 确认：2026-11-04）**
+- 状态：**v1.1 修订（2026-12-12）**；P1-13/P1-14 按 Owner 2026-12-12 指令加入；正式 Owner 确认/ARB 登记待补。
 - 适用范围：`tiangong-kaiwu`、`luban-backend`、`imodel-native`、`imodelhub-services`、`DanQing` 及所有关联/参考仓
 - 权威性：本文件是**开发规则唯一权威**；各仓 `CLAUDE.md`、`CONTRIBUTING.md` 只能补充领域细节，冲突以本文件为准
+- 变更记录：v1.0（2026-11-04）→ v1.1（2026-12-12）：新增 P1-13 任务分支与合并、P1-14 子代理开发模式；新增架构冻结包执行门。
 - 配套文件：
   - 接口冻结：[`architecture/INTERFACE-FREEZE-MATRIX.md`](./architecture/INTERFACE-FREEZE-MATRIX.md)
   - AIRR 模板：[`architecture/AIRR-TEMPLATE.md`](./architecture/AIRR-TEMPLATE.md)
@@ -112,7 +113,7 @@
 
 ---
 
-## 3. P1 架构与工程规则（12 条）
+## 3. P1 架构与工程规则（14 条）
 
 ### P1-01 能力唯一实现
 
@@ -185,6 +186,23 @@
 - 破坏性操作强制 HITL；所有 Agent 调用可审计/可回放。
 - 验证 oracle：validity check + 求解三态；生成物必须走真实内核与事务。
 
+### P1-13 任务分支与合并
+
+- **每个新任务/缺陷/文档改动必须从最新 `main` 建独立分支**；一个分支只做一个任务/包；不得共用或叠加无关任务。
+- `main` 禁止直接 commit/push；改动走 PR，至少包 owner + 模块 owner 评审（作者不自批）。
+- 完成后**全面审核**（代码/契约/测试/证据/文档/回滚/跨仓）再 **squash merge 到 `main`**；合并即提交，删除功能分支。
+- 合并顺序 shared → native → backend → web；producer 先于 consumer；跨仓配对 PR。
+- 分支命名、提交规范、PR 字段、发布门以根 `CLAUDE.md` 为准。
+
+### P1-14 子代理开发模式
+
+- 新任务默认全面使用子代理：研究/计划、实现拆分、独立评审、QA/证据；主会话编排、集成、验证和最终合并。
+- 同一文件同一时刻只能有一个写者；并行子代理必须文件/目录不相交；必要时使用独立 worktree；主会话负责跨文件集成。
+- 实现完成后必须由**未参与实现的评审子代理**全面审核；实现者不得自审自批；发现逐项关闭。子代理评审是技术复核，**不替代人类包/模块 owner 的 PR 评审与签字**。
+- E2/E3 由 Q1/独立 runner/子代理执行并签收；实现子代理不得自证；未执行写“未执行”，不得写 PASS；QA/签收不因使用子代理而免除。
+- 子代理与人类同权，不得绕过权限/租约/ACL/HITL；未经明确授权不得 commit/push/publish；子代理输出不替代 Owner/CCB/ARB/QA/Legal 签字。
+- 研究/评审/证据结论必须落到 PR/ADR/AIRR/证据文档，不得只留在聊天。
+
 ---
 
 ## 4. 强制流程：AIRR
@@ -218,13 +236,14 @@
 | 机制 | 内容 | 频率 |
 |---|---|---|
 | AIRR | 功能开工门禁 | 每功能 |
+| 架构冻结包 | [7 个 ADR/冻结包](./architecture/ADR-FREEZE-PACK-2026-12-12.md)（特征树/建模编辑） | 开发前一次，变更时重审 |
 | 接口冻结矩阵 | P0/P1 接口、owner、版本、验收 | 持续 |
 | Canonical Sources | 能力→规范来源→禁止项 | 持续 |
 | 契约/发布列车 | shared → backend → web 同批次；版本握手 | 每次发布 |
 | CI 门禁 | typecheck/lint/unit/contract/native ctest/真栈/视觉 | 每次 PR/发布 |
 | 例外登记 | P0/P1 例外与债务 | 持续，季度审计 |
 | 架构审计 | fork diff、canonical 版本、许可/SBOM、文档/基线漂移 | 季度 |
-| 团队执行方案 | P1/P2/P3 分工、先研究后开工、契约变更板；不替代 Gate/AIRR/ADR | 持续（[TEAM-EXECUTION-PLAN-2026-11-25.md](./architecture/TEAM-EXECUTION-PLAN-2026-11-25.md)） |
+| 团队执行方案 | P1/P2/P3 分工、先研究后开工、契约变更板；不替代 Gate/AIRR/ADR | 持续（[PROJECT-TEAM-ASSIGNMENT-2026-12-12.md](./architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md)） |
 
 ---
 
@@ -268,4 +287,4 @@
 
 ---
 
-*v1.0；2026-11-04 owner 确认生效。P0/P1 例外与期限见 `architecture/EXCEPTIONS.md`。*
+*v1.1；2026-12-12 修订（P1-13/P1-14 与架构冻结包执行门）；v1.0 于 2026-11-04 owner 确认生效。P0/P1 例外与期限见 `architecture/EXCEPTIONS.md`。*

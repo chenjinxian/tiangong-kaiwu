@@ -134,7 +134,7 @@ docker compose -f docker-compose.release.yml \
   组合在打开 briefcase 时挂起，已废弃；**`backend-20261125b`** 改用
   pinned `v5.15.5` 的冻结 Delivery 重建，并通过 §0.1 产物模式编辑器
   冒烟（注册 → 建 B 项目 → 建 iModel → Part Studio → 草图/拉伸/undo/redo），
-  作为**本地体验预览**发布（[`RELEASE-backend-20261125b.md`](RELEASE-backend-20261125b.md)）。
+  作为**本地体验预览**发布（[`RELEASE-backend-20261129b.md`](RELEASE-backend-20261129b.md)）。
   该预览仍缺 SBOM/签名/attestation/manifest，工业发布前必须补齐全部证据。
 - 私有 backend 仓的镜像构建/发布脚本（仓外）：发布构建仍不得以
   `latest` 作为唯一可追溯引用；推送不可变 tag 并输出 registry digest；

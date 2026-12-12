@@ -4,6 +4,7 @@
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
 - 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
   backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
+- **清理注（2026-12-12）**：已删除历史过程稿的引用改为“历史引用：`文件名`”纯文本；原文从 Git 或仓库外备份恢复。当前冻结入口以本矩阵、`ADR-FREEZE-PACK-2026-12-12.md` 与当前签字的 CCB/ARB 记录为准。
 
 ---
 
@@ -568,13 +569,13 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   default-off 外壳与 web default-off hook 已存在；CCB 条目
   [`CCB-20261211-001`](./CONTRACT-CHANGE-BOARD.md)；Owner 2026-12-11 批准
   六项方向与 W4 诊断/真栈范围
-  （[`AF-2-W4-OWNER-DECISION-2026-12-11.md`](./AF-2-W4-OWNER-DECISION-2026-12-11.md)），
+  （`AF-2-W4-OWNER-DECISION-2026-12-11.md`（历史引用：`./AF-2-W4-OWNER-DECISION-2026-12-11.md`）），
   **CCB/ARB 2026-12-11 签署为 Approved（单人项目例外，EXCEPTIONS X-35）**；
   W3 隔离真栈 PASS（40 checks；disabled/零写/
   授权/旧方法兼容；typed rows 未证明）；W4 隔离真栈 e2e PASS
   （off/shadow/on；disabled/unavailable、零写、产品树单源；typed rows 未
   证明）；证据见
-  [`AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`](./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md)。
+  `AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-IMPLEMENTATION-EVIDENCE-2026-12-11.md`）。
 
 - **2026-12-11 AF-2 1.92.0（sketch owner/ports/input additive；default off；
   工作树未 commit/push；CCB-20261211-003 仍 Proposed/未签；未发布/未启用/
@@ -595,7 +596,7 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   1.92 backend；未重建 live 栈前不得用新 web 对旧 1.91 backend；无回填/
   迁移、无产品启用。CCB 条目
   [`CCB-20261211-003`](./CONTRACT-CHANGE-BOARD.md)；证据
-  [`AF-2-SKETCH-OWNER-1.92-EXPORT-EVIDENCE-2026-12-11.md`](./AF-2-SKETCH-OWNER-1.92-EXPORT-EVIDENCE-2026-12-11.md)。
+  `AF-2-SKETCH-OWNER-1.92-EXPORT-EVIDENCE-2026-12-11.md`（历史引用：`./AF-2-SKETCH-OWNER-1.92-EXPORT-EVIDENCE-2026-12-11.md`）。
   Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1
   未启动、无 release；W0 reviewed=5、accepted=0；能力账本 full=0；v1
   仍是产品默认写路径。**
@@ -653,7 +654,7 @@ CCB/ARB 2026-12-11 签署，见 CCB-20261211-001 决策记录）。本矩阵表�
 - 开发规则 v1.0（2026-11-04 生效）：`docs/DEVELOPMENT-RULES.md`
 - 本轮债务清理 AIRR：`docs/superpowers/specs/2026-11-04-debt-cleanup-x01-x03-airr.md`
 - ADR-0002（旧编辑通道退役 + 选择权威）：`docs/adr/0002-retire-legacy-edit-channel-and-unify-selection.md`
-- 架构基线：`docs/Architecture.md`
+- 架构基线：`docs/architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md`；冻结入口 `docs/architecture/ADR-FREEZE-PACK-2026-12-12.md`
 - 上游/iTwin fork 规则：`docs/UPSTREAM_SYNC.md`、`docs/ITWINJS_CORE_MODIFICATIONS.md`
 - 发布门：`docs/RELEASE-CHECKLIST.md`、`docs/PORTS.md`
 - 私有逐文件证据：私有 backend 仓（仓外；路径不写入公开仓）

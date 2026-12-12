@@ -44,7 +44,7 @@ powershell -NoProfile -File scripts/quickstart.ps1
 > 验证注册/登录 → 建文档 → 建 iModel → Part Studio → 草图/拉伸/撤销重做。
 > 它是**功能预览，不是工业发布**：未提供 SBOM、签名/attestation、manifest，
 > 未通过 G0/G1 Gate；Hub/WA/BFF 与 `backend-20261110` 为同一批镜像。
-> 证据与 digest 见 [`RELEASE-backend-20261125b.md`](RELEASE-backend-20261125b.md)。
+> 证据与 digest 见 [`RELEASE-backend-20261129b.md`](RELEASE-backend-20261129b.md)。
 
 **需要获取的完整服务清单**（只有本仓公开；以下全部为公开可匿名获取，无第二私有仓依赖）：
 

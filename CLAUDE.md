@@ -26,6 +26,8 @@
 | 文档 | 作用 |
 |---|---|
 | `docs/architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md` | 产品目标与工程原则：Onshape 全量能力→AI+CAD、示例验证玄机几何内核/玄机约束求解器、功能级架构闭环、BRepCore 持续审计 |
+| `docs/architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md` | 目标技术架构与建模闭环；[FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./docs/architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) 为特征树全架构，[MODULE-TECHNICAL-ROUTES-2026-12-12.md](./docs/architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md) 为 M01–M15 技术路线 |
+| `docs/architecture/ADR-FREEZE-PACK-2026-12-12.md` | 开发前 7 个 ADR/冻结包入口（有序历史、身份、端口、Feature/q*、命令/undo/版本、BIS 底座、内核/求解器） |
 | `docs/research/lubancad-architecture-assessment/08-ARCHITECTURE-EXTENSIBILITY.md` | 承重假设、扩展压力测试、单行道、可演进接缝与迁移跑道 |
 | `docs/research/lubancad-architecture-assessment/09-INDUSTRIAL-TARGET-ARCHITECTURE.md` | 工业级目标架构：I0–I9 门槛、控制面/会话面/作业面/数据面/PDM 面、身份/ACL/账本/灾备/发布/合规 |
 | `docs/research/lubancad-architecture-assessment/10-ARCHITECTURE-HARDENING-PLAN.md` | 架构冻结与开发计划：G0–G5 Gate、决策/Spike、WBS、验收标准、返工登记 |
@@ -54,7 +56,7 @@
 
 **开工/完工门禁**
 
-1. 开工：AIRR + 复用矩阵 + 跨仓影响 + 回滚计划；新契约/schema/native/渲染/求解器/迁移必须 ADR。
+1. 开工：[ADR-FREEZE-PACK-2026-12-12](./docs/architecture/ADR-FREEZE-PACK-2026-12-12.md) 按切片冻结，不是所有开发一律等 7 个全签：Loop-L0/v1 基线不需新冻结；Loop-L1 开工需 FT-01/02/03/04/05 冻结，**FT-06 BIS spike Go 是 VS-PS 入口门（可与 SK/EX/TR 并行）**；FT-07 boundary 在接 native v3/SolverCore 前冻结；VS-4/全量特征/多输出/多写者需 7 个全部冻结并获 ARB/CCB 会签。每个切片仍须 AIRR + 复用矩阵 + 跨仓影响 + 回滚计划；新契约/schema/native/渲染/求解器/迁移必须 ADR。
 2. 编码：标准工具基类、标准 IPC、标准事务/事件；不得绕过工具生命周期自管状态。
 3. 测试：单元 + StandaloneDb/契约 + **真栈 e2e**；触碰 iModel/RPC/native/schema/工具事务的改动不得用 jsdom-only 宣称完成。
 4. 文档：接口冻结矩阵、例外登记、能力状态、文档索引、修改台账同 PR 更新；禁止硬编码过期测试基线。
@@ -96,7 +98,7 @@
 
 ### 分支创建
 
-1. **`main` 为集成分支，禁止直接 commit/push**；所有改动从最新 `main` 创建分支，通过 PR 合并。
+1. **`main` 为集成分支，禁止直接 commit/push**；**每个新任务/缺陷/文档改动必须先建独立分支**，从最新 `main` 创建，通过 PR 合并；不得在已有功能分支上叠加无关任务；合并后删除功能分支。
 2. 分支命名：`<type>/<module-or-package>-<task-id>-<slug>`，小写 kebab-case；示例：
    - `feat/m06-b-101-extrude-end-bound`
    - `fix/shared-c-003c-port-identity`
@@ -140,6 +142,24 @@
 5. **合并顺序**：shared 契约 → native → backend → web；producer 先于 consumer；配对 PR 引用同一 taskId/接口版本。不得先把 consumer 合入未发布契约。
 6. **main 失败处理**：用 revert PR 回滚，不 force-push、不改写共享历史；修复后重新走门禁。
 7. **发布**：只有 release owner 能从 `main`/release 分支生成发布；发布前完成 manifest/digest/provenance、`verify-stack`、artifact-mode 冒烟和许可门；功能分支不得直接发布。
+
+### 子代理开发模式（强制）
+
+每个新任务的开发过程**默认全面使用子代理模式**；主会话负责编排、集成、验证与最终提交，不得把整个任务无审查地交给单个子代理闭环。
+
+1. **任务开场**：从最新 `main` 建独立分支；用研究/计划子代理做代码与文档调研、复用矩阵、风险/测试计划；主会话确认方案后再开工。
+2. **实现拆分**：按包/文件边界拆给实现子代理；**同一文件同一时刻只能有一个写者**；并行子代理必须文件/目录不相交；需要隔离时使用独立 worktree；主会话负责跨文件集成。
+3. **独立评审**：实现完成后必须由**未参与实现的评审子代理**做全面审核：代码/契约/测试/证据/文档/回滚/跨仓影响；评审发现必须逐项关闭。实现者不得自审自批。**子代理评审是独立技术复核，不替代人类包/模块 owner 的 PR 评审与签字**；合并门仍按本文件“PR 与合并要求”执行。
+4. **QA/证据**：E2/E3 由 Q1 或独立 runner/子代理执行并签收；实现子代理不得自证；未执行必须写“未执行”，不得写 PASS；QA/签收不因使用子代理而免除。
+5. **全面审核后合并**：主会话汇总 diff、测试、证据、文档、索引、回滚和跨仓配对，完成 PR 描述；通过 PR **squash merge 到 `main`**（合并即提交），删除功能分支；禁止直接 push `main`。
+6. **权限与 HITL**：子代理与人类同权，不得绕过权限/租约/ACL/HITL；未经明确授权不得 commit/push/publish；子代理输出不替代 Owner/CCB/ARB/QA/Legal 签字。
+7. **记录**：子代理研究/评审/证据结论必须落到 PR/ADR/AIRR/证据文档；不得只留在聊天或子代理上下文。
+
+> “全面审核”至少覆盖：需求/验收、架构边界、接口/版本、错误/undo/零写、测试与证据等级、性能/安全/许可、文档/索引/回滚、跨仓配对。任何一项未关闭不得合并。
+>
+> 本节不改变 Gate：**产品代码/测试/发布仍需 Owner 明确开工授权**；文档/ADR 任务可按本流程在独立分支完成、审核并合并。当前阶段（任务理清/架构冻结）不得把文档合并当作产品开工。
+
+---
 
 ## 核心架构模型
 

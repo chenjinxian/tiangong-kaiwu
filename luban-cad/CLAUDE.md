@@ -56,6 +56,8 @@
 - 提交：Conventional Commits，scope 用 `web`/`viewer`/`editor`/`shared`/`docs`/`ci`；正文写 taskId、AIRR/ADR、影响和回滚；禁止混入无关格式化/生成物；禁止 `--no-verify`、密钥、私有路径。
 - 合并：squash merge 到 `main`，线性历史；至少包 owner + 模块 owner 评审；shared/editor 导出/RPC/事务改动需 A0/架构评审；真栈 e2e 未执行必须写“未执行”，不得写 PASS。
 - 合并顺序：shared → editor → viewer → web；shared 契约 producer 先于 web/backend consumer；release 分支/标签只由 release owner 创建。
+- **每个新任务必须从最新 `main` 新建独立分支**；一个分支只做一个任务/包；不共用/不叠加无关任务；完成后全面审核（代码/契约/测试/证据/文档/回滚/跨仓）再 PR squash merge 到 `main`，删除功能分支。
+- **开发过程全面使用子代理模式**：研究/计划、实现拆分、独立评审、QA/证据代理；同一文件单写者；并行文件不相交；实现者不得自审；主会话编排/集成/验证；子代理评审是技术复核，不替代人类包/模块 owner 的 PR 评审；不绕过权限/HITL，不替代 Owner/CCB/ARB/QA 签字。
 - Agent 同权：未经明确授权不 commit/push/publish；破坏性操作 HITL；不得代替 Owner/CCB/ARB/Legal 签字。
 
 ## 铁律
@@ -122,7 +124,7 @@
 ### 3. 功能不足时的流程
 
 1. 在 itwinjs-core 搜索相关 API 和实现。
-2. 查阅 `../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md` 与 `../docs/DEVELOPMENT-RULES.md`。
+2. 查阅 `../docs/architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md`（目标架构）、`../docs/architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md`（特征树）与 `../docs/DEVELOPMENT-RULES.md`；as-built 状态见 `../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md`。
 3. 分析现有功能是否可通过参数或继承满足。
 4. 确认无法复用后：分析 → 讨论方案 → 评估跨仓影响 → ADR/AIRR → 实施验证。
 
@@ -195,7 +197,11 @@ Get-Content "$env:TEMP\luban-cad-modeling-server.log" -Tail 100 -Wait
 | `../docs/architecture/AIRR-TEMPLATE.md` | 功能开工 AIRR 模板 |
 | `../docs/architecture/INTERFACE-FREEZE-MATRIX.md` | 接口冻结矩阵 |
 | `../docs/architecture/EXCEPTIONS.md` | 例外与债务 |
-| `../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md` | 当前技术架构 |
+| `../docs/architecture/ADR-FREEZE-PACK-2026-12-12.md` | 开发前 7 个 ADR/冻结包与切片门 |
+| `../docs/architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md` | 目标技术架构与建模闭环 |
+| `../docs/architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md` | 特征树全架构 |
+| `../docs/architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md` | M01–M15 模块技术路线 |
+| `../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md` | as-built/default-off 状态快照 |
 | `../docs/ITWINJS_CORE_MODIFICATIONS.md` | 上游修改记录 |
 | `../docs/README.md` | 文档总索引 |
 | `../docs/architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md` | 团队派工（8 子项目/14 模块/46 包/19 槽位；不替代 Gate/AIRR/ADR） |

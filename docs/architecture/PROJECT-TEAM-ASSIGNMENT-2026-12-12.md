@@ -1,12 +1,14 @@
 # 玄镜CAD 团队工作安排（子项目 / 模块 / 分层 / 依赖）
 
-> **用途**：按人派工。每个工作包只有一个主槽位、一个主仓、一个负责人；包内任务默认串行；跨仓协作只走 X 接口项。
+> **用途**：按人派工。每个任务行只有一个 `primarySlot`；包是汇报桶，跨仓包按任务行/子包派工；包内任务默认串行；跨仓协作只走 X 接口项。
 >
 > **基线**：canonical **46 工作包 / 330 行 = 295 基础 ID + 35 子任务 / 19 实现槽位**。本文按包派工，不重复 330 行任务验收文本；逐任务标题、依赖、验收、证据回查 `docs/superpowers/specs/phase1-task-registry.json`。
 >
-> **状态**：任务理清阶段（Proposed）。未开工、未排期、未批准 AIRR/ADR、无 E0–E4 证据；Gate 不变。里程碑是目标口径，不是日期承诺。
+> **M15 闭环集成叠加层（Proposed）**：§7 的 `VS-C0/SK/EX/TR/PS/AI/QA` 是交付门视图，不改变 canonical 46/330/19 计数；它把现有包串成可运行闭环。任务拆分建议（`C-030S`、`B-101S` 等）在并入 registry 前只作派工提案。
 >
-> **旧文档**：`PROJECT-WORK-BREAKDOWN-DETAILED-2026-12-12.md` 保留为参考；团队派工以本文为准。
+> **状态**：任务理清 + 目标架构阶段（Proposed）。**M15 未开工、未排期、无 M15 E2/E3 证据；v1 产品路径可运行，v2/1.92/1.0.6/1.0.7 default-off；Owner 已批准部分 AIRR/ADR 文档方向，但无 CCB/ARB/G2 冻结、无发布；Gate 不变。** 里程碑是目标口径，不是日期承诺。
+>
+> **任务细节**：逐任务标题/依赖/验收/证据以 `docs/superpowers/specs/phase1-task-registry.json` 为准；团队派工以本文为准。
 
 ---
 
@@ -23,6 +25,7 @@
 | **SP7 质量与证据** | 测试、证据、CI、性能、Parity | M12 | 4 / 28 | Q1 | QA / docs/parity | 独立 E2/E3 + evidenceId + 门建议包 |
 | **SP8 安全与合规** | 单写者安全、Legal/许可 | M13 | 2 / 16 | A0、H1、Q1 | hub/web/backend/docs | SEC 基线 + LGL 书面结论 + fail-closed |
 | **合计** | — | 14 模块 | **46 / 330** | **19 槽** | — | — |
+| **M15 闭环集成（叠加层，不计数）** | 把现有包串成可运行闭环 | 10 个交付/切片门（VS-0、7 个 M15 门、VS-BIS、VS-4） | — | 由现有槽位兼任 | 跨项目 | VS-0→C0→SK→EX→TR→BIS→PS→QA；VS-4/VS-AI 后续 |
 
 **任务前缀**：`N`=imodel-native；`NS`=SolverCore；`B`=luban-backend；`C`=web/editor/viewer；`H`=imodelhub-services；`DM/SCH/IO`=数据/文档/互操作；`AI`=AI 建模；`SEC/LGL`=安全/合规；`TF/STF/X`=内核预研/人员/跨仓接口。
 
@@ -175,7 +178,7 @@ M10 -> M11
 
 | 槽位 | 主 SP | 主包 | 兼做 | 行数 | 层跨度 | 派工要点 |
 |---|---|---|---|---:|---|---|
-| **A0** | SP1/SP8 | A-C0、X-C1、X-C2、STF-C1 | LGL-C1、SEC-004/006/007/009、PAR-001/005 | 25 | L0–L15 | 只出治理/接口/许可/人员工件，不写产品代码 |
+| **A0** | SP1/SP8 | A-C0、X-C1、X-C2、STF-C1 | LGL-C1、SEC-004/006/007/009、PAR-001/005、X-003（H-C1 交叉） | 25 | L0–L15 | 只出治理/接口/许可/人员工件，不写产品代码 |
 | **N1** | SP2 | N-C1、N-C5、TF-C1（4/6） | IO-003..006、SCH-004、PF-002 | 27 | L0–L14 | native 基础+交付+私有内核预研；先 N-C1，后 N-C5/TF |
 | **N2** | SP2 | N-C2、TF-C1（2/6） | TF-003/005 | 13 | L5–L13 | 基础实体/布尔/扫掠，按 API 家族串行 |
 | **N3** | SP2 | N-C3、N-C4 | — | 25 | L5–L6 | 域 op 最密集；先 N-C3 后 N-C4 |
@@ -216,14 +219,122 @@ M10 -> M11
 
 ## 6. 派工规则
 
-1. **一人一槽，一包一主**：每个包只归一个主槽位；同包内默认串行。要并行，先证明文件不相交。
+1. **一人一槽，一行一主**：每个任务行只有一个 `primarySlot`；包是汇报桶，跨仓/多槽包按任务行或拆子包派工；同包内默认串行。要并行，先证明文件不相交。
 2. **跨仓只走 X 项**：不得直接改对方仓、对方 shared/native/Hub/UI 文件；跨仓需求由 A0 冻结并配对。
 3. **先论证后编码**：新特征、新 op、新 schema、新 RPC、新渲染/求解器接口先 AIRR/ADR；未批准只做设计、模板、负例。
 4. **许可 fail-closed**：未授权 ACIS 能力只做 fail-closed/负例，不接假入口，不计入 conformance。
 5. **E2/E3 独立签收**：实现者不能自证；真栈 e2e 由 Q1/独立 runner 执行；`covered`、`gap 0`、`catalog-only` 不等于 `supported`/`full`。
 6. **候选不派工**：24 个候选（SKD/ORC/AUD + 8 个新 ID）未并表（D-CAND=C）；不得进入 19 槽负载或本表计数。
-7. **当前不开工**：Owner 明确“进入开发”前，不写产品代码、不跑实现测试、不 commit/push。
+7. **当前不开工**：Owner 明确“进入开发”前，不写产品代码、不跑实现测试；文档/ADR 任务可按 Git 规则在独立分支完成、审核并合并，但不得把文档合并当作产品开工；产品代码/测试/发布仍需 Owner 授权。
 
 ---
 
-*本文是团队派工入口（Proposed）。任务总量、包归口与槽位负载引用 canonical 登记册；不替代 AIRR/ADR/CCB/ARB，不构成实现授权或 Gate 结论。*
+## 7. 建模闭环集成视图（M15，Proposed）
+
+> **用途**：把现有 46 包按“可运行闭环”串起来，给每个阶段一个主责、一个上游、一个独立证据门。M15 是交付叠加层，不新增 canonical 包计数，不改变 Gate；新增任务 ID 在并入 registry 前是派工提案。
+>
+> **同一闭环只允许一条命令管道、一棵树、一个 evaluator、一个 undo 权威。**
+
+### 7.1 集成包与入口
+
+> `VS-0..VS-7` 是实现切片；`VS-C0/SK/EX/TR/PS/AI/QA` 是 M15 交付门，`VS-BIS` 是 BIS base gate。M15 第一闭环覆盖 **VS-0..VS-3 + VS-BIS + VS-6 的 save/reopen 子集**；VS-4（完整树编辑）和 VS-7（AI 写）是后续门，不阻塞第一闭环。
+
+| 门 | 范围/交付任务 | 主责槽 | 入口（必须已具备） | 出口（E2/E3） |
+|---|---|---|---|---|
+| **VS-0 基线** | v1：草图→拉伸→树→undo→save/reopen | B3（B2 参与） | 当前 v1 路径可运行；无新契约 | E2/E3 baseline；证明集成 |
+| **VS-C0** | HistoryRow/ports/identity/manifest/命令信封/错误码 | C1（A0 评审） | Owner/CCB 授权；现有 v1 契约与 task registry；无未决阻塞 | E0/E1 合同；明确 task ID；单端口词汇 |
+| **VS-SK** | 创建→约束/尺寸→求解→区域→undo | B3 | VS-C0 出口；v1 求解路径或 Track A 决策 | E2/E3：草图单区域、状态/DOF、undo |
+| **VS-EX** | 区域→Extrude→ordered evaluator→body | B2 | VS-SK 出口；N-105E 内核证据；B-011S 单输出计划 | E2/E3：单区域 Solid/Blind/New→一个 main body；同步 fault 零写 |
+| **VS-BIS** | BIS spike S-01..S-06 / Go-No-Go | H1（N1/B1/C1 参与） | FT-01/02/03、FT-05 草案；隔离栈；无产品 flag | E1/E2 spike 证据 + Go/No-Go；No-Go 不得绕第二套文档库 |
+| **VS-TR** | canonical read + suppress/rename/delete + 一个 undo | B1 | VS-EX 出口；VS-C0 树契约 | E2/E3：单树；读零写；每操作一个 undo |
+| **VS-PS** | save/reopen/cold rebuild/version gate | H1 | VS-TR 出口；B-014S undo 证据 | E2：重开/冷重建；版本 fail-closed；无 ghost body |
+| **VS-AI** | MCP/Harness read→preview→HITL→commit | B5 | VS-PS 出口；X-007 schema；HITL 契约 | E3：同 toolId/FeatureOp/事务/审计；拒绝路径 |
+| **VS-QA** | 独立 E2/E3/evidenceId/red tests/签收 | Q1 | 每个 gate 交付 | 独立签收；实现者不自证 |
+| **VS-4（后续）** | reorder/rollback cursor/copy-paste/group/folder/dependency repair | B1（C2 参与） | VS-TR；ADR/cursor/依赖修复契约 | E2/E3 完整树层；不阻塞 VS-PS |
+
+**M15 第一闭环 = VS-0 → VS-C0 → VS-SK → VS-EX → VS-TR → VS-BIS → VS-PS → VS-QA**；VS-BIS 是 BIS spike/Go-No-Go（可与 SK/EX 并行，但必须在 VS-PS 前关闭）；VS-AI 是后续门，VS-4 是完整树层。
+
+### 7.2 关键依赖（必须显式，禁止范围依赖）
+
+> **方向**：本表 `A → B` 表示 **B 依赖 A**（B 在 A 之后）；与 §2.2 一致。
+
+- `B-140V1 → C-030S`；`B-142V1 → C-033S`；`B-142V1 → B-142aS`；`B-142aS → B-101S`。
+- `B-010 → B-011S`；`B-011S → B-101S`；`N-105E → B-101S`；`B-101S → B-014S`；`B-101S → C-040S`。
+- `B-015H → C-024C`；`C-024C/B-015H → C-024U`；`C-026S/C-024C/B-014S → B-017S`；`B-017S/C-024U → C-027S`。
+- `B-014S → DM-009`；`DM-007/8/9 + H-002/3 + SCH-001/4 → VS-PS`。
+- `X-007b → B-160`；`B-160/B-101S → B-161S`；`C-060/B-161S → C-061`；`B-161S/VS-PS → B-170S`；`B-170S/C-024U/C-027S/C-040S → C-070S`。
+- **单输出切片**：`B-101S` 只依赖 `B-011S`，不依赖 `B-012`（多输出）；完整 `B-101` 仍依赖 `B-011/B-012`。
+- **求解切片**：VS-SK 第一闭环可走 Track A/v1；`NS-003/004/007` 是 Track B 后续，不作为 VS-SK 入口；若 Owner 改走 SolverCore，需替换该前提。
+- **BIS spike**：`FT-01/02/03 + FT-05 草案 → VS-BIS`；VS-BIS 可与 SK/EX 并行，但必须在 VS-PS 前 Go/No-Go；No-Go 不得用第二套文档库绕过。
+
+### 7.3 关键路径
+
+```text
+VS-0  (v1 baseline)
+  -> VS-C0 (契约)
+  -> VS-SK (草图/区域)
+  -> VS-EX (Extrude/求值)
+  -> VS-TR (树读/基础编辑)
+  -> VS-PS (保存/重开/版本)
+  -> VS-QA (独立证据)
+
+后续（不阻塞第一闭环）:
+VS-TR -> VS-4 (完整树编辑)
+VS-PS -> VS-AI (MCP/Harness)
+VS-4/VS-AI -> VS-QA 扩展
+```
+
+- **VS-0 先于 VS-C0**：先证明现有 v1 集成基线，避免在未验证栈上叠加契约。
+- **VS-SK 先于 VS-EX**：没有稳定 RegionId/输出，特征消费不成立。
+- **VS-TR 先于 VS-PS**：树/undo 不稳定，重开无法验收。
+- **VS-PS 先于 VS-AI**：AI 写入必须建立在持久化/undo/版本证据上。
+- **VS-4 不阻塞 VS-PS**：reorder/rollback/copy-paste 是完整树层。
+- **VS-QA 不被实现包自证**：每个 gate 的 E2/E3 由 Q1/独立 runner 执行并签收。
+
+### 7.4 任务拆分建议（并入 registry 前为提案）
+
+| 现有行 | 问题 | 建议 |
+|---|---|---|
+| `C-030` / `C-033` | 全工具/全约束 vs 首切片 | `C-030S`（线/矩形/圆/弧）、`C-033S`（6 约束+4 尺寸）+ 全量后续 |
+| `B-140/B-141/B-142/B-142a` | v2/SolverCore 导向，缺 v1 路径 | `B-140V1/B-141V1/B-142V1/B-142aS`；保留全量 Track B |
+| `B-101` / `C-040` | 全 Extrude/四对话框 | `B-101S`（Solid/Blind/New/单区域）、`C-040S`（Extrude） |
+| `B-011/B-012` | 单输出 vs 多输出混用 | `B-011S` 单输出 ordered evaluator；`B-012` 多输出后置 |
+| `B-014` | undo 全量与 insertFeature 缺口 | `B-014S` 切片 undo（含 insertFeature）+ `B-014F` |
+| `C-024` | 契约+UI 一行 | `C-024C` contract/read + `C-024U` UI |
+| `C-026/B-017/C-027` | 9 类树操作一行 | `...S`（suppress/rename/delete）+ `...F` 全量 |
+| `B-161/B-170/C-070` | 依赖全量特征/范围 | `B-161S/B-170S/C-070S` 切片 + 全量后置 |
+| 新增 | 树架构实现 | `B-015H` HistoryRow/ports 持久化；`B-015R` cursor/fault/repair；`B-015M` orderKey→historyPosition 迁移 |
+| 新增 | native 证据 | `N-105E` ctest/op conformance/握手证据 |
+
+> **计数影响**：`S/V1/F/E/H/R/M` 拆分是**替换/切片提案**，并入 registry 会增加或替换行，330 计数会变化。在正式并表前，M15 只能作为派工叠加层，不得当作 canonical 46/330 排期。每个拆分必须登记“替换哪个父行、是否新增行、验收/证据”。完整 `B-101` 仍依赖 `B-011/B-012`；`B-101S` 只依赖 `B-011S`，不删除 `B-012`。
+
+### 7.5 不进入第一闭环
+
+- 全量特征族（B-101F..B-121、B-145..B-149）。
+- 树 reorder/rollback/copy-paste/group/folder/完整 dependency repair 的完整范围（VS-4 另立）。
+- 装配 M08、SolverCore Track B/自研求解器、完整 AI Harness、材质/配置/渲染/图纸/发布。
+- 多用户实时协同、presence/comments。
+
+### 7.6 派工修正（基于任务审计）
+
+以下为派工建议，不改变 canonical 计数：
+
+1. **任务行是唯一可分配单元**；包是汇报桶。当前 10 个包有多个 `primarySlot`，`C-024` 双槽；不要用一个包名掩盖多仓/多 owner。
+2. **拆分多仓包**：`DM-C1`、`SCH-C1`、`IO-C1`、`SEC-C1`、`AI-C1`、`QN-C1`、`PERF-C1`、`X-C1/X-C2` 至少按仓/接口拆成可交付子包或按任务行派工。
+3. **负载重平衡**：B4 33 行 vs B6 1/C6 2 不是可执行的并行计划；VS 阶段把树/装配/UI 任务分散到可用槽位。
+4. **禁止范围依赖/虚拟标签**：`B-101..B-121`、`C-030..C-061`、`X-006a/b`、`X-007a/b` 等必须落成真实 task ID 或显式里程碑；否则无法验收。
+5. **状态口径**：`covered/partial/planned` 不是完成；派工表只使用 proposed/listed/blocked/pending-decision/disposition/deferred/implemented/verified。
+6. **计数口径**：46 = 44 个任务包 + A-C0/C-C0（0 行）；330 = 295 + 35；331 = C-024 双展示；候选 49/354 未合并。
+
+---
+
+## 8. 模块技术路线入口
+
+- [ADR-FREEZE-PACK-2026-12-12.md](./ADR-FREEZE-PACK-2026-12-12.md)：7 个 ADR/冻结包与审批路径；冻结后才进入正式开发。
+- [TECHNICAL-ARCHITECTURE-2026-12-12.md](./TECHNICAL-ARCHITECTURE-2026-12-12.md)：目标架构、分层、数据模型、建模闭环。
+- [FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./FEATURE-TREE-ARCHITECTURE-2026-12-12.md)：特征树全架构、草图/约束/特征/树编辑/undo/持久化。
+- [MODULE-TECHNICAL-ROUTES-2026-12-12.md](./MODULE-TECHNICAL-ROUTES-2026-12-12.md)：M01–M15 每模块目标/路线/组件/验收/风险。
+
+---
+
+*本文是团队派工入口（Proposed）。任务总量、包归口与槽位负载引用 canonical 登记册；M15 是交付叠加层，不改变 46/330/19 计数；不替代 AIRR/ADR/CCB/ARB，不构成实现授权或 Gate 结论。*

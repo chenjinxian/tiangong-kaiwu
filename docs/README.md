@@ -2,9 +2,9 @@
 
 > **命名口径（2026-12-12 Owner 指令）**：平台 **玄镜**；产品 **玄镜CAD（Xuanjing CAD）**；自研几何内核 **玄机几何内核**；自研约束求解器 **玄机约束求解器**；公司 **云基智慧工程股份有限公司**。代码标识符、包名与路径（`luban-cad`、`@luban-cad/*`、`Luban*`、`luban-backend` 等）暂不重命名，以代码为准。
 >
-> **当前阶段**：任务理清（Proposed）。**未开发、未排期、未批准 AIRR/ADR、无 E0–E4 证据；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。
+> **当前阶段**：任务理清 + 目标架构（Proposed）。**M15 未开工、未排期、无 M15 E2/E3 证据；v1 产品路径可运行，v2/1.92/1.0.6/1.0.7 default-off；Owner 已批准部分 AIRR/ADR 文档方向，但无 CCB/ARB/G2 冻结、无发布；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。
 >
-> **2026-12-12 清理**：保留当前规则/架构/派工/当前 AIRR 卷与目录/当前 ADR/能力矩阵/研究/运维/证据模板，共约 153 篇 Markdown；清理约 551 篇历史 ADR、旧 AIRR、旧状态/审计/证据、superpowers 计划稿和旧 release notes（另 3 个旧 JSON）。删除记录见 [HISTORY.md](./HISTORY.md)。
+> **2026-12-12 清理**：保留当前规则/架构/派工/当前 AIRR 卷与目录/当前 ADR/能力矩阵/研究/运维/证据模板；清理约 551 篇历史 ADR、旧 AIRR、旧状态/审计/证据、superpowers 计划稿和旧 release notes（另 3 个旧 JSON）。删除记录见 [HISTORY.md](./HISTORY.md)。
 
 ---
 
@@ -15,8 +15,12 @@
 | [CLAUDE.md](../CLAUDE.md) | 整体架构、开发规范、P0 红线、团队协作、Git 分支/提交/合并规则 |
 | [README.md](../README.md) | 产品与子项目总览、快速开始、技术底座 |
 | [DEVELOPMENT-RULES.md](./DEVELOPMENT-RULES.md) | **开发规则唯一权威**：P0 平台宪法 + P1 工程规则 + AIRR/例外机制 |
-| [architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md](./architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md) | 当前技术架构单一权威 |
-| [architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md](./architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) | **团队派工入口**：8 子项目 / 14 模块 / 46 包 / 330 行 / 19 槽位 |
+| [architecture/ADR-FREEZE-PACK-2026-12-12.md](./architecture/ADR-FREEZE-PACK-2026-12-12.md) | **7 个 ADR/冻结包入口**：有序历史、身份、端口、Feature layer/q*、命令/undo/版本、BIS 底座、内核/求解器 |
+| [architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md](./architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md) | **目标技术架构与建模闭环**：分层、数据模型、执行、版本、模块地图 |
+| [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | **特征树全架构**：草图→约束→区域→特征→树编辑→undo→持久化 |
+| [architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md](./architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md) | **M01–M15 模块技术路线/实现原理** |
+| [architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md](./architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md) | as-built/default-off 状态快照（当前实现状态） |
+| [architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md](./architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) | **团队派工入口**：8 子项目 / 14 模块 / 46 包 / 330 行 / 19 槽位；M15 闭环集成叠加层 |
 | [superpowers/specs/phase1-task-registry.json](./superpowers/specs/phase1-task-registry.json) | **330 行任务字典** |
 | [superpowers/specs/phase1-decisions.json](./superpowers/specs/phase1-decisions.json) | Owner 决策记录 |
 | [architecture/OWNER-APPROVAL-2026-12-12.md](./architecture/OWNER-APPROVAL-2026-12-12.md) | Owner 文档/方向批准记录入口 |
@@ -38,14 +42,19 @@
 
 | 文档 | 用途 |
 |---|---|
-| [architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md](./architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) | 子项目→模块→包→任务→槽位→依赖 |
-| [superpowers/specs/phase1-task-registry.json](./superpowers/specs/phase1-task-registry.json) | 机器可读任务登记册 |
+| [architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md](./architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md) | 子项目→模块→包→任务→槽位→依赖；§7 M15 闭环集成视图 |
+| [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | 特征树闭环：VS-C0/SK/EX/TR/PS/AI/QA 与验收 |
+| [superpowers/specs/phase1-task-registry.json](./superpowers/specs/phase1-task-registry.json) | 机器可读任务登记册（canonical 46/330/19；M15 为叠加层） |
 | [superpowers/specs/phase1-decisions.json](./superpowers/specs/phase1-decisions.json) | 决策/待办门登记 |
 
 ## 3. 架构、契约与决策
 
 | 文档 | 用途 |
 |---|---|
+| [architecture/ADR-FREEZE-PACK-2026-12-12.md](./architecture/ADR-FREEZE-PACK-2026-12-12.md) | 7 个 ADR/冻结包与审批路径（开发前必须冻结） |
+| [architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md](./architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md) | 目标技术架构、数据模型、建模闭环、部署/版本 |
+| [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | 特征树全部架构与技术方案（草图/约束/特征/树编辑/undo） |
+| [architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md](./architecture/MODULE-TECHNICAL-ROUTES-2026-12-12.md) | M01–M15 每模块技术路线、实现原理、验收/风险 |
 | [architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md](./architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md) | 产品目标与工程原则 |
 | [architecture/INTERFACE-FREEZE-MATRIX.md](./architecture/INTERFACE-FREEZE-MATRIX.md) | 跨仓接口冻结与变更规则 |
 | [architecture/CANONICAL-SOURCES.md](./architecture/CANONICAL-SOURCES.md) | 规范来源与参考实现优先级 |
@@ -77,7 +86,7 @@
 - [research/lubancad-architecture-assessment/](./research/lubancad-architecture-assessment/)：08 扩展性、09 工业目标架构、10 硬化计划。
 - [research/onshape-help-analysis/](./research/onshape-help-analysis/)：Onshape Help 全量语料与工具目录。
 - `docs/api-specs/*.json`：iTwin Platform 官方 REST 规格。
-- [../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md](./architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md)：当前架构；旧 Architecture/ROADMAP 已清理。
+- [architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md](./architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md)：as-built/default-off 状态快照；目标架构见 `TECHNICAL-ARCHITECTURE-2026-12-12.md`。旧 Architecture/ROADMAP 已清理。
 
 ## 6. 部署、发布与运维
 
@@ -96,4 +105,5 @@
 
 - [HISTORY.md](./HISTORY.md)：已删除文档索引与恢复方法。
 - 旧状态/审计/证据、历史 ADR/AIRR、superpowers 计划稿和旧 release notes 已于 2026-12-12 清理；当前只保留当前规则/架构/派工/能力/研究/运维/证据模板。
+- 保留的 ADR/AIRR/Owner 记录可能引用已清理的过程稿；原文从 Git 或仓库外备份恢复，不在当前树回填。
 - 清理前 docs 与 memory 备份在仓库外：`tiangong-cleanup-20261212/docs-before-prune2.tar.gz`（第二轮）、`docs-before-cleanup.tar.gz`（第一轮）。
