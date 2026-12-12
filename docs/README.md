@@ -58,7 +58,7 @@
 | [architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md](./architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md) | **S3 代码已落地（cfda415e/c5752d54 + residuals R1–R4），静态门通过**：v2-only 路由、全文档只读（含边删除/命令面板/undo）、v1 写 fail-closed、工具禁用、v2 输出接线；R1 稳定码、R2 逐命令账本（136 行）、R3 e2e 静态盘点/退役、R4 残留 v1 写删除；真栈未执行，UI e2e 迁移（95 spec）仍为 QA 残余 |
 | [architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md](./architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md) | **S4 补齐计划（Proposed）**：工具/实体/外部引用/求解/输出/undo 差距、切片 S4a–S4f、blocker 矩阵；不是实现授权 |
 | [architecture/AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md](./architecture/AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md) | **S4a 切片 AIRR（Owner 已授权；E1 已实现）**：Offset/Slot/Fillet/Chamfer/剪贴板纯规划器与单批提交；工具保持禁用，真栈未执行 |
-| [architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md](./architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md) | **X-42 跨仓请求**：私有 backend `getFeatureTree` sketch 行需投影 `paramsVersion:2`；否则 v2 文档被 UI 判旧文档只读（E3 阻塞）；无 shared/版本变更 |
+| [architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md](./architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md) | **X-42 跨仓接口项（私有本地已修复，未发布）**：`getFeatureTree` sketch 行投影 `paramsVersion:2`；UI 已越过只读分类，E3 仍被 native PSBRep 38/39 阻断；无 shared/版本变更 |
 | [architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md](./architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md) | **S5 V1 wire 退役 ADR/检查单（Proposed，BLOCKED）**：V1 方法/字段/接口、2.0 major 建议、配对发布/证据/回滚门 |
 | [architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md) | Owner/ARB/CCB 评审包与签字表（Conditional Approved） |
 | [architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md](./architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md) | 目标技术架构、数据模型、建模闭环、部署/版本 |

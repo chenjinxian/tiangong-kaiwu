@@ -1,9 +1,9 @@
 # X-42 — 私有 backend `getFeatureTree` v2 sketch 行投影
 
-> **状态：Open（跨仓接口请求）；本文件不修改私有仓代码，不构成实现/发布/冻结。**
-> 公开仓仅登记问题、精确改动点、验收与回滚；实现由私有 `luban-backend` 后端 owner
-> 按配对流程执行。依据：`S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 RPC PASS、E3 UI
-> 因“v1 文档只读”失败）。
+> **状态：Open — 私有仓已本地实现并验证（Owner 2026-12-12 明确授权直接修改）；未推送、**
+> **未配对发布、未冻结。公开仓不包含私有源码；本文件只登记接口项、验证结果与剩余 native 阻断。**
+> 依据：`S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 RPC PASS；X-42 后 E3 越过只读分类，
+> 但被 native PSBRep handshake 38 vs 39 阻断）。
 
 ## 1. 问题
 
@@ -77,7 +77,22 @@ if (entry.featureType === "sketch") {
 | 顺序 | 私有改动 + 单测 → source-mode 真栈 `getFeatureTree` 断言 → UI E3 重跑 → 证据 |
 | 禁止 | 公开仓直接改私有源码；以 web 侧猜测/双源身份替代该投影修复 |
 
-## 7. 参考
+## 7. 实现与验证（2026-12-12，私有仓本地）
+
+- Owner 明确授权直接修改私有仓后，在 `RpcV2Fields.projectFeatureTreeEntryV2` 的 sketch
+  分支读取持久化 `SketchRow.paramsVersion`，仅 `=== 2` 时投影 `{...entry, paramsVersion:2}`；
+  legacy/缺失行原样返回。未输出 `featureInstanceId`/`refVersion`/`paramsDigest`。
+- 私有单测新增 v2 sketch 行 vs legacy 行的投影用例；`RpcV2Projection.test.ts` 14/14 通过，
+  `tsc` 与私有构建通过。私有仓本地提交（**未推送**）。
+- 真栈 E3 复跑（同一 1.0.5 fixture、source-mode MS、291xx 代理）：
+  - “v1 文档（只读）”消失，`草图` 按钮可用；
+  - 产品 UI 成功创建草图、圆、fix、直径；`output ready eligible=true regions=1 rev=4 outputRev=4`；
+  - 随后在质量属性读取失败：`blocked-unknown-capability: native PSBRep runtime handshake failed: native PSBRep operationCount 38 != expected 39`。
+- 结论：X-42 的树投影缺陷已修复并验证到“越过只读分类”；**E3 仍被 native 38/39 握手阻断**，
+  与本接口项无关。需 native/imodel-native 版本对齐（VS-0 已知 native provenance 阻断）后重跑。
+- 未发布/未配对：私有修复仅本地提交，公开 web 无需改动；release 需由 release owner 按配对流程执行。
+
+## 8. 参考
 
 - `docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 PASS、E3 失败事实）。
 - 公开契约/解析：`LubanFeatureRpcInterface.ts:1704-1736`、`v2-fields.ts:355-405`、

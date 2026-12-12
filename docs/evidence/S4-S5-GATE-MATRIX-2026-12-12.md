@@ -13,7 +13,7 @@
 | **S4c** | **BLOCKED** | 可行性矩阵已完成：`updateEntity.entityClass`、实体白名单、offset/slotWidth 候选形态均需 shared additive | 需逐片 AIRR + CCB + 版本 bump/冻结；SK-C08/C09/C17（ellipse/ellipticalArc/bezier）、SK-C21（slot）、SK-E04（chain offset）live 证据 `not-collected`；slotWidth 承载形态（relation width vs dimension 子族）待 SK-C21 + CCB/ARB（ADR-P1A-SKETCH-RELATIONS M-05/ARB-5）；私有 backend 配对 dispatcher/输出/solver；公开仓代理不得直接改私有仓 |
 | **S4d** | **BLOCKED** | externalRef 写 op / external binding / Use / Pierce 的契约与后端改动点已列清 | 需 ADR（新 op kind）+ CCB + 配对 backend；INTERSECTED face×plane 还缺 native wrapper/ADR/ctest；真栈 E2/E3 必需 |
 | **S4e** | **BLOCKED（切片）** | 许可/格式矩阵已完成；DXF ASCII 导入为仓内 MIT parser，可拆分评估 | 文本/字体 Legal 未签（字体许可登记缺位）；DWG 导出需 ODA/RealDWG 许可（ADR-G0-07 §1.2）；DXF 导出许可/范围未裁决（ADR-MAP-11 目标、导出未实现；工程图 DXF/DWG 归 DrawingService）；图像为工程/产品未决。仅门禁/合同测试可做，不接假入口 |
-| **S4f** | **BLOCKED（E2 RPC 通过；E3 未通过）** | 私有 backend 源码已含 AIRR-FT08-S3 §8 的 11 个 v2 gate、`SKETCH_V2_MIGRATION_RPC`、`SKETCH_V2_OUTPUT_UNDO_GROUP`、`SKETCH_V2_RELATIONS`；source-mode 1.92 + solver worker 可启动；**2026-12-12 E2 v2 RPC 真栈通过（主运行+独立复跑各 2/2）**，见 `S4F-TRUE-STACK-E2-RPC-2026-12-12.md` | 无 1.92+/2.0 发布产物；fixture 已可生成但未纳入发布；隔离栈为代理式；**E3 UI 未通过**（树投影/文档分类把 v2 文档判只读；根因与配对请求见 `X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md`；mirror UI 编辑器连接失败待查）；D-A13 欠约束可消费策略 ADR/CCB；`SKETCH_V2_OUTPUT_MODE=enforce` 与 `SKETCH_V2_OUTPUT_UNDO_GROUP=on` 同批决策；独立 QA（人类）签收未完成 |
+| **S4f** | **BLOCKED（E2 RPC 通过；E3 未通过）** | 私有 backend 源码已含 AIRR-FT08-S3 §8 的 11 个 v2 gate、`SKETCH_V2_MIGRATION_RPC`、`SKETCH_V2_OUTPUT_UNDO_GROUP`、`SKETCH_V2_RELATIONS`；source-mode 1.92 + solver worker 可启动；**2026-12-12 E2 v2 RPC 真栈通过（主运行+独立复跑各 2/2）**，见 `S4F-TRUE-STACK-E2-RPC-2026-12-12.md` | 无 1.92+/2.0 发布产物；fixture 已可生成但未纳入发布；隔离栈为代理式；**E3 UI 未通过**：X-42 树投影已在私有仓本地修复并验证（只读 banner 消失，完成草图/圆/fix/直径/output），但 `readMass` 被 native PSBRep handshake 38 vs 39 阻断；mirror UI 另有编辑器连接失败；D-A13 欠约束可消费策略 ADR/CCB；`SKETCH_V2_OUTPUT_MODE=enforce` 与 `SKETCH_V2_OUTPUT_UNDO_GROUP=on` 同批决策；独立 QA（人类）签收未完成 |
 | **S5** | **BLOCKED** | 11 项前置矩阵已审计；e2e V1 seed 迁移为可独立推进项 | 0/11 完全满足；私有 2.0.0/窗口产物、V1 handler 删除、release/manifest/provenance、回滚基线均缺；不得 shared-only 删除 |
 
 ## 2. 真栈环境与 E2 RPC 证据（2026-12-12）
@@ -33,7 +33,7 @@
 1. **S4b**：采集 SK-C02/SK-E09 live 证据，或由 Owner 明确接受“v1-equivalent、非 1:1”的证据豁免。
 2. **S4c/S4d**：Owner/CCB 批准对应 AIRR/ADR 与版本 train；私有 backend owner 按 X 项完成配对 dispatcher/output/solver；随后 E2/E3。
 3. **S4e**：Legal 完成字体/文本与 DWG/导出审查；ARB 签署 DXF 范围；无授权前 fail-closed。
-4. **S4f**：E2 RPC 已通过；下一步由私有 backend owner 执行 `X-42`（`getFeatureTree` sketch 行投影 `paramsVersion:2`），并排查镜像 UI 的编辑器连接失败；提供发布的 1.92+/2.0 paired artifact；决定 D-A13 与 output/undo 同批策略；独立 QA（人类）签收并执行完整 E3。
+4. **S4f**：E2 RPC 已通过；X-42 已在私有仓本地修复并验证，E3 现被 native PSBRep 38/39 握手阻断；需 native/imodel-native 版本与 provenance 对齐后重跑 UI E3，并排查 mirror UI 编辑器连接失败；提供发布的 1.92+/2.0 paired artifact；决定 D-A13 与 output/undo 同批策略；独立 QA（人类）签收。
 5. **S5**：登记 CCB breaking 条目 + ADR/ARB，逐项关闭 ADR-S5 §4 的 11 个前置（尤其 2.0.0/窗口产物、V1 handler 删除、release manifest/provenance、digest-pinned 1.92 回滚对），再由 release owner 执行。
 
 ## 4. 不宣称

@@ -64,12 +64,25 @@
   v2 关系断言**；可能与本代理式隔离栈、tree 投影或 baseline 解析有关。不得据此
   宣称 v2 UI 失败的具体产品根因，仅记录未通过。
 
+### 3.3 X-42 修复后复跑（2026-12-12）
+
+- 私有 backend 按 X-42 在 `getFeatureTree` 投影 sketch 行 `paramsVersion:2`（Owner 授权，
+  本地提交未推送；单测 14/14、tsc/build 通过）。
+- 同一 fixture/栈复跑 create/extrude：
+  - 旧文档只读 banner 消失，`草图` 按钮可用；
+  - 产品 UI 成功创建草图、圆、fix、直径；日志：`output ready eligible=true regions=1
+    regionId=lbid_… rev=4 outputRev=4`；
+  - 随后 `readMass` 失败：`blocked-unknown-capability: native PSBRep runtime handshake
+    failed: native PSBRep operationCount 38 != expected 39`。
+- 结论：X-42 的树投影修复生效；**E3 仍被 native PSBRep 38/39 握手阻断**，需 native
+  provenance/版本对齐（VS-0 已知项）后重跑。E3 仍未通过。
+
 ## 4. 结论与剩余门禁
 
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
-- **E3 UI：FAILED（未通过）**：树投影/文档分类使 v2 文档被判只读；mirror UI 在编辑器
-  连接阶段失败。需要 paired backend 的 `getFeatureTree` v2 投影修复/验证与隔离栈
-  IPC 调查。
+- **E3 UI：FAILED（未通过）**：X-42 树投影已修复，UI 越过只读分类并完成草图/圆/fix/直径/
+  output；但 `readMass` 被 native PSBRep 38/39 握手阻断。mirror UI 另有编辑器连接失败。
+  需 native 版本对齐与隔离栈 IPC 调查。
 - **S4f 仍未完成**：缺 1.92+/2.0 发布产物、D-A13 欠约束策略、output/undo 同批决策、
   产品 gates 默认开启、独立 QA（人类）签收、UI E3。
 - **S4a 未由此启用**：S4a 规划器未接线；本证据不证明任何 S4a 工具可用。
