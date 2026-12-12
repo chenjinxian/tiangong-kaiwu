@@ -43,16 +43,16 @@
 |---|---|
 | `corepack pnpm@10 exec tsc --noEmit`（apps/web） | exit 0 |
 | `corepack pnpm@10 --filter @luban-cad/web run lint` | exit 0 |
-| `corepack pnpm@10 --filter @luban-cad/web run test` | 260 files / 4772 tests passed |
+| `corepack pnpm@10 --filter @luban-cad/web run test` | 260 files / 4790 tests passed（R1–R4 + 复核 Low 修复后） |
 | `corepack pnpm@10 run typecheck:e2e` | exit 0 |
-| `corepack pnpm@10 exec playwright test --list` | 672 tests / 264 files（**仅 list，未执行**） |
+| `corepack pnpm@10 exec playwright test --list` | 662 tests / 261 files（**仅 list，未执行**；R3 退役 3 个场景后） |
 | `node scripts/check-contract-freeze.mjs` | PASS（1.92.0） |
 | `node scripts/check-modeling-freeze.mjs` | PASS（41 modules） |
 | `node scripts/check-rpc-validator-freeze.mjs` | PASS |
 | `node scripts/check-v1-freeze.mjs` | PASS（featureTypes=22；twistExtrude 既有漂移已按 CCB/X-40 修正） |
 | `node scripts/check-contract-bundle.mjs --mode ci` | PASS；source clean（`source.dirty=false`） |
 | `node scripts/check-contract-bundle.mjs --mode release` | PASS（仅契约 bundle 检查；无 release 产物/声明） |
-| `node scripts/parity/build-capability-ledger.mjs` | 127 rows（gated=51, partial=71） |
+| `node scripts/parity/build-capability-ledger.mjs` | 136 rows（gated=51, partial=80；R2 增 9 行） |
 | `node scripts/parity/verify-capability-ledger.mjs` | PASS |
 
 - jsdom canvas warning 为既有噪声；测试通过。
@@ -67,19 +67,29 @@
    就绪后由独立 runner 执行。
 2. **UI e2e 迁移**：大量 v1 UI e2e 仍按 legacy 草图/工具行为编写（纯 RPC 旧 fixture
    可作为 legacy wire 回归）。S3 只钉住静态编译/list；逐 spec 重写/退役仍是 QA 门。
-   `playwright.sketch-v2-display.config.ts`（EDITOR=off）、migration UI=enforce、
-   trim-split extend-merge off 等旧 config 仍设置已忽略的 env；list 不证明这些场景。
-3. **per-command ledger 行**：Offset/Fillet/Bezier/Use/Transform/DXF/clipboard 等
-   无独立账本行（共享 `sketch`）；S3 只对 Midline/Slot/Chamfer/Pierce 落账本，
-   其余在禁用集合/测试中登记，账本逐命令行归 S4。
+   R3（2026-12-12）已退役 migration/display/trim-split 三对 config+spec、清除
+   `playwright*.config.ts` 中全部已忽略的 `VITE_SKETCH_V2_*` env，并给出全量分类、
+   legacy-wire 头注与未重写 UI 清单，见
+   `S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md`；该证据仍是静态 list，
+   true-stack e2e 未执行，不证明这些场景。
+3. **per-command ledger 行（R2 已关闭）**：Offset/Fillet/Bezier/Use/Transform/DXF/
+   Construction 已登记独立 capability（`ui.sketch*`），剪贴板 Copy/Paste 以
+   `sketch.clipboard.copy|paste` 两行登记；均为 `partial` + `missing[]="v2 write
+   path (S4)"`，账本 127→136 行。S4 按切片翻转，不得提前宣称 full。
 4. **后端 gates**：见 §5；未开启时 web 必须 fail-closed，不得回退 v1。
 5. **v2 数据回滚**：一旦产生 v2-only 文档，旧 v1 build 不能读取；回滚需迁移/恢复或
    paired backend 回滚 + ADR/CCB，不是简单 revert。
 6. **真栈 `getFeatureTree` 投影**：文档只读谓词依赖 v2 sketch 行携带
    `paramsVersion:2`；S3 只钉 UI fixture，后端投影需 S4 真栈验证。
-7. **稳定码偏差**：v2 design 行误用 v1 写通道时 `useSketchSystem` 返回
-   `v1-write-disabled` 而非 AIRR 表的 `legacy-write-blocked`（读面 `readBlockedReason`
-   仍为后者）；零写不受影响，后续清理统一。
+7. **稳定码偏差（R1 已关闭）**：`useSketchSystem.applyUpdate/applyConstraintValue`
+   现按 AIRR 优先级返回：legacy 文档只读 → `legacy-document-read-only`；活动草图
+   行身份为 v2（含设计读失败；不要求设计已就绪）→ `legacy-write-blocked`；否则
+   `v1-write-disabled`。三类分支均零写。
+8. **残留 v1 草图写通道（R4 已关闭）**：树「粘贴到草图」零读面/零 RPC/零 applyOp；
+   legacy 草图行删除经一次只读 `getSketchDesign` 分类（AIRR §5 唯一分类器）后零写，
+   两者都给稳定诊断 `web-sketch-v2/legacy-document-read-only @ sketch:<id>`。
+   SketchDialog 的 dead `deleteSketch` 取消/清平面分支与 `applyOp` prop 已删除。
+   `grep` 证明产品源码零 v1 草图写 op。树粘贴 v2 恢复归 S4a。
 
 ## 5. 配对后端 gates（私有仓；S3 未修改）
 

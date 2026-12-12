@@ -1,10 +1,12 @@
 /**
  * Checked-in Playwright config for the AG1 sketch v2 RPC/Web true-stack e2e.
  *
- * Starts its own Vite server with explicit `VITE_SKETCH_V2_MODE` /
- * `VITE_SKETCH_V2_EDITOR` flags (never `reuseExistingServer`) and repoints the
- * dev proxy at an isolated stack through `vite.workspace-runtime.config.ts`.
- * It never touches the default :5300 dev server or the live stack.
+ * v2-only product route (ADR-FT-08 / S3): the `VITE_SKETCH_V2_*` build gates
+ * were removed from the web product source, so this config no longer sets the
+ * ignored flags. It starts its own Vite server (never `reuseExistingServer`)
+ * and repoints the dev proxy at an isolated stack through
+ * `vite.workspace-runtime.config.ts`. It never touches the default :5300 dev
+ * server or the live stack.
  *
  * Required env (point at the isolated stack, never live defaults):
  *   E2E_HUB_URL, E2E_MS_URL, E2E_AZURITE_ENDPOINT, E2E_WA_URL
@@ -66,8 +68,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      VITE_SKETCH_V2_EDITOR: MODE,
       ...(process.env.E2E_HUB_URL ? { E2E_HUB_URL: process.env.E2E_HUB_URL } : {}),
       ...(process.env.E2E_MS_URL ? { E2E_MS_URL: process.env.E2E_MS_URL } : {}),
       ...(process.env.E2E_AZURITE_ENDPOINT

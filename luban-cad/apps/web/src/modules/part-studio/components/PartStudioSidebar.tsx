@@ -20,6 +20,11 @@
  * IModelApp.notifications toast（与保存/推送错误面同管道）；canEdit 总门在
  * 此处防御性拒收（FeatureTree 另持同一门做菜单禁用）。树不乐观改——refresh
  * 由 applyOp 内部 onCommitted 触发。
+ *
+ * R4（2026-12）：v1 草图写通道全部退役——树「粘贴到草图」与 legacy 草图行
+ * 删除不再读草图/发 v1 op，只给稳定诊断 `web-sketch-v2/legacy-document-read-only
+ * @ sketch:<id>`（零读面/零 RPC/零 applyOp）。特征删除/抑制与 v2 删除不变；
+ * 树粘贴的 v2 恢复归 S4a。
  */
 
 import React from 'react';
@@ -30,7 +35,6 @@ import {
   OutputMessagePriority,
 } from '@itwin/core-frontend';
 import type { BriefcaseConnection, ScreenViewport } from '@itwin/core-frontend';
-import { LubanFeatureRpcInterface } from '@luban-cad/shared';
 import type {
   BodyInfo,
   DeleteSketchV2RequestV1,
@@ -40,23 +44,17 @@ import type {
   FeatureTreeEntry,
   RenameResult,
   SketchConstraintDto,
-  SketchDto,
   SketchEntityDto,
   VariableDto,
 } from '@luban-cad/shared';
 import { FeatureTree } from '../tree/FeatureTree.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
-import { copySketchById, pasteSketchClipboard } from '../internal/sketch-clipboard.js';
+import { copySketchById } from '../internal/sketch-clipboard.js';
 import {
   formatRpcV2Issue,
   readFeatureTreeEntryIdentity,
   readSketchIdentity,
-  readSketchOrThrow,
 } from '../internal/rpc-v2-readsurface.js';
-import {
-  pasteSketchTargetGate,
-  pasteSketchTargetGateIssue,
-} from '../internal/sketch-paste-target.js';
 import { isFeatureNode, isSketchNode, type TreeNode } from '../tree/TreeRow.js';
 import {
   buildDeleteSketchV2Request,
@@ -111,10 +109,11 @@ export interface PartStudioSidebarProps {
    */
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /**
-   * D3（default-off）：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2
-   * 直通）。v2 UI gate 开启时树草图删除先经 `getSketchDesign` 分类：v2 →
-   * HITL 确认 → `deleteSketchV2`（canonical id + 当前设计 pins + 新 key）；legacy
-   * → 原 `applyOp({kind:'deleteSketch'})` 逐字不变。缺省=legacy 行为不变。
+   * D3：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2 直通）。
+   * v2 UI gate 固定 enforce：树草图删除先经 `getSketchDesign` 分类：v2 →
+   * HITL 确认 → `deleteSketchV2`（canonical id + 当前设计 pins + 新 key）；
+   * legacy/不可判定 → 稳定错误 + 零写（R4：v1 `deleteSketch` 已退役，
+   * v2 恢复归 S4a）。
    */
   deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
   /**
@@ -146,22 +145,25 @@ export interface PartStudioSidebarProps {
   /** 是否有可读的 scope（false=未连接/PS 未就绪）。 */
   variablesScopeActive?: boolean;
   /**
-   * W44 S13：树级「粘贴到草图中」的目标草图**新鲜读面**（缺省=按
-   * `connection.key`+`partStudioId` 直连 `LubanFeatureRpcInterface.getSketch`）。
-   * 不得改用树 `entries.params`：树快照可能落后于后端（另一标签页/外部编辑/
-   * 刷新失败），wholesale `updateSketch` 用旧快照会静默回退已提交编辑。
-   */
-  readSketch?: (sketchId: string) => Promise<SketchDto | undefined>;
-  /**
-   * W44 S13：文档模式（A 文档恒省略手工 `?model=` scope）——与
+   * 文档模式（A 文档恒省略手工 `?model=` scope）——与
    * `useFeatureSystem`/`useSketchSystem` 同口径；缺省按 B/legacy 传 partStudioId。
+   * 仅由 v2 删除分类读面消费（R4 起树粘贴不再读草图）。
    */
   scopeMode?: DocumentMode;
 }
 
 /**
- * W44 S13：树粘贴新鲜读面的 `getSketch` scope 参数。A 文档（`?model=` 手工覆盖）
- * 恒省略 scope，与 `useSketchSystem.refresh` / `useFeatureSystem` 的读面一致。
+ * R4：v1 草图写通道退役的稳定诊断。树粘贴/legacy 草图行删除命中即返回该
+ * 消息（`code @ path`），调用方零读面、零 RPC、零 applyOp。
+ */
+function legacySketchReadOnlyMessage(sketchId: string): string {
+  return `web-sketch-v2/legacy-document-read-only @ sketch:${sketchId}`;
+}
+
+/**
+ * v2 删除分类读面的 `getSketchDesign` scope 参数（树粘贴读面已随 R4 退役）。
+ * A 文档（`?model=` 手工覆盖）恒省略 scope，与 `useSketchSystem.refresh` /
+ * `useFeatureSystem` 的读面一致。
  */
 export function sketchReadScopeArgs(
   scopeMode: DocumentMode | undefined,
@@ -185,7 +187,6 @@ export function PartStudioSidebar({
   viewport,
   applyOp,
   deleteSketchV2,
-  readSketch,
   scopeMode,
   canEdit = true,
   renameFeature,
@@ -382,124 +383,22 @@ export function PartStudioSidebar({
   );
 
   /**
-   * W44 S13（Onshape live 2026-11-19 probe w46b）：树草图行「粘贴到草图中」——
-   * 把会话剪贴板实例化进目标草图（原位、id 重映射、内部约束随集），经一次
-   * 标准 `updateSketch` op 提交（可撤销）；**不打开草图**（live 实测：空目标
-   * 草图粘贴后无草图对话框，重开可见复制几何）。目标 params 不可读/剪贴板空/
-   * 后端拒收均可见报错，不静默；canEdit=false 防御性拒收。
+   * R4（2026-12）：树草图行「粘贴到草图中」的 v1 写路径已退役——此前经一次
+   * wholesale `updateSketch` 把会话剪贴板合并进目标草图。该通道不再读草图、
+   * 不再发任何 op：命中即给稳定诊断并返回（零读面/零 RPC/零 applyOp）。
+   * 菜单/禁用门仍由 FeatureTree 持有；v2 恢复归 S4a。
    */
   const handlePasteSketch = React.useCallback(
-    async (sketchId: string) => {
+    (sketchId: string) => {
       if (!canEdit) return;
-      // R3（review3）：先过目标树行 v2 写门（菜单同门禁用；此处防御性拒收
-      // 程序化/陈旧路径）。命中即稳定诊断 + 零读面/零 updateSketch。
-      const targetGate = pasteSketchTargetGate(
-        entries?.find((candidate) => candidate.id === sketchId),
+      notify(
+        OutputMessagePriority.Error,
+        t('partStudio.sketch.pasteSketchFailed', {
+          message: legacySketchReadOnlyMessage(sketchId),
+        }),
       );
-      if (targetGate !== undefined) {
-        const gateIssue = pasteSketchTargetGateIssue(targetGate);
-        const reason = gateIssue !== undefined
-          ? formatRpcV2Issue(gateIssue)
-          : targetGate.kind === 'missing'
-            ? t('partStudio.tree.unsupported')
-            : t('partStudio.rpcV2.editBlocked');
-        notify(
-          OutputMessagePriority.Error,
-          t('partStudio.sketch.pasteSketchFailed', { message: reason }),
-        );
-        return;
-      }
-      if (!applyOp) {
-        console.warn(`[part-studio] 粘贴到草图 ${sketchId}（applyOp 未接线）`);
-        return;
-      }
-      // P2（W44 复核）：目标草图必须**新鲜读面**。树 entries.params 可能落后于
-      // 后端（另一标签页/外部编辑/刷新失败），wholesale updateSketch 用旧快照
-      // 会静默回退已提交编辑（且 undo 只能回到旧快照）。
-      let sketch: SketchDto | undefined;
-      try {
-        if (readSketch) {
-          sketch = await readSketch(sketchId);
-        } else {
-          const connectionKey = connection?.key;
-          if (!connectionKey) throw new Error(t('partStudio.sketch.noConnection'));
-          const scopeArgs = sketchReadScopeArgs(scopeMode, partStudioId);
-          sketch = await LubanFeatureRpcInterface.getClient()
-            .getSketch(connectionKey, sketchId, ...scopeArgs);
-        }
-      } catch (err) {
-        notify(
-          OutputMessagePriority.Error,
-          t('partStudio.sketch.readSketchFailed', {
-            message: err instanceof Error ? err.message : String(err),
-          }),
-        );
-        return;
-      }
-      if (!sketch || !Array.isArray(sketch.entities) || !Array.isArray(sketch.constraints)) {
-        notify(OutputMessagePriority.Error, t('partStudio.sketch.sketchNotFound'));
-        return;
-      }
-      // R2-WEB：粘贴目标草图统一走 v2 读入口；非法 v2 拒收整张读面 → 零写。
-      try {
-        const targetRead = readSketchOrThrow(sketch, `sketch:${sketchId}`);
-        sketch = targetRead.sketch;
-        // R3（review3）：树行可能落后于后端——新鲜读面声明 paramsVersion:2
-        // 时同样按 v2 编辑门 fail-closed（legacy updateSketch 不得改写 v2 代际）。
-        if (targetRead.identity.paramsVersion === 2) {
-          notify(
-            OutputMessagePriority.Error,
-            t('partStudio.sketch.pasteSketchFailed', {
-              message: t('partStudio.rpcV2.editBlocked'),
-            }),
-          );
-          return;
-        }
-      } catch (err) {
-        notify(
-          OutputMessagePriority.Error,
-          t('partStudio.sketch.readSketchFailed', {
-            message: err instanceof Error ? err.message : String(err),
-          }),
-        );
-        return;
-      }
-      // 合并/重映射在 try 内：params 形态异常（null/缺 refs）不得变成未处理拒绝。
-      try {
-        const result = pasteSketchClipboard(sketch.entities, sketch.constraints);
-        if (!result.ok) {
-          notify(
-            OutputMessagePriority.Error,
-            result.reason === 'empty'
-              ? t('partStudio.sketch.pasteClipboardEmpty')
-              : t('partStudio.sketch.pasteSketchFailed', {
-                message: t('partStudio.sketch.pasteClipboardInvalid'),
-              }),
-          );
-          return;
-        }
-        const applied = await applyOp({
-          kind: 'updateSketch',
-          sketchId,
-          entities: result.entities,
-          constraints: result.constraints,
-        });
-        if (!applied.ok) {
-          notify(
-            OutputMessagePriority.Error,
-            t('partStudio.sketch.pasteSketchFailed', { message: applied.error ?? '' }),
-          );
-        }
-      } catch (err) {
-        notify(
-          OutputMessagePriority.Error,
-          t('partStudio.sketch.pasteSketchFailed', {
-            message: err instanceof Error ? err.message : String(err),
-          }),
-        );
-      }
     },
-    [applyOp, canEdit, connection?.key, entries, notify, partStudioId, readSketch, scopeMode, t],
+    [canEdit, notify, t],
   );
 
   // D3：v2 草图行删除的 HITL 目标（分类完成、待确认）。只在该 pending 行
@@ -567,13 +466,13 @@ export function PartStudioSidebar({
   }, [canEdit, deleteSketchV2, notify, notifyDeleteIssue, pendingV2SketchDelete, t]);
 
   /**
-   * 特征删除（草图行 HITL：Onshape live 直接删除；D3 v2 gate 开启时 v2 行先
-   * 经 `getSketchDesign` 分类并追加 HITL 确认，v1 行仍直接 legacy）：
-   * - gate off：现有 legacy `deleteSketch`/`deleteFeature` 路径逐字不变；
-   * - gate on + v2 行：分类 → HITL 确认 → `deleteSketchV2`（稳定错误含
-   *   referrers；绝不回退 legacy）；
-   * - gate on + v1 行：走原 legacy `deleteSketch`（分类为 `sketch/not-v2`）；
-   * - 分类失败/无连接/无删除传输：稳定错误 + 零写（不按 legacy 猜）。
+   * 特征删除（草图行 HITL：Onshape live 直接删除；v2 gate 固定 enforce，草图行
+   * 先经 `getSketchDesign` 分类）：
+   * - v2 行：分类 → HITL 确认 → `deleteSketchV2`（稳定错误含 referrers）；
+   * - legacy 行：R4 起 v1 `deleteSketch` 已退役——稳定诊断 + 零写
+   *   （`web-sketch-v2/legacy-document-read-only @ sketch:<id>`；v2 恢复归 S4a）；
+   * - 分类失败/无连接/无删除传输：稳定错误 + 零写（不按 legacy 猜）；
+   * - 特征行：`deleteFeature` 路径逐字不变（可选 targetBodyId）。
    * 成功/失败 toast，不乐观改树。canEdit=false 防御性拒收。
    */
   const handleDelete = React.useCallback(
@@ -613,20 +512,28 @@ export function PartStudioSidebar({
           setPendingV2SketchDelete({ node, target: classified });
           return;
         }
-        // legacy 行 → 落到下方 legacy 路径（逐字不变）。
+      }
+      // R4：草图行（legacy 分类/门未启用/程序化路径）→ v1 删除通道已退役，
+      // 零 applyOp，只给稳定诊断。
+      if (sketchNode) {
+        notify(
+          OutputMessagePriority.Error,
+          t('partStudio.tree.deleteFailed', {
+            message: legacySketchReadOnlyMessage(node.id),
+          }),
+        );
+        return;
       }
       if (!applyOp) {
         console.warn(`[part-studio] 删除 ${node.name}（applyOp 未接线）`);
         return;
       }
       try {
-        const op: FeatureOp = sketchNode
-          ? { kind: 'deleteSketch', sketchId: node.id }
-          : {
-            kind: 'deleteFeature',
-            featureId: node.id,
-            ...(targetBodyId ? { targetBodyId } : {}),
-          };
+        const op: FeatureOp = {
+          kind: 'deleteFeature',
+          featureId: node.id,
+          ...(targetBodyId ? { targetBodyId } : {}),
+        };
         const result = await applyOp(op);
         if (result.ok) {
           notify(OutputMessagePriority.Success, t('partStudio.tree.deleteSuccess', { name: node.name }));

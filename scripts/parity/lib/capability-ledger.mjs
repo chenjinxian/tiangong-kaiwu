@@ -74,8 +74,9 @@ const FEATURE_MISSING_FAMILIES = new Set([
 ]);
 
 /**
- * 不属于 UI/feature/constraint/entity 自动来源的跨族能力行（如草图外部引用）。
- * overrides 只允许引用生成器已知 id；新增族必须先在此登记。
+ * 不属于 UI/feature/constraint/entity 自动来源的跨族能力行（如草图外部引用、
+ * 无 ribbon 消费方的剪贴板命令）。overrides 只允许引用生成器已知 id；新增族
+ * 必须先在此登记。
  */
 const EXTRA_CAPABILITIES = [
   { id: 'sketch.externalRefs.modelEdge', family: 'sketch', onshapeEntry: 'sketch.externalRefs.modelEdge' },
@@ -83,6 +84,10 @@ const EXTRA_CAPABILITIES = [
   { id: 'sketch.externalRefs.bodyFace', family: 'sketch', onshapeEntry: 'sketch.externalRefs.bodyFace' },
   { id: 'sketch.externalRefs.intersect', family: 'sketch', onshapeEntry: 'sketch.externalRefs.intersect' },
   { id: 'sketch.externalRefs.silhouette', family: 'sketch', onshapeEntry: 'sketch.externalRefs.silhouette' },
+  // ADR-FT-08 S3 剪贴板命令：真实命令 id sketchCopy/sketchPaste 无 ribbon
+  // 能力消费方（不登记 TOOL_CAPABILITIES），在此逐命令入账。
+  { id: 'sketch.clipboard.copy', family: 'sketch', onshapeEntry: 'sketchCopy' },
+  { id: 'sketch.clipboard.paste', family: 'sketch', onshapeEntry: 'sketchPaste' },
 ];
 
 const DOCUMENT_OR_NON_GEOMETRY = new Set([

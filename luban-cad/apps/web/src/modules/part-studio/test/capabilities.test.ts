@@ -26,14 +26,14 @@ import {
   isGated,
 } from '../internal/capabilities.js';
 
-/** spec §5 初始 gated 集合（材料/外观、曲面/曲线各两条，共 14）+ T5 登记 dependencies（共 15）
- * + T7 汉堡文档菜单（os-24）登记 moveDocument/restoreWorkspace/copyWorkspace/
- * updateWorkspace/workspaceProperties（共 20）
- * + M4-T8 D3 特征段头三钮（os-11 段头形态）登记 insertElement/pauseRebuild/
- * featureHistory（共 23）+ B5 曲线阵列 curvePattern（无工具/后端面，共 24）
- * + W26 面混合 faceBlend（圆角族变体无工具/后端通道，共 55）；v1.81 对称约束翻
- * full、AX-01 拔模翻 full、ADR-0022 S2 槽翻 full 后共 52。
- * ADR-0006 切片 A：孔 hole 翻 full（后端 hole op + HoleDialog）。 */
+/** 当前 gated 键集：spec §5 初始集合（材料/外观、曲面/曲线各两条）+ T5 dependencies
+ * + T7 汉堡文档菜单五项 + M4-T8 D3 特征段头三钮 + B5 曲线阵列 + W1.2b 十项
+ * + 草图文本/圆锥曲线/飞菜单变体 + 2026-11-13 live 工具栏项 + 右键菜单三项
+ * + W26 面混合 + ADR-FT-08 S3 逐命令残项七项（Offset/Fillet/Bezier/Use/
+ * Transform/InsertDxf/Construction）。v1.81 对称约束、AX-01 拔模、
+ * ADR-0022 S2 槽、ADR-0006 切片 A 孔已翻 full；当前共 62。
+ * R2（2026-12-12）：剪贴板复制/粘贴无 ribbon 消费方，不登记
+ * TOOL_CAPABILITIES，改由能力账本 EXTRA_CAPABILITIES 逐命令登记。 */
 const EXPECTED_GATED_IDS = [
   'rib', // 筋（2026-11-02 Onshape 工具栏补齐）
   'thread', // 外部螺纹
@@ -74,6 +74,16 @@ const EXPECTED_GATED_IDS = [
   'sketchSlot',
   'sketchChamfer',
   'sketchPierce',
+  // ADR-FT-08 S3 逐命令残项（R2，2026-12-12）：有真实 ribbon 入口、v1 逻辑
+  // 存在但 v2 写路径未实现（S4），产品入口在 disabled set 中 fail-closed；
+  // 独立 capability 键供账本/引导消费（账本按 partial + “v2 write path (S4)”）。
+  'sketchOffset',
+  'sketchFillet',
+  'sketchBezier',
+  'sketchUse',
+  'sketchTransform',
+  'sketchInsertDxf',
+  'sketchConstruction',
   // 2026-11-13 live 飞菜单盘点（136-flyout-*）八项变体。
   'sketchEllipse',
   'sketchEllipseArc',
@@ -99,7 +109,7 @@ const EXPECTED_GATED_IDS = [
 ] as const;
 
 describe('TOOL_CAPABILITIES 初始 gated 集合（spec §5）', () => {
-  it('gated 键集精确等于 spec 钉死集合（14）+ T5 dependencies + T7 五项 + M4-T8 三项 + B5 curvePattern + W1.2b 十项 + 草图文本/圆锥曲线 + 飞菜单变体（倒角/同心/穿透等已翻 full）+ 2026-11-13 live 工具栏项 + moveFace/transform/splitPart 已翻 full + 右键菜单三项（选择过滤/创建选定内容/选择其他）+ W26 面混合（v1.81 对称、AX-01 拔模；S3 禁用后共 53，不多不少）', () => {
+  it('gated 键集精确等于 spec 钉死集合（14）+ T5 dependencies + T7 五项 + M4-T8 三项 + B5 curvePattern + W1.2b 十项 + 草图文本/圆锥曲线 + 飞菜单变体（倒角/同心/穿透等已翻 full）+ 2026-11-13 live 工具栏项 + moveFace/transform/splitPart 已翻 full + 右键菜单三项（选择过滤/创建选定内容/选择其他）+ W26 面混合 + S3 逐命令残项七项（v1.81 对称、AX-01 拔模；S3 禁用后共 62，不多不少）', () => {
     const gatedIds = Object.keys(TOOL_CAPABILITIES)
       .filter((id) => TOOL_CAPABILITIES[id] === 'gated')
       .sort();

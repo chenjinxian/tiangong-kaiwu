@@ -1,4 +1,13 @@
 /**
+ * LEGACY WIRE REGRESSION — not product-route evidence.
+ *
+ * This spec primarily drives v1 FeatureOps/RPC (insertSketch/applyFeatureOp and
+ * the v1 read helpers) against a real stack rather than the v2 product UI route
+ * (ADR-FT-08 / S3). It is retained as legacy-wire regression until the v1 wire
+ * retirement (S5) and must not be cited as v2 product-route evidence.
+ */
+
+/**
  * v1.35 / ADR-0009 切片 1a 真栈验收：草图→草图投影（Use/Project 同等待遇）。
  *
  * 链路：源草图 20×20（XY@z=0）→ 目标草图（XY@z=10）投影 4 条线（实体标记）→

@@ -3,17 +3,17 @@
  * (test-only, 2026-12-10).
  *
  * Starts its own Vite dev server on SKETCH_V2_HOLE_WEB_PORT (default 15315)
- * with explicit v2 gates (`VITE_SKETCH_V2_MODE=enforce`,
- * `VITE_SKETCH_V2_EDITOR=enforce`, `VITE_SKETCH_V2_OUTPUT_UI=enforce`,
- * `VITE_SKETCH_V2_CANVAS_PICK=enforce` for the R-SKETCH-19 canvas-pick cell)
- * and `VITE_E2E_HOOKS=true`. It never reuses the live :5300 dev server or
+ * with `VITE_E2E_HOOKS=true`. v2-only product route (ADR-FT-08 / S3): the
+ * `VITE_SKETCH_V2_*` build gates were removed from the web product source, so
+ * this config no longer sets the ignored flags (including the former
+ * R-SKETCH-19 canvas-pick gate). It never reuses the live :5300 dev server or
  * another spec's server, and it never starts/stops the live stack. The
  * isolated Hub/MS/Azurite/WA endpoints are provided through E2E_* variables
  * consumed by `vite.workspace-runtime.config.ts`.
  *
  * The autosave debounce is lengthened for this test build only so the product
  * Undo/Redo cell runs before the push boundary; the helper flushes explicitly
- * before the cold reopen. Product defaults are unchanged.
+ * before the cold reopen. No product build flag is involved; v2 is the only route.
  *
  * `VITE_RPC_V2_WRITE_MODE` is intentionally NOT set: the hole create path stays
  * on the legacy insertFeature row (default off), carrying only the additive
@@ -84,16 +84,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      VITE_SKETCH_V2_EDITOR: 'enforce',
-      // C3 v1.90: the HoleDialog reads hole-position candidates ONLY from the
-      // v2 SketchOutput when this build-time output UI gate is enforce
-      // (product default stays off).
-      VITE_SKETCH_V2_OUTPUT_UI: 'enforce',
-      // R-SKETCH-19: controlled canvas pick entry in the HoleDialog (button +
-      // canvas click feeding the SAME candidate key as the list). Product
-      // default stays off; only this test build enables it.
-      VITE_SKETCH_V2_CANVAS_PICK: 'enforce',
       // Test-build only: keep the native undo stack until the explicit undo/
       // redo cell; the helper flushes before the cold reopen.
       VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS: '600000',

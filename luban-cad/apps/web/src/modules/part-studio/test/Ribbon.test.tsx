@@ -538,6 +538,24 @@ describe('S3 草图 disabled set（无 v2 写路径的命令禁用）', () => {
     expect(midline.disabled).toBe(true);
     await user.click(within(lines).getByRole('menuitem', { name: '线' }));
     expect(mocks.toolsRun).toHaveBeenCalledWith('Sketch.Line');
+
+    // R2：重挂独立 capability（sketchBezier/sketchTransform）后 S3 禁用不变——
+    // 贝塞尔与变换在飞菜单内保持禁用且零 tools.run（不是 gated 引导放行）。
+    await user.click(button('样条 ▾'));
+    const spline = screen.getByRole('menu', { name: '样条' });
+    const bezier = within(spline).getByRole('menuitem', { name: 'Bezier' }) as HTMLButtonElement;
+    expect(bezier.disabled).toBe(true);
+    mocks.toolsRun.mockClear();
+    await user.click(bezier);
+    expect(mocks.toolsRun).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await user.click(button('线性阵列 ▾'));
+    const patterns = screen.getByRole('menu', { name: '线性阵列' });
+    const transform = within(patterns).getByRole('menuitem', { name: '变换' }) as HTMLButtonElement;
+    expect(transform.disabled).toBe(true);
+    await user.click(transform);
+    expect(mocks.toolsRun).not.toHaveBeenCalled();
   });
 });
 

@@ -83,6 +83,18 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   sketchSlot: 'gated',
   sketchChamfer: 'gated', // ADR-FT-08 S3：v2 写路径未实现（S4），产品入口禁用/引导。
   sketchInsertImage: 'gated', // 插入图像（图像实体/渲染未实现）
+  // ADR-FT-08 S3 逐命令残项（R2，2026-12-12）：以下命令均有真实 ribbon
+  // 入口且 v1 逻辑/单测存在，但 v2 写路径未实现（S4），产品入口由
+  // SKETCH_V2_DISABLED_COMMANDS 禁用并 fail-closed。这里为每个命令登记独立
+  // capability 键（不借用共享 `sketch`）供能力账本/引导文案消费；账本状态按
+  // STATUS-DEFINITIONS 记 partial（实现存在、产品禁用），不得宣称 full。
+  sketchOffset: 'gated', // 偏移（v1 Sketch.Offset 已实现；v2 写路径 S4）
+  sketchFillet: 'gated', // 草图圆角（v1 Sketch.Fillet 已实现；v2 写路径 S4）
+  sketchBezier: 'gated', // 贝塞尔（v1 Sketch.Bezier 四点逻辑已实现；v2 写路径 S4）
+  sketchUse: 'gated', // 使用/投影（v1 Use 叠加已实现；v2 编辑路径 S4）
+  sketchTransform: 'gated', // 草图变换（v1 gizmo 已实现；v2 写路径 S4）
+  sketchInsertDxf: 'gated', // 插入 DXF 或 DWG（v1 导入已实现；v2 写路径 S4）
+  sketchConstruction: 'gated', // 构造切换（v1 切换已实现；v2 无 entityClass 写路径，S4）
   // 2026-11-13 工具栏 live 全量对拍：草图约束飞菜单补齐 live 全 14 变体；
   // 求解器/拾取未接的六项登记 gated（诚实引导，不静默 no-op）。
   sketchConcentric: 'full', // 同心（2026-11-13：两圆拾取工具接通；arc/混合待解析器）
@@ -219,6 +231,15 @@ export const CAPABILITY_GUIDANCE: Record<string, CapabilityGuidance> = {
   sketchSplineControlPoints: guidanceFor('sketchSplineControlPoints'),
   sketchIntersection: guidanceFor('sketchIntersection'),
   sketchInsertImage: guidanceFor('sketchInsertImage'),
+  // ADR-FT-08 S3 逐命令残项（R2，2026-12-12）：有真实 ribbon 入口但产品入口
+  // 被 disabled set 禁用；v1 实现存在、v2 写路径待 S4（账本记 partial）。
+  sketchOffset: guidanceFor('sketchOffset'),
+  sketchFillet: guidanceFor('sketchFillet'),
+  sketchBezier: guidanceFor('sketchBezier'),
+  sketchUse: guidanceFor('sketchUse'),
+  sketchTransform: guidanceFor('sketchTransform'),
+  sketchInsertDxf: guidanceFor('sketchInsertDxf'),
+  sketchConstruction: guidanceFor('sketchConstruction'),
   // ADR-FT-08 S3：无 v2 写路径的工具产品禁用（v1 逻辑保留，S4 补 v2）。
   sketchMidline: guidanceFor('sketchMidline'),
   sketchSlot: guidanceFor('sketchSlot'),

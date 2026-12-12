@@ -2,11 +2,12 @@
  * Checked-in Playwright config for the C13-W1 `Sketch.Conic` true-stack UI e2e
  * (test-only).
  *
- * Starts its own Vite server with explicit `VITE_SKETCH_V2_MODE=enforce` /
- * `VITE_SKETCH_V2_EDITOR=enforce` flags (never `reuseExistingServer`) and
- * repoints the dev proxy at an isolated stack through
- * `vite.workspace-runtime.config.ts`. It never touches the default :5300 dev
- * server or the live stack, and it never reuses another spec's server/port.
+ * Starts its own Vite server (never `reuseExistingServer`) and repoints the dev
+ * proxy at an isolated stack through `vite.workspace-runtime.config.ts`.
+ * v2-only product route (ADR-FT-08 / S3): the `VITE_SKETCH_V2_*` build gates
+ * were removed from the web product source, so this config no longer sets the
+ * ignored flags. It never touches the default :5300 dev server or the live
+ * stack, and it never reuses another spec's server/port.
  *
  * The tool itself stays unregistered in product code; the spec registers it
  * only inside the test page through the existing `VITE_E2E_HOOKS` bridge.
@@ -74,10 +75,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      // C13-W1: the tool requires the v2 editor enforce gate; this is a
-      // test-server build flag only (product defaults stay off).
-      VITE_SKETCH_V2_EDITOR: 'enforce',
       ...(process.env.E2E_HUB_URL ? { E2E_HUB_URL: process.env.E2E_HUB_URL } : {}),
       ...(process.env.E2E_MS_URL ? { E2E_MS_URL: process.env.E2E_MS_URL } : {}),
       ...(process.env.E2E_AZURITE_ENDPOINT

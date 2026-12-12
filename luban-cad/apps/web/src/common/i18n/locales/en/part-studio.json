@@ -2288,6 +2288,34 @@
       "title": "Insert image (not supported)",
       "message": "Sketch images require an image entity and rendering support; not implemented in this version. Clicking writes nothing."
     },
+    "sketchOffset": {
+      "title": "Offset (planned for S4)",
+      "message": "The v1 sketch offset logic exists, but the v2 write path is not implemented yet (S4a single-member / S4c chained offset). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
+    "sketchFillet": {
+      "title": "Sketch fillet (planned for S4)",
+      "message": "The v1 sketch fillet logic exists, but the v2 write path is not implemented yet (S4a). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
+    "sketchBezier": {
+      "title": "Bezier (planned for S4)",
+      "message": "The v1 four-point Bezier creation logic exists, but the v2 write path is not implemented yet (S4c). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
+    "sketchUse": {
+      "title": "Use (planned for S4)",
+      "message": "The v1 Use/projection logic exists, but the v2 edit path is not implemented yet (S4d). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
+    "sketchTransform": {
+      "title": "Transform (planned for S4)",
+      "message": "The v1 sketch transform gizmo logic exists, but the v2 write path is not implemented yet (S4b). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
+    "sketchInsertDxf": {
+      "title": "Insert DXF or DWG (planned for S4)",
+      "message": "The v1 sketch DXF/DWG import logic exists, but the v2 write path is not implemented yet (S4e, deferred). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
+    "sketchConstruction": {
+      "title": "Construction (planned for S4)",
+      "message": "The v1 construction-mode toggle logic exists, but v2 has no entityClass write path yet (S4c). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
+    },
     "sketchConcentric": {
       "title": "Concentric constraint",
       "message": "Sketch concentric constraints are not wired yet (solver support lands in a later slice)."

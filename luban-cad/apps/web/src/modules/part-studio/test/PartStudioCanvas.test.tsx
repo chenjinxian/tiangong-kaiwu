@@ -1033,6 +1033,21 @@ describe('D6（2026-11-16）：草图实体菜单「变换草图图元」宿主�
     );
     expect(sketchEntityPickerProbe.onTransform).toBeUndefined();
   });
+
+  it('legacyDocumentReadOnly=true（即便 canEdit=true）→ 不下传 onTransform', () => {
+    act(() => {
+      usePartStudioStore.getState().enterSketch('sk1');
+    });
+    render(
+      <PartStudioCanvas
+        viewportRef={{ current: null } as RefObject<HTMLDivElement>}
+        sketchSystem={HOVER_SKETCH_SYSTEM}
+        canEdit
+        legacyDocumentReadOnly
+      />,
+    );
+    expect(sketchEntityPickerProbe.onTransform).toBeUndefined();
+  });
 });
 
 // ── W41 S10（2026-11-18）：树「复制草图」→ 草图内「粘贴草图图元」链路 ──────

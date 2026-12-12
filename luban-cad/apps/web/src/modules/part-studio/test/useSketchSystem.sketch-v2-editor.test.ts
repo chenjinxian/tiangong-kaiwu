@@ -291,7 +291,7 @@ describe('S3 产品路线固定 editor enforce：v2 写一次发送、legacy 写
     });
     expect(legacyResult?.ok).toBe(false);
     expect(legacyResult?.ok === false ? legacyResult.error : '')
-      .toContain('web-sketch-v2/v1-write-disabled');
+      .toContain('web-sketch-v2/legacy-write-blocked');
     expect(legacyResult?.ok === false ? legacyResult.error : '').toContain(`@ sketch:${sketchId}`);
     expect(fs.applyOp).not.toHaveBeenCalled();
   });

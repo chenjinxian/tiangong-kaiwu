@@ -1,4 +1,13 @@
 /**
+ * LEGACY WIRE REGRESSION — not product-route evidence.
+ *
+ * This spec primarily drives v1 FeatureOps/RPC (insertSketch/applyFeatureOp and
+ * the v1 read helpers) against a real stack rather than the v2 product UI route
+ * (ADR-FT-08 / S3). It is retained as legacy-wire regression until the v1 wire
+ * retirement (S5) and must not be cited as v2 product-route evidence.
+ */
+
+/**
  * v1.44 / ADR-0013 切片 3 真栈验收：cPlane THREE_POINT。
  *
  * 三点 (0,0,0)/(1,0,0)/(0,1,1) → 平面过 X 轴、法线

@@ -1,4 +1,13 @@
 /**
+ * LEGACY WIRE REGRESSION — not product-route evidence.
+ *
+ * This spec primarily drives v1 FeatureOps/RPC (insertSketch/applyFeatureOp and
+ * the v1 read helpers) against a real stack rather than the v2 product UI route
+ * (ADR-FT-08 / S3). It is retained as legacy-wire regression until the v1 wire
+ * retirement (S5) and must not be cited as v2 product-route evidence.
+ */
+
+/**
  * shared 1.85 / ADR-0025 S2 真栈验收：草图外部引用 PIERCE（模型边 × 草图平面精确交点）。
  *
  * 链路（AIRR 2026-11-21-sketch-external-references-airr.md §7 S2）：

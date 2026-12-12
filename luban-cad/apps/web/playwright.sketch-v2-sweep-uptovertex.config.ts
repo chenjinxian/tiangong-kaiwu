@@ -3,16 +3,16 @@
  * Web UI true-stack e2e (test-only, 2026-12-10).
  *
  * Starts its own Vite dev server on SKETCH_V2_SUV_WEB_PORT (default 15320)
- * with explicit v2 gates (`VITE_SKETCH_V2_MODE=enforce`,
- * `VITE_SKETCH_V2_EDITOR=enforce`, `VITE_SKETCH_V2_OUTPUT_UI=enforce`) and
- * `VITE_E2E_HOOKS=true`. It never reuses the live :5300 dev server or another
- * spec's server, and it never starts/stops the live stack. The isolated Hub/MS/
- * Azurite/WA endpoints are provided through E2E_* variables consumed by
- * `vite.workspace-runtime.config.ts`.
+ * with `VITE_E2E_HOOKS=true`. v2-only product route (ADR-FT-08 / S3): the
+ * `VITE_SKETCH_V2_*` build gates were removed from the web product source, so
+ * this config no longer sets the ignored flags. It never reuses the live :5300
+ * dev server or another spec's server, and it never starts/stops the live
+ * stack. The isolated Hub/MS/Azurite/WA endpoints are provided through E2E_*
+ * variables consumed by `vite.workspace-runtime.config.ts`.
  *
  * The autosave debounce is lengthened for this test build only so the product
  * Undo/Redo cells run before the push boundary; the helper flushes explicitly
- * before the cold reopen. Product defaults are unchanged.
+ * before the cold reopen. No product build flag is involved; v2 is the only route.
  *
  * `VITE_RPC_V2_WRITE_MODE` is intentionally NOT set: sweep/upToVertex/loft
  * create stays on the legacy insertFeature row (default off) carrying only the
@@ -20,11 +20,11 @@
  * `SKETCH_V2_FEATURE_CONSUME=on`. This is the default-off product write path,
  * not a v2 feature-row enablement.
  *
- * R-SKETCH-19 (2026-12-10): the upToVertex cell also enables the default-off
- * build gate `VITE_SKETCH_V2_CANVAS_PICK=enforce` so the production FeatureDialog
- * renders `end-vertex-canvas-pick` and a real canvas click selects the same
- * `v2|sketchElementId|positionKey` candidate as the list. Product defaults stay
- * off; only this isolated test build enables it.
+ * R-SKETCH-19 (2026-12-10): the upToVertex cell exercises the production
+ * FeatureDialog `end-vertex-canvas-pick` surface; a real canvas click must
+ * select the same `v2|sketchElementId|positionKey` candidate as the list. The
+ * former build-time `VITE_SKETCH_V2_CANVAS_PICK` gate is gone with the other
+ * ignored `VITE_SKETCH_V2_*` flags (v2-only route).
  *
  * The spec uses a fresh B-model document whose 1.0.5 Part Studio is created by
  * the product resolver on first open (no pre-seeded fixture); see the spec
@@ -92,17 +92,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      VITE_SKETCH_V2_EDITOR: 'enforce',
-      // C3 v1.90: the Sweep/Loft/upToVertex dialogs read regions/lines/targets
-      // ONLY from the strict v2 SketchOutput when this build-time output UI
-      // gate is enforce (product default stays off).
-      VITE_SKETCH_V2_OUTPUT_UI: 'enforce',
-      // R-SKETCH-19 (default off): the FeatureDialog upToVertex target can be
-      // picked from the viewport; only existing v2 output candidates map back
-      // to the existing list key (no second selection authority, zero write on
-      // miss/stale). Test build only.
-      VITE_SKETCH_V2_CANVAS_PICK: 'enforce',
       // Test-build only: keep the native undo stack until the explicit undo/
       // redo cells; the helper flushes before the cold reopen.
       VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS: '600000',

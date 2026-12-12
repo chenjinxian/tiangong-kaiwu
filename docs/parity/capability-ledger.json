@@ -6,23 +6,23 @@
     "sharedFile": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts",
     "uiFile": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
     "overridesFile": "docs/parity/capability-overrides.json",
-    "uiCapabilities": 76,
+    "uiCapabilities": 83,
     "featureTypes": 22,
     "constraintKinds": 19,
     "entityKinds": 5
   },
   "counts": {
-    "total": 127,
+    "total": 136,
     "byStatus": {
       "blocked-design": 1,
       "blocked-kernel": 2,
       "blocked-license": 1,
       "gated": 51,
-      "partial": 71,
+      "partial": 80,
       "planned": 1
     }
   },
-  "sourceHash": "cdd28634b50df6b5db022f4ca97e7ac7704b2bf8f16000e857fd9f3d31f65982",
+  "sourceHash": "73fc9d7830b7d3637129e3838ade07e144d5bf7ba42733a1dfbecedc12eba176",
   "rows": [
     {
       "id": "constraint.angle",
@@ -544,7 +544,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:116",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:128",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -729,7 +729,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:111",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:123",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -783,7 +783,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts:445",
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:122",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:134",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -865,6 +865,52 @@
       "wave": "W5",
       "owner": "parity-program",
       "lastUpdated": "2026-12-11"
+    },
+    {
+      "id": "sketch.clipboard.copy",
+      "family": "sketch",
+      "onshapeEntry": "sketchCopy",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：草图复制命令（sketchCopy，无 ribbon 消费方，入口按 disabled set 禁用）。v1 会话内复制 copySketchEntities/copySketchById 与单测存在，保留为 S4 素材；v2 active-sketch 批次写路径未实现（S4a），不作为当前产品可用性。",
+      "missing": [
+        "v2 write path (S4)",
+        "v2 active-sketch 批次复制（S4a）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-disabled-commands.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-clipboard.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
+    },
+    {
+      "id": "sketch.clipboard.paste",
+      "family": "sketch",
+      "onshapeEntry": "sketchPaste",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：草图粘贴命令（sketchPaste，无 ribbon 消费方，入口按 disabled set 禁用）。v1 会话内粘贴 pasteSketchClipboard 及单测存在，保留为 S4 素材；树内页级粘贴（getSketch→updateSketch）已随 R4 删除，仅给稳定只读错误；v2 design-pinned 批次写路径未实现（S4a），不作为当前产品可用性。",
+      "missing": [
+        "v2 write path (S4)",
+        "v2 design-pinned 单批粘贴（含树内粘贴，S4a）",
+        "外部/关系/不支持 kind fail-closed 与单批 undo 未实现",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-disabled-commands.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-clipboard.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/PartStudioSidebar.test.tsx"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
     },
     {
       "id": "sketch.externalRefs.bodyFace",
@@ -992,7 +1038,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:131",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:143",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1010,7 +1056,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:134",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:146",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1082,7 +1128,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:101",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:113",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1100,7 +1146,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:143",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:155",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1118,7 +1164,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:116",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:128",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1136,7 +1182,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:106",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:118",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1172,7 +1218,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:127",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:139",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1208,7 +1254,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:108",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:120",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1251,7 +1297,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:137",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:149",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1269,7 +1315,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:98",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:110",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1310,7 +1356,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:129",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:141",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1364,7 +1410,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:151",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:163",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1400,7 +1446,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:125",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:137",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1436,7 +1482,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:149",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:161",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1490,7 +1536,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:97",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:109",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1508,7 +1554,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:130",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:142",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1544,7 +1590,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:109",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:121",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1562,7 +1608,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:141",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:153",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1580,7 +1626,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:111",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:123",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1598,7 +1644,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:132",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:144",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1616,7 +1662,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:150",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:162",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1634,7 +1680,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:133",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:145",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1652,7 +1698,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:100",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:112",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1670,7 +1716,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:128",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:140",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1688,7 +1734,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:112",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:124",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1706,7 +1752,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:142",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:154",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1742,7 +1788,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:121",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:133",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1778,7 +1824,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:105",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:117",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1796,7 +1842,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:107",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:119",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1814,7 +1860,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:124",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:136",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1832,7 +1878,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:122",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:134",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1857,6 +1903,28 @@
       "wave": "W2",
       "owner": "parity-program",
       "lastUpdated": null
+    },
+    {
+      "id": "ui.sketchBezier",
+      "family": "tooling",
+      "onshapeEntry": "sketchBezier",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4c 补齐）。v1 Sketch.Bezier 四点创建逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "bezier 不在 v2 可写实体白名单/parser（S4c）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/SketchCreateTool.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
     },
     {
       "id": "ui.sketchChamfer",
@@ -1889,7 +1957,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:87",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:99",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1916,6 +1984,28 @@
       "lastUpdated": null
     },
     {
+      "id": "ui.sketchConstruction",
+      "family": "tooling",
+      "onshapeEntry": "sketchConstruction",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 无 entityClass 切换写路径；S4c 补齐）。v1 构造模式切换/单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "v2 updateEntity 无 entityClass（S4c）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/use-part-studio-store.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
+    },
+    {
       "id": "ui.sketchCurvature",
       "family": "tooling",
       "onshapeEntry": "sketchCurvature",
@@ -1925,7 +2015,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:94",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:106",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -1970,6 +2060,28 @@
       "lastUpdated": null
     },
     {
+      "id": "ui.sketchFillet",
+      "family": "tooling",
+      "onshapeEntry": "sketchFillet",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4a 补齐）。v1 Sketch.Fillet 几何/约束逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "拓扑变化/共享顶点的 v2 计划未实现（S4a）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-fillet.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
+    },
+    {
       "id": "ui.sketchFlow",
       "family": "tooling",
       "onshapeEntry": "sketchFlow",
@@ -1979,13 +2091,35 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:95",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:107",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
       "wave": "W2",
       "owner": "parity-program",
       "lastUpdated": null
+    },
+    {
+      "id": "ui.sketchInsertDxf",
+      "family": "tooling",
+      "onshapeEntry": "sketchInsertDxf",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4e deferred）。v1 DXF/DWG 导入与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "v2 无 imported 来源（S4e，暂缓）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-dxf-import.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
     },
     {
       "id": "ui.sketchInsertImage",
@@ -2058,13 +2192,35 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:88",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:100",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
       "wave": "W2",
       "owner": "parity-program",
       "lastUpdated": null
+    },
+    {
+      "id": "ui.sketchOffset",
+      "family": "tooling",
+      "onshapeEntry": "sketchOffset",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4a 单成员 / S4c 链式偏移补齐）。v1 Sketch.Offset 几何/约束逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "链式 offset 的 4-ref 关系不在 v2 约束词表（S4c）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/SketchOffsetTool.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
     },
     {
       "id": "ui.sketchPierce",
@@ -2079,7 +2235,7 @@
         "UI 路径原生 undo e2e 待专项（按钮可用，但种子库撤销+重载后读面/坐标断言不稳定，未定位）"
       ],
       "contractRef": "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts (LubanFeatureRpcInterface 1.85.0)",
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:92",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:104",
       "backendRef": "私有后端：feature/SketchPierce.ts（证据私有）",
       "kernelRef": null,
       "evidence": [
@@ -2150,7 +2306,7 @@
         "未按七维 full 门审计（W0 基线）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:93",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:105",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2175,6 +2331,51 @@
       "wave": "W2",
       "owner": "parity-program",
       "lastUpdated": null
+    },
+    {
+      "id": "ui.sketchTransform",
+      "family": "tooling",
+      "onshapeEntry": "sketchTransform",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4b 补齐）。v1 草图变换 gizmo/单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "无 v2 transform/copy planner（S4b）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-pattern.test.ts"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
+    },
+    {
+      "id": "ui.sketchUse",
+      "family": "tooling",
+      "onshapeEntry": "sketchUse",
+      "status": "partial",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 编辑路径未实现；S4d 补齐）。v1 Use/投影与外部引用写路径、单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "missing": [
+        "v2 write path (S4)",
+        "v2 externalRefs 无编辑 op（S4d）",
+        "真栈 e2e 迁移（v2-only）"
+      ],
+      "contractRef": null,
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
+      "backendRef": null,
+      "kernelRef": null,
+      "evidence": [
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-use.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/SketchUseOverlay.test.tsx"
+      ],
+      "wave": "S3",
+      "owner": "parity-program",
+      "lastUpdated": "2026-12-12"
     },
     {
       "id": "ui.splitPart",
@@ -2204,7 +2405,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:126",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:138",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2240,7 +2441,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:102",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:114",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2283,7 +2484,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:123",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:135",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2319,7 +2520,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:144",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:156",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2337,7 +2538,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:117",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:129",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2355,7 +2556,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:99",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:111",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],
@@ -2373,7 +2574,7 @@
         "未实现（诚实 gated）"
       ],
       "contractRef": null,
-      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:145",
+      "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts:157",
       "backendRef": null,
       "kernelRef": null,
       "evidence": [],

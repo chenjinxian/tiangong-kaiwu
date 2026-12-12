@@ -55,7 +55,7 @@
 |---|---|
 | [architecture/ADR-FREEZE-PACK-2026-12-12.md](./architecture/ADR-FREEZE-PACK-2026-12-12.md) | 7 个 ADR/冻结包与审批路径（开发前必须冻结） |
 | [architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md](./architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md) | **单轨收敛决策**：v2-only 产品路线 + RPC 1.92 下限；旧 v1 文档只读；S1–S6 切片与门 |
-| [architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md](./architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md) | **S3 代码已落地（cfda415e/c5752d54），静态门通过**：v2-only 路由、全文档只读（含边删除/命令面板/undo）、v1 写 fail-closed、工具禁用、v2 输出接线；真栈未执行，UI e2e 迁移为已知残余 |
+| [architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md](./architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md) | **S3 代码已落地（cfda415e/c5752d54 + residuals R1–R4），静态门通过**：v2-only 路由、全文档只读（含边删除/命令面板/undo）、v1 写 fail-closed、工具禁用、v2 输出接线；R1 稳定码、R2 逐命令账本（136 行）、R3 e2e 静态盘点/退役、R4 残留 v1 写删除；真栈未执行，UI e2e 迁移（95 spec）仍为 QA 残余 |
 | [architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md](./architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md) | **S4 补齐计划（Proposed）**：工具/实体/外部引用/求解/输出/undo 差距、切片 S4a–S4f、blocker 矩阵；不是实现授权 |
 | [architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md](./architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md) | **S5 V1 wire 退役 ADR/检查单（Proposed，BLOCKED）**：V1 方法/字段/接口、2.0 major 建议、配对发布/证据/回滚门 |
 | [architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md) | Owner/ARB/CCB 评审包与签字表（Conditional Approved） |
@@ -90,6 +90,7 @@
 | [evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md](./evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md) | VS-0 v1 基线 preflight：**已 BLOCKED，且 v1 spec 已按 FT-08 退休**；不得作为 v2 证据 |
 | [evidence/S2-DEAD-CODE-AUDIT-2026-12-12.md](./evidence/S2-DEAD-CODE-AUDIT-2026-12-12.md) | S2 单轨清理 E1 审计：内部 V1 信封/8 组死代码删除/OpenAPI 重生成；真栈未执行 |
 | [evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md](./evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md) | S3 v2-only 路由 E1 静态证据：typecheck/lint/unit、freeze/bundle、工具/能力降级；真栈/e2e 未执行 |
+| [evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md](./evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md) | S3 e2e 静态盘点：3 组 off/shadow 场景退役、忽略 env 清理、legacy-wire 头注、95 个待重写 UI spec；true-stack 未执行 |
 
 ## 5. 研究、规格与参考
 

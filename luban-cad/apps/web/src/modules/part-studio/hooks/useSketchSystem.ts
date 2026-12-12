@@ -10,22 +10,17 @@
  *   收编为 **store 草图切片**（sketch.activeSketchId——SketchDialog 确认链
  *   enterSketch 真 id / 退出草图 exitSketch 归零，M3 Task 6/M6-a T4 既成事实），
  *   hook 不再持身份只随它加载；openSketch/closeSketch/createSketch API 不随迁
- *   （新建走 SketchDialog 的 insertSketch 直通，编辑入口归 T7 树行路由）。
+ *   （新建走 SketchDialog 的 createSketchV2；编辑入口归 T7 树行路由）。
  * - 读面精简：只留 getSketch（活动草图现场解算）；listSketches 摘要表不随迁
  *   （消费面=草图面板，归 F4/后续里程碑挂载时再补）。
- * - 写面不变：applyUpdate → fs.applyOp({kind:'updateSketch', sketchId, entities,
- *   constraints})（复用 useFeatureSystem.applyOp——写租约/刷新/只读门禁由它
- *   负责）；成功 → 重取活动草图（后端重解算后的新坐标+解算状态）；拒收
- *   （ok:false）→ error 状态透出 + 原样返回，不抛异常——工具直接读
- *   FeatureOpResult（拒收文本含 dof/冲突 id，即工具的反馈通道）。
- *   M6-b T5 增 applyConstraintValue：updateSketchConstraint op（尺寸内联
- *   编辑通道，改值重解算），语义与 applyUpdate 同门禁/同透出口径。
+ * - 写面（ADR-FT-08 S3 v2-only）：v1 `applyUpdate`/`applyConstraintValue` 不再
+ *   派发任何 FeatureOp，恒 fail-closed（稳定码优先级：legacy 文档只读 >
+ *   活动草图存在 v2 设计（v1 通道误用）> 无 v2 设计）；v2 写入统一走
+ *   `applySketchEdit`（见下方 v2 编辑路径）。拒收经 error 状态透出并原样返回，
+ *   不抛异常。
  * - 代际防竞态保留（activeEpochRef）：活动身份切换/换连接时 +1，迟到的
  *   getSketch 解析发现代数过期即丢弃（stale-clobber 防覆写）。
- * - txns.onCommitted → refresh 保留（外部编辑通道如 updateSketchConstraint
- *   可改写草图）。
- * - i18n：web 词桶默认 ns（partStudio.sketch.system.*），i18next 单例
- *   直取（同 useFeatureSystem 口径）。
+ * - txns.onCommitted → refresh 保留（外部 v2 编辑通道提交后可刷新读面）。
  *
  * **模块级 accessor**（registerSketchSystemAccessor/getSketchSystem）：
  * 解 M3-b 已知坑——`IModelApp.tools.run(toolId)` 无参启动，工具实例无选项
@@ -36,7 +31,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import i18next from 'i18next';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import {
   type BodyInfo,
@@ -371,6 +365,10 @@ export function useSketchSystem(
   // v2 编辑器同步快照：applyV2Edit 在 React 提交之外调用，必须读到与最近一次
   // refresh 同源的 v2 设计 head（三基点）与已合并 idMap。
   const v2DesignRef = useRef<SketchV2DesignView | undefined>(undefined);
+  // R1 补遗：活动草图行身份是否为 v2（即使设计读失败也成立）。用于把
+  // 「v2 行误用 v1 写通道」稳定码与「无 v2 行」区分开——只看 v2DesignRef
+  // 会把设计读失败误报成 v1-write-disabled。
+  const v2DesignRowRef = useRef(false);
   const v2IdMapStateRef = useRef<{
     readonly sketchId: string;
     readonly map: ReadonlyMap<string, SketchEditIdMapEntryV2>;
@@ -386,6 +384,8 @@ export function useSketchSystem(
 
   const refresh = useCallback(async () => {
     const epoch = ++activeEpochRef.current;
+    // 每次刷新先复位 v2 行身份；仅在本次读面确认 identity.kind==='v2' 时置真。
+    v2DesignRowRef.current = false;
     // P2.4 F5：scope 解析完成前不得发 getSketch（尤其 legacy 读面）——清空活动
     // 草图身份呈现，等待 readEnabled 翻真后由 effect 补读。
     if (!readEnabled) {
@@ -558,6 +558,7 @@ export function useSketchSystem(
       const identity = sketch === undefined
         ? undefined
         : readSketchIdentity(sketch, `sketch:${activeId}`);
+      v2DesignRowRef.current = identity?.kind === 'v2';
       const v2Summary = identity?.kind === 'v2';
 
       if (outcome.kind === 'ready') {
@@ -883,9 +884,14 @@ export function useSketchSystem(
       _externalRefs?: SketchExternalReferenceDto[],
     ): Promise<FeatureOpResult> => {
       const activeId = readActiveId() ?? 'none';
+      // AIRR-FT08-S3 稳定码优先级：legacy 文档只读 > 活动草图存在 v2 设计
+      // （v1 通道误用）> 无 v2 设计。v2 设计经同步 ref 读取，不新增状态、
+      // 不引起回调重建；三类分支均零发送/零 RPC。
       const code = fs?.legacyDocumentReadOnly
         ? 'web-sketch-v2/legacy-document-read-only'
-        : 'web-sketch-v2/v1-write-disabled';
+        : v2DesignRef.current !== undefined || v2DesignRowRef.current
+          ? 'web-sketch-v2/legacy-write-blocked'
+          : 'web-sketch-v2/v1-write-disabled';
       const message = `${code} @ sketch:${activeId}`;
       setError(message);
       return { ok: false, error: message };
@@ -896,9 +902,12 @@ export function useSketchSystem(
   const applyConstraintValue = useCallback(
     async (_constraintId: number, _value: number): Promise<FeatureOpResult> => {
       const activeId = readActiveId() ?? 'none';
+      // 与 applyUpdate 同一稳定码优先级（AIRR-FT08-S3）。
       const code = fs?.legacyDocumentReadOnly
         ? 'web-sketch-v2/legacy-document-read-only'
-        : 'web-sketch-v2/v1-write-disabled';
+        : v2DesignRef.current !== undefined || v2DesignRowRef.current
+          ? 'web-sketch-v2/legacy-write-blocked'
+          : 'web-sketch-v2/v1-write-disabled';
       const message = `${code} @ sketch:${activeId}`;
       setError(message);
       return { ok: false, error: message };

@@ -7,23 +7,26 @@
  *   无 backdrop）；
  * - 草图平面字段为**只读显示**（2026-11-13 用户复核：Onshape 没有下拉选择）：
  *   平面只来自视口拾取（基准面/模型面）与特征树（基准面/cPlane）；字段显示
- *   12px 标签 + 13.3333px 值 + ×。× = 清除平面（若已自动创建 pending 草图则
- *   标准 deleteSketch 删除草壳）但**对话框保持打开**、可重新选面；
+ *   12px 标签 + 13.3333px 值 + ×。× = 清除平面（若已自动创建 pending v2 草图
+ *   则经 deleteSketchV2 删除草壳）但**对话框保持打开**、可重新选面；
  * - 四开关勾选组（13.3333px 行）：禁用压印/显示约束/显示表达式/显示错误——
  *   live 默认显示约束/显示表达式/显示错误勾选（禁用压印不勾）；
  * - ✓/✗（Onshape sprite 图标）+ 底栏草图分析工具（诚实禁用）/成品（编辑既有）/?；
  *   「正视草图平面」不在对话框（live）——见 ViewCube 相机菜单命令。
  *
  * store 联动（os-30 草图模式变身的数据源）：✓ → enterSketch + onConfirm 载荷；
- * ✗ → exitSketch + onCancel；新建 pending 草图的 ✗ = deleteSketch 删除草壳。
+ * ✗ → exitSketch + onCancel；仅本框经 `createSketchV2` 创建的 pending v2
+ * 草图的 ✗/× 才删除草壳（`deleteSketchV2`）；无 pending v2 时取消只退出、
+ * 清平面只清字段，**不删除**任何草图。
  *
  * ADR-FT-08 S3（v2-only）：✓ → `createSketchV2`（空 v2 design）；legacy
  * `insertSketch` 回落已删除（传输不可用即 fail-closed）
- * → 成功（{ok:true,featureId}）→ enterSketch(真 sketchId)+onConfirm；失败 →
+ * → 成功（create receipt）→ enterSketch(真 sketchId)+onConfirm；失败 →
  * 就地 Alert，不进草图模式、不关框。外部平面变化（视口/树/模型面/cPlane）会
- * 自动触发同一创建链（Onshape 选面即进入草图）。applyOp 未接线回退 M3 纯
- * 回调语义。只读写门禁：canEdit=false → ✓ 禁用+只读提示。提交中禁重入
- *（✓ 禁用+aria-busy）；卸载守卫同 FeatureDialog aliveRef。
+ * 自动触发同一创建链（Onshape 选面即进入草图）。R4（2026-12）：legacy
+ * `deleteSketch` 取消路径已删除——本对话框不再持有 v1 写入口。只读写门禁：
+ * canEdit=false → ✓ 禁用+只读提示。提交中禁重入（✓ 禁用+aria-busy）；
+ * 卸载守卫同 FeatureDialog aliveRef。
  */
 
 import React from 'react';
@@ -35,8 +38,6 @@ import type {
   CreateSketchV2ResultV1,
   DeleteSketchV2RequestV1,
   DeleteSketchV2ResultV1,
-  FeatureOp,
-  FeatureOpResult,
   SketchPlaneDto,
 } from '@luban-cad/shared';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
@@ -103,7 +104,7 @@ export interface SketchDialogResult {
 export interface SketchDialogProps {
   /** 草图名（标题=对话框可访问名，os-30「草图 N」；缺省「草图」）。 */
   sketchName?: string;
-  /** 活动草图 id（壳期/契约外兜底的 enterSketch 寻址；M6-a T4 起 applyOp 在场时由 RPC 真 featureId 取代）。 */
+  /** 活动草图 id（壳期/契约外兜底的 enterSketch 寻址；创建成功后 store 身份来自 create receipt）。 */
   sketchId?: string;
   /**
    * 编辑既有草图（Onshape 双击树/创建后保持同一对话框）：✓ = 完成并退出草图，
@@ -116,8 +117,6 @@ export interface SketchDialogProps {
   planeId?: string | null;
   /** 平面变化出口（选择或清除）。 */
   onPlaneChange?: (plane: string | null) => void;
-  /** op 提交面（M6-a T4：Session useFeatureSystem.applyOp 直通；缺省=纯回调壳期语义）。 */
-  applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /**
    * W-03（default-off）：v2 草图创建传输（Session useFeatureSystem.createSketchV2
    * 直通）。仅当 `VITE_SKETCH_V2_EDITOR=enforce` 且 `VITE_SKETCH_V2_MODE≠off`
@@ -125,16 +124,15 @@ export interface SketchDialogProps {
    */
   createSketchV2?: (request: CreateSketchV2RequestV1) => Promise<CreateSketchV2ResultV1>;
   /**
-   * D3（default-off）：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2
-   * 直通）。仅当本对话框经 `createSketchV2` 创建了 pending 草图、且 v2 UI gate
-   * 开启时消费：✗/清除平面 → `deleteSketchV2`（create receipt 的 canonical
-   * id + 设计 head pins + 每次新 idempotencyKey）；失败就地稳定错误、**不**
-   * 回退 legacy `deleteSketch`。legacy 创建路径逐字不变。
+   * D3：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2 直通）。
+   * 仅当本对话框经 `createSketchV2` 创建了 pending 草图时消费：✗/清除平面 →
+   * `deleteSketchV2`（create receipt 的 canonical id + 设计 head pins + 每次
+   * 新 idempotencyKey）；失败就地稳定错误、**不**回退任何 v1 删除通道。
    */
   deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
   /**
    * 编辑面总门（B2 只读写门禁，M5-T3 单点合流的下游消费）：false 时 ✓ 禁用+
-   * 只读提示，不发起 applyOp（不进租约获取等待环）。缺省 true（壳期/纯展示
+   * 只读提示，不发起任何写 op（不进租约获取等待环）。缺省 true（壳期/纯展示
    * 语义保持；生产宿主恒显式传参）。
    */
   canEdit?: boolean;
@@ -202,7 +200,6 @@ export function SketchDialog({
   planes,
   planeId,
   onPlaneChange,
-  applyOp,
   createSketchV2,
   deleteSketchV2,
   canEdit = true,
@@ -268,10 +265,10 @@ export function SketchDialog({
     [t],
   );
   // 2026-11-13（Onshape live f4）：本对话框**新建**的草图先处于 pending（树行已建、
-  // 尚未由第二次 ✓ 提交）；此时 ✗/Esc = 取消创建 → 经标准 deleteSketch 删除整张
-  // 草图（可撤销）。编辑既有草图的 ✗ 不得删除。
+  // 尚未由第二次 ✓ 提交）；此时 ✗/Esc = 取消创建。R4（2026-12）：只有经
+  // `createSketchV2` 创建的 pending v2 草图才可经 `deleteSketchV2` 删除；无
+  // pending v2 时取消只退出、不删除。编辑既有草图的 ✗ 不得删除。
   const [newlyCreated, setNewlyCreated] = React.useState(false);
-  const createdSketchIdRef = React.useRef<string | undefined>(undefined);
   // D3：v2 create receipt（canonical id + 设计 head pins）。只在该 pending 行
   // 尚未由第二次 ✓ 提交前有效；取消/清除平面必须经 `deleteSketchV2` 删除它。
   // `sketchRevision`/`designHash` 是创建后的设计 head（create receipt 的
@@ -343,7 +340,6 @@ export function SketchDialog({
       return false;
     }
     createdSketchV2Ref.current = undefined;
-    createdSketchIdRef.current = undefined;
     setNewlyCreated(false);
     return true;
   }, [canEdit, deleteSketchV2, localizedDeleteIssue]);
@@ -380,17 +376,15 @@ export function SketchDialog({
   /**
    * 确认出口（ADR-FT-08 S3）：仅 createSketchV2（空 v2 design；
    * 平面映射随 op 下发）——成功 → enterSketch(真 sketchId)+onConfirm；失败 →
-   * 就地 Alert，不进草图模式、不关框。applyOp 未接线（壳期/纯展示）回退 M3
-   * 纯回调语义（enterSketch 占位寻址，同 FeatureDialog 未接线回退）。
+   * 就地 Alert，不进草图模式、不关框。无任何 legacy 写回路。
    */
   const handleConfirm = React.useCallback(() => {
-    // 编辑既有草图时平面只读且 updateSketch 不携带 plane——偏移/自定义平面
+    // 编辑既有草图时平面只读且不携带 plane——偏移/自定义平面
     // 无法映射到三基准面时 plane 为空，但不得因此阻断「完成草图」。
     if (submitting || !canEdit || (plane === '' && !editing)) return; // 禁重入 + 只读门禁 + 新建未选平面
     if (editing) {
       // Onshape：编辑态 ✓ = 完成草图（几何修改已逐 op 提交）。本对话框新建的
       // pending 草图自此提交，之后的 ✗ 不再删除它。
-      createdSketchIdRef.current = undefined;
       createdSketchV2Ref.current = undefined;
       setNewlyCreated(false);
       onConfirm?.(buildResult());
@@ -448,10 +442,9 @@ export function SketchDialog({
         }
         const result = parsed.result;
         if (result.ok) {
-          createdSketchIdRef.current = result.sketchElementId;
           // D3：保存完整 create receipt——✗/清除平面必须用 canonical id 与
-          // 创建后的设计 head pins 走 `deleteSketchV2`（legacy deleteSketch 不
-          // 是 v2 生命周期）。
+          // 创建后的设计 head pins 走 `deleteSketchV2`（这是唯一 pending 删除
+          // 通道）。
           createdSketchV2Ref.current = {
             sketchElementId: result.sketchElementId,
             sketchId: result.sketchId,
@@ -474,7 +467,7 @@ export function SketchDialog({
     }
     // ADR-FT-08 S3：v2 create 是唯一新建路线；上方 v2 分支恒 return。
   }, [
-    submitting, canEdit, editing, applyOp, enterSketch, sketchId, onConfirm, buildResult,
+    submitting, canEdit, editing, enterSketch, sketchId, onConfirm, buildResult,
     plane, resolvedPlane, useV2Create, createSketchV2, sketchName, localizedCreateIssue, t,
   ]);
 
@@ -494,15 +487,15 @@ export function SketchDialog({
   }, [plane, editing, submitting, canEdit]);
 
   /**
-   * ✗/Esc（Onshape live f4）：新建的本草图 = pending 特征，取消创建必须把树行
-   * 一并删除（标准 `deleteSketch` FeatureOp → 事务可撤销）；已有草图的编辑取消
-   * 只退出、不删几何。删除失败就地 Alert 不关框（不静默留下孤儿草图）。
+   * ✗/Esc（Onshape live f4）：本框经 v2 create 创建的 pending 草图 = 待确认
+   * 特征，取消创建必须经 `deleteSketchV2` 把树行一并删除（单事务可撤销）；
+   * 无 pending v2 草图（含编辑既有草图）时取消只退出、不删几何。删除失败就地
+   * Alert 不关框（不静默留下孤儿草图）。
    */
   const handleCancel = React.useCallback(() => {
     if (submitting) return;
-    // D3（default-off）：本对话框经 createSketchV2 创建的 pending 草图必须走
-    // `deleteSketchV2`（gate off 构建不会进入此分支）。失败就地稳定错误、
-    // 保持对话框与草图，不静默退出、不回退 legacy。
+    // D3：pending v2 草图必须走 `deleteSketchV2`；失败就地稳定错误、保持
+    // 对话框与草图，不静默退出、不回退任何 v1 删除通道。
     if (createdSketchV2Ref.current !== undefined) {
       setError(undefined);
       setSubmitting(true);
@@ -517,40 +510,16 @@ export function SketchDialog({
       })();
       return;
     }
-    const createdId = createdSketchIdRef.current;
-    if (createdId !== undefined && applyOp && canEdit) {
-      setError(undefined);
-      setSubmitting(true);
-      void (async () => {
-        let result: FeatureOpResult;
-        try {
-          result = await applyOp({ kind: 'deleteSketch', sketchId: createdId });
-        } catch (err) {
-          result = { ok: false, error: err instanceof Error ? err.message : String(err) };
-        }
-        if (!aliveRef.current) return;
-        setSubmitting(false);
-        if (result.ok) {
-          createdSketchIdRef.current = undefined;
-          setNewlyCreated(false);
-          exitSketch();
-          onCancel?.();
-        } else {
-          setError(result.error);
-        }
-      })();
-      return;
-    }
     exitSketch();
     onCancel?.();
-  }, [submitting, deletePendingCreatedSketchV2, applyOp, canEdit, exitSketch, onCancel]);
+  }, [submitting, deletePendingCreatedSketchV2, exitSketch, onCancel]);
 
   /**
    * 平面字段 ×（2026-11-13 用户复核）：**只清除平面、对话框保持打开**（不得
-   * 退出对话框）。若本对话框已自动创建 pending 草图，先经标准 `deleteSketch`
+   * 退出对话框）。若本对话框已自动创建 pending v2 草图，先经 `deleteSketchV2`
    * 删除该草壳并退出草图模式，再把字段清空等待重新选面——避免「字段已清空
-   * 但草图/草图模式仍在」的假状态。编辑既有草图时 × 禁用（updateSketch 无
-   * plane 键）。
+   * 但草图/草图模式仍在」的假状态。无 pending v2 草图时只清字段，不删除任何
+   * 草图。编辑既有草图时 × 禁用。
    */
   const handleClearPlane = React.useCallback(() => {
     if (submitting)
@@ -572,33 +541,9 @@ export function SketchDialog({
       })();
       return;
     }
-    const createdId = createdSketchIdRef.current;
-    if (createdId === undefined || !applyOp || !canEdit) {
-      setPlane('');
-      return;
-    }
-    setError(undefined);
-    setSubmitting(true);
-    void (async () => {
-      let result: FeatureOpResult;
-      try {
-        result = await applyOp({ kind: 'deleteSketch', sketchId: createdId });
-      } catch (err) {
-        result = { ok: false, error: err instanceof Error ? err.message : String(err) };
-      }
-      if (!aliveRef.current)
-        return;
-      setSubmitting(false);
-      if (result.ok) {
-        createdSketchIdRef.current = undefined;
-        setNewlyCreated(false);
-        exitSketch();
-        setPlane('');
-      } else {
-        setError(result.error);
-      }
-    })();
-  }, [submitting, deletePendingCreatedSketchV2, applyOp, canEdit, exitSketch, setPlane]);
+    // R4：无 pending v2 草图 → 只清平面（零删除）。
+    setPlane('');
+  }, [submitting, deletePendingCreatedSketchV2, exitSketch, setPlane]);
 
   // ADR-0017 Stage D：Onshape Escape = 取消草图工具（红 X 同义）。非模态面板，
   // 焦点可在画布上——监听 window；提交中不取消（等待落位，防半提交）。

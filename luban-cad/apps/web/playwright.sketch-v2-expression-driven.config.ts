@@ -3,19 +3,17 @@
  * dimensions + canvas-pick Web UI true-stack e2e (test-only, 2026-12-10).
  *
  * Starts its own Vite dev server on SKETCH_V2_EXPRESSION_WEB_PORT (default
- * 15328) with explicit v2 gates (`VITE_SKETCH_V2_MODE=enforce`,
- * `VITE_SKETCH_V2_EDITOR=enforce`, `VITE_SKETCH_V2_OUTPUT_UI=enforce`,
- * `VITE_SKETCH_V2_DIMENSION_EXPRESSIONS=enforce`,
- * `VITE_SKETCH_V2_DRIVEN_DIMENSIONS=enforce`, `VITE_SKETCH_V2_CANVAS_PICK=enforce`)
- * and `VITE_E2E_HOOKS=true`. It never reuses the live :5300 dev server or the
- * other e2e servers (15325 Mirror, 15326 Pattern, 15327 Pattern manage), and it
- * never starts/stops the live stack. The isolated Hub/MS/Azurite/WA endpoints
- * are provided through E2E_* variables consumed by
+ * 15328) with `VITE_E2E_HOOKS=true`. v2-only product route (ADR-FT-08 / S3):
+ * the `VITE_SKETCH_V2_*` build gates were removed from the web product source,
+ * so this config no longer sets the ignored flags. It never reuses the live
+ * :5300 dev server or the other e2e servers (15325 Mirror, 15326 Pattern, 15327
+ * Pattern manage), and it never starts/stops the live stack. The isolated
+ * Hub/MS/Azurite/WA endpoints are provided through E2E_* variables consumed by
  * `vite.workspace-runtime.config.ts`.
  *
  * The autosave debounce is lengthened for this test build only so the product
  * Undo/Redo cells run before the push boundary; the helper flushes explicitly
- * before the cold reopen. Product defaults are unchanged.
+ * before the cold reopen. No product build flag is involved; v2 is the only route.
  *
  * The isolated MS must run with `SKETCH_V2_DIMENSION_EXPRESSION=enforce`
  * (Phase A) and the existing v2 create/output flags. Driven dimensions are
@@ -86,18 +84,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      VITE_SKETCH_V2_EDITOR: 'enforce',
-      VITE_SKETCH_V2_OUTPUT_UI: 'enforce',
-      // Phase A (product default off): expression input/display in the value
-      // popup and dimension labels (`ƒ` + bubble).
-      VITE_SKETCH_V2_DIMENSION_EXPRESSIONS: 'enforce',
-      // Phase B (product default off): label right-click driving <-> driven
-      // switch and `(ref)` / solved driven display.
-      VITE_SKETCH_V2_DRIVEN_DIMENSIONS: 'enforce',
-      // R-SKETCH-19 (product default off): HoleDialog / FeatureDialog
-      // controlled canvas pick entry.
-      VITE_SKETCH_V2_CANVAS_PICK: 'enforce',
       // Test-build only: keep the native undo stack until the explicit undo/
       // redo cells; the helper flushes before the cold reopen.
       VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS: '600000',

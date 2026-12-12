@@ -232,14 +232,15 @@ describe('S3 产品路线固定 enforce：v2 design 读恒启用、legacy 写 fa
     expect(result.current.sketchV2ModeIssue).toBeUndefined();
     expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
 
-    // S3: legacy updateSketch is disabled on the v2-only product route.
+    // S3: legacy updateSketch is disabled on the v2-only product route; a v2
+    // design row misusing the v1 channel reports legacy-write-blocked.
     let opResult: FeatureOpResult | undefined;
     await act(async () => {
       opResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
     });
     expect(opResult?.ok).toBe(false);
     expect(opResult?.ok === false ? opResult.error : '')
-      .toContain('web-sketch-v2/v1-write-disabled');
+      .toContain('web-sketch-v2/legacy-write-blocked');
     expect(opResult?.ok === false ? opResult.error : '').toContain(`@ sketch:${sketchId}`);
     expect(applyOp).not.toHaveBeenCalled();
     expect(rpc.applySketchEdit).not.toHaveBeenCalled();
@@ -266,7 +267,7 @@ describe('S3 产品路线固定 enforce：v2 design 读恒启用、legacy 写 fa
     });
     expect(opResult?.ok).toBe(false);
     expect(opResult?.ok === false ? opResult.error : '')
-      .toContain('web-sketch-v2/v1-write-disabled');
+      .toContain('web-sketch-v2/legacy-write-blocked');
     expect(applyOp).not.toHaveBeenCalled();
   });
 });
@@ -310,7 +311,7 @@ describe('enforce：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed',
     });
     expect(updateResult?.ok).toBe(false);
     expect(updateResult?.ok === false ? updateResult.error : '')
-      .toContain('web-sketch-v2/v1-write-disabled');
+      .toContain('web-sketch-v2/legacy-write-blocked');
     expect(updateResult?.ok === false ? updateResult.error : '').toContain(`@ sketch:${sketchId}`);
 
     let constraintResult: FeatureOpResult | undefined;
@@ -319,7 +320,7 @@ describe('enforce：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed',
     });
     expect(constraintResult?.ok).toBe(false);
     expect(constraintResult?.ok === false ? constraintResult.error : '')
-      .toContain('web-sketch-v2/v1-write-disabled');
+      .toContain('web-sketch-v2/legacy-write-blocked');
     expect(constraintResult?.ok === false ? constraintResult.error : '').toContain(`@ sketch:${sketchId}`);
 
     // No drag / no v2 write surface: only the read RPC is ever issued.
@@ -437,6 +438,35 @@ describe('V2-B01 S0：v2 设计读独立于 legacy getSketch', () => {
     expect(updateResult.ok).toBe(false);
     expect(applyOp).not.toHaveBeenCalled();
   });
+
+  it('v2 行 + design 读失败 → v1 通道仍报 legacy-write-blocked（不是 v1-write-disabled）', async () => {
+    resetStore();
+    // v2 identity（paramsVersion:2）但设计载荷非法 → design read 失败、v2Design 未发布。
+    const rpc = stubRpcClient(V2_SKETCH, { kind: 'v2', sketchId });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2DesignError).toBeDefined());
+    expect(result.current.v2Design).toBeUndefined();
+
+    let updateResult: FeatureOpResult | undefined;
+    await act(async () => {
+      updateResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(updateResult?.ok === false ? updateResult.error : '')
+      .toBe(`web-sketch-v2/legacy-write-blocked @ sketch:${sketchId}`);
+
+    let constraintResult: FeatureOpResult | undefined;
+    await act(async () => {
+      constraintResult = await result.current.applyConstraintValue(6, 12);
+    });
+    expect(constraintResult?.ok === false ? constraintResult.error : '')
+      .toBe(`web-sketch-v2/legacy-write-blocked @ sketch:${sketchId}`);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
 });
 
 describe('legacy 草图：读面可用且只读、legacy 写 fail closed', () => {
@@ -537,6 +567,39 @@ describe('legacy 草图：读面可用且只读、legacy 写 fail closed', () =>
       .toContain('web-sketch-v2/legacy-document-read-only');
     expect(constraintResult?.ok === false ? constraintResult.error : '')
       .toContain(`@ sketch:${sketchId}`);
+
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('优先级：legacy 文档只读 + v2 设计同时在场 → legacy-document-read-only（先于 legacy-write-blocked）', async () => {
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(
+      fakeConnection(),
+      { applyOp, legacyDocumentReadOnly: true } as never,
+    );
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+
+    let updateResult: FeatureOpResult | undefined;
+    await act(async () => {
+      updateResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(updateResult?.ok).toBe(false);
+    expect(updateResult?.ok === false ? updateResult.error : '')
+      .toBe(`web-sketch-v2/legacy-document-read-only @ sketch:${sketchId}`);
+
+    let constraintResult: FeatureOpResult | undefined;
+    await act(async () => {
+      constraintResult = await result.current.applyConstraintValue(6, 12);
+    });
+    expect(constraintResult?.ok).toBe(false);
+    expect(constraintResult?.ok === false ? constraintResult.error : '')
+      .toBe(`web-sketch-v2/legacy-document-read-only @ sketch:${sketchId}`);
 
     expect(applyOp).not.toHaveBeenCalled();
     expect(rpc.applySketchEdit).not.toHaveBeenCalled();

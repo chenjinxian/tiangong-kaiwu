@@ -20,6 +20,10 @@
  * 已实现工具沿用既有真 toolId（Sketch.Line/Rectangle/CenterCircle/Arc3Point/
  * Spline、Offset、Constraint 家族、Dimension 家族）；未实现的 live 项登记
  * gated 能力（点击开能力引导说明真实原因，不静默 no-op）。
+ * ADR-FT-08 S3 逐命令残项（R2，2026-12-12）：Offset/Fillet/Bezier/Use/
+ * Transform/InsertDxf/Construction 的 v1 逻辑存在但 v2 写路径未实现，产品入口
+ * 由 SKETCH_V2_DISABLED_COMMANDS 禁用；条目登记独立 capability 键（不再借用
+ * 共享 `sketch`）供能力账本/引导文案消费，S4 按切片翻转。
  */
 
 import type { RibbonDropdownItem, RibbonIcon } from './ribbon-registry.js';
@@ -116,18 +120,18 @@ export const SKETCH_RIBBON_TOOLS: readonly SketchRibbonTool[] = [
     menuItem('sketchCircumscribedPolygon', 'partStudio.ribbon.sketchTools.polygonCircumscribed.label'),
   ], undefined, 'partStudio.ribbon.sketchTools.polygonMenu.label'),
   tool('Sketch.Spline', 'partStudio.ribbon.sketchTools.spline.label', 'sketchDraw', 'sketch', [
-    menuItem('Sketch.Bezier', 'partStudio.ribbon.sketchTools.splineBezier.label'),
+    menuItem('Sketch.Bezier', 'partStudio.ribbon.sketchTools.splineBezier.label', 'sketchBezier'),
     menuItem('sketchSplineControlPoints', 'partStudio.ribbon.sketchTools.splineControlPoints.label', 'sketchSplineControlPoints'),
   ]),
   tool('Sketch.Point', 'partStudio.ribbon.sketchTools.point.label', 'sketchDraw', 'sketch', undefined, 'shift+s'),
   tool('sketchText', 'partStudio.ribbon.sketchTools.text.label', 'sketchDraw', 'sketchText'),
-  tool('sketchUse', 'partStudio.ribbon.sketchTools.use.label', 'sketchDraw', 'sketch', [
+  tool('sketchUse', 'partStudio.ribbon.sketchTools.use.label', 'sketchDraw', 'sketchUse', [
     menuItem('sketchIntersection', 'partStudio.ribbon.sketchTools.intersection.label', 'sketchIntersection'),
   ], 'u', 'partStudio.ribbon.sketchTools.useMenu.label'),
-  tool('sketchConstruction', 'partStudio.ribbon.sketchTools.construction.label', 'sketchDraw', 'sketch', undefined, 'q'),
+  tool('sketchConstruction', 'partStudio.ribbon.sketchTools.construction.label', 'sketchDraw', 'sketchConstruction', undefined, 'q'),
 
   // 编辑组（6 钮）
-  tool('sketchFillet', 'partStudio.ribbon.sketchTools.fillet.label', 'sketchEdit', 'sketch', [
+  tool('sketchFillet', 'partStudio.ribbon.sketchTools.fillet.label', 'sketchEdit', 'sketchFillet', [
     menuItem('sketchChamfer', 'partStudio.ribbon.sketchTools.chamfer.label', 'sketchChamfer',
       undefined, 'partStudio.ribbon.sketchTools.chamfer.tooltip'),
   ], 'shift+f', 'partStudio.ribbon.sketchTools.filletMenu.label'),
@@ -135,15 +139,15 @@ export const SKETCH_RIBBON_TOOLS: readonly SketchRibbonTool[] = [
     menuItem('sketchExtend', 'partStudio.ribbon.sketchTools.extend.label', 'sketch', 'x'),
     menuItem('sketchSplit', 'partStudio.ribbon.sketchTools.split.label'),
   ], 'm'),
-  tool('Sketch.Offset', 'partStudio.ribbon.sketchTools.offset.label', 'sketchEdit', 'sketch', [
+  tool('Sketch.Offset', 'partStudio.ribbon.sketchTools.offset.label', 'sketchEdit', 'sketchOffset', [
     menuItem('sketchSlot', 'partStudio.ribbon.sketchTools.slot.label', 'sketchSlot'),
   ], 'o'),
   tool('Sketch.Mirror', 'partStudio.ribbon.sketchTools.mirror.label', 'sketchEdit', 'sketch'),
   tool('sketchLinearPattern', 'partStudio.ribbon.sketchTools.linearPattern.label', 'sketchEdit', 'sketch', [
     menuItem('sketchCircularPattern', 'partStudio.ribbon.sketchTools.circularPattern.label'),
-    menuItem('sketchTransform', 'partStudio.ribbon.sketchTools.transform.label'),
+    menuItem('sketchTransform', 'partStudio.ribbon.sketchTools.transform.label', 'sketchTransform'),
   ]),
-  tool('sketchInsertDxf', 'partStudio.ribbon.sketchTools.insertDxf.label', 'sketchEdit', 'sketch', [
+  tool('sketchInsertDxf', 'partStudio.ribbon.sketchTools.insertDxf.label', 'sketchEdit', 'sketchInsertDxf', [
     menuItem('sketchInsertImage', 'partStudio.ribbon.sketchTools.insertImage.label', 'sketchInsertImage'),
   ]),
 

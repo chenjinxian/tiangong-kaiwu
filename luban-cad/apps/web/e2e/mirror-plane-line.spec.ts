@@ -1,4 +1,13 @@
 /**
+ * LEGACY WIRE REGRESSION — not product-route evidence.
+ *
+ * This spec primarily drives v1 FeatureOps/RPC (insertSketch/applyFeatureOp and
+ * the v1 read helpers) against a real stack rather than the v2 product UI route
+ * (ADR-FT-08 / S3). It is retained as legacy-wire regression until the v1 wire
+ * retirement (S5) and must not be cited as v2 product-route evidence.
+ */
+
+/**
  * v1.37 / ADR-0011 切片 1 真栈验收：mirror 任意世界平面（planeLine）。
  *
  * 盒体 x∈[3,5], y∈[0,2], z∈[0,2]（体积 8、质心 (4,1,1)）：

@@ -187,7 +187,11 @@ describe('SKETCH_RIBBON_TOOLS 草图工具注册表（os-30）', () => {
 
   it('capability 已入册；工具与飞菜单子项 labelKey 在 zh/en 词库存在', () => {
     for (const tool of SKETCH_RIBBON_TOOLS) {
-      expect(['sketch', 'extrude', 'revolve', 'sketchText']).toContain(tool.capability);
+      expect([
+        'sketch', 'extrude', 'revolve', 'sketchText',
+        'sketchOffset', 'sketchFillet', 'sketchBezier', 'sketchUse',
+        'sketchTransform', 'sketchInsertDxf', 'sketchConstruction',
+      ]).toContain(tool.capability);
       expect(TOOL_CAPABILITIES[tool.capability]).toBeDefined();
       for (const command of [tool, ...(tool.dropdownItems ?? [])]) {
         expect([
@@ -196,6 +200,8 @@ describe('SKETCH_RIBBON_TOOLS 草图工具注册表（os-30）', () => {
           'sketchIntersection', 'sketchSlot', 'sketchChamfer', 'sketchInsertImage',
           'sketchConcentric', 'sketchNormal', 'sketchPierce', 'sketchSymmetric',
           'sketchCurvature', 'sketchFlow',
+          'sketchOffset', 'sketchFillet', 'sketchBezier', 'sketchUse',
+          'sketchTransform', 'sketchInsertDxf', 'sketchConstruction',
         ]).toContain(command.capability);
         expect(command.labelKey.startsWith('partStudio.ribbon.')).toBe(true);
         const localPath = command.labelKey.replace(/^partStudio\./, '');
@@ -379,11 +385,9 @@ describe('草图平面选择（Onshape 字段 + 基准面菜单）', () => {
       xDir: { x: 1, y: 0, z: 0 },
       sourceFeatureId: '0x42',
     };
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-42' }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> =>
       V2_CREATE_SUCCESS);
     const { onConfirm } = renderDialog({
-      applyOp,
       createSketchV2,
       planeId: '0x42',
       planes: [{ id: '0x42', label: '平面 1', plane }],
@@ -399,7 +403,6 @@ describe('草图平面选择（Onshape 字段 + 基准面菜单）', () => {
       yAxis: { x: 0, y: 0, z: -1 },
       normal: { x: 0, y: 1, z: 0 },
     });
-    expect(applyOp).not.toHaveBeenCalled();
     expect((onConfirm.mock.calls[0]![0] as SketchDialogResult).planeDto).toEqual(plane);
   });
 
@@ -511,12 +514,11 @@ describe('确认/取消 ↔ store.sketch 联动', () => {
   });
 
   it('新建 pending 草图点 ✗ → deleteSketchV2（树行删除）；onCancel 收合', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> =>
       V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> =>
       V2_DELETE_SUCCESS);
-    const { onCancel, onConfirm } = renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'top' });
+    const { onCancel, onConfirm } = renderDialog({ createSketchV2, deleteSketchV2, planeId: 'top' });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
@@ -528,40 +530,52 @@ describe('确认/取消 ↔ store.sketch 联动', () => {
       sketchId: V2_CREATE_SUCCESS.sketchId,
       sketchElementId: V2_CREATE_SUCCESS.sketchElementId,
     });
-    expect(applyOp).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
 
   it('pending 草图点字段 × → deleteSketchV2 删草壳但**不关闭对话框**（可重新选面）', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> =>
       V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> =>
       V2_DELETE_SUCCESS);
-    const { onCancel } = renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'top' });
+    const { onCancel } = renderDialog({ createSketchV2, deleteSketchV2, planeId: 'top' });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole('button', { name: '清除草图平面' }));
     await waitFor(() => expect(deleteSketchV2).toHaveBeenCalledTimes(1));
     // 2026-11-13 用户复核：× 不得退出/关闭对话框——只清平面并删除草壳。
-    expect(applyOp).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: /^草图( 1)?$/ })).toBeDefined();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
 
   it('编辑既有草图点 ✗ → 不删除草图（只退出）', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
-    const { onCancel } = renderDialog({ editing: true, applyOp });
+    const { onCancel } = renderDialog({ editing: true });
     await userEvent.setup().click(screen.getByRole('button', { name: '取消' }));
-    expect(applyOp).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('R4：无 pending v2 草图时 ✗/× 零删除（deleteSketchV2 在场也不调用）', async () => {
+    const deleteSketchV2 = vi.fn(
+      async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> =>
+        V2_DELETE_SUCCESS,
+    );
+    const { onCancel } = renderDialog({ planeId: 'front', deleteSketchV2 });
+    const user = userEvent.setup();
+    // ×：只清平面、对话框保持打开；无 pending → 零删除。
+    await user.click(screen.getByRole('button', { name: '清除草图平面' }));
+    expect(deleteSketchV2).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: /^草图( 1)?$/ })).toBeDefined();
+    // ✗：只退出、零删除。
+    await user.click(screen.getByRole('button', { name: '取消' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(deleteSketchV2).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+  });
+
   it('deleteSketchV2 失败 → 就地 Alert 且不关框（不静默留孤儿草图）', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> =>
       V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => ({
@@ -570,7 +584,7 @@ describe('确认/取消 ↔ store.sketch 联动', () => {
       error: '草图被特征引用',
       referrers: ['0x5'],
     }));
-    const { onCancel } = renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'top' });
+    const { onCancel } = renderDialog({ createSketchV2, deleteSketchV2, planeId: 'top' });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
@@ -578,7 +592,6 @@ describe('确认/取消 ↔ store.sketch 联动', () => {
     await waitFor(() => expect(screen.getByTestId('part-studio-sketch-dialog-error').textContent).toContain('引用方: 0x5'));
     expect(screen.getByTestId('part-studio-sketch-dialog-error').textContent).toContain('sketch/referenced-by-feature');
     expect(onCancel).not.toHaveBeenCalled();
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
   });
 
@@ -603,7 +616,7 @@ describe('确认/取消 ↔ store.sketch 联动', () => {
 
 // ADR-FT-08 S3（v2-only）：新建草图唯一路线是 createSketchV2——✓ → 严格
 // v2 平面架随请求下发；成功 → create receipt 的 sketchElementId 入 store；
-// 失败 → 就地 Alert、不进草图模式；applyOp(insertSketch) 不再参与。
+// 失败 → 就地 Alert、不进草图模式；legacy insertSketch 不再参与。
 describe('草图创建 RPC 接线（v2-only）', () => {
   it('sketchPlaneFromOption：三基准面映射（上视 XY/前视 XZ/右视 YZ，origin 恒原点）', () => {
     expect(sketchPlaneFromOption('top')).toEqual({
@@ -628,11 +641,10 @@ describe('草图创建 RPC 接线（v2-only）', () => {
     expect(sketchPlaneFromOption('')).toBeUndefined();
   });
 
-  it('✓（选前视）→ createSketchV2 收到 XZ 平面架；真 sketchElementId 入 store；零 applyOp', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-42' }));
+  it('✓（选前视）→ createSketchV2 收到 XZ 平面架；真 sketchElementId 入 store；零 legacy 写', async () => {
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> =>
       V2_CREATE_SUCCESS);
-    const { onConfirm } = renderDialog({ applyOp, createSketchV2, planeId: 'front' });
+    const { onConfirm } = renderDialog({ createSketchV2, planeId: 'front' });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
@@ -642,7 +654,6 @@ describe('草图创建 RPC 接线（v2-only）', () => {
       yAxis: { x: 0, y: 0, z: -1 },
       normal: { x: 0, y: 1, z: 0 },
     });
-    expect(applyOp).not.toHaveBeenCalled();
     // 成功 → create receipt 的 sketchElementId 入 store + onConfirm 载荷照常。
     await waitFor(() =>
       expect(usePartStudioStore.getState().sketch).toEqual({ isActive: true, activeSketchId: V2_CREATE_SUCCESS.sketchElementId, activeSketchPlane: null, constructionMode: false, showConstraints: true, showExpressions: true, pattern: null, mirrorEdit: null }),
@@ -651,24 +662,21 @@ describe('草图创建 RPC 接线（v2-only）', () => {
   });
 
   it('未选面 → ✓ 禁用 + 平面提示（Onshape 不允许无平面建草图，不发起 op）', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-7' }));
-    renderDialog({ applyOp });
+    renderDialog();
     const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     expect(screen.queryByTestId('sketch-plane-hint')).toBeNull();
     await userEvent.setup().click(confirm);
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
 
   it('createSketchV2 返回 ok:false → 稳定码本地化 Alert + 不进草图模式 + onConfirm 未调', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => ({
       ok: false,
       code: 'sketch/solver-unavailable',
       error: '约束求解失败',
     }));
-    const { onConfirm } = renderDialog({ applyOp, createSketchV2, planeId: 'front' });
+    const { onConfirm } = renderDialog({ createSketchV2, planeId: 'front' });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '确认' }));
     const alert = await screen.findByRole('alert');
@@ -676,7 +684,6 @@ describe('草图创建 RPC 接线（v2-only）', () => {
     expect(alert.textContent).toContain('sketch/solver-unavailable');
     expect(usePartStudioStore.getState().sketch).toEqual({ isActive: false, activeSketchId: null, activeSketchPlane: null, constructionMode: false, showConstraints: true, showExpressions: true, pattern: null, mirrorEdit: null });
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(applyOp).not.toHaveBeenCalled();
     // 对话框仍在场（不关框）。
     expect(screen.getByRole('dialog', { name: /^草图( 1)?$/ })).toBeDefined();
   });
@@ -696,14 +703,12 @@ describe('草图创建 RPC 接线（v2-only）', () => {
     expect(screen.getByRole('dialog', { name: /^草图( 1)?$/ })).toBeDefined();
   });
 
-  it('canEdit=false（B2 只读写门禁）→ ✓ 禁用 + 只读提示 + applyOp 未发起', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-1' }));
-    renderDialog({ applyOp, canEdit: false });
+  it('canEdit=false（B2 只读写门禁）→ ✓ 禁用 + 只读提示 + createSketchV2 未发起', async () => {
+    renderDialog({ canEdit: false });
     expect(screen.getByTestId('part-studio-sketch-dialog-readonly-hint')).toBeDefined();
     const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     await userEvent.setup().click(confirm);
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
 
@@ -740,14 +745,12 @@ describe('W-03：v2 草图创建（v2-only 路线）', () => {
     vi.unstubAllEnvs();
   });
 
-  it('无 createSketchV2 传输：✓ → 通道不可用错误，零 applyOp（不回落 legacy insertSketch）', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-legacy' }));
-    const { onConfirm } = renderDialog({ applyOp, planeId: 'front' });
+  it('无 createSketchV2 传输：✓ → 通道不可用错误，零 legacy 写（不回落 insertSketch）', async () => {
+    const { onConfirm } = renderDialog({ planeId: 'front' });
     await userEvent.setup().click(screen.getByRole('button', { name: '确认' }));
     const alert = await screen.findByRole('alert');
     // 缺传输时必须带稳定码，绝不静默或回落 insertSketch。
     expect(alert.textContent).toContain('web-sketch-v2-create/transport-failed @ createSketchV2');
-    expect(applyOp).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
     // 对话框仍在场（不关框）。
@@ -755,10 +758,9 @@ describe('W-03：v2 草图创建（v2-only 路线）', () => {
   });
 
   it('✓ → createSketchV2 严格请求（front 平面 → 右手架）；成功进入真草图 id', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
     const { onConfirm } = renderDialog({
-      applyOp, createSketchV2, planeId: 'front', sketchName: 'Sketch 1',
+      createSketchV2, planeId: 'front', sketchName: 'Sketch 1',
     });
     await userEvent.setup().click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
@@ -772,7 +774,6 @@ describe('W-03：v2 草图创建（v2-only 路线）', () => {
       yAxis: { x: 0, y: 0, z: -1 },
       normal: { x: 0, y: 1, z: 0 },
     });
-    expect(applyOp).not.toHaveBeenCalled();
     await waitFor(() => expect(usePartStudioStore.getState().sketch).toEqual({
       isActive: true,
       activeSketchId: '0x20000000042',
@@ -787,30 +788,26 @@ describe('W-03：v2 草图创建（v2-only 路线）', () => {
   });
 
   it('后端 create-v2 关闭：稳定码本地化就地 Alert，不进草图、不回退 legacy', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => ({
       ok: false,
       code: 'sketch/create-v2-disabled',
       error: 'backend off',
     }));
-    renderDialog({ applyOp, createSketchV2, planeId: 'front' });
+    renderDialog({ createSketchV2, planeId: 'front' });
     await userEvent.setup().click(screen.getByRole('button', { name: '确认' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('v2 草图创建未启用');
     expect(alert.textContent).toContain('sketch/create-v2-disabled');
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
 
-  it('env VITE_SKETCH_V2_MODE=off 被忽略：仍走 createSketchV2（零 applyOp）', async () => {
+  it('env VITE_SKETCH_V2_MODE=off 被忽略：仍走 createSketchV2（零 legacy 写）', async () => {
     vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'off');
     vi.stubEnv('VITE_SKETCH_V2_MODE', 'off');
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-legacy' }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
-    renderDialog({ applyOp, createSketchV2, planeId: 'front' });
+    renderDialog({ createSketchV2, planeId: 'front' });
     await userEvent.setup().click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
-    expect(applyOp).not.toHaveBeenCalled();
   });
 
   it('未知平面无法映射为严格平面架 → 本地化错误且零发送', async () => {
@@ -847,10 +844,9 @@ describe('D3：v2 草图删除（v2-only）', () => {
 
   it('✗ → deleteSketchV2 精确请求（canonical id + create head pins + 新 key）；零 legacy deleteSketch', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => V2_DELETE_SUCCESS);
-    const { onCancel } = renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'front' });
+    const { onCancel } = renderDialog({ createSketchV2, deleteSketchV2, planeId: 'front' });
     await createPending(user, createSketchV2);
     await user.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => expect(deleteSketchV2).toHaveBeenCalledTimes(1));
@@ -864,7 +860,6 @@ describe('D3：v2 草图删除（v2-only）', () => {
       idempotencyKey: expect.any(String),
     });
     expect(/^\d+$/.test(request.idempotencyKey)).toBe(false);
-    expect(applyOp).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
@@ -886,20 +881,18 @@ describe('D3：v2 草图删除（v2-only）', () => {
 
   it('backend disabled → 稳定错误、保持草图/对话框、零 legacy；重试是新 key（失败不缓存）', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => ({
       ok: false,
       code: 'sketch/delete-v2-disabled',
       error: 'backend off',
     }));
-    const { onCancel } = renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'front' });
+    const { onCancel } = renderDialog({ createSketchV2, deleteSketchV2, planeId: 'front' });
     await createPending(user, createSketchV2);
     await user.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => expect(alertText()).toContain('v2 草图删除未启用'));
     expect(alertText()).toContain('sketch/delete-v2-disabled');
     expect(onCancel).not.toHaveBeenCalled();
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
     expect(screen.getByRole('dialog', { name: /^草图( 1)?$/ })).toBeDefined();
     // 失败后再次 ✗ = 新命令：新 key，不复用失败 key、不冒充成功。
@@ -912,7 +905,6 @@ describe('D3：v2 草图删除（v2-only）', () => {
 
   it('referenced-by-feature → 稳定错误含 referrers；零 legacy、草图保留', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi.fn(async (_request: DeleteSketchV2RequestV1): Promise<DeleteSketchV2ResultV1> => ({
       ok: false,
@@ -920,25 +912,23 @@ describe('D3：v2 草图删除（v2-only）', () => {
       error: 'referenced',
       referrers: ['0x5', '0x6'],
     }));
-    renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'front' });
+    renderDialog({ createSketchV2, deleteSketchV2, planeId: 'front' });
     await createPending(user, createSketchV2);
     await user.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => expect(alertText()).toContain('引用方: 0x5, 0x6'));
     expect(alertText()).toContain('sketch/referenced-by-feature');
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
   });
 
   it('base-stale / 传输失败 / 非法结果 → 稳定码、零 legacy 回退', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
     const deleteSketchV2 = vi
       .fn<(request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>>()
       .mockResolvedValueOnce({ ok: false, code: 'sketch/base-stale', error: 'stale' })
       .mockRejectedValueOnce(new Error('ipc closed'))
       .mockResolvedValueOnce({ ok: true, kind: 'v2' } as never);
-    renderDialog({ applyOp, createSketchV2, deleteSketchV2, planeId: 'front' });
+    renderDialog({ createSketchV2, deleteSketchV2, planeId: 'front' });
     await createPending(user, createSketchV2);
 
     await user.click(screen.getByRole('button', { name: '取消' }));
@@ -951,20 +941,17 @@ describe('D3：v2 草图删除（v2-only）', () => {
     await user.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => expect(alertText()).toContain('web-sketch-v2-delete/invalid-result'));
 
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
   });
 
   it('v2 pending 但删除传输缺失 → 明确错误（不静默退出留孤儿、不回退 legacy）', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => V2_CREATE_SUCCESS);
-    const { onCancel } = renderDialog({ applyOp, createSketchV2, planeId: 'front' });
+    const { onCancel } = renderDialog({ createSketchV2, planeId: 'front' });
     await createPending(user, createSketchV2);
     await user.click(screen.getByRole('button', { name: '取消' }));
     await waitFor(() => expect(alertText()).toContain('web-sketch-v2-delete/connection-unavailable'));
     expect(onCancel).not.toHaveBeenCalled();
-    expect(applyOp).not.toHaveBeenCalled();
     expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
   });
 

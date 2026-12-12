@@ -2288,6 +2288,34 @@
       "title": "插入图像（未支持）",
       "message": "草图图像需要图像实体与渲染支持，当前版本未实现；点击不会写入数据。"
     },
+    "sketchOffset": {
+      "title": "偏移（S4 规划中）",
+      "message": "草图偏移的 v1 逻辑已实现，但 v2 写路径尚未实现（S4a 单成员 / S4c 链式偏移），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
+    "sketchFillet": {
+      "title": "草图圆角（S4 规划中）",
+      "message": "草图圆角的 v1 逻辑已实现，但 v2 写路径尚未实现（S4a），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
+    "sketchBezier": {
+      "title": "贝塞尔（S4 规划中）",
+      "message": "贝塞尔的 v1 四点创建逻辑已实现，但 v2 写路径尚未实现（S4c），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
+    "sketchUse": {
+      "title": "使用（S4 规划中）",
+      "message": "使用/投影的 v1 逻辑已实现，但 v2 编辑路径尚未实现（S4d），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
+    "sketchTransform": {
+      "title": "变换（S4 规划中）",
+      "message": "草图变换的 v1 gizmo 逻辑已实现，但 v2 写路径尚未实现（S4b），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
+    "sketchInsertDxf": {
+      "title": "插入 DXF 或 DWG（S4 规划中）",
+      "message": "草图 DXF/DWG 导入的 v1 逻辑已实现，但 v2 写路径尚未实现（S4e，暂缓），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
+    "sketchConstruction": {
+      "title": "构造（S4 规划中）",
+      "message": "构造模式切换的 v1 逻辑已实现，但 v2 尚无 entityClass 切换写路径（S4c），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
+    },
     "sketchConcentric": {
       "title": "同心约束",
       "message": "草图同心约束的拾取/求解通道尚未实现（求解器已有 CONCENTRIC 类型的接线留待后续切片）。"

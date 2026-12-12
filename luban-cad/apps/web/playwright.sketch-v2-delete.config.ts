@@ -3,17 +3,16 @@
  * e2e (test-only, 2026-12-10).
  *
  * Starts its own Vite dev server on SKETCH_V2_DELETE_WEB_PORT (default 15321)
- * with the v2 UI gate (`VITE_SKETCH_V2_MODE=enforce`,
- * `VITE_SKETCH_V2_EDITOR=enforce`) and `VITE_SKETCH_V2_OUTPUT_UI=enforce`
- * (the extrude cell consumes the strict v2 Region), plus `VITE_E2E_HOOKS=true`.
- * It never reuses the live :5300 dev server or another spec's server, and it
- * never starts/stops the live stack. The isolated Hub/MS/WA/Azurite endpoints
- * are provided through E2E_* variables consumed by
- * `vite.workspace-runtime.config.ts`.
+ * with `VITE_E2E_HOOKS=true`. v2-only product route (ADR-FT-08 / S3): the
+ * `VITE_SKETCH_V2_*` build gates were removed from the web product source, so
+ * this config no longer sets the ignored flags. It never reuses the live :5300
+ * dev server or another spec's server, and it never starts/stops the live
+ * stack. The isolated Hub/MS/WA/Azurite endpoints are provided through E2E_*
+ * variables consumed by `vite.workspace-runtime.config.ts`.
  *
  * The autosave debounce is lengthened for this test build only so the product
  * Undo/Redo cells run before the push boundary; the helper flushes explicitly
- * before each cold reopen. Product defaults are unchanged.
+ * before each cold reopen. No product build flag is involved; v2 is the only route.
  *
  * The backend `SKETCH_V2_DELETE=on` flag is test-stack-only (isolated MS);
  * the web gate needs no extra Vite flag (same combination as v2 create).
@@ -79,11 +78,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      VITE_SKETCH_V2_EDITOR: 'enforce',
-      // The extrude cell reads the profile Region ONLY from the strict v2
-      // SketchOutput when this build-time output UI gate is enforce.
-      VITE_SKETCH_V2_OUTPUT_UI: 'enforce',
       // Test-build only: keep the native undo stack until the explicit undo/
       // redo cells; the helper flushes before each cold reopen.
       VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS: '600000',

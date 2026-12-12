@@ -3,17 +3,17 @@
  * true-stack e2e (test-only, 2026-12-10).
  *
  * Starts its own Vite dev server on SKETCH_V2_MIRROR_EDIT_WEB_PORT (default
- * 15333) with explicit v2 gates (`VITE_SKETCH_V2_MODE=enforce`,
- * `VITE_SKETCH_V2_EDITOR=enforce`, `VITE_SKETCH_V2_OUTPUT_UI=enforce`,
- * `VITE_SKETCH_V2_RELATIONS=enforce`) and `VITE_E2E_HOOKS=true`. It never
- * reuses the live :5300 dev server or another spec's server (15325-15332 are
- * reserved by the existing relation e2e configs), and it never starts/stops
- * the live stack. The isolated Hub/MS/Azurite/WA endpoints are provided
- * through E2E_* variables consumed by `vite.workspace-runtime.config.ts`.
+ * 15333) with `VITE_E2E_HOOKS=true`. v2-only product route (ADR-FT-08 / S3):
+ * the `VITE_SKETCH_V2_*` build gates were removed from the web product source,
+ * so this config no longer sets the ignored flags. It never reuses the live
+ * :5300 dev server or another spec's server (15325-15332 are reserved by the
+ * existing relation e2e configs), and it never starts/stops the live stack.
+ * The isolated Hub/MS/Azurite/WA endpoints are provided through E2E_*
+ * variables consumed by `vite.workspace-runtime.config.ts`.
  *
  * The autosave debounce is lengthened for this test build only so the product
  * Undo/Redo cells run before the push boundary; the helper flushes explicitly
- * before the cold reopen. Product defaults are unchanged.
+ * before the cold reopen. No product build flag is involved; v2 is the only route.
  *
  * `VITE_RPC_V2_WRITE_MODE` is intentionally NOT set: the extrude create path
  * stays on the legacy insertFeature row (default off) carrying only the
@@ -21,11 +21,12 @@
  * `SKETCH_V2_FEATURE_CONSUME=on`. This is the default-off product write path,
  * not a v2 feature-row enablement.
  *
- * The relation create/edit writes are the web `VITE_SKETCH_V2_RELATIONS=
- * enforce` dispatch into the existing v2 `applyV2Edit` -> `applySketchEdit`
- * pipeline (one `createRelation` / one `updateRelation` op). The isolated MS
- * must run with `SKETCH_V2_RELATIONS=on` and `SKETCH_V2_OUTPUT_UNDO_GROUP=on`
- * (one standard undo must remove the sketch design+output pair).
+ * The relation create/edit writes are the production v2 dispatch into the
+ * existing `applyV2Edit` -> `applySketchEdit` pipeline (one `createRelation` /
+ * one `updateRelation` op); the former web `VITE_SKETCH_V2_RELATIONS` gate is
+ * gone (v2 is the only route). The isolated MS must run with
+ * `SKETCH_V2_RELATIONS=on` and `SKETCH_V2_OUTPUT_UNDO_GROUP=on` (one standard
+ * undo must remove the sketch design+output pair).
  *
  * The spec uses fresh B-model documents whose 1.0.5 Part Studios are created
  * by the product resolver on first open (no pre-seeded fixture); all sketches
@@ -104,14 +105,6 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
-      VITE_SKETCH_V2_MODE: MODE,
-      VITE_SKETCH_V2_EDITOR: 'enforce',
-      // The FeatureDialog reads profile regions ONLY from the strict v2
-      // SketchOutput when this build-time output UI gate is enforce.
-      VITE_SKETCH_V2_OUTPUT_UI: 'enforce',
-      // P1-A (default off): the production Sketch.Mirror tool dispatches to the
-      // v2 relation path; `Edit mirror` is reachable only in this test build.
-      VITE_SKETCH_V2_RELATIONS: 'enforce',
       // Test-build only: keep the native undo stack until the explicit undo/
       // redo cells; the helper flushes before the cold reopen.
       VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS: '600000',

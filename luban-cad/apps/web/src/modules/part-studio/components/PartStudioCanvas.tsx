@@ -19,8 +19,8 @@
  * - 提交链（M4-T6 拉伸闭环）：new 模式 ✓ → FeatureDialog 内部构 insertFeature
  *   op 经 applyOp（Session useFeatureSystem 直通）提交，成功回 onConfirm →
  *   closeDialog；edit 模式确认在对话框内已禁用+提示（T6 评审 M-1）；
- *   M6-a T4 起 SketchDialog 同款接线（内部构 insertSketch op——真 sketchId
- *   入 store，宿主 onConfirm=收合透传）；
+ *   SketchDialog（ADR-FT-08 S3 v2-only）：内部经 createSketchV2/deleteSketchV2
+ *   自管创建/取消，不再经 applyOp；宿主 onConfirm=收合透传；
  *   M6-a T6 起 FeatureDialog 拉伸走草图通道——Session 下传 sketches（树内
  *   sketch 节点映射）+ connection（取 key 供 getSketch 面域读面），此处纯
  *   透传（数据源裁决与门禁语义见 FeatureDialog 头注）；
@@ -221,15 +221,15 @@ export interface PartStudioCanvasProps {
    */
   applyOp?: (op: FeatureOp) => Promise<FeatureOpResult>;
   /**
-   * W-03（default-off）：v2 草图创建传输（Session useFeatureSystem.createSketchV2
-   * 直通）。SketchDialog 仅在 `VITE_SKETCH_V2_EDITOR=enforce` + v2 mode≠off 时
-   * 消费；缺省=legacy insertSketch 逐字不变。
+   * ADR-FT-08 S3（v2-only）：v2 草图创建传输（Session
+   * useFeatureSystem.createSketchV2 直通）。SketchDialog 新建的唯一路线；
+   * 传输缺失/失败即 fail-closed，无 legacy insertSketch 回落。
    */
   createSketchV2?: (request: CreateSketchV2RequestV1) => Promise<CreateSketchV2ResultV1>;
   /**
-   * D3（default-off）：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2
-   * 直通）。SketchDialog 仅在 v2 UI gate 开启且本框经 createSketchV2 创建了
-   * pending 草图时消费（✗/清除平面）；缺省=legacy 行为逐字不变。
+   * D3：v2 草图删除传输（Session useFeatureSystem.deleteSketchV2 直通）。
+   * SketchDialog 仅在本框经 createSketchV2 创建了 pending 草图时消费
+   *（✗/清除平面）；传输缺失/失败即稳定错误，无 legacy deleteSketch 回落。
    */
   deleteSketchV2?: (request: DeleteSketchV2RequestV1) => Promise<DeleteSketchV2ResultV1>;
   /** v1.21：预览 op（fillet 首切片返回后端影子求值几何；FeatureDialog 实时预览消费）。 */
@@ -1902,9 +1902,9 @@ export function PartStudioCanvas({
       clearRightDragMenuSuppression();
   }, []);
 
-  // M6-a T4：SketchDialog 内部接线 insertSketch RPC（applyOp/canEdit 直通——
-  // 提交态/就地错误/只读门禁归对话框自治，同 FeatureDialog 职责边界）；宿主
-  // 回调=确认成功后的收合透传。
+  // SketchDialog（ADR-FT-08 S3 v2-only）自管 createSketchV2/deleteSketchV2 与
+  // canEdit 门禁（提交态/就地错误归对话框自治，同 FeatureDialog 职责边界）；
+  // 宿主回调=确认成功后的收合透传，不再向对话框透传 applyOp（R4：无 v1 写）。
   // M6-a T5：确认链顺带下发草图平面——result.plane 选项 id 经
   // sketchPlaneFromOption 映射为世界系三向量入 store.sketch.activeSketchPlane
   //（绘制工具的取点投影/AccuDraw 锁定数据源；非基准面 id → undefined → null=
@@ -2536,7 +2536,9 @@ export function PartStudioCanvas({
           onRevolve={() => openFeatureFromSketch('revolve')}
           // FIX-2（2026-11-16 W8b review）：只读会话不下传 onTransform——菜单行
           // 以真实原因禁用，杜绝启动不可提交的变换 gizmo（ribbon 路径同门禁）。
-          onTransform={canEdit ? () => startSketchPattern('transform') : undefined}
+          onTransform={canEdit && !legacyDocumentReadOnly && !sketchSystem?.legacyReadOnly
+            ? () => startSketchPattern('transform')
+            : undefined}
           onCopy={copySketchSelection}
           onPaste={pasteSketchSelection}
           isConstruction={isSketchEntityConstruction}
@@ -3204,7 +3206,6 @@ export function PartStudioCanvas({
             // 只有三基准面同步树选中；cPlane 是特征行，不写 datum 选中态。
             selectDatum(plane === 'top' || plane === 'front' || plane === 'right' ? plane : null);
           }}
-          applyOp={applyOp}
           createSketchV2={createSketchV2}
           deleteSketchV2={deleteSketchV2}
           canEdit={canEdit && !legacyDocumentReadOnly}
