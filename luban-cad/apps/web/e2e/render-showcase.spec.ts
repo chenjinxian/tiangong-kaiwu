@@ -1,7 +1,7 @@
 /**
  * 完整 BRep 渲染演示（2026-11-03）：在已构建的 Tutorial 2 成品上演示
  * - iTwin 默认灯光/材质 + 纯白底 + BRep 全拓扑边线的 Shaded 外观（AO 默认关）；
- * - 显示设置：BRep 边线叠加开关、顶点显示、AO 开关；
+ * - 显示设置面板已随 2026-12-12 旧代码清理删除，本演示不再包含其交互；
  * - 隐藏边可见（xray 全拓扑边）/ 半透明模式；
  * - 面/边/点直接悬停/点击拾取与高亮（Onshape 统一选择，无模式切换）。
  *
@@ -84,17 +84,6 @@ async function setIso(page: Page): Promise<void> {
     high: { x: 180, y: 90, z: 100 },
   });
   await page.waitForTimeout(1_200);
-}
-
-async function openDisplayPanel(page: Page): Promise<void> {
-  await page.getByTestId('viewcube-menu-trigger').click();
-  await page.getByTestId('viewcube-menu-graphics').click();
-  await expect(page.getByTestId('part-studio-dock-body')).toBeVisible({ timeout: 15_000 });
-}
-
-async function closeDisplayPanel(page: Page): Promise<void> {
-  await page.locator('#part-studio-dock-tab-display').click();
-  await expect(page.getByTestId('part-studio-dock-body')).toHaveCount(0, { timeout: 10_000 });
 }
 
 /** 拓扑边中点投影列表（避开端点——统一工具按 顶点>边 优先，端点会选中顶点）。 */
@@ -227,35 +216,8 @@ test.describe('完整 BRep 渲染演示', () => {
       '面片使用 iTwin 默认灯光与材质（不覆盖子类别材质）；纯白底色；\n深灰边来自完整 BRep 拓扑，圆角与切线边可见；AO 默认关，MSAA 4×。');
     await shot(page, '01-default-shaded');
 
-    // ── 显示设置：BRep 边线 / 顶点 / AO ───────────────────────────────
-    console.log('[render-showcase] display panel');
-    await openDisplayPanel(page);
-    await caption(page, '显示设置｜BRep 拓扑边线开关',
-      '右停靠面板新增「显示全部 BRep 边线」。先关闭它，观察 native tile 只保留折角/轮廓边。', 900);
-    await page.getByTestId('part-studio-display-settings-brep-edges').click();
-    await page.waitForTimeout(700);
-    await shot(page, '02-native-edges-only');
-    await caption(page, '重新打开｜全部拓扑边',
-      '再次打开后，圆角/切线等光滑拓扑边补回——模型边线完整且仍受深度遮挡。', 900);
-    await page.getByTestId('part-studio-display-settings-brep-edges').click();
-    await page.waitForTimeout(700);
-    await shot(page, '03-all-brep-edges');
-
-    await caption(page, '显示设置｜BRep 顶点',
-      '开启「显示 BRep 顶点」：全部拓扑顶点以屏幕小点显示；无需切换模式，直接悬停/点击即可拾取。', 900);
-    await page.getByTestId('part-studio-display-settings-brep-vertices').click();
-    await page.waitForTimeout(700);
-    await shot(page, '04-brep-vertices');
-    await page.getByTestId('part-studio-display-settings-brep-vertices').click();
-
-    await caption(page, '渲染对比｜AO 开启（默认关）',
-      '默认渲染不启用 AO；手动开启后 AO 只收缝隙（强度锚点 1.0 = 37.5%），不整体压暗。', 900);
-    await page.getByTestId('part-studio-display-settings-ao').click();
-    await page.waitForTimeout(700);
-    await shot(page, '05-ao-on');
-    await page.getByTestId('part-studio-display-settings-ao').click();
-    await page.waitForTimeout(500);
-    await closeDisplayPanel(page);
+    // 显示设置面板（BRep 边线/顶点/AO）已随 2026-12-12 旧代码清理删除；
+    // 该 showcase 不再提供这些交互截图。
 
     console.log('[render-showcase] display modes');
     // ── 显示模式：隐藏边可见（全拓扑 xray）/ 半透明 ───────────────────

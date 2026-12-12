@@ -67,7 +67,6 @@
     "src/modeling/history-storage-mapping.test.ts",
     "src/modeling/history-tree-read.test.ts",
     "src/modeling/feature-port-read.test.ts",
-    "src/modeling/feature-op-command.test.ts",
     "src/modeling/af2-conformance.test.ts",
     "src/modeling/history-sketch-owner-v192.test.ts",
     "src/modeling/reference-target.test.ts",

@@ -5,27 +5,26 @@
  * AF-2 wave-1 cross-module architecture conformance tests (test-only,
  * workspace unit tests).
  *
- * Scope: the three internal AF-2 modules
- * (`history-tree-read.ts`, `feature-port-read.ts`, `feature-op-command.ts`)
- * are exercised **together** on real canonical shapes from
- * `history-contract.ts` / `history-schema.ts` / `history-preview.ts` /
- * `feature-definition-v1.ts` / `feature.ts`:
+ * Scope: the two internal AF-2 read modules
+ * (`history-tree-read.ts`, `feature-port-read.ts`) are exercised **together**
+ * on real canonical shapes from `history-contract.ts` / `history-schema.ts` /
+ * `history-preview.ts` / `feature-definition-v1.ts` / `feature.ts`:
  *
  * - canonical `HistoryRow` -> read DTO: row/port/base/display/order agreement,
  *   and the read `base` is the S2-05 preview base shape (same wire shape and
  *   `schemaVersion`);
  * - S5-03 definition port / S2 `HistoryPortV1` -> `FeaturePortReadV1` with the
  *   exact same port identity/role/kind/cardinality/revision as the tree read;
- * - read base -> `FeatureOpCommandV1.baseHistory` identity projection (no
- *   `rowsHash` recomputation, no second base shape), advisory-only
- *   `clientActor`, canonical digest domain, and group digests composed from
- *   real S2-05 plan digests;
  * - legacy `FeatureTreeEntry` projection stays a separate projection (never a
  *   canonical row) and fails closed with `legacy-unresolved`;
  * - negative cases: duplicate port producer, multiple `main`, non-canonical
  *   revisions, wrong base version, unknown keys;
  * - no second identity/output-ref/base vocabulary across modules (type
  *   aliases and exact field sets).
+ *
+ * The former internal V1 FeatureOp command-envelope coverage was removed by
+ * ADR-FT-08 / CCB-20261212-002: the envelope module was test-only and is no
+ * longer part of the single-track design.
  *
  * These are workspace unit tests. They are **not** product evidence, not W0
  * accepted, not a capability `full`, not an interface freeze and do not change
@@ -90,22 +89,6 @@ import {
   parseFeaturePortReadListV1,
   parseFeaturePortReadV1,
 } from './feature-port-read.js';
-import {
-  computeFeatureOpGroupPlanDigestV1,
-  FEATURE_OP_BASE_HISTORY_SCHEMA_VERSION,
-  FEATURE_OP_COMMAND_SCHEMA_VERSION,
-  FEATURE_OP_GROUP_COMMAND_SCHEMA_VERSION,
-  FEATURE_OP_GROUP_PLAN_SCHEMA_VERSION,
-  featureOpBaseHistoryFromReadBase,
-  type FeatureOpBaseHistoryV1,
-  type FeatureOpCommandV1,
-  type FeatureOpGroupCommandV1,
-  parseFeatureOpBaseHistoryV1,
-  parseFeatureOpCommandV1,
-  parseFeatureOpGroupCommandV1,
-  validateFeatureOpCommandV1,
-} from './feature-op-command.js';
-import { sha256Hex, stableStringify } from './query.js';
 
 // =============================================================================
 // Canonical fixtures (real contract shapes, no semantic mocks)
@@ -530,145 +513,7 @@ describe('feature-port-read agrees with the tree read port projection', () => {
 });
 
 // =============================================================================
-// 3. Read base -> FeatureOp command envelope
-// =============================================================================
-
-describe('read base -> FeatureOpCommandV1', () => {
-  it('projects the read base identically and keeps clientActor advisory', () => {
-    const { result, plan } = canonicalFixture();
-    const readBase: HistoryTreeReadBaseV1 = result.base;
-    const previewBase: HistoryPreviewBaseV1 = readBase;
-    const writeBase: FeatureOpBaseHistoryV1 = readBase;
-
-    expectTypeOf<HistoryTreeReadBaseV1>().toEqualTypeOf<HistoryPreviewBaseV1>();
-    expectTypeOf<FeatureOpBaseHistoryV1>().toEqualTypeOf<HistoryPreviewBaseV1>();
-
-    expect(writeBase).toEqual(plan.base);
-    expect(previewBase).toEqual(plan.base);
-    expect(FEATURE_OP_BASE_HISTORY_SCHEMA_VERSION).toBe(
-      HISTORY_PREVIEW_BASE_SCHEMA_VERSION,
-    );
-    expect(parseFeatureOpBaseHistoryV1(readBase)).toEqual(readBase);
-
-    // The explicit bridge is an identity parse: copied verbatim, no
-    // recomputation of rowsHash and no rewritten revision/journalSeq.
-    const bridged = featureOpBaseHistoryFromReadBase(readBase);
-    expect(bridged).toEqual(readBase);
-    expect(bridged).not.toBe(readBase);
-    expect(bridged.rowsHash).toBe(result.base.rowsHash);
-    expect(bridged.revision).toBe(result.base.revision);
-    expect(bridged.journalSeq).toBe(result.base.journalSeq);
-
-    const command: FeatureOpCommandV1 = parseFeatureOpCommandV1({
-      schemaVersion: FEATURE_OP_COMMAND_SCHEMA_VERSION,
-      opId: 'af2-conformance-op-1',
-      baseHistory: readBase,
-      idempotencyKey: 'af2-conformance-idem-1',
-      expectedPlanDigest: plan.planDigest,
-      clientActor: { userId: 'user-a', sessionId: 'session-a' },
-    });
-
-    expect(command.baseHistory).toEqual(readBase);
-    expect(command.baseHistory).not.toBe(readBase);
-    expect(command.baseHistory.rowsHash).toBe(plan.base.rowsHash);
-    expect(command.expectedPlanDigest).toBe(plan.planDigest);
-    expect('actor' in command).toBe(false);
-    expect(Object.keys(command).sort()).toEqual([
-      'baseHistory',
-      'clientActor',
-      'expectedPlanDigest',
-      'idempotencyKey',
-      'opId',
-      'schemaVersion',
-    ]);
-    expect(parseFeatureOpCommandV1(command)).toEqual(command);
-
-    // The client hint survives as a hint only; a top-level actor claim is
-    // rejected and never produces a parsed command.
-    const withAuthority = validateFeatureOpCommandV1({
-      schemaVersion: FEATURE_OP_COMMAND_SCHEMA_VERSION,
-      opId: 'af2-conformance-op-2',
-      baseHistory: readBase,
-      idempotencyKey: 'af2-conformance-idem-2',
-      actor: { userId: 'user-a' },
-    });
-    expect(withAuthority.ok).toBe(false);
-    expect(withAuthority.code).toBe('feature-op/invalid-command');
-    expect(withAuthority.command).toBeUndefined();
-  });
-
-  it('composes group digests from real S2-05 plan digests', () => {
-    const { rows, result } = canonicalFixture();
-    const planA = previewPlan(rows, 7);
-    const planB = previewPlan(rows, 8);
-    expect(planA.planDigest).not.toBe(planB.planDigest);
-
-    const members = [
-      { opId: 'af2-member-a', planDigest: planA.planDigest },
-      { opId: 'af2-member-b', planDigest: planB.planDigest },
-    ];
-    const groupDigest = computeFeatureOpGroupPlanDigestV1(members);
-    const manualDigest = `sha256:${sha256Hex(
-      stableStringify({
-        schemaVersion: FEATURE_OP_GROUP_PLAN_SCHEMA_VERSION,
-        members,
-      }),
-    )}`;
-    expect(groupDigest).toBe(manualDigest);
-
-    const group: FeatureOpGroupCommandV1 = parseFeatureOpGroupCommandV1({
-      schemaVersion: FEATURE_OP_GROUP_COMMAND_SCHEMA_VERSION,
-      opId: 'af2-conformance-group-1',
-      baseHistory: result.base,
-      idempotencyKey: 'af2-conformance-group-idem-1',
-      members: members.map((member) => ({
-        opId: member.opId,
-        expectedPlanDigest: member.planDigest,
-      })),
-      expectedGroupPlanDigest: groupDigest,
-    });
-    expect(group.expectedGroupPlanDigest).toBe(groupDigest);
-    expect(group.members.map((member) => member.expectedPlanDigest)).toEqual([
-      planA.planDigest,
-      planB.planDigest,
-    ]);
-
-    // A group pin never replaces member pins: tampering with the group digest
-    // is rejected, and missing member pins make a group digest illegal.
-    expectThrownCode(
-      () =>
-        parseFeatureOpGroupCommandV1({
-          schemaVersion: FEATURE_OP_GROUP_COMMAND_SCHEMA_VERSION,
-          opId: 'af2-conformance-group-2',
-          baseHistory: result.base,
-          idempotencyKey: 'af2-conformance-group-idem-2',
-          members: members.map((member) => ({
-            opId: member.opId,
-            expectedPlanDigest: member.planDigest,
-          })),
-          expectedGroupPlanDigest: `sha256:${'9'.repeat(64)}`,
-        }),
-      'feature-op/digest-mismatch',
-      'command.expectedGroupPlanDigest',
-    );
-    expectThrownCode(
-      () =>
-        parseFeatureOpGroupCommandV1({
-          schemaVersion: FEATURE_OP_GROUP_COMMAND_SCHEMA_VERSION,
-          opId: 'af2-conformance-group-3',
-          baseHistory: result.base,
-          idempotencyKey: 'af2-conformance-group-idem-3',
-          members: [{ opId: 'af2-member-a' }],
-          expectedGroupPlanDigest: groupDigest,
-        }),
-      'feature-op/invalid-command',
-      'command.members[0].expectedPlanDigest',
-    );
-  });
-});
-
-// =============================================================================
-// 4. Legacy FeatureTreeEntry projection boundary
+// 3. Legacy FeatureTreeEntry projection boundary
 // =============================================================================
 
 // CCB/later-wave note (review finding, not asserted here): WP-02 §3.2 rule 3
@@ -771,7 +616,7 @@ describe('legacy projection stays legacy (never a canonical row)', () => {
 });
 
 // =============================================================================
-// 5. Negative cases across the three modules
+// 4. Negative cases across the read modules
 // =============================================================================
 
 describe('strict negative cases', () => {
@@ -938,37 +783,6 @@ describe('strict negative cases', () => {
       { base: literalBase({ revision: -1 }) },
       'history-tree-read/invalid-base',
     );
-    expectThrownCode(
-      () =>
-        parseFeatureOpBaseHistoryV1(
-          literalBase({
-            schemaVersion: 'map-history-preview-base/2' as never,
-          }),
-        ),
-      'feature-op/unknown-version',
-      'baseHistory.schemaVersion',
-    );
-    expectThrownCode(
-      () => parseFeatureOpBaseHistoryV1(literalBase({ journalSeq: -1 })),
-      'feature-op/invalid-base',
-      'baseHistory.journalSeq',
-    );
-
-    const { result } = canonicalFixture();
-    expectThrownCode(
-      () =>
-        parseFeatureOpCommandV1({
-          schemaVersion: FEATURE_OP_COMMAND_SCHEMA_VERSION,
-          opId: 'af2-negative-op',
-          baseHistory: {
-            ...result.base,
-            schemaVersion: 'history-tree-read/1',
-          },
-          idempotencyKey: 'af2-negative-idem',
-        }),
-      'feature-op/unknown-version',
-      'command.baseHistory.schemaVersion',
-    );
   });
 
   it('rejects unknown keys and legacy/authority fields consistently', () => {
@@ -990,43 +804,15 @@ describe('strict negative cases', () => {
         }),
       'history-schema/invalid-port',
     );
-
-    const rawCommand = {
-      schemaVersion: FEATURE_OP_COMMAND_SCHEMA_VERSION,
-      opId: 'af2-negative-op',
-      baseHistory: result.base,
-      idempotencyKey: 'af2-negative-idem',
-    };
-    for (const key of ['actor', 'baseRevision', 'sourceToken', 'SourceToken']) {
-      expectThrownCode(
-        () => parseFeatureOpCommandV1({ ...rawCommand, [key]: 'claimed' }),
-        'feature-op/invalid-command',
-        `command.${key}`,
-      );
-    }
-    expectThrownCode(
-      () => parseFeatureOpCommandV1({ ...rawCommand, future: true }),
-      'feature-op/invalid-command',
-      'command.future',
-    );
-    expectThrownCode(
-      () =>
-        parseFeatureOpCommandV1({
-          ...rawCommand,
-          expectedPlanDigest: `sha256:${'A'.repeat(64)}`,
-        }),
-      'feature-op/invalid-digest',
-      'command.expectedPlanDigest',
-    );
   });
 });
 
 // =============================================================================
-// 6. Single identity / output-ref / base vocabulary
+// 5. Single identity / output-ref / base vocabulary
 // =============================================================================
 
 describe('one identity, one output ref, one base', () => {
-  it('shares the exact types and field sets across all three modules', () => {
+  it('shares the exact types and field sets across the read modules', () => {
     const { result } = canonicalFixture();
     const treePort = result.rows[0].ports[0];
     const readPort: FeaturePortReadV1 = treePort;
@@ -1038,14 +824,10 @@ describe('one identity, one output ref, one base', () => {
     };
     const canonicalOutputRead: HistoryRowOutputRef = outputRead;
     const canonicalOutput: OutputRef = canonicalOutputRead.output;
-    const previewBase: HistoryPreviewBaseV1 = result.base;
-    const readBase: HistoryTreeReadBaseV1 = previewBase;
-    const writeBase: FeatureOpBaseHistoryV1 = readBase;
 
     expectTypeOf<FeaturePortReadV1>().toEqualTypeOf<HistoryPortV1>();
     expectTypeOf<FeaturePortOutputReadV1>().toEqualTypeOf<HistoryRowOutputRef>();
     expectTypeOf<HistoryTreeReadBaseV1>().toEqualTypeOf<HistoryPreviewBaseV1>();
-    expectTypeOf<FeatureOpBaseHistoryV1>().toEqualTypeOf<HistoryPreviewBaseV1>();
 
     expect(Object.keys(historyPort).sort()).toEqual([
       'cardinality',
@@ -1068,13 +850,6 @@ describe('one identity, one output ref, one base', () => {
       'portId',
       'validity',
     ]);
-    expect(Object.keys(writeBase).sort()).toEqual([
-      'journalSeq',
-      'revision',
-      'rowsHash',
-      'schemaVersion',
-    ]);
-
     // One owner identity, one port identity and one revision across the row,
     // the canonical output ref and the read port.
     expect(readPort.featureId).toBe(result.rows[0].row.featureInstanceId);

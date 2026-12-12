@@ -183,8 +183,7 @@ export function useAutoPush(
     if (mountedRef.current) setState('pushing');
     const undoBeforePush = await readUndoState(conn);
     try {
-      // 标准通道：pushChanges 内部先保存本地 changeset 再上传（PushChangesetDialog
-      // 同通道）。服务端态刷新由 onChangesPushed 事件驱动。
+      // 标准通道：pushChanges 内部先保存本地 changeset 再上传。服务端态刷新由 onChangesPushed 事件驱动。
       await conn.pushChanges(description);
       if (mountedRef.current) {
         setState('idle');

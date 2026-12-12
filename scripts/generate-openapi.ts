@@ -189,7 +189,7 @@ class SchemaEmitter {
   public namedRef(name: string, fromFile: string): Schema {
     const target = this.graph.resolveType(name, fromFile);
     if (!target) {
-      this.warnings.push(`unresolved type '${name}' in ${path.relative(repoRoot, fromFile)} — emitted as free-form object`);
+      this.warnings.push(`unresolved type '${name}' in ${path.relative(repoRoot, fromFile).replace(/\\/g, '/')} — emitted as free-form object`);
       return { type: 'object', 'x-unresolved': name };
     }
     // 纯字面量联合（枚举语义）按别名内联，避免为枚举型别名单建 components

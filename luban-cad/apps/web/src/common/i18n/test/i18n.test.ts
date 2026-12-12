@@ -261,8 +261,8 @@ const REQUIRED_PART_STUDIO_KEYS = [
   'tools.registrationFailed',
   // M4 Task 4：顶栏右侧撤销/重做/保存三钮组（对齐 os-11）。T4 评审 I-1 演进
   //（M4-T7 承接）：顶栏第三钮改「保存版本」推送入口（saveChanges no-op 收敛
-  // 问题根治），save/saving 两键随旧语义除名；saveFailed 留守 Ctrl+S 本地兜底
-  // 错误面。
+  // 问题根治），save/saving 两键随旧语义除名；saveFailed 仍为保存/推送失败
+  // 错误面（Ctrl+S 当前未绑定）。
   'topBar.edit.undo', 'topBar.edit.redo', 'topBar.edit.saveVersion',
   'topBar.edit.saveFailed',
   'featureDialog.confirm', 'featureDialog.cancel',

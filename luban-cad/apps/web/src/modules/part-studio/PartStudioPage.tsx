@@ -48,8 +48,8 @@
  *   useEditingScope（Editor.tsx:322-371 忠实移植：复用/回查/卸载退出）、
  *   useUndoRedo（BriefcaseTxns 标准通道：txns 三查询 + onCommit/onCommitted/
  *   onAfterUndoRedo/onChangesPushed 事件驱动布尔；undo/redo 投内置工具
- *   'Undo'/'Redo'）、useEditorKeyboard（只补 Ctrl+S——undo/redo/Delete/
- *   Escape 键位 viewer registerDefaultShortcuts 独占，勿二次绑定）；
+ *   'Undo'/'Redo'）；undo/redo/Delete/Escape 键位由 viewer
+ *   registerDefaultShortcuts 独占；Ctrl+S 当前未绑定（旧 app hook 已删除）；
  * - editorToolSettings 配置段（Editor.tsx:200-235 移植）：viewport+connection+
  *   scope 就绪后校准默认类目/模型 + 空间视图默认开项目范围装饰件。
  *
@@ -67,15 +67,12 @@
  * sketches 下传 Canvas，connection.key 随行供对话框 getSketch 面域读面
  *（数据源裁决见 FeatureDialog 头注）。
  *
- * 版本历史/保存推送（M4-T7；B-model P0 Task 5 语义分线）：Session 内层持两个
- * 对话框——顶栏「保存版本」钮开 CreateNamedVersionDialog（useNamedVersionActions：
- * 有未保存变更先 `connection.pushChanges(name)` 再以返回 changeset id 创建
- * Named Version；干净态直接命名最新 changeset；hub 仅元数据命名，不生成
- * checkpoint/缩略图），dock「推送」钮仍开 PushChangesetDialog（纯推送：
- * `connection.pushChanges(description)`，成功后失效 `['part-studio','changesets']`
- * 刷新 dock 面板，收点 = onChangesPushed 事件（useUndoRedo 已订）驱动
- * hasPendingTxns 归 false）。dock「保存」钮与 Ctrl+S 键位保留 saveChanges
- * 本地兜底语义（与推送分离）。
+ * 版本历史/保存推送（M4-T7；ADR-0017 Stage F 自动保存）：Session 内层持
+ * CreateNamedVersionDialog（useNamedVersionActions：有未保存变更先
+ * `connection.pushChanges(name)` 再以返回 changeset id 创建 Named Version；
+ * 干净态直接命名最新 changeset；hub 仅元数据命名，不生成 checkpoint/缩略图）。
+ * 常规 UI 不暴露保存/推送入口；PushChangesetDialog 已随 2026-12-12 旧代码清理删除，
+ * 仅保留 `partStudio.pushChangeset.disconnected` 断连提示键。
  *
  * **B-model P2.4（编辑器 scope 解析 + 真页签 + URL 生产者 + A 只读）**：
  * - B/A 由 iTwin 标记（`isBModelItwin`）派生（旗标关时直连 B 文档仍是 B）；
@@ -123,7 +120,7 @@
  *   phase 可仍 ready）——画布错误面合流 `briefcase ?? viewportError`（briefcase
  *   优先，与状态栏序一致），状态栏补 viewport error 分支不被 host ready 掩盖
  *   （T2 评审 Important；viewer 侧错误随链生灭——iModel 切换清空不残留）；
- * - **T7-② 断连兜底**：推送对话框开着时连接消失（页签切换重开连接的中间态），
+ * - **T7-② 断连兜底**：创建版本对话框开着时连接消失（页签切换重开连接的中间态），
  *   `connection &&` 条件渲染会直卸载对话框——收合并经 IModelApp.notifications
  *   toast 说明（不无声消失；守卫保证只在「开→断」跃迁发声）。
  */

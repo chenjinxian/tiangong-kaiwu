@@ -10,13 +10,12 @@
  *    从未注册这两个 toolId（死绑定，tools.run 返回 false）——此处绑 vendored
  *    editor-frontend 内置 UndoTool/RedoTool 的真实 toolId 'Undo'/'Redo'
  *    （ensureEditTools 已注册；M4-T4 顶栏撤销/重做走同一标准通道）；
- *  - Delete：旧应用在 features/editor/hooks/useEditorKeyboard.ts（非
+ *  - Delete：旧应用的 useEditorKeyboard（已于 2026-12-12 删除；非
  *    KeyboardManager）处理，回调式 deleteSelected()——此处绑注册在册的标准
  *    DeleteElementsTool（选择集语义同源，不引第二套删除 API）；
- *  - 派发接线：旧 KeyboardManager 需 app 侧 useEditorKeyboard 调
- *    handleKeyDown(e)——现由本模块自挂 window 监听（幂等；T4 的
- *    useEditorKeyboard 只补 Ctrl+S 等 app 性行为，Undo/Redo/Delete/Escape 勿
- *    二次绑定避免双跑）；INPUT/TEXTAREA/contentEditable 焦点守卫（旧 Delete
+ *  - 派发接线：旧 KeyboardManager 需 app 侧键盘 hook 调
+ *    handleKeyDown(e)——现由本模块自挂 window 监听（幂等；本模块独占
+ *    Undo/Redo/Delete/Escape，Ctrl+S 当前未绑定）；INPUT/TEXTAREA/contentEditable 焦点守卫（旧 Delete
  *    守卫同口径，扩至全键位）；
  *  - Escape 分支不拦断传播（review-8 I-1 收口）：监听在 window 捕获段，Escape
  *    曾以 preventDefault+stopPropagation 派发——事件在抵达 target/冒泡段之前
@@ -54,7 +53,7 @@ export function setDeleteShortcutGuard(
   deleteShortcutGuard = guard;
 }
 
-/** 键位是否命中输入焦点（守卫：编辑框内击键不触发工具；旧 useEditorKeyboard
+/** 键位是否命中输入焦点（守卫：编辑框内击键不触发工具；旧 app 键盘 hook
  * 以 document.activeElement 判定，事件目标优先——合成派发 target 缺元素时回退）。 */
 function isEditableTarget(e: KeyboardEvent): boolean {
   const target = (e.target instanceof Element ? e.target : document.activeElement) as HTMLElement | null;
@@ -125,7 +124,7 @@ export function unregisterDefaultShortcuts(): void {
   window.removeEventListener('keydown', handleEditorKeyDown, true);
 }
 
-/** 安装态查询（T4 useEditorKeyboard 判据：已安装则勿二次绑定 Undo/Redo 键）。 */
+/** 安装态查询（已安装则勿二次绑定 Undo/Redo 键）。 */
 export function isDefaultShortcutsInstalled(): boolean {
   return installed;
 }

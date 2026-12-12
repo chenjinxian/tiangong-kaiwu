@@ -454,7 +454,7 @@ baseline 测试未在本机执行；Task 5 的 addon 重建 + 下游回归覆盖
 |------|--------|------|
 | `editor/frontend/src/public/locales/en/Editor.json` | +411 | 复活工具的 locale 串 |
 | `editor/EDITOR_MODULE_ANALYSIS.md` | +717 | fork 新增分析文档（`c76e2ab36d`） |
-| `editor/verify-config.sh` | +111 | fork 新增校验脚本（`c76e2ab36d`） |
+| `editor/verify-config.sh` | +111 | fork 新增校验脚本（`c76e2ab36d`；**已于 2026-12-12 随旧代码清理删除**） |
 | **小计** | **1,239** | |
 
 **c) rush / monorepo 配置（4 文件，247 行）**

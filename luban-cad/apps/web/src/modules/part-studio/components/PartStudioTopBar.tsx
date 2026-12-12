@@ -13,11 +13,10 @@
  *   canUndo/canRedo/hasUnsavedChanges 驱动 disabled；未接线（props 缺省）时
  *   三钮诚实禁用。T4 评审 Important-1 演进（M4-T7 承接）：本应用工具链每 op
  *   自动 saveChanges，旧「保存」钮点击为 no-op 提交永不回落——第三钮改为
- *   「保存版本」入口，图标/tooltip 对齐 Onshape 版本模型；本地兜底 saveChanges
- *   语义下沉 dock「保存」钮与 Ctrl+S。B-model P0 Task 5 起第三钮开
+ *   「保存版本」入口，图标/tooltip 对齐 Onshape 版本模型；常规 UI 不暴露
+ *   保存/推送入口（ADR-0017 Stage F 自动保存）。B-model P0 Task 5 起第三钮开
  *   CreateNamedVersionDialog（canSaveVersion 门：干净态也可命名当前 changeset；
- *   有未保存变更先 pushChanges 再命名），PushChangesetDialog 退居 dock「推送」
- *   专用；
+ *   有未保存变更先 pushChanges 再命名）；
  * - 分享钮（T7 接共享对话框——复用 documents 模块 ShareDocumentDialog，
  *   跨模块经 @modules/documents barrel）+ 帮助钮 + 用户菜单
  *   （我的帐户/深色模式/退出登录，os-03 同口径）。

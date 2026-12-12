@@ -6,7 +6,7 @@
  * 根因：core-frontend 的 NotificationManager 基类 outputMessage 是空实现
  * （itwinjs-core/core/frontend/src/NotificationManager.ts:204），IModelApp.ts:467
  * 缺省即 `new NotificationManager()`——registrationFailed、waitForToolAdmin 超时、
- * FeatureDialog/PushChangesetDialog 消息、工具错误面（NotifyMessageDetails）全部
+ * FeatureDialog 等消息、工具错误面（NotifyMessageDetails）全部
  * 落入哑通道，真实用户不可见。
  *
  * 两层结构（层位裁决，评审简报问处）：

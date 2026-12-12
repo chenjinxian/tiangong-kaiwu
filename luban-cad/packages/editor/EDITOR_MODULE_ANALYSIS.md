@@ -682,10 +682,9 @@ cd editor/common && rushx lint
 ```
 
 ### 12.4 使用验证脚本
-```bash
-cd editor
-./verify-config.sh
-```
+
+> 注：`verify-config.sh` 已于 2026-12-12 随旧代码清理删除（S2，ADR-FT-08）。
+
 
 ---
 

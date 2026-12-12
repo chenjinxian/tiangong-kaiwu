@@ -516,8 +516,7 @@
 /* 禁用态（B3 缺陷修复——缺陷主体）：成品=accent 蓝底高亮钮，原生 <button>
  * 无库 disabled 变体，禁用后蓝底白字+pointer 指针原样呈现（demo 09-extrude
  * 实测「草图无可拉伸面域」门禁下看起来可点实际点不动）。落库的 disabled
- * 底/字色令牌——观感对齐 PushChangesetDialog 的 iTwinUI high-visibility
- * Button 禁用态（灰底灰字）。enabled 外观（蓝底白字）不动。 */
+ * 底/字色令牌——观感对齐 iTwinUI high-visibility Button 禁用态（灰底灰字）。enabled 外观（蓝底白字）不动。 */
 .part-studio-feature-dialog__finish:disabled {
   background: var(--iui-color-background-disabled, var(--iui-color-background-hover));
   color: var(--iui-color-text-disabled, var(--iui-color-text-muted));

@@ -37,7 +37,7 @@
 // 另见：PartStudioPage.test.tsx（五区+store 接线+M4 行为链）、
 // ribbon-registry.test.ts（注册表纯枚举）、CommandPalette.test.tsx（面板
 // 行为）、CanvasContextMenu.test.tsx（菜单模型）、FeatureDialog/SketchDialog/
-// TabManagerDialog/DocumentMenuBar/PushChangesetDialog.test.tsx（各对话框
+// TabManagerDialog/DocumentMenuBar.test.tsx（各对话框
 // 行为）、useUndoRedo/useFeatureSystem/useEditingScope/useChangesets.test
 // （各 hook 行为）。
 
@@ -53,7 +53,7 @@ const mocks = vi.hoisted(() => ({
   itwinsGet: vi.fn(),
   imodelsGet: vi.fn(),
   imodelsList: vi.fn(),
-  // M4-T9：版本历史数据源（PushChangesetDialog 挂载锚点的面板查询通道）。
+  // M4-T9：版本历史面板数据源查询通道。
   imodelsListChangesets: vi.fn(),
   // B-model P0 Task 5：Named Version 通道（顶栏保存版本 + dock 命名版本列表）。
   imodelsCreateNamedVersion: vi.fn(),
@@ -760,7 +760,7 @@ describe('对话框锚点（os-31/os-30/os-33/os-24）', () => {
 // ── M4 收官锚点总账（T9 结构断言扩展）────────────────────────────────────
 // PartStudioPage.test.tsx 钉 M4 行为链；本文件以「整页装配后锚点同时在场」
 // 的总账口径补钉 M4 五组新锚点：undo/redo/saveVersion 三钮、连接相位、
-// 视口挂载点、特征树真数据钩子、PushChangesetDialog 挂载。
+// 视口挂载点、特征树真数据钩子、版本历史查询通道。
 describe('M4 收官锚点总账（T9）', () => {
   // iTwinUI v3 美观禁用口径：disabled 属性或 aria-disabled 均算禁用
   //（PartStudioPage.test 同款判定）。

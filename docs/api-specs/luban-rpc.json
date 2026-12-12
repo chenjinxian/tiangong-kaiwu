@@ -6,9 +6,9 @@
     "description": "Machine-generated from packages/shared RpcInterface definitions (scripts/generate-openapi.ts).\nDo not edit by hand; regenerate via `pnpm gen:openapi` and commit the result.\n\nExcluded from v1 (registered):\n- LubanIpcInterface: non-RpcInterface IPC channel (IpcApp luban-ipc), not HTTP-addressable.\n- Server-side zod registry (luban-backend FeatureTypeRegistry) op parameter schemas: later wave."
   },
   "paths": {
-    "/LubanRpcInterface-1.0.0/acquireBriefcase": {
+    "/LubanRpcInterface-1.1.0/acquireBriefcase": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-acquireBriefcase",
+        "operationId": "LubanRpcInterface-1.1.0-acquireBriefcase",
         "summary": "Acquire a briefcase for an iModel This operation requires BriefcaseDb access on the backend",
         "requestBody": {
           "required": true,
@@ -34,7 +34,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BriefcaseInfo"
+                  "$ref": "#/components/schemas/Briefcase"
                 }
               }
             }
@@ -52,9 +52,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/releaseBriefcase": {
+    "/LubanRpcInterface-1.1.0/releaseBriefcase": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-releaseBriefcase",
+        "operationId": "LubanRpcInterface-1.1.0-releaseBriefcase",
         "summary": "Release a briefcase",
         "requestBody": {
           "required": true,
@@ -94,9 +94,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/pullChangesets": {
+    "/LubanRpcInterface-1.1.0/pullChangesets": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-pullChangesets",
+        "operationId": "LubanRpcInterface-1.1.0-pullChangesets",
         "summary": "Pull changesets for a briefcase",
         "requestBody": {
           "required": true,
@@ -127,7 +127,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ChangesetInfo"
+                    "$ref": "#/components/schemas/Changeset"
                   }
                 }
               }
@@ -146,9 +146,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/pushChanges": {
+    "/LubanRpcInterface-1.1.0/pushChanges": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-pushChanges",
+        "operationId": "LubanRpcInterface-1.1.0-pushChanges",
         "summary": "Push changes to an iModel",
         "requestBody": {
           "required": true,
@@ -180,7 +180,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangesetInfo"
+                  "$ref": "#/components/schemas/Changeset"
                 }
               }
             }
@@ -198,9 +198,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/compareChangesets": {
+    "/LubanRpcInterface-1.1.0/compareChangesets": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-compareChangesets",
+        "operationId": "LubanRpcInterface-1.1.0-compareChangesets",
         "summary": "Compare two changesets and return differences",
         "requestBody": {
           "required": true,
@@ -250,9 +250,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/readExternalSavedViews": {
+    "/LubanRpcInterface-1.1.0/readExternalSavedViews": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-readExternalSavedViews",
+        "operationId": "LubanRpcInterface-1.1.0-readExternalSavedViews",
         "summary": "Read external saved views from file Reference: display-test-app implementation",
         "requestBody": {
           "required": true,
@@ -296,9 +296,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/writeExternalSavedViews": {
+    "/LubanRpcInterface-1.1.0/writeExternalSavedViews": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-writeExternalSavedViews",
+        "operationId": "LubanRpcInterface-1.1.0-writeExternalSavedViews",
         "summary": "Write external saved views to file",
         "requestBody": {
           "required": true,
@@ -338,9 +338,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/readExternalCameraPaths": {
+    "/LubanRpcInterface-1.1.0/readExternalCameraPaths": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-readExternalCameraPaths",
+        "operationId": "LubanRpcInterface-1.1.0-readExternalCameraPaths",
         "summary": "Read external camera paths from file",
         "requestBody": {
           "required": true,
@@ -384,9 +384,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/writeExternalCameraPaths": {
+    "/LubanRpcInterface-1.1.0/writeExternalCameraPaths": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-writeExternalCameraPaths",
+        "operationId": "LubanRpcInterface-1.1.0-writeExternalCameraPaths",
         "summary": "Write external camera paths to file",
         "requestBody": {
           "required": true,
@@ -426,9 +426,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/exportIModel": {
+    "/LubanRpcInterface-1.1.0/exportIModel": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-exportIModel",
+        "operationId": "LubanRpcInterface-1.1.0-exportIModel",
         "summary": "Export iModel to GLTF format Returns file content as bytes",
         "requestBody": {
           "required": true,
@@ -479,9 +479,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/getConfiguration": {
+    "/LubanRpcInterface-1.1.0/getConfiguration": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-getConfiguration",
+        "operationId": "LubanRpcInterface-1.1.0-getConfiguration",
         "summary": "Get application configuration from backend",
         "requestBody": {
           "required": true,
@@ -532,9 +532,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/terminate": {
+    "/LubanRpcInterface-1.1.0/terminate": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-terminate",
+        "operationId": "LubanRpcInterface-1.1.0-terminate",
         "summary": "Terminate backend (for graceful shutdown)",
         "requestBody": {
           "required": true,
@@ -565,148 +565,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/startEditCommand": {
+    "/LubanRpcInterface-1.1.0/detectConflicts": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-startEditCommand",
-        "summary": "Start an edit command on the backend This integrates with",
-        "requestBody": {
-          "required": true,
-          "description": "Positional parameters: commandId, iModelKey, ...args",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "array",
-                      "items": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RpcError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/LubanRpcInterface-1.0.0/callEditMethod": {
-      "post": {
-        "operationId": "LubanRpcInterface-1.0.0-callEditMethod",
-        "summary": "Call a method on the active edit command",
-        "requestBody": {
-          "required": true,
-          "description": "Positional parameters: methodName, ...args",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "array",
-                      "items": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RpcError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/LubanRpcInterface-1.0.0/finishEditCommand": {
-      "post": {
-        "operationId": "LubanRpcInterface-1.0.0-finishEditCommand",
-        "summary": "Finish the current edit command",
-        "requestBody": {
-          "required": true,
-          "description": "Positional parameters: (none)",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "array",
-                "items": {}
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RpcError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/LubanRpcInterface-1.0.0/detectConflicts": {
-      "post": {
-        "operationId": "LubanRpcInterface-1.0.0-detectConflicts",
+        "operationId": "LubanRpcInterface-1.1.0-detectConflicts",
         "summary": "Detect conflicts before pulling changesets. Checks for conflicts between local pending changes and remote changesets.",
         "requestBody": {
           "required": true,
@@ -750,9 +611,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/resolveConflicts": {
+    "/LubanRpcInterface-1.1.0/resolveConflicts": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-resolveConflicts",
+        "operationId": "LubanRpcInterface-1.1.0-resolveConflicts",
         "summary": "Resolve conflicts after detection. Applies the specified resolutions to conflicts and prepares for pull.",
         "requestBody": {
           "required": true,
@@ -796,9 +657,9 @@
         }
       }
     },
-    "/LubanRpcInterface-1.0.0/hasLocalChanges": {
+    "/LubanRpcInterface-1.1.0/hasLocalChanges": {
       "post": {
-        "operationId": "LubanRpcInterface-1.0.0-hasLocalChanges",
+        "operationId": "LubanRpcInterface-1.1.0-hasLocalChanges",
         "summary": "Check if there are local pending changes that haven't been pushed.",
         "requestBody": {
           "required": true,
@@ -845,9 +706,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/listPartStudios": {
+    "/LubanFeatureRpcInterface-1.92.0/listPartStudios": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-listPartStudios",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-listPartStudios",
         "summary": "B-model P2.2 v1.18：列 Part Studio 注册表（纯读——不初始化、不建分区；空文档=[]）。 顺序=metadata.order 升序、同序按分区 ECInstanceId；无元数据的 P1 标签 name=id/order=0。",
         "requestBody": {
           "required": true,
@@ -894,9 +755,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/createPartStudio": {
+    "/LubanFeatureRpcInterface-1.92.0/createPartStudio": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-createPartStudio",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-createPartStudio",
         "summary": "B-model P2.2 v1.18：创建 Part Studio（唯一创建者）——显式初始化 def/phys model + init BodySolid，并在 def 分区 JsonProperties.luban.partStudio 写注册表元数据。 空/scoped 文档可建；legacy/mixed/unknown 文档诚实拒收；名称 trim 后非空且 ≤120 字符。 `sessionId` 必填且须持有该 iModel 的写租约（assertHeld 失败→拒收，不建任何东西）。",
         "requestBody": {
           "required": true,
@@ -946,9 +807,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/renamePartStudio": {
+    "/LubanFeatureRpcInterface-1.92.0/renamePartStudio": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-renamePartStudio",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-renamePartStudio",
         "summary": "B-model P2.2 v1.18：重命名 Part Studio（仅改元数据；id/order/createdAt 保持）。 不存在/legacy scope 诚实拒收；名称校验同 createPartStudio；`sessionId` 必填且须持写租约。",
         "requestBody": {
           "required": true,
@@ -1001,9 +862,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/deletePartStudio": {
+    "/LubanFeatureRpcInterface-1.92.0/deletePartStudio": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-deletePartStudio",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-deletePartStudio",
         "summary": "B-model P2.2 v1.18：删除 Part Studio（只删本 scope 的 features/sketches/bodies/OpLog/ def+phys models/分区；共享 SpatialCategory 与其它 scope 不受影响）。**最后一个完整 scope 拒删**（抛错）；**同一事务写持久 tombstone**——已删 scope 的惰性初始化/读写不得复活。 `sessionId` 必填且须持写租约。",
         "requestBody": {
           "required": true,
@@ -1046,9 +907,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/getFeatureTree": {
+    "/LubanFeatureRpcInterface-1.92.0/getFeatureTree": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-getFeatureTree",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getFeatureTree",
         "summary": "B-model v1.17：可选 `partStudioId`——缺省=legacy 单工作室读面（旧行为逐字）。",
         "requestBody": {
           "required": true,
@@ -1098,9 +959,67 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/applyFeatureOp": {
+    "/LubanFeatureRpcInterface-1.92.0/getHistoryTree": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-applyFeatureOp",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getHistoryTree",
+        "summary": "v1.91/v1.92（AF-2 W1 + 1.92 sketch owner 导出；Owner 已批准方向； **CCB-20261211-003 受理/未签**；additive 只读，default off）：历史树 typed 只读面。**方法名/参数不变，不新增 RPC 方法**。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "x-unresolved": "HistoryTreeReadResultV1"
+                    },
+                    {
+                      "type": "object",
+                      "x-unresolved": "HistorySketchTreeReadResultV192"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/applyFeatureOp": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-applyFeatureOp",
         "summary": "B-model v1.17：可选 `partStudioId`——缺省=legacy 写路径（含 legacy 写保护：库内有 scoped 分区即拒收）。",
         "requestBody": {
           "required": true,
@@ -1153,9 +1072,67 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/acquireWriteLease": {
+    "/LubanFeatureRpcInterface-1.92.0/applyFeatureOps": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-acquireWriteLease",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-applyFeatureOps",
+        "summary": "C7 v1.86：把同一用户命令的多个 FeatureOp 作为一个 native operation group 提交。 一次 undo 回退整组；成员失败整组回滚；空组 no-op；组内不 push。 `results` 为逐项结果（诊断/审计）；`ok=false` 表示整组未提交。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, ops, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FeatureOp"
+                      }
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureOpGroupResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/acquireWriteLease": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-acquireWriteLease",
         "requestBody": {
           "required": true,
           "description": "Positional parameters: iModelKey, sessionId, user?",
@@ -1215,9 +1192,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/releaseWriteLease": {
+    "/LubanFeatureRpcInterface-1.92.0/releaseWriteLease": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-releaseWriteLease",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-releaseWriteLease",
         "requestBody": {
           "required": true,
           "description": "Positional parameters: iModelKey, sessionId",
@@ -1256,9 +1233,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/previewFeatureOp": {
+    "/LubanFeatureRpcInterface-1.92.0/previewFeatureOp": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-previewFeatureOp",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-previewFeatureOp",
         "summary": "M3-a v1.1：op 预览（不提交事务，回报受影响特征）；B-model v1.17 可选 `partStudioId`（缺省=legacy 读面）",
         "requestBody": {
           "required": true,
@@ -1311,9 +1288,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/resolveEdgeRef": {
+    "/LubanFeatureRpcInterface-1.92.0/resolveEdgeRef": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-resolveEdgeRef",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-resolveEdgeRef",
         "summary": "M3-a v1.1：拾取元素子实体 → 边引用（edgeRefs 表单值的寻址端点；M6-d v1.9 起 ref=边自身持久 id 单引用——邻接通道门禁 + op31 边语义换号，面对对已退役）。",
         "requestBody": {
           "required": true,
@@ -1377,9 +1354,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/resolveFaceRef": {
+    "/LubanFeatureRpcInterface-1.92.0/resolveFaceRef": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-resolveFaceRef",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-resolveFaceRef",
         "summary": "RW2-T7 v1.5：拾取元素面 → 持久拓扑 id（faceRefs/shell faces 表单值的寻址端点；op31 topologyIdFromSubEntity）",
         "requestBody": {
           "required": true,
@@ -1443,9 +1420,61 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/getFeatureFormModel": {
+    "/LubanFeatureRpcInterface-1.92.0/resolveQuerySpec": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-getFeatureFormModel",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-resolveQuerySpec",
+        "summary": "v1.89（ADR-MAP-17 Q7-A；default-off，公共方法默认关闭）：Q-7 QuerySpec 只读解析。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, request, sessionId",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QueryResolveRequestV2"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResolveResponseV2"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/getFeatureFormModel": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getFeatureFormModel",
         "summary": "M3-a v1.1：按特征类型取参数表单模型（前端动态渲染）",
         "requestBody": {
           "required": true,
@@ -1489,9 +1518,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/getSketch": {
+    "/LubanFeatureRpcInterface-1.92.0/getSketch": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-getSketch",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getSketch",
         "summary": "M3-b v1.2：读单张草图（实体+约束+解算状态；不存在返回 undefined）；B-model v1.17 可选 `partStudioId`",
         "requestBody": {
           "required": true,
@@ -1546,9 +1575,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/listSketches": {
+    "/LubanFeatureRpcInterface-1.92.0/listSketches": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-listSketches",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-listSketches",
         "summary": "M3-b v1.2：列 iModel 内全部草图（摘要读面）；B-model v1.17 可选 `partStudioId`（缺省=legacy 全库读面）",
         "requestBody": {
           "required": true,
@@ -1598,9 +1627,492 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.18.0/getBodies": {
+    "/LubanFeatureRpcInterface-1.92.0/getSketchDesign": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.18.0-getBodies",
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getSketchDesign",
+        "summary": "v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off）：v2 设计只读面。 返回 `SketchDefinitionV2` + `sketchRevision`/`designHash`/`journalSeq`； 不可用时返回稳定码（不返回部分设计、不降级 legacy）。零写：不迁移、不分配 ID、 不 rebuild、不生成 region/output、不写 cache/journal。legacy `getSketch` 不变。 `partStudioId` 为可选 scope 提示（语义同既有读面）；`sessionId` 不适用（只读）。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, sketchId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchDesignReadResultV2"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/applySketchEdit": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-applySketchEdit",
+        "summary": "v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off）：有序 sketch v2 编辑批次。 一次调用 = 一个 EditTxn/undo group：全有或全无；首个 op 失败整批零写并返回 `opIndex`/`opId`/稳定 code。写路径仍须经 FeatureOp/写租约/ACL/事务/审计边界 （`sessionId` 必填且须持写租约）；ID 只由服务端 NamingService 在事务内分配并回传 `idMap`。不提供 drag、不提供第二草图写 API、不写 legacy `updateSketch` 通道。 v1.90 additive（Draft ADR `ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10`， default off）：同一有序批次可含 `createRelation`/`updateRelation`/ `deleteRelation`/`skipRelationInstance`（Mirror 首切片；其它 kind 稳定 `rpc-v2/unsupported-relation-kind`）与 `idMap.kind:\"relation\"`；不新增 第二写方法、不接产品入口。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, request, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SketchEditRequestV2"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchEditResultV2"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/createSketchV2": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-createSketchV2",
+        "summary": "v1.90 additive（W-03 cutover；default-off，CCB 未签收）：新建 v2 草图。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, request, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CreateSketchV2RequestV1"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateSketchV2ResultV1"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/deleteSketchV2": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-deleteSketchV2",
+        "summary": "v1.90 additive（D1 v2 sketch delete lifecycle；default-off，CCB 未签收）： 删除一张 v2 草图（唯一 v2 删除语义）。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, request, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DeleteSketchV2RequestV1"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteSketchV2ResultV1"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/getSketchV2MigrationReport": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getSketchV2MigrationReport",
+        "summary": "v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）： C4 v1→v2 草图迁移只读 dry-run 报告。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, partStudioId?, sessionId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchMigrationReportResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/applySketchV2Migration": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-applySketchV2Migration",
+        "summary": "v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）： HITL 确认后的 C4 迁移提交。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, request, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SketchV2MigrationApplyRequest"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchMigrationApplyResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/verifySketchV2Migration": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-verifySketchV2Migration",
+        "summary": "v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）： C4 迁移只读回读校验。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, request, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SketchV2MigrationVerifyRequest"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchMigrationVerifyResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/getSketchV2Output": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getSketchV2Output",
+        "summary": "v1.90 additive（Owner 2026-12-09 C3 read slice；default-off，CCB 未签收）： 只读读取已持久化的 v2 `SketchOutput`（1.0.5 `SketchOutputRecord`）。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, sketchId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchV2OutputReadResultV1"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/getVariables": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getVariables",
+        "summary": "v1.71（ADR-0020）：读当前 Part Studio 变量表（缺省=legacy scope 读面）。纯读，无租约门禁； 变量表元素按需创建，旧库无该元素时返回空数组。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariableDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/getBodies": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getBodies",
         "summary": "B6 M-A3.1 v1.15：body 读面（只读，无租约门禁）——authored body（含 consumed 的 active=false）， 按 bodyKey 升序；直改副本/orphan 不在读面。M3.2 的树/参数面板消费。",
         "requestBody": {
           "required": true,
@@ -1649,6 +2161,174 @@
           }
         }
       }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/getMassProperties": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-getMassProperties",
+        "summary": "v1.19：body 质量属性只读面（无租约门禁；authored/active body 逐个体积/质心/表面积）。 缺省 Part Studio=legacy 单工作室读面（与 getBodies 同锚）。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MassPropertiesDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/renameFeature": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-renameFeature",
+        "summary": "v1.70（Onshape 树内联重命名）：只改特征/草图行显示名 （jsonProperties.luban.feature.name；草图行同在树内、同一 RPC），不动 params/orderKey/依赖图；名称 trim 后非空且 ≤120 字符。 `sessionId` 必填且须持写租约；只接受本 studio 内的特征/草图（跨 studio 拒收）。 不创建历史特征、不写 OpLog；保存为普通 briefcase 事务（可撤销）。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, featureId, name, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenameResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/LubanFeatureRpcInterface-1.92.0/renameBody": {
+      "post": {
+        "operationId": "LubanFeatureRpcInterface-1.92.0-renameBody",
+        "summary": "v1.70：只改 authored body 显示名（userLabel + jsonProperties.luban.body.name —— `getBodies[].name` 读面来源），不动几何/特征图；校验/租约/scope 同 renameFeature。",
+        "requestBody": {
+          "required": true,
+          "description": "Positional parameters: iModelKey, bodyId, name, sessionId, partStudioId?",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenameResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpcError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1668,7 +2348,7 @@
         },
         "description": "Standard iTwin.js RpcRequest rejection payload"
       },
-      "BriefcaseInfo": {
+      "Briefcase": {
         "type": "object",
         "properties": {
           "briefcaseId": {
@@ -1706,7 +2386,7 @@
           "acquiredDateTime"
         ]
       },
-      "ChangesetInfo": {
+      "Changeset": {
         "type": "object",
         "properties": {
           "id": {
@@ -1968,7 +2648,39 @@
           "status": {
             "type": "number"
           },
-          "params": {}
+          "params": {},
+          "name": {
+            "type": "string"
+          },
+          "stableId": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "featureInstanceId": {
+            "$ref": "#/components/schemas/FeatureInstanceId"
+          },
+          "refVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "paramsDigest": {
+            "type": "string"
+          }
         },
         "required": [
           "id",
@@ -2004,13 +2716,39 @@
                   "sweep",
                   "mirror",
                   "pattern",
-                  "booleanBodies"
+                  "featurePattern",
+                  "featureMirror",
+                  "booleanBodies",
+                  "hole",
+                  "cPlane",
+                  "faceExtrude",
+                  "transform",
+                  "splitPart",
+                  "moveFace",
+                  "draft",
+                  "twistExtrude"
                 ]
               },
               "params": {
                 "$ref": "#/components/schemas/FeatureParams"
               },
               "targetBodyId": {
+                "type": "string"
+              },
+              "targetBodyIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "paramsVersion": {
+                "type": "number",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "paramsDigest": {
                 "type": "string"
               }
             },
@@ -2034,6 +2772,16 @@
               },
               "params": {
                 "$ref": "#/components/schemas/FeatureParams"
+              },
+              "paramsVersion": {
+                "type": "number",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "paramsDigest": {
+                "type": "string"
               }
             },
             "required": [
@@ -2156,6 +2904,18 @@
               },
               "plane": {
                 "$ref": "#/components/schemas/SketchPlaneDto"
+              },
+              "projections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SketchProjectionRequest"
+                }
+              },
+              "externalRefs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SketchExternalReferenceDto"
+                }
               }
             },
             "required": [
@@ -2187,6 +2947,12 @@
                 "items": {
                   "$ref": "#/components/schemas/SketchConstraintDto"
                 }
+              },
+              "externalRefs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SketchExternalReferenceDto"
+                }
               }
             },
             "required": [
@@ -2212,6 +2978,27 @@
             "required": [
               "kind",
               "sketchId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "updateVariables"
+                ]
+              },
+              "variables": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VariableDto"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "variables"
             ]
           },
           {
@@ -2257,6 +3044,9 @@
               },
               "featureId": {
                 "type": "string"
+              },
+              "sketch": {
+                "$ref": "#/components/schemas/SketchFeatureOpResultV2"
               }
             },
             "required": [
@@ -2281,6 +3071,27 @@
               "error"
             ]
           }
+        ]
+      },
+      "FeatureOpGroupResult": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureOpResult"
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "results"
         ]
       },
       "PreviewResult": {
@@ -2309,6 +3120,12 @@
                 "status"
               ]
             }
+          },
+          "preview": {
+            "$ref": "#/components/schemas/FeaturePreviewGeometryDto"
+          },
+          "previewError": {
+            "type": "string"
           }
         },
         "required": [
@@ -2321,6 +3138,12 @@
         "properties": {
           "edge": {
             "$ref": "#/components/schemas/LubanTopologyId"
+          },
+          "bodyKey": {
+            "type": "string"
+          },
+          "edgeRefV2": {
+            "$ref": "#/components/schemas/EdgeRefV2"
           }
         },
         "required": [
@@ -2340,6 +3163,72 @@
         "required": [
           "nodeId",
           "entityId"
+        ]
+      },
+      "QueryResolveRequestV2": {
+        "type": "object",
+        "properties": {
+          "requestVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PersistedRefScope"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/QuerySpecV2"
+          },
+          "sourceToken": {
+            "$ref": "#/components/schemas/SnapshotToken"
+          },
+          "config": {
+            "$ref": "#/components/schemas/ConfigContext"
+          },
+          "historyPosition": {
+            "type": "number"
+          },
+          "readConsistency": {
+            "type": "string",
+            "enum": [
+              "mvccPinned",
+              "recheckAndRetry"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "preflight",
+              "selection"
+            ]
+          },
+          "previewOnly": {
+            "type": "boolean"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/QueryResolveLimitsV2"
+          }
+        },
+        "required": [
+          "requestVersion",
+          "scope",
+          "spec",
+          "sourceToken",
+          "config",
+          "historyPosition",
+          "readConsistency",
+          "purpose"
+        ]
+      },
+      "QueryResolveResponseV2": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/QueryResolveOutcomeV2"
+          },
+          {
+            "$ref": "#/components/schemas/QueryResolveBlockedV2"
+          }
         ]
       },
       "FeatureFormModel": {
@@ -2377,6 +3266,28 @@
           },
           "plane": {
             "$ref": "#/components/schemas/SketchPlaneDto"
+          },
+          "externalRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SketchExternalReferenceDto"
+            }
+          },
+          "projection": {
+            "$ref": "#/components/schemas/SketchProjectionStatusDto"
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "sketchRevision": {
+            "type": "number"
+          },
+          "designHash": {
+            "type": "string"
           }
         },
         "required": [
@@ -2397,6 +3308,16 @@
           },
           "constraintCount": {
             "type": "number"
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "sketchRevision": {
+            "type": "number"
           }
         },
         "required": [
@@ -2405,11 +3326,282 @@
           "constraintCount"
         ]
       },
+      "SketchDesignReadResultV2": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SketchDesignV2Read"
+          },
+          {
+            "$ref": "#/components/schemas/SketchDesignReadUnavailable"
+          }
+        ]
+      },
+      "SketchEditRequestV2": {
+        "type": "object",
+        "properties": {
+          "requestVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "baseRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "baseDesignHash": {
+            "type": "string"
+          },
+          "baseJournalSeq": {
+            "type": "number"
+          },
+          "ops": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "requestVersion",
+          "sketchId",
+          "baseRevision",
+          "baseDesignHash",
+          "baseJournalSeq",
+          "ops"
+        ]
+      },
+      "SketchEditResultV2": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SketchEditSuccessV2"
+          },
+          {
+            "$ref": "#/components/schemas/SketchEditFailureV2"
+          }
+        ]
+      },
+      "CreateSketchV2RequestV1": {
+        "type": "object",
+        "properties": {
+          "requestVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "plane": {
+            "$ref": "#/components/schemas/SketchPlaneFrame"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "workspaceKind": {
+            "type": "string",
+            "enum": [
+              "partStudio"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "requestVersion",
+          "plane"
+        ]
+      },
+      "CreateSketchV2ResultV1": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CreateSketchV2SuccessV1"
+          },
+          {
+            "$ref": "#/components/schemas/CreateSketchV2FailureV1"
+          }
+        ]
+      },
+      "DeleteSketchV2RequestV1": {
+        "type": "object",
+        "properties": {
+          "requestVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "sketchElementId": {
+            "type": "string"
+          },
+          "baseRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "baseDesignHash": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "workspaceKind": {
+            "type": "string",
+            "enum": [
+              "partStudio"
+            ]
+          }
+        },
+        "required": [
+          "requestVersion",
+          "sketchId",
+          "baseRevision",
+          "baseDesignHash",
+          "idempotencyKey"
+        ]
+      },
+      "DeleteSketchV2ResultV1": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DeleteSketchV2SuccessV1"
+          },
+          {
+            "$ref": "#/components/schemas/DeleteSketchV2FailureV1"
+          }
+        ]
+      },
+      "SketchMigrationReportResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SketchMigrationReportSuccess"
+          },
+          {
+            "$ref": "#/components/schemas/SketchMigrationFailure"
+          }
+        ]
+      },
+      "SketchV2MigrationApplyRequest": {
+        "type": "object",
+        "properties": {
+          "reportHash": {
+            "type": "string"
+          },
+          "confirm": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mappable",
+              "recreate-only"
+            ]
+          }
+        },
+        "required": [
+          "reportHash",
+          "confirm"
+        ]
+      },
+      "SketchMigrationApplyResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SketchMigrationApplySuccess"
+          },
+          {
+            "$ref": "#/components/schemas/SketchMigrationFailure"
+          }
+        ]
+      },
+      "SketchV2MigrationVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "reportHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reportHash"
+        ]
+      },
+      "SketchMigrationVerifyResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SketchMigrationVerifySuccess"
+          },
+          {
+            "$ref": "#/components/schemas/SketchMigrationFailure"
+          }
+        ]
+      },
+      "SketchV2OutputReadResultV1": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SketchV2OutputReadReady"
+          },
+          {
+            "$ref": "#/components/schemas/SketchV2OutputReadUnavailable"
+          }
+        ]
+      },
+      "VariableDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "expression": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "length",
+              "angle",
+              "number",
+              "any"
+            ]
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "expression"
+        ]
+      },
       "BodyInfo": {
         "type": "object",
         "properties": {
           "bodyKey": {
             "type": "string"
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          },
+          "partId": {
+            "$ref": "#/components/schemas/PartId"
+          },
+          "refVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
           },
           "name": {
             "type": "string"
@@ -2427,6 +3619,84 @@
         "required": [
           "bodyKey",
           "active"
+        ]
+      },
+      "MassPropertiesDto": {
+        "type": "object",
+        "properties": {
+          "bodyKey": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "centroid": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "surfaceArea": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "bodyKey",
+          "volume",
+          "centroid"
+        ]
+      },
+      "RenameResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "name"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "error"
+            ]
+          }
         ]
       },
       "BriefcaseLinks": {
@@ -2609,6 +3879,9 @@
           "properties"
         ]
       },
+      "FeatureInstanceId": {
+        "type": "object"
+      },
       "FeatureParams": {
         "oneOf": [
           {
@@ -2643,6 +3916,36 @@
           },
           {
             "$ref": "#/components/schemas/BooleanBodiesParams"
+          },
+          {
+            "$ref": "#/components/schemas/HoleParams"
+          },
+          {
+            "$ref": "#/components/schemas/CPlaneParams"
+          },
+          {
+            "$ref": "#/components/schemas/FaceExtrudeParams"
+          },
+          {
+            "$ref": "#/components/schemas/FeaturePatternParams"
+          },
+          {
+            "$ref": "#/components/schemas/TransformParams"
+          },
+          {
+            "$ref": "#/components/schemas/SplitPartParams"
+          },
+          {
+            "$ref": "#/components/schemas/MoveFaceParams"
+          },
+          {
+            "$ref": "#/components/schemas/FeatureMirrorParams"
+          },
+          {
+            "$ref": "#/components/schemas/DraftParams"
+          },
+          {
+            "$ref": "#/components/schemas/TwistExtrudeParams"
           }
         ]
       },
@@ -2665,6 +3968,9 @@
               },
               "y": {
                 "type": "number"
+              },
+              "projected": {
+                "$ref": "#/components/schemas/SketchProjectedMarker"
               }
             },
             "required": [
@@ -2685,10 +3991,30 @@
                 "type": "number"
               },
               "p1": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SketchPointDto"
+                  }
+                ]
               },
               "p2": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SketchPointDto"
+                  }
+                ]
+              },
+              "construction": {
+                "type": "boolean"
+              },
+              "projected": {
+                "$ref": "#/components/schemas/SketchProjectedMarker"
               }
             },
             "required": [
@@ -2711,10 +4037,23 @@
                 "type": "number"
               },
               "center": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SketchPointDto"
+                  }
+                ]
               },
               "radius": {
                 "type": "number"
+              },
+              "construction": {
+                "type": "boolean"
+              },
+              "projected": {
+                "$ref": "#/components/schemas/SketchProjectedMarker"
               }
             },
             "required": [
@@ -2736,7 +4075,14 @@
                 "type": "number"
               },
               "center": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SketchPointDto"
+                  }
+                ]
               },
               "radius": {
                 "type": "number"
@@ -2746,12 +4092,58 @@
               },
               "sweepAngle": {
                 "type": "number"
+              },
+              "construction": {
+                "type": "boolean"
+              },
+              "projected": {
+                "$ref": "#/components/schemas/SketchProjectedMarker"
               }
             },
             "required": [
               "kind",
               "id",
               "center"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "spline"
+                ]
+              },
+              "id": {
+                "type": "number"
+              },
+              "fitPoints": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SketchPointDto"
+                }
+              },
+              "controlPoints": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SketchPointDto"
+                }
+              },
+              "periodic": {
+                "type": "boolean"
+              },
+              "construction": {
+                "type": "boolean"
+              },
+              "projected": {
+                "$ref": "#/components/schemas/SketchProjectedMarker"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "controlPoints"
             ]
           }
         ]
@@ -2769,7 +4161,25 @@
               "perpendicular",
               "equal",
               "distance",
-              "radius"
+              "radius",
+              "diameter",
+              "concentric",
+              "angle",
+              "length",
+              "midpoint",
+              "tangent",
+              "offset",
+              "fixed",
+              "mirror",
+              "symmetric",
+              "slotWidth"
+            ]
+          },
+          "slotMode": {
+            "type": "string",
+            "enum": [
+              "concentric",
+              "ring"
             ]
           },
           "id": {
@@ -2778,11 +4188,17 @@
           "refs": {
             "type": "array",
             "items": {
-              "type": "number"
+              "$ref": "#/components/schemas/SketchRef"
             }
           },
           "value": {
             "type": "number"
+          },
+          "driven": {
+            "type": "boolean"
+          },
+          "expression": {
+            "type": "string"
           }
         },
         "required": [
@@ -2850,12 +4266,388 @@
               "y",
               "z"
             ]
+          },
+          "sourceFeatureId": {
+            "type": "string"
           }
         },
         "required": [
           "origin",
           "normal",
           "xDir"
+        ]
+      },
+      "SketchProjectionRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "entityId": {
+                "type": "number"
+              },
+              "sourceSketchId": {
+                "type": "string"
+              },
+              "sourceEntityId": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "entityId",
+              "sourceSketchId",
+              "sourceEntityId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entityId": {
+                "type": "number"
+              },
+              "source": {
+                "$ref": "#/components/schemas/SketchExternalRef"
+              }
+            },
+            "required": [
+              "entityId",
+              "source"
+            ]
+          }
+        ]
+      },
+      "SketchExternalReferenceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "project",
+              "projectEndpoint",
+              "pierce",
+              "intersect",
+              "silhouette"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/SketchExternalRef"
+          },
+          "entityIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "localEntityId": {
+            "type": "number"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "silhouette": {
+                "type": "string",
+                "enum": [
+                  "aligned",
+                  "antiAligned",
+                  "outer",
+                  "inner"
+                ]
+              }
+            }
+          },
+          "construction": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "entityIds"
+        ]
+      },
+      "SketchFeatureOpResultV2": {
+        "type": "object",
+        "properties": {
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "idMap": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "sketchRevision",
+          "designHash"
+        ]
+      },
+      "FeaturePreviewGeometryDto": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "x-unresolved": "ElementGeometryDataEntry"
+            }
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "object",
+            "x-unsupported": "Omit<Placement3dProps, \"bbox\">"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "elementId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries",
+          "categoryId",
+          "placement"
+        ]
+      },
+      "EdgeRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "edge"
+            ]
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          },
+          "edgeId": {
+            "$ref": "#/components/schemas/EdgeId"
+          }
+        },
+        "required": [
+          "kind",
+          "bodyId",
+          "edgeId"
+        ]
+      },
+      "PersistedRefScope": {
+        "type": "object",
+        "properties": {
+          "documentRef": {
+            "$ref": "#/components/schemas/DocumentRef"
+          },
+          "workspaceRef": {
+            "$ref": "#/components/schemas/PersistedWorkspaceRef"
+          },
+          "versionRef": {
+            "$ref": "#/components/schemas/VersionRef"
+          },
+          "configContext": {
+            "$ref": "#/components/schemas/ConfigContext"
+          }
+        },
+        "required": [
+          "documentRef",
+          "workspaceRef",
+          "versionRef",
+          "configContext"
+        ]
+      },
+      "QuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "queryVersion": {
+            "type": "object"
+          },
+          "query": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          }
+        },
+        "required": [
+          "queryVersion",
+          "query"
+        ]
+      },
+      "SnapshotToken": {
+        "type": "object",
+        "properties": {
+          "changesetId": {
+            "type": "string"
+          },
+          "journalSeq": {
+            "type": "number"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changesetId",
+          "journalSeq",
+          "sessionId",
+          "branchId"
+        ]
+      },
+      "ConfigContext": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "default",
+              "named"
+            ]
+          },
+          "configId": {
+            "type": "string"
+          },
+          "configRevision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "QueryResolveLimitsV2": {
+        "type": "object",
+        "properties": {
+          "maxDepth": {
+            "type": "number"
+          },
+          "maxNodes": {
+            "type": "number"
+          },
+          "maxLiteralRefs": {
+            "type": "number"
+          },
+          "maxOperandArity": {
+            "type": "number"
+          },
+          "maxResults": {
+            "type": "number"
+          },
+          "deadlineMs": {
+            "type": "number"
+          }
+        }
+      },
+      "QueryResolveOutcomeV2": {
+        "type": "object",
+        "properties": {
+          "responseVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "stale",
+              "ambiguous",
+              "unsupported"
+            ]
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/QueryResolutionV2"
+          },
+          "anchorBindings": {
+            "type": "object"
+          },
+          "outputAnchorBindings": {
+            "type": "object"
+          },
+          "sourceToken": {
+            "$ref": "#/components/schemas/SnapshotToken"
+          },
+          "historyPosition": {
+            "type": "number"
+          },
+          "readConsistency": {
+            "type": "string",
+            "enum": [
+              "mvccPinned",
+              "recheckAndRetry"
+            ]
+          },
+          "resolverVersion": {
+            "type": "string"
+          },
+          "queryVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "previewOnly": {
+            "type": "boolean"
+          },
+          "limitsApplied": {
+            "$ref": "#/components/schemas/QueryResolveLimitsAppliedV2"
+          }
+        },
+        "required": [
+          "responseVersion",
+          "status",
+          "resolution",
+          "sourceToken",
+          "historyPosition",
+          "readConsistency",
+          "resolverVersion",
+          "queryVersion",
+          "previewOnly",
+          "limitsApplied"
+        ]
+      },
+      "QueryResolveBlockedV2": {
+        "type": "object",
+        "properties": {
+          "responseVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "blocked"
+            ]
+          },
+          "code": {
+            "$ref": "#/components/schemas/QueryResolveErrorCode"
+          },
+          "diagnostics": {
+            "type": "object"
+          },
+          "sourceToken": {
+            "$ref": "#/components/schemas/SnapshotToken"
+          },
+          "historyPosition": {
+            "type": "number"
+          },
+          "limitsApplied": {
+            "$ref": "#/components/schemas/QueryResolveLimitsAppliedV2"
+          }
+        },
+        "required": [
+          "responseVersion",
+          "status",
+          "code",
+          "diagnostics"
         ]
       },
       "FeatureFormModelEntry": {
@@ -2927,12 +4719,701 @@
             "items": {
               "type": "number"
             }
+          },
+          "outerBoundary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SketchPointDto"
+            }
+          },
+          "holeBoundaries": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SketchPointDto"
+              }
+            }
+          },
+          "regionId": {
+            "$ref": "#/components/schemas/RegionId"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "sketchRevision": {
+            "type": "number"
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
           }
         },
         "required": [
           "area",
           "outerEntityIds"
         ]
+      },
+      "SketchProjectionStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed"
+            ]
+          },
+          "failedRefIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SketchProjectionErrorDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "failedRefIds",
+          "errors"
+        ]
+      },
+      "SketchDesignV2Read": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "v2"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "journalSeq": {
+            "type": "number"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/SketchDefinitionV2"
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId",
+          "paramsVersion",
+          "sketchRevision",
+          "designHash",
+          "journalSeq",
+          "definition"
+        ]
+      },
+      "SketchDesignReadUnavailable": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unavailable"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "sketchElementId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "sketch/not-v2",
+              "sketch/migration-required",
+              "sketch/format-unavailable",
+              "PARAMS_VERSION_UNSUPPORTED",
+              "sketch/invalid-design",
+              "sketch/not-authorized",
+              "sketch/internal"
+            ]
+          },
+          "diagnostics": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "code"
+        ]
+      },
+      "SketchId": {
+        "type": "object"
+      },
+      "SketchRevision": {
+        "type": "number"
+      },
+      "SketchEditSuccessV2": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "journalSeq": {
+            "type": "number"
+          },
+          "idMap": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "sketchId",
+          "sketchRevision",
+          "designHash",
+          "journalSeq",
+          "idMap"
+        ]
+      },
+      "SketchEditFailureV2": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "sketch/invalid-request",
+              "sketch/not-v2",
+              "sketch/migration-required",
+              "sketch/format-unavailable",
+              "PARAMS_VERSION_UNSUPPORTED",
+              "sketch/base-stale",
+              "sketch/edit-batch-invalid",
+              "sketch/entity-kind-unsupported",
+              "sketch/entity-in-use",
+              "sketch/solver-unavailable",
+              "sketch/output-unavailable",
+              "sketch/not-authorized",
+              "sketch/lease-required",
+              "sketch/internal",
+              "sketch/relation-seed-missing",
+              "sketch/relation-seed-unsupported",
+              "sketch/relation-cycle",
+              "sketch/relation-limit",
+              "sketch/relation-invalid",
+              "sketch/relation-regeneration-failed",
+              "sketch/relation-owned-edit",
+              "sketch/relation-skipped-reference",
+              "sketch/relation-disabled",
+              "sketch/unsupported-relation-kind"
+            ]
+          },
+          "opIndex": {
+            "type": "number"
+          },
+          "opId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "error",
+          "code"
+        ]
+      },
+      "SketchPlaneFrame": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/SketchPoint3"
+          },
+          "xAxis": {
+            "$ref": "#/components/schemas/SketchVector3"
+          },
+          "yAxis": {
+            "$ref": "#/components/schemas/SketchVector3"
+          },
+          "normal": {
+            "$ref": "#/components/schemas/SketchVector3"
+          }
+        },
+        "required": [
+          "origin",
+          "xAxis",
+          "yAxis",
+          "normal"
+        ]
+      },
+      "CreateSketchV2SuccessV1": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "v2"
+            ]
+          },
+          "sketchElementId": {
+            "type": "string"
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "journalSeq": {
+            "type": "number"
+          },
+          "baseRevision": {
+            "type": "number",
+            "enum": [
+              0
+            ]
+          },
+          "idMap": {
+            "type": "object"
+          },
+          "solve": {
+            "$ref": "#/components/schemas/CreateSketchV2SolveSummary"
+          }
+        },
+        "required": [
+          "ok",
+          "kind",
+          "sketchElementId",
+          "sketchId",
+          "sketchRevision",
+          "designHash",
+          "journalSeq",
+          "baseRevision",
+          "idMap",
+          "solve"
+        ]
+      },
+      "CreateSketchV2FailureV1": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "sketch/create-v2-disabled",
+              "sketch/invalid-request",
+              "sketch/not-authorized",
+              "sketch/lease-required",
+              "sketch/format-unavailable",
+              "sketch/workspace-mismatch",
+              "sketch/solver-unavailable",
+              "sketch/idempotency-conflict",
+              "sketch/idempotency-corrupt",
+              "sketch/internal"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "opIndex": {
+            "type": "number"
+          },
+          "diagnostics": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ]
+      },
+      "DeleteSketchV2SuccessV1": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "v2"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "deletedRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "deletedDesignHash": {
+            "type": "string"
+          },
+          "journalSeq": {
+            "type": "number"
+          },
+          "tombstonedIdentityCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ok",
+          "kind",
+          "sketchId",
+          "deletedRevision",
+          "deletedDesignHash",
+          "journalSeq",
+          "tombstonedIdentityCount"
+        ]
+      },
+      "DeleteSketchV2FailureV1": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "sketch/delete-v2-disabled",
+              "sketch/invalid-request",
+              "sketch/not-authorized",
+              "sketch/lease-required",
+              "sketch/format-unavailable",
+              "sketch/not-v2",
+              "sketch/not-found",
+              "sketch/sketch-id-mismatch",
+              "sketch/base-stale",
+              "sketch/referenced-by-feature",
+              "sketch/delete-reference-scan-failed",
+              "sketch/workspace-mismatch",
+              "sketch/idempotency-conflict",
+              "sketch/idempotency-corrupt",
+              "sketch/journal-unavailable",
+              "sketch/invalid-design",
+              "sketch/internal"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "referrers": {
+            "type": "object"
+          },
+          "diagnostics": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ]
+      },
+      "SketchMigrationReportSuccess": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "report": {
+            "$ref": "#/components/schemas/SketchMigrationReport"
+          }
+        },
+        "required": [
+          "ok",
+          "report"
+        ]
+      },
+      "SketchMigrationFailure": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "sketch/migration-disabled",
+              "sketch/not-authorized",
+              "sketch/lease-required",
+              "sketch/invalid-request",
+              "sketch/format-unavailable",
+              "sketch/migration-required",
+              "sketch/base-stale",
+              "sketch/invalid-design",
+              "sketch/internal"
+            ]
+          },
+          "error": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "code",
+          "error"
+        ]
+      },
+      "SketchMigrationApplySuccess": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "alreadyMigrated": {
+            "type": "boolean"
+          },
+          "reportHash": {
+            "type": "string"
+          },
+          "migrationId": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mappable",
+              "recreate-only"
+            ]
+          },
+          "sketches": {
+            "type": "object"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "applied",
+          "alreadyMigrated",
+          "reportHash",
+          "migrationId",
+          "scope",
+          "sketches",
+          "verified",
+          "errors"
+        ]
+      },
+      "SketchMigrationVerifySuccess": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "reportHash": {
+            "type": "string"
+          },
+          "currentReportHash": {
+            "type": "string"
+          },
+          "migrationId": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "object"
+          },
+          "errors": {
+            "type": "object"
+          },
+          "sketches": {
+            "type": "object"
+          },
+          "outputs": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "verified",
+          "reportHash",
+          "currentReportHash",
+          "migrationId",
+          "checks",
+          "errors",
+          "sketches",
+          "outputs"
+        ]
+      },
+      "SketchV2OutputReadReady": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "outputRevision": {
+            "type": "number"
+          },
+          "output": {
+            "$ref": "#/components/schemas/SketchOutput"
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId",
+          "sketchRevision",
+          "designHash",
+          "outputRevision",
+          "output"
+        ]
+      },
+      "SketchV2OutputReadUnavailable": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unavailable"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "sketch/output-unavailable"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "rpc-disabled",
+              "not-authorized",
+              "not-v2",
+              "format-unavailable",
+              "missing",
+              "ambiguous",
+              "unsupported-version",
+              "invalid-envelope",
+              "scope-mismatch",
+              "stale-revision",
+              "stale-design-hash",
+              "not-solved",
+              "under-constrained",
+              "output-ineligible",
+              "solve-mismatch",
+              "internal"
+            ]
+          },
+          "diagnostics": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "reason"
+        ]
+      },
+      "BodyId": {
+        "type": "object"
+      },
+      "PartId": {
+        "type": "object"
       },
       "PropertyDifference": {
         "type": "object",
@@ -2973,8 +5454,73 @@
           "distance": {
             "type": "number"
           },
+          "distanceExpression": {
+            "type": "string"
+          },
           "sketchId": {
             "type": "string"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "new",
+              "add",
+              "remove",
+              "intersect"
+            ]
+          },
+          "endBound": {
+            "type": "string",
+            "enum": [
+              "blind",
+              "throughAll",
+              "upToNext",
+              "upToSurface",
+              "upToVertex"
+            ]
+          },
+          "endFaceRef": {
+            "$ref": "#/components/schemas/LubanTopologyId"
+          },
+          "endFaceRefV2": {
+            "$ref": "#/components/schemas/FaceRefV2"
+          },
+          "endVertexRef": {
+            "$ref": "#/components/schemas/ExtrudeVertexRef"
+          },
+          "endVertexRefV2": {
+            "$ref": "#/components/schemas/ExtrudeVertexRefV2"
+          },
+          "endOffsetMm": {
+            "type": "number"
+          },
+          "endOffsetOppositeDirection": {
+            "type": "boolean"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "forward",
+              "backward"
+            ]
+          },
+          "startOffsetMm": {
+            "type": "number"
+          },
+          "startOffsetExpression": {
+            "type": "string"
+          },
+          "secondDirection": {
+            "$ref": "#/components/schemas/ExtrudeSecondDirection"
+          },
+          "secondDirectionDistanceExpression": {
+            "type": "string"
+          },
+          "mergeScope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyRef"
+            }
           },
           "regionIndex": {
             "type": "number"
@@ -2985,10 +5531,38 @@
               "type": "number"
             }
           },
+          "regionRefs": {
+            "type": "object"
+          },
           "symmetric": {
             "type": "boolean"
           },
           "newBody": {
+            "type": "boolean"
+          },
+          "draftAngleDeg": {
+            "type": "number"
+          },
+          "draftPullDirection": {
+            "type": "boolean"
+          },
+          "draftAngleExpression": {
+            "type": "string"
+          },
+          "bodyType": {
+            "type": "string",
+            "enum": [
+              "SOLID",
+              "THIN"
+            ]
+          },
+          "thinThicknessMm": {
+            "type": "number"
+          },
+          "thinThicknessExpression": {
+            "type": "string"
+          },
+          "thinMidPlane": {
             "type": "boolean"
           }
         },
@@ -3002,6 +5576,9 @@
         "properties": {
           "radius": {
             "type": "number"
+          },
+          "radiusExpression": {
+            "type": "string"
           },
           "propagateSmooth": {
             "type": "boolean"
@@ -3047,6 +5624,9 @@
               }
             ]
           },
+          "values1Expression": {
+            "type": "string"
+          },
           "values2": {
             "oneOf": [
               {
@@ -3059,6 +5639,9 @@
                 }
               }
             ]
+          },
+          "values2Expression": {
+            "type": "string"
           }
         },
         "required": [
@@ -3074,10 +5657,19 @@
           "defaultDistance": {
             "type": "number"
           },
+          "defaultDistanceExpression": {
+            "type": "string"
+          },
           "faces": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LubanTopologyId"
+            }
+          },
+          "faceRefsV2": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaceRefV2"
             }
           },
           "distances": {
@@ -3109,6 +5701,15 @@
           "regionIndex": {
             "type": "number"
           },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "regionRefs": {
+            "type": "object"
+          },
           "axis": {
             "type": "object",
             "properties": {
@@ -3120,16 +5721,36 @@
               "sketchEntityId"
             ]
           },
+          "axisRefV2": {
+            "$ref": "#/components/schemas/RevolveAxisRefV2"
+          },
           "fullRevolve": {
             "type": "boolean"
           },
           "angle": {
             "type": "number"
+          },
+          "angleExpression": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "new",
+              "add",
+              "remove",
+              "intersect"
+            ]
+          },
+          "mergeScope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyRef"
+            }
           }
         },
         "required": [
           "sketchId",
-          "axis",
           "fullRevolve"
         ]
       },
@@ -3147,6 +5768,9 @@
             "items": {
               "type": "number"
             }
+          },
+          "regionRefs": {
+            "type": "object"
           },
           "distance": {
             "type": "number"
@@ -3169,6 +5793,12 @@
         "type": "object",
         "properties": {
           "sketchIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sectionRefs": {
             "type": "object"
           },
           "sections": {
@@ -3179,33 +5809,28 @@
             "enum": [
               "SOLID"
             ]
-          }
-        },
-        "required": [
-          "sketchIds",
-          "bodyType"
-        ]
-      },
-      "SweepParams": {
-        "type": "object",
-        "properties": {
-          "profileSketchId": {
-            "type": "string"
           },
-          "pathSketchId": {
-            "type": "string"
-          },
-          "bodyType": {
+          "operation": {
             "type": "string",
             "enum": [
-              "SOLID"
+              "new",
+              "add",
+              "remove"
             ]
           }
         },
         "required": [
-          "profileSketchId",
-          "pathSketchId",
           "bodyType"
+        ]
+      },
+      "SweepParams": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SweepParamsBySketch"
+          },
+          {
+            "$ref": "#/components/schemas/SweepParamsByPath"
+          }
         ]
       },
       "MirrorParams": {
@@ -3219,15 +5844,31 @@
               "XZ"
             ]
           },
+          "planeLine": {
+            "$ref": "#/components/schemas/MirrorPlaneLine"
+          },
+          "faceRef": {
+            "$ref": "#/components/schemas/LubanTopologyId"
+          },
+          "faceRefV2": {
+            "$ref": "#/components/schemas/FaceRefV2"
+          },
           "keepOriginal": {
             "type": "boolean",
             "enum": [
               true
             ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "unite",
+              "subtract",
+              "intersect"
+            ]
           }
         },
         "required": [
-          "plane",
           "keepOriginal"
         ]
       },
@@ -3257,6 +5898,21 @@
               "Y",
               "Z"
             ]
+          },
+          "centered": {
+            "type": "boolean"
+          },
+          "secondDirection": {
+            "$ref": "#/components/schemas/PatternSecondDirection"
+          },
+          "oppositeDirection": {
+            "type": "boolean"
+          },
+          "spacingExpression": {
+            "type": "string"
+          },
+          "angleExpression": {
+            "type": "string"
           }
         },
         "required": [
@@ -3299,6 +5955,1048 @@
           "keepTools"
         ]
       },
+      "HoleParams": {
+        "type": "object",
+        "properties": {
+          "sketchId": {
+            "type": "string"
+          },
+          "pointIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "vertexRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoleVertexRef"
+            }
+          },
+          "positionRefsV2": {
+            "type": "object"
+          },
+          "holeStyle": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "counterbore",
+              "countersink"
+            ]
+          },
+          "counterboreDiameterMm": {
+            "type": "number"
+          },
+          "counterboreDepthMm": {
+            "type": "number"
+          },
+          "counterboreDiameterExpression": {
+            "type": "string"
+          },
+          "counterboreDepthExpression": {
+            "type": "string"
+          },
+          "countersinkDiameterMm": {
+            "type": "number"
+          },
+          "countersinkAngleDeg": {
+            "type": "number"
+          },
+          "countersinkDiameterExpression": {
+            "type": "string"
+          },
+          "countersinkAngleExpression": {
+            "type": "string"
+          },
+          "diameterMm": {
+            "type": "number"
+          },
+          "diameterExpression": {
+            "type": "string"
+          },
+          "endBound": {
+            "type": "string",
+            "enum": [
+              "blind",
+              "throughAll",
+              "upToNext"
+            ]
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "depthExpression": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "forward",
+              "backward"
+            ]
+          },
+          "tipAngleDeg": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sketchId",
+          "diameterMm",
+          "endBound"
+        ]
+      },
+      "CPlaneParams": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "enum": [
+              "top",
+              "front",
+              "right"
+            ]
+          },
+          "offsetMm": {
+            "type": "number"
+          },
+          "origin": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "flipNormal": {
+            "type": "boolean"
+          },
+          "line": {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "direction": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              }
+            },
+            "required": [
+              "origin",
+              "direction"
+            ]
+          },
+          "angleDeg": {
+            "type": "number"
+          },
+          "point": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "threePoints": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "reference"
+        ]
+      },
+      "FaceExtrudeParams": {
+        "type": "object",
+        "properties": {
+          "bodyId": {
+            "type": "string"
+          },
+          "faceRef": {
+            "$ref": "#/components/schemas/LubanTopologyId"
+          },
+          "faceRefV2": {
+            "$ref": "#/components/schemas/FaceRefV2"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "add",
+              "remove",
+              "intersect"
+            ]
+          },
+          "endBound": {
+            "type": "object",
+            "x-unsupported": "Extract<ExtrudeEndBound, \"blind\" | \"throughAll\">"
+          },
+          "depthMm": {
+            "type": "number"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "forward",
+              "backward"
+            ]
+          },
+          "secondDirection": {
+            "$ref": "#/components/schemas/ExtrudeSecondDirection"
+          },
+          "mergeScope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BodyRef"
+            }
+          },
+          "startOffsetMm": {
+            "type": "number"
+          },
+          "draftAngleDeg": {
+            "type": "number"
+          },
+          "draftPullDirection": {
+            "type": "boolean"
+          },
+          "splitByLine": {
+            "$ref": "#/components/schemas/FaceExtrudeSplitLine"
+          },
+          "noOpEvidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bodyId",
+          "operation",
+          "endBound"
+        ]
+      },
+      "FeaturePatternParams": {
+        "type": "object",
+        "properties": {
+          "sourceFeatureId": {
+            "type": "string"
+          },
+          "sourceFeatureIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "circular"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "spacing": {
+            "type": "number"
+          },
+          "angle": {
+            "type": "number"
+          },
+          "axis": {
+            "$ref": "#/components/schemas/PatternAxisLine"
+          },
+          "centered": {
+            "type": "boolean"
+          },
+          "secondDirection": {
+            "$ref": "#/components/schemas/FeaturePatternSecondDirection"
+          },
+          "spacingExpression": {
+            "type": "string"
+          },
+          "angleExpression": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "axis"
+        ]
+      },
+      "TransformParams": {
+        "type": "object",
+        "properties": {
+          "translation": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "rotation": {
+            "type": "object",
+            "properties": {
+              "axisOrigin": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "axisDirection": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ]
+              },
+              "angleDeg": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "axisDirection",
+              "angleDeg"
+            ]
+          },
+          "scale": {
+            "type": "number"
+          },
+          "scaleAxes": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "scaleOrigin": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "copy": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SplitPartParams": {
+        "type": "object",
+        "properties": {
+          "plane": {
+            "type": "string",
+            "enum": [
+              "XY",
+              "YZ",
+              "XZ"
+            ]
+          },
+          "offsetMm": {
+            "type": "number"
+          },
+          "keepSide": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative"
+            ]
+          }
+        },
+        "required": [
+          "plane",
+          "keepSide"
+        ]
+      },
+      "MoveFaceParams": {
+        "type": "object",
+        "properties": {
+          "faces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LubanTopologyId"
+            }
+          },
+          "faceRefsV2": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaceRefV2"
+            }
+          },
+          "distanceMm": {
+            "type": "number"
+          },
+          "distancesMm": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "faces"
+        ]
+      },
+      "FeatureMirrorParams": {
+        "type": "object",
+        "properties": {
+          "sourceFeatureId": {
+            "type": "string"
+          },
+          "sourceFeatureIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planeLine": {
+            "$ref": "#/components/schemas/MirrorPlaneLine"
+          }
+        },
+        "required": [
+          "planeLine"
+        ]
+      },
+      "DraftParams": {
+        "type": "object",
+        "properties": {
+          "bodyId": {
+            "type": "string"
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LubanTopologyId"
+            }
+          },
+          "faceRefsV2": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FaceRefV2"
+            }
+          },
+          "neutralFace": {
+            "$ref": "#/components/schemas/LubanTopologyId"
+          },
+          "neutralFaceRefV2": {
+            "$ref": "#/components/schemas/FaceRefV2"
+          },
+          "pullDirection": {
+            "type": "string",
+            "enum": [
+              "X",
+              "Y",
+              "Z"
+            ]
+          },
+          "angleDeg": {
+            "type": "number"
+          },
+          "addStep": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bodyId",
+          "faces",
+          "neutralFace",
+          "pullDirection",
+          "angleDeg"
+        ]
+      },
+      "TwistExtrudeParams": {
+        "type": "object",
+        "properties": {
+          "sketchId": {
+            "type": "string"
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "regionIndex": {
+            "type": "number"
+          },
+          "distance": {
+            "type": "number"
+          },
+          "twistAngleDeg": {
+            "type": "number"
+          },
+          "combine": {
+            "type": "string",
+            "enum": [
+              "new",
+              "add",
+              "remove"
+            ]
+          }
+        },
+        "required": [
+          "sketchId",
+          "distance",
+          "twistAngleDeg"
+        ]
+      },
+      "SketchProjectedMarker": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "projected"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/SketchExternalRef"
+          },
+          "refId": {
+            "type": "number"
+          },
+          "derivation": {
+            "type": "string",
+            "enum": [
+              "project",
+              "projectEndpoint",
+              "pierce",
+              "intersect",
+              "silhouette"
+            ]
+          },
+          "derived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "source"
+        ]
+      },
+      "SketchPointDto": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ]
+      },
+      "SketchRef": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "number"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "end",
+                  "center"
+                ]
+              }
+            },
+            "required": [
+              "entity",
+              "part"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "number"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "point"
+                ]
+              },
+              "index": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "entity",
+              "part",
+              "index"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "number"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "handle"
+                ]
+              },
+              "index": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "entity",
+              "part",
+              "index"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "origin"
+            ]
+          }
+        ]
+      },
+      "SketchExternalRef": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "sketchEntity"
+                ]
+              },
+              "sketchId": {
+                "type": "string"
+              },
+              "entityId": {
+                "type": "number"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "curve",
+                  "start",
+                  "end",
+                  "center"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "sketchId",
+              "entityId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "bodyEdge"
+                ]
+              },
+              "bodyId": {
+                "type": "string"
+              },
+              "topologyRef": {
+                "$ref": "#/components/schemas/LubanTopologyId"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "curve",
+                  "start",
+                  "end"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "bodyId",
+              "topologyRef"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "bodyFace"
+                ]
+              },
+              "bodyId": {
+                "type": "string"
+              },
+              "topologyRef": {
+                "$ref": "#/components/schemas/LubanTopologyId"
+              },
+              "loops": {
+                "type": "string",
+                "enum": [
+                  "outer",
+                  "all"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "bodyId",
+              "topologyRef"
+            ]
+          }
+        ]
+      },
+      "EdgeId": {
+        "type": "object"
+      },
+      "DocumentRef": {
+        "type": "object",
+        "properties": {
+          "documentToken": {
+            "$ref": "#/components/schemas/DocumentToken"
+          },
+          "iModelId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documentToken"
+        ]
+      },
+      "PersistedWorkspaceRef": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/StableId"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "partStudio",
+              "variableStudio",
+              "assembly",
+              "drawing",
+              "imported",
+              "derived"
+            ]
+          },
+          "ledgerId": {
+            "type": "string"
+          },
+          "workspaceKind": {}
+        },
+        "required": [
+          "workspaceId",
+          "kind"
+        ]
+      },
+      "VersionRef": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pinned"
+            ]
+          },
+          "changesetId": {
+            "type": "string"
+          },
+          "changesetIndex": {
+            "type": "number"
+          },
+          "namedVersionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "QuerySpecV2Node": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EntityQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/CreatedByQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/ModifiedByQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/SplitByQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/OwnerBodyQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/AdjacentQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/TangentQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/ConvexityQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/PatternQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/PropagateQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/UpstreamFeatureQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/VariableQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/TrackThroughMergeQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/UnionQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/IntersectQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/SubtractQuerySpecV2"
+          },
+          {
+            "$ref": "#/components/schemas/LiteralQuerySpecV2"
+          }
+        ]
+      },
+      "QueryResolutionV2": {
+        "oneOf": [
+          {
+            "type": "object"
+          },
+          {
+            "type": "object"
+          },
+          {
+            "type": "object"
+          },
+          {
+            "type": "object"
+          }
+        ]
+      },
+      "QueryResolveLimitsAppliedV2": {
+        "type": "object",
+        "properties": {
+          "maxDepth": {
+            "type": "number"
+          },
+          "maxNodes": {
+            "type": "number"
+          },
+          "maxLiteralRefs": {
+            "type": "number"
+          },
+          "maxOperandArity": {
+            "type": "number"
+          },
+          "maxResults": {
+            "type": "number"
+          },
+          "deadlineMs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "maxDepth",
+          "maxNodes",
+          "maxLiteralRefs",
+          "maxOperandArity",
+          "maxResults",
+          "deadlineMs"
+        ]
+      },
+      "QueryResolveErrorCode": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "query/invalid-query",
+              "query/unknown-kind",
+              "query/unknown-key",
+              "query/high-version",
+              "query/unsupported-version",
+              "query/missing-node-id",
+              "query/duplicate-node-id",
+              "query/invalid-node-id",
+              "query/invalid-ref",
+              "query/invalid-predicate",
+              "query/invalid-adjacency",
+              "query/invalid-continuity",
+              "query/invalid-convexity",
+              "query/invalid-propagation",
+              "query/invalid-provenance",
+              "query/invalid-split-side",
+              "query/invalid-pattern-names",
+              "query/invalid-anchor",
+              "query/invalid-variable-name",
+              "query/invalid-selection",
+              "query/invalid-range",
+              "query/invalid-filter",
+              "query/invalid-order",
+              "query/invalid-diagnostic",
+              "query/invalid-resolution",
+              "query/missing-anchor-binding",
+              "query/duplicate-anchor-binding",
+              "query/anchor-query-hash-mismatch",
+              "query/missing-output-anchor-binding",
+              "query/duplicate-output-anchor-binding",
+              "query/output-anchor-hash-mismatch",
+              "query/invalid-compiled-query",
+              "query/stale-compiled-query",
+              "query/invalid-snapshot",
+              "query/invalid-value",
+              "query/op-local-domain",
+              "query/unsupported-anchor-kind",
+              "query/legacy-unresolved"
+            ]
+          },
+          {
+            "type": "object"
+          }
+        ]
+      },
       "FeatureFormField": {
         "type": "object",
         "properties": {
@@ -3329,16 +7027,2181 @@
           "kind"
         ]
       },
+      "RegionId": {
+        "type": "object"
+      },
+      "SketchProjectionErrorDto": {
+        "type": "object",
+        "properties": {
+          "refId": {
+            "type": "number"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SketchExternalRef"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "projection-source-missing",
+              "projection-source-ambiguous",
+              "projection-non-exact",
+              "projection-degenerate",
+              "projection-unsupported",
+              "projection-forward-reference",
+              "projection-cross-project",
+              "projection-cycle",
+              "projection-snapshot-missing",
+              "projection-snapshot-stale",
+              "projection-pierce-miss",
+              "projection-pierce-ambiguous",
+              "projection-source-changed-type",
+              "projection-external-refs-omitted"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SketchDefinitionV2": {
+        "type": "object",
+        "properties": {
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "plane": {
+            "$ref": "#/components/schemas/SketchPlaneRefV2"
+          },
+          "unitSystem": {
+            "$ref": "#/components/schemas/SketchUnitSystem"
+          },
+          "entities": {
+            "type": "object"
+          },
+          "vertices": {
+            "type": "object"
+          },
+          "constraints": {
+            "type": "object"
+          },
+          "externalRefs": {
+            "type": "object"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/SketchOrigin"
+          },
+          "migration": {
+            "$ref": "#/components/schemas/SketchMigrationInfo"
+          },
+          "editRelations": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "sketchId",
+          "paramsVersion",
+          "plane",
+          "unitSystem",
+          "entities",
+          "vertices",
+          "constraints",
+          "externalRefs",
+          "origin"
+        ]
+      },
+      "SketchPoint3": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "SketchVector3": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "CreateSketchV2SolveSummary": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SketchSolveStatus"
+          },
+          "dof": {
+            "type": "number"
+          },
+          "outputEligible": {
+            "type": "boolean"
+          },
+          "diagnostics": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "status",
+          "dof",
+          "outputEligible",
+          "diagnostics"
+        ]
+      },
+      "SketchMigrationReport": {
+        "type": "object",
+        "properties": {
+          "reportVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "tool": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dry-run"
+            ]
+          },
+          "zeroWrite": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string"
+          },
+          "documentToken": {
+            "type": "string"
+          },
+          "schemaVersion": {
+            "type": "string"
+          },
+          "formatReady": {
+            "type": "boolean"
+          },
+          "documentStatus": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "ready",
+              "blocked",
+              "up-to-date",
+              "unsupported"
+            ]
+          },
+          "classification": {
+            "$ref": "#/components/schemas/SketchMigrationDocumentClassification"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SketchMigrationReportCounts"
+          },
+          "sketches": {
+            "type": "object"
+          },
+          "issues": {
+            "type": "object"
+          },
+          "reportHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reportVersion",
+          "tool",
+          "mode",
+          "zeroWrite",
+          "reportId",
+          "generatedAt",
+          "documentToken",
+          "formatReady",
+          "documentStatus",
+          "classification",
+          "counts",
+          "sketches",
+          "issues",
+          "reportHash"
+        ]
+      },
+      "SketchOutput": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/PersistedRefScope"
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "object"
+          },
+          "vertices": {
+            "type": "object"
+          },
+          "curves": {
+            "type": "object"
+          },
+          "regions": {
+            "type": "object"
+          },
+          "wires": {
+            "type": "object"
+          },
+          "diagnostics": {
+            "type": "object"
+          },
+          "validity": {
+            "$ref": "#/components/schemas/SketchOutputValidity"
+          }
+        },
+        "required": [
+          "scope",
+          "sketchId",
+          "sketchRevision",
+          "designHash",
+          "entities",
+          "vertices",
+          "curves",
+          "regions",
+          "wires",
+          "diagnostics",
+          "validity"
+        ]
+      },
+      "FaceRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "face"
+            ]
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          },
+          "faceId": {
+            "$ref": "#/components/schemas/FaceId"
+          }
+        },
+        "required": [
+          "kind",
+          "bodyId",
+          "faceId"
+        ]
+      },
+      "ExtrudeVertexRef": {
+        "type": "object",
+        "properties": {
+          "sketchId": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "number"
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end",
+              "center"
+            ]
+          }
+        },
+        "required": [
+          "sketchId",
+          "entityId",
+          "part"
+        ]
+      },
+      "ExtrudeVertexRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "point",
+              "vertex"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/SketchEntityId"
+          },
+          "vertexId": {
+            "$ref": "#/components/schemas/SketchVertexId"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SketchVertexRole"
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId",
+          "entityId"
+        ]
+      },
+      "ExtrudeSecondDirection": {
+        "type": "object",
+        "properties": {
+          "endBound": {
+            "type": "string",
+            "enum": [
+              "blind",
+              "throughAll"
+            ]
+          },
+          "distanceMm": {
+            "type": "number"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "forward",
+              "backward"
+            ]
+          }
+        },
+        "required": [
+          "endBound"
+        ]
+      },
       "BodyRef": {
         "type": "object",
         "properties": {
           "bodyKey": {
             "type": "string"
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          },
+          "refVersion": {
+            "type": "number",
+            "enum": [
+              2
+            ]
           }
         },
         "required": [
           "bodyKey"
         ]
+      },
+      "RevolveAxisRefV2": {
+        "type": "object",
+        "properties": {
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/SketchEntityId"
+          }
+        },
+        "required": [
+          "sketchId",
+          "entityId"
+        ]
+      },
+      "SweepParamsBySketch": {
+        "type": "object",
+        "properties": {
+          "profileSketchId": {
+            "type": "string"
+          },
+          "pathSketchId": {
+            "type": "string"
+          },
+          "profileRegionRefs": {
+            "type": "object"
+          },
+          "pathRefV2": {
+            "$ref": "#/components/schemas/SweepPathRefV2"
+          },
+          "path": {
+            "type": "object"
+          },
+          "bodyType": {
+            "type": "string",
+            "enum": [
+              "SOLID"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "new",
+              "add",
+              "remove"
+            ]
+          },
+          "isFrenet": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "profileSketchId",
+          "pathSketchId",
+          "bodyType"
+        ]
+      },
+      "SweepParamsByPath": {
+        "type": "object",
+        "properties": {
+          "profileSketchId": {
+            "type": "string"
+          },
+          "pathSketchId": {
+            "type": "object"
+          },
+          "profileRegionRefs": {
+            "type": "object"
+          },
+          "pathRefV2": {
+            "type": "object"
+          },
+          "path": {
+            "$ref": "#/components/schemas/SweepPathSpec"
+          },
+          "bodyType": {
+            "type": "string",
+            "enum": [
+              "SOLID"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "new",
+              "add",
+              "remove"
+            ]
+          },
+          "isFrenet": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "profileSketchId",
+          "path",
+          "bodyType"
+        ]
+      },
+      "MirrorPlaneLine": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "normal": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          }
+        },
+        "required": [
+          "origin",
+          "normal"
+        ]
+      },
+      "PatternSecondDirection": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "spacing": {
+            "type": "number"
+          },
+          "centered": {
+            "type": "boolean"
+          },
+          "axis": {
+            "type": "string",
+            "enum": [
+              "X",
+              "Y",
+              "Z"
+            ]
+          },
+          "spacingExpression": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "axis"
+        ]
+      },
+      "HoleVertexRef": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "number"
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end",
+              "center"
+            ]
+          }
+        },
+        "required": [
+          "entityId",
+          "part"
+        ]
+      },
+      "FaceExtrudeSplitLine": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "end": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "keepSide": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ]
+          },
+          "keepPoint": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "material",
+              "void"
+            ]
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "keepSide"
+        ]
+      },
+      "PatternAxisLine": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          },
+          "direction": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z"
+            ]
+          }
+        },
+        "required": [
+          "origin",
+          "direction"
+        ]
+      },
+      "FeaturePatternSecondDirection": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "spacing": {
+            "type": "number"
+          },
+          "axis": {
+            "$ref": "#/components/schemas/PatternAxisLine"
+          },
+          "centered": {
+            "type": "boolean"
+          },
+          "spacingExpression": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "axis"
+        ]
+      },
+      "DocumentToken": {
+        "type": "object"
+      },
+      "StableId": {
+        "type": "object"
+      },
+      "EntityQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "entity"
+            ]
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "body",
+              "face",
+              "edge",
+              "vertex",
+              "plane",
+              "curve",
+              "surface"
+            ]
+          },
+          "within": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "where": {
+            "$ref": "#/components/schemas/EntityPredicate"
+          }
+        },
+        "required": [
+          "kind",
+          "entity"
+        ]
+      },
+      "CreatedByQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "createdBy"
+            ]
+          },
+          "geometryOpId": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "body",
+              "face",
+              "edge",
+              "vertex",
+              "plane",
+              "curve",
+              "surface"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "geometryOpId"
+        ]
+      },
+      "ModifiedByQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "modifiedBy"
+            ]
+          },
+          "geometryOpId": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "body",
+              "face",
+              "edge",
+              "vertex",
+              "plane",
+              "curve",
+              "surface"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "geometryOpId"
+        ]
+      },
+      "SplitByQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "splitBy"
+            ]
+          },
+          "geometryOpId": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "front",
+              "back"
+            ]
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "face",
+              "edge",
+              "body"
+            ]
+          },
+          "toolId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "geometryOpId",
+          "side"
+        ]
+      },
+      "OwnerBodyQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ownerBody"
+            ]
+          },
+          "of": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          }
+        },
+        "required": [
+          "kind",
+          "of"
+        ]
+      },
+      "AdjacentQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "adjacent"
+            ]
+          },
+          "of": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "facesOfEdges",
+              "edgesOfFaces",
+              "verticesOfEdges",
+              "edgesOfVertices",
+              "facesOfFaces",
+              "bodiesOfEntities"
+            ]
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "body",
+              "face",
+              "edge",
+              "vertex",
+              "plane",
+              "curve",
+              "surface"
+            ]
+          },
+          "sameBody": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "of",
+          "relation",
+          "entity"
+        ]
+      },
+      "TangentQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tangent"
+            ]
+          },
+          "of": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "face",
+              "edge"
+            ]
+          },
+          "continuity": {
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "G3"
+            ]
+          },
+          "tolerance": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "of",
+          "entity"
+        ]
+      },
+      "ConvexityQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "convexity"
+            ]
+          },
+          "of": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "value": {
+            "type": "string",
+            "enum": [
+              "convex",
+              "concave",
+              "tangent"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "of",
+          "value"
+        ]
+      },
+      "PatternQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pattern"
+            ]
+          },
+          "seed": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "patternOpId": {
+            "type": "string"
+          },
+          "instanceNames": {
+            "type": "object"
+          },
+          "includeSeed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "seed",
+          "includeSeed"
+        ]
+      },
+      "PropagateQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "propagate"
+            ]
+          },
+          "seed": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/PropagationRuleV2"
+          }
+        },
+        "required": [
+          "kind",
+          "seed",
+          "rule"
+        ]
+      },
+      "UpstreamFeatureQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "upstreamFeature"
+            ]
+          },
+          "featureId": {
+            "$ref": "#/components/schemas/FeatureInstanceId"
+          },
+          "portId": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "body",
+              "face",
+              "edge",
+              "vertex",
+              "plane",
+              "curve",
+              "surface"
+            ]
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "created",
+              "modified",
+              "all"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "featureId"
+        ]
+      },
+      "VariableQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "variable"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ]
+      },
+      "TrackThroughMergeQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "trackThroughMerge"
+            ]
+          },
+          "mergeOpId": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          }
+        },
+        "required": [
+          "kind",
+          "mergeOpId",
+          "source"
+        ]
+      },
+      "UnionQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "union"
+            ]
+          },
+          "operands": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "operands"
+        ]
+      },
+      "IntersectQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "intersect"
+            ]
+          },
+          "operands": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "operands"
+        ]
+      },
+      "SubtractQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "subtract"
+            ]
+          },
+          "left": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          },
+          "right": {
+            "$ref": "#/components/schemas/QuerySpecV2Node"
+          }
+        },
+        "required": [
+          "kind",
+          "left",
+          "right"
+        ]
+      },
+      "LiteralQuerySpecV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "literal"
+            ]
+          },
+          "refs": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "refs"
+        ]
+      },
+      "SketchPlaneRefV2": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/PersistentRefV2"
+          },
+          "resolvedFrame": {
+            "$ref": "#/components/schemas/SketchPlaneFrame"
+          }
+        },
+        "required": [
+          "ref",
+          "resolvedFrame"
+        ]
+      },
+      "SketchUnitSystem": {
+        "type": "object",
+        "properties": {
+          "length": {
+            "type": "string",
+            "enum": [
+              "mm"
+            ]
+          },
+          "angle": {
+            "type": "string",
+            "enum": [
+              "rad"
+            ]
+          }
+        },
+        "required": [
+          "length",
+          "angle"
+        ]
+      },
+      "SketchOrigin": {
+        "type": "object",
+        "properties": {
+          "featureInstanceId": {
+            "$ref": "#/components/schemas/FeatureInstanceId"
+          },
+          "createdByOpId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "featureInstanceId"
+        ]
+      },
+      "SketchMigrationInfo": {
+        "type": "object",
+        "properties": {
+          "migrationId": {
+            "type": "string"
+          },
+          "sourceParamsHash": {
+            "type": "string"
+          },
+          "migratedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "migrationId",
+          "sourceParamsHash",
+          "migratedAt"
+        ]
+      },
+      "SketchSolveStatus": {
+        "type": "object"
+      },
+      "SketchMigrationDocumentClassification": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "mappable",
+              "needs-review",
+              "recreate-only",
+              "already-v2"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "empty"
+            ]
+          }
+        ]
+      },
+      "SketchMigrationReportCounts": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "mappable": {
+            "type": "number"
+          },
+          "needsReview": {
+            "type": "number"
+          },
+          "recreateOnly": {
+            "type": "number"
+          },
+          "alreadyV2": {
+            "type": "number"
+          },
+          "legacy": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "number"
+          },
+          "entities": {
+            "type": "number"
+          },
+          "vertices": {
+            "type": "number"
+          },
+          "constraints": {
+            "type": "number"
+          },
+          "dimensions": {
+            "type": "number"
+          },
+          "externalRefs": {
+            "type": "number"
+          },
+          "regions": {
+            "type": "number"
+          },
+          "unresolvedItems": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "mappable",
+          "needsReview",
+          "recreateOnly",
+          "alreadyV2",
+          "legacy",
+          "blocked",
+          "entities",
+          "vertices",
+          "constraints",
+          "dimensions",
+          "externalRefs",
+          "regions",
+          "unresolvedItems"
+        ]
+      },
+      "SketchOutputValidity": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "outputEligible": {
+            "type": "boolean"
+          },
+          "solveStatus": {
+            "$ref": "#/components/schemas/SketchSolveStatus"
+          },
+          "solvedHash": {
+            "type": "string"
+          },
+          "sketchRevision": {
+            "$ref": "#/components/schemas/SketchRevision"
+          }
+        },
+        "required": [
+          "valid",
+          "outputEligible",
+          "solveStatus",
+          "solvedHash",
+          "sketchRevision"
+        ]
+      },
+      "FaceId": {
+        "type": "object"
+      },
+      "SketchEntityId": {
+        "type": "object"
+      },
+      "SketchVertexId": {
+        "type": "object"
+      },
+      "SketchVertexRole": {
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "start"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "end"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "center"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "point"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "anchor"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "majorAxis"
+            ]
+          },
+          {
+            "type": "string",
+            "enum": [
+              "minorAxis"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "vertex": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "vertex"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "corner": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "corner"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "controlPoint": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "controlPoint"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "fitPoint": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "fitPoint"
+            ]
+          }
+        ]
+      },
+      "SweepPathRefV2": {
+        "type": "object",
+        "properties": {
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/SketchEntityId"
+          }
+        },
+        "required": [
+          "sketchId",
+          "entityId"
+        ]
+      },
+      "SweepPathSpec": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "polyline"
+                ]
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SweepPathPoint"
+                }
+              },
+              "closed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "points"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "spline3d"
+                ]
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SweepPathPoint"
+                }
+              },
+              "pointMode": {
+                "type": "string",
+                "enum": [
+                  "interpolate",
+                  "control"
+                ]
+              },
+              "closed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "points"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "helix"
+                ]
+              },
+              "origin": {
+                "$ref": "#/components/schemas/SweepPathPoint"
+              },
+              "axis": {
+                "$ref": "#/components/schemas/SweepPathPoint"
+              },
+              "radius": {
+                "type": "number"
+              },
+              "pitch": {
+                "type": "number"
+              },
+              "turns": {
+                "type": "number"
+              },
+              "handedness": {
+                "type": "string",
+                "enum": [
+                  "right",
+                  "left"
+                ]
+              },
+              "startDirection": {
+                "$ref": "#/components/schemas/SweepPathPoint"
+              }
+            },
+            "required": [
+              "kind",
+              "origin",
+              "axis",
+              "radius",
+              "pitch",
+              "turns",
+              "handedness"
+            ]
+          }
+        ]
+      },
+      "EntityPredicate": {
+        "type": "object",
+        "properties": {
+          "bodyKind": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "sheet",
+              "wire",
+              "curve",
+              "point",
+              "plane",
+              "mateConnector",
+              "composite"
+            ]
+          },
+          "geometry": {
+            "type": "string",
+            "enum": [
+              "planar",
+              "cylindrical",
+              "conical",
+              "spherical",
+              "other"
+            ]
+          },
+          "construction": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PropagationRuleV2": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "protrusion",
+                  "pocket",
+                  "hole",
+                  "fillet",
+                  "bounded"
+                ]
+              },
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "face"
+                ]
+              },
+              "boundary": {
+                "$ref": "#/components/schemas/QuerySpecV2Node"
+              }
+            },
+            "required": [
+              "operator",
+              "domain"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "tangent"
+                ]
+              },
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "face",
+                  "edge"
+                ]
+              },
+              "continuity": {
+                "type": "string",
+                "enum": [
+                  "G1",
+                  "G2",
+                  "G3"
+                ]
+              },
+              "tolerance": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "operator",
+              "domain"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "loop"
+                ]
+              },
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "edge"
+                ]
+              },
+              "chain": {
+                "type": "string",
+                "enum": [
+                  "closedLoop",
+                  "connected"
+                ]
+              }
+            },
+            "required": [
+              "operator",
+              "domain",
+              "chain"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "equal"
+                ]
+              },
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "edge"
+                ]
+              },
+              "measure": {
+                "type": "string",
+                "enum": [
+                  "length",
+                  "radius"
+                ]
+              },
+              "tolerance": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "operator",
+              "domain",
+              "measure"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "parallel"
+                ]
+              },
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "edge"
+                ]
+              },
+              "tolerance": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "operator",
+              "domain"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "pattern"
+                ]
+              },
+              "domain": {
+                "type": "string",
+                "enum": [
+                  "face",
+                  "edge"
+                ]
+              },
+              "patternOpId": {
+                "type": "string"
+              },
+              "instanceNames": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "operator",
+              "domain"
+            ]
+          }
+        ]
+      },
+      "PersistentRefV2": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/BodyIdRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/FaceRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/EdgeRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/VertexRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/PlaneRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/CurveRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/SurfaceRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/RegionRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/PartRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/FeatureRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/SketchRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/SketchEntityRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/SketchVertexRefV2"
+          },
+          {
+            "$ref": "#/components/schemas/MateConnectorRefV2"
+          }
+        ]
+      },
+      "SweepPathPoint": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "BodyIdRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "body"
+            ]
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          }
+        },
+        "required": [
+          "kind",
+          "bodyId"
+        ]
+      },
+      "VertexRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vertex"
+            ]
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          },
+          "vertexId": {
+            "$ref": "#/components/schemas/VertexId"
+          }
+        },
+        "required": [
+          "kind",
+          "bodyId",
+          "vertexId"
+        ]
+      },
+      "PlaneRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plane"
+            ]
+          },
+          "planeId": {
+            "$ref": "#/components/schemas/PlaneId"
+          }
+        },
+        "required": [
+          "kind",
+          "planeId"
+        ]
+      },
+      "CurveRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "curve"
+            ]
+          },
+          "curveId": {
+            "$ref": "#/components/schemas/CurveId"
+          }
+        },
+        "required": [
+          "kind",
+          "curveId"
+        ]
+      },
+      "SurfaceRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "surface"
+            ]
+          },
+          "surfaceId": {
+            "$ref": "#/components/schemas/SurfaceId"
+          }
+        },
+        "required": [
+          "kind",
+          "surfaceId"
+        ]
+      },
+      "RegionRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "region"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "regionId": {
+            "$ref": "#/components/schemas/RegionId"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "sketchRevision": {
+            "type": "number"
+          },
+          "designHash": {
+            "type": "string"
+          },
+          "paramsVersion": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId",
+          "regionId",
+          "paramsVersion"
+        ]
+      },
+      "PartRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "part"
+            ]
+          },
+          "partId": {
+            "$ref": "#/components/schemas/PartId"
+          }
+        },
+        "required": [
+          "kind",
+          "partId"
+        ]
+      },
+      "FeatureRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature"
+            ]
+          },
+          "featureInstanceId": {
+            "$ref": "#/components/schemas/FeatureInstanceId"
+          },
+          "portId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "featureInstanceId"
+        ]
+      },
+      "SketchRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sketch"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId"
+        ]
+      },
+      "SketchEntityRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sketchEntity"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/SketchEntityId"
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId",
+          "entityId"
+        ]
+      },
+      "SketchVertexRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sketchVertex"
+            ]
+          },
+          "sketchId": {
+            "$ref": "#/components/schemas/SketchId"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/SketchEntityId"
+          },
+          "vertexId": {
+            "$ref": "#/components/schemas/SketchVertexId"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SketchVertexRole"
+          }
+        },
+        "required": [
+          "kind",
+          "sketchId",
+          "entityId",
+          "vertexId"
+        ]
+      },
+      "MateConnectorRefV2": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mateConnector"
+            ]
+          },
+          "mateConnectorId": {
+            "$ref": "#/components/schemas/MateConnectorId"
+          },
+          "bodyId": {
+            "$ref": "#/components/schemas/BodyId"
+          },
+          "ownerFeatureInstanceId": {
+            "$ref": "#/components/schemas/FeatureInstanceId"
+          }
+        },
+        "required": [
+          "kind",
+          "mateConnectorId"
+        ]
+      },
+      "VertexId": {
+        "type": "object"
+      },
+      "PlaneId": {
+        "type": "object"
+      },
+      "CurveId": {
+        "type": "object"
+      },
+      "SurfaceId": {
+        "type": "object"
+      },
+      "MateConnectorId": {
+        "type": "object"
       }
     }
   },
@@ -3354,6 +9217,83 @@
     "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts"
   ],
   "x-luban-warnings": [
-    "unsupported type syntax '[string, string]' — emitted as free-form object"
+    "unresolved type 'HistoryTreeReadResultV1' in luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts — emitted as free-form object",
+    "unresolved type 'HistorySketchTreeReadResultV192' in luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchEditOpV2[]' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchEditIdMapEntryV2[]' — emitted as free-form object",
+    "unresolved type 'ElementGeometryDataEntry' in luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts — emitted as free-form object",
+    "derived type 'Omit<Placement3dProps, \"bbox\">' emitted as free-form object — see source declaration",
+    "unsupported type syntax 'typeof QUERY_SPEC_VERSION_V2' — emitted as free-form object",
+    "unsupported type syntax 'readonly ResolvedAnchorBindingV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly ResolvedOutputAnchorBindingV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly QueryDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchEditIdMapEntryV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchEditIdMapEntryV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly string[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly string[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchMigrationApplySketch[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly string[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchMigrationVerifyCheck[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly string[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchMigrationVerifySketch[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchMigrationVerifyOutput[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'readonly RegionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly RegionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly RegionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly RegionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly HolePositionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax '[\r\n    { x: number; y: number; z: number },\r\n    { x: number; y: number; z: number },\r\n    { x: number; y: number; z: number },\r\n  ]' — emitted as free-form object",
+    "derived type 'Extract<ExtrudeEndBound, \"blind\" | \"throughAll\">' emitted as free-form object — see source declaration",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'QueryResolutionBaseV2 & {\r\n      readonly status: \"resolved\";\r\n      readonly refs: readonly PersistentRefV2[];\r\n      readonly outputRefs: readonly OutputRef[];\r\n      readonly queryHashRoot: string;\r\n      readonly resolutionDigest: string;\r\n      readonly cardinality?: QueryCardinality;\r\n    }' — emitted as free-form object",
+    "unsupported type syntax 'QueryResolutionBaseV2 & {\r\n      readonly status: \"stale\";\r\n      readonly reason: \"missing\" | \"revision\" | \"deleted\" | \"legacy\";\r\n      readonly queryHashRoot?: string;\r\n      readonly resolutionDigest?: string;\r\n    }' — emitted as free-form object",
+    "unsupported type syntax 'QueryResolutionBaseV2 & {\r\n      readonly status: \"ambiguous\";\r\n      readonly reason: \"multipleMatches\";\r\n      readonly candidates: readonly PersistentRefV2[];\r\n      readonly outputCandidates?: readonly OutputRef[];\r\n      readonly queryHashRoot?: string;\r\n      readonly resolutionDigest?: string;\r\n    }' — emitted as free-form object",
+    "unsupported type syntax 'QueryResolutionBaseV2 & {\r\n      readonly status: \"unsupported\";\r\n      readonly reason: string;\r\n      readonly queryHashRoot?: string;\r\n      readonly resolutionDigest?: string;\r\n    }' — emitted as free-form object",
+    "unsupported type syntax '(typeof QUERY_RESOLVE_ERROR_CODES)[number]' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchEntityV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchVertexV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchConstraint[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchExternalRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchEditRelationV1[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchMigrationSketchReport[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchMigrationReportIssue[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchOutputEntity[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchOutputVertex[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchOutputCurve[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchOutputRegion[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchOutputWire[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly SketchDiagnostic[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly RegionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'never' — emitted as free-form object",
+    "unsupported type syntax 'never' — emitted as free-form object",
+    "unsupported type syntax 'readonly RegionRefV2[]' — emitted as free-form object",
+    "unsupported type syntax 'never' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [documentTokenBrand]: \"DocumentToken\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'readonly string[]' — emitted as free-form object",
+    "unsupported type syntax 'readonly [QuerySpecV2Node, QuerySpecV2Node, ...QuerySpecV2Node[]]' — emitted as free-form object",
+    "unsupported type syntax 'readonly [QuerySpecV2Node, QuerySpecV2Node, ...QuerySpecV2Node[]]' — emitted as free-form object",
+    "unsupported type syntax 'readonly PersistentRefV2[]' — emitted as free-form object",
+    "unsupported type syntax '(typeof SKETCH_SOLVE_STATUSES)[number]' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'readonly string[]' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object",
+    "unsupported type syntax 'string & { readonly [stableIdBrand]: \"StableId\" }' — emitted as free-form object"
   ]
 }

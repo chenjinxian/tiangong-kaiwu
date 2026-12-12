@@ -3,7 +3,7 @@
  * Licensed under the MIT License.
  *
  * CreateNamedVersionDialog（B-model P0 Task 5）：创建 Named Version 对话框——
- * 顶栏「保存版本」入口（PushChangesetDialog 退居 dock「推送」专用）：
+ * 顶栏「保存版本」入口：
  * - 版本名称必填（空/纯空白确认钮禁用，trim 口径）；描述可选；
  * - onConfirm 为 **Promise 通道**（宿主接 useNamedVersionActions.createNamedVersion
  *   ——有未保存变更时先 pushChanges 再命名）：成功走 IModelApp.notifications

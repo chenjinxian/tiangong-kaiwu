@@ -2,7 +2,7 @@
  * Copyright (c) LubanCAD. All rights reserved.
  * Licensed under the MIT License.
  *
- * 显示/渲染设置共享状态（2026-11-02）：ViewCube 下拉与右停靠 DisplaySettingsPanel
+ * 显示/渲染设置共享状态（2026-11-02）：ViewCube 下拉与显示设置
  * 共用同一实例（单一真源）。localStorage 持久化；viewport 就绪/设置变化即时应用；
  * background='theme' 跟随 data-theme observer，自定义背景优先。
  */

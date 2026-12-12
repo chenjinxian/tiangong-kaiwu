@@ -9,7 +9,7 @@
  *   一致的紧凑相机/渲染菜单（等轴测/正二等轴测/正三轴测、图形首选项、
  *   缩放、透视、带边着色子菜单、消除隐藏边子菜单、高质量视图）。
  * - 菜单未实现项（命名视图/上一视图/法向草图开关/相切边/边界边/剖视）
- *   按用户裁决隐藏；完整渲染参数仍在右停靠 DisplaySettingsPanel。
+ *   按用户裁决隐藏；完整渲染参数见显示设置 hook（useDisplaySettings）。
  * - 纯 core-frontend + iTwinUI 图标，不引入 AppUI。
  */
 import React from 'react';

@@ -85,6 +85,7 @@
 | [evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md](./evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md) | E0–E4 证据记录模板 |
 | [evidence/TRUE-STACK-RUNBOOK-2026-12-12.md](./evidence/TRUE-STACK-RUNBOOK-2026-12-12.md) | 真栈验证手册 |
 | [evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md](./evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md) | VS-0 基线 preflight：spec 已建、静态校验通过、true-stack **BLOCKED**（契约/栈/native 前置） |
+| [evidence/S2-DEAD-CODE-AUDIT-2026-12-12.md](./evidence/S2-DEAD-CODE-AUDIT-2026-12-12.md) | S2 单轨清理 E1 审计：内部 V1 信封/8 组死代码删除/OpenAPI 重生成；真栈未执行 |
 
 ## 5. 研究、规格与参考
 

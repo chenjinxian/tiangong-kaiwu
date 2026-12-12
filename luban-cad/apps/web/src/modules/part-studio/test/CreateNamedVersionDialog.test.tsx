@@ -7,7 +7,7 @@
 //
 // 定位：组件行为验收层；@itwin/core-frontend 钉形 mock（notifications 可观测），
 // 真实 i18n 参与（setup.ts 全局词库 zh-CN 基线）。本仓不挂 jest-dom：禁用
-// 判定用 disabled/aria-disabled 双口径（PushChangesetDialog.test 同款）。
+// 判定用 disabled/aria-disabled 双口径。
 
 import type React from 'react';
 import { act, render, screen, within } from '@testing-library/react';
