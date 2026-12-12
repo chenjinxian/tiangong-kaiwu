@@ -29,7 +29,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, type APIRequestContext } from '@playwright/test';
+import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import {
   B_MODEL_MARKER,
   B_SEED_IMODEL_NAME,
@@ -72,6 +72,19 @@ export const SEED_AND_OPEN_TIMEOUT_MS = SEED_RESET_TIMEOUT_MS + 300_000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Baseline 轮询的 fail-fast：401/403/429（会话轮换或 Hub 限流）以及任何其它
+ * 非 2xx 必须在解析 body 前直接失败，不能退化成 110×5s 的空转轮询。
+ */
+function assertPollResponseOk(response: APIResponse, label: string): void {
+  if (response.ok()) return;
+  const status = response.status();
+  const hint = status === 401 || status === 403 || status === 429
+    ? '；认证会话可能已轮换或 Hub 限流，停止轮询'
+    : '';
+  throw new Error(`${label} 状态查询失败：HTTP ${status}${hint}`);
 }
 
 /**
@@ -172,6 +185,7 @@ export async function resetSeedImodel(
     const detail = await request.get(`/imodels/${seedImodel.id}`, {
       headers: authHeaders(accessToken),
     });
+    assertPollResponseOk(detail, `种子 ${imodelName}`);
     const body = (await detail.json()) as { iModel?: { state?: string } };
     state = body.iModel?.state ?? 'unknown';
     if (state === 'initialized') break;
@@ -346,6 +360,7 @@ export async function resetFixtureImodel(
   let state = 'unknown';
   for (let i = 0; i < 110; i++) {
     const detail = await request.get(`/imodels/${imodelId}`, { headers: authHeaders(accessToken) });
+    assertPollResponseOk(detail, `夹具 ${opts.imodelName}`);
     state = ((await detail.json()) as { iModel?: { state?: string } }).iModel?.state ?? 'unknown';
     if (state === 'initialized') break;
     if (state === 'failed' || state === 'missingFiles') {
