@@ -1,9 +1,8 @@
 # S4f 真栈 E2 证据：v2 RPC 读写/零写/重开（2026-12-12）
 
 > **状态：E2/E3 source-mode 证据（v2 RPC、create/extrude、mirror 正例）+ candidate**
-> **artifact-layout (local, non-release) 复跑（E2/E3/mirror 正例、solver 冲突零写）；**
-> **release artifact-mode、全量 mirror/负例（尝试失败于 Hub 429）、人类 QA 未完成；**
-> **不是 S4f 完成、不是产品启用、不是能力**
+> **artifact-layout (local, non-release) 复跑（E2/E3、mirror 全量正例+负例、solver 冲突零写）；**
+> **release artifact-mode、人类 QA 未完成；不是 S4f 完成、不是产品启用、不是能力**
 > **`supported/full`、不是发布。S4a 规划器未接线，本证据不证明 S4a 工具可用。**
 >
 > 本文件只记录可复核的命令/结果与失败事实；原始 JSON/日志保留在仓外临时目录，
@@ -117,7 +116,8 @@
     seed-only 500 mm³ 零写检查 → redo 恢复 → 冷重开 volume/regions/relation/generated IDs 保持；
   - 这提供了**设计+输出分组的正例 undo 证据**（Mirror relation 与其输出区域同一次 undo 移除），
     但仍是 source-mode、单正例、非 artifact-mode、非人类 QA 签收。
-- 全量 mirror 套件（负例/多用例）尚未在串行模式重跑；不得把正例通过写成“mirror 全量通过”。
+- source-mode 的全量 mirror 套件（负例/多用例）尚未在串行模式重跑；candidate artifact-layout
+  的全量正例+负例见 §4.4。不得把任一正例通过单独写成“mirror 全量通过”。
 
 ## 4. Candidate artifact-layout (local, non-release) 复跑（2026-12-12）
 
@@ -158,12 +158,24 @@
 - 直接串行 Playwright `-g "one createRelation"`：**2 passed（1 auth setup + 1 mirror 正例）**，1.5m。
 - 覆盖：volume ≈1000；undo #1 移除 extrude、undo #2 移除 relation；seed-only 500 mm³
   零写；redo；冷重开。**仅正例**。
-- 全量串行复跑（positive + negative，2026-12-12 23:28–23:35）**失败**：auth setup 通过，
+- 全量串行第一次尝试（positive + negative，2026-12-12 23:28–23:35）**失败**：auth setup 通过，
   两个 feature 用例均在 editor 连接阶段失败（`连接失败；重开已用=2`，scope 停在
   `part-studio-scope-loading: 正在解析 Part Studio…`，MS `/health` 200）；Hub 日志显示
   4 次 `POST /auth/email/login` → 429、2 次 200；MS 日志会话均 `briefcases=0`。未到达任何
-  Mirror/负例产品断言，归类为共享 admin 身份 Hub 认证限流/harness，**不是** Mirror 产品失败；
-  **全量/负例仍未证明**。
+  Mirror/负例产品断言，归类为共享 admin 身份 Hub 认证限流/harness，**不是** Mirror 产品失败。
+- **冷却后全量串行重跑 PASS**（2026-12-13 00:06:27 起，positive + negative）：
+  **3 expected（1 auth setup + 正例 + 负例）/ 0 unexpected / 0 skipped / 0 flaky**，
+  2.7m，exit 0；1 worker、retries=0。Hub 窗口 0 次 429；缓存 refresh 401 后按设计
+  回退一次 login 200，另有 2 次内部 node service login 200。
+  - 正例：Mirror relation `state=active`、generated 4 entities/4 vertices、
+    `reflectionResidualMax=0`、rev=9；2 regions 各 100 mm²；extrude volume
+    `999.9999999999998`（relerr 2.27e-16）；undo #1 extrude、undo #2 relation（regions 2→1）；
+    seed-only 500 mm³ 零写；redo；冷重开 volume/regions/relation/generated IDs 保持。
+  - 负例：seed 几何在镜像线上，toast `sketch/relation-invalid @ editRelations.seedEntityIds`；
+    **zero applySketchEdit**，rev=3、designHash 不变、editRelations=0、volume
+    `499.99999999999994`（500 mm³ unchanged）。
+  - 结论：**candidate artifact-layout 的全量 mirror 正例+负例通过**；仍非 release
+    artifact-mode、非人类 QA。
 
 ### 4.5 Solver 冲突/过约束零写（candidate artifact-layout）
 
@@ -186,8 +198,8 @@
 
 ### 4.6 认证、清理与非宣称
 
-- E2/E3/mirror 正例运行窗口无 429，auth logins 200；全量 mirror 尝试的 429 见 §4.4。
-  候选 MS/代理已停止；候选目录保持本地/gitignored。
+- E2/E3/mirror 正例与全量重跑窗口无 429，auth logins 200；全量 mirror 首次尝试的
+  429 见 §4.4。候选 MS/代理已停止；候选目录保持本地/gitignored。
 - 不宣称：release artifact、artifact-mode 发布、人类 QA、S4f 完成或能力 `full`。
 - 关键发现：现有本地 `dist-backend` 的 1.86.0（本地 dirty 重建，非 fetched release）
   无法承载 X-42/1.92 私有 dist（其 `@itwin` 副本早于被导入 API）。真正的 artifact-mode
@@ -198,8 +210,8 @@
 
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
 - **E3 create/extrude：PASS（主运行+独立复跑）**：native 39-op 对齐后通过，覆盖 UI 草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed。
-  **Mirror UI：正例 PASS（串行/清 session，2/2），全量/负例未证明（全量尝试失败于 editor 连接/Hub 429）**；此前失败为 Hub 429 与共享 session 轮换的 harness 问题。
-- **Candidate artifact-layout (local, non-release)：E2 2 passed（17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s）、E3 create/extrude 2 passed（33.8s）、mirror 正例 2 passed（1.5m）通过**；
+  **Mirror UI：正例 PASS（串行/清 session），candidate artifact-layout 全量正例+负例 PASS（3 expected/2.7m）**；首次全量尝试失败为 Hub 429/共享身份限流（harness），冷却后通过。
+- **Candidate artifact-layout (local, non-release)：E2 2 passed（17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s）、E3 create/extrude 2 passed（33.8s）、mirror 正例 2 passed（1.5m）与 mirror 全量正例+负例 3 expected（2.7m）通过**；
   仍非 release artifact、非 artifact-mode 发布、非人类 QA。E2 首次总时长约 187s（cold briefcase
   下载约 174s）后 editor open 超时，harness 需计入或预热。Solver 冲突零写已覆盖（deep-equal
   复跑实际执行）；公共码仍是通用 `sketch/edit-batch-invalid`（内部稳定码在 error），冗余未覆盖。

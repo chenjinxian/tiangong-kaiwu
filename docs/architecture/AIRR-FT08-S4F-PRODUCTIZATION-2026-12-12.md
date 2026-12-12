@@ -52,8 +52,8 @@
 | Native 39-op | 本地对齐 | 构建 + handshake smoke（interface 2/opCount 39/exact-match）+ 本地部署；**不是发布 provenance** |
 | Candidate artifact-layout | 本地组装，非发布 | gitignored `dist-backend/` 内：私有 dist（含 X-42）+ 公开 shared 1.92.0 dist + 本地 39-op native overlay + source-built itwin core/editor 物理副本（非 reparse point）；无覆盖 candidate overlay 的 release tag/manifest/provenance/SBOM/签名/digest-pinned 配对（目录内旧 1.86 base provenance 不描述 overlay） |
 | 冷开预算 | 发现（candidate artifact-layout） | E2 首次尝试总时长约 187s（failed test 3.0m），其中 cold briefcase 下载约 174s；editor open 超时；不是 Hub/Azurite 错误/429。E2/E3 harness 预算需计入或预热缓存 |
-| Mirror UI | **正例 PASS（source-mode，串行）** | 2 passed（1 auth setup + 1 mirror 正例）、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。全量/负例未证明（后续全量尝试失败于 Hub 429/editor 连接） |
-| Mirror UI | **正例 PASS（candidate artifact-layout, local, non-release）** | 直接串行 Playwright `-g "one createRelation"` 2 passed（1 auth setup + 1 mirror 正例），1.5m；volume ≈1000；undo #1 extrude、undo #2 relation；seed-only 500 mm³ 零写；redo；冷重开。仅正例。全量串行（positive+negative）尝试失败于 editor 连接：Hub 4×429 login、MS `briefcases=0`，未达产品断言；全量/负例仍未证明 |
+| Mirror UI | **正例 PASS（source-mode，串行）** | 2 passed（1 auth setup + 1 mirror 正例）、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。source-mode 全量/负例未重跑 |
+| Mirror UI | **正例+负例 PASS（candidate artifact-layout, local, non-release）** | 单正例 2 passed（1.5m）；全量串行 positive+negative **3 expected（auth+正例+负例）/0 failed/0 flaky，2.7m**。正例：relation rev=9、2×100 mm²、volume 999.9999999999998、undo #1 extrude/#2 relation、seed-only 500 mm³ 零写、redo、冷重开。负例：seed-on-axis → `sketch/relation-invalid` toast、zero applySketchEdit、500 mm³ unchanged。首次全量尝试因 Hub 4×429/共享身份失败（harness）；冷却后 0 429 通过 |
 | Solver 冲突/过约束 | **PASS（candidate artifact-layout 真栈负例）** | 不可满足批次（新点 fix + 线起点 fix + coincident）被判 over-constrained，零写；公共码为通用 `sketch/edit-batch-invalid`，`error` 暴露内部稳定码 `sketch/solve-overconstraint` 与 zero write；设计头与五组 ECSql 在提交后 deep-equal 复跑（2 passed/20.2s）中逐字不变。冗余（REDUNDANT_OKAY 警告）未覆盖 |
 | Solver 公共稳定码 | 残差 | 冲突/过约束没有一等公共 code（仅 error 字符串内稳定码、无结构化 diagnostics）；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed 不假成功 |
 | Output 失败 receipt | 未实现 | 设计先提交、输出第二内部事务；无 `outputState` |
@@ -156,10 +156,10 @@ SKETCH_V2_RELATIONS=<待决策>         # 纳入则需 mirror E3；排除则关�
 | 风险 | 处置 |
 |---|---|
 | D-A13 目标与当前保守默认冲突 | 决策包；S4f 建议 A，另立目标 ADR |
-| 分组 undo 仅正例（source-mode + candidate artifact-layout）；release artifact-mode/全量未证 | 加窄专用 E3 或 mirror 全量；未过不发 |
+| 分组 undo 已在 source-mode 与 candidate artifact-layout 正例/全量 mirror 复现；release artifact-mode 未证 | 保持 mirror 全量门；未过不发 |
 | solver 冲突公共码为通用 `sketch/edit-batch-invalid` | 内部稳定码仅在 `error`；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed |
 | outputState 缺失 | additive 或书面偏差 |
-| mirror UI 环境/harness 失败（全量复跑遇 Hub 4×429、MS briefcases=0） | 冷却后单进程重跑；清 session；独立身份；seed 轮询 401/403/429 fail-fast |
+| mirror UI 环境/harness 失败（首次全量遇 Hub 4×429、MS briefcases=0；冷却后 0 429 通过） | 冷却后单进程重跑；清 session；独立身份；seed 轮询 401/403/429 fail-fast |
 | release artifact/provenance 缺 | release owner；本地 source-mode 不算 |
 | native 39-op 无 release provenance | native owner 提供 digest/handshake |
 | relations profile 未定 | Owner/CCB 决定；web 与 backend 一致 |

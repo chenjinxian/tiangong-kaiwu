@@ -48,8 +48,8 @@
 
 **已有前置证据（不作为本表 PASS）**：
 `S4F-TRUE-STACK-E2-RPC-2026-12-12.md` 记录 source-mode E2 2/2+2/2、E3 create/extrude
-2/2+2/2，以及 candidate artifact-layout (local, non-release) E2/E3/mirror 正例与 solver
-冲突零写负例；mirror 全量/负例尝试失败于 editor 连接（Hub 429），未证明。均不是
+2/2+2/2，以及 candidate artifact-layout (local, non-release) E2/E3、mirror 正例与全量
+正例+负例（3 expected/2.7m，负例零写/500 mm³ unchanged）、solver 冲突零写负例。均不是
 release artifact-mode，不是人类 QA 签收。
 
 ## 4. 负例/零写清单（占位）
