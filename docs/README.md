@@ -2,7 +2,7 @@
 
 > **命名口径（2026-12-12 Owner 指令）**：平台 **玄镜**；产品 **玄镜CAD（Xuanjing CAD）**；自研几何内核 **玄机几何内核**；自研约束求解器 **玄机约束求解器**；公司 **云基智慧工程股份有限公司**。代码标识符、包名与路径（`luban-cad`、`@luban-cad/*`、`Luban*`、`luban-backend` 等）暂不重命名，以代码为准。
 >
-> **当前阶段**：任务理清 + 目标架构（Proposed）。**7 个 ADR/冻结包已条件批准（Owner/ARB/CCB signed by chenjinxian under X-39；CCB-20261212-001 Conditional Approved；冻结矩阵 §2.4 architecture conditional；interface/schema 未冻结）；VS-0 可开工但尚未开工，M15 无 E2/E3 证据；v1 产品路径可运行，v2/1.92/1.0.6/1.0.7 default-off；Owner 已批准部分 AIRR/ADR 文档方向，但无 CCB/ARB/G2 冻结、无发布；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。
+> **当前阶段**：任务理清 + 目标架构（Proposed）。**7 个 ADR/冻结包已条件批准（Owner/ARB/CCB signed by chenjinxian under X-39；CCB-20261212-001 Conditional Approved；冻结矩阵 §2.4 architecture conditional；interface/schema 未冻结）；VS-0 spec 已建、typecheck/list/lint 通过，但 true-stack 预检 BLOCKED（契约/MS 产物/Hub fresh-DB/native digest）；M15 无 E2/E3 证据；v1 产品路径可运行，v2/1.92/1.0.6/1.0.7 default-off；Owner 已批准部分 AIRR/ADR 文档方向，但无 CCB/ARB/G2 冻结、无发布；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。
 >
 > **2026-12-12 清理**：保留当前规则/架构/派工/当前 AIRR 卷与目录/当前 ADR/能力矩阵/研究/运维/证据模板；清理约 551 篇历史 ADR、旧 AIRR、旧状态/审计/证据、superpowers 计划稿和旧 release notes（另 3 个旧 JSON）。删除记录见 [HISTORY.md](./HISTORY.md)。
 
@@ -82,6 +82,7 @@
 | [parity/KERNEL-BOUNDARIES.md](./parity/KERNEL-BOUNDARIES.md) | 内核边界 |
 | [evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md](./evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md) | E0–E4 证据记录模板 |
 | [evidence/TRUE-STACK-RUNBOOK-2026-12-12.md](./evidence/TRUE-STACK-RUNBOOK-2026-12-12.md) | 真栈验证手册 |
+| [evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md](./evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md) | VS-0 基线 preflight：spec 已建、静态校验通过、true-stack **BLOCKED**（契约/栈/native 前置） |
 
 ## 5. 研究、规格与参考
 
