@@ -297,7 +297,26 @@ Proposed/未签；跨文档状态冲突未统一。
 - 记录：Owner/ARB/CCB 均由 `chenjinxian` 签署（单人项目例外 **X-39**）；Review packet `ADR-FREEZE-REVIEW-PACKET-2026-12-12.md`；CCB `CCB-20261212-001`（Conditional Approved）；冻结矩阵 §2.4（architecture conditional；interface/schema 未冻结）。
 - 条件：FT-04 只冻结框架+第一闭环 Extrude；FT-03 第一闭环行投影 ports；FT-06 VS-BIS Go 为 VS-PS 门；FT-07 只先冻结边界（native v3/SolverCore 另立 ADR，Legal 待）；FT-05 V2 RPC 另立 CCB；FT-02 NamingLedger schema/迁移另立 CCB。
 - Q1/E2-E3 证据与 Legal 许可结论仍待；本次批准不构成实现授权、wire/schema 冻结、能力 `supported/full`、产品启用或 release。
-- Gate 不变：G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动、无 release；v1 仍是产品默认。
+- Gate 不变：G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动、无 release；v1 仍是当前代码默认（目标路线见 §10：v2-only，S3 合入后切换）。
+
+
+---
+
+## 10. 单轨收敛指令（2026-12-12，第三轮 Owner 指令）
+
+> **Owner 指令原文：“统一升级到最新版 RPC 协议，清理全部旧版代码。另外，不要再区分什么 v1 v2，统一到最新技术路线。” 指令日期：2026-12-12。**
+
+- **同轮裁决**（Owner 问答）：RPC 采用 **1.92 单一下限**（不升 major、不伪造删除）；
+  v1/v2 采用 **立即 v2-only**（产品路线切到 SketchDesign v2，不再保留 v1/v2 双轨）。
+- **已接受后果**：旧 v1 草图文档只读可打开、不可编辑（legacy read adapter 保留至旧文档退役/迁移 ADR）；不迁移/不回填（P-18 A 保持）；
+  无 v2 写路径的工具在补齐前禁用/fail-closed；paired backend 之前真栈不可验证；
+  能力账本按实际降级，不得隐藏。
+- **记录**：ADR `docs/architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md`；
+  CCB `CCB-20261212-002`；例外 X-40（单人签署）与 X-41（P0-06 旧文档只读/不迁移）；
+  冻结矩阵 §2.4。
+- **边界**：不是 CCB/ARB 独立会签，不是 wire/schema 冻结，不是实现完成、证据或发布；
+  V1 wire 方法/FeatureOp/字段的删除仍须 paired backend + breaking/major（不在 1.92 内
+  执行）；不改变 Gate/Release/能力账本状态。
 
 ---
 

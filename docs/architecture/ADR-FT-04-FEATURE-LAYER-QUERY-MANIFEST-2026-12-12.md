@@ -118,3 +118,18 @@ QuerySpec = literal | createdBy | modifiedBy | splitBy | ownerBody
 ## 6. 不宣称
 
 本 ADR 不是批准/冻结/实现/证据/发布；不宣称 Feature layer/q*/manifest 已完整实现或覆盖 Onshape 全量能力；不改变 v1 默认/Gate/Release。
+
+
+---
+
+## 7. 2026-12-12 修订（FT-08 单轨收敛）
+
+Owner 2026-12-12 指令将产品路线切为 **SketchDesign v2-only + RPC 1.92 下限**
+（`ADR-FT-08` / `CCB-20261212-002` / X-40）。本 ADR 的以下含义被修订：
+
+1. “v1 产品默认/双轨”不再成立：v2 是唯一产品写路线；v1 写入口 fail-closed。
+2. “v2 是新文档唯一权威、legacy 只读”（D-FT04-07）继续有效；旧 v1 文档只读、
+   不迁移/不回填（P-18 A；X-41）。
+3. 无 v2 写路径的工具不得回退 v1：禁用/fail-closed，逐项 AIRR 补齐（S4）。
+4. 本修订不改变本 ADR 的 manifest/q*/ports/版本词汇/冻结检查表要求；wire V1
+   删除仍须 paired backend + breaking/major。

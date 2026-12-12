@@ -145,3 +145,19 @@ Receipt {
 ## 6. 不宣称
 
 本 ADR 不是批准/冻结/实现/证据/发布；不宣称命令信封/设计版本绑定/持久租约已实现；不改变 v1 默认/Gate/Release。
+
+
+---
+
+## 7. 2026-12-12 修订（FT-08 单轨收敛）
+
+Owner 2026-12-12 指令要求不再区分 V1/V2（`ADR-FT-08` / `CCB-20261212-002` / X-40）：
+
+1. shared **内部测试件** `FeatureOpCommandV1`/`FeatureOpGroupCommandV1` 由 S2 删除；
+   原 V2 设计成为**唯一命令信封设计**（无 V1/V2 后缀）。
+2. **wire 面** V1 方法/FeatureOp 仍保留到 S5；本 ADR D-FT05-01/02 的
+   “V1 原样保留为兼容/内部 metadata、V2 才能携带 payload”仅继续适用于 wire
+   兼容与 paired 删除门；不再适用于内部信封的长期保留。
+3. `FeatureOpCommandV2` 的公开 RPC/版本 bump/双端发布仍是独立 CCB 条件；
+   本修订不把 V2 信封公开为 wire，也不改变 1.92 下限。
+4. 单 undo、base/digest、journal、租约/版本绑定等其余决策不变。

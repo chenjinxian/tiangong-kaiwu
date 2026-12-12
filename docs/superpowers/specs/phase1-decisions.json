@@ -12,7 +12,7 @@
     "capabilityLedger": "127 行 / full=0",
     "release": "无",
     "W0": "reviewed=5 / accepted=0",
-    "defaultWritePath": "v1",
+    "defaultWritePath": "v2-target（当前代码 v1，S3 合入后切换）",
     "newCapabilities": "default off",
     "S0": "CONDITIONAL（仅有限子集）",
     "S1-S4": "NO-GO",

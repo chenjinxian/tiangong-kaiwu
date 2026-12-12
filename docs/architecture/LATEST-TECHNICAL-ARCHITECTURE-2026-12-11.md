@@ -92,6 +92,12 @@
 | 冻结/bundle | freeze/bundle 已机械更新到 1.92.0；bundle `source.dirty=true`，release 模式拒绝；不是发布证据 |
 | Gate | **G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动、无 release；W0 5/0；full=0** |
 
+> **2026-12-12 政策注（非快照重写）**：ADR-FT-08 / CCB-20261212-002 已将
+> **SketchDesign v2-only 定为产品路线、RPC 1.92 定为支持下限**；v1 草图文档只读、
+> 不迁移（X-41），v2-only 代码切换待 S3。本文“v1 仍是产品默认写路径”等 default-off
+> 描述是 2026-12-11 的 as-built 快照；下文“1.92 backend 可服务旧 web”等表述只描述
+> iTwin 握手机制，不构成对旧 web/旧产物的产品支持承诺。
+
 ---
 
 ## 2. 核心原则（不可并存第二套）

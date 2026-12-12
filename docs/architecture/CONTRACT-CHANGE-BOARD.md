@@ -253,10 +253,11 @@
 | CCB-20261211-003 | AF-2 shared **1.92.0 additive**：canonical sketch owner（`SketchId`）行、sketch 输出端口（region/curve/wire/point）与 feature→sketch 输入边（`sourceRowId`/`portId`/`sourceRegionRef`）；`HistoryRow`/`HistoryRowOutputRef`/`HistoryRowInputRef`/`HistoryPortV1` 导出面 additive + 新 schema 常量（`map-history-sketch-owner/1`，按需 `history-tree-read/2`）；`getFeatureTree` 与 params/schema/REST 不变 | additive（optional fields/新 discriminated variant + 严格 validator；default off） | P1 Architecture/Platform（AF-2 后续完成切片；Owner 2026-12-11 指令） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-37；working-tree default-off；未 commit/未发布/未启用/未迁移）**；shared 1.92 已导出（1.92.0）；web richer V2 完成；私有 1.0.7 映射完成（真栈 V2 42 checks） | 2026-12-11；CCB Approver chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-37）；Owner chenjinxian — RECORDED；Release Owner N/A |
 | CCB-20261211-004 | AF-2 **R2 精确版本门**（私有 backend 应用层读侧版本投影）：按 RPC 已声明的客户端版本，对旧客户端省略/投影其版本之后才引入的 additive 新字段/新 DTO variant；未知版本 fail-closed；default off/可观测；不改旧方法语义、不新增 RPC 方法、不改 1.91 DTO、不对入站写载荷静默 strip（CC-1） | behavioral（读侧版本投影；off 时零变化；无 wire DTO 变更） | P1 Architecture/Platform（AF-2 后续完成切片；Owner 2026-12-11 指令第 3 项） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-38；R2 default-off；未 commit/未发布/未启用）**；R2 已实现（tsc 0/0；53 tests/4831/真栈 46 checks） | 2026-12-11；CCB Approver chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-38）；Owner chenjinxian — RECORDED；Release Owner N/A |
 | CCB-20261212-001 | ADR-FREEZE-PACK：7 个特征树/建模编辑 ADR/冻结包（FT-01..07） | architecture/freeze intake（尚无 wire/schema 变更） | A0/SP1（Owner 指令） | Owner + ARB + CCB + Q1；FT-06/07 加 Hub/Legal | **Approved (Conditional) 2026-12-12**；Owner chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-39）；CCB Approver chenjinxian — SIGNED（X-39）；Q1/E2-E3 证据与 Legal 许可结论仍待；未实现/未发布；条件见评审包 | 2026-12-12；`ADR-FREEZE-REVIEW-PACKET-2026-12-12.md` |
+| CCB-20261212-002 | 单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限（v1 写入口关闭；旧 v1 文档只读；无 v2 工具禁用；V1 wire 保留到 S5） | behavioral / breaking product route（非 wire/schema） | A0/SP1（Owner 2026-12-12 指令） | Owner + ARB + CCB + web/backend（角色级） | **Approved (Owner) 2026-12-12**；Owner/ARB/CCB chenjinxian — SIGNED（X-40）；条件：V1 wire 删除另立 breaking、paired backend、旧文档只读 X-41、真栈未执行；未实现/未发布 | 2026-12-12；`ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md` |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
-- 若下一条目出现，按 §6 模板追加；Status 只能从 `Proposed` 开始。
+- 若下一条目出现，按 §6 模板追加；Status 只能从 `Proposed` 开始（Owner 指令下按 X-39/X-40 以 Approved 记录的条目除外，与 CCB-20261212-001 同先例）。
 
 ### CCB-20261128-001 — Release-edge tile signing scope
 
@@ -1026,6 +1027,49 @@
   4. FT-02 BIS-backed NamingLedger，具体 schema/迁移另立 CCB。
   5. FT-05 V2 命令信封 additive，公开 RPC/版本 bump 另立 CCB。
 - **签字**：Owner/ARB/CCB/Q1（FT-06/07 加 Hub/Legal）待签；签字后按评审包 §5 更新本板与冻结矩阵 §2.4。
+
+
+### CCB-20261212-002 — 单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限
+
+- **Status**: Approved（Owner 2026-12-12 指令；ARB/CCB `chenjinxian` — SIGNED，
+  X-40；**产品路线已决，未实现/未发布**；V1 wire **未删除**；旧 v1 文档只读
+  （X-41）；真栈未执行；不构成 wire/schema 冻结或能力 `supported/full`）
+- **Requester**: P1 Architecture/Platform（Owner 指令）
+- **Owner**: shared contract owner + 私有 backend owner + web owner（角色级）
+- **Approver**: `chenjinxian`（CCB Approver）— 2026-12-12 **SIGNED**；ARB 同由
+  `chenjinxian` **SIGNED**（X-40）；单人项目例外；不得作为多人项目自批先例
+- **Repos**: public（shared 内部信封/死代码、web 产品路线、docs）；private-backend
+  （1.92+ 与 v2 gates 配对，仓外；不写私有路径/源码/证据）
+- **Contract surface**: 本条目**不改变 wire DTO/方法/版本**；变更的是**产品路线**
+  （v2 create/edit/read/output 为唯一路线；v1 写入口关闭；旧文档只读）与
+  shared **内部测试件**（删除 `FeatureOpCommandV1`/`FeatureOpGroupCommandV1`，V2 设计成为
+  唯一命令信封设计）。V1 RPC 方法/FeatureOp/字段在 1.92 内**保留**，产品不再调用；
+  删除另立 S5 breaking/major CCB。
+- **Change type**: behavioral / breaking product route（非 wire）。旧 v1 文档写兼容
+  被移除；读兼容保留；无 schema/params 迁移。
+- **Version bump**: Feature RPC 保持 **1.92.0**（作为兼容下限，不新增 bump）；
+  `@luban-cad/shared` package semver 1.0.0 不变；`LubanRpcInterface` 1.1.0、
+  IPC 1.1.0、params/iModel schema 不变。
+- **Dual release**: shared → backend → web；backend 必须先于或同批提供 1.92+ 与
+  v2 gates；未配对前不得发布或宣称真栈闭环。
+- **Freeze matrix update**: §2.4 登记 FT-08；interface/schema 仍未冻结；
+  `v1-freeze.json` 的工具/UI 集合在删除切片按评审后 `--update`；CI 不得跑
+  `--update`。
+- **Compatibility**: 1.92 单一下限；旧 1.85/1.86 产物不受支持；旧 v1 文档只读；
+  不迁移/不回填；legacy read adapter 保留至旧文档退役/迁移 ADR（S5 不删除读路径）；
+  v1 RPC 旧方法仍可用于 legacy wire 回归，但产品不调用。
+- **Evidence（当前）**: 仅文档与调研；未执行 v2-only 实现/真栈。S2 不需新功能 AIRR，但每个
+  删除文件须有调用图/测试/fixture 引用审计；S3 另立 AIRR；不得以本条目宣称实现完成。
+- **Rollback**: 产品路线回滚须恢复 v1 默认与 v1 写入口，属 ADR/CCB 级操作；
+  开发期开关不是产品双轨承诺；V1 wire 未删除，回滚不涉及数据迁移。
+- **Security/license/HITL**: 不涉及 ACIS/TrueForm/libslvs/native 变更；无许可变化；
+  旧文档只读、写 fail-closed；无破坏性操作。
+- **Decision**: 2026-12-12；Owner `chenjinxian` — RECORDED；CCB/ARB
+  `chenjinxian` — SIGNED（X-40）；Release Owner N/A（无 release）。
+- **Links**: [`ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md`](./ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md)、
+  [`OWNER-APPROVAL-2026-12-12.md`](./OWNER-APPROVAL-2026-12-12.md) §10、
+  [`EXCEPTIONS.md`](./EXCEPTIONS.md) X-40/X-41、
+  [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) §2.4
 
 ## 10. 与现有门禁/工具的连接
 

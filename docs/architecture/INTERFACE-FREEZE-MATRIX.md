@@ -69,6 +69,13 @@
 
 > 本节是条件架构批准，不等于 wire/schema 冻结或实现授权；未完成对应 CCB/Legal/证据门前不得宣称接口/schema 已冻结。
 
+> **2026-12-12 单轨收敛（FT-08，CCB-20261212-002/X-40）**：Owner 指令确定
+> **SketchDesign v2-only 产品路线 + RPC 1.92 下限**。FT-04 的“v1 产品默认/双轨”
+> 与 FT-05 的“V1 内部信封保留”在**产品路线/内部测试件**层面被
+> `ADR-FT-08` 修订；**不改**旧 v1 文档只读兼容（X-41）、wire V1 保留与
+> breaking/major 删除门（S5）、VS-BIS/VS-PS 门。interface/schema 仍未冻结；
+> 1.92 仍按保守口径不宣称已冻结/已发布。
+
 ## 3. 已知公开契约风险
 
 1. ~~`opDsl.ts` 的 `FEATURE_TYPES` 缺 `booleanBodies`~~ **已关闭（2026-11-07）**：`FEATURE_TYPES` 已与 `LubanFeatureType` 全量对齐，`opDsl.test.ts` 的编译期穷举对象 + DSL 往返测试防再次漏同步。
