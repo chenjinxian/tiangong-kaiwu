@@ -77,12 +77,33 @@
 - 结论：X-42 的树投影修复生效；**E3 仍被 native PSBRep 38/39 握手阻断**，需 native
   provenance/版本对齐（VS-0 已知项）后重跑。E3 仍未通过。
 
+### 3.4 E3 create/extrude 通过（native 39-op 对齐后，2026-12-12）
+
+- 在 Owner 授权下，本地按 native 源码构建 PSBRep 39-op addon；handshake smoke
+  （`interfaceVersion=2`、`operationCount=39`、exact-match）通过，并部署到本地
+  `@bentley/imodeljs-native` 包（不进入公开仓、不提交 native 产物）。
+- 同一 fixture/栈复跑 `scripts/e2e-sketch-v2-create-extrude.ps1`：
+  - 主运行：**2 expected / 0 unexpected / 0 skipped / 0 flaky**，35.8s，exit 0；
+  - 独立 runner 复跑：**2 expected / 0 unexpected / 0 skipped / 0 flaky**，34.1s，exit 0；
+  - 覆盖：产品 UI 创建草图 → 圆 → fix → 直径 → output（eligible、regions=1、rev=4/outputRev=4）
+    → extrude（volume 1570.780649…，相对误差 9.98e-6，body/featureRows=1）→ 一次 undo
+    仅移除 extrude（草图/output 保留）→ redo 恢复 → 欠约束 UI 预提交 fail-closed（零额外写）
+    → push 后冷重开（volume/feature/body/Region 保持）；
+  - 日志 PASS 行：冷重开 `volume=1570.7806494896756 features=1 bodies=1 region=lbid_…`。
+- 结论：**E3 create/extrude（test-only 构建、隔离栈、source-mode MS）通过**；仍不是
+  release artifact 证据、不是人类 QA 签收、不是 S4f 完成。
+
+### 3.5 Mirror UI（仍未通过）
+
+- native 39-op 后复跑 mirror relation UI：setup 通过，主用例在编辑器连接/Part Studio
+  解析阶段长时间挂起；已停止运行，未到达 v2 关系断言。**记为未通过/未完成**，与
+  create/extrude 的通过结论分开；需继续排查隔离栈 IPC/连接问题。
+
 ## 4. 结论与剩余门禁
 
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
-- **E3 UI：FAILED（未通过）**：X-42 树投影已修复，UI 越过只读分类并完成草图/圆/fix/直径/
-  output；但 `readMass` 被 native PSBRep 38/39 握手阻断。mirror UI 另有编辑器连接失败。
-  需 native 版本对齐与隔离栈 IPC 调查。
+- **E3 create/extrude：PASS（主运行+独立复跑）**：native 39-op 对齐后通过，覆盖 UI 草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed。
+  **Mirror UI：未通过/未完成**（编辑器连接阶段挂起，未到关系断言）。
 - **S4f 仍未完成**：缺 1.92+/2.0 发布产物、D-A13 欠约束策略、output/undo 同批决策、
   产品 gates 默认开启、独立 QA（人类）签收、UI E3。
 - **S4a 未由此启用**：S4a 规划器未接线；本证据不证明任何 S4a 工具可用。

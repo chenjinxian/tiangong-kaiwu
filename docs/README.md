@@ -95,7 +95,7 @@
 | [evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md](./evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md) | S3 e2e 静态盘点：3 组 off/shadow 场景退役、忽略 env 清理、legacy-wire 头注、95 个待重写 UI spec；true-stack 未执行 |
 | [evidence/S4A-WEB-PLANNERS-STATIC-2026-12-12.md](./evidence/S4A-WEB-PLANNERS-STATIC-2026-12-12.md) | S4a 规划器 E1 静态证据：单批计划层、Offset/Slot/Fillet/Chamfer/剪贴板/树粘贴规划器、单测与禁用门；入口未启用，真栈未执行 |
 | [evidence/S4-S5-GATE-MATRIX-2026-12-12.md](./evidence/S4-S5-GATE-MATRIX-2026-12-12.md) | **S4/S5 剩余门禁矩阵**：S4a DONE(E1)；S4b live 证据、S4c/S4d CCB+配对、S4e 许可、S4f E2 RPC 2/2 通过（E3 未通过）、S5 0/11 的前置；无 S4f/S5 完成或发布 |
-| [evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md](./evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md) | **S4f E2 真栈证据**：v2 RPC 读/写/零写/重开/1.0.5 输出 2/2 PASS（主运行+独立复跑）；E3 UI 未通过（树投影只读/编辑器连接）；非 S4f 完成、无发布 |
+| [evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md](./evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md) | **S4f E2/E3 真栈证据**：v2 RPC 2/2 PASS；E3 create/extrude 主运行+独立复跑 2/2 PASS（native 39-op、output/extrude/undo/redo/冷重开/欠约束）；mirror UI 未通过；非 S4f 完成、无发布 |
 
 ## 5. 研究、规格与参考
 

@@ -88,8 +88,9 @@ if (entry.featureType === "sketch") {
   - “v1 文档（只读）”消失，`草图` 按钮可用；
   - 产品 UI 成功创建草图、圆、fix、直径；`output ready eligible=true regions=1 rev=4 outputRev=4`；
   - 随后在质量属性读取失败：`blocked-unknown-capability: native PSBRep runtime handshake failed: native PSBRep operationCount 38 != expected 39`。
-- 结论：X-42 的树投影缺陷已修复并验证到“越过只读分类”；**E3 仍被 native 38/39 握手阻断**，
-  与本接口项无关。需 native/imodel-native 版本对齐（VS-0 已知 native provenance 阻断）后重跑。
+- 后续 native 39-op 对齐后复跑：create/extrude UI E3 **主运行 2/2 + 独立复跑 2/2 PASS**，
+  覆盖草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed；mirror UI 仍在
+  编辑器连接阶段未通过。X-42 的树投影缺陷已在本地验证关闭；**不是 release/配对发布证据**。
 - 未发布/未配对：私有修复仅本地提交，公开 web 无需改动；release 需由 release owner 按配对流程执行。
 
 ## 8. 参考
