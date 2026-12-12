@@ -2,11 +2,11 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-12T11:13:14.205Z",
+  "generatedAt": "2026-12-12T12:09:46.674Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "c8c99e0e5269564e8c16390f18339e2c488f6489",
-    "commitTime": "2026-12-12T19:13:11+08:00",
+    "commit": "b55a5fe1dd69312d484431e2b8716ffe4f4ad6cd",
+    "commitTime": "2026-12-12T20:09:43+08:00",
     "dirty": false,
     "dirtyEntryCount": 0
   },
@@ -89,8 +89,8 @@
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:35621a463d25104c7c9ba31f90814ed9048d7963f1a4f081d8a0537dc71fde17",
-      "declaredSourceHash": "73fc9d7830b7d3637129e3838ade07e144d5bf7ba42733a1dfbecedc12eba176",
+      "fileSha256": "sha256:88a5b0aef7b7abcd7a916be0b0fc5b2f08bbf99390323e17dedbe0fd8b0af8c2",
+      "declaredSourceHash": "1c55d8a8a0c20e5b9f5bc99cdb00606f28ba616b655039b7f8e117e44269f763",
       "counts": {
         "total": 136,
         "byStatus": {

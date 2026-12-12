@@ -44,7 +44,6 @@
 
 import i18next from 'i18next';
 import {
-  RpcV2FieldError,
   SKETCH_ENTITY_KIND_INFO,
   SKETCH_PROFILE_TOLERANCES,
   isSketchEntityClosed,
@@ -52,7 +51,6 @@ import {
   sketchVertexOwnsEntity,
   sketchVertexRoleForEntity,
   type SketchDesignV2Read,
-  type SketchDiagnostic,
   type SketchEntityClass,
   type SketchEntityGeometry,
   type SketchEntityId,
@@ -63,9 +61,14 @@ import {
 import type {
   SketchEditBatchBuilder,
   SketchEditVertexAttachmentInputV2,
-  SketchV2EditOutcome,
-  SketchV2EditSuccessOutcome,
 } from './sketch-v2-editor.js';
+import {
+  applySketchV2EditPlan,
+  commitSketchV2EditPlan,
+  type SketchV2EditCommitResult,
+  type SketchV2EditCommitSystem,
+  type SketchV2ToolPlanStep,
+} from './sketch-v2-edit-plan.js';
 import type { SketchV2EditorMode } from './sketch-v2-editor.js';
 import type { SketchV2Mode } from './sketch-v2-readsurface.js';
 import {
@@ -78,6 +81,12 @@ import {
 } from './sketch-v2-delete-drag.js';
 import { sketchV2PlaneFrameFromDesign } from '../tools/sketch/sketch-v2-plane-frame.js';
 import type { SketchPlaneFrame } from '../tools/sketch/sketch-plane.js';
+
+/**
+ * 计划步骤定义已移至 `sketch-v2-edit-plan.ts`（S4a 通用计划复用同一来源）；
+ * 此处 re-export 保持既有导入路径不变。
+ */
+export type { SketchV2ToolPlanStep } from './sketch-v2-edit-plan.js';
 
 const TOLERANCE = SKETCH_PROFILE_TOLERANCES.geometricClosureTolerance;
 const EPS = 1e-9;
@@ -312,28 +321,7 @@ export function resolveSketchV2EditToolGate(
 // Plan DTOs
 // =============================================================================
 
-export type SketchV2ToolPlanStep =
-  | { readonly kind: 'deleteConstraint'; readonly constraintId: string }
-  | {
-      readonly kind: 'createEntity';
-      readonly draftKey: string;
-      readonly entityClass: SketchEntityClass;
-      readonly geometry: SketchEntityGeometry;
-      readonly vertexAttachments?: readonly SketchEditVertexAttachmentInputV2[];
-    }
-  | { readonly kind: 'updateEntity'; readonly entityId: string; readonly geometry: SketchEntityGeometry }
-  | {
-      /** SK-C13 additive（默认 off）：C2-W08 A1 端点身份合并。 */
-      readonly kind: 'mergeVertices';
-      readonly survivingVertexId: string;
-      readonly sourceVertexIds: readonly string[];
-    }
-  | {
-      readonly kind: 'transferVertexLineage';
-      readonly vertexId: string;
-      readonly newOwnerEntityId: string;
-    }
-  | { readonly kind: 'deleteEntity'; readonly entityId: string };
+// `SketchV2ToolPlanStep` 见上方 re-export（定义在 `sketch-v2-edit-plan.ts`）。
 
 export type SketchV2ToolTopology = 'preserved' | 'retired' | 'deleted';
 
@@ -2695,99 +2683,32 @@ function planSplitCircle(
 // Apply / commit (one batch = one undo)
 // =============================================================================
 
-/** 把纯计划映射到唯一写构造器（既有 op 组合；不铸造持久 ID）。 */
+/**
+ * 把纯计划映射到唯一写构造器（既有 op 组合；不铸造持久 ID）。
+ * S4a：委托通用 `applySketchV2EditPlan`（同一映射，逐字不变）。
+ */
 export function applySketchV2ToolPlan(
   builder: SketchEditBatchBuilder,
   plan: SketchV2ToolPlan,
 ): void {
-  for (const step of plan.steps) {
-    switch (step.kind) {
-      case 'deleteConstraint':
-        builder.deleteConstraint(step.constraintId);
-        break;
-      case 'createEntity':
-        builder.createEntity({
-          entityClass: step.entityClass,
-          geometry: step.geometry,
-          ...(step.vertexAttachments === undefined
-            ? {}
-            : { vertexAttachments: step.vertexAttachments }),
-        }, { draftKey: step.draftKey });
-        break;
-      case 'updateEntity':
-        builder.updateEntity(step.entityId, step.geometry);
-        break;
-      case 'mergeVertices':
-        builder.mergeVertices(step.survivingVertexId, step.sourceVertexIds);
-        break;
-      case 'transferVertexLineage':
-        builder.transferVertexLineage(step.vertexId, step.newOwnerEntityId);
-        break;
-      case 'deleteEntity':
-        builder.deleteEntity(step.entityId);
-        break;
-    }
-  }
+  applySketchV2EditPlan(builder, plan);
 }
 
 /** 工具只需的本模块结构子集（`UseSketchSystem` 可直接赋给）。 */
-export interface SketchV2ToolCommitSystem {
-  applyV2Edit(input: (builder: SketchEditBatchBuilder) => void): Promise<SketchV2EditOutcome>;
-}
+export type SketchV2ToolCommitSystem = SketchV2EditCommitSystem;
 
-export type SketchV2ToolCommitResult =
-  | { readonly ok: true; readonly outcome: SketchV2EditSuccessOutcome }
-  | {
-      readonly ok: false;
-      readonly code: string;
-      readonly error: string;
-      readonly path?: string;
-      readonly opIndex?: number;
-      readonly opId?: string;
-      /** 后端 solver/parse 诊断；over/failed 时含 `constraintId`（D-R4 语义）。 */
-      readonly diagnostics?: readonly SketchDiagnostic[];
-    };
+export type SketchV2ToolCommitResult = SketchV2EditCommitResult;
 
 /**
  * 唯一提交助手：一次 `applyV2Edit`（一个批次 = 一次 undo）。本地/服务端/
  * 传输失败均返还稳定错误，调用方零本地推进；服务端失败由 hook 保证零写。
+ * S4a：委托通用 `commitSketchV2EditPlan`（同语义，签名/结果不变）。
  */
 export async function commitSketchV2ToolPlan(
   system: SketchV2ToolCommitSystem | undefined,
   plan: SketchV2ToolPlan,
 ): Promise<SketchV2ToolCommitResult> {
-  if (system === undefined) {
-    return {
-      ok: false,
-      code: 'web-sketch-v2-edit/system-unavailable',
-      error: 'the sketch system is not ready',
-    };
-  }
-  let outcome: SketchV2EditOutcome;
-  try {
-    outcome = await system.applyV2Edit((builder) => applySketchV2ToolPlan(builder, plan));
-  } catch (error) {
-    if (error instanceof RpcV2FieldError) {
-      return { ok: false, code: error.code, error: error.message, path: error.path };
-    }
-    return {
-      ok: false,
-      code: 'web-sketch-v2-edit/transport-failed',
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
-  if (!outcome.ok) {
-    return {
-      ok: false,
-      code: outcome.code,
-      error: outcome.error,
-      ...(outcome.path === undefined ? {} : { path: outcome.path }),
-      ...(outcome.opIndex === undefined ? {} : { opIndex: outcome.opIndex }),
-      ...(outcome.opId === undefined ? {} : { opId: outcome.opId }),
-      ...(outcome.diagnostics === undefined ? {} : { diagnostics: outcome.diagnostics }),
-    };
-  }
-  return { ok: true, outcome };
+  return commitSketchV2EditPlan(system, plan);
 }
 
 // =============================================================================

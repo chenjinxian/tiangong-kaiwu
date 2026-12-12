@@ -22,7 +22,7 @@
       "planned": 1
     }
   },
-  "sourceHash": "73fc9d7830b7d3637129e3838ade07e144d5bf7ba42733a1dfbecedc12eba176",
+  "sourceHash": "1c55d8a8a0c20e5b9f5bc99cdb00606f28ba616b655039b7f8e117e44269f763",
   "rows": [
     {
       "id": "constraint.angle",
@@ -871,7 +871,7 @@
       "family": "sketch",
       "onshapeEntry": "sketchCopy",
       "status": "partial",
-      "scopeNote": "ADR-FT-08 S3：草图复制命令（sketchCopy，无 ribbon 消费方，入口按 disabled set 禁用）。v1 会话内复制 copySketchEntities/copySketchById 与单测存在，保留为 S4 素材；v2 active-sketch 批次写路径未实现（S4a），不作为当前产品可用性。",
+      "scopeNote": "ADR-FT-08 S3：草图复制命令（sketchCopy，无 ribbon 消费方，入口按 disabled set 禁用）。v1 会话内复制 copySketchEntities/copySketchById 与单测存在，保留为 S4 素材；v2 active-sketch 批次写路径未实现（S4a），不作为当前产品可用性。 S4a E1：v2-native 剪贴板快照/复制集已实现并有单测（入口仍禁用；E2/E3 未执行）。",
       "missing": [
         "v2 write path (S4)",
         "v2 active-sketch 批次复制（S4a）",
@@ -893,7 +893,7 @@
       "family": "sketch",
       "onshapeEntry": "sketchPaste",
       "status": "partial",
-      "scopeNote": "ADR-FT-08 S3：草图粘贴命令（sketchPaste，无 ribbon 消费方，入口按 disabled set 禁用）。v1 会话内粘贴 pasteSketchClipboard 及单测存在，保留为 S4 素材；树内页级粘贴（getSketch→updateSketch）已随 R4 删除，仅给稳定只读错误；v2 design-pinned 批次写路径未实现（S4a），不作为当前产品可用性。",
+      "scopeNote": "ADR-FT-08 S3：草图粘贴命令（sketchPaste，无 ribbon 消费方，入口按 disabled set 禁用）。v1 会话内粘贴 pasteSketchClipboard 及单测存在，保留为 S4 素材；树内页级粘贴（getSketch→updateSketch）已随 R4 删除，仅给稳定只读错误；v2 design-pinned 批次写路径未实现（S4a），不作为当前产品可用性。 S4a E1：v2-native paste 规划器与 design-pinned 树粘贴编排器已实现并有单测（菜单仍禁用；E2/E3 未执行）。",
       "missing": [
         "v2 write path (S4)",
         "v2 design-pinned 单批粘贴（含树内粘贴，S4a）",
@@ -1931,7 +1931,7 @@
       "family": "tooling",
       "onshapeEntry": "sketchChamfer",
       "status": "gated",
-      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4 补齐）。v1 草图倒角逻辑保留为 S4 素材，不作为当前产品可用性。",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4 补齐）。v1 草图倒角逻辑保留为 S4 素材，不作为当前产品可用性。 S4a E1：line-line 独立角点 Chamfer 纯 v2 规划器已实现并有单测（入口仍禁用；共享顶点角点与 E2/E3 未完成）。",
       "missing": [
         "v2 write path (S4)",
         "真栈 e2e 迁移（v2-only）"
@@ -2064,7 +2064,7 @@
       "family": "tooling",
       "onshapeEntry": "sketchFillet",
       "status": "partial",
-      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4a 补齐）。v1 Sketch.Fillet 几何/约束逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4a 补齐）。v1 Sketch.Fillet 几何/约束逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。 S4a E1：line-line 独立角点 Fillet 纯 v2 规划器已实现并有单测（入口仍禁用；共享顶点角点/line-arc 与 E2/E3 未完成）。",
       "missing": [
         "v2 write path (S4)",
         "拓扑变化/共享顶点的 v2 计划未实现（S4a）",
@@ -2205,7 +2205,7 @@
       "family": "tooling",
       "onshapeEntry": "sketchOffset",
       "status": "partial",
-      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4a 单成员 / S4c 链式偏移补齐）。v1 Sketch.Offset 几何/约束逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4a 单成员 / S4c 链式偏移补齐）。v1 Sketch.Offset 几何/约束逻辑与单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。 S4a E1：单成员 Offset 纯 v2 规划器已实现并有单测（入口仍禁用；E2/E3 未执行，链式偏移仍归 S4c）。",
       "missing": [
         "v2 write path (S4)",
         "链式 offset 的 4-ref 关系不在 v2 约束词表（S4c）",
@@ -2251,7 +2251,7 @@
       "family": "tooling",
       "onshapeEntry": "sketchSlot",
       "status": "partial",
-      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4 补齐）；以下为实现/证据历史，当前产品不可用。偏移 ▾ 第二项「槽」：单条直线、单条开放圆弧、预选相连/闭合直线链（live DXF 同构：圆弧槽=R±Ø/2 同心弧+两半圆帽；开放链=端帽+外侧圆角/内侧斜接；闭合环=外侧圆角/内侧斜接、无端帽）、整圆中线（两同心整圆 R±w/2）、多条互不相连直线（每条线一个槽、全部帽共享同一个 Ø）、line+arc 混合开放链（接缝外侧 r=w/2 转角弧/内侧偏移交点裁剪）、单毂分支链（≥3 线共点：窄缺口相邻偏移线斜接；宽缺口 ≥180° 改为绕毂 r=w/2 圆弧，live 扫角=180°−最小臂锥角）、多毂一般线树（逐节点窄缺口斜接/宽缺口毂弧）、T 形直通（gap=180°：共线接缝 + 两处斜接、无毂弧，S2x）、含圆弧的混合线树（单/多/纯弧臂：弧边界=同心偏移弧、窄缺口=直线/圆或圆/圆交点、宽缺口=绕毂弧；live 1 弧+2 线、2 弧+1 线、3 弧无直线）、多连通分量（弧+线独立、链+独立线：各分量独立槽、共享单 Ø 跨分量 equal）、闭合 line+arc 混合环（无端帽、外侧圆角/内侧斜接、单一 Ø）。宽度驱动：单线/链/弧/分支/线树/混合弧树/多分量=Ø 直径约束；整圆/闭合环=shared 1.84 `slotWidth`（concentric/ring，ring 中线支持 line/arc、N≥2）单一尺寸同时驱动两侧（环槽 live 显示 Ø、整圆槽为线性宽度）；尺寸字段接受表达式（长度类；标签 live 为 `ƒ ` + 求值，勾选显示表达式时数值上方另有 `(<expr>) mm` canvas 气泡，角度 `deg`；编辑器输入单位内联 `20 mm` / `(5*2) mm`，失焦归一化为 `求值 + 单位` 不提交，S2w）；默认 Ø20；**预览期双击宽度标签打开编辑器改值/表达式（只取求值），宽度会话内粘滞，提交沿用新宽度**（S2v）；一次 updateSketch/updateSketchConstraint + 原生 undo/redo；真栈 sketch-slot.spec.ts 19 用例分窗验证（2026-11-20 新增宽缺口线树 52.4 s、多分量 56.3 s、槽宽表达式 1.3 m、变量驱动槽宽 26.7 s、弧混合树 42.7 s、多弧臂 41.6 s、纯弧臂 47.1 s、预览宽度 59.3 s、T 形直通 52.7 s，均含改宽与 finish+reload）",
+      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4 补齐）；以下为实现/证据历史，当前产品不可用。偏移 ▾ 第二项「槽」：单条直线、单条开放圆弧、预选相连/闭合直线链（live DXF 同构：圆弧槽=R±Ø/2 同心弧+两半圆帽；开放链=端帽+外侧圆角/内侧斜接；闭合环=外侧圆角/内侧斜接、无端帽）、整圆中线（两同心整圆 R±w/2）、多条互不相连直线（每条线一个槽、全部帽共享同一个 Ø）、line+arc 混合开放链（接缝外侧 r=w/2 转角弧/内侧偏移交点裁剪）、单毂分支链（≥3 线共点：窄缺口相邻偏移线斜接；宽缺口 ≥180° 改为绕毂 r=w/2 圆弧，live 扫角=180°−最小臂锥角）、多毂一般线树（逐节点窄缺口斜接/宽缺口毂弧）、T 形直通（gap=180°：共线接缝 + 两处斜接、无毂弧，S2x）、含圆弧的混合线树（单/多/纯弧臂：弧边界=同心偏移弧、窄缺口=直线/圆或圆/圆交点、宽缺口=绕毂弧；live 1 弧+2 线、2 弧+1 线、3 弧无直线）、多连通分量（弧+线独立、链+独立线：各分量独立槽、共享单 Ø 跨分量 equal）、闭合 line+arc 混合环（无端帽、外侧圆角/内侧斜接、单一 Ø）。宽度驱动：单线/链/弧/分支/线树/混合弧树/多分量=Ø 直径约束；整圆/闭合环=shared 1.84 `slotWidth`（concentric/ring，ring 中线支持 line/arc、N≥2）单一尺寸同时驱动两侧（环槽 live 显示 Ø、整圆槽为线性宽度）；尺寸字段接受表达式（长度类；标签 live 为 `ƒ ` + 求值，勾选显示表达式时数值上方另有 `(<expr>) mm` canvas 气泡，角度 `deg`；编辑器输入单位内联 `20 mm` / `(5*2) mm`，失焦归一化为 `求值 + 单位` 不提交，S2w）；默认 Ø20；**预览期双击宽度标签打开编辑器改值/表达式（只取求值），宽度会话内粘滞，提交沿用新宽度**（S2v）；一次 updateSketch/updateSketchConstraint + 原生 undo/redo；真栈 sketch-slot.spec.ts 19 用例分窗验证（2026-11-20 新增宽缺口线树 52.4 s、多分量 56.3 s、槽宽表达式 1.3 m、变量驱动槽宽 26.7 s、弧混合树 42.7 s、多弧臂 41.6 s、纯弧臂 47.1 s、预览宽度 59.3 s、T 形直通 52.7 s，均含改宽与 finish+reload） S4a E1：仅 construction 源线的单直线槽纯 v2 规划器已实现并有单测（入口仍禁用；normal 源/弧/闭环/整圆/链式仍归 S4c，E2/E3 未执行）。",
       "missing": [
         "v2 write path (S4)",
         "自交闭合环（live 接受并生成自交偏移轮廓；需一般平面偏移并集，产品返回 unsupportedChain，单测回归覆盖）",
@@ -2276,7 +2276,7 @@
       ],
       "wave": "W1",
       "owner": "parity-program",
-      "lastUpdated": "2026-11-20"
+      "lastUpdated": "2026-12-12"
     },
     {
       "id": "ui.sketchSplineControlPoints",
