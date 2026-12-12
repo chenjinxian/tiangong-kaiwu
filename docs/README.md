@@ -2,7 +2,7 @@
 
 > **命名口径（2026-12-12 Owner 指令）**：平台 **玄镜**；产品 **玄镜CAD（Xuanjing CAD）**；自研几何内核 **玄机几何内核**；自研约束求解器 **玄机约束求解器**；公司 **云基智慧工程股份有限公司**。代码标识符、包名与路径（`luban-cad`、`@luban-cad/*`、`Luban*`、`luban-backend` 等）暂不重命名，以代码为准。
 >
-> **当前阶段**：任务理清 + 目标架构（Proposed）。**Owner 2026-12-12 已决单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限（ADR-FT-08 / CCB-20261212-002 / X-40 / X-41；旧 v1 草图文档只读、不迁移；无 v2 写路径的工具在补齐前禁用；V1 wire 删除另立 S5 breaking/major；实现按 S1–S6；当前代码默认仍为 v1，S3 合入后切换）。** **7 个 ADR/冻结包已条件批准（Owner/ARB/CCB signed by chenjinxian under X-39；CCB-20261212-001 Conditional Approved；冻结矩阵 §2.4 architecture conditional；interface/schema 未冻结）；VS-0 spec 已建、typecheck/list/lint 通过，但 true-stack 预检 BLOCKED（契约/MS 产物/Hub fresh-DB/native digest）；M15 无 E2/E3 证据；v1 产品路径当前可运行，v2/1.92/1.0.6/1.0.7 default-off；Owner 已批准部分 AIRR/ADR 文档方向，但无独立 CCB/ARB/G2 冻结、无发布（CCB-20261212-002 为单人签署的产品路线记录）；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。
+> **当前阶段**：任务理清 + 目标架构（Proposed）。**Owner 2026-12-12 已决单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限（ADR-FT-08 / CCB-20261212-002 / X-40 / X-41；旧 v1 草图文档只读、不迁移；无 v2 写路径的工具在补齐前禁用；V1 wire 删除另立 S5 breaking/major；实现按 S1–S6；S3 web 路由已合入（cfda415e/c5752d54/8bbb1c7a），静态门通过、真栈 e2e 未执行）。** **7 个 ADR/冻结包已条件批准（Owner/ARB/CCB signed by chenjinxian under X-39；CCB-20261212-001 Conditional Approved；冻结矩阵 §2.4 architecture conditional；interface/schema 未冻结）；VS-0 spec 已建、typecheck/list/lint 通过，但 true-stack 预检 BLOCKED（契约/MS 产物/Hub fresh-DB/native digest）；M15 无 E2/E3 证据；v1 wire 仍在但产品写路径 fail-closed（S5 BLOCKED），契约源码 1.92.0；S4 补齐计划/S5 退役 ADR 已建（Proposed）；Owner 已批准部分 AIRR/ADR 文档方向，但无独立 CCB/ARB/G2 冻结、无发布（CCB-20261212-002 为单人签署的产品路线记录）；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。
 >
 > **2026-12-12 清理**：保留当前规则/架构/派工/当前 AIRR 卷与目录/当前 ADR/能力矩阵/研究/运维/证据模板；清理约 551 篇历史 ADR、旧 AIRR、旧状态/审计/证据、superpowers 计划稿和旧 release notes（另 3 个旧 JSON）。删除记录见 [HISTORY.md](./HISTORY.md)。
 
@@ -56,6 +56,8 @@
 | [architecture/ADR-FREEZE-PACK-2026-12-12.md](./architecture/ADR-FREEZE-PACK-2026-12-12.md) | 7 个 ADR/冻结包与审批路径（开发前必须冻结） |
 | [architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md](./architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md) | **单轨收敛决策**：v2-only 产品路线 + RPC 1.92 下限；旧 v1 文档只读；S1–S6 切片与门 |
 | [architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md](./architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md) | **S3 代码已落地（cfda415e/c5752d54），静态门通过**：v2-only 路由、全文档只读（含边删除/命令面板/undo）、v1 写 fail-closed、工具禁用、v2 输出接线；真栈未执行，UI e2e 迁移为已知残余 |
+| [architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md](./architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md) | **S4 补齐计划（Proposed）**：工具/实体/外部引用/求解/输出/undo 差距、切片 S4a–S4f、blocker 矩阵；不是实现授权 |
+| [architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md](./architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md) | **S5 V1 wire 退役 ADR/检查单（Proposed，BLOCKED）**：V1 方法/字段/接口、2.0 major 建议、配对发布/证据/回滚门 |
 | [architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md) | Owner/ARB/CCB 评审包与签字表（Conditional Approved） |
 | [architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md](./architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md) | 目标技术架构、数据模型、建模闭环、部署/版本 |
 | [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | 特征树全部架构与技术方案（草图/约束/特征/树编辑/undo） |
