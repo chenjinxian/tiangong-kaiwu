@@ -252,6 +252,7 @@
 | CCB-20261211-002 | AF-2 B-lite 私有 iModel schema **1.0.6 additive**：`HistoryRowProjection`/`HistoryProjectionState` 持久投影 + 持久 `historyPosition`/revision/journalSeq/rowsHash 语义；无公共 shared/RPC/wire DTO 变更；default off；无回填 | additive（私有 schema） | P1 Architecture/Platform（AF-2 typed rows B-lite） | shared/contract owner + 私有 backend owner（角色级） | **Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-36；私有仓 working-tree default-off；未 commit/未发布/未启用；无回填）**；AF-2 30 tests；私有全量 4806 passed/1 expected fail/24 skipped；真栈 typed 39 + mixed 41 + legacy-only 25 checks；feature 插入 undo/redo 单调已在 StandaloneDb 验证（2→3→4；真栈 wire 未单独证明；interim ledger；tsc 新进程 exit 0/0 errors） | 2026-12-11；CCB Approver chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-36）；Owner chenjinxian — RECORDED；Release Owner N/A |
 | CCB-20261211-003 | AF-2 shared **1.92.0 additive**：canonical sketch owner（`SketchId`）行、sketch 输出端口（region/curve/wire/point）与 feature→sketch 输入边（`sourceRowId`/`portId`/`sourceRegionRef`）；`HistoryRow`/`HistoryRowOutputRef`/`HistoryRowInputRef`/`HistoryPortV1` 导出面 additive + 新 schema 常量（`map-history-sketch-owner/1`，按需 `history-tree-read/2`）；`getFeatureTree` 与 params/schema/REST 不变 | additive（optional fields/新 discriminated variant + 严格 validator；default off） | P1 Architecture/Platform（AF-2 后续完成切片；Owner 2026-12-11 指令） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-37；working-tree default-off；未 commit/未发布/未启用/未迁移）**；shared 1.92 已导出（1.92.0）；web richer V2 完成；私有 1.0.7 映射完成（真栈 V2 42 checks） | 2026-12-11；CCB Approver chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-37）；Owner chenjinxian — RECORDED；Release Owner N/A |
 | CCB-20261211-004 | AF-2 **R2 精确版本门**（私有 backend 应用层读侧版本投影）：按 RPC 已声明的客户端版本，对旧客户端省略/投影其版本之后才引入的 additive 新字段/新 DTO variant；未知版本 fail-closed；default off/可观测；不改旧方法语义、不新增 RPC 方法、不改 1.91 DTO、不对入站写载荷静默 strip（CC-1） | behavioral（读侧版本投影；off 时零变化；无 wire DTO 变更） | P1 Architecture/Platform（AF-2 后续完成切片；Owner 2026-12-11 指令第 3 项） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-38；R2 default-off；未 commit/未发布/未启用）**；R2 已实现（tsc 0/0；53 tests/4831/真栈 46 checks） | 2026-12-11；CCB Approver chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-38）；Owner chenjinxian — RECORDED；Release Owner N/A |
+| CCB-20261212-001 | ADR-FREEZE-PACK：7 个特征树/建模编辑 ADR/冻结包（FT-01..07） | architecture/freeze intake（尚无 wire/schema 变更） | A0/SP1（Owner 指令） | Owner + ARB + CCB + Q1；FT-06/07 加 Hub/Legal | **Proposed / Submitted for review**；未签字、未冻结、未实现；评审包 `ADR-FREEZE-REVIEW-PACKET-2026-12-12.md` | — |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
@@ -1009,6 +1010,22 @@
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 ---
+
+### CCB-20261212-001 — ADR-FREEZE-PACK：特征树/建模编辑 7 个 ADR 评审（Submitted）
+
+> **状态：Proposed / Submitted for review；未签字、未冻结、未实现。** 这是评审受理登记，不是 Approved。
+
+- **评审包**：`ADR-FREEZE-REVIEW-PACKET-2026-12-12.md`。
+- **对象**：`ADR-FT-01..07` + `ADR-FREEZE-PACK-2026-12-12.md`。
+- **范围**：有序历史/编辑、身份/lineage、端口/多输出、Feature layer/q*/manifest、命令/undo/版本、iTwin/BIS 底座、内核/求解器边界。
+- **当前无 wire/schema 变更**；后续如涉及 V2 RPC、端口 schema、NamingLedger、checkpoint binding，须另立 CCB 条目并 bump 版本。
+- **条件批准建议**：
+  1. Loop-L1 开工需 FT-01..05 冻结；VS-BIS Go 为 VS-PS 门；FT-07 仅先冻结边界。
+  2. FT-04 只冻结框架+第一闭环 Extrude，其余特征逐项 AIRR。
+  3. FT-03 第一闭环行投影 ports，FeaturePort 后置迁移 ADR。
+  4. FT-02 BIS-backed NamingLedger，具体 schema/迁移另立 CCB。
+  5. FT-05 V2 命令信封 additive，公开 RPC/版本 bump 另立 CCB。
+- **签字**：Owner/ARB/CCB/Q1（FT-06/07 加 Hub/Legal）待签；签字后按评审包 §5 更新本板与冻结矩阵 §2.4。
 
 ## 10. 与现有门禁/工具的连接
 
