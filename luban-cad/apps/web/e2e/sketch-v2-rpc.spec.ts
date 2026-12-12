@@ -27,6 +27,12 @@
  * - Negative oracles: stale baseRevision, wrong baseDesignHash, wrong
  *   workspace/scope. Each must fail closed with a stable code, an unchanged
  *   design head, and a zero-write before/after ECSql diff.
+ * - Solver-conflict oracle: an unsatisfiable batch (a new fixed point + the
+ *   fixed line start vertex + a coincident between them) must fail closed with
+ *   the public `sketch/edit-batch-invalid` code whose `error` exposes the
+ *   stable `sketch/solve-overconstraint` code and the zero-write statement, an
+ *   unchanged design head and a zero-write before/after ECSql diff (the created
+ *   entities of the rejected batch must never persist).
  * - Web flag probe: VITE_SKETCH_V2_MODE / VITE_SKETCH_V2_EDITOR are asserted
  *   through the checked-in modules and their gates. This covers the client
  *   gate + batch builder + transport, not the React UI click path.
@@ -525,10 +531,8 @@ function expectNoWrite(before: SketchSqlSnapshot, after: SketchSqlSnapshot, labe
   expect(after.designAspects, `${label}：SketchDesign aspect 必须逐字不变`).toEqual(
     before.designAspects,
   );
-  expect(after.journal.length, `${label}：不得新增 journal 行`).toBe(before.journal.length);
-  expect(after.namedRecords.length, `${label}：不得新增 Naming 记录`).toBe(
-    before.namedRecords.length,
-  );
+  expect(after.journal, `${label}：journal 必须逐字不变`).toEqual(before.journal);
+  expect(after.namedRecords, `${label}：Naming 记录必须逐字不变`).toEqual(before.namedRecords);
   expect(after.outputRecords, `${label}：output 记录必须逐字不变`).toEqual(
     before.outputRecords,
   );
@@ -1016,7 +1020,115 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
     }
     console.log(`[sketch-v2][ecsql] after-delete=${JSON.stringify(sqlEvidence(afterDelete, sketchElementId))}`);
 
-    // 7) Negative probes: stale revision / wrong designHash / wrong scope.
+    // 7) Solver conflict/over-constrained: an unsatisfiable batch must fail
+    // closed before any BIS write. Two distinct fixed points plus a coincident
+    // between them have no solution; the created point/constraints of the
+    // rejected batch must never persist (design head + ECSql byte-identical).
+    const conflictBase = await readSketchSql(page);
+    const lineVertices = design4.definition.vertices.filter(
+      (vertex) => vertex.ownerEntityId === lineId,
+    );
+    const lineStartVertex = lineVertices.find((vertex) => vertex.role === 'start');
+    expect(lineStartVertex, `line ${lineId} 必须暴露 start 顶点`).toBeTruthy();
+    if (lineStartVertex === undefined) return;
+    const conflictPointOp: SketchEditRequestV2['ops'][number] = {
+      kind: 'createEntity',
+      opId: 'e2e-conflict-point-op',
+      draftKey: 'e2e-conflict-point',
+      entityClass: 'normal',
+      geometry: { kind: 'point', position: { x: 10, y: 10 } },
+    };
+    const conflictRequest: SketchEditRequestV2 = {
+      requestVersion: 2,
+      sketchId: design4.sketchId,
+      baseRevision: design4.sketchRevision,
+      baseDesignHash: design4.designHash,
+      baseJournalSeq: design4.journalSeq,
+      ops: [
+        conflictPointOp,
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-conflict-fix-point-op',
+          draftKey: 'e2e-conflict-fix-point',
+          constraintKind: 'fix',
+          bindings: [{
+            ref: { kind: 'draftVertex', draftKey: 'e2e-conflict-point', role: 'point' },
+            role: 'point',
+          }],
+        },
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-conflict-fix-line-op',
+          draftKey: 'e2e-conflict-fix-line',
+          constraintKind: 'fix',
+          bindings: [{
+            ref: {
+              kind: 'vertex',
+              entityId: lineId,
+              vertexId: lineStartVertex.id,
+              role: 'start',
+            },
+            role: 'point',
+          }],
+        },
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-conflict-coincident-op',
+          draftKey: 'e2e-conflict-coincident',
+          constraintKind: 'coincident',
+          bindings: [
+            {
+              ref: { kind: 'draftVertex', draftKey: 'e2e-conflict-point', role: 'point' },
+              role: 'point',
+            },
+            {
+              ref: {
+                kind: 'vertex',
+                entityId: lineId,
+                vertexId: lineStartVertex.id,
+                role: 'start',
+              },
+              role: 'point',
+            },
+          ],
+        },
+      ],
+    };
+    // Raw response first: if the shared strict parser rejected the
+    // solver-conflict envelope, that rejection is itself evidence and must be
+    // reported, not hidden (the raw line is logged before parsing).
+    const conflictRaw = await callFeatureRpc(page, 'applySketchEdit', [
+      ctx.dbKey, conflictRequest, lease.sessionId, ctx.scopeId,
+    ]);
+    console.log(`[sketch-v2][solver-conflict] response=${JSON.stringify(conflictRaw)}`);
+    const conflictResult = parseSketchEditResultV2(conflictRaw, 'e2e.applySketchEdit.conflict');
+    expect(conflictResult.ok, 'solver 冲突/过约束必须被拒收（不得伪成功）').toBe(false);
+    if (conflictResult.ok) return;
+    // Public DTO code: the private persistence `sketch/solve-overconstraint`
+    // failure maps to the contract-listed `sketch/edit-batch-invalid`; the
+    // internal stable code and the zero-write statement stay visible in `error`
+    // (never a generic success or a silent partial write).
+    expect(conflictResult.code, 'solver 冲突公共稳定码').toBe('sketch/edit-batch-invalid');
+    expect(conflictResult.error, 'fail-closed 错误必须暴露 solver 过约束稳定码与零写声明').toMatch(
+      /^sketch\/solve-overconstraint: /,
+    );
+    expect(conflictResult.error, 'fail-closed 错误必须声明零写').toContain('zero write');
+    const conflictDiagnosticCodes = (conflictResult.diagnostics ?? []).map((entry) => entry.code);
+    const afterConflict = await readSketchSql(page);
+    expectNoWrite(conflictBase, afterConflict, 'solver conflict');
+    const designAfterConflict = await readDesign(page, ctx, sketchElementId, ctx.scopeId);
+    expect(designAfterConflict.sketchRevision, '冲突拒收后 revision 必须不变').toBe(
+      design4.sketchRevision,
+    );
+    expect(designAfterConflict.designHash, '冲突拒收后 designHash 必须不变').toBe(design4.designHash);
+    expect(designAfterConflict.journalSeq, '冲突拒收后 journalSeq 必须不变').toBe(design4.journalSeq);
+    console.log(
+      `[sketch-v2] solver conflict rejected: code=${conflictResult.code} ` +
+        `diagnostics=${conflictDiagnosticCodes.join(',')} error=${conflictResult.error}; ` +
+        `rev/hash/seq unchanged, zero write`,
+    );
+
+    // 8) Negative probes: stale revision / wrong designHash / wrong scope.
     // Each must fail closed and leave the whole BIS snapshot byte-identical.
     const zeroWriteBase = await readSketchSql(page);
     const staleRequest: SketchEditRequestV2 = {
@@ -1090,7 +1202,7 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
     expect(designAfterNegatives.sketchRevision).toBe(design4.sketchRevision);
     expect(designAfterNegatives.designHash).toBe(design4.designHash);
 
-    // 8) Push + full reopen: persisted in the iModel, not in-memory only.
+    // 9) Push + full reopen: persisted in the iModel, not in-memory only.
     await flushPendingChanges(page, 'sketch-v2 e2e push before reopen');
     const changesetsResponse = await request.get(`/imodels/${seed.imodelId}/changesets?$top=50`, {
       headers: authHeaders(token),
@@ -1168,7 +1280,7 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
     }
     console.log(`[sketch-v2][ecsql] after-reopen=${JSON.stringify(sqlEvidence(afterReopen, sketchElementId))}`);
 
-    // 9) Output/Region 1.0.5 — PASS when explicitly enabled, else NOT RUN.
+    // 10) Output/Region 1.0.5 — PASS when explicitly enabled, else NOT RUN.
     if (OUTPUT_ENFORCE) {
       test.info().annotations.push({
         type: 'PASS',
@@ -1193,7 +1305,8 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
     }
 
     console.log(
-      '[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives + reopen' +
+      '[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives ' +
+        '(incl. solver conflict) + reopen' +
         (OUTPUT_ENFORCE ? ' + 1.0.5 output/Region ECSql' : ''),
     );
   });
