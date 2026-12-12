@@ -2,11 +2,13 @@
 
 本文件是本仓的**整体架构、开发规范与参考标准入口**，不记录工作进度、发布日志、测试基线或功能状态流水账。进度与证据应写入 `docs/README.md` 索引下的专题文档、ADR、AIRR 与能力账本。
 
-# 天工开物（TiangongKaiwu）平台总仓
+# 玄镜（Xuanjing）平台总仓
 
 基于云服务的 AI+CAD 应用平台。**本仓是公开总仓**；后端服务源码在私有仓 `luban-backend`，本仓只消费其发布产物。
 
-命名家族：平台 **天工开物** / 产品 **玄镜CAD（Xuanjing CAD）** / **真形（TrueForm）几何内核**（私有仓，自主研发） / 约束求解器 **绳墨（ShengMo，私有仓，自主研发）**。代码包名为 `@luban-cad/*`（内部包名不变）。
+命名家族：平台 **玄镜** / 产品 **玄镜CAD（Xuanjing CAD）** / **玄机几何内核**（私有仓，自主研发） / 约束求解器 **玄机约束求解器（私有仓，自主研发）**。代码包名为 `@luban-cad/*`（内部包名不变）。
+
+> **命名口径（2026-12-12 Owner 指令）**：平台 **玄镜**；产品 **玄镜CAD（Xuanjing CAD）**；自研几何内核 **玄机几何内核**；自研约束求解器 **玄机约束求解器**；公司 **云基智慧工程股份有限公司**。新文档一律使用上述名称；2026-12-12 之前的历史文档保留原品牌名，仅作历史记录，不得在新文档中沿用。代码标识符、包名与路径（`luban-cad`、`@luban-cad/*`、`Luban*`、`luban-backend` 等）暂不重命名，以代码为准。
 
 > **开发规则总册：`docs/DEVELOPMENT-RULES.md`（唯一权威，P0/P1/P2）。**
 > 任何功能开工前必须完成 AIRR（`docs/architecture/AIRR-TEMPLATE.md`）；接口冻结见
@@ -14,15 +16,16 @@
 > `docs/architecture/CANONICAL-SOURCES.md`，例外必须登记到
 > `docs/architecture/EXCEPTIONS.md`。本文件与各仓 `CLAUDE.md` 只做领域补充，冲突以总册为准。
 >
-> **团队执行方案：`docs/architecture/TEAM-EXECUTION-PLAN-2026-11-25.md`（2026-11-25 owner directive）。**
-> P1 架构/平台全速；P2 AI 建模（MCP + 内嵌 agent harness）预研先行；P3 Onshape 建模能力/示例；
-> P2/P3 先研究后开工。该方案不改变 Gate 结论，也不替代 AIRR/ADR 与外部评审。
+> **团队执行与派工：`docs/architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`**
+> （8 子项目 / 14 模块 / 46 工作包 / 19 实现槽位）。任务字典见
+> `docs/superpowers/specs/phase1-task-registry.json`。派工不改变 Gate 结论，
+> 也不替代 AIRR/ADR 与外部评审。
 
 ## 架构基线（先读）
 
 | 文档 | 作用 |
 |---|---|
-| `docs/architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md` | 产品目标与工程原则：Onshape 全量能力→AI+CAD、示例验证真形/绳墨、功能级架构闭环、BRepCore 持续审计 |
+| `docs/architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md` | 产品目标与工程原则：Onshape 全量能力→AI+CAD、示例验证玄机几何内核/玄机约束求解器、功能级架构闭环、BRepCore 持续审计 |
 | `docs/research/lubancad-architecture-assessment/08-ARCHITECTURE-EXTENSIBILITY.md` | 承重假设、扩展压力测试、单行道、可演进接缝与迁移跑道 |
 | `docs/research/lubancad-architecture-assessment/09-INDUSTRIAL-TARGET-ARCHITECTURE.md` | 工业级目标架构：I0–I9 门槛、控制面/会话面/作业面/数据面/PDM 面、身份/ACL/账本/灾备/发布/合规 |
 | `docs/research/lubancad-architecture-assessment/10-ARCHITECTURE-HARDENING-PLAN.md` | 架构冻结与开发计划：G0–G5 Gate、决策/Spike、WBS、验收标准、返工登记 |
@@ -46,7 +49,7 @@
 | **P0-06 单一数据源/BIS** | iModel/BIS + `params` 是模型事实源；派生显示数据只做投影；schema/params 变更=版本化+迁移+旧库 fixture+回滚 | 同一草图既存 params 又存 native geometry stream；无迁移的 schema 变更 |
 | **P0-07 契约唯一/公私边界** | `@luban-cad/shared` 唯一跨仓契约；变更 bump 版本 + 双端同发布；公共仓不出现私有源码/密钥/native 细节/内部证据 | 并行 REST DTO；把私有仓路径、密钥、native 构建证据写入公开仓 |
 | **P0-08 Fork/native 最小可追溯** | fork 改动登记 `docs/ITWINJS_CORE_MODIFICATIONS.md`；native 改动源码+`NativeLibrary.ts`+ctest+下游回归+provenance；只保留一个 canonical native | 手改生成产物；多份 native checkout 并行；改 editor 导出后不重建 viewer `dist` |
-| **P0-09 内核/求解器冻结与许可** | 真形（TrueForm）几何内核只经 `SolidKernel.h`；绳墨只经 solver-neutral；ACIS 只用 Modeler+Polyhedra；libslvs 仅纯云 SaaS 姿态 | STEP/healing 等未授权 ACIS 能力接线；on-prem 打包 libslvs；引入未经合法授权的代码或资料 |
+| **P0-09 内核/求解器冻结与许可** | 玄机几何内核只经 `SolidKernel.h`；玄机约束求解器只经 solver-neutral；ACIS 只用 Modeler+Polyhedra；libslvs 仅纯云 SaaS 姿态 | STEP/healing 等未授权 ACIS 能力接线；on-prem 打包 libslvs；引入未经合法授权的代码或资料 |
 | **P0-10 可撤销或 HITL** | 每个用户/Agent 操作走标准事务；不可逆操作登记例外并强制预览→确认→提交+审计 | 静默不可逆、假成功 no-op、跳过 HITL |
 
 **开工/完工门禁**
@@ -57,6 +60,86 @@
 4. 文档：接口冻结矩阵、例外登记、能力状态、文档索引、修改台账同 PR 更新；禁止硬编码过期测试基线。
 5. 发布：shared → backend → web 同批次；镜像/产物 commit、digest、provenance 可查；`verify-stack` 全绿；发布由 release owner 执行。
 6. Agent/自动化：未经明确要求不 commit/push/publish；不伪造证据/状态；破坏性操作必须 HITL。
+
+## 团队与仓库协作规则
+
+### 团队边界
+
+| 团队 | 主责 | 主要仓/包 | 不负责 |
+|---|---|---|---|
+| **SP1 契约与治理** | shared 契约、版本/冻结、跨仓 X 接口、治理/人员模型 | `luban-cad/packages/shared`、`docs/architecture` | 产品业务实现、几何/UI/Hub 内部实现 |
+| **SP2 内核与求解器** | BRepCore/ACIS、SolidKernel、SolverCore | `imodel-native`（仓外）、私有玄机几何内核仓 | 特征历史/UI/业务授权 |
+| **SP3 建模后端** | evaluator、草图/特征/树/装配后端 | `luban-backend`（私有仓，仓外） | 第二套建模 API、前端产品状态 |
+| **SP4 AI 建模** | MCP、Harness、AI 网关/安全/eval | `luban-backend` + `apps/web` | 第二套工具管道、绕过 FeatureOp/EditTools |
+| **SP5 数据与文档** | Hub、文档/版本、schema、导入导出 | `imodelhub-services`（仓外）+ backend/native/web 协作 | CAD 特征/几何求值 |
+| **SP6 前端与交互** | Web 壳、Viewer/Editor、特征/树/装配/AI UI、材质/配置 | `apps/web`、`packages/{viewer,editor}` | 后端几何/执行权威 |
+| **SP7 质量与证据** | 测试、E2/E3、CI、性能、Parity | QA/evidence、`docs/parity` | 产品能力实现、自证证据 |
+| **SP8 安全与合规** | 单写者安全、Legal/许可、fail-closed 门 | Hub/web/backend + 受控 Legal 区 | 产品功能实现、替代 CCB/ARB/Legal 签字 |
+
+- **一个工作包一个主团队/主槽位**；每个包只归一个主模块；同一文件同一时刻只有一个 owner。包/任务归属以团队派工文档和任务字典为准。
+- **一人一个主仓**：成员在自己的仓内提交；跨仓改动一律转成 `X-001..X-010` 接口项，由 A0/架构仲裁，禁止直接改对方仓、对方 shared/native/Hub/UI 文件。
+- **共享文件单写**：`@luban-cad/shared`、native 头文件、Hub API、公共 UI DTO 等共享面只能由主责团队修改；消费方通过接口请求和评审参与，不并行改同一文件。
+- **契约变更双端配对**：shared/Hub/native/solver 接口变更必须由 producer 与 consumer 双方 owner 评审；版本 bump、兼容策略、回滚和双端测试同一批完成；未冻结接口用 additive/skeleton，不切默认。
+- **跨团队交付顺序**：契约 producer → consumer；native op → backend → web；不得让 consumer 先合并到未发布的契约之上。
+- **决策留痕**：跨团队决定必须落到 ADR/AIRR/接口冻结矩阵/任务登记册/issue；口头或聊天约定不作为实现依据。
+- **交接包**：每次跨团队交接提供 taskId、改动摘要、涉及接口/版本、测试与证据等级、回滚方式、未闭合风险；接收方确认后才算交接完成。
+- **升级路径**：包 owner → 模块 owner → A0/架构 → Owner；许可/Legal 走 M13/LGL；安全问题走 M13；不得用代码绕过未决门禁。
+- **Agent 同权**：AI/Automation 与人类遵守同一协作边界；未经明确要求不 commit/push/publish；破坏性操作必须 HITL；不得代替 Owner/CCB/ARB/Legal 签字。
+
+### 完成定义（团队级）
+
+- 代码、契约、测试、文档、证据、回滚同批完成；触碰 iModel/RPC/native/schema/工具事务的改动必须有真栈 e2e，不以 jsdom-only 宣称完成。
+- 能力状态只按证据升级；`covered`/`gap 0`/`catalog-only`/`approx` 不写成 `supported`/`full`。
+- 未授权 ACIS/格式/内核能力 fail-closed；不接假入口；不把私有仓源码、密钥、native 证据写入公开仓。
+
+## Git 分支、提交与合并规则
+
+### 分支创建
+
+1. **`main` 为集成分支，禁止直接 commit/push**；所有改动从最新 `main` 创建分支，通过 PR 合并。
+2. 分支命名：`<type>/<module-or-package>-<task-id>-<slug>`，小写 kebab-case；示例：
+   - `feat/m06-b-101-extrude-end-bound`
+   - `fix/shared-c-003c-port-identity`
+   - `docs/m01-interface-freeze`
+   - `test/m12-true-stack-evidence`
+   - `spike/m03-solver-backend`
+3. **一个分支只做一个包/任务或一个小的内聚改动**；不混入跨模块重构、格式化或无关修复。跨仓改动拆成 producer/consumer 配对分支。
+4. 分支存活不超过 **5 个工作日**；超期必须拆分或说明原因。开工前 rebase 最新 `main`；评审后不要反复把 `main` merge 进功能分支，优先 rebase。
+5. **Hotfix**：从 `main` 建 `hotfix/<issue>-<slug>`，合并后如有 release 分支，由 release owner 评估 cherry-pick；不得直接在 release 分支开发。
+6. 不对 `main`、release 分支或他人分支 force-push；需要重写历史时先在 PR/issue 中说明并取得 owner 同意。
+
+### 提交要求
+
+1. 使用 Conventional Commits：`<type>(<scope>): <subject>`
+   - type：`feat`、`fix`、`docs`、`refactor`、`test`、`build`、`ci`、`chore`、`perf`、`revert`
+   - scope：模块/包/领域，如 `m01`、`m06`、`shared`、`web`、`viewer`、`editor`、`native`、`docs`、`ci`
+2. subject 用祈使句、≤72 字符、结尾不加句号；正文说明 **为什么/影响/回滚**。
+3. 关联任务与门禁：在正文或 footer 写 `Refs: <taskId>`、`AIRR:`、`ADR:`、`Interface:`；跨仓提交写配对分支/版本。
+4. **一个提交一个逻辑改动**；不混入无关格式化、生成物或依赖更新；不手改 `lib/`/`dist/`/生成契约，除非该生成物是受控产物且同 PR 有来源与校验。
+5. 禁止提交密钥、token、私有仓路径、native 构建证据、客户数据、未脱敏 live 证据；公开仓不出现私有源码。
+6. 禁止 `--no-verify` 或绕过 hook；hook 失败先修根因，不能通过删断言/放宽校验过关。
+7. 提交必须可归因到真实用户；Agent 辅助提交按同一规范，并在 footer 标注 `Co-Authored-By: ...`。未经明确授权不得 commit/push/publish。
+
+### PR 与合并要求
+
+1. **所有改动走 PR**；PR 标题沿用提交规范，描述必须包含：
+   - taskId / 模块 / 包 / 主槽位
+   - 改动内容与原因
+   - 影响的接口/契约/版本（X 项、AIRR/ADR 链接）
+   - 测试与证据等级（单元/契约/真栈 e2e/benchmark）
+   - 回滚方式
+   - 文档/索引/能力账本更新
+   - 跨仓配对与合并顺序
+2. **必须绿的检查**：build、lint、typecheck、unit、contract/freeze、相关 StandaloneDb/真栈 e2e；触碰栈/发布时 `verify-stack`；文档改动至少通过链接/索引检查。未执行的真栈证据必须显式写“未执行”，不能写 PASS。
+3. **评审**：
+   - 至少 1 名包 owner + 1 名模块 owner 评审；作者不得自我批准。
+   - 跨仓/接口/shared/native/schema/求解器/许可变更必须有 A0 或对应 X owner 评审。
+   - E2/E3 证据由 Q1/独立 runner 复核；许可/安全变更由 M13/LGL 复核。
+   - consumer 团队对 producer 的接口使用签字；未签字不得合并。
+4. **合并策略**：默认 **squash merge** 到 `main`，保持线性历史；合并后删除功能分支。禁止在 `main` 上产生无意义 merge commit；release 分支/标签只能由 release owner 创建。
+5. **合并顺序**：shared 契约 → native → backend → web；producer 先于 consumer；配对 PR 引用同一 taskId/接口版本。不得先把 consumer 合入未发布契约。
+6. **main 失败处理**：用 revert PR 回滚，不 force-push、不改写共享历史；修复后重新走门禁。
+7. **发布**：只有 release owner 能从 `main`/release 分支生成发布；发布前完成 manifest/digest/provenance、`verify-stack`、artifact-mode 冒烟和许可门；功能分支不得直接发布。
 
 ## 核心架构模型
 
@@ -82,8 +165,8 @@
 
 ### 内核、求解器与渲染边界
 
-- 真形（TrueForm）是平台长期自研几何内核，只经 `SolidKernel.h` 接入；M1 前必须完成 SAB 兼容/双后端一致性/迁移/回滚决策。
-- 绳墨是自研约束求解器；上层只依赖 solver-neutral 契约，过渡后端不得泄漏到业务层。
+- 玄机几何内核是平台长期自研几何内核，只经 `SolidKernel.h` 接入；M1 前必须完成 SAB 兼容/双后端一致性/迁移/回滚决策。
+- 玄机约束求解器是自研约束求解器；上层只依赖 solver-neutral 契约，过渡后端不得泄漏到业务层。
 - ACIS 只允许 Modeler + Polyhedra；3D InterOp/STEP/IGES/healing 未授权，不得接线；`blocked-license` 能力必须在 native/服务入口 fail-closed。
 - iTwin WebGL 是唯一交互渲染底座；PBR/DanQing/离线渲染必须独立 ADR，不得先做材质 UI 再定管线。
 - 装配实例、Mate、BOM、工程图投影、文件转换是服务层/独立产品域职责，不塞进几何内核或 Part Studio 特征链。
@@ -105,8 +188,9 @@
 | `luban-backend`（**私有仓，仓外**） | modeling-server（:5401）与 webhook-agent（:5402）源码、镜像与产物发布脚本；产物经 GHCR + GitHub Releases 分发，`scripts/fetch-backend.ps1` 拉取到 `dist-backend/` | pnpm + tsx |
 | `docs/` | 平台文档、ADR、AIRR、架构评估、能力账本与索引 | — |
 | `scripts/` | 同步、构建、起栈、验收、发布辅助脚本 | PowerShell + bash |
+| `deploy/` | nginx/发布 profile/Kubernetes 脚手架；根 `docker-compose.yml` 仍是本地栈部署权威 | — |
 
-**仓外项目**（需自行检出，公开仓只按接口/产物消费）：`luban-backend`（后端私有仓）、`imodelhub-services`（本地 iModel 管理平台，栈内以 GHCR 镜像消费）、DanQing（独立客户端图形引擎，未接入）、真形（TrueForm，私有几何内核）。具体本地路径由各仓 README/开发者环境决定，不写入公开架构文档。
+**仓外项目**（需自行检出，公开仓只按接口/产物消费）：`luban-backend`（后端私有仓）、`imodelhub-services`（本地 iModel 管理平台，栈内以 GHCR 镜像消费）、DanQing（独立客户端图形引擎，未接入）、玄机几何内核（私有几何内核）。具体本地路径由各仓 README/开发者环境决定，不写入公开架构文档。
 
 ## 运行流水线
 
@@ -192,7 +276,8 @@ npx playwright test e2e/documents.spec.ts
 ## 文档锚点
 
 - 文档总索引：`docs/README.md`；历史删除索引：`docs/HISTORY.md`
-- **团队执行方案：`docs/architecture/TEAM-EXECUTION-PLAN-2026-11-25.md`（P1/P2/P3 分工与节奏；不改变 Gate）**
+- 子项目 README：根 `README.md`、`luban-cad/README.md`、`luban-cad/apps/web/README.md`、`luban-cad/packages/{shared,viewer,editor}/README.md`、`scripts/README.md`、`deploy/README.md`
+- **团队派工：`docs/architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`（8 子项目/14 模块/46 包/19 槽位；不改变 Gate）**
 - 开发规则：`docs/DEVELOPMENT-RULES.md`；AIRR/冻结/规范/例外：`docs/architecture/{AIRR-TEMPLATE,INTERFACE-FREEZE-MATRIX,CANONICAL-SOURCES,EXCEPTIONS}.md`
 - 产品目标：`docs/architecture/PRODUCT-GOALS-AND-ENGINEERING-PRINCIPLES.md`
 - 架构评估与工业级计划：`docs/research/lubancad-architecture-assessment/{README,08-ARCHITECTURE-EXTENSIBILITY,09-INDUSTRIAL-TARGET-ARCHITECTURE,10-ARCHITECTURE-HARDENING-PLAN}.md`
@@ -201,4 +286,4 @@ npx playwright test e2e/documents.spec.ts
 - 详细开发准则（工具生命周期/检查清单/AI 注册规约）：`luban-cad/CLAUDE.md`
 - 内核/原生修改台账：`docs/ITWINJS_CORE_MODIFICATIONS.md`；上游同步史：`docs/UPSTREAM_SYNC.md`
 - 宿主端口登记：`docs/PORTS.md`
-- 私有仓规则入口（subordinate 于本总册）：各仓 `CLAUDE.md`；真形文档见私有仓 `trueform/docs/README.md`
+- 私有仓规则入口（subordinate 于本总册）：各仓 `CLAUDE.md`；玄机几何内核文档见其私有仓 docs（不在公开仓展开）。

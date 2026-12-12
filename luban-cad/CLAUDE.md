@@ -1,6 +1,6 @@
 # 玄镜CAD（Xuanjing CAD）开发准则
 
-**天工开物平台 AI 生成式 CAD 产品。** 平台架构、开发规范与参考标准以主仓 `docs/` 为准。
+**玄镜平台的 AI 生成式 CAD 产品（玄镜CAD）。** 平台架构、开发规范与参考标准以主仓 `docs/` 为准。
 **开发规则以主仓 `docs/DEVELOPMENT-RULES.md` 为唯一权威**；本文件只做玄镜CAD领域补充，冲突以总册为准。功能开工前必须完成 AIRR 并遵守接口冻结矩阵。
 
 本文件不记录工作进度、发布日志、测试计数或逐功能状态流水账；能力状态与证据登记在 `../docs/README.md` 索引下的能力账本、ADR/AIRR 与专题文档。
@@ -29,12 +29,41 @@
 - **文档**：能力账本/接口冻结/例外/文档索引同 PR；禁止硬编码过期测试计数。
 - **Agent**：未经明确要求不 commit/push/publish；不伪造证据/状态；破坏性操作 HITL。
 
+## 团队协作与 Git 规则
+
+> 全局规则以主仓 `CLAUDE.md` 的“团队与仓库协作规则”“Git 分支、提交与合并规则”为准；本节只列本仓执行口径。
+
+### 团队与包边界
+
+| 团队/包 | 主责 | 不负责 |
+|---|---|---|
+| SP6 前端与交互：`apps/web` | 产品宿主、路由、模块 UI、状态编排、e2e | 第二套模型/选择/撤销事实源 |
+| SP6 前端与交互：`packages/viewer` | iTwin 启动、视图/渲染基座、工具注册、RPC 连接 | 业务规则、后端实现 |
+| SP6 前端与交互：`packages/editor/*` | 第一方建模基座、标准编辑命令/工具 | 应用业务规则 |
+| SP1 契约与治理：`packages/shared` | 跨仓契约/DTO/版本 | 运行时实现、私有平台代码 |
+| SP3 建模后端（私有仓） | evaluator/FeatureService/RPC/事务 | 平台元数据权威、第二套建模 API |
+
+- 每个文件同一时刻只有一个 owner；`shared` 由 SP1 主写，`web/viewer/editor` 由 SP6 主写；消费方只通过接口请求/评审参与，不并行改同一文件。
+- 跨仓需求（私有 backend、Hub、native、shared 版本）一律转为 X 接口项，由主仓 A0/架构仲裁；禁止直接改对方仓或私有仓。
+- 接口变更由 producer + consumer 双端 owner 评审；shared 版本 bump 与双端构建/测试同批；未冻结接口 additive，不切默认。
+- 交接提供：taskId、改动摘要、接口/版本、测试与证据等级、回滚方式、未闭合风险；接收方确认后才算完成。
+- 升级路径：包 owner → 模块 owner → A0/架构 → Owner；许可/安全走 M13。
+
+### 分支、提交与合并（本仓）
+
+- **`main` 禁止直接 commit/push**；从最新 `main` 建分支，走 PR。
+- 分支命名：`<type>/<package>-<task-id>-<slug>`，如 `feat/web-b-101-extrude-dialog`、`fix/shared-c-003c-port`、`test/viewer-true-stack`；一个分支只做一个包/任务，存活 ≤5 个工作日。
+- 提交：Conventional Commits，scope 用 `web`/`viewer`/`editor`/`shared`/`docs`/`ci`；正文写 taskId、AIRR/ADR、影响和回滚；禁止混入无关格式化/生成物；禁止 `--no-verify`、密钥、私有路径。
+- 合并：squash merge 到 `main`，线性历史；至少包 owner + 模块 owner 评审；shared/editor 导出/RPC/事务改动需 A0/架构评审；真栈 e2e 未执行必须写“未执行”，不得写 PASS。
+- 合并顺序：shared → editor → viewer → web；shared 契约 producer 先于 web/backend consumer；release 分支/标签只由 release owner 创建。
+- Agent 同权：未经明确授权不 commit/push/publish；破坏性操作 HITL；不得代替 Owner/CCB/ARB/Legal 签字。
+
 ## 铁律
 
 1. **复用优先**：工具类功能继承 iTwin.js 标准基类（`ElementSetTool`/`PrimitiveTool`/`CopyElementsTool`…）；编辑走 `EditTools.startCommand` + `basicManipulationIpc`；事务走 `BriefcaseTxns`/`saveChanges`（可撤销硬约束）。禁止旧 `LubanRpcInterface` 编辑通道复活。
 2. **状态诚实**：能力声明以主仓 `docs/`、能力账本与代码/测试实测为准；未实现/降级/近似必须显式，禁止假 full/假分享/假成功。
 3. **AI 工具注册规约**：Agent 复用现有 `toolId`，禁止第二套建模 API；破坏性操作走 HITL（预览→确认→提交）。
-4. **品牌与内核**：产品名 玄镜CAD（Xuanjing CAD）；当前生成物由 **ACIS Modeler+Polyhedra 受控基线** 产出（BRep）；**真形（TrueForm）是长期自研第二后端，契约优先，M1/TF4 前不得写入或切换**（D-01 A，2026-12-06，见 `../docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）；约束求解归绳墨。
+4. **品牌与内核**：产品名 玄镜CAD（Xuanjing CAD）；当前生成物由 **ACIS Modeler+Polyhedra 受控基线** 产出（BRep）；**玄机几何内核是长期自研第二后端，契约优先，M1/TF4 前不得写入或切换**（D-01 A，2026-12-06，见 `../docs/architecture/CANONICAL-CONFLICT-DECISIONS-2026-12-06.md`）；约束求解归玄机约束求解器。
 
 ## 包边界与架构
 
@@ -93,7 +122,7 @@
 ### 3. 功能不足时的流程
 
 1. 在 itwinjs-core 搜索相关 API 和实现。
-2. 查阅 `../docs/iTwin.js-Tools-Complete-Reference.md` 与 `../docs/Architecture.md`。
+2. 查阅 `../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md` 与 `../docs/DEVELOPMENT-RULES.md`。
 3. 分析现有功能是否可通过参数或继承满足。
 4. 确认无法复用后：分析 → 讨论方案 → 评估跨仓影响 → ADR/AIRR → 实施验证。
 
@@ -166,11 +195,10 @@ Get-Content "$env:TEMP\luban-cad-modeling-server.log" -Tail 100 -Wait
 | `../docs/architecture/AIRR-TEMPLATE.md` | 功能开工 AIRR 模板 |
 | `../docs/architecture/INTERFACE-FREEZE-MATRIX.md` | 接口冻结矩阵 |
 | `../docs/architecture/EXCEPTIONS.md` | 例外与债务 |
-| `../docs/Architecture.md` | 系统架构 |
-| `../docs/ROADMAP.md` | 演进路线 |
+| `../docs/architecture/LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md` | 当前技术架构 |
 | `../docs/ITWINJS_CORE_MODIFICATIONS.md` | 上游修改记录 |
 | `../docs/README.md` | 文档总索引 |
-| `../docs/architecture/TEAM-EXECUTION-PLAN-2026-11-25.md` | 团队执行方案（P1/P2/P3 分工与节奏；不替代 Gate/AIRR/ADR） |
+| `../docs/architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md` | 团队派工（8 子项目/14 模块/46 包/19 槽位；不替代 Gate/AIRR/ADR） |
 | `../docs/research/lubancad-architecture-assessment/08-ARCHITECTURE-EXTENSIBILITY.md` | 可演进性接缝 |
 | `../docs/research/lubancad-architecture-assessment/09-INDUSTRIAL-TARGET-ARCHITECTURE.md` | 工业级目标架构 |
 | `../docs/research/lubancad-architecture-assessment/10-ARCHITECTURE-HARDENING-PLAN.md` | 架构冻结/开发 Gate |
