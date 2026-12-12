@@ -1,9 +1,9 @@
 # X-42 — 私有 backend `getFeatureTree` v2 sketch 行投影
 
 > **状态：Open — 私有仓已本地实现并验证（Owner 2026-12-12 明确授权直接修改）；未推送、**
-> **未配对发布、未冻结。公开仓不包含私有源码；本文件只登记接口项、验证结果与剩余 native 阻断。**
-> 依据：`S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 RPC PASS；X-42 后 E3 越过只读分类，
-> 但被 native PSBRep handshake 38 vs 39 阻断）。
+> **未配对发布、未冻结。公开仓不包含私有源码；本文件只登记接口项与验证结果。**
+> 依据：`S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 RPC PASS；native 39-op 已本地对齐，
+> E3 source-mode 与 candidate artifact-layout 通过（非 release/QA）；仍无公开仓源码变更）。
 
 ## 1. 问题
 
@@ -19,7 +19,7 @@
 
 ## 2. 根因（私有仓）
 
-`D:\Github\luban-backend\modeling-server\src\feature\RpcV2Fields.ts:978-996`
+私有 backend `src/feature/RpcV2Fields.ts:978-996`
 `projectFeatureTreeEntryV2` 对 sketch 行直接 `return entry`，未复制持久化的
 `SketchRow.paramsVersion`。`FeatureService.buildTreeEntries` 的 sketch 分支
 （`FeatureService.ts:4643-4652`）同样只输出 id/featureType/orderKey/suppressed/status/
@@ -95,7 +95,7 @@ if (entry.featureType === "sketch") {
 
 ## 8. 参考
 
-- `docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 PASS、E3 source-mode 正例事实）。
+- `docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 PASS、E3 source-mode 与 candidate artifact-layout 事实）。
 - 公开契约/解析：`LubanFeatureRpcInterface.ts:1704-1736`、`v2-fields.ts:355-405`、
   `rpc-v2-readsurface.ts:103-124`、`sketch-v2-document-readonly.ts:14-18`。
 - 私有实现：`RpcV2Fields.ts:978-996`、`FeatureService.ts:4643-4652`、

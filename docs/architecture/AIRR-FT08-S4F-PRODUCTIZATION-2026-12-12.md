@@ -26,7 +26,7 @@
 | S4F-04 | 欠约束策略（D-A13） | Owner/ARB/CCB 决策记录；shared/backend/web 行为一致；UI 警告或 fail-closed 按决策 |
 | S4F-05 | Output 产品行为 | `getSketchV2Output` 只消费持久化 1.0.5 记录；ready/unavailable 全有或全无；region/curve/pin 与设计 head 一致；stale/under-constrained 原因可见 |
 | S4F-06 | Output 失败语义 | 不得静默“设计成功、输出 pending”；additive receipt `outputState` 或明确接受的偏差 |
-| S4F-07 | 一次 undo | 设计+输出一次用户操作=一次 undo；`OUTPUT_MODE=enforce` 与 `OUTPUT_UNDO_GROUP=on` 同批；undo/redo 的 output/region 可观察；禁止独立翻转 UNDO_GROUP（source-mode mirror 正例已证分组 undo；artifact-mode/全量待 QA） |
+| S4F-07 | 一次 undo | 设计+输出一次用户操作=一次 undo；`OUTPUT_MODE=enforce` 与 `OUTPUT_UNDO_GROUP=on` 同批；undo/redo 的 output/region 可观察；禁止独立翻转 UNDO_GROUP（source-mode 与 candidate artifact-layout 正例已证分组 undo；release artifact-mode/全量待 QA） |
 | S4F-08 | 特征消费 | 只消费 `RegionRefV2`+完整 pins；不回退 legacy `regions`/数字 index/坐标；invalid/stale/unsolved fail-closed；冷重开覆盖 |
 | S4F-09 | E2 artifact-mode 证据 | 用发布 artifact（非 source mode）跑隔离真栈；主运行+独立 runner；负例/零写；按证据模板；人类 QA 签收 |
 | S4F-10 | E3 产品证据 | 发布 artifact 上 UI create→constrain→output→extrude→undo/redo→冷重开；设计+输出分组 undo；mirror 或窄专用 spec |
@@ -45,18 +45,24 @@
 | 项 | 状态 | 证据/说明 |
 |---|---|---|
 | E2 v2 RPC | **PASS（source-mode）** | 主运行 2/2（38.4s）+ 独立复跑 2/2（17.8s）；read/create/update/delete/零写负例/reopen/1.0.5 output/Region ECSql |
+| E2 v2 RPC | **PASS（candidate artifact-layout, local, non-release）** | 2 passed（1 auth setup + 1 E2 spec），17.8s；首次尝试总时长约 187s（failed test 3.0m），其中 cold briefcase 下载约 174s 后 editor open 超时；不是 Hub/Azurite 错误/429；非 release artifact |
 | E3 create/extrude | **PASS（source-mode）** | 主运行 2/2（35.8s）+ 独立复跑 2/2（34.1s）；草图/圆/fix/直径/output/extrude/volume/undo/redo/冷重开/欠约束 fail-closed |
+| E3 create/extrude | **PASS（candidate artifact-layout, local, non-release）** | 2 passed（1 auth setup + 1 E3 spec），33.8s；output ready `eligible=true regions=1 rev=4`；volume `1570.7806494896756`（relerr 9.98e-6）；undo/redo/欠约束 fail-closed/冷重开；39-op native 路径实际执行 |
 | X-42 | 私有本地修复 | `getFeatureTree` sketch 行投影 `paramsVersion:2`；私有单测 14/14；本地提交未推送 |
 | Native 39-op | 本地对齐 | 构建 + handshake smoke（interface 2/opCount 39/exact-match）+ 本地部署；**不是发布 provenance** |
-| Mirror UI | **正例 PASS（source-mode，串行）** | 2/2、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。全量/负例未重跑 |
-| Solver 冲突/过约束 | 未覆盖 | E2/E3 只有 solved/under-constrained；冲突/冗余零写未证 |
+| Candidate artifact-layout | 本地组装，非发布 | gitignored `dist-backend/` 内：私有 dist（含 X-42）+ 公开 shared 1.92.0 dist + 本地 39-op native overlay + source-built itwin core/editor 物理副本（非 reparse point）；无覆盖 candidate overlay 的 release tag/manifest/provenance/SBOM/签名/digest-pinned 配对（目录内旧 1.86 base provenance 不描述 overlay） |
+| 冷开预算 | 发现（candidate artifact-layout） | E2 首次尝试总时长约 187s（failed test 3.0m），其中 cold briefcase 下载约 174s；editor open 超时；不是 Hub/Azurite 错误/429。E2/E3 harness 预算需计入或预热缓存 |
+| Mirror UI | **正例 PASS（source-mode，串行）** | 2 passed（1 auth setup + 1 mirror 正例）、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。全量/负例未重跑 |
+| Mirror UI | **正例 PASS（candidate artifact-layout, local, non-release）** | 直接串行 Playwright `-g "one createRelation"` 2 passed（1 auth setup + 1 mirror 正例），1.5m；volume ≈1000；undo #1 extrude、undo #2 relation；seed-only 500 mm³ 零写；redo；冷重开。仅正例。全量串行（positive+negative）尝试失败于 editor 连接：Hub 4×429 login、MS `briefcases=0`，未达产品断言；全量/负例仍未证明 |
+| Solver 冲突/过约束 | **PASS（candidate artifact-layout 真栈负例）** | 不可满足批次（新点 fix + 线起点 fix + coincident）被判 over-constrained，零写；公共码为通用 `sketch/edit-batch-invalid`，`error` 暴露内部稳定码 `sketch/solve-overconstraint` 与 zero write；design head/ECSql 逐字不变。冗余（REDUNDANT_OKAY 警告）未覆盖 |
+| Solver 公共稳定码 | 残差 | 冲突/过约束没有一等公共 code（仅 error 字符串内稳定码、无结构化 diagnostics）；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed 不假成功 |
 | Output 失败 receipt | 未实现 | 设计先提交、输出第二内部事务；无 `outputState` |
-| 设计+输出分组 undo | **正例 PASS（source-mode）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；仍非 artifact-mode/全量 |
-| Release artifact | BLOCKED | 本地 dist-backend 为 1.86.0；无 1.92 发布产物/manifest/provenance |
+| 设计+输出分组 undo | **正例 PASS（source-mode + candidate artifact-layout）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；候选 layout 正例亦复现；仍非 release artifact-mode/全量 |
+| Release artifact | BLOCKED | 现有本地 `dist-backend` 的 1.86.0 是 2026-12-02 本地 dirty 重建（非 fetched release；更早 fetched backup 为 1.85.0），其 `@itwin` 副本缺 1.92 导入 API；本地仅有 candidate artifact-layout (local, non-release)；无 1.92 release tag/manifest/provenance/SBOM/签名/digest-pinned 配对 |
 | D-A13 | BLOCKED | 目标策略 Proposed；当前代码保守 fail-closed；无 ADR/CCB 决策 |
 | 人类 QA 签收 | 未执行 | 独立子代理运行≠人类 Q1/QA 签字 |
 
-**结论**：S4f 主路径（E2 RPC、E3 create/extrude、mirror 正例）已在 source-mode 证明；**S4f 验收/发布仍 BLOCKED**。
+**结论**：S4f 主路径（E2 RPC、E3 create/extrude、mirror 正例、solver 冲突零写负例）已在 source-mode 与 candidate artifact-layout (local, non-release) 证明；**S4f 验收/发布仍 BLOCKED（S4F-01 无 release artifact；S4F-09 BLOCKED：无 release artifact-mode E2 证据（独立 runner/负例）与人类 QA）**。
 
 ---
 
@@ -150,9 +156,10 @@ SKETCH_V2_RELATIONS=<待决策>         # 纳入则需 mirror E3；排除则关�
 | 风险 | 处置 |
 |---|---|
 | D-A13 目标与当前保守默认冲突 | 决策包；S4f 建议 A，另立目标 ADR |
-| 分组 undo 仅 source-mode 正例；artifact-mode/全量未证 | 加窄专用 E3 或 mirror 全量；未过不发 |
+| 分组 undo 仅正例（source-mode + candidate artifact-layout）；release artifact-mode/全量未证 | 加窄专用 E3 或 mirror 全量；未过不发 |
+| solver 冲突公共码为通用 `sketch/edit-batch-invalid` | 内部稳定码仅在 `error`；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed |
 | outputState 缺失 | additive 或书面偏差 |
-| mirror UI 环境/harness 失败 | 串行运行、清 session、独立身份、修 seed 401 fail-fast |
+| mirror UI 环境/harness 失败（全量复跑遇 Hub 4×429、MS briefcases=0） | 冷却后单进程重跑；清 session；独立身份；seed 轮询 401/403/429 fail-fast |
 | release artifact/provenance 缺 | release owner；本地 source-mode 不算 |
 | native 39-op 无 release provenance | native owner 提供 digest/handshake |
 | relations profile 未定 | Owner/CCB 决定；web 与 backend 一致 |
@@ -167,5 +174,5 @@ web owner；native owner；QA/Q1；release owner。S4f 不是 S5；不得自签�
 
 ## 11. 不宣称
 
-- 不宣称 S4f 完成、E2/E3 artifact-mode 通过、分组 undo/outputState/D-A13/relations 已定、
-  release 或能力 `full`；source-mode 证据已记录但不等同发布证据。
+- 不宣称 S4f 完成、E2/E3 release artifact-mode 通过、分组 undo/outputState/D-A13/relations 已定、
+  release 或能力 `full`；source-mode 与 candidate artifact-layout 证据已记录但不等同发布证据。
