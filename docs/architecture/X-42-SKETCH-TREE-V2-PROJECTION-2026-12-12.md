@@ -89,13 +89,13 @@ if (entry.featureType === "sketch") {
   - 产品 UI 成功创建草图、圆、fix、直径；`output ready eligible=true regions=1 rev=4 outputRev=4`；
   - 随后在质量属性读取失败：`blocked-unknown-capability: native PSBRep runtime handshake failed: native PSBRep operationCount 38 != expected 39`。
 - 后续 native 39-op 对齐后复跑：create/extrude UI E3 **主运行 2/2 + 独立复跑 2/2 PASS**，
-  覆盖草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed；mirror UI 仍在
-  编辑器连接阶段未通过。X-42 的树投影缺陷已在本地验证关闭；**不是 release/配对发布证据**。
+  覆盖草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed；mirror UI 正例（串行/清 session）已通过，
+  全量/负例未重跑。X-42 的树投影缺陷已在本地验证关闭；**不是 release/配对发布证据**。
 - 未发布/未配对：私有修复仅本地提交，公开 web 无需改动；release 需由 release owner 按配对流程执行。
 
 ## 8. 参考
 
-- `docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 PASS、E3 失败事实）。
+- `docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md`（E2 PASS、E3 source-mode 正例事实）。
 - 公开契约/解析：`LubanFeatureRpcInterface.ts:1704-1736`、`v2-fields.ts:355-405`、
   `rpc-v2-readsurface.ts:103-124`、`sketch-v2-document-readonly.ts:14-18`。
 - 私有实现：`RpcV2Fields.ts:978-996`、`FeatureService.ts:4643-4652`、

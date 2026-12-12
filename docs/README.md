@@ -58,6 +58,9 @@
 | [architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md](./architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md) | **S3 代码已落地（cfda415e/c5752d54 + residuals R1–R4），静态门通过**：v2-only 路由、全文档只读（含边删除/命令面板/undo）、v1 写 fail-closed、工具禁用、v2 输出接线；R1 稳定码、R2 逐命令账本（136 行）、R3 e2e 静态盘点/退役、R4 残留 v1 写删除；真栈未执行，UI e2e 迁移（95 spec）仍为 QA 残余 |
 | [architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md](./architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md) | **S4 补齐计划（Proposed）**：工具/实体/外部引用/求解/输出/undo 差距、切片 S4a–S4f、blocker 矩阵；不是实现授权 |
 | [architecture/AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md](./architecture/AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md) | **S4a 切片 AIRR（Owner 已授权；E1 已实现）**：Offset/Slot/Fillet/Chamfer/剪贴板纯规划器与单批提交；工具保持禁用，真栈未执行 |
+| [architecture/AIRR-FT08-S4F-PRODUCTIZATION-2026-12-12.md](./architecture/AIRR-FT08-S4F-PRODUCTIZATION-2026-12-12.md) | **S4f 产品化 AIRR（Proposed）**：solver/output/undo/feature-consume、artifact-mode E2/E3、release/QA 门；source-mode 证据已记录，非发布 |
+| [architecture/S4F-DECISION-PACKET-2026-12-12.md](./architecture/S4F-DECISION-PACKET-2026-12-12.md) | **S4f 决策包（待 Owner/CCB）**：D-A13 欠约束、D-A14 同批 undo、outputState、relations profile |
+| [evidence/S4F-EVIDENCE-PACKAGE-SKELETON-2026-12-12.md](./evidence/S4F-EVIDENCE-PACKAGE-SKELETON-2026-12-12.md) | **S4f 发布/QA 证据包骨架（占位）**：artifact-mode 矩阵、负例、release 门与签收；非 PASS |
 | [architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md](./architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md) | **X-42 跨仓接口项（私有本地已修复，未发布）**：`getFeatureTree` sketch 行投影 `paramsVersion:2`；UI 已越过只读分类，E3 仍被 native PSBRep 38/39 阻断；无 shared/版本变更 |
 | [architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md](./architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md) | **S5 V1 wire 退役 ADR/检查单（Proposed，BLOCKED）**：V1 方法/字段/接口、2.0 major 建议、配对发布/证据/回滚门 |
 | [architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md) | Owner/ARB/CCB 评审包与签字表（Conditional Approved） |
@@ -94,8 +97,8 @@
 | [evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md](./evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md) | S3 v2-only 路由 E1 静态证据：typecheck/lint/unit、freeze/bundle、工具/能力降级；真栈/e2e 未执行 |
 | [evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md](./evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md) | S3 e2e 静态盘点：3 组 off/shadow 场景退役、忽略 env 清理、legacy-wire 头注、95 个待重写 UI spec；true-stack 未执行 |
 | [evidence/S4A-WEB-PLANNERS-STATIC-2026-12-12.md](./evidence/S4A-WEB-PLANNERS-STATIC-2026-12-12.md) | S4a 规划器 E1 静态证据：单批计划层、Offset/Slot/Fillet/Chamfer/剪贴板/树粘贴规划器、单测与禁用门；入口未启用，真栈未执行 |
-| [evidence/S4-S5-GATE-MATRIX-2026-12-12.md](./evidence/S4-S5-GATE-MATRIX-2026-12-12.md) | **S4/S5 剩余门禁矩阵**：S4a DONE(E1)；S4b live 证据、S4c/S4d CCB+配对、S4e 许可、S4f E2 RPC 2/2 通过（E3 未通过）、S5 0/11 的前置；无 S4f/S5 完成或发布 |
-| [evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md](./evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md) | **S4f E2/E3 真栈证据**：v2 RPC 2/2 PASS；E3 create/extrude 主运行+独立复跑 2/2 PASS（native 39-op、output/extrude/undo/redo/冷重开/欠约束）；mirror UI 未通过；非 S4f 完成、无发布 |
+| [evidence/S4-S5-GATE-MATRIX-2026-12-12.md](./evidence/S4-S5-GATE-MATRIX-2026-12-12.md) | **S4/S5 剩余门禁矩阵**：S4a DONE(E1)；S4b live 证据、S4c/S4d CCB+配对、S4e 许可、S4f E2 RPC 2/2 + E3 create/extrude 2/2（source-mode）通过；mirror 正例 2/2（串行；全量/负例未重跑）、S5 0/11 的前置；无 S4f/S5 完成或发布 |
+| [evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md](./evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md) | **S4f E2/E3 source-mode 真栈证据**：v2 RPC 2/2 PASS；E3 create/extrude 主运行+独立复跑 2/2 PASS；mirror 正例 2/2 PASS（串行；全量/负例未重跑）；非 S4f 完成、无发布 |
 
 ## 5. 研究、规格与参考
 

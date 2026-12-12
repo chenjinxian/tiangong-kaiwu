@@ -1,8 +1,8 @@
 # S4f 真栈 E2 证据：v2 RPC 读写/零写/重开（2026-12-12）
 
-> **状态：E2 真栈证据（v2 RPC/gates）+ E3 UI 尝试失败记录；不是 S4f 完成、不是**
-> **产品启用、不是能力 `supported/full`、不是发布。S4a 规划器未接线，本证据不证明**
-> **S4a 工具可用；E3/UI 未通过。**
+> **状态：E2 真栈证据（v2 RPC/gates）+ E3 source-mode 证据（create/extrude 与 mirror 正例）；**
+> **全量/负例/artifact-mode/人类 QA 未完成；不是 S4f 完成、不是产品启用、不是能力**
+> **`supported/full`、不是发布。S4a 规划器未接线，本证据不证明 S4a 工具可用。**
 >
 > 本文件只记录可复核的命令/结果与失败事实；原始 JSON/日志保留在仓外临时目录，
 > 不提交 token/私有路径/native 证据。
@@ -42,7 +42,7 @@
   Docker 容器数不变，15313 端口释放。
 - 说明：这是独立**技术复核运行**，不替代人类 Q1/QA 签收；不构成 release 证据。
 
-## 3. E3 UI 尝试（FAILED，未通过）
+## 3. E3 UI 尝试记录（source-mode；正例通过，全量/负例未完成）
 
 ### 3.1 create/extrude UI spec
 
@@ -99,13 +99,31 @@
   解析阶段长时间挂起；已停止运行，未到达 v2 关系断言。**记为未通过/未完成**，与
   create/extrude 的通过结论分开；需继续排查隔离栈 IPC/连接问题。
 
+### 3.6 Mirror UI 串行重跑：正例通过（2026-12-12）
+
+- 诊断结论：此前两次 mirror 失败不是关系/分类路径，而是 harness/身份基础设施：
+  1) Hub `/auth/email/login` 对 MS service account 返回 429（与 Playwright admin 同一身份，
+     5/15min 限流）；MS 将 429 变成空 token，下游报 "Unsupported access token format"；
+  2) 并发 Playwright 轮换共享 `playwright/.auth/session.json`，`resetSeedImodel` 对 401 不
+     fail-fast，轮询 110×5s。
+- 串行/清 session/单进程重跑（仅正例 `-g "one createRelation"`）：
+  - **2 tests passed（auth setup + 正例），3.5m，exit 0**；
+  - 产品 UI（resolver 新建 B 文档）：矩形 4 线 + 约束 → Mirror relation 单批
+    （generated 4 entities/4 vertices，reflectionResidualMax=0，rev=9）→ output 2 regions
+    （各 100 mm²）→ extrude volume 999.9999999999998（相对误差 2.3e-16）→
+    undo #1 移除 extrude（volume=0）→ undo #2 移除 Mirror relation（regions 2→1、rev=8）→
+    seed-only 500 mm³ 零写检查 → redo 恢复 → 冷重开 volume/regions/relation/generated IDs 保持；
+  - 这提供了**设计+输出分组的正例 undo 证据**（Mirror relation 与其输出区域同一次 undo 移除），
+    但仍是 source-mode、单正例、非 artifact-mode、非人类 QA 签收。
+- 全量 mirror 套件（负例/多用例）尚未在串行模式重跑；不得把正例通过写成“mirror 全量通过”。
+
 ## 4. 结论与剩余门禁
 
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
 - **E3 create/extrude：PASS（主运行+独立复跑）**：native 39-op 对齐后通过，覆盖 UI 草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed。
-  **Mirror UI：未通过/未完成**（编辑器连接阶段挂起，未到关系断言）。
+  **Mirror UI：正例 PASS（串行/清 session，2/2），全量套件/负例未重跑**；此前失败为 Hub 429 与共享 session 轮换的 harness 问题。
 - **S4f 仍未完成**：缺 1.92+/2.0 发布产物、D-A13 欠约束策略、output/undo 同批决策、
-  产品 gates 默认开启、独立 QA（人类）签收、UI E3。
+  产品 gates 默认开启、独立 QA（人类）签收、artifact-mode E2/E3 与 mirror 全量/负例。
 - **S4a 未由此启用**：S4a 规划器未接线；本证据不证明任何 S4a 工具可用。
 - **S5**：不受此 E2 结果影响，仍按 11 项前置 BLOCKED。
 
@@ -113,5 +131,5 @@
 
 - 运行后已停止 MS、停止代理、恢复 `.env`（移除临时 gates）；原始证据保留在仓外临时
   目录，未提交 token/私有路径/native 证据。
-- 不宣称 S4/S5 完成、E3 通过、能力 `supported/full`、接口冻结、Gate 变更或发布；
+- 不宣称 S4/S5 完成、E3 全量/artifact-mode 通过、能力 `supported/full`、接口冻结、Gate 变更或发布；
   不宣称 fixture 已提交或可公开展示。

@@ -1,0 +1,171 @@
+# AIRR FT-08 / S4f — v2 求解/输出/undo/特征消费产品化与真栈证据
+
+> **状态：Proposed（准备/评审稿）；不是实现授权、不是接口冻结、不是 E2/E3 签收、**
+> **不是发布。** Owner 2026-12-12 授权继续准备 S4f；本 AIRR 汇总已完成的技术证据、
+> 未决决策与发布/QA 门。任何默认开启/发布必须另行取得 Owner/CCB/release/QA 签字。
+>
+> 依据：`ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md` D-FT08-05/06；
+> `AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §5/§6；`AIRR-FT08-S3...` §8；
+> `AIRR-FT08-S4A...`（S4a 与本切片分离）；`ADR-S5...`（S5 分离）；
+> `S4F-TRUE-STACK-E2-RPC-2026-12-12.md`；`X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md`；
+> `S4-S5-GATE-MATRIX-2026-12-12.md`。日期 2026-12-12。
+
+---
+
+## 1. 目标与验收
+
+把**已存在的 v2 核心路径**（solver worker、SketchOutputRecord/output RPC、设计+输出 undo 分组、
+`RegionRefV2` 特征消费）产品化并取得可复核的真栈证据；不新增工具/实体/外部引用（S4a–S4d 另立），
+不删除 V1 wire（S5 另立），不要求 2.0。
+
+| ID | 验收项 | 产品化含义 |
+|---|---|---|
+| S4F-01 | 配对后端 artifact | 由固定私有 commit 构建的 ≥1.92 发布产物，内嵌 shared 与公开 1.92.0 逐字一致；含 X-42；native PSBRep 39-op 握手/digest；artifact tag/digest 可查 |
+| S4F-02 | 规范产品 gate profile | AIRR-FT08-S3 §8 的 11 gates + `NAMING_V2_ENABLED=true` + `SKETCH_V2_OUTPUT_UNDO_GROUP=on`（与 output enforce 同批）+ `SKETCH_V2_MIGRATION_RPC=off`；`SKETCH_V2_RELATIONS` 明确纳入或排除；profile 以非密文状态/hash 记录 |
+| S4F-03 | Solver 产品行为 | worker solve；DOF/冲突/失败稳定码；冲突/过约束零写；E2 覆盖 solve/reject/undo |
+| S4F-04 | 欠约束策略（D-A13） | Owner/ARB/CCB 决策记录；shared/backend/web 行为一致；UI 警告或 fail-closed 按决策 |
+| S4F-05 | Output 产品行为 | `getSketchV2Output` 只消费持久化 1.0.5 记录；ready/unavailable 全有或全无；region/curve/pin 与设计 head 一致；stale/under-constrained 原因可见 |
+| S4F-06 | Output 失败语义 | 不得静默“设计成功、输出 pending”；additive receipt `outputState` 或明确接受的偏差 |
+| S4F-07 | 一次 undo | 设计+输出一次用户操作=一次 undo；`OUTPUT_MODE=enforce` 与 `OUTPUT_UNDO_GROUP=on` 同批；undo/redo 的 output/region 可观察；禁止独立翻转 UNDO_GROUP（source-mode mirror 正例已证分组 undo；artifact-mode/全量待 QA） |
+| S4F-08 | 特征消费 | 只消费 `RegionRefV2`+完整 pins；不回退 legacy `regions`/数字 index/坐标；invalid/stale/unsolved fail-closed；冷重开覆盖 |
+| S4F-09 | E2 artifact-mode 证据 | 用发布 artifact（非 source mode）跑隔离真栈；主运行+独立 runner；负例/零写；按证据模板；人类 QA 签收 |
+| S4F-10 | E3 产品证据 | 发布 artifact 上 UI create→constrain→output→extrude→undo/redo→冷重开；设计+输出分组 undo；mirror 或窄专用 spec |
+| S4F-11 | 负例/零写矩阵 | stale revision、wrong designHash、cross-scope、legacy scope、under-constrained、solver conflict/reject；稳定码+零写 |
+| S4F-12 | 能力账本/文档 | 账本从 overrides 重生成；不得 `full`；scope note/missing[] 反映 S4f 证据；bundle/freeze/索引同批 |
+| S4F-13 | 发布/QA 包 | manifest、镜像/artifact/native digest、SBOM/签名/attestation/provenance、`verify-stack Release`、release-gate、部署顺序、回滚对 |
+| S4F-14 | S5 分离护栏 | 不删 V1 wire、不要求 2.0、不重开 S5 前置 |
+
+**非目标**：S4a–S4d 的工具/实体/外部引用；V1 wire 删除（S5）；迁移/回填（X-41/P-18 A）；
+2.0 发布；在发布 profile 之外翻转产品默认；新增 native/solver 能力；能力 `full`。
+
+---
+
+## 2. 当前证据与状态
+
+| 项 | 状态 | 证据/说明 |
+|---|---|---|
+| E2 v2 RPC | **PASS（source-mode）** | 主运行 2/2（38.4s）+ 独立复跑 2/2（17.8s）；read/create/update/delete/零写负例/reopen/1.0.5 output/Region ECSql |
+| E3 create/extrude | **PASS（source-mode）** | 主运行 2/2（35.8s）+ 独立复跑 2/2（34.1s）；草图/圆/fix/直径/output/extrude/volume/undo/redo/冷重开/欠约束 fail-closed |
+| X-42 | 私有本地修复 | `getFeatureTree` sketch 行投影 `paramsVersion:2`；私有单测 14/14；本地提交未推送 |
+| Native 39-op | 本地对齐 | 构建 + handshake smoke（interface 2/opCount 39/exact-match）+ 本地部署；**不是发布 provenance** |
+| Mirror UI | **正例 PASS（source-mode，串行）** | 2/2、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。全量/负例未重跑 |
+| Solver 冲突/过约束 | 未覆盖 | E2/E3 只有 solved/under-constrained；冲突/冗余零写未证 |
+| Output 失败 receipt | 未实现 | 设计先提交、输出第二内部事务；无 `outputState` |
+| 设计+输出分组 undo | **正例 PASS（source-mode）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；仍非 artifact-mode/全量 |
+| Release artifact | BLOCKED | 本地 dist-backend 为 1.86.0；无 1.92 发布产物/manifest/provenance |
+| D-A13 | BLOCKED | 目标策略 Proposed；当前代码保守 fail-closed；无 ADR/CCB 决策 |
+| 人类 QA 签收 | 未执行 | 独立子代理运行≠人类 Q1/QA 签字 |
+
+**结论**：S4f 主路径（E2 RPC、E3 create/extrude、mirror 正例）已在 source-mode 证明；**S4f 验收/发布仍 BLOCKED**。
+
+---
+
+## 3. 决策包（待 Owner/CCB）
+
+详见 `S4F-DECISION-PACKET-2026-12-12.md`。摘要：
+
+1. **D-A13 欠约束消费**：建议 A（S4f 保持保守 fail-closed，记录 deferral；目标策略另立 ADR/CCB）。
+   若必须先达目标，选 B（additive 策略字段/消费开关），拒绝 C（重定义 `outputEligible`）。
+2. **D-A14/DQ-03 同批**：建议 A（`OUTPUT_MODE=enforce` + `OUTPUT_UNDO_GROUP=on` 同批，且以
+   通过的分组 undo E3 为发布门）；禁止独立翻转。
+3. **`outputState`**：建议 A（additive receipt 字段，CCB/版本 bump）；或 B（明确接受 web 重读
+   fail-closed 偏差）。不得静默忽略。
+4. **`SKETCH_V2_RELATIONS`**：纳入产品 profile（并完成 mirror E3）或显式排除并对关系路径
+   fail-closed；不得 web 宣称可用而 backend gate 未开。
+
+---
+
+## 4. 产品 gate profile（候选）
+
+```
+RPC_SKETCH_V2_MODE=enforce
+SKETCH_V2_CREATE=on
+SKETCH_V2_DELETE=on
+SKETCH_V2_OUTPUT_RPC=on
+SKETCH_V2_OUTPUT_MODE=enforce
+SKETCH_V2_FEATURE_CONSUME=on
+SKETCH_V2_DIMENSION_EXPRESSION=enforce
+SKETCH_V2_SOLVER_MODE=worker
+SKETCH_V2_SHARED_VERTEX_REGIONS=enforce
+SKETCH_OUTPUT_RECORD_V105_ENABLED=true
+RPC_V2_FIELDS_MODE=enforce
+SKETCH_V2_OUTPUT_UNDO_GROUP=on      # 与 OUTPUT_MODE 同批
+SKETCH_V2_MIGRATION_RPC=off
+NAMING_V2_ENABLED=true
+SKETCH_V2_RELATIONS=<待决策>         # 纳入则需 mirror E3；排除则关系路径 fail-closed
+```
+
+- 测试临时 `.env` 已在运行后恢复；产品默认不得由本 AIRR 开启。
+- profile 必须作为非密文 stack state 记录并 hash；正式发布由 release owner 冻结。
+
+---
+
+## 5. 跨仓影响
+
+| 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
+|---|---|---|---|---|---|
+| web | 现有 v2 RPC；若 outputState/D-A13 则 additive | 无 | 无 | E3/UI、负例 | 与 backend 同批 |
+| shared | 现有 1.92；仅决策后 additive | 无 | 无 | parser/contract | 版本 bump 若 additive |
+| 私有 backend | 无新 API；gate profile/输出/undo/solver；X-42 | 无迁移 | 无新 native op | E2 artifact-mode | 先于 web |
+| native | 39-op 现有实现 | 无 | digest/provenance | handshake | release owner |
+| Hub/WA | 夹具/上传路径 | 无 | 无 | 隔离栈 | 发布镜像 digest |
+| editor/viewer/itwinjs-core | 无新 API | 无 | 无 | 回归 | 随 web |
+
+- 版本兼容：S4f 使用 1.92；不要求 2.0；additive 决策会 bump/CCB。
+- 配对顺序：backend artifact → web → E2/E3 artifact-mode → QA → 发布。
+
+---
+
+## 6. 数据/事务/undo/安全
+
+- 事实源：v2 `SketchDesign` + 持久化 1.0.5 `SketchOutputRecord`；legacy params 只读快照。
+- 设计=一个 EditTxn；输出=第二内部事务；`UNDO_GROUP=on` 将两者包为用户一次 undo。
+- 目标：逻辑命令上设计/输出全有或全无；当前输出为第二内部事务，失败需 receipt 或重读 fail-closed；无部分成功。
+- 求解器在事务外；输出第二事务；无迁移/回填。
+- 写租约/ACL/session 不变；不新增密钥/日志；不将私有源码/native 证据写入公开仓。
+
+---
+
+## 7. 测试与证据等级
+
+- **E1**：shared/backend/web 既有单测/契约；S4f 不因单测宣称产品化。
+- **E2（artifact-mode）**：隔离真栈，发布 artifact；read/write/零写/reopen/output record；
+  solver solved/under/conflict/reject；output stale 原因；设计+输出分组 undo。
+- **E3（artifact-mode）**：UI create→constrain→output→extrude→undo/redo→冷重开；欠约束
+  fail-closed；consume pins/invalid refs；mirror 或窄专用 spec。
+- 证据记录：`EVIDENCE-RECORD-TEMPLATE`；独立 runner + 人类 QA 签字；实现者不得自签。
+- 未执行项写“未执行”；不得以 source-mode 或独立子代理替代 artifact-mode/人类签收。
+
+---
+
+## 8. 回滚
+
+- gate 关闭 + web fail-closed；paired artifact 回滚（web+backend 同批）；v2 文档只读；
+  X-41 不迁移；无单侧 shared 回滚；发布前必须有 digest-pinned 回滚对与演练。
+
+---
+
+## 9. 风险
+
+| 风险 | 处置 |
+|---|---|
+| D-A13 目标与当前保守默认冲突 | 决策包；S4f 建议 A，另立目标 ADR |
+| 分组 undo 仅 source-mode 正例；artifact-mode/全量未证 | 加窄专用 E3 或 mirror 全量；未过不发 |
+| outputState 缺失 | additive 或书面偏差 |
+| mirror UI 环境/harness 失败 | 串行运行、清 session、独立身份、修 seed 401 fail-fast |
+| release artifact/provenance 缺 | release owner；本地 source-mode 不算 |
+| native 39-op 无 release provenance | native owner 提供 digest/handshake |
+| relations profile 未定 | Owner/CCB 决定；web 与 backend 一致 |
+| S4f 与 S5/2.0 混淆 | S4F-14 护栏；S5 另行 |
+
+---
+
+## 10. 评审与签字门
+
+Owner 实施授权；AIRR 技术复核；CCB（D-A13/D-A14/DQ-03/outputState/relations）；backend owner；
+web owner；native owner；QA/Q1；release owner。S4f 不是 S5；不得自签或替代人类 QA。
+
+## 11. 不宣称
+
+- 不宣称 S4f 完成、E2/E3 artifact-mode 通过、分组 undo/outputState/D-A13/relations 已定、
+  release 或能力 `full`；source-mode 证据已记录但不等同发布证据。
