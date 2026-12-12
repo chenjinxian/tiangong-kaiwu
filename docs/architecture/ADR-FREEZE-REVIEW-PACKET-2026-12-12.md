@@ -1,6 +1,6 @@
 # ADR 冻结包评审包（Owner / ARB / CCB，2026-12-12）
 
-> **状态：Submitted for Review / Pending signatures。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）。** 条件仍有效；Q1/E2-E3 证据与 FT-06/07 的 Legal/许可结论仍待。**不是实现授权、不是 wire/schema 冻结、不是 release。**
 >
 > 本评审包提交 **7 个 ADR/冻结包**（`ADR-FT-01..07`）给 Owner、ARB、CCB 评审。**当前没有任何签字、没有冻结、没有实现授权。** 只有本包 §5 的签字完成后，才可把条目登记为 Approved/Frozen，并进入 VS-0 → VS-C0 → VS-SK → VS-EX → VS-TR → VS-BIS → VS-PS。
 >
@@ -34,9 +34,9 @@
 - 已关闭的关键问题：按切片冻结门、端口行投影决定、FeatureOpCommandV2 兼容、草图权威/可消费性、VS-BIS spike 归属、body/bodySet 身份、outputRevision、suppress 级联矩阵、ADR-MAP-08/09 关系、native v3/SolverCore 边界、开发规则版本/数量、子代理与人类评审关系。
 - 复核是技术输入，不代替本包 §5 的 Owner/ARB/CCB 签字。
 
-## 3. 建议处置与条件
+## 3. 已记录的处置与条件
 
-建议对 7 个 ADR 作 **Conditional Approve**：
+7 个 ADR 已作 **Conditional Approve**（2026-12-12）：
 
 1. **FT-01/02/03/04/05**：批准架构方向与冻结语义；实现前仍须 CCB 登记具体 schema/RPC/version bump。
 2. **FT-06**：批准底座选择与验证门；**VS-PS 前必须有 S-01..S-06 的 Go**；Go/No-Go 由 Owner/ARB 签。
@@ -66,15 +66,15 @@
 
 | 角色 | 姓名/ID | 处置（Approve / Conditional / Reject / Abstain） | 日期 | 记录/签字 |
 |---|---|---|---|---|
-| Owner | `<待签>` | `<待定>` | `<待定>` | `<待登记>` |
-| ARB | `<待签>` | `<待定>` | `<待定>` | `<待登记>` |
-| CCB Approver | `<待签>` | `<待定>` | `<待定>` | `<待登记>` |
-| QA/Q1（独立证据） | `<待签>` | `<待定>` | `<待定>` | `<待登记>` |
-| Legal/LGL（FT-06/07 许可） | `<待签>` | `<待定>` | `<待定>` | `<待登记>` |
+| Owner | chenjinxian | **Conditional Approve** | 2026-12-12 | 本记录 + CCB-20261212-001 |
+| ARB | chenjinxian | **Conditional Approve** | 2026-12-12 | X-39；单人项目例外 |
+| CCB Approver | chenjinxian | **Conditional Approve** | 2026-12-12 | X-39；CCB-20261212-001 |
+| QA/Q1（独立证据） | `<待签>` | `<待定>` | `<待定>` | E2/E3 证据门；不是架构批准前置 |
+| Legal/LGL（FT-06/07 许可） | `<待签>` | `<待定>` | `<待定>` | FT-06/07 许可条件仍待；不是架构方向批准前置 |
 
-签字通过后必须：
+签字记录已登记；条件关闭/冻结矩阵更新规则：
 1. 在 `CONTRACT-CHANGE-BOARD.md` 将 `CCB-20261212-001` 状态更新为 Approved（或条件批准），记录范围/条件/签字；
-2. 在 `INTERFACE-FREEZE-MATRIX.md` §2.4 将对应 ADR 行从 `Submitted` 更新为 `Frozen`/`Conditional`，并登记版本/接口/schema；
+2. 在 `INTERFACE-FREEZE-MATRIX.md` §2.4 已登记为 architecture conditional；后续完成 schema/RPC/版本 CCB 后再登记 interface/schema 冻结；
 3. 更新冻结包索引的 ADR 状态；
 4. 才可开 VS-0/VS-C0；未通过的 ADR 不能作为开工依据。
 

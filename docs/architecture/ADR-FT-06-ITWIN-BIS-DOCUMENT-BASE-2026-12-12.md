@@ -1,6 +1,6 @@
 # ADR-FT-06：iTwin/BIS 作为 CAD 文档底座的架构验证（冻结包）
 
-> **状态：Proposed / Freeze Package（2026-12-12）。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）/ Freeze Package。** 条件仍有效；实现授权、wire/schema 冻结与 release 均未发生。
 >
 > 本 ADR 冻结“以 iTwin/BIS 作为唯一文档/事务/版本底座”的架构选择及验证门。**不是 ARB/CCB 签字、不是接口冻结、不是实现授权。** 该选择由 P0-01 规定；本 ADR 以 Proposed 形式定义其验证门，不代替 P0 规则，且必须通过 spike/Go-No-Go 才能进入产品实现。
 >

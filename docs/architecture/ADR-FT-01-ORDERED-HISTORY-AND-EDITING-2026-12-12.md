@@ -1,6 +1,6 @@
 # ADR-FT-01：有序特征历史与特征树编辑语义（冻结包）
 
-> **状态：Proposed / Freeze Package（2026-12-12）。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）/ Freeze Package。** 条件仍有效；实现授权、wire/schema 冻结与 release 均未发生。
 >
 > 本 ADR 把“特征树 = Part Studio 唯一有序历史”及其编辑语义收口为可冻结的架构决策。**不是 ARB/CCB 签字、不是接口冻结、不是实现授权、不是证据或发布。** 冻结需 ARB/CCB 会签并登记 `INTERFACE-FREEZE-MATRIX.md`。
 >

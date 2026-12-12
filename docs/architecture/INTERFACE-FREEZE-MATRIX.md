@@ -1,7 +1,7 @@
 # 接口冻结矩阵（公开版）
 
 - 日期：2026-11-04（2026-12-06 增补 Native PSBRep 2/38 baseline + runtime handshake、editor capability policy、core public op gate 行；N7-FIX 增补 core 非 op BRep 四入口握手与 19:28 workspace/dist-backend 替换事实；N8 关闭 X-29 并重生成 core-backend api report；N9C 仅 N3B narrow 真栈 PASS；2026-12-07 N7-FIX3 增补剩余 public core 非 op BRep 入口握手；X-07 仍 open；2026-12-07 R1 增补 `LubanFeatureRpcInterface` **1.88.0** additive v2 字段（ADR-MAP-16 DRAFT；不改方法/不新增 `resolveQuerySpec`；backend/web 未接线、未发布）；2026-12-07 R1-FIX 更正握手语义（1.88 backend 可服务 1.87 web，不声称精确匹配；记录 R2 应用层门）、新增 `src/rpc/v2-fields.ts` shared 校验入口与 opDsl/projectFeatureOp 修复；2026-12-07 DOCS-FINAL2 复核：branch HEAD=origin=06cb818307、已 push，契约门 ci/release 复跑 PASS，仍未 release；2026-12-07 增补持久拓扑 id cardinality（ADR-TOPOLOGY-ID-CARDINALITY-2026-12-07：native op32/33/36 默认 Unique、`allowMultiple` 显式 Any，editor/backend 下游迁移已实现，未真栈/未发布）；2026-12-07 DOCS-X31 增补独立 RPC v2 validator freeze gate（冻结 `v2-fields.ts` 完整模块 token 流；X-31 关闭；不改本矩阵 contract-freeze/bundle 语义）；2026-12-08 SKETCH-V2-RPC 增补 `LubanFeatureRpcInterface` **1.89.0**（D-2026-12-08-06 / ADR-MAP-21 §10：additive `getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`，严格 v2 DTO/validator，designHash 收紧；shared + backend handler + web 只读/编辑路径已落地，default-off；隔离真栈 e2e PASS；未配对发布/未 release；Q-7 `resolveQuerySpec` 同 1.89.0 列车待其切片）；2026-12-08 Q-7-RPC 增补 `resolveQuerySpec` 已随同一 **1.89.0** 列车落地（ADR-MAP-17 Q7-A：唯一 additive 只读方法 `(iModelKey, request, sessionId)`，复用 Q-7 DTO/严格 parser，无第二 Query DTO、无 handler；shared-only/default-off、未接 backend/web/真栈、未冻结/未发布）；2026-12-09 SKETCH-V2-C13/K10 增补 `LubanFeatureRpcInterface` **1.90.0**（Owner 2026-12-09 最优路线；**CCB 未签字、未 commit/push、未发布、未启用**）：SK-C13 批不新增 RPC 方法，仅 additive `SketchEditOpV2.createEntity.vertexAttachments` + `mergeVertices` + v2 `conic` 可写白名单 + caps 32/256；2026-12-09 C4-MIGRATION-RPC 同列车追加 `getSketchV2MigrationReport`/`applySketchV2Migration`/`verifySketchV2Migration`（default-off；隔离真栈 75 checks/0 fail；无 Web UI/真实数据迁移）；K10 fitSpline A1 为 shared 包根导出（纯函数，不改 RPC 方法面；包根导出仍无独立 freeze，D2 待 CCB）。`contract-freeze.json` Feature `1.90.0` / `sha256:1532c2a4b5f8…`（含 transferVertexLineage/conicRho、C4 migration 与 C3 只读 output 方法）；`rpc-validator-freeze.json` `sha256:b0abdfaefcc4…`；modeling freeze 35 modules 未变（`sha256:31ee40ec4a84…`）；contract bundle `--mode ci` PASS（dirty 警告）、`--mode release` 仍 FAIL（`source.dirty`）；2026-12-09 C3-OUTPUT-READ-RPC 同列车追加只读 `getSketchV2Output`（`SketchV2OutputReadResultV1`：ready=`sketchId/sketchRevision/designHash/outputRevision`+共享 `SketchOutput`；unavailable=`sketch/output-unavailable`+精确 reason；default-off `SKETCH_V2_OUTPUT_RPC`；只读已持久化 1.0.5 记录，不生成/不 solve/不写；隔离真栈证据；无 Web 消费、未发布）；2026-12-09 C3-REVOLVE 同列车追加 additive `RevolveParams.axisRefV2`（与 legacy `axis` 恰一、仅 v2 草图行、strict parser、default-off 私有消费、legacy 语义不变、无新 RPC 方法；隔离真栈 45/45；contract-freeze `sha256:1532c2a4b5f8…`、rpc-validator-freeze `sha256:b0abdfaefcc4…`）。握手术语：1.89 backend 不能服务 1.90 web；1.90 backend 可服务 1.89 web；R2 应用层门仍未实现；2026-12-10 增补 Native PSBRep baseline 2/38→2/39（additive op 38 `MeasureFaceMassProperties`；interfaceVersion 仍 2；旧 2/38 addon 被 exact-match 操作数握手拒绝；重建 2/39 addon 与公开 core 测试执行待下游回归）；2026-12-11 AF-2 1.91/1.92 条目见下）
-- 2026-12-12：ADR-FREEZE-PACK 7 个 ADR 已提交 Owner/ARB/CCB 评审（§2.4；Submitted/Pending，**未冻结**）。
+- 2026-12-12：ADR-FREEZE-PACK 7 个 ADR 已获 Owner/ARB/CCB 条件批准（§2.4；**architecture conditional；interface/schema 未冻结**）。
 - 性质：平台级接口治理基线；与 `docs/DEVELOPMENT-RULES.md`（待定稿）配套。
 - 隐私/许可边界：**本文只列公开契约与冻结规则**。后端/原生/求解器的逐文件证据在私有
   backend 仓（仓外；文件路径不写入公开仓）；imodel-native 相关细节不得复制回公开仓。
@@ -53,21 +53,21 @@
 
 ---
 
-### 2.4 ADR freeze pack intake（2026-12-12，Submitted；未冻结）
+### 2.4 ADR freeze pack intake（2026-12-12，Conditionally Approved；interface/schema 未冻结）
 
-> 本节只登记 7 个 ADR/冻结包的**评审受理**，不是接口/schema 冻结。所有条目状态为 Submitted/Pending；签字后按评审包 §5 更新为 Frozen/Conditional，并登记版本/接口/schema。
+> 本节登记 7 个 ADR/冻结包的**条件架构批准**（X-39），**不是接口/schema 冻结**。实现前仍需各 schema/RPC/版本 CCB；条件见评审包。
 
 | ADR | 冻结范围 | Owner | 当前状态 | 冻结条件 |
 |---|---|---|---|---|
-| `ADR-FT-01` | 有序历史、DAG、rollback/suppress/delete/reorder、同步求值、一个 undo | ARB/Owner | Submitted | ARB/Owner 签字；错误码/事务/undo 矩阵冻结 |
-| `ADR-FT-02` | row/feature/sketch/region/topology/body/bodySet/output 身份、NamingLedger、lineage | ARB/CCB | Submitted | BIS NamingLedger schema/迁移另立 CCB |
-| `ADR-FT-03` | 端口、单/多输出、body set、outputRevision、行投影持久化 | ARB/CCB | Submitted | 行投影 ports 字段/outputRevision 冻结；FeaturePort 后置 |
-| `ADR-FT-04` | Feature layer/q*/Manifest、草图 v2 权威/可消费性、第一闭环 Extrude | ARB/CCB | Submitted | 框架+Extrude 冻结；其余特征逐项 AIRR |
-| `ADR-FT-05` | 命令 V2、preview=commit、undo/journal、checkpoint 绑定、写租约 | ARB/CCB | Submitted | V2 RPC/版本 bump/双端发布另立 CCB |
-| `ADR-FT-06` | iTwin/BIS 底座、映射、VS-BIS spike S-01..S-06 | ARB/Owner/Hub | Submitted | S-01..S-06 Go/No-Go；No-Go 不得绕第二套文档库 |
-| `ADR-FT-07` | SolidKernel/PSBRep/BRepCore/ACIS 边界、native v3、SolverCore | ARB/Native/Legal | Submitted | 边界+v2 兼容冻结；v3/SolverCore 接口另立 ADR |
+| `ADR-FT-01` | 有序历史、DAG、rollback/suppress/delete/reorder、同步求值、一个 undo | ARB/Owner | Conditional Approve | 错误码/事务/undo 矩阵与实现 schema 需 CCB |
+| `ADR-FT-02` | row/feature/sketch/region/topology/body/bodySet/output 身份、NamingLedger、lineage | ARB/CCB | Conditional Approve | BIS NamingLedger schema/迁移另立 CCB |
+| `ADR-FT-03` | 端口、单/多输出、body set、outputRevision、行投影持久化 | ARB/CCB | Conditional Approve | 行投影 ports 字段/outputRevision 实现 schema 另立 CCB；FeaturePort 后置 |
+| `ADR-FT-04` | Feature layer/q*/Manifest、草图 v2 权威/可消费性、第一闭环 Extrude | ARB/CCB | Conditional Approve | 框架+Extrude 冻结；其余特征逐项 AIRR |
+| `ADR-FT-05` | 命令 V2、preview=commit、undo/journal、checkpoint 绑定、写租约 | ARB/CCB | Conditional Approve | V2 RPC/版本 bump/双端发布另立 CCB |
+| `ADR-FT-06` | iTwin/BIS 底座、映射、VS-BIS spike S-01..S-06 | ARB/Owner/Hub | Conditional Approve | S-01..S-06 Go/No-Go；No-Go 不得绕第二套文档库；Legal 待 |
+| `ADR-FT-07` | SolidKernel/PSBRep/BRepCore/ACIS 边界、native v3、SolverCore | ARB/Native/Legal | Conditional Approve | 边界+v2 兼容冻结；v3/SolverCore 接口另立 ADR；Legal 待 |
 
-> 本节的 Submitted 不等于 Approved；未签字前不得据此开工，也不得宣称任何接口/schema 已冻结。
+> 本节是条件架构批准，不等于 wire/schema 冻结或实现授权；未完成对应 CCB/Legal/证据门前不得宣称接口/schema 已冻结。
 
 ## 3. 已知公开契约风险
 

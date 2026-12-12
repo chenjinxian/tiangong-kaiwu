@@ -1,6 +1,6 @@
 # ADR-FT-05：命令信封、Undo、版本绑定与写租约（冻结包）
 
-> **状态：Proposed / Freeze Package（2026-12-12）。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）/ Freeze Package。** 条件仍有效；实现授权、wire/schema 冻结与 release 均未发生。
 >
 > 本 ADR 冻结一条命令从 preview 到 commit/receipt/undo/版本绑定的完整契约，以及单写者租约/expected-head push 的边界。**不是 ARB/CCB 签字、不是接口冻结、不是实现授权。**
 >

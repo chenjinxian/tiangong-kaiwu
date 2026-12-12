@@ -1,6 +1,6 @@
 # ADR-FT-07：几何内核与求解器边界（冻结包）
 
-> **状态：Proposed / Freeze Package（2026-12-12）。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）/ Freeze Package。** 条件仍有效；实现授权、wire/schema 冻结与 release 均未发生。
 >
 > 本 ADR 冻结 SolidKernel/PSBRep/BRepCore/ACIS 的几何边界，以及 SolverCore 的 peer 模块、2D/3D 接口、过渡后端和许可/能力门。**不是 ARB/CCB 签字、不是接口冻结、不是实现授权、不是许可结论。**
 >

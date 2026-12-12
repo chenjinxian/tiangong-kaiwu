@@ -291,5 +291,15 @@ Proposed/未签；跨文档状态冲突未统一。
 
 ---
 
+## 9. 2026-12-12 ADR-FREEZE-PACK 条件批准
+
+- Owner 2026-12-12 指令：**条件批准全部 7 个 ADR/冻结包**（FT-01..07）。
+- 记录：Owner/ARB/CCB 均由 `chenjinxian` 签署（单人项目例外 **X-39**）；Review packet `ADR-FREEZE-REVIEW-PACKET-2026-12-12.md`；CCB `CCB-20261212-001`（Conditional Approved）；冻结矩阵 §2.4（architecture conditional；interface/schema 未冻结）。
+- 条件：FT-04 只冻结框架+第一闭环 Extrude；FT-03 第一闭环行投影 ports；FT-06 VS-BIS Go 为 VS-PS 门；FT-07 只先冻结边界（native v3/SolverCore 另立 ADR，Legal 待）；FT-05 V2 RPC 另立 CCB；FT-02 NamingLedger schema/迁移另立 CCB。
+- Q1/E2-E3 证据与 Legal 许可结论仍待；本次批准不构成实现授权、wire/schema 冻结、能力 `supported/full`、产品启用或 release。
+- Gate 不变：G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动、无 release；v1 仍是产品默认。
+
+---
+
 *本文件仅记录 Owner 对文档/方向/规划基线的批准；不改变 Gate、不冻结接口、
 不构成实现/证据/发布；CCB/ARB 独立会签与全部证据门仍按各自流程执行。*

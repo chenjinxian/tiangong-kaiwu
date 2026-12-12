@@ -1,12 +1,12 @@
 # 特征树与建模编辑架构冻结包（2026-12-12）
 
-> **状态：Submitted for Owner/ARB/CCB review / Freeze Pack（2026-12-12）。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）/ Freeze Pack。** 条件仍有效；实现授权、wire/schema 冻结与 release 均未发生。
 >
 > 本文件汇总 7 个 ADR/冻结包，作为“架构立住后再正式开发”的审批入口。每个 ADR 只定义目标决策与冻结检查表；**均未获 ARB/CCB 签字，不是接口冻结、实现授权、证据或发布。**
 >
-> 评审包：[ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./ADR-FREEZE-REVIEW-PACKET-2026-12-12.md)；CCB 受理：`CCB-20261212-001`（Submitted/Pending）；冻结矩阵：`INTERFACE-FREEZE-MATRIX.md` §2.4（Submitted/未冻结）。
+> 评审包：[ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./ADR-FREEZE-REVIEW-PACKET-2026-12-12.md)；CCB 受理：`CCB-20261212-001`（Conditional Approved）；冻结矩阵：`INTERFACE-FREEZE-MATRIX.md` §2.4（architecture conditional；interface/schema 未冻结）。
 >
-> 评审通过后，才可把冻结项登记为 Approved/Frozen；未冻结前不进入实现，也不得开始 VS-0。
+> 冻结项已按条件批准登记；实现前仍需各自 schema/RPC/版本 CCB 与条件关闭；VS-0 起按切片推进。
 
 ---
 

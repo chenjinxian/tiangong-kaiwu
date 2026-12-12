@@ -1,6 +1,6 @@
 # ADR-FT-03：端口、输出与多输出（冻结包）
 
-> **状态：Proposed / Freeze Package（2026-12-12）。**
+> **状态：Conditionally Approved（2026-12-12；Owner/ARB/CCB signed by chenjinxian under X-39）/ Freeze Package。** 条件仍有效；实现授权、wire/schema 冻结与 release 均未发生。
 >
 > 本 ADR 冻结特征/草图输出端口、单输出兼容、多输出、body set、boolean 消费/修改集合及 outputRevision 的契约。**不是 ARB/CCB 签字、不是接口冻结、不是实现授权。**
 >
