@@ -46,15 +46,18 @@
 | 冷重开/undo/redo | 上述 spec 内 | `<pending>` | log |
 | mirror UI | `<pending>` | `<pending>` | log/trace |
 
-**已有 source-mode 前置证据（不作为本表 PASS）**：
-`S4F-TRUE-STACK-E2-RPC-2026-12-12.md` 记录 E2 2/2+2/2、E3 create/extrude 2/2+2/2，
-以及 mirror 正例 2/2（串行；全量/负例未重跑）；不是 artifact-mode，不是人类 QA 签收。
+**已有前置证据（不作为本表 PASS）**：
+`S4F-TRUE-STACK-E2-RPC-2026-12-12.md` 记录 source-mode E2 2/2+2/2、E3 create/extrude
+2/2+2/2，以及 candidate artifact-layout (local, non-release) E2/E3/mirror 正例与 solver
+冲突零写负例；mirror 全量/负例尝试失败于 editor 连接（Hub 429），未证明。均不是
+release artifact-mode，不是人类 QA 签收。
 
 ## 4. 负例/零写清单（占位）
 
 - stale revision / wrong designHash / cross-scope / legacy scope：`<pending>`
 - under-constrained：策略待 D-A13；当前保守 fail-closed（已有 source-mode 证据）
-- solver conflict / over-constrained / redundant：`<pending>`
+- solver conflict / over-constrained：candidate artifact-layout 已有 deep-equal 零写负例（公共码通用 `sketch/edit-batch-invalid`，内部稳定码在 error）；release artifact-mode 待执行
+- redundant（`REDUNDANT_OKAY` warning）：`<pending>`；不得写成零写失败
 - output unavailable 原因矩阵：`<pending>`
 - feature consume stale/invalid RegionRefV2：`<pending>`
 - 每项须记录稳定码、前后 ECSql/设计 head、零写证明

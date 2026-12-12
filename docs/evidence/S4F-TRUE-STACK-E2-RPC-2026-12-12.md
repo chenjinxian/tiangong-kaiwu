@@ -1,8 +1,9 @@
 # S4f 真栈 E2 证据：v2 RPC 读写/零写/重开（2026-12-12）
 
 > **状态：E2/E3 source-mode 证据（v2 RPC、create/extrude、mirror 正例）+ candidate**
-> **artifact-layout (local, non-release) 复跑（E2/E3/mirror 正例）；release artifact-mode、**
-> **全量 mirror/负例、人类 QA 未完成；不是 S4f 完成、不是产品启用、不是能力**
+> **artifact-layout (local, non-release) 复跑（E2/E3/mirror 正例、solver 冲突零写）；**
+> **release artifact-mode、全量 mirror/负例（尝试失败于 Hub 429）、人类 QA 未完成；**
+> **不是 S4f 完成、不是产品启用、不是能力**
 > **`supported/full`、不是发布。S4a 规划器未接线，本证据不证明 S4a 工具可用。**
 >
 > 本文件只记录可复核的命令/结果与失败事实；原始 JSON/日志保留在仓外临时目录，
@@ -174,13 +175,19 @@
   （无结构化 diagnostics）。这是 fail-closed 但**不是一等公共 stable code**，已登记残差。
 - 零写断言：`expectNoWrite`（Sketch 行/aspect/journal/Naming/output 记录逐字相等）；
   design revision/hash/journalSeq 保持 4/4/4；新建点/约束未持久化。
-- 该扩展 E2：**2 passed（1 auth setup + 1 E2 spec）/ 0 failed / 0 flaky**，18.6s；
+- 首次扩展运行（强化 helper 前）：**2 passed（1 auth setup + 1 E2 spec）/ 0 failed / 0 flaky**，18.6s；
+  journal/Naming 当时仍为 length-only 断言，不作为最终逐字零写证据。
+- **提交后复跑**（HEAD `cdc46ff593`，deep-equal helper 已生效，2026-12-12 23:50–23:51）：
+  **2 passed（1 auth setup + 1 E2 spec）/ 0 failed / 0 flaky**，20.2s；
   PASS 行：`[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives (incl. solver conflict) + reopen + 1.0.5 output/Region ECSql`。
+  `expectNoWrite` 对 Sketch 行/aspect/journal/Naming/output 五组 ECSql 全部 `toEqual`；
+  冲突负例与 stale/hash/cross-scope/legacy 负例均通过，设计头保持 4/4/4。
 - 冗余约束（`REDUNDANT_OKAY`，warning 非失败）**未覆盖**；不得把本负例写成冗余零写。
 
 ### 4.6 认证、清理与非宣称
 
-- 无 429；auth logins 200。候选 MS/代理已停止；候选目录保持本地/gitignored。
+- E2/E3/mirror 正例运行窗口无 429，auth logins 200；全量 mirror 尝试的 429 见 §4.4。
+  候选 MS/代理已停止；候选目录保持本地/gitignored。
 - 不宣称：release artifact、artifact-mode 发布、人类 QA、S4f 完成或能力 `full`。
 - 关键发现：现有本地 `dist-backend` 的 1.86.0（本地 dirty 重建，非 fetched release）
   无法承载 X-42/1.92 私有 dist（其 `@itwin` 副本早于被导入 API）。真正的 artifact-mode
@@ -191,11 +198,11 @@
 
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
 - **E3 create/extrude：PASS（主运行+独立复跑）**：native 39-op 对齐后通过，覆盖 UI 草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed。
-  **Mirror UI：正例 PASS（串行/清 session，2/2），全量套件/负例未重跑**；此前失败为 Hub 429 与共享 session 轮换的 harness 问题。
-- **Candidate artifact-layout (local, non-release)：E2 2 passed（17.8s；扩展 solver-conflict 负例 2 passed / 18.6s）、E3 create/extrude 2 passed（33.8s）、mirror 正例 2 passed（1.5m）通过**；
+  **Mirror UI：正例 PASS（串行/清 session，2/2），全量/负例未证明（全量尝试失败于 editor 连接/Hub 429）**；此前失败为 Hub 429 与共享 session 轮换的 harness 问题。
+- **Candidate artifact-layout (local, non-release)：E2 2 passed（17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s）、E3 create/extrude 2 passed（33.8s）、mirror 正例 2 passed（1.5m）通过**；
   仍非 release artifact、非 artifact-mode 发布、非人类 QA。E2 首次总时长约 187s（cold briefcase
-  下载约 174s）后 editor open 超时，harness 需计入或预热。Solver 冲突零写已覆盖；公共码仍是
-  通用 `sketch/edit-batch-invalid`（内部稳定码在 error），冗余未覆盖。
+  下载约 174s）后 editor open 超时，harness 需计入或预热。Solver 冲突零写已覆盖（deep-equal
+  复跑实际执行）；公共码仍是通用 `sketch/edit-batch-invalid`（内部稳定码在 error），冗余未覆盖。
 - **S4f 仍未完成**：缺 1.92+/2.0 release 产物、D-A13 欠约束策略、output/undo 同批决策、
   产品 gates 默认开启、独立 QA（人类）签收、release artifact-mode E2/E3 与 mirror 全量/负例。
 - **S4a 未由此启用**：S4a 规划器未接线；本证据不证明任何 S4a 工具可用。

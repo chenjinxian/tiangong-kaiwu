@@ -45,16 +45,16 @@
 | 项 | 状态 | 证据/说明 |
 |---|---|---|
 | E2 v2 RPC | **PASS（source-mode）** | 主运行 2/2（38.4s）+ 独立复跑 2/2（17.8s）；read/create/update/delete/零写负例/reopen/1.0.5 output/Region ECSql |
-| E2 v2 RPC | **PASS（candidate artifact-layout, local, non-release）** | 2 passed（1 auth setup + 1 E2 spec），17.8s；首次尝试总时长约 187s（failed test 3.0m），其中 cold briefcase 下载约 174s 后 editor open 超时；不是 Hub/Azurite 错误/429；非 release artifact |
+| E2 v2 RPC | **PASS（candidate artifact-layout, local, non-release）** | 基础 2 passed（1 auth setup + 1 E2 spec），17.8s；扩展负例提交后 deep-equal 复跑 2 passed，20.2s；首次尝试总时长约 187s（failed test 3.0m），其中 cold briefcase 下载约 174s 后 editor open 超时；不是 Hub/Azurite 错误/429；非 release artifact |
 | E3 create/extrude | **PASS（source-mode）** | 主运行 2/2（35.8s）+ 独立复跑 2/2（34.1s）；草图/圆/fix/直径/output/extrude/volume/undo/redo/冷重开/欠约束 fail-closed |
-| E3 create/extrude | **PASS（candidate artifact-layout, local, non-release）** | 2 passed（1 auth setup + 1 E3 spec），33.8s；output ready `eligible=true regions=1 rev=4`；volume `1570.7806494896756`（relerr 9.98e-6）；undo/redo/欠约束 fail-closed/冷重开；39-op native 路径实际执行 |
+| E3 create/extrude | **PASS（candidate artifact-layout, local, non-release）** | 2 passed（1 auth setup + 1 E3 spec），33.8s；output ready `eligible=true regions=1 rev=4`；volume `1570.7806494896756`（relerr 9.98e-6）；undo/redo/欠约束 fail-closed/冷重开；39-op native 路径实际执行（运行日志无逐行 handshake 输出） |
 | X-42 | 私有本地修复 | `getFeatureTree` sketch 行投影 `paramsVersion:2`；私有单测 14/14；本地提交未推送 |
 | Native 39-op | 本地对齐 | 构建 + handshake smoke（interface 2/opCount 39/exact-match）+ 本地部署；**不是发布 provenance** |
 | Candidate artifact-layout | 本地组装，非发布 | gitignored `dist-backend/` 内：私有 dist（含 X-42）+ 公开 shared 1.92.0 dist + 本地 39-op native overlay + source-built itwin core/editor 物理副本（非 reparse point）；无覆盖 candidate overlay 的 release tag/manifest/provenance/SBOM/签名/digest-pinned 配对（目录内旧 1.86 base provenance 不描述 overlay） |
 | 冷开预算 | 发现（candidate artifact-layout） | E2 首次尝试总时长约 187s（failed test 3.0m），其中 cold briefcase 下载约 174s；editor open 超时；不是 Hub/Azurite 错误/429。E2/E3 harness 预算需计入或预热缓存 |
-| Mirror UI | **正例 PASS（source-mode，串行）** | 2 passed（1 auth setup + 1 mirror 正例）、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。全量/负例未重跑 |
+| Mirror UI | **正例 PASS（source-mode，串行）** | 2 passed（1 auth setup + 1 mirror 正例）、3.5m；Mirror relation 单批、2 regions、1000 mm³、两次 undo（extrude→relation+output）、redo、冷重开；此前失败根因=Hub 429/共享 session。全量/负例未证明（后续全量尝试失败于 Hub 429/editor 连接） |
 | Mirror UI | **正例 PASS（candidate artifact-layout, local, non-release）** | 直接串行 Playwright `-g "one createRelation"` 2 passed（1 auth setup + 1 mirror 正例），1.5m；volume ≈1000；undo #1 extrude、undo #2 relation；seed-only 500 mm³ 零写；redo；冷重开。仅正例。全量串行（positive+negative）尝试失败于 editor 连接：Hub 4×429 login、MS `briefcases=0`，未达产品断言；全量/负例仍未证明 |
-| Solver 冲突/过约束 | **PASS（candidate artifact-layout 真栈负例）** | 不可满足批次（新点 fix + 线起点 fix + coincident）被判 over-constrained，零写；公共码为通用 `sketch/edit-batch-invalid`，`error` 暴露内部稳定码 `sketch/solve-overconstraint` 与 zero write；design head/ECSql 逐字不变。冗余（REDUNDANT_OKAY 警告）未覆盖 |
+| Solver 冲突/过约束 | **PASS（candidate artifact-layout 真栈负例）** | 不可满足批次（新点 fix + 线起点 fix + coincident）被判 over-constrained，零写；公共码为通用 `sketch/edit-batch-invalid`，`error` 暴露内部稳定码 `sketch/solve-overconstraint` 与 zero write；设计头与五组 ECSql 在提交后 deep-equal 复跑（2 passed/20.2s）中逐字不变。冗余（REDUNDANT_OKAY 警告）未覆盖 |
 | Solver 公共稳定码 | 残差 | 冲突/过约束没有一等公共 code（仅 error 字符串内稳定码、无结构化 diagnostics）；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed 不假成功 |
 | Output 失败 receipt | 未实现 | 设计先提交、输出第二内部事务；无 `outputState` |
 | 设计+输出分组 undo | **正例 PASS（source-mode + candidate artifact-layout）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；候选 layout 正例亦复现；仍非 release artifact-mode/全量 |
