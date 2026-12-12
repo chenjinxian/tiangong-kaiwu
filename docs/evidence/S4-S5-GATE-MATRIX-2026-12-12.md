@@ -1,0 +1,43 @@
+# S4/S5 剩余门禁状态矩阵（2026-12-12）
+
+> **状态：计划/门禁证据，不是实现、不是 E2/E3、不是能力 `supported/full`、不是发布。**
+> Owner 2026-12-12 授权启动 S4a 并要求推进剩余门禁；本文件记录当前可完成项、
+> 外部阻塞与真栈尝试结果。未执行项一律写“未执行”，不写 PASS。
+
+## 1. 切片状态
+
+| 切片 | 状态 | 已完成/可执行部分 | 阻塞与证据 |
+|---|---|---|---|
+| **S4a** | **DONE（E1）** | 通用计划层 + Offset/Slot/Fillet/Chamfer/v2 剪贴板/树粘贴规划器 + 单测；工具全部保持禁用 | `AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md`；`S4A-WEB-PLANNERS-STATIC-2026-12-12.md`；真栈未执行 |
+| **S4b** | **BLOCKED** | v1-equivalent 子集技术上可表达（Midline line+point+midpoint；Transform translate/updateEntity） | SK-C02（Midline，`ADR-P1A-SKETCH-CURVE-BREADTH`）与 SK-E09（Transform，`ADR-P1A-SKETCH-RELATIONS`）live 证据 `not-collected`；在无 live 证据且无 Owner evidence-caveat 时实现 1:1 会违反 P0-03/P0-04；开工还需 S4b 切片 AIRR + Owner 实现授权 |
+| **S4c** | **BLOCKED** | 可行性矩阵已完成：`updateEntity.entityClass`、实体白名单、offset/slotWidth 候选形态均需 shared additive | 需逐片 AIRR + CCB + 版本 bump/冻结；SK-C08/C09/C17（ellipse/ellipticalArc/bezier）、SK-C21（slot）、SK-E04（chain offset）live 证据 `not-collected`；slotWidth 承载形态（relation width vs dimension 子族）待 SK-C21 + CCB/ARB（ADR-P1A-SKETCH-RELATIONS M-05/ARB-5）；私有 backend 配对 dispatcher/输出/solver；公开仓代理不得直接改私有仓 |
+| **S4d** | **BLOCKED** | externalRef 写 op / external binding / Use / Pierce 的契约与后端改动点已列清 | 需 ADR（新 op kind）+ CCB + 配对 backend；INTERSECTED face×plane 还缺 native wrapper/ADR/ctest；真栈 E2/E3 必需 |
+| **S4e** | **BLOCKED（切片）** | 许可/格式矩阵已完成；DXF ASCII 导入为仓内 MIT parser，可拆分评估 | 文本/字体 Legal 未签（字体许可登记缺位）；DWG 导出需 ODA/RealDWG 许可（ADR-G0-07 §1.2）；DXF 导出许可/范围未裁决（ADR-MAP-11 目标、导出未实现；工程图 DXF/DWG 归 DrawingService）；图像为工程/产品未决。仅门禁/合同测试可做，不接假入口 |
+| **S4f** | **BLOCKED** | 私有 backend 源码已含 AIRR-FT08-S3 §8 的 11 个 v2 gate、`SKETCH_V2_MIGRATION_RPC`、`SKETCH_V2_OUTPUT_UNDO_GROUP`（relation 路由进入评测时再加 `SKETCH_V2_RELATIONS`）；source-mode 1.92 + solver worker 可启动 | 无 1.92+/2.0 发布产物；无 1.0.5 v2-sketch fixture（`E2E_SKETCH_V2_FIXTURE`/scope id；生成器存在但需运行授权）；runner 脚本已有，但无已准备的隔离 291xx 栈（fixture/端口/seed）与独立 QA runner；D-A13 欠约束可消费策略 ADR/CCB；`SKETCH_V2_OUTPUT_MODE=enforce` 与 `SKETCH_V2_OUTPUT_UNDO_GROUP=on` 同批决策；未跑 E2/E3 |
+| **S5** | **BLOCKED** | 11 项前置矩阵已审计；e2e V1 seed 迁移为可独立推进项 | 0/11 完全满足；私有 2.0.0/窗口产物、V1 handler 删除、release/manifest/provenance、回滚基线均缺；不得 shared-only 删除 |
+
+## 2. 真栈尝试（2026-12-12，非 E2 证据）
+
+| 项 | 结果 |
+|---|---|
+| Docker daemon | 启动成功，ServerVersion `29.8.1` |
+| 现有 stack | `tiangong-kaiwu-release` 运行中（Hub :5400、nginx :5301、Postgres/Azurite/Redis/WA） |
+| 本地 Hub fresh-DB 镜像 | 已构建 `imodelhub-public:local-freshdb`（revision `fbd355e2…`，含 ordered bootstrap）；**未部署/未做 fresh-DB 证明** |
+| modeling-server | 以私有源码 1.92.0 启动成功：`/health` 200，solver worker `ready`（pool=2），`/rpc/metadata` 含 `LubanFeatureRpcInterface-1.92.0` |
+| v2 gates | 临时在本地 `.env` 追加 AIRR-FT08-S3 §8 的 11 gates + `SKETCH_V2_OUTPUT_UNDO_GROUP=on` + `SKETCH_V2_MIGRATION_RPC=off`；启动验证后已停止 MS 并恢复 `.env` 备份 |
+| 真栈 e2e | **未执行**：专用 v2 spec 强制要求 `E2E_SKETCH_V2_FIXTURE`（真实 1.0.5 v2 .bim）与 scope id、隔离 291xx 端点、独立 QA runner；本地未找到该 fixture；未做 `verify-stack` Release |
+| 结论 | Docker/MS 部分解除，但仍不构成 E2/E3 证据，也不改变 S4f/S5 门禁 |
+
+## 3. 需要外部决策/资源的下一步
+
+1. **S4b**：采集 SK-C02/SK-E09 live 证据，或由 Owner 明确接受“v1-equivalent、非 1:1”的证据豁免。
+2. **S4c/S4d**：Owner/CCB 批准对应 AIRR/ADR 与版本 train；私有 backend owner 按 X 项完成配对 dispatcher/output/solver；随后 E2/E3。
+3. **S4e**：Legal 完成字体/文本与 DWG/导出审查；ARB 签署 DXF 范围；无授权前 fail-closed。
+4. **S4f**：运行既有私有 fixture 生成器（`c13-conic-fixture.mts`）或提供等价 1.0.5 v2-sketch fixture 与 scope id；准备隔离 291xx 栈（runner 已有）；发布或固定 1.92+/2.0 paired backend 产物；决定 D-A13 与 output/undo 同批策略；独立 QA runner 执行 E2/E3。
+5. **S5**：登记 CCB breaking 条目 + ADR/ARB，逐项关闭 ADR-S5 §4 的 11 个前置（尤其 2.0.0/窗口产物、V1 handler 删除、release manifest/provenance、digest-pinned 1.92 回滚对），再由 release owner 执行。
+
+## 4. 不宣称
+
+- 不宣称 S4/S5 完成、任何能力 `supported/full`、E2/E3 通过、接口冻结或发布。
+- 不宣称 Docker/MS 启动等于真栈证据；fixture/QA/Release 门仍未满足。
+- 不包含私有源码、native 证据、密钥或客户数据。

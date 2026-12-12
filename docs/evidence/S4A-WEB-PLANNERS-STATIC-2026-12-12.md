@@ -14,7 +14,7 @@
 | Branch | `feat/web-ft08-s4a-sketch-planners` |
 | 实现范围 | 纯规划器 + 单批提交助手 + E1 单测 + 账本注记；无产品入口接线 |
 | 未修改 | shared/RPC/schema、私有 backend/native、disabled set、Ribbon、能力状态、树粘贴菜单、工具类写路径 |
-| 未执行 | 真栈 e2e、E2/E3、web production build、Docker、MS、backend gates、native |
+| 未执行（作为 S4a 证据） | 真栈 e2e、E2/E3、web production build、backend gates、native；Docker/MS 仅在门禁评估中启动，未用于 S4a 断言 |
 
 ## 2. 交付内容
 
