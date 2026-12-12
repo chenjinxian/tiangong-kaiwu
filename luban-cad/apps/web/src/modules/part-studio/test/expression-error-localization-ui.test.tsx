@@ -38,6 +38,7 @@ function fakeSketchSystem(): UseSketchSystem {
   };
   return {
     activeSketch,
+    legacyReadOnly: false,
     loading: false,
     sketchV2Mode: 'off',
     sketchV2EditorMode: 'off',

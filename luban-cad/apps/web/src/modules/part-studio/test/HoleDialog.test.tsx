@@ -118,10 +118,25 @@ afterEach(() => {
 });
 
 describe('HoleDialog（ADR-0006 切片 A/A2）', () => {
+  it('S3 v2OnlyProductRoute + legacy design → legacy-sketch-read-only、确认禁用、零 applyOp', async () => {
+    const { applyOp } = renderDialog({ v2OnlyProductRoute: true });
+    const alert = await screen.findByText(/web-sketch-v2-output\/legacy-sketch-read-only/);
+    expect(alert).toBeDefined();
+    const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     mocks.getSketch.mockReset();
+    mocks.getSketchDesign.mockReset();
+    mocks.getSketchV2Output.mockReset();
     mocks.outputMessage.mockReset();
     mocks.getSketch.mockResolvedValue(pointEntities());
+    // ADR-FT-08 S3: output UI enforce; legacy fixtures classify as legacy and
+    // keep using the existing getSketch read path. V2 tests override this.
+    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable());
   });
 
   it('读取草图 point 且不预选；选点前 ✓ 禁用', async () => {
@@ -1231,10 +1246,10 @@ describe('HoleDialog × R2-WEB-WRITE-CREATE', () => {
 });
 
 // ---------------------------------------------------------------------------
-// C3-W15 / C3 v1.90 hole：v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI=enforce）
-//   - 默认 off：v1 逐字不变（零 getSketchDesign/getSketchV2Output）；
-//   - enforce + v1 行：仍走 getSketch；
-//   - enforce + v2 行：孔位候选/载荷只来自 output（canonical point/vertex 身份），
+// C3-W15 / C3 v1.90 hole：v2 output 消费（v2-only enforce）
+//   - 产品路线恒 enforce（env 不再读取）：design 探针判定行代际；
+//   - v1 行：仍走 getSketch；
+//   - v2 行：孔位候选/载荷只来自 output（canonical point/vertex 身份），
 //     positionRefsV2 与 legacy refs 互斥；不可用/stale/under/pin 矛盾 → fail-closed。
 // 注：jsdom 单测，无真栈 UI；权威仍是后端零写/shared validator。
 // ---------------------------------------------------------------------------
@@ -1256,20 +1271,24 @@ describe('C3-W15 v2 output 消费（HoleDialog）', () => {
     return screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
   }
 
-  it('默认 off：零 getSketchDesign/getSketchV2Output，v1 getSketch 路径逐字不变', async () => {
-    mocks.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+  it('默认 enforce：design 探针判定 v2，候选/载荷只来自 output（不调 getSketch）', async () => {
+    useV2HoleOutput();
     const { applyOp } = renderDialog();
     openLocations();
-    expect(await screen.findByLabelText('点 1')).toBeTruthy();
-    expect(mocks.getSketchDesign).not.toHaveBeenCalled();
-    expect(mocks.getSketchV2Output).not.toHaveBeenCalled();
-    expect(mocks.getSketch).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
-    fireEvent.click(screen.getByLabelText('点 1'));
+    expect(await screen.findByTestId('hole-points')).toBeTruthy();
+    expect(mocks.getSketchDesign).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    expect(mocks.getSketchV2Output).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    expect(mocks.getSketch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(new RegExp(HOLE_POINT_ENTITY_IDS[0])));
     fireEvent.click(confirmButton());
     await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
-    const op = applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> };
-    expect(op.params.pointIds).toEqual([1]);
-    expect('positionRefsV2' in op.params).toBe(false);
+    const params = (applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> }).params;
+    expect(params.positionRefsV2).toEqual([{
+      kind: 'point',
+      sketchId: V2_OUTPUT_SKETCH_ID,
+      entityId: HOLE_POINT_ENTITY_IDS[0],
+    }]);
+    expect('pointIds' in params).toBe(false);
   });
 
   it('enforce + v1 行（design=not-v2）：仍走 getSketch，孔位正常且不读 output', async () => {
@@ -1606,27 +1625,28 @@ describe('C3-W15 v2 output 消费（HoleDialog）', () => {
     expect(mocks.getSketch).not.toHaveBeenCalled();
   });
 
-  it('enforce + 非法 env：稳定诊断 + fail-closed 到 off（仍走 getSketch）', async () => {
+  it('非法 env 被忽略：输出 UI 恒 enforce，v2 候选正常消费（无 invalid-mode 诊断）', async () => {
     vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'on');
+    useV2HoleOutput();
     renderDialog();
     openLocations();
-    expect(await screen.findByLabelText('点 1')).toBeTruthy();
-    expect(screen.getByTestId('hole-v2-output-mode-error').getAttribute('data-v2-code'))
-      .toBe('web-sketch-v2-output/invalid-mode');
-    expect(mocks.getSketchDesign).not.toHaveBeenCalled();
-    expect(mocks.getSketchV2Output).not.toHaveBeenCalled();
-    expect(mocks.getSketch).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('hole-points')).toBeTruthy();
+    expect(screen.queryByTestId('hole-v2-output-mode-error')).toBeNull();
+    expect(mocks.getSketchDesign).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    expect(mocks.getSketchV2Output).toHaveBeenCalledWith('conn-1', 'sketch-1', 'ps-1');
+    expect(mocks.getSketch).not.toHaveBeenCalled();
   });
 });
 
 // ---------------------------------------------------------------------------
-// R-SKETCH-19（默认 off，jsdom）：HoleDialog 受控画布拾取。
-//   - 缺省/非法 flag → off（无入口/稳定诊断），既有列表逐字不变；
+// R-SKETCH-19（v2-only enforce，jsdom）：HoleDialog 受控画布拾取。
+//   - 产品路线恒 enforce（env 不再读取）：入口默认可见；未进入拾取模式时画布
+//     点击不改变选择；
 //   - enforce + 命中 → 只复用既有候选键，提交载荷与列表勾选一致；
 //   - 未命中/stale → 稳定 code @ path，选择不变、零 applyOp。
 // 注：jsdom 单测，无真栈 UI；不是产品启用证据。
 // ---------------------------------------------------------------------------
-describe('R-SKETCH-19 HoleDialog 画布拾取（默认 off）', () => {
+describe('R-SKETCH-19 HoleDialog 画布拾取（v2-only enforce）', () => {
   interface FakeViewport {
     readonly viewport: ScreenViewport;
     readonly canvas: HTMLCanvasElement;
@@ -1681,14 +1701,15 @@ describe('R-SKETCH-19 HoleDialog 画布拾取（默认 off）', () => {
     for (const canvas of canvases.splice(0)) canvas.remove();
   });
 
-  it('缺省 off：无画布拾取入口；画布点击不改变选择/零提交', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+  it('缺省 enforce：画布拾取入口默认可见；未进入拾取模式时画布点击不改变选择/零提交', async () => {
     useV2HoleOutput();
     const { viewport, canvas } = fakeViewport();
     const { applyOp } = renderDialog({ viewport });
     openLocations();
     await screen.findByTestId('hole-points');
-    expect(screen.queryByTestId('hole-canvas-pick')).toBeNull();
+    const pick = screen.getByTestId('hole-canvas-pick');
+    expect(pick.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByTestId('hole-canvas-pick-mode-error')).toBeNull();
     canvasClick(canvas, 50, 50);
     const checked = screen.getAllByRole('checkbox').filter(
       (entry) => (entry as HTMLInputElement).checked,
@@ -1699,16 +1720,15 @@ describe('R-SKETCH-19 HoleDialog 画布拾取（默认 off）', () => {
     expect(applyOp).not.toHaveBeenCalled();
   });
 
-  it('非法 flag：稳定 invalid-mode 诊断、保持 off、无入口', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+  it('非法 env 被忽略：画布拾取仍为 enforce 入口、无 invalid-mode 诊断', async () => {
     vi.stubEnv('VITE_SKETCH_V2_CANVAS_PICK', 'on');
     useV2HoleOutput();
     const { viewport } = fakeViewport();
     renderDialog({ viewport });
-    const error = await screen.findByTestId('hole-canvas-pick-mode-error');
-    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-canvas-pick/invalid-mode');
-    expect(error.getAttribute('data-v2-path')).toBe('VITE_SKETCH_V2_CANVAS_PICK');
-    expect(screen.queryByTestId('hole-canvas-pick')).toBeNull();
+    openLocations();
+    await screen.findByTestId('hole-points');
+    expect(screen.getByTestId('hole-canvas-pick')).toBeTruthy();
+    expect(screen.queryByTestId('hole-canvas-pick-mode-error')).toBeNull();
   });
 
   it('enforce + 命中：选中既有候选，提交载荷与列表勾选完全一致', async () => {

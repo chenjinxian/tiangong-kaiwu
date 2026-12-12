@@ -30,6 +30,8 @@ export interface RibbonDropdownProps {
   highlighted: boolean;
   /** 主钮只读门（P2.4）：按父 capability 裁决（full 写工具禁用；gated 父保持可点）。 */
   disabled?: boolean;
+  /** ADR-FT-08 S3：无 v2 写路径的命令（父/子行）逐项禁用。 */
+  disabledIds?: ReadonlySet<string>;
   /** 只读态（P2.4 F11）：子项按各自 capability 裁决——gated 子项仍可打开能力引导。 */
   readOnly?: boolean;
   /**
@@ -71,6 +73,7 @@ export function RibbonDropdown({
   active,
   highlighted,
   disabled = false,
+  disabledIds,
   readOnly = false,
   selectedId,
   onSelect,
@@ -104,7 +107,7 @@ export function RibbonDropdown({
       tooltip: mainTitle,
       icon: mainOnshapeIcon ? <OnshapeIcon name={mainOnshapeIcon} size={20} /> : <MainIcon />,
       ...(tool.shortcut ? { shortcut: tool.shortcut } : {}),
-      disabled,
+      disabled: disabled || (disabledIds?.has(tool.id) ?? false),
       parent: true,
     };
     const children = (tool.dropdownItems ?? []).map((item): MenuRow => {
@@ -117,12 +120,12 @@ export function RibbonDropdown({
         tooltip: t(item.tooltipKey ?? item.labelKey),
         icon: itemOnshapeIcon ? <OnshapeIcon name={itemOnshapeIcon} size={20} /> : <ItemIcon />,
         ...(item.shortcut ? { shortcut: item.shortcut } : {}),
-        disabled: readOnly && !isGated(item.capability),
+        disabled: (readOnly && !isGated(item.capability)) || (disabledIds?.has(item.id) ?? false),
         parent: false,
       };
     });
     return [parentRow, ...children];
-  }, [tool, menuLabel, mainTitle, mainOnshapeIcon, MainIcon, disabled, readOnly, t]);
+  }, [tool, menuLabel, mainTitle, mainOnshapeIcon, MainIcon, disabled, disabledIds, readOnly, t]);
 
   /**
    * W23/W26（live 2026-11-17）：变体群组主钮 = 最近使用变体。父行选中/调用方

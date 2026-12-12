@@ -2,14 +2,14 @@
  * Copyright (c) LubanCAD. All rights reserved.
  * Licensed under the MIT License.
  *
- * v2 尺寸表达式 Web 接线（Phase A，默认 off；`VITE_SKETCH_V2_DIMENSION_EXPRESSIONS`）。
+ * v2 尺寸表达式 Web 接线（Phase A；ADR-FT-08 / S3 固定 `enforce`）。
  *
  * 边界（硬约束）：
- * - **不新增第二套门控/求值器**：表达式只在本开关=enforce 且既有 v2 写门
- *   （`VITE_SKETCH_V2_EDITOR=enforce` + `VITE_SKETCH_V2_MODE≠off`）已放行时
- *   可达；客户端预校验直接复用 shared `evaluateSketchDimensionExpression`
- *   （同一 strict parser/域门/变量表展开），本模块只负责构造
- *   `PersistedExpression` metadata 与稳定错误路径。
+ * - **不新增第二套门控/求值器**：产品调用方不传参 → 固定 enforce（env 不再
+ *   读取），表达式仍只在既有 v2 写门（v2 editor enforce + v2 读面非 off）已
+ *   放行时可达；客户端预校验直接复用 shared
+ *   `evaluateSketchDimensionExpression`（同一 strict parser/域门/变量表展开），
+ *   本模块只负责构造 `PersistedExpression` metadata 与稳定错误路径。
  * - **不自造哈希**：`sourceHash` 一律走 shared `sourceHashOf`（与 strict
  *   parser/后端校验同一实现）。
  * - **不静默重解释旧文本**：新表达式固定 `parserVersion: 1`（设计第一阶段）；
@@ -55,13 +55,15 @@ export interface SketchV2DimensionExpressionModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_DIMENSION_EXPRESSIONS`：
- * - 缺省/空串 → off（构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `enforce`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ enforce（固定的产品路线）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|enforce`（trim + 大小写不敏感，同既有 VITE_* 口径）→ 对应模式；
  * - 其它任何非空值 → off + 稳定诊断（绝不猜意图）。
  */
 export function resolveSketchV2DimensionExpressionMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_DIMENSION_EXPRESSIONS,
+  raw: string | undefined = 'enforce',
 ): SketchV2DimensionExpressionModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };

@@ -109,8 +109,9 @@ function withReport(overrides: Partial<SketchMigrationReport> = {}): SketchV2Mig
   });
 }
 
-describe('VITE_SKETCH_V2_MIGRATION_UI（default off）', () => {
-  it('缺省/空串 → off，无诊断', () => {
+describe('VITE_SKETCH_V2_MIGRATION_UI（固定 off）', () => {
+  it('不带参数/缺省/空串 → off（固定产品路线），无诊断', () => {
+    expect(resolveSketchV2MigrationUiMode()).toEqual({ mode: 'off' });
     expect(resolveSketchV2MigrationUiMode(undefined)).toEqual({ mode: 'off' });
     expect(resolveSketchV2MigrationUiMode('')).toEqual({ mode: 'off' });
     expect(resolveSketchV2MigrationUiMode('   ')).toEqual({ mode: 'off' });

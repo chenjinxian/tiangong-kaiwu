@@ -71,7 +71,8 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   sketchText: 'gated', // 草图文本（字体 provider/许可未闭）
   sketchConic: 'gated', // 草图圆锥曲线（v2 schema default off；求解/显示/证据 pending）
   // 2026-11-13 live 飞菜单盘点（136-flyout-*）：Onshape 草图下拉变体全量登记。
-  sketchMidline: 'full', // 中点线（2026-11-13 工具接通：首击中点、次击端点）
+  // ADR-FT-08 S3：v2 写路径未实现（S4），产品入口禁用/引导。
+  sketchMidline: 'gated',
   sketchEllipse: 'gated', // 椭圆（新实体类型/求解器/后端未实现）
   sketchEllipseArc: 'gated', // 椭圆弧（同上）
   sketchSplineControlPoints: 'gated', // 样条控制点（控制点创建模式未实现）
@@ -79,8 +80,8 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   // ADR-0022 S2 首切片（2026-11-19 live）：偏移 ▾ 第二项，单条直线槽 + 默认
   // Ø20/Ø 尺寸参数化；多段连续链、圆弧/整圆中线、闭合环槽尚未采到交互证据，
   // 工具内诚实拒收（见 CAPABILITY_SCOPE_NOTES.sketchSlot）。
-  sketchSlot: 'full',
-  sketchChamfer: 'full', // 草图倒角（2026-11-13 首切片：角点点击 + 距离尺寸，真栈绿）
+  sketchSlot: 'gated',
+  sketchChamfer: 'gated', // ADR-FT-08 S3：v2 写路径未实现（S4），产品入口禁用/引导。
   sketchInsertImage: 'gated', // 插入图像（图像实体/渲染未实现）
   // 2026-11-13 工具栏 live 全量对拍：草图约束飞菜单补齐 live 全 14 变体；
   // 求解器/拾取未接的六项登记 gated（诚实引导，不静默 no-op）。
@@ -89,7 +90,7 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   // S2 UI（2026-11-21）：穿透约束工具已接（点 + 模型边两步拾取，externalRefs
   // `kind="pierce"`）；line/arc 精确、样条/椭圆边与非法选择失败封闭（通用
   // 「一些图元无法使用。」提示）。成功 glyph 未采 live → 仅阶段提示，无假对话框。
-  sketchPierce: 'full',
+  sketchPierce: 'gated', // ADR-FT-08 S3：v2 写路径未实现（S4），产品入口禁用/引导。
   sketchSymmetric: 'full', // 对称（2026-11-19 ADR-0022 S1：point/line/arc/spline 对 + 轴线，SLVS_C_SYMMETRIC_LINE；整圆对称待扩展）
   sketchCurvature: 'gated', // 曲率
   sketchFlow: 'gated', // 草图流
@@ -218,7 +219,12 @@ export const CAPABILITY_GUIDANCE: Record<string, CapabilityGuidance> = {
   sketchSplineControlPoints: guidanceFor('sketchSplineControlPoints'),
   sketchIntersection: guidanceFor('sketchIntersection'),
   sketchInsertImage: guidanceFor('sketchInsertImage'),
-  // 2026-11-13 工具栏 live 全量对拍新增 gated（sketchPierce 已于 S2 UI 翻 full）。
+  // ADR-FT-08 S3：无 v2 写路径的工具产品禁用（v1 逻辑保留，S4 补 v2）。
+  sketchMidline: guidanceFor('sketchMidline'),
+  sketchSlot: guidanceFor('sketchSlot'),
+  sketchChamfer: guidanceFor('sketchChamfer'),
+  sketchPierce: guidanceFor('sketchPierce'),
+  // 2026-11-13 工具栏 live 全量对拍新增 gated。
   sketchNormal: guidanceFor('sketchNormal'),
   sketchCurvature: guidanceFor('sketchCurvature'),
   sketchFlow: guidanceFor('sketchFlow'),

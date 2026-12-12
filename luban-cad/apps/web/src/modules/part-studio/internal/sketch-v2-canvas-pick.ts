@@ -7,8 +7,12 @@
  * `getSketchV2Output` 视图的点/顶点候选的拾取模式。
  *
  * 边界（硬约束）：
- * - `VITE_SKETCH_V2_CANVAS_PICK=off|enforce`，缺省/非法 → off（非法给稳定诊断）；
- *   仅 enforce 时对话框渲染入口。off = 零监听、零 RPC、既有列表/下拉逐字不变。
+ * - 产品路线固定（ADR-FT-08 / AIRR-FT08-S3，web v2-only）：
+ *   `resolveSketchV2CanvasPickMode()` / `currentSketchV2CanvasPickMode()` 不带参数
+ *   时恒为 `enforce`；`import.meta.env.VITE_SKETCH_V2_CANVAS_PICK` **不再读取**。
+ *   显式 `raw` 参数仅供单元测试覆盖 off/enforce/非法值解析（非法值 fail-closed
+ *   到 off 并给稳定诊断）。off = 零监听、零 RPC、既有列表/下拉逐字不变（仅显式
+ *   测试参数可达）。
  * - 本模块不是第二套选择权威：不写 `store.canvas.selection` / iTwin selection /
  *   `connection.selectionSet`；一次拾取只把**既有候选键**回调给对话框，由对话框
  *   复用列表/下拉的同一 `setSelected` / `setEndVertexKey` 更新本地选择，提交载荷
@@ -80,13 +84,15 @@ export interface SketchV2CanvasPickModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_CANVAS_PICK`：
- * - 缺省/空串 → off（构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `enforce`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ enforce（固定的产品路线）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|enforce`（trim + 大小写不敏感，同既有 VITE_* 口径）→ 对应模式；
  * - 其它任何非空值 → off + `web-sketch-v2-canvas-pick/invalid-mode`（不猜意图）。
  */
 export function resolveSketchV2CanvasPickMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_CANVAS_PICK,
+  raw: string | undefined = 'enforce',
 ): SketchV2CanvasPickModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };
@@ -101,7 +107,7 @@ export function resolveSketchV2CanvasPickMode(
   };
 }
 
-/** 当前构建门（每次调用读 env；测试 `vi.stubEnv` 可改写）。 */
+/** 当前产品路由（固定 enforce；env 不再读取；测试请显式传 raw 调 resolver）。 */
 export function currentSketchV2CanvasPickMode(): SketchV2CanvasPickModeResolution {
   return resolveSketchV2CanvasPickMode();
 }

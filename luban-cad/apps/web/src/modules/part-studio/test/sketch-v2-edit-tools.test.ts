@@ -1507,7 +1507,9 @@ describe('C2-W08 A1 Extend 端点身份合并（默认 off）', () => {
     return edges;
   }
 
-  it('模式解析：缺省/空/off → off；enforce → enforce；非法值 → off + 稳定诊断', () => {
+  it('模式解析：不带参数 → off（固定产品路线）；空/off → off；enforce → enforce；非法值 → off + 稳定诊断', () => {
+    expect(resolveSketchV2ExtendEndpointMergeMode().mode).toBe('off');
+    expect(resolveSketchV2ExtendEndpointMergeMode(undefined).mode).toBe('off');
     expect(resolveSketchV2ExtendEndpointMergeMode('').mode).toBe('off');
     expect(resolveSketchV2ExtendEndpointMergeMode('off').mode).toBe('off');
     expect(resolveSketchV2ExtendEndpointMergeMode(' enforce ').mode).toBe('enforce');

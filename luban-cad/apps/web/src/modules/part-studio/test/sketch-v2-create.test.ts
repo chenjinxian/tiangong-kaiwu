@@ -1,8 +1,10 @@
 /**
- * W-03 web helpers: default-off gate, SketchPlaneDto -> strict right-handed
- * SketchPlaneFrame mapping, request build and strict response parsing.
+ * W-03 web helpers: fixed-enforce gate (S3 web v2-only route; env ignored),
+ * SketchPlaneDto -> strict right-handed SketchPlaneFrame mapping, request build
+ * and strict response parsing.
  *
- * Pure unit tests; no RPC/backend wiring. The default product build stays off.
+ * Pure unit tests; no RPC/backend wiring. Explicit raw inputs still exercise
+ * off/shadow/enforce parsing; the product call path is always enforce.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -41,9 +43,20 @@ function cross(a: { x: number; y: number; z: number }, b: { x: number; y: number
   };
 }
 
-describe('resolveSketchV2CreateGate (default off)', () => {
-  it('requires editor=enforce AND v2 mode≠off', () => {
-    expect(resolveSketchV2CreateGate(undefined, undefined).enabled).toBe(false);
+describe('resolveSketchV2CreateGate (S3 fixed enforce product route)', () => {
+  it('defaults to enforce (env no longer read); explicit test inputs still parse off/shadow/enforce', () => {
+    // 产品调用方不传参 → 固定 enforce/enforce（v2 create 是唯一新建路线）。
+    expect(resolveSketchV2CreateGate()).toEqual({
+      enabled: true,
+      editorMode: 'enforce',
+      v2Mode: 'enforce',
+    });
+    expect(resolveSketchV2CreateGate(undefined, undefined)).toEqual({
+      enabled: true,
+      editorMode: 'enforce',
+      v2Mode: 'enforce',
+    });
+    // 显式 raw 仍按既有解析器逐值覆盖（仅测试/工具可达）。
     expect(resolveSketchV2CreateGate('off', 'enforce').enabled).toBe(false);
     expect(resolveSketchV2CreateGate('shadow', 'enforce').enabled).toBe(false);
     expect(resolveSketchV2CreateGate('enforce', 'off').enabled).toBe(false);

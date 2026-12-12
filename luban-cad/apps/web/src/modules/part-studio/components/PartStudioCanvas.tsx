@@ -114,7 +114,7 @@ import { SketchToolFeedbackOverlay } from './SketchToolFeedbackOverlay.js';
 import { SketchStatusReadoutLive } from './SketchStatusReadout.js';
 import { SketchV2DesignReadout } from './SketchV2DesignReadout.js';
 import { fitCameraToSketch, orientCameraToSketchPlane, sketchWorldRange } from '../canvas/sketch-camera.js';
-import { setDeleteShortcutGuard } from '@luban-cad/viewer';
+import { setDeleteShortcutGuard, setEditorWriteGuard } from '@luban-cad/viewer';
 import { fitVisibleContent } from '../internal/fit-visible.js';
 import { sketchEntitiesToWorldPolylines } from '../internal/sketch-curves.js';
 import { Range3d } from '@itwin/core-geometry';
@@ -244,6 +244,10 @@ export interface PartStudioCanvasProps {
    * 恒显式传参）。
    */
   canEdit?: boolean;
+  /** ADR-FT-08 S3：旧 v1 文档模型只读（写菜单/handler 禁用；选择仍可用）。 */
+  legacyDocumentReadOnly?: boolean;
+  /** ADR-FT-08 S3：产品 v2-only 路径；legacy 草图为只读。测试可显式 false 以测 legacy 读面。 */
+  v2OnlyProductRoute?: boolean;
   /**
    * 可选草图集（M6-a T6 拉伸草图通道）：Session 自 useFeatureSystem.tree 过滤
    * sketch 节点映射下传（数据源裁决见 FeatureDialog 头注）；直通 FeatureDialog。
@@ -335,6 +339,8 @@ export function PartStudioCanvas({
   previewOp,
   leaseOk,
   canEdit = true,
+  legacyDocumentReadOnly = false,
+  v2OnlyProductRoute = false,
   sketches,
   connection,
   partStudioId,
@@ -516,6 +522,13 @@ export function PartStudioCanvas({
     setDeleteShortcutGuard?.(() => usePartStudioStore.getState().sketch.isActive === true);
     return () => setDeleteShortcutGuard?.(undefined);
   }, [v2SketchOwnsDelete]);
+  // ADR-FT-08 S3：旧 v1 文档/只读连接下，viewer 全局 Ctrl+Z/Ctrl+Y/Delete
+  // 快捷键同样不得启动写工具（Ribbon 已禁用，但快捷键是独立派发路径）。
+  React.useEffect(() => {
+    const blocked = legacyDocumentReadOnly || !canEdit;
+    setEditorWriteGuard?.(() => blocked);
+    return () => setEditorWriteGuard?.(undefined);
+  }, [legacyDocumentReadOnly, canEdit]);
   /** 拖拽预览只做显示投影（React 本地态，不入 store/params）。 */
   const [v2DragPreview, setV2DragPreview] = React.useState<SketchV2DisplayModel | null>(null);
   const v2DragPinRef = React.useRef<{
@@ -2285,6 +2298,15 @@ export function PartStudioCanvas({
     async (selection: readonly CanvasSelection[]): Promise<void> => {
       try {
         assertEdgeOnlySubEntityDeleteSelection(selection);
+        if (legacyDocumentReadOnly) {
+          IModelApp.notifications.outputMessage(
+            new NotifyMessageDetails(
+              OutputMessagePriority.Error,
+              'web-sketch-v2/legacy-document-read-only @ subentity:delete',
+            ),
+          );
+          return;
+        }
         if (!canEdit || !connection) return;
         await deleteSelectedSubEntity(connection, selection);
         clearActiveOnshapeSelection();
@@ -2305,7 +2327,7 @@ export function PartStudioCanvas({
         );
       }
     },
-    [canEdit, connection, t],
+    [canEdit, connection, legacyDocumentReadOnly, t],
   );
 
   /**
@@ -2437,6 +2459,15 @@ export function PartStudioCanvas({
       onContextMenu={handleContextMenu}
     >
       <div ref={viewportRef} className="part-studio-viewport" data-testid="part-studio-viewport" />
+      {sketchSystem?.legacyReadOnly && sketchSystem.activeSketch && (
+        <div
+          role="status"
+          className="part-studio-scope-banner"
+          data-testid="sketch-readonly-banner"
+        >
+          {t('partStudio.documentReadonly.sketchBanner')}
+        </div>
+      )}
       {viewCubeMode === 'itwin' ? (
         <React.Suspense fallback={null}>
           <ItwinViewCube
@@ -2485,7 +2516,7 @@ export function PartStudioCanvas({
           viewport={viewport}
           sketch={sketchSystem.activeSketch}
           selected={sketchEntitySelection}
-          canEdit={canEdit}
+          canEdit={canEdit && !sketchSystem?.legacyReadOnly}
           // 绘制工具激活时只保留右键菜单（菜单首项「退出 <工具>」），不拾取实体。
           interactive={activeToolIdForSketchPicker == null
             && !sketchUseSession
@@ -2547,7 +2578,7 @@ export function PartStudioCanvas({
           interactive={activeToolIdForSketchPicker == null
             && !sketchUseSession
             && !sketchPatternSession}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           {...(sketchV2EditOptions === undefined ? {} : { edit: sketchV2EditOptions })}
           isOverlayPoint={(point) => sketchV2DimensionOverlayHitRef.current?.(point) ?? false}
           onSelectionChange={handleSketchV2SelectionChange}
@@ -2567,7 +2598,7 @@ export function PartStudioCanvas({
           glyphs={v2ConstraintGlyphAnnotations}
           design={v2EditGate.design}
           pin={v2DimensionEditPin}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           expressionMode={sketchSystem?.sketchV2DimensionExpressionMode ?? 'off'}
           drivenMode={sketchSystem?.sketchV2DrivenDimensionMode ?? 'off'}
           onChangeDriving={commitV2DimensionDrivingChange}
@@ -2816,7 +2847,7 @@ export function PartStudioCanvas({
           variablesReady={variablesReady}
           variablesScopeActive={variablesScopeActive}
           variablesError={variablesError}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           onCommit={commitVariables}
           onClose={closeVariablesDialog}
         />
@@ -2871,7 +2902,7 @@ export function PartStudioCanvas({
         onDelete={handleCanvasDelete}
         onDeleteSubEntity={handleDeleteSubEntity}
         onSelectOwner={handleSelectOwner}
-        canEdit={canEdit}
+        canEdit={canEdit && !legacyDocumentReadOnly}
         connection={connection}
         onFitView={fitVisible}
         featureEditBlockedReason={featureEditBlockedReason}
@@ -2895,6 +2926,7 @@ export function PartStudioCanvas({
            类型标签「孔」——可见标题仍是 Ø…↧… 摘要（HoleDialog 内）。 */
         <HoleDialog
           key={dialog.mode === 'edit' ? dialog.featureId : 'new-hole'}
+          v2OnlyProductRoute={v2OnlyProductRoute}
           featureName={
             dialog.mode === 'edit'
               ? dialog.featureName
@@ -2914,7 +2946,7 @@ export function PartStudioCanvas({
           connectionKey={connection?.key}
           sketches={sketches}
           bodies={bodies}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           // ADR-0020 S4c：孔径/孔深表达式复用页面持有多变量表与内联创建宿主。
           variables={partStudioVariables}
           variablesLoading={variablesLoading}
@@ -2938,7 +2970,7 @@ export function PartStudioCanvas({
           featureInstanceId={dialog.mode === 'edit' ? featureInstanceId : undefined}
           refVersion={dialog.mode === 'edit' ? featureRefVersion : undefined}
           applyOp={applyOp}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           onConfirm={closeDialog}
           onCancel={closeDialog}
         />
@@ -2961,7 +2993,7 @@ export function PartStudioCanvas({
           viewport={viewport}
           bodies={bodies}
           initialFaces={dialog.mode === 'new' ? dialog.inputFaces : undefined}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           // ADR-0020 S4c：抽壳厚度表达式复用同一变量表/内联创建宿主。
           variables={partStudioVariables}
           variablesLoading={variablesLoading}
@@ -2990,7 +3022,7 @@ export function PartStudioCanvas({
           viewport={viewport}
           bodies={bodies}
           initialFaces={dialog.mode === 'new' ? dialog.inputFaces : undefined}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           onConfirm={closeDialog}
           onCancel={closeDialog}
         />
@@ -3011,7 +3043,7 @@ export function PartStudioCanvas({
           viewport={viewport}
           bodies={bodies}
           initialFaces={dialog.mode === 'new' ? dialog.inputFaces : undefined}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           onConfirm={closeDialog}
           onCancel={closeDialog}
         />
@@ -3037,7 +3069,7 @@ export function PartStudioCanvas({
           connection={connection}
           viewport={viewport}
           bodies={bodies}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           onConfirm={closeDialog}
           onCancel={closeDialog}
         />
@@ -3063,7 +3095,7 @@ export function PartStudioCanvas({
           connection={connection}
           viewport={viewport}
           bodies={bodies}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           onConfirm={closeDialog}
           onCancel={closeDialog}
         />
@@ -3086,7 +3118,7 @@ export function PartStudioCanvas({
           previewOp={previewOp}
           connection={connection}
           viewport={viewport}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           // ADR-0020 S6：间距表达式复用页面持有的变量表与 S3b 内联创建宿主
           //（与 FeatureDialog/Hole/Shell 同源，不新建读取实例/RPC）。
           variables={partStudioVariables}
@@ -3100,6 +3132,7 @@ export function PartStudioCanvas({
         />
       ) : (
         <FeatureDialog
+          v2OnlyProductRoute={v2OnlyProductRoute}
           key={
             dialog.mode === 'edit'
               ? dialog.featureId
@@ -3129,7 +3162,7 @@ export function PartStudioCanvas({
           applyOp={applyOp}
           previewOp={previewOp}
           leaseOk={leaseOk}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           sketches={sketches}
           features={sourceFeatureOptions}
           connection={connection}
@@ -3174,7 +3207,7 @@ export function PartStudioCanvas({
           applyOp={applyOp}
           createSketchV2={createSketchV2}
           deleteSketchV2={deleteSketchV2}
-          canEdit={canEdit}
+          canEdit={canEdit && !legacyDocumentReadOnly}
           showConstraints={showConstraintsForSketch}
           onShowConstraintsChange={setShowConstraints}
           showExpressions={showExpressionsForSketch}

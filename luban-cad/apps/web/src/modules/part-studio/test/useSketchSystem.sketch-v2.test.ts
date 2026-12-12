@@ -1,12 +1,14 @@
 // src/modules/part-studio/test/useSketchSystem.sketch-v2.test.ts
 //
-// Default-off web sketch v2 read-only consumer (D-2026-12-08-06 / ADR-MAP-21 §10):
-// - off: byte-for-byte legacy behavior, zero getSketchDesign RPC;
-// - shadow/enforce: strictly parsed getSketchDesign read surface exposed to the
-//   sketch UI (entities/constraints summary), never a v2 write;
-// - v2 sketches: legacy updateSketch/updateSketchConstraint writes fail closed
-//   with a stable code and zero applyOp;
-// - legacy sketches stay unaffected (including writes);
+// S3 v2-only product route at the hook seam (D-2026-12-08-06 / ADR-MAP-21 §10):
+// - the product route is hardwired to enforce: sketchV2Mode/editor/output UI
+//   always resolve to 'enforce'; VITE_SKETCH_V2_MODE is no longer read;
+// - enforce: strictly parsed getSketchDesign read surface exposed to the sketch
+//   UI (entities/constraints summary), never a legacy v1 write;
+// - v2 sketches: legacy updateSketch/updateSketchConstraint writes always fail
+//   closed with a stable code and zero applyOp;
+// - legacy sketches stay readable and read-only; their legacy writes also fail
+//   closed on the v2-only route;
 // - backend unavailable codes (not-authorized/disabled/format) are surfaced
 //   honestly, with no legacy fallback for a v2 design.
 
@@ -214,65 +216,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('VITE_SKETCH_V2_MODE=off（缺省）：legacy 逐字不变、零 design RPC', () => {
-  it('off + v2 summary 草图：不调用 getSketchDesign；legacy 写仍可用（现状不变）', async () => {
-    resetStore();
-    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
-    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
-    act(() => {
-      usePartStudioStore.getState().enterSketch(sketchId);
-    });
-    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
-
-    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
-    expect(result.current.v2Design).toBeUndefined();
-    expect(result.current.sketchV2Mode).toBe('off');
-    expect(result.current.sketchV2ModeIssue).toBeUndefined();
-    expect(result.current.readBlockedReason).toBeUndefined();
-
-    // Off mode keeps the historical write behavior byte-for-byte.
-    let opResult: FeatureOpResult | undefined;
-    await act(async () => {
-      opResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
-    });
-    expect(opResult?.ok).toBe(true);
-    expect(applyOp).toHaveBeenCalledWith({
-      kind: 'updateSketch',
-      sketchId,
-      entities: V2_SKETCH.entities,
-      constraints: [],
-    });
-    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
-  });
-
-  it('非法 mode 值：fail closed 到 off + 可见稳定诊断；零 design RPC；legacy 写不变', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'banana');
-    resetStore();
-    const rpc = stubRpcClient(LEGACY_SKETCH, designReadPayload());
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
-    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
-    act(() => {
-      usePartStudioStore.getState().enterSketch(sketchId);
-    });
-    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
-
-    expect(result.current.sketchV2Mode).toBe('off');
-    expect(result.current.sketchV2ModeIssue).toContain('web-sketch-v2/invalid-mode');
-    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
-
-    let opResult: FeatureOpResult | undefined;
-    await act(async () => {
-      opResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
-    });
-    expect(opResult?.ok).toBe(true);
-    expect(applyOp).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', () => {
-  it('严格解析 getSketchDesign → v2Design summary；applyUpdate/applyConstraintValue 零写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+describe('S3 产品路线固定 enforce：v2 design 读恒启用、legacy 写 fail closed', () => {
+  it('enforce + v2 summary 草图：getSketchDesign 生效、v2Design 就绪；legacy 写 fail closed', async () => {
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -283,7 +228,62 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
     await waitFor(() => expect(result.current.v2Design?.summary.sketchRevision).toBe(3));
 
     expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId);
-    expect(result.current.sketchV2Mode).toBe('shadow');
+    expect(result.current.sketchV2Mode).toBe('enforce');
+    expect(result.current.sketchV2ModeIssue).toBeUndefined();
+    expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
+
+    // S3: legacy updateSketch is disabled on the v2-only product route.
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(opResult?.ok).toBe(false);
+    expect(opResult?.ok === false ? opResult.error : '')
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(opResult?.ok === false ? opResult.error : '').toContain(`@ sketch:${sketchId}`);
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
+  });
+
+  it('VITE_SKETCH_V2_MODE 不再读取：非法 env 下仍 enforce、无诊断；design 读生效', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_MODE', 'banana');
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+
+    expect(result.current.sketchV2Mode).toBe('enforce');
+    expect(result.current.sketchV2ModeIssue).toBeUndefined();
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId);
+
+    let opResult: FeatureOpResult | undefined;
+    await act(async () => {
+      opResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+    });
+    expect(opResult?.ok).toBe(false);
+    expect(opResult?.ok === false ? opResult.error : '')
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+});
+
+describe('enforce：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', () => {
+  it('严格解析 getSketchDesign → v2Design summary；applyUpdate/applyConstraintValue 零写', async () => {
+    resetStore();
+    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design?.summary.sketchRevision).toBe(3));
+
+    expect(rpc.getSketchDesign).toHaveBeenCalledWith('conn-1', sketchId);
+    expect(result.current.sketchV2Mode).toBe('enforce');
     expect(result.current.v2Design?.summary).toMatchObject({
       sketchId,
       paramsVersion: 2,
@@ -310,7 +310,8 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
     });
     expect(updateResult?.ok).toBe(false);
     expect(updateResult?.ok === false ? updateResult.error : '')
-      .toContain('web-sketch-v2/legacy-write-blocked');
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(updateResult?.ok === false ? updateResult.error : '').toContain(`@ sketch:${sketchId}`);
 
     let constraintResult: FeatureOpResult | undefined;
     await act(async () => {
@@ -318,7 +319,8 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
     });
     expect(constraintResult?.ok).toBe(false);
     expect(constraintResult?.ok === false ? constraintResult.error : '')
-      .toContain('web-sketch-v2/legacy-write-blocked');
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(constraintResult?.ok === false ? constraintResult.error : '').toContain(`@ sketch:${sketchId}`);
 
     // No drag / no v2 write surface: only the read RPC is ever issued.
     expect(applyOp).not.toHaveBeenCalled();
@@ -326,7 +328,6 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
   });
 
   it('getSketch 无 v2 summary 字段、但 design read 明确 v2 → 仍按 v2 只读并禁 legacy 写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
     resetStore();
     // legacy-shaped getSketch summary（无 paramsVersion/sketchRevision/designHash）。
     const rpc = stubRpcClient(LEGACY_SKETCH, designReadPayload());
@@ -348,7 +349,6 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
   });
 
   it('enforce + partStudioId scope：getSketchDesign 携带 scope；v2 写仍不启用', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -370,8 +370,7 @@ describe('shadow：只读 v2 design 展示 + v2 草图 legacy 写 fail-closed', 
 });
 
 describe('V2-B01 S0：v2 设计读独立于 legacy getSketch', () => {
-  it('shadow + getSketch 无草图行但 design ready → v2Design 就绪、activeSketch 不发布', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+  it('getSketch 无草图行但 design ready → v2Design 就绪、activeSketch 不发布', async () => {
     resetStore();
     const rpc = stubRpcClient(undefined, designReadPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -393,8 +392,7 @@ describe('V2-B01 S0：v2 设计读独立于 legacy getSketch', () => {
     expect(rpc.applySketchEdit).not.toHaveBeenCalled();
   });
 
-  it('shadow + getSketch 抛错但 design ready → 仍按 v2 设计读面（失败不阻塞 v2）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+  it('getSketch 抛错但 design ready → 仍按 v2 设计读面（失败不阻塞 v2）', async () => {
     resetStore();
     const stub = {
       getSketch: vi.fn(async () => { throw new Error('legacy read unavailable'); }),
@@ -416,8 +414,7 @@ describe('V2-B01 S0：v2 设计读独立于 legacy getSketch', () => {
     expect(result.current.readBlockedReason).toContain('web-sketch-v2/legacy-write-blocked');
   });
 
-  it('shadow + 无 legacy 行 + design 失败 → fail-closed（无 v1 回退、无伪显示）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+  it('无 legacy 行 + design 失败 → fail-closed（无 v1 回退、无伪显示）', async () => {
     resetStore();
     stubRpcClient(undefined, {
       kind: 'unavailable',
@@ -440,26 +437,10 @@ describe('V2-B01 S0：v2 设计读独立于 legacy getSketch', () => {
     expect(updateResult.ok).toBe(false);
     expect(applyOp).not.toHaveBeenCalled();
   });
-
-  it('off + 无 legacy 行 → 零 getSketchDesign（逐字 legacy 行为）', async () => {
-    resetStore();
-    const rpc = stubRpcClient(undefined, designReadPayload());
-    const { result } = renderSketchSystem(fakeConnection(), undefined);
-    act(() => {
-      usePartStudioStore.getState().enterSketch(sketchId);
-    });
-    await waitFor(() => expect(rpc.getSketch).toHaveBeenCalledWith('conn-1', sketchId));
-
-    expect(result.current.sketchV2Mode).toBe('off');
-    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
-    expect(result.current.activeSketch).toBeUndefined();
-    expect(result.current.v2Design).toBeUndefined();
-  });
 });
 
-describe('legacy 草图在 shadow/enforce 下不受影响', () => {
-  it('getSketchDesign 返回 sketch/not-v2 → 不显示 v2 design、无错误、legacy 写仍可用', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+describe('legacy 草图：读面可用且只读、legacy 写 fail closed', () => {
+  it('getSketchDesign 返回 sketch/not-v2 → legacy 读面可用、无 v2 design；applyUpdate fail closed', async () => {
     resetStore();
     const rpc = stubRpcClient(LEGACY_SKETCH, {
       kind: 'unavailable',
@@ -478,17 +459,20 @@ describe('legacy 草图在 shadow/enforce 下不受影响', () => {
     expect(result.current.v2DesignError).toBeUndefined();
     expect(result.current.error).toBeUndefined();
     expect(result.current.readBlockedReason).toBeUndefined();
+    expect(result.current.legacyReadOnly).toBe(true);
 
     let opResult: FeatureOpResult | undefined;
     await act(async () => {
       opResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
     });
-    expect(opResult?.ok).toBe(true);
-    expect(applyOp).toHaveBeenCalledTimes(1);
+    expect(opResult?.ok).toBe(false);
+    expect(opResult?.ok === false ? opResult.error : '')
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(opResult?.ok === false ? opResult.error : '').toContain(`@ sketch:${sketchId}`);
+    expect(applyOp).not.toHaveBeenCalled();
   });
 
-  it('legacy 草图 + backend 不可用码（format-unavailable）→ 诚实诊断可见，但 legacy 写不误伤', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
+  it('legacy 草图 + backend 不可用码（format-unavailable）→ 诚实诊断可见；legacy 写同样 fail closed', async () => {
     resetStore();
     stubRpcClient(LEGACY_SKETCH, {
       kind: 'unavailable',
@@ -510,13 +494,57 @@ describe('legacy 草图在 shadow/enforce 下不受影响', () => {
     await act(async () => {
       opResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
     });
-    expect(opResult?.ok).toBe(true);
+    expect(opResult?.ok).toBe(false);
+    expect(opResult?.ok === false ? opResult.error : '')
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(applyOp).not.toHaveBeenCalled();
+  });
+
+  it('legacy 文档（fs.legacyDocumentReadOnly=true）：读面可用；两类写以 legacy-document-read-only fail closed', async () => {
+    resetStore();
+    const rpc = stubRpcClient(LEGACY_SKETCH, {
+      kind: 'unavailable',
+      sketchId,
+      code: 'sketch/not-v2',
+    });
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    const { result } = renderSketchSystem(
+      fakeConnection(),
+      { applyOp, legacyDocumentReadOnly: true } as never,
+    );
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
+
+    expect(result.current.legacyReadOnly).toBe(true);
+
+    let updateResult: FeatureOpResult | undefined;
+    await act(async () => {
+      updateResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
+    });
+    expect(updateResult?.ok).toBe(false);
+    expect(updateResult?.ok === false ? updateResult.error : '')
+      .toContain('web-sketch-v2/legacy-document-read-only');
+    expect(updateResult?.ok === false ? updateResult.error : '').toContain(`@ sketch:${sketchId}`);
+
+    let constraintResult: FeatureOpResult | undefined;
+    await act(async () => {
+      constraintResult = await result.current.applyConstraintValue(1, 5);
+    });
+    expect(constraintResult?.ok).toBe(false);
+    expect(constraintResult?.ok === false ? constraintResult.error : '')
+      .toContain('web-sketch-v2/legacy-document-read-only');
+    expect(constraintResult?.ok === false ? constraintResult.error : '')
+      .toContain(`@ sketch:${sketchId}`);
+
+    expect(applyOp).not.toHaveBeenCalled();
+    expect(rpc.applySketchEdit).not.toHaveBeenCalled();
   });
 });
 
 describe('v2 设计不可用/非法：诚实错误码 + no legacy fallback + 零写', () => {
   it('sketch/not-authorized：错误码透出、activeSketch 拒绝、legacy 写零派发', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, {
       kind: 'unavailable',
@@ -546,7 +574,6 @@ describe('v2 设计不可用/非法：诚实错误码 + no legacy fallback + 零
   });
 
   it('严格解析失败（unknown key）：共享 rpc-v2 稳定码可见、零写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
     resetStore();
     stubRpcClient(V2_SKETCH, {
       ...designReadPayload(),
@@ -569,7 +596,6 @@ describe('v2 设计不可用/非法：诚实错误码 + no legacy fallback + 零
   });
 
   it('design RPC 传输失败（backend disabled/unavailable）：稳定 web 码 + 零写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
     resetStore();
     const stub = {
       getSketch: vi.fn(async () => V2_SKETCH),
@@ -599,7 +625,7 @@ describe('v2 设计不可用/非法：诚实错误码 + no legacy fallback + 零
 });
 
 // =============================================================================
-// R-SKETCH-16：driven 尺寸 solved 输出运行时读取（default off）
+// R-SKETCH-16：driven 尺寸 solved 输出运行时读取（S3 固定 enforce）
 // =============================================================================
 
 const DRIVEN_OUTPUT_SCOPE = {
@@ -667,18 +693,8 @@ function solvedOutputPayload(
   };
 }
 
-function stubDrivenRuntimeGates(): void {
-  vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-  vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
-  vi.stubEnv('VITE_SKETCH_V2_DRIVEN_DIMENSIONS', 'enforce');
-  vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
-}
-
-describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head、静默回退）', () => {
-  it('缺省 off（driven/output UI 未启用）：driven 设计零 getSketchV2Output、无输出态', async () => {
-    // 活动 v2 设计 + 既有 editor 门都在；只有 driven/output UI 未启用。
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+describe('R-SKETCH-16 driven solved 输出（S3 固定 enforce；只读、一次/head、静默回退）', () => {
+  it('产品缺省（无 env）：mode/editor/driven 恒 enforce，driven 设计读取输出并发布 solved 值', async () => {
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -686,14 +702,17 @@ describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head�
     act(() => {
       usePartStudioStore.getState().enterSketch(sketchId);
     });
-    await waitFor(() => expect(result.current.v2Design?.summary.sketchRevision).toBe(3));
+    await waitFor(() => expect(result.current.v2DrivenSolvedOutput).toBeDefined());
 
-    expect(rpc.getSketchV2Output).not.toHaveBeenCalled();
-    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
+    expect(result.current.sketchV2Mode).toBe('enforce');
+    expect(result.current.sketchV2EditorMode).toBe('enforce');
+    expect(result.current.sketchV2DrivenDimensionMode).toBe('enforce');
+    expect(rpc.getSketchV2Output).toHaveBeenCalledTimes(1);
+    expect(rpc.getSketchV2Output).toHaveBeenCalledWith('conn-1', sketchId);
+    expect(result.current.v2DrivenSolvedOutput?.sketchRevision).toBe(3);
   });
 
-  it('三门 enforce + driven 尺寸：一次/head 读取 ready；同 head 复用；修订变化再请求', async () => {
-    stubDrivenRuntimeGates();
+  it('产品缺省 enforce + driven 尺寸：一次/head 读取 ready；同 head 复用；修订变化再请求', async () => {
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -733,7 +752,6 @@ describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head�
   });
 
   it('unavailable（stale-revision）：静默回退 undefined；同 head 不重试', async () => {
-    stubDrivenRuntimeGates();
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), {
       kind: 'unavailable',
@@ -760,7 +778,6 @@ describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head�
   });
 
   it('传输失败：回退不崩、error 不置位、按 head 记忆不重试', async () => {
-    stubDrivenRuntimeGates();
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
     rpc.getSketchV2Output.mockRejectedValue(new Error('rpc down'));
@@ -783,7 +800,6 @@ describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head�
   });
 
   it('设计无 driven 尺寸：即使三门 enforce 也不读取（零 RPC）', async () => {
-    stubDrivenRuntimeGates();
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, designReadPayload(), solvedOutputPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -798,26 +814,7 @@ describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head�
     expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
   });
 
-  it('VITE_SKETCH_V2_OUTPUT_UI off：driven/editor enforce 也不发起输出读取', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_DRIVEN_DIMENSIONS', 'enforce');
-    resetStore();
-    const rpc = stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
-    const { result } = renderSketchSystem(fakeConnection(), { applyOp } as never);
-    act(() => {
-      usePartStudioStore.getState().enterSketch(sketchId);
-    });
-    await waitFor(() => expect(result.current.v2Design).toBeDefined());
-    await waitFor(() => expect(rpc.getSketchDesign).toHaveBeenCalledTimes(1));
-
-    expect(rpc.getSketchV2Output).not.toHaveBeenCalled();
-    expect(result.current.v2DrivenSolvedOutput).toBeUndefined();
-  });
-
   it('ready + pin 匹配：driven 标签显示 solved（12，无 ref 标记）', async () => {
-    stubDrivenRuntimeGates();
     resetStore();
     stubRpcClient(V2_SKETCH, drivenDesignReadPayload(), solvedOutputPayload());
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
@@ -836,7 +833,6 @@ describe('R-SKETCH-16 driven solved 输出（default off；只读、一次/head�
   });
 
   it('ready 但 pins 不匹配：显示层回退 nominal + (ref)（builder 严格校验）', async () => {
-    stubDrivenRuntimeGates();
     resetStore();
     const mismatchHash = `sha256:${'c'.repeat(64)}`;
     stubRpcClient(

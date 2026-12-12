@@ -2743,6 +2743,10 @@
     "failed": "Auto-save failed: {{message}}",
     "undoBoundary": "Synced to cloud; undo history starts after this sync."
   },
+  "documentReadonly": {
+    "banner": "v1 document (read-only): not editable under the v2-only product route.",
+    "sketchBanner": "v1 sketch (read-only): not editable under the v2-only product route."
+  },
   "expression": {
     "errors": {
       "empty": "Expression is empty",

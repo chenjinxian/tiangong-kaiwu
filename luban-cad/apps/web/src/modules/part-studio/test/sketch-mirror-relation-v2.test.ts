@@ -275,8 +275,9 @@ function expectPlanFailure(
 }
 
 describe('VITE_SKETCH_V2_RELATIONS flag / dispatch', () => {
-  it('缺省/空串/非法值 fail-closed 到 off（非法值带稳定诊断）', () => {
-    expect(resolveSketchV2RelationsMode(undefined)).toEqual({ mode: 'off' });
+  it('不带参数 → enforce（固定产品路线）；空串/非法值 fail-closed 到 off（显式测试参数）', () => {
+    expect(resolveSketchV2RelationsMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2RelationsMode(undefined)).toEqual({ mode: 'enforce' });
     expect(resolveSketchV2RelationsMode('')).toEqual({ mode: 'off' });
     expect(resolveSketchV2RelationsMode('  ')).toEqual({ mode: 'off' });
     const invalid = resolveSketchV2RelationsMode('banana');

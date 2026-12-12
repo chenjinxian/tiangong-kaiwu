@@ -12,6 +12,7 @@ vi.mock('@itwin/core-frontend', () => {
   class Tool {
     static toolId = '';
     static iconSpec = '';
+    public get toolId(): string { return (this.constructor as typeof Tool).toolId; }
     async run(): Promise<boolean> { return true; }
     async exitTool(): Promise<void> { /* noop */ }
   }
@@ -249,15 +250,15 @@ describe('预览尺寸 store：发布后 onResetButtonUp / onCleanup 清除', ()
 });
 
 describe('SketchSlotTool 接线（ADR-0022 S2 首切片）', () => {
-  it('toolId=Sketch.Slot；偏移 ▾ 第二项 sketchSlot 且能力 full', () => {
+  it('toolId=Sketch.Slot；偏移 ▾ 第二项 sketchSlot 能力 gated（S3 无 v2 写路径）', () => {
     expect(SketchSlotTool.toolId).toBe('Sketch.Slot');
     const offset = SKETCH_RIBBON_TOOLS.find((t) => t.id === 'Sketch.Offset');
     expect(offset).toBeDefined();
     const slot = offset?.dropdownItems?.find((item) => item.id === 'sketchSlot');
     expect(slot).toBeDefined();
     expect(slot?.capability).toBe('sketchSlot');
-    expect(TOOL_CAPABILITIES.sketchSlot).toBe('full');
-    expect(isGated('sketchSlot')).toBe(false);
+    expect(TOOL_CAPABILITIES.sketchSlot).toBe('gated');
+    expect(isGated('sketchSlot')).toBe(true);
   });
 
   it('registerSketchSlotTools 幂等（只注册一次）', () => {
@@ -266,5 +267,23 @@ describe('SketchSlotTool 接线（ADR-0022 S2 首切片）', () => {
     registerSketchSlotTools();
     expect(registerMock).toHaveBeenCalledTimes(1);
     expect(registerMock).toHaveBeenCalledWith(SketchSlotTool);
+  });
+});
+
+describe('ADR-FT-08 S3：Sketch.Slot 禁用命令安装即 fail-closed', () => {
+  it('onPostInstall：Error 稳定文本 + exitTool，不进入宽度/平面/动态准备', async () => {
+    const tool = new SketchSlotTool();
+    const exit = vi.spyOn(tool, 'exitTool');
+    const output = IModelApp.notifications.outputMessage as unknown as ReturnType<typeof vi.fn>;
+    output.mockClear();
+
+    await tool.onPostInstall();
+
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(output).toHaveBeenCalledTimes(1);
+    expect(output.mock.calls[0]![0]).toMatchObject({
+      priority: OutputMessagePriority.Error,
+      briefMessage: 'web-sketch-v2/v1-write-disabled @ tool:Sketch.Slot',
+    });
   });
 });

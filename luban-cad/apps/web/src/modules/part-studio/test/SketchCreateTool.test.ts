@@ -20,6 +20,7 @@ vi.mock('@itwin/core-frontend', () => {
     public static toolId = '';
     public static iconSpec = '';
     public static namespace = '';
+    public get toolId(): string { return (this.constructor as typeof Tool).toolId; }
     public get iconSpec(): string { return (this.constructor as typeof Tool).iconSpec; }
     public get isDynamicsStarted(): boolean { return true; }
     public async run(): Promise<boolean> { return true; }
@@ -72,7 +73,7 @@ vi.mock('../hooks/useSketchSystem.js', async (importOriginal) => ({
   getSketchSystem: () => sketchSystemRef.current,
 }));
 
-import { IModelApp } from '@itwin/core-frontend';
+import { IModelApp, OutputMessagePriority } from '@itwin/core-frontend';
 import {
   clearSketchToolFeedback,
   getSketchToolFeedback,
@@ -87,6 +88,7 @@ import { sketchPointLabelCenter } from '../tools/sketch/sketch-edge-labels.js';
 import { formatSketchLiveNumber } from '../tools/sketch/sketch-live-measures.js';
 import {
   SketchArc3PointTool,
+  SketchBezierTool,
   SketchCenterArcTool,
   SketchCenterCircleTool,
   SketchCenterRectangleTool,
@@ -586,18 +588,6 @@ describe('W12：直线/中心点圆画布标签（drawLabels 发布）', () => {
     expect(feedback.measures[0]).toEqual({ labelKey: 'partStudio.sketch.live.radius', value: '0' });
   });
 
-  it('中点线：与直线共用 sketchKind 但不发长度标签（镜像段/读数语义不同，保持白卡片）', async () => {
-    installViewport();
-    const feedback = await driveCreateTool(
-      new SketchMidlineTool(),
-      { u: 10, v: 10 },
-      { u: 20, v: 10 },
-    );
-
-    expect(feedback.drawLabels).toBeUndefined();
-    expect(feedback.measures[0]?.labelKey).toBe('partStudio.sketch.live.length');
-  });
-
   it('无视口：直线不回退到贴边标签（交给白卡片），不抛错', async () => {
     const feedback = await driveCreateTool(
       new SketchLineTool(),
@@ -1038,4 +1028,33 @@ describe('R2-WEB review2：SketchCreateTool 读面失败 fail-closed', () => {
     const [entities] = applyUpdate.mock.calls[0] as unknown as [Array<{ kind: string }>];
     expect(entities.some((entity) => entity.kind === 'line')).toBe(true);
   });
+});
+
+// ---------------------------------------------------------------------------
+// ADR-FT-08 S3：无 v2 写路径的创建命令（Midline/Bezier）安装即 fail-closed
+// ---------------------------------------------------------------------------
+describe('ADR-FT-08 S3：禁用创建命令安装即 fail-closed', () => {
+  const cases: ReadonlyArray<readonly [string, () => SketchCreateTool]> = [
+    ['Sketch.Midline', () => new SketchMidlineTool()],
+    ['Sketch.Bezier', () => new SketchBezierTool()],
+  ];
+
+  for (const [toolId, make] of cases) {
+    it(`${toolId}：Error 稳定文本 + exitTool，不发反馈/不进入写准备`, async () => {
+      clearSketchToolFeedback();
+      const output = IModelApp.notifications.outputMessage as ReturnType<typeof vi.fn>;
+      output.mockClear();
+      const tool = make();
+      const exit = vi.spyOn(tool, 'exitTool');
+
+      await tool.onPostInstall();
+
+      expect(exit).toHaveBeenCalledTimes(1);
+      expect(output).toHaveBeenCalledTimes(1);
+      const details = output.mock.calls[0]?.[0] as { priority?: unknown; message?: unknown } | undefined;
+      expect(details?.priority).toBe(OutputMessagePriority.Error);
+      expect(details?.message).toBe(`web-sketch-v2/v1-write-disabled @ tool:${toolId}`);
+      expect(getSketchToolFeedback()).toBeUndefined();
+    });
+  }
 });

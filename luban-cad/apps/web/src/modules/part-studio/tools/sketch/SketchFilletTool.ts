@@ -29,6 +29,10 @@ import { ColorDef, LinePixels } from '@itwin/core-common';
 import i18next from 'i18next';
 import type { SketchDto } from '@luban-cad/shared';
 import { getSketchSystem } from '../../hooks/useSketchSystem.js';
+import {
+  isSketchV2DisabledCommand,
+  sketchV2DisabledCommandMessage,
+} from '../../internal/sketch-v2-disabled-commands.js';
 import { usePartStudioStore } from '../../stores/use-part-studio-store.js';
 import { resolveSketchPlaneFrame } from './SketchAddConstraintTool.js';
 import type { SketchPlaneFrame } from './sketch-plane.js';
@@ -81,6 +85,13 @@ export class SketchFilletTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
+    // ADR-FT-08 S3：v2-only 路线下该命令无 v2 写路径；绕过 Ribbon 的
+    // 程序化/快捷键激活同样 fail-closed，安装即退出，不进入任何写准备。
+    if (isSketchV2DisabledCommand(this.toolId)) {
+      this._notify(sketchV2DisabledCommandMessage(this.toolId), OutputMessagePriority.Error);
+      await this.exitTool();
+      return;
+    }
     this._plane = resolveSketchPlaneFrame();
     this._seedNextId();
     this.beginDynamics();

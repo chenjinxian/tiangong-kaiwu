@@ -69,9 +69,10 @@ import {
   V2_OUTPUT_SKETCH_ID,
 } from './sketch-v2-output-fixtures.js';
 
-describe('VITE_SKETCH_V2_OUTPUT_UI 解析（默认 off / 非法 fail-closed）', () => {
-  it('缺省/空串 → off（无诊断）', () => {
-    expect(resolveSketchV2OutputUiMode(undefined)).toEqual({ mode: 'off' });
+describe('VITE_SKETCH_V2_OUTPUT_UI 解析（产品路由固定 enforce / 非法 fail-closed）', () => {
+  it('不带参数 → enforce（固定产品路线）；空串/空白 → off（显式测试参数）', () => {
+    expect(resolveSketchV2OutputUiMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2OutputUiMode(undefined)).toEqual({ mode: 'enforce' });
     expect(resolveSketchV2OutputUiMode('')).toEqual({ mode: 'off' });
     expect(resolveSketchV2OutputUiMode('   ')).toEqual({ mode: 'off' });
   });

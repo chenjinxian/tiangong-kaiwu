@@ -1041,7 +1041,8 @@
 - **Repos**: public（shared 内部信封/死代码、web 产品路线、docs）；private-backend
   （1.92+ 与 v2 gates 配对，仓外；不写私有路径/源码/证据）
 - **Contract surface**: 本条目**不改变 wire DTO/方法/版本**；变更的是**产品路线**
-  （v2 create/edit/read/output 为唯一路线；v1 写入口关闭；旧文档只读）与
+  （v2 create/edit 为唯一写路线；web 接线 v2 output/region 消费、无 v1 回退；
+  v1 写入口关闭；旧 v1 文档**全文档只读**）与
   shared **内部测试件**（删除 `FeatureOpCommandV1`/`FeatureOpGroupCommandV1`，V2 设计成为
   唯一命令信封设计）。V1 RPC 方法/FeatureOp/字段在 1.92 内**保留**，产品不再调用；
   删除另立 S5 breaking/major CCB。
@@ -1053,10 +1054,13 @@
 - **Dual release**: shared → backend → web；backend 必须先于或同批提供 1.92+ 与
   v2 gates；未配对前不得发布或宣称真栈闭环。
 - **Freeze matrix update**: §2.4 登记 FT-08；interface/schema 仍未冻结；
-  `v1-freeze.json` 的工具/UI 集合在删除切片按评审后 `--update`；CI 不得跑
-  `--update`。
-- **Compatibility**: 1.92 单一下限；旧 1.85/1.86 产物不受支持；旧 v1 文档只读；
-  不迁移/不回填；legacy read adapter 保留至旧文档退役/迁移 ADR（S5 不删除读路径）；
+  `v1-freeze.json` 在 S3 按评审后 `--update` 修正既有 `twistExtrude` 漂移
+  （1.89.0 列车已存在能力，非新增；CCB/ARB X-40 记录）；CI 不得跑 `--update`；
+  capability ledger 变更后须刷新 contract bundle。
+- **Compatibility**: 1.92 单一下限；旧 1.85/1.86 产物不受支持；旧 v1 文档
+  **全文档模型只读**（variables/feature ops/feature rename/sketch 写/边删除均 fail-closed；
+  Part Studio 容纳元数据 rename/delete 不在承诺内）；不迁移/不回填；
+  legacy read adapter 保留至旧文档退役/迁移 ADR（S5 不删除读路径）；
   v1 RPC 旧方法仍可用于 legacy wire 回归，但产品不调用。
 - **Evidence（当前）**: 仅文档与调研；未执行 v2-only 实现/真栈。S2 不需新功能 AIRR，但每个
   删除文件须有调用图/测试/fixture 引用审计；S3 另立 AIRR；不得以本条目宣称实现完成。

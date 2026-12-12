@@ -256,6 +256,10 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // ADR-FT-08 S3: output UI is enforce; default sketch mocks are legacy fixtures,
+  // so the design probe must classify them as legacy and use the existing
+  // getSketch read path. V2-specific tests override this.
+  featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable());
   previewOverlayMock.render.mockClear();
   mocks.viewport = null;
   workspaceRef.modelId = undefined; // 缺省 legacy 路由（无 ?model=）
@@ -522,6 +526,17 @@ describe('起始偏移折叠组（2026-11-16 W14 live）', () => {
     await screen.findByTestId('part-studio-feature-dialog-profile-field');
     return { user, onConfirm };
   }
+
+  it('S3 v2OnlyProductRoute + legacy design → legacy-sketch-read-only、确认禁用、零 applyOp', async () => {
+    const applyOp = makeApplyOp();
+    await renderReadyExtrude(applyOp, { v2OnlyProductRoute: true });
+    const alert = await screen.findByTestId('part-studio-feature-dialog-region-error');
+    expect(alert.textContent).toContain('web-sketch-v2-output/legacy-sketch-read-only');
+    const confirm = screen.getByRole('button', { name: '确认' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(applyOp).not.toHaveBeenCalled();
+  });
 
   beforeEach(() => {
     featureRpc.getSketch.mockReset();
@@ -7564,7 +7579,7 @@ describe('成形到顶点（Stage G1）', () => {
       },
     });
   });
-  it('R2-WEB：upToVertex 候选草图非法 v2 → 稳定错误、无候选、零 applyOp', async () => {
+  it('R2-WEB：legacy 探针 + getSketch 非法 v2 面域身份 → 稳定 region-error、无候选、零 applyOp', async () => {
     featureRpc.getSketch.mockResolvedValue({
       ...VERTEX_SKETCH,
       paramsVersion: 2,
@@ -7592,7 +7607,7 @@ describe('成形到顶点（Stage G1）', () => {
     await user.click(within(dialog).getByRole('tab', { name: '加入' }));
     await user.selectOptions(within(dialog).getByRole('combobox', { name: '终止条件' }), 'upToVertex');
     await waitFor(() => expect(
-      screen.getByTestId('part-studio-feature-dialog-error').textContent,
+      screen.getByTestId('part-studio-feature-dialog-region-error').textContent,
     ).toContain('web-v2/region-revision-mismatch @ sketch:sk-1'));
     const vertexSelect = within(dialog).getByRole('combobox', { name: '目标顶点' }) as HTMLSelectElement;
     expect(vertexSelect.options).toHaveLength(1); // 仅占位项
@@ -7602,12 +7617,12 @@ describe('成形到顶点（Stage G1）', () => {
 });
 
 // ---------------------------------------------------------------------------
-// C3 v1.90 extrude upToVertex（default off）：enforce + v2 目标草图行时，候选只
+// C3 v1.90 extrude upToVertex（v2-only enforce）：v2 目标草图行候选只
 // 来自同一严格 getSketchV2Output；提交恰一 endVertexRefV2（canonical 身份），
 // 不带 legacy endVertexRef；unavailable/stale/under/pin 矛盾 → fail-closed。
 // 注：jsdom 单测，无真栈 UI；权威仍是 shared parser + 后端零写。
 // ---------------------------------------------------------------------------
-describe('C3 v2 extrude upToVertex（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', () => {
+describe('C3 v2 extrude upToVertex（v2-only enforce）', () => {
   const LEGACY_SKETCH = {
     id: 'sk-1',
     plane: { origin: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 1 }, xDir: { x: 1, y: 0, z: 0 } },
@@ -7675,8 +7690,8 @@ describe('C3 v2 extrude upToVertex（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', 
     });
   }
 
-  it('off：零 getSketchDesign/getSketchV2Output；legacy endVertexRef 载荷无 v2 键', async () => {
-    featureRpc.getSketch.mockResolvedValue(LEGACY_SKETCH);
+  it('默认 enforce + v2 目标行：零 env 亦走 design→output；候选来自 output、提交 endVertexRefV2', async () => {
+    installV2TargetMocks();
     const user = userEvent.setup();
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     render(
@@ -7685,24 +7700,30 @@ describe('C3 v2 extrude upToVertex（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', 
         mode="new"
         featureType="extrude"
         applyOp={applyOp}
-        sketches={[{ id: 'sk-1', label: '草图 1' }]}
+        sketches={SKETCHES}
         connectionKey="model-key"
       />,
     );
     const dialog = screen.getByRole('dialog', { name: '拉伸 1' });
-    await screen.findByText('草图 1 的面');
+    await screen.findByText('轮廓草图 的面');
     const vertexSelect = await openUpToVertex(user, dialog);
-    await user.selectOptions(vertexSelect, 'sk-1|11|end');
+    await waitForV2Candidates(vertexSelect);
+    expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', 'sk-2');
+    expect(featureRpc.getSketchV2Output).toHaveBeenCalledWith('model-key', 'sk-2');
+    expect(featureRpc.getSketch.mock.calls.some((call: unknown[]) => call[1] === 'sk-2')).toBe(false);
+    await user.selectOptions(vertexSelect, TARGET_POINT_KEY);
     expect(
       (within(dialog).getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled,
     ).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: '确认' }));
     await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
-    const op = applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> };
-    expect(op.params.endVertexRef).toEqual({ sketchId: 'sk-1', entityId: 11, part: 'end' });
-    expect('endVertexRefV2' in op.params).toBe(false);
-    expect(featureRpc.getSketchDesign).not.toHaveBeenCalled();
-    expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
+    const params = (applyOp.mock.calls[0]![0] as unknown as { params: Record<string, unknown> }).params;
+    expect(params.endVertexRefV2).toMatchObject({
+      kind: 'point',
+      sketchId: V2_OUTPUT_SKETCH_ID,
+      entityId: TARGET_POINT_ENTITY_ID,
+    });
+    expect('endVertexRef' in params).toBe(false);
   });
 
   it('enforce + v1 目标行：仍走 getSketch，不读取该草图 output；legacy 载荷不变', async () => {
@@ -8493,18 +8514,14 @@ describe('R2-WEB：FeatureDialog v2 编辑门与面域身份', () => {
     expect((screen.getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('getSketch v2：面域 chip 携带只读 regionId，草图 revision/designHash 可见', async () => {
-    const regionId = `lbid_${'7'.repeat(32)}`;
-    featureRpc.getSketch.mockResolvedValue({
-      id: 'sk-1',
-      entities: [],
-      constraints: [],
-      solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
-      paramsVersion: 2,
-      sketchRevision: 3,
-      designHash: `sha256:${'a'.repeat(64)}`,
-      regions: [{ area: 1, outerEntityIds: [1], regionId, sketchRevision: 3, paramsVersion: 2 }],
-    });
+  it('v2 output：面域 chip 携带只读 regionId，草图 revision/designHash 可见', async () => {
+    const designHash = `sha256:${'a'.repeat(64)}`;
+    featureRpc.getSketchDesign.mockResolvedValue(
+      sketchV2OutputDesignRead({ sketchRevision: 3, designHash }),
+    );
+    featureRpc.getSketchV2Output.mockResolvedValue(
+      sketchV2OutputReadyFor(V2_OUTPUT_SKETCH_ID, { sketchRevision: 3, designHash }),
+    );
     render(
       <FeatureDialog
         featureName="拉伸 1"
@@ -8521,10 +8538,10 @@ describe('R2-WEB：FeatureDialog v2 编辑门与面域身份', () => {
     );
     const hint = await screen.findByTestId('part-studio-feature-dialog-region-v2');
     expect(hint.getAttribute('data-sketch-revision')).toBe('3');
-    expect(hint.getAttribute('data-design-hash')).toBe(`sha256:${'a'.repeat(64)}`);
+    expect(hint.getAttribute('data-design-hash')).toBe(designHash);
     const chip = screen.getByTestId('part-studio-feature-dialog-profile-field')
       .querySelector('[data-region-index="0"]');
-    expect(chip?.getAttribute('data-region-id')).toBe(regionId);
+    expect(chip?.getAttribute('data-region-id')).toBe(RECT_REGION_ID);
     expect(chip?.getAttribute('data-region-sketch-revision')).toBe('3');
   });
 
@@ -8974,9 +8991,9 @@ describe('R2-WEB-WRITE-CREATE：FeatureDialog 创建路径', () => {
 });
 
 // ---------------------------------------------------------------------------
-// C3-W15（default off）：Web 侧 v2 SketchOutput 消费（FeatureDialog）
+// C3-W15（v2-only enforce）：Web 侧 v2 SketchOutput 消费（FeatureDialog）
 // ---------------------------------------------------------------------------
-describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', () => {
+describe('C3-W15 v2 output 消费（v2-only enforce）', () => {
   function makeApplyOp() {
     return vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'f-new' }));
   }
@@ -9014,17 +9031,18 @@ describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
     featureRpc.getSketchV2Output.mockReset();
   });
 
-  it('默认 off：不调用新 RPC，v1 getSketch 路径逐字不变', async () => {
+  it('默认 enforce：design 探针判定 v2，仅读 output（不调 getSketch）', async () => {
     featureRpc.getSketch.mockResolvedValue(legacySketch());
     featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
     featureRpc.getSketchV2Output.mockResolvedValue(sketchV2OutputReady());
     const applyOp = makeApplyOp();
     renderExtrude(applyOp);
     await screen.findByText('草图 1 的面');
-    expect(featureRpc.getSketchDesign).not.toHaveBeenCalled();
-    expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
-    expect(featureRpc.getSketch).toHaveBeenCalledTimes(1);
-    expect(featureRpc.getSketch).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketchV2Output).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketch).not.toHaveBeenCalled();
+    expect(screen.getByTestId('part-studio-feature-dialog-region-v2').getAttribute('data-sketch-revision'))
+      .toBe(String(V2_OUTPUT_REVISION));
   });
 
   it('enforce + v1 行（design=not-v2）：只走 getSketch，不调用 output；载荷保持 regions', async () => {
@@ -9245,17 +9263,18 @@ describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
     expect(screen.queryByTestId('part-studio-feature-dialog-region-v2')).toBeNull();
   });
 
-  it('enforce + 非法 env：稳定诊断 + fail-closed 到 off（仍走 getSketch，不调新 RPC）', async () => {
+  it('非法 env 被忽略：输出 UI 恒 enforce（无 invalid-mode 诊断），走 design→output v2 路径', async () => {
     vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'on');
     featureRpc.getSketch.mockResolvedValue(legacySketch());
+    featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+    featureRpc.getSketchV2Output.mockResolvedValue(sketchV2OutputReady());
     const applyOp = makeApplyOp();
     renderExtrude(applyOp);
     await screen.findByText('草图 1 的面');
-    const note = screen.getByTestId('part-studio-feature-dialog-v2-output-mode-error');
-    expect(note.getAttribute('data-v2-code')).toBe('web-sketch-v2-output/invalid-mode');
-    expect(featureRpc.getSketchDesign).not.toHaveBeenCalled();
-    expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
-    expect(featureRpc.getSketch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('part-studio-feature-dialog-v2-output-mode-error')).toBeNull();
+    expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketchV2Output).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketch).not.toHaveBeenCalled();
   });
 
   it('enforce + v2 revolve：轴默认无（必选）；候选=output line 稳定 entityId；选择后提交 axisRefV2 + regionRefs（无 legacy axis/regions 下标）', async () => {
@@ -9500,7 +9519,8 @@ describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
     expect(applyOp).not.toHaveBeenCalled();
   });
 
-  it('默认 off：revolve 只走 getSketch（v1 数字轴逐字不变），不调 v2 RPC', async () => {
+  it('默认 enforce + v1 行：探针判定 legacy → getSketch 数字轴逐字不变，不读 output', async () => {
+    featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable());
     const legacy: SketchDto = {
       id: 'sk-1',
       entities: [
@@ -9517,6 +9537,9 @@ describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
     renderExtrude(applyOp, { featureType: 'revolve' });
     const axisSelect = await screen.findByRole('combobox', { name: '旋转轴' }) as HTMLSelectElement;
     await waitFor(() => expect(axisSelect.value).toBe('3'));
+    expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketch).toHaveBeenCalledWith('model-key', 'sk-1');
+    expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
     expect(applyOp.mock.calls[0]![0]).toEqual({
@@ -9524,8 +9547,6 @@ describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
       featureType: 'revolve',
       params: { sketchId: 'sk-1', regions: [0], axis: { sketchEntityId: 3 }, fullRevolve: true, operation: 'new' },
     });
-    expect(featureRpc.getSketchDesign).not.toHaveBeenCalled();
-    expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
   });
 
   it('enforce + v1 revolve 行（design=not-v2）：getSketch 路径与数字轴载荷逐字不变', async () => {
@@ -9582,10 +9603,10 @@ describe('C3-W15 v2 output 消费（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
 });
 
 // ---------------------------------------------------------------------------
-// v1.90 C3（default off）：loft 有序 sectionRefs / sweep profileRegionRefs +
+// v1.90 C3（v2-only enforce）：loft 有序 sectionRefs / sweep profileRegionRefs +
 // pathRefV2 Web 接线（消费 shared 1.90 契约；写前导沿用 VITE_RPC_V2_WRITE_MODE）。
 // ---------------------------------------------------------------------------
-describe('C3 v2 loft/sweep 接线（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', () => {
+describe('C3 v2 loft/sweep 接线（v2-only enforce）', () => {
   const SKETCH_A = { id: 'sk-a', label: '草图 A' };
   const SKETCH_B = { id: 'sk-b', label: '草图 B' };
   const pinsB = { sketchRevision: V2_OUTPUT_B_REVISION, designHash: V2_OUTPUT_B_DESIGN_HASH };
@@ -9670,12 +9691,15 @@ describe('C3 v2 loft/sweep 接线（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
     featureRpc.getSketchV2Output.mockReset();
   });
 
-  it('默认 off：loft 不调用 v2 RPC，legacy sketchIds 载荷逐字不变', async () => {
+  it('默认 enforce + 双 v1 截面：探针判定 legacy，legacy sketchIds 载荷逐字不变（零 output 读取）', async () => {
+    featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable());
     const applyOp = makeApplyOp();
     const user = userEvent.setup();
     renderLoft(applyOp);
     await user.selectOptions(screen.getByRole('combobox', { name: '截面草图 1' }), SKETCH_A.id);
     await user.selectOptions(screen.getByRole('combobox', { name: '截面草图 2' }), SKETCH_B.id);
+    await waitFor(() => expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', SKETCH_A.id));
+    await waitFor(() => expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', SKETCH_B.id));
     await user.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
     expect(applyOp.mock.calls[0]![0]).toEqual({
@@ -9683,17 +9707,20 @@ describe('C3 v2 loft/sweep 接线（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
       featureType: 'loft',
       params: { sketchIds: [SKETCH_A.id, SKETCH_B.id], bodyType: 'SOLID' },
     });
-    expect(featureRpc.getSketchDesign).not.toHaveBeenCalled();
     expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
+    expect(featureRpc.getSketch).not.toHaveBeenCalled();
     expect(screen.queryByTestId('part-studio-feature-dialog-loft-section-regions-0')).toBeNull();
   });
 
-  it('默认 off：sweep 不调用 v2 RPC，legacy 载荷逐字不变', async () => {
+  it('默认 enforce + 双 v1 草图：探针判定 legacy，legacy sweep 载荷逐字不变（零 output 读取）', async () => {
+    featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignUnavailable());
     const applyOp = makeApplyOp();
     const user = userEvent.setup();
     renderSweep(applyOp);
     await user.selectOptions(screen.getByRole('combobox', { name: '轮廓草图' }), SKETCH_A.id);
     await user.selectOptions(screen.getByRole('combobox', { name: '路径草图' }), SKETCH_B.id);
+    await waitFor(() => expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', SKETCH_A.id));
+    await waitFor(() => expect(featureRpc.getSketchDesign).toHaveBeenCalledWith('model-key', SKETCH_B.id));
     await user.click(screen.getByRole('button', { name: '确认' }));
     await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
     expect(applyOp.mock.calls[0]![0]).toEqual({
@@ -9705,8 +9732,8 @@ describe('C3 v2 loft/sweep 接线（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
         bodyType: 'SOLID',
       },
     });
-    expect(featureRpc.getSketchDesign).not.toHaveBeenCalled();
     expect(featureRpc.getSketchV2Output).not.toHaveBeenCalled();
+    expect(featureRpc.getSketch).not.toHaveBeenCalled();
     expect(screen.queryByTestId('part-studio-feature-dialog-sweep-v2-profile-region-field')).toBeNull();
   });
 
@@ -10237,13 +10264,14 @@ describe('C3 v2 loft/sweep 接线（VITE_SKETCH_V2_OUTPUT_UI，默认 off）', (
 });
 
 // ---------------------------------------------------------------------------
-// R-SKETCH-19（默认 off，jsdom）：extrude upToVertex 目标受控画布拾取。
-//   - 缺省/非法 flag → off（无入口/稳定诊断），既有下拉逐字不变；
+// R-SKETCH-19（v2-only enforce，jsdom）：extrude upToVertex 目标受控画布拾取。
+//   - 产品路线恒 enforce（env 不再读取）：入口默认可见；未进入拾取模式时画布
+//     点击不改变下拉；
 //   - enforce + 命中 → 复用既有 v2 候选键，提交 endVertexRefV2 与下拉一致；
 //   - 未命中/目标 output 换代 → 稳定 code @ path，零 applyOp。
 // 注：jsdom 单测，无真栈 UI；不是产品启用证据。
 // ---------------------------------------------------------------------------
-describe('R-SKETCH-19 upToVertex 画布拾取（默认 off）', () => {
+describe('R-SKETCH-19 upToVertex 画布拾取（v2-only enforce）', () => {
   const PROFILE_SKETCH = {
     id: 'sk-1',
     plane: { origin: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 1 }, xDir: { x: 1, y: 0, z: 0 } },
@@ -10348,8 +10376,7 @@ describe('R-SKETCH-19 upToVertex 画布拾取（默认 off）', () => {
     for (const canvas of canvases.splice(0)) canvas.remove();
   });
 
-  it('缺省 off：无画布拾取入口；既有下拉选择/载荷不变', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+  it('缺省 enforce：画布拾取入口默认可见；未进入拾取模式时画布点击不改变下拉', async () => {
     installV2TargetMocks();
     const { viewport, canvas } = fakeViewport();
     const user = userEvent.setup();
@@ -10359,7 +10386,10 @@ describe('R-SKETCH-19 upToVertex 画布拾取（默认 off）', () => {
     await screen.findByText('轮廓草图 的面');
     const vertexSelect = await openUpToVertex(user, dialog);
     await waitForV2Candidates(vertexSelect);
-    expect(screen.queryByTestId('part-studio-feature-dialog-end-vertex-canvas-pick')).toBeNull();
+    const pick = screen.getByTestId('part-studio-feature-dialog-end-vertex-canvas-pick');
+    expect(pick.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByTestId('part-studio-feature-dialog-canvas-pick-mode-error')).toBeNull();
+    // 未点「画布拾取」进入拾取态：画布点击不改变目标。
     canvasClick(canvas, 20, 30);
     expect(vertexSelect.value).toBe('');
     await user.selectOptions(vertexSelect, TARGET_POINT_KEY);
@@ -10370,8 +10400,7 @@ describe('R-SKETCH-19 upToVertex 画布拾取（默认 off）', () => {
       .toMatchObject({ kind: 'point', entityId: TARGET_POINT_ENTITY_ID });
   });
 
-  it('非法 flag：稳定 invalid-mode 诊断、保持 off、无入口', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_OUTPUT_UI', 'enforce');
+  it('非法 env 被忽略：画布拾取仍为 enforce 入口、无 invalid-mode 诊断', async () => {
     vi.stubEnv('VITE_SKETCH_V2_CANVAS_PICK', 'on');
     installV2TargetMocks();
     const { viewport } = fakeViewport();
@@ -10381,9 +10410,8 @@ describe('R-SKETCH-19 upToVertex 画布拾取（默认 off）', () => {
     await screen.findByText('轮廓草图 的面');
     const vertexSelect = await openUpToVertex(user, dialog);
     await waitForV2Candidates(vertexSelect);
-    const error = await within(dialog).findByTestId('part-studio-feature-dialog-canvas-pick-mode-error');
-    expect(error.getAttribute('data-v2-code')).toBe('web-sketch-v2-canvas-pick/invalid-mode');
-    expect(screen.queryByTestId('part-studio-feature-dialog-end-vertex-canvas-pick')).toBeNull();
+    expect(screen.getByTestId('part-studio-feature-dialog-end-vertex-canvas-pick')).toBeTruthy();
+    expect(screen.queryByTestId('part-studio-feature-dialog-canvas-pick-mode-error')).toBeNull();
   });
 
   it('enforce + 命中：复用既有 v2 候选键，提交载荷与下拉选择一致', async () => {

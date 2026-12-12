@@ -63,8 +63,9 @@ export interface SketchV2CreateGate {
  * `off` in the underlying resolvers, so this is fail-closed by construction.
  */
 export function resolveSketchV2CreateGate(
-  editorRaw: string | undefined = import.meta.env.VITE_SKETCH_V2_EDITOR,
-  v2Raw: string | undefined = import.meta.env.VITE_SKETCH_V2_MODE,
+  // ADR-FT-08 S3：产品默认固定 enforce；env 不再读取。显式 raw 仅供测试/工具。
+  editorRaw: string | undefined = 'enforce',
+  v2Raw: string | undefined = 'enforce',
 ): SketchV2CreateGate {
   const editorMode = resolveSketchV2EditorMode(editorRaw).mode;
   const v2Mode = resolveSketchV2Mode(v2Raw).mode;

@@ -69,6 +69,11 @@ const EXPECTED_GATED_IDS = [
   'userFeatures', // 添加自定义特征（W1.2b 续审计：FeatureScript 不在本版本）
   'sketchText', // 草图文本（2026-11-13：占位改 gated；字体轮廓引擎/新实体类型未实现）
   'sketchConic', // 草图圆锥曲线（2026-11-13：占位改 gated；conic 实体/求解器未实现）
+  // ADR-FT-08 S3：v2 写路径未实现（S4），入口禁用/引导。
+  'sketchMidline',
+  'sketchSlot',
+  'sketchChamfer',
+  'sketchPierce',
   // 2026-11-13 live 飞菜单盘点（136-flyout-*）八项变体。
   'sketchEllipse',
   'sketchEllipseArc',
@@ -94,7 +99,7 @@ const EXPECTED_GATED_IDS = [
 ] as const;
 
 describe('TOOL_CAPABILITIES 初始 gated 集合（spec §5）', () => {
-  it('gated 键集精确等于 spec 钉死集合（14）+ T5 dependencies + T7 五项 + M4-T8 三项 + B5 curvePattern + W1.2b 十项 + 草图文本/圆锥曲线 + 飞菜单变体（倒角/同心/穿透等已翻 full）+ 2026-11-13 live 工具栏项 + moveFace/transform/splitPart 已翻 full + 右键菜单三项（选择过滤/创建选定内容/选择其他）+ W26 面混合（v1.81 对称、AX-01 拔模、S2 穿透翻 full 后共 51，不多不少）', () => {
+  it('gated 键集精确等于 spec 钉死集合（14）+ T5 dependencies + T7 五项 + M4-T8 三项 + B5 curvePattern + W1.2b 十项 + 草图文本/圆锥曲线 + 飞菜单变体（倒角/同心/穿透等已翻 full）+ 2026-11-13 live 工具栏项 + moveFace/transform/splitPart 已翻 full + 右键菜单三项（选择过滤/创建选定内容/选择其他）+ W26 面混合（v1.81 对称、AX-01 拔模；S3 禁用后共 53，不多不少）', () => {
     const gatedIds = Object.keys(TOOL_CAPABILITIES)
       .filter((id) => TOOL_CAPABILITIES[id] === 'gated')
       .sort();
@@ -141,9 +146,12 @@ describe('CAPABILITY_SCOPE_NOTES full 能力作用域注记', () => {
     });
   });
 
-  it('注记键只登记已注册的 full 能力（gated 已有 CAPABILITY_GUIDANCE）', () => {
+  it('注记键必须引用已注册能力；S3 gated 工具保留历史实现注记', () => {
     for (const [toolId, note] of Object.entries(CAPABILITY_SCOPE_NOTES)) {
-      expect(TOOL_CAPABILITIES[toolId], `作用域注记引用了未登记能力 ${toolId}`).toBe('full');
+      expect(
+        ['full', 'gated'],
+        `作用域注记引用了未登记能力 ${toolId}`,
+      ).toContain(TOOL_CAPABILITIES[toolId]);
       expect(note.availableKey).toBe(`partStudio.capabilities.scope.${toolId}.available`);
       expect(note.notImplementedKey).toBe(`partStudio.capabilities.scope.${toolId}.notImplemented`);
     }

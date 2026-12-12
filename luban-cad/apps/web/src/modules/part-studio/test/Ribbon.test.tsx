@@ -329,6 +329,23 @@ describe('P2.4 只读总门（canEdit=false）', () => {
   });
 });
 
+// ── ADR-FT-08 S3：旧 v1 文档模型只读（legacyDocumentReadOnly）────────────────
+describe('S3 legacyDocumentReadOnly（旧 v1 文档只读门）', () => {
+  it('写工具禁用；gated 信息面仍可点', async () => {
+    const user = userEvent.setup();
+    render(<Ribbon legacyDocumentReadOnly canUndo canRedo />);
+    // 撤消/重做也是模型写，legacy 文档下必须禁用。
+    expect((screen.getByTestId('part-studio-ribbon-undo') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('part-studio-ribbon-redo') as HTMLButtonElement).disabled).toBe(true);
+    const extrude = screen.getByRole('button', { name: '拉伸' }) as HTMLButtonElement;
+    expect(extrude.disabled || extrude.getAttribute('aria-disabled') === 'true').toBe(true);
+    // gated 能力引导属信息面（不写模型），保持可用。
+    await user.click(screen.getByRole('button', { name: '筋' }));
+    expect(screen.getByRole('dialog', { name: '筋（规划中）' })).toBeDefined();
+    expect(mocks.toolsRun).not.toHaveBeenCalled();
+  });
+});
+
 describe('ADR-0017 追补：草图对话框即切换草图工具栏', () => {
   it('openSketchDialog → 草图工具栏（工具禁用）；enterSketch → 启用；关闭还原特征工具栏', () => {
     render(<Ribbon />);
@@ -459,7 +476,7 @@ describe('W23 草图变体群组：主钮=最近使用变体（live 2026-11-17�
     expect(main.getAttribute('title')).toBe('三点圆弧 (a)');
   });
 
-  it('飞菜单行 title 携带 live tooltip（相切弧/三点圆弧 (a)/草图倒角）', async () => {
+  it('飞菜单行 title 携带 live tooltip（相切弧/三点圆弧 (a)）；草图圆角组按 disabled set 禁用', async () => {
     const user = userEvent.setup();
     render(<Ribbon />);
     enterSketchMode();
@@ -468,10 +485,59 @@ describe('W23 草图变体群组：主钮=最近使用变体（live 2026-11-17�
     expect(
       screen.getByTestId('part-studio-ribbon-menu-row-Sketch.Arc3Point').getAttribute('title'),
     ).toBe('三点圆弧 (a)');
-    // 选行收合圆弧菜单后打开圆角飞菜单。
+    // 选行收合圆弧菜单。
     await user.click(screen.getByRole('menuitem', { name: '圆心圆弧' }));
-    await user.click(button('草图圆角 ▾'));
-    expect(screen.getByRole('menuitem', { name: '倒角' }).getAttribute('title')).toBe('草图倒角');
+    // S3：草图圆角/倒角无 v2 写路径 → 主钮与箭头按 disabled set 禁用，
+    // 飞菜单不可达（含「草图倒角」tooltip 的原断言随该入口关闭而移除）。
+    expect(button('草图圆角').disabled).toBe(true);
+    const filletArrow = button('草图圆角 ▾');
+    expect(filletArrow.disabled).toBe(true);
+    await user.click(filletArrow);
+    expect(screen.queryByTestId('part-studio-ribbon-menu-sketchFillet')).toBeNull();
+  });
+});
+
+// ── ADR-FT-08 S3：无 v2 写路径的草图命令禁用（disabled set）──────────────
+// `web-sketch-v2/v1-write-disabled`：Sketch.Offset/Slot/Fillet/Chamfer/
+// Constraint.Pierce/Midline/Bezier、sketchUse/sketchTransform/sketchInsertDxf/
+// sketchConstruction 等入口禁用；含禁用变体的飞菜单仍可打开，禁用行不可激活。
+describe('S3 草图 disabled set（无 v2 写路径的命令禁用）', () => {
+  function button(name: string): HTMLButtonElement {
+    return screen.getByRole('button', { name }) as HTMLButtonElement;
+  }
+
+  it('主钮/箭头禁用；飞菜单内禁用变体行不可激活；同组可用变体照常运行', async () => {
+    const user = userEvent.setup();
+    render(<Ribbon />);
+    act(() => usePartStudioStore.getState().enterSketch('sk-1'));
+
+    // 整组禁用（主钮 + 箭头）：偏移（含槽）、草图圆角（含倒角）、使用、
+    // 构造、插入 DXF。
+    for (const label of ['偏移', '草图圆角', '使用（投影/转换）', '构造', '插入 DXF 或 DWG']) {
+      expect(button(label).disabled, `${label} 应禁用`).toBe(true);
+    }
+    for (const label of ['偏移 ▾', '草图圆角 ▾', '插入 DXF 或 DWG ▾']) {
+      expect(button(label).disabled, `${label} 箭头应禁用`).toBe(true);
+    }
+
+    // 含禁用子项的飞菜单仍可打开：穿透（Constraint.Pierce）禁用且零 tools.run。
+    await user.click(button('重合 ▾'));
+    const constraints = screen.getByRole('menu', { name: '重合' });
+    const pierce = within(constraints).getByRole('menuitem', { name: '穿透' }) as HTMLButtonElement;
+    expect(pierce.disabled).toBe(true);
+    expect(pierce.getAttribute('aria-disabled')).toBe('true');
+    mocks.toolsRun.mockClear();
+    await user.click(pierce);
+    expect(mocks.toolsRun).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    // 中点线（Sketch.Midline）禁用；同菜单的线主行（v2 可用）照常激活。
+    await user.click(button('线 ▾'));
+    const lines = screen.getByRole('menu', { name: '线' });
+    const midline = within(lines).getByRole('menuitem', { name: '中点线' }) as HTMLButtonElement;
+    expect(midline.disabled).toBe(true);
+    await user.click(within(lines).getByRole('menuitem', { name: '线' }));
+    expect(mocks.toolsRun).toHaveBeenCalledWith('Sketch.Line');
   });
 });
 

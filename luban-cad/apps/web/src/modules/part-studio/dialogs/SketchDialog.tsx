@@ -17,8 +17,8 @@
  * store 联动（os-30 草图模式变身的数据源）：✓ → enterSketch + onConfirm 载荷；
  * ✗ → exitSketch + onCancel；新建 pending 草图的 ✗ = deleteSketch 删除草壳。
  *
- * M6-a T4（insertSketch RPC 接线，F1）：applyOp 在场时 ✓ →
- * `{kind:'insertSketch', entities:[], constraints:[], plane?}`（空草图先建壳）
+ * ADR-FT-08 S3（v2-only）：✓ → `createSketchV2`（空 v2 design）；legacy
+ * `insertSketch` 回落已删除（传输不可用即 fail-closed）
  * → 成功（{ok:true,featureId}）→ enterSketch(真 sketchId)+onConfirm；失败 →
  * 就地 Alert，不进草图模式、不关框。外部平面变化（视口/树/模型面/cPlane）会
  * 自动触发同一创建链（Onshape 选面即进入草图）。applyOp 未接线回退 M3 纯
@@ -107,7 +107,7 @@ export interface SketchDialogProps {
   sketchId?: string;
   /**
    * 编辑既有草图（Onshape 双击树/创建后保持同一对话框）：✓ = 完成并退出草图，
-   * 不再 insertSketch；平面为落库只读值（updateSketch 契约无 plane 键）。
+   * v2 编辑不回写 legacy；平面为落库只读值。
    */
   editing?: boolean;
   /** 平面选项（缺省=缺省基准面 上视/前视/右视；选择主要来自视口/特征树）。 */
@@ -121,7 +121,7 @@ export interface SketchDialogProps {
   /**
    * W-03（default-off）：v2 草图创建传输（Session useFeatureSystem.createSketchV2
    * 直通）。仅当 `VITE_SKETCH_V2_EDITOR=enforce` 且 `VITE_SKETCH_V2_MODE≠off`
-   * 时消费；否则 legacy insertSketch 路径逐字不变。
+   * 时消费；v2 传输不可用即 fail-closed，无 legacy 回落。
    */
   createSketchV2?: (request: CreateSketchV2RequestV1) => Promise<CreateSketchV2ResultV1>;
   /**
@@ -250,8 +250,7 @@ export function SketchDialog({
   // 提交态（M6-a T4）：提交中禁重入；错误就地 Alert（对话框不关——FeatureDialog 同款）。
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>(undefined);
-  // W-03：创建路径 gate（editor=enforce 且 v2 mode≠off）。非 gate 时下方 legacy
-  // insertSketch 行为逐字不变；gate 时只走 createSketchV2，不回退 legacy。
+  // ADR-FT-08 S3：v2 create 是唯一新建路线（产品默认 enforce）；无 legacy 回落。
   const createGate = React.useMemo(() => resolveSketchV2CreateGate(), []);
   const useV2Create = !editing && createGate.enabled;
   // 幂等键：一次创建尝试内保持不变（传输失败重试复用）；平面变化/成功后重置。
@@ -379,7 +378,7 @@ export function SketchDialog({
   }), [plane, selectedOption, disableImprint, showConstraints, showExpressions, showErrors]);
 
   /**
-   * 确认出口（M6-a T4）：applyOp 在场 → insertSketch 直提交（空草图先建壳；
+   * 确认出口（ADR-FT-08 S3）：仅 createSketchV2（空 v2 design；
    * 平面映射随 op 下发）——成功 → enterSketch(真 sketchId)+onConfirm；失败 →
    * 就地 Alert，不进草图模式、不关框。applyOp 未接线（壳期/纯展示）回退 M3
    * 纯回调语义（enterSketch 占位寻址，同 FeatureDialog 未接线回退）。
@@ -401,7 +400,11 @@ export function SketchDialog({
       // W-03 default-off：一次 createSketchV2 = 服务端单一 EditTxn（元素 + 空
       // v2 design）。失败就地 Alert、不关框；v1 legacy insertSketch 不参与。
       if (createSketchV2 === undefined) {
-        setError(t('partStudio.sketchDialog.createV2.errors.unavailable'));
+        // ADR-FT-08 S3：传输缺失必须带稳定码，不回落 legacy。
+        setError(
+          `${t('partStudio.sketchDialog.createV2.errors.unavailable')} `
+          + '(web-sketch-v2-create/transport-failed @ createSketchV2)',
+        );
         return;
       }
       const planeDtoForCreate = resolvedPlane();
@@ -469,42 +472,7 @@ export function SketchDialog({
       })();
       return;
     }
-    if (!applyOp) {
-      // 2026-11-13 Onshape live：进入草图不改相机（用户可随时用「正视草图平面」）。
-      enterSketch(sketchId ?? 'sketch-active');
-      onConfirm?.(buildResult());
-      return;
-    }
-    setError(undefined);
-    setSubmitting(true);
-    // 平面映射（M6-a T4；v1.29 cPlane）：选中项自带世界平面优先；三基准面回退旧映射；
-    // 非基准面（拾取面/未选）→ 省略 plane 键，契约缺省 XY@z=0。
-    const planeDto = resolvedPlane();
-    const op: FeatureOp = planeDto
-      ? { kind: 'insertSketch', entities: [], constraints: [], plane: planeDto }
-      : { kind: 'insertSketch', entities: [], constraints: [] };
-    void (async () => {
-      let result: FeatureOpResult;
-      try {
-        result = await applyOp(op);
-      } catch (err) {
-        // rpc-over-ipc 异常（连接断开等）——与拒收同面呈现，不静默（FeatureDialog 同款）。
-        result = { ok: false, error: err instanceof Error ? err.message : String(err) };
-      }
-      if (!aliveRef.current) return;
-      setSubmitting(false);
-      if (result.ok) {
-        // 真 sketchId 入 store（废 'sketch-active' 占位串）；featureId 缺省=
-        // 契约外兜底（insertSketch 后端恒返回 featureId），回退壳期寻址。
-        const createdId = result.featureId ?? (sketchId !== undefined ? sketchId : 'sketch-active');
-        createdSketchIdRef.current = createdId;
-        setNewlyCreated(true);
-        enterSketch(createdId);
-        onConfirm?.(buildResult());
-      } else {
-        setError(result.error);
-      }
-    })();
+    // ADR-FT-08 S3：v2 create 是唯一新建路线；上方 v2 分支恒 return。
   }, [
     submitting, canEdit, editing, applyOp, enterSketch, sketchId, onConfirm, buildResult,
     plane, resolvedPlane, useV2Create, createSketchV2, sketchName, localizedCreateIssue, t,

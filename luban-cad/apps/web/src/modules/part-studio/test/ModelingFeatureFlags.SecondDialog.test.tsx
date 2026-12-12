@@ -15,6 +15,8 @@ import type { FeatureOp, FeatureOpResult } from '@luban-cad/shared';
 
 const mocks = vi.hoisted(() => ({
   getSketch: vi.fn(),
+  // S3 v2-only：HoleDialog 先经 getSketchDesign 严格判定 v2；缺省 legacy 行。
+  getSketchDesign: vi.fn(),
   outputMessage: vi.fn(),
   /** undefined = 按真实常量（false）；true/false = 模拟开关打开/关闭。 */
   flagOverride: undefined as boolean | undefined,
@@ -32,7 +34,7 @@ vi.mock('@itwin/core-frontend', () => ({
 vi.mock('@luban-cad/shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@luban-cad/shared')>()),
   LubanFeatureRpcInterface: {
-    getClient: () => ({ getSketch: mocks.getSketch }),
+    getClient: () => ({ getSketch: mocks.getSketch, getSketchDesign: mocks.getSketchDesign }),
   },
 }));
 
@@ -93,9 +95,17 @@ function typeDiameter(value: string): HTMLInputElement {
 
 beforeEach(() => {
   mocks.getSketch.mockReset();
+  mocks.getSketchDesign.mockReset();
   mocks.outputMessage.mockReset();
   mocks.flagOverride = undefined;
   mocks.getSketch.mockResolvedValue(pointEntities());
+  // S3 v2-only：元素 id 寻址的 unavailable 信封 → W-16 分类为 legacy 行，
+  // HoleDialog 走既有 getSketch 孔位候选通道（不伪造 v2 pointIds）。
+  mocks.getSketchDesign.mockResolvedValue({
+    kind: 'unavailable',
+    sketchElementId: '0x20000000042',
+    code: 'sketch/not-v2',
+  });
 });
 
 describe('默认关：HoleDialog 主孔径字段保持 legacy', () => {

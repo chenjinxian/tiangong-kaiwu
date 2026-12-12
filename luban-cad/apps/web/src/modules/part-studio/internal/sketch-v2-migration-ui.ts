@@ -3,13 +3,14 @@
  * Licensed under the MIT License.
  *
  * Web C4 v1→v2 sketch migration **HITL UI**（Owner 2026-12-09 C4 decision；
- * `VITE_SKETCH_V2_MIGRATION_UI`）。
+ * ADR-FT-08 / S3 固定 `off`，入口不可达）。
  *
- * 边界（default-off 最小诚实切片）：
- * - 构建期开关两态 `off|enforce`，**缺省 off**；非法值 fail-closed 到 off
- *   并给出稳定诊断（`web-sketch-v2-migration/invalid-mode`）。默认产品构建
- *   不渲染入口/对话框；本开关**不改变** capability 表、工具注册表、草稿
- *   v2 读写门（`VITE_SKETCH_V2_MODE`/`VITE_SKETCH_V2_EDITOR`）。
+ * 边界（fixed-off 最小诚实切片）：
+ * - 产品调用方不传参 → 固定 `off`；`import.meta.env.VITE_SKETCH_V2_MIGRATION_UI`
+ *   **不再读取**（P-18 A / X-41：不提供迁移 UI）。显式 `raw` 参数仅供单元测试
+ *   覆盖两态/非法值解析；非法值 fail-closed 到 off 并给出稳定诊断
+ *   （`web-sketch-v2-migration/invalid-mode`）。产品构建不渲染入口/对话框；
+ *   本模式**不改变** capability 表、工具注册表、草稿 v2 读写门。
  * - 单入口/单对话框状态机：打开 → 只读 `getSketchV2MigrationReport` →
  *   显式勾选确认 → `applySketchV2Migration`（同一 `reportHash` + `confirm:true`）。
  *   `recreate-only` 仅在用户显式选择时携带，服务端零写语义由 UI 原样呈现。
@@ -58,13 +59,15 @@ export interface SketchV2MigrationUiModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_MIGRATION_UI`：
- * - 缺省/空串 → off（构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `off`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ off（固定的产品路线：迁移 UI 不可达）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|enforce`（trim + 大小写不敏感，同既有 VITE_* 口径）→ 对应模式；
  * - 其它任何非空值 → off + `web-sketch-v2-migration/invalid-mode`（绝不猜意图）。
  */
 export function resolveSketchV2MigrationUiMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_MIGRATION_UI,
+  raw: string | undefined = 'off',
 ): SketchV2MigrationUiModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };

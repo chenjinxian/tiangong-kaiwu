@@ -43,6 +43,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { sketchV2OutputDesignRead, sketchV2OutputReady } from './sketch-v2-output-fixtures.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -180,6 +181,10 @@ const featureRpc = vi.hoisted(() => ({
   acquireWriteLease: vi.fn(async (_key: string, _sessionId: string) => ({ ok: true, holder: 'tester' })),
   releaseWriteLease: vi.fn(async (_key: string, _sessionId: string) => undefined),
   getSketch: vi.fn(async (_key: string, _sketchId: string): Promise<unknown> => undefined),
+  // S3 v2-only：FeatureDialog/草图读面先严格判定 v2 设计；缺省按 element-id
+  // unavailable 分类回 legacy（v2 用例自行覆写）。
+  getSketchDesign: vi.fn(async (_key: string, _sketchId: string): Promise<unknown> => undefined),
+  getSketchV2Output: vi.fn(async (_key: string, _sketchId: string): Promise<unknown> => undefined),
   // ADR-0020 S3b：Session 常驻变量读面（树/尺寸/对话框共用）；缺省空表。
   getVariables: vi.fn(async (_key: string, _partStudioId?: string): Promise<unknown[]> => []),
   // AF-2 W4：隐藏历史树读诊断的 RPC 面。default off + 无显式 opt-in 时页面
@@ -216,6 +221,7 @@ vi.mock('@luban-cad/viewer', () => ({
   useBriefcaseConnection: viewerMocks.useBriefcaseConnection,
   applyViewportBackground: viewerMocks.applyViewportBackground,
   ensureEditTools: viewerMocks.ensureEditTools,
+  setEditorWriteGuard: vi.fn(),
   toggleProjectExtents: viewerMocks.toggleProjectExtents,
   fitViewToModelRanges: vi.fn().mockResolvedValue(true),
   queryAllPhysicalModelIds: vi.fn().mockResolvedValue([]),
@@ -504,6 +510,12 @@ beforeEach(() => {
   featureRpc.createPartStudio.mockReset();
   featureRpc.renamePartStudio.mockReset();
   featureRpc.deletePartStudio.mockReset();
+  // S3 v2-only：草图/面域读面先经 getSketchDesign 严格判定；缺省 legacy 行。
+  featureRpc.getSketchDesign.mockReset().mockResolvedValue({
+    kind: 'unavailable',
+    sketchElementId: '0x20000000042',
+    code: 'sketch/not-v2',
+  });
   featureRpc.deletePartStudio.mockResolvedValue(undefined);
   // B 文档注册表：缺省一个完整 scope（URL ?model=ps-1 命中 → scope ready）。
   featureRpc.listPartStudios.mockResolvedValue([STUDIO_1]);
@@ -1162,8 +1174,18 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
     // 面域替身——载荷 {sketchId, regions, profile:[]}（M6-c T3：面域寻址升级为
     // regions 多选数组，regionIndex 不再发；mockResolvedValueOnce：
     // 挂载首跳吃树内草图，提交后 refresh 回落缺省空树，实现不跨用例渗漏）。
+    // S3：树行声明 paramsVersion:2（v2 身份）→ useFeatureSystem 不把整文档判为
+    // legacy 只读；面域读面仍由 getSketchDesign 的 legacy 信封走既有 v1 通道。
     featureRpc.getFeatureTree.mockResolvedValueOnce([
-      { id: 'sk-1', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0, params: {} },
+      {
+        id: 'sk-1',
+        featureType: 'sketch',
+        orderKey: 1,
+        suppressed: false,
+        status: 0,
+        paramsVersion: 2,
+        params: {},
+      },
     ]);
     featureRpc.getSketch.mockResolvedValue({
       id: 'sk-1',
@@ -1172,6 +1194,8 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
       solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
       regions: [{ area: 0.25, outerEntityIds: [1, 2, 3, 4] }],
     });
+    featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+    featureRpc.getSketchV2Output.mockResolvedValue(sketchV2OutputReady());
     renderPage();
     await waitFor(() => expect(featureRpc.acquireWriteLease).toHaveBeenCalled());
     act(() => {
@@ -1185,15 +1209,25 @@ describe('M4-T6 拉伸闭环接线（Session 内层特征系统 + 树/对话框�
     await waitFor(() =>
       expect(featureRpc.applyFeatureOp).toHaveBeenCalledWith(
         'briefcase-key',
-        {
+        expect.objectContaining({
           kind: 'insertFeature',
           featureType: 'extrude',
-          params: { profile: [], distance: 10, sketchId: 'sk-1', regions: [0], operation: 'new' },
-        },
+          params: expect.objectContaining({
+            profile: [],
+            distance: 10,
+            operation: 'new',
+            regionRefs: expect.any(Array),
+          }),
+        }),
         expect.any(String),
         'ps-1',
       ),
     );
+    const payload = featureRpc.applyFeatureOp.mock.calls.at(-1)?.[1] as {
+      params: { regions?: unknown; regionRefs?: unknown[] };
+    };
+    expect(payload.params.regions).toBeUndefined();
+    expect(payload.params.regionRefs).toHaveLength(1);
     await waitFor(() => expect(usePartStudioStore.getState().dialog.active).toBeNull());
   });
 });
@@ -1645,9 +1679,19 @@ describe('B-model P2.4：编辑器 scope 解析与 A 只读', () => {
   it('注册表写方法与 useFeatureSystem 共用同一 sessionId + iModelKey（租约共享）', async () => {
     const user = userEvent.setup();
     featureRpc.listPartStudios.mockResolvedValue([STUDIO_1]);
-    // applyOp 通道需要草图轮廓（同「拉伸闭环」用例的提交路径）。
+    // applyOp 通道需要草图轮廓（同「拉伸闭环」用例的提交路径）。S3：树行声明
+    // v2 身份（paramsVersion:2），否则 useFeatureSystem 会把整文档判为 legacy
+    // 只读并在 applyOp 前拒收；面域读面仍由 getSketchDesign legacy 信封走 v1。
     featureRpc.getFeatureTree.mockResolvedValueOnce([
-      { id: 'sk-1', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0, params: {} },
+      {
+        id: 'sk-1',
+        featureType: 'sketch',
+        orderKey: 1,
+        suppressed: false,
+        status: 0,
+        paramsVersion: 2,
+        params: {},
+      },
     ]);
     featureRpc.getSketch.mockResolvedValue({
       id: 'sk-1',
@@ -1656,6 +1700,8 @@ describe('B-model P2.4：编辑器 scope 解析与 A 只读', () => {
       solve: { status: 'ok', dof: 0, failedConstraintIds: [], conflictingRank: [] },
       regions: [{ area: 0.25, outerEntityIds: [1, 2, 3, 4] }],
     });
+    featureRpc.getSketchDesign.mockResolvedValue(sketchV2OutputDesignRead());
+    featureRpc.getSketchV2Output.mockResolvedValue(sketchV2OutputReady());
     await renderReadyPage();
     await waitFor(() => expect(featureRpc.acquireWriteLease).toHaveBeenCalled());
     // applyOp 通道（FeatureDialog 提交）用会话 id。

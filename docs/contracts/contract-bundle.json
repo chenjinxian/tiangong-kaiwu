@@ -2,11 +2,11 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-11T09:18:12.573Z",
+  "generatedAt": "2026-12-12T09:58:47.527Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "38b4317dc9258269512a2510a7c725d0bef8f2c7",
-    "commitTime": "2026-12-11T17:18:05+08:00",
+    "commit": "96ec405139b41fb20c5fa50f226014c300ad7bc0",
+    "commitTime": "2026-12-12T17:58:47+08:00",
     "dirty": false,
     "dirtyEntryCount": 0
   },
@@ -89,16 +89,16 @@
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:1c761d505440de83cb061d9ed0c5cb9cdbfd93cbcc56484f896a424b8921c197",
-      "declaredSourceHash": "fec48e18cd68efd39e2546ff877dfdb75bf03abc7f75254e49492aac30c09830",
+      "fileSha256": "sha256:3afa44c7813b7464d3b95001669954a000f70ce2c153b0421fa3eaec526b8d53",
+      "declaredSourceHash": "cdd28634b50df6b5db022f4ca97e7ac7704b2bf8f16000e857fd9f3d31f65982",
       "counts": {
         "total": 127,
         "byStatus": {
           "blocked-design": 1,
           "blocked-kernel": 2,
           "blocked-license": 1,
-          "gated": 49,
-          "partial": 73,
+          "gated": 51,
+          "partial": 71,
           "planned": 1
         }
       }

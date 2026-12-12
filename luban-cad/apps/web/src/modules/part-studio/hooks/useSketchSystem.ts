@@ -187,6 +187,8 @@ export interface UseSketchSystem {
    * 生效模式（非法值回落 off）。off 时以下 v2 design 字段恒为空且零
    * `getSketchDesign` RPC——legacy 行为逐字不变。
    */
+  /** ADR-FT-08 S3：旧 v1 文档/树未就绪 = 只读（UI banner/禁用编辑）。 */
+  legacyReadOnly: boolean;
   sketchV2Mode: SketchV2Mode;
   /** 非法 `VITE_SKETCH_V2_MODE` 的可见稳定诊断（code @ path）；合法/缺省 undefined。 */
   sketchV2ModeIssue?: string;
@@ -876,87 +878,37 @@ export function useSketchSystem(
 
   const applyUpdate = useCallback(
     async (
-      entities: SketchEntityDto[],
-      constraints: SketchConstraintDto[],
-      externalRefs?: SketchExternalReferenceDto[],
+      _entities: SketchEntityDto[],
+      _constraints: SketchConstraintDto[],
+      _externalRefs?: SketchExternalReferenceDto[],
     ): Promise<FeatureOpResult> => {
-      if (!fs) return { ok: false, error: i18next.t('partStudio.sketch.system.featureSystemNotReady') };
-      const activeId = readActiveId();
-      if (!activeId) return { ok: false, error: i18next.t('partStudio.sketch.system.notOpen') };
-      // R2-WEB（review2 P1）：读面被拒绝/读取失败/尚无成功读面 → 零写。工具
-      // （SketchCreateTool/Pierce/尺寸内联等）调用方传的是空 base 或旧拾取集，
-      // 放行 wholesale updateSketch 会把草图清空/覆盖——必须 fail-closed。
-      const readState = readStateRef.current;
-      if (readState?.sketchId !== activeId || readState.sketch === undefined) {
-        const message = readState?.blockedReason
-          ?? i18next.t('partStudio.sketch.system.readBlocked')
-          ?? 'sketch read blocked';
-        setError(message);
-        return { ok: false, error: message };
-      }
-      // v1.85（S1）：未显式传入时保留活动草图引用表（旧无引用草图仍省略键，
-      // payload 与 1.84 逐字一致——后端 omission guard 只在库内引用非空时生效）。
-      const active = readState.sketch;
-      const preserved = active.externalRefs;
-      const refs = externalRefs ?? (preserved !== undefined && preserved.length > 0 ? preserved : undefined);
-      let result: FeatureOpResult;
-      try {
-        result = await fs.applyOp({
-          kind: 'updateSketch',
-          sketchId: activeId,
-          entities,
-          constraints,
-          ...(refs === undefined ? {} : { externalRefs: refs }),
-        });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        setError(message);
-        return { ok: false, error: message };
-      }
-      if (!result.ok) {
-        setError(result.error);
-        return result;
-      }
-      await refresh();
-      return result;
+      const activeId = readActiveId() ?? 'none';
+      const code = fs?.legacyDocumentReadOnly
+        ? 'web-sketch-v2/legacy-document-read-only'
+        : 'web-sketch-v2/v1-write-disabled';
+      const message = `${code} @ sketch:${activeId}`;
+      setError(message);
+      return { ok: false, error: message };
     },
-    [fs, refresh, readActiveId],
+    [fs?.legacyDocumentReadOnly, readActiveId],
   );
 
   const applyConstraintValue = useCallback(
-    async (constraintId: number, value: number): Promise<FeatureOpResult> => {
-      if (!fs) return { ok: false, error: i18next.t('partStudio.sketch.system.featureSystemNotReady') };
-      const activeId = readActiveId();
-      if (!activeId) return { ok: false, error: i18next.t('partStudio.sketch.system.notOpen') };
-      // R2-WEB（review2 P1）：与 applyUpdate 同一读面写门（零写）。
-      const readState = readStateRef.current;
-      if (readState?.sketchId !== activeId || readState.sketch === undefined) {
-        const message = readState?.blockedReason
-          ?? i18next.t('partStudio.sketch.system.readBlocked')
-          ?? 'sketch read blocked';
-        setError(message);
-        return { ok: false, error: message };
-      }
-      let result: FeatureOpResult;
-      try {
-        result = await fs.applyOp({ kind: 'updateSketchConstraint', sketchId: activeId, constraintId, value });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        setError(message);
-        return { ok: false, error: message };
-      }
-      if (!result.ok) {
-        setError(result.error);
-        return result;
-      }
-      await refresh();
-      return result;
+    async (_constraintId: number, _value: number): Promise<FeatureOpResult> => {
+      const activeId = readActiveId() ?? 'none';
+      const code = fs?.legacyDocumentReadOnly
+        ? 'web-sketch-v2/legacy-document-read-only'
+        : 'web-sketch-v2/v1-write-disabled';
+      const message = `${code} @ sketch:${activeId}`;
+      setError(message);
+      return { ok: false, error: message };
     },
-    [fs, refresh, readActiveId],
+    [fs?.legacyDocumentReadOnly, readActiveId],
   );
 
   return {
     activeSketch,
+    legacyReadOnly: fs?.legacyDocumentReadOnly ?? true,
     connection: connection ?? undefined,
     bodies: fs?.bodies,
     loading,

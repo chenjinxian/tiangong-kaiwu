@@ -93,6 +93,7 @@ import {
   type EditorSession,
 } from './useEditorSession.js';
 import { FEATURE_OP_TIMEOUT_MS, withOpTimeout } from './feature-rpc.js';
+import { isLegacySketchDocument } from '../internal/sketch-v2-document-readonly.js';
 import {
   currentRpcV2WriteMode,
   formatRpcV2WriteIssue,
@@ -120,6 +121,8 @@ export interface UseFeatureSystemOptions {
 
 export interface UseFeatureSystem {
   tree: FeatureTreeEntry[];
+  /** ADR-FT-08 S3：旧 v1 草图文档模型只读（树未就绪/失败时也 true = fail-closed）。 */
+  legacyDocumentReadOnly: boolean;
   loading: boolean;
   error?: string;
   /**
@@ -196,6 +199,10 @@ export function useFeatureSystem(
   const partStudioId = opts?.scopeMode === 'A' ? undefined : urlModelId;
 
   const [tree, setTree] = useState<FeatureTreeEntry[]>([]);
+  // ADR-FT-08 S3：旧 v1 草图文档全文档只读。初始 fail-closed；只有树读面成功且
+  // 不含 legacy sketch 行时才置 false。所有写入口在 RPC/租约前检查。
+  const [legacyDocumentReadOnly, setLegacyDocumentReadOnly] = useState(true);
+  const legacyDocumentReadOnlyRef = useRef(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   // 租约态归共享 session（P2.4；本 hook 不再自持租约）。
@@ -213,6 +220,8 @@ export function useFeatureSystem(
   // refresh 纪元序号（M5-T1 T5-①）：慢响应晚到按序号丢弃——照抄
   // useUndoRedo.ts:69,76 的 querySeqRef 模式（ref 持有，乱序响应丢弃）。
   const refreshSeqRef = useRef(0);
+  const legacyDocumentWriteError = (path: string): string =>
+    `web-sketch-v2/legacy-document-read-only @ ${path}`;
 
   const refresh = useCallback(async () => {
     const seq = ++refreshSeqRef.current;
@@ -220,6 +229,8 @@ export function useFeatureSystem(
     // 解析完成 readEnabled 翻真 → effect 补读。F8：失能即清空读面，damaged/
     // recovery 不展示上一 scope 的树/body/错误（bodiesLoaded 也必须归零）。
     if (!readEnabled) {
+      legacyDocumentReadOnlyRef.current = true;
+      setLegacyDocumentReadOnly(true);
       setTree([]);
       setError(undefined);
       setLoading(false);
@@ -230,6 +241,8 @@ export function useFeatureSystem(
       return;
     }
     if (!connectionKey) {
+      legacyDocumentReadOnlyRef.current = true;
+      setLegacyDocumentReadOnly(true);
       setTree([]);
       setLoading(false);
       setError(undefined);
@@ -251,10 +264,15 @@ export function useFeatureSystem(
       try {
         const entries = await withOpTimeout(client.getFeatureTree(connectionKey, ...scopeArgs));
         if (seq !== refreshSeqRef.current) return; // 晚到响应按纪元丢弃（不得覆盖新树）
+        const legacy = isLegacySketchDocument(entries);
+        legacyDocumentReadOnlyRef.current = legacy;
+        setLegacyDocumentReadOnly(legacy);
         setTree(entries);
         setError(undefined);
       } catch (err) {
         if (seq !== refreshSeqRef.current) return; // 过期请求的失败亦不得覆盖新态
+        legacyDocumentReadOnlyRef.current = true;
+        setLegacyDocumentReadOnly(true);
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         if (seq === refreshSeqRef.current) setLoading(false); // 只有最新一跳有权收 loading
@@ -313,6 +331,8 @@ export function useFeatureSystem(
     if (connection?.isReadonly) {
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection') };
     }
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError(`op:${op.kind}`) };
     // R2-WEB-WRITE 中央写门（双保险）：off/shadow 下任何 v2 声明/params 标记在
     // RPC 之前拒收；shadow 绝不派发 v2 写。enforce 放行（后端 flag 仍须 enforce）。
     const v2WriteIssue = guardRpcV2WriteOp(op, currentRpcV2WriteMode());
@@ -345,6 +365,8 @@ export function useFeatureSystem(
     if (!connectionKey) return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), results: [] };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), results: [] };
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError('op:group'), results: [] };
     // R2-WEB-WRITE：组提交同门（任一成员 v2 在 off/shadow 下整组拒收）。
     const mode = currentRpcV2WriteMode();
     for (const op of ops) {
@@ -377,6 +399,8 @@ export function useFeatureSystem(
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), affected: [] };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), affected: [] };
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError(`op:preview:${op.kind}`), affected: [] };
     // R2-WEB-WRITE：off 下 v2 预览同样拒收（既有全禁语义）；shadow/enforce 允许
     // 影子求值（不落库/不进 OpLog）。
     const v2PreviewIssue = guardRpcV2PreviewOp(op, currentRpcV2WriteMode());
@@ -401,6 +425,8 @@ export function useFeatureSystem(
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected') };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection') };
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError(`op:rename:${kind}`) };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     const lease = await session.acquire({
@@ -443,6 +469,8 @@ export function useFeatureSystem(
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError('sketch:edit'), code: 'sketch/internal' };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     const lease = await session.acquire({
@@ -481,6 +509,8 @@ export function useFeatureSystem(
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError('sketch:create'), code: 'sketch/internal' };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     const lease = await session.acquire({
@@ -523,6 +553,8 @@ export function useFeatureSystem(
       return { ok: false, error: i18next.t('partStudio.featureSystem.notConnected'), code: 'sketch/not-authorized' };
     if (connection?.isReadonly)
       return { ok: false, error: i18next.t('partStudio.featureSystem.readonlyConnection'), code: 'sketch/not-authorized' };
+    if (legacyDocumentReadOnlyRef.current)
+      return { ok: false, error: legacyDocumentWriteError('sketch:delete'), code: 'sketch/internal' };
     const client = LubanFeatureRpcInterface.getClient();
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     const lease = await session.acquire({
@@ -555,6 +587,7 @@ export function useFeatureSystem(
 
   return {
     tree,
+    legacyDocumentReadOnly,
     loading,
     error,
     bodies,

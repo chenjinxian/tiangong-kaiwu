@@ -158,9 +158,10 @@ function commit(
   });
 }
 
-describe('Phase B flag：VITE_SKETCH_V2_DRIVEN_DIMENSIONS', () => {
-  it('缺省/空串 → off（构建缺省即产品缺省）', () => {
-    expect(resolveSketchV2DrivenDimensionMode(undefined)).toEqual({ mode: 'off' });
+describe('Phase B flag：VITE_SKETCH_V2_DRIVEN_DIMENSIONS（产品路由固定 enforce）', () => {
+  it('不带参数 → enforce（固定产品路线）；空串/空白 → off（显式测试参数）', () => {
+    expect(resolveSketchV2DrivenDimensionMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2DrivenDimensionMode(undefined)).toEqual({ mode: 'enforce' });
     expect(resolveSketchV2DrivenDimensionMode('')).toEqual({ mode: 'off' });
     expect(resolveSketchV2DrivenDimensionMode('   ')).toEqual({ mode: 'off' });
   });

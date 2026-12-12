@@ -212,6 +212,83 @@ describe('useFeatureSystem（旧 useFeatureSystem.ts 子集移植）', () => {
     vi.useRealTimers();
   });
 
+  describe('ADR-FT-08 S3：旧 v1 草图文档模型只读门', () => {
+    const legacySketch = (): FeatureTreeEntry[] => [
+      { id: 's1', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0, params: {} },
+    ];
+    const v2Sketch = (): FeatureTreeEntry[] => [
+      { id: 's1', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0, params: {}, paramsVersion: 2 } as FeatureTreeEntry,
+    ];
+
+    it('legacy sketch row → 只读；所有写入口零 RPC/零租约', async () => {
+      fakeClient.getFeatureTree.mockResolvedValueOnce(legacySketch());
+      const connection = createMockConnection();
+      const { result } = renderFeatureSystem(connection);
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.legacyDocumentReadOnly).toBe(true);
+      fakeClient.applyFeatureOp.mockClear();
+      fakeClient.applyFeatureOps.mockClear();
+      fakeClient.previewFeatureOp.mockClear();
+      fakeClient.renameFeature.mockClear();
+      fakeClient.renameBody.mockClear();
+      fakeClient.createSketchV2.mockClear();
+      fakeClient.deleteSketchV2.mockClear();
+      fakeClient.acquireWriteLease.mockClear();
+
+      const op: FeatureOp = { kind: 'deleteFeature', featureId: 'f1' };
+      await act(async () => {
+        const applied = await result.current.applyOp(op);
+        expect(applied.ok).toBe(false);
+        expect(String((applied as { error?: string }).error)).toContain(
+          'web-sketch-v2/legacy-document-read-only @ op:deleteFeature',
+        );
+        const grouped = await result.current.applyOps([op]);
+        expect(grouped.ok).toBe(false);
+        expect(String(grouped.error)).toContain('web-sketch-v2/legacy-document-read-only @ op:group');
+        const previewed = await result.current.previewOp(op);
+        expect(previewed.ok).toBe(false);
+        expect(String(previewed.error)).toContain('web-sketch-v2/legacy-document-read-only @ op:preview:deleteFeature');
+        const renamed = await result.current.renameFeature('f1', 'x');
+        expect(renamed.ok).toBe(false);
+        expect(String((renamed as { error?: string }).error)).toContain('web-sketch-v2/legacy-document-read-only @ op:rename:feature');
+        const renamedBody = await result.current.renameBody('b1', 'x');
+        expect(renamedBody.ok).toBe(false);
+        expect(String((renamedBody as { error?: string }).error)).toContain('web-sketch-v2/legacy-document-read-only @ op:rename:body');
+        const created = await result.current.createSketchV2({} as never);
+        expect(created.ok).toBe(false);
+        expect(String((created as { error?: string }).error)).toContain('web-sketch-v2/legacy-document-read-only @ sketch:create');
+        const deleted = await result.current.deleteSketchV2({} as never);
+        expect(deleted.ok).toBe(false);
+        expect(String((deleted as { error?: string }).error)).toContain('web-sketch-v2/legacy-document-read-only @ sketch:delete');
+      });
+      expect(fakeClient.applyFeatureOp).not.toHaveBeenCalled();
+      expect(fakeClient.applyFeatureOps).not.toHaveBeenCalled();
+      expect(fakeClient.previewFeatureOp).not.toHaveBeenCalled();
+      expect(fakeClient.renameFeature).not.toHaveBeenCalled();
+      expect(fakeClient.renameBody).not.toHaveBeenCalled();
+      expect(fakeClient.createSketchV2).not.toHaveBeenCalled();
+      expect(fakeClient.deleteSketchV2).not.toHaveBeenCalled();
+      expect(fakeClient.acquireWriteLease).not.toHaveBeenCalled();
+    });
+
+    it('v2 sketch row（paramsVersion:2）→ 文档可写；applyOp 正常派发', async () => {
+      fakeClient.getFeatureTree.mockResolvedValueOnce(v2Sketch());
+      const connection = createMockConnection();
+      const { result } = renderFeatureSystem(connection);
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.legacyDocumentReadOnly).toBe(false);
+      fakeClient.applyFeatureOp.mockClear();
+      fakeClient.acquireWriteLease.mockClear();
+      const op: FeatureOp = { kind: 'deleteFeature', featureId: 'f1' };
+      await act(async () => {
+        const applied = await result.current.applyOp(op);
+        expect(applied.ok).toBe(true);
+      });
+      expect(fakeClient.applyFeatureOp).toHaveBeenCalledTimes(1);
+      expect(fakeClient.acquireWriteLease).toHaveBeenCalled();
+    });
+  });
+
   it('mount 经 getFeatureTree(connection.key) 读树', async () => {
     const connection = createMockConnection();
 

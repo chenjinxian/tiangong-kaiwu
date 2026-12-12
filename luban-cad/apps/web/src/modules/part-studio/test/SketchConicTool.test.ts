@@ -1,11 +1,11 @@
 /**
- * C13-W1 Conic 工具接线单测（默认构建不注册；build-time enforce 条件注册）。
+ * C13-W1 Conic 工具接线单测（ADR-FT-08 S3 v2-only：产品固定 enforce 注册）。
  *
  * 覆盖：
- * - 默认/缺省 env：`registerSketchTools` **不注册** `Sketch.Conic`（13 工具不变）；
- * - build-time 门（Owner D-C13-1 B）：`VITE_SKETCH_V2_EDITOR=enforce` 且
- *   `VITE_SKETCH_V2_MODE≠off` 才注册（单次、toolId 唯一）；编辑器 shadow/off/
- *   非法、v2 mode off/非法一律不注册；重复调用幂等；
+ * - 产品默认（无 env）：`registerSketchTools` **注册** `Sketch.Conic`（末位，14 工具）；
+ * - 纯门函数仍按显式参数判定（`enforce` 且 v2 mode≠off）——仅函数级契约；
+ * - 产品调用方不再读取 `VITE_SKETCH_V2_EDITOR` / `VITE_SKETCH_V2_MODE`：
+ *   任意 env 组合仍按固定 enforce 注册；重复调用幂等；
  * - 注册不翻转 capability（`sketchConic` 仍 gated），K10 `Sketch.FitSpline` /
  *   `Sketch.Constraint.Normal` 不被注册；
  * - ribbon entry capability 仍为 `sketchConic` 且 gated；
@@ -476,7 +476,7 @@ function stubSketchV2Env(editor: string | undefined, v2Mode: string | undefined)
 }
 
 /**
- * 取新模块实例：`registerSketchTools` 有模块级幂等 flag，跨 env 用例必须隔离；
+ * 取新模块实例：`registerSketchTools` 有模块级幂等 flag，跨用例必须隔离；
  * 同时返回同一代的 `SketchConicTool` 类用于注册类身份断言。
  */
 async function freshRegistrationModules(): Promise<{
@@ -495,12 +495,12 @@ function registeredToolEntries(): Array<{ toolId?: string }> {
   return registerMock.mock.calls.map((call) => call[0] as { toolId?: string });
 }
 
-describe('build-time 条件注册门（Owner D-C13-1 B）', () => {
+describe('注册门（产品固定 enforce；env 被忽略）', () => {
   it('Sketch.Conic toolId 稳定存在', () => {
     expect(SketchConicTool.toolId).toBe('Sketch.Conic');
   });
 
-  it('纯门矩阵：仅 editor=enforce 且 v2 mode≠off 为 true', async () => {
+  it('纯门函数矩阵：显式参数下仅 editor=enforce 且 v2 mode≠off 为 true', async () => {
     const { registration } = await freshRegistrationModules();
     const gate = registration.shouldRegisterSketchConicTool;
     expect(gate('enforce', 'enforce')).toBe(true);
@@ -512,7 +512,7 @@ describe('build-time 条件注册门（Owner D-C13-1 B）', () => {
     expect(gate('off', 'off')).toBe(false);
   });
 
-  it('默认（无 env）：不注册 Sketch.Conic，其余 13 工具顺序/集合不变，重复调用幂等', async () => {
+  it('产品默认（无 env）：注册 Sketch.Conic（末位），13 基础工具顺序不变，重复调用幂等', async () => {
     stubSketchV2Env(undefined, undefined);
     const { registration } = await freshRegistrationModules();
     registerMock.mockClear();
@@ -521,14 +521,14 @@ describe('build-time 条件注册门（Owner D-C13-1 B）', () => {
     registration.registerSketchTools(); // 幂等：不得叠加
 
     const tools = registeredToolEntries();
-    expect(tools.map((tool) => tool.toolId)).toEqual([...BASE_SKETCH_TOOL_IDS]);
-    expect(tools.some((tool) => tool.toolId === 'Sketch.Conic')).toBe(false);
+    expect(tools.map((tool) => tool.toolId)).toEqual([...BASE_SKETCH_TOOL_IDS, 'Sketch.Conic']);
+    expect(tools).toHaveLength(14);
+    expect(tools.filter((tool) => tool.toolId === 'Sketch.Conic')).toHaveLength(1);
     expect(tools.some((tool) => tool.toolId === 'Sketch.FitSpline')).toBe(false);
     expect(tools.some((tool) => tool.toolId === 'Sketch.Constraint.Normal')).toBe(false);
   });
 
-  it('enforce + v2 mode=enforce：注册一次 Sketch.Conic（末位），toolId 唯一，其余 13 工具不变', async () => {
-    stubSketchV2Env('enforce', 'enforce');
+  it('产品固定 enforce：注册一次 Sketch.Conic（末位），toolId 唯一，其余 13 工具不变', async () => {
     const { registration, conic } = await freshRegistrationModules();
     registerMock.mockClear();
 
@@ -548,8 +548,16 @@ describe('build-time 条件注册门（Owner D-C13-1 B）', () => {
     expect(TOOL_CAPABILITIES.sketchConic).toBe('gated');
   });
 
-  it('enforce + v2 mode=shadow：按门公式（v2Mode≠off）注册', async () => {
-    stubSketchV2Env('enforce', 'shadow');
+  it.each([
+    ['editor=enforce + v2 mode=shadow', 'enforce', 'shadow'],
+    ['editor=enforce + v2 mode=off', 'enforce', 'off'],
+    ['editor=enforce + v2 mode=非法值', 'enforce', 'bogus'],
+    ['editor=shadow + v2 mode=enforce', 'shadow', 'enforce'],
+    ['editor=off + v2 mode=enforce', 'off', 'enforce'],
+    ['编辑器缺省 + v2 mode=enforce', undefined, 'enforce'],
+    ['editor=非法值 + v2 mode=enforce', 'bogus', 'enforce'],
+  ])('env 被忽略（%s）：仍注册 Sketch.Conic', async (_label, editor, v2Mode) => {
+    stubSketchV2Env(editor, v2Mode);
     const { registration } = await freshRegistrationModules();
     registerMock.mockClear();
 
@@ -557,36 +565,7 @@ describe('build-time 条件注册门（Owner D-C13-1 B）', () => {
 
     const tools = registeredToolEntries();
     expect(tools.map((tool) => tool.toolId)).toEqual([...BASE_SKETCH_TOOL_IDS, 'Sketch.Conic']);
-  });
-
-  it.each([
-    ['显式 off', 'off'],
-    ['非法值（解析回落 off）', 'bogus'],
-  ])('editor=enforce + v2 mode %s：不注册', async (_label, v2Mode) => {
-    stubSketchV2Env('enforce', v2Mode);
-    const { registration } = await freshRegistrationModules();
-    registerMock.mockClear();
-
-    registration.registerSketchTools();
-
-    const tools = registeredToolEntries();
-    expect(tools.map((tool) => tool.toolId)).toEqual([...BASE_SKETCH_TOOL_IDS]);
-  });
-
-  it.each([
-    ['shadow', 'shadow'],
-    ['off', 'off'],
-    ['缺省', undefined],
-    ['非法值（解析回落 off）', 'bogus'],
-  ])('编辑器 %s + v2 mode=enforce：不注册', async (_label, editor) => {
-    stubSketchV2Env(editor, 'enforce');
-    const { registration } = await freshRegistrationModules();
-    registerMock.mockClear();
-
-    registration.registerSketchTools();
-
-    const tools = registeredToolEntries();
-    expect(tools.map((tool) => tool.toolId)).toEqual([...BASE_SKETCH_TOOL_IDS]);
+    expect(tools).toHaveLength(14);
   });
 
   it('ribbon 入口仍指向 sketchConic capability，且 capability 不因注册翻转', () => {

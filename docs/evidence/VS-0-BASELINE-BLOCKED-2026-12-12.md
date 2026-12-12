@@ -4,7 +4,7 @@
 >
 > 本记录用于登记 VS-0 基线测试已实现、静态校验通过，但隔离真栈执行被环境/契约前置阻塞。**不宣称 PASS、不宣称 VS-0 完成、不宣称任何能力 supported/full。**
 >
-> 测试：[`luban-cad/apps/web/e2e/vs0-v1-loop.spec.ts`](../../luban-cad/apps/web/e2e/vs0-v1-loop.spec.ts)
+> 测试：`luban-cad/apps/web/e2e/vs0-v1-loop.spec.ts`（**已于 2026-12-12 按 FT-08 退休/删除**）
 > 场景：B 种子 Part Studio → UI 草图矩形 + 长度尺寸 → UI 拉伸 10 → 树/body/体积 → undo/redo → 自然自动保存 → 全页重开体积一致。
 
 ---
@@ -68,8 +68,16 @@
 4. 运行 VS-0 spec（E3），记录 JSON/log/trace/截图；不重跑至绿、不放宽断言。
 5. 由独立 runner/QA 签收；填写 E3 证据；仍不得宣称能力 `supported/full` 或 release。
 
-## 5. 不宣称
+## 5. 退休注记（ADR-FT-08 S3，2026-12-12）
+
+> ADR-FT-08 将产品路线切为 v2-only；本记录对应的 `vs0-v1-loop.spec.ts` 是 v1-only
+> 基线，已按 S3 AIRR 退休（文件删除）。v2 闭环由 `e2e/sketch-v2-create-extrude.spec.ts`
+> 覆盖；该 spec 与所有真栈 e2e 均**未执行**。本记录仍只证明“v1 基线 preflight BLOCKED”，
+> 不得作为 v2 路线证据。
+
+## 6. 不宣称
 
 - 未执行 true-stack E2/E3；未启动 Docker/MS/Vite/Playwright 浏览器；未产生 PASS。
+- `vs0-v1-loop.spec.ts` 已退休；本记录不再是当前测试入口。
 - 不宣称 VS-0 完成、特征树闭环完成、任何能力 `supported/full` 或 Gate/Release 变化。
 - 不宣称当前提取 backend 产物可用于证据；其契约/ native digest 不匹配。

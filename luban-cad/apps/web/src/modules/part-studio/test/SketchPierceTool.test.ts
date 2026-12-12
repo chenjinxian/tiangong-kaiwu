@@ -10,6 +10,7 @@
  * 测试触达：私有方法经 unknown 窄化调用（工具生命周期不触 IModelApp 安装链）。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { IModelApp, OutputMessagePriority } from '@itwin/core-frontend';
 import type { BodyInfo } from '@luban-cad/shared';
 import type { SketchUseBodyCandidate } from '../internal/sketch-use-candidates.js';
 
@@ -21,6 +22,7 @@ vi.mock('@itwin/core-frontend', () => {
     public static toolId = '';
     public static iconSpec = '';
     public static namespace = '';
+    public get toolId(): string { return (this.constructor as typeof Tool).toolId; }
     public async run(): Promise<boolean> { return true; }
     public async exitTool(): Promise<void> { /* noop */ }
     public async onPostInstall(): Promise<void> { /* noop */ }
@@ -37,7 +39,9 @@ vi.mock('@itwin/core-frontend', () => {
       notifications: { outputPrompt: vi.fn(), outputMessage: vi.fn() },
       tools: { register: vi.fn() },
     },
-    NotifyMessageDetails: class { constructor(_priority: unknown, _message: unknown) { /* noop */ } },
+    NotifyMessageDetails: class {
+      constructor(public priority: unknown, public message: unknown) { /* 可观测 toast */ }
+    },
     OutputMessagePriority: { None: 0, Error: 10, Warning: 11, Info: 12 },
     GraphicType: { WorldOverlay: 1 },
   };
@@ -144,5 +148,25 @@ describe('R2-WEB review2：PIERCE 候选加载的 body 信任边界', () => {
     expect(tool._edgesError).toBeUndefined();
     expect(tool._edges).toHaveLength(1);
     expect(tool._edges[0]!.bodyKey).toBe('0x1');
+  });
+});
+
+describe('ADR-FT-08 S3：Sketch.Constraint.Pierce 禁用命令安装即 fail-closed', () => {
+  it('onPostInstall：Error 稳定文本 + exitTool，不读取模型边候选', async () => {
+    setSystem([TRUSTED_BODY]);
+    const tool = new PierceAddTool();
+    const exit = vi.spyOn(tool, 'exitTool');
+    const output = IModelApp.notifications.outputMessage as unknown as ReturnType<typeof vi.fn>;
+    output.mockClear();
+
+    await tool.onPostInstall();
+
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(loader.load).not.toHaveBeenCalled();
+    expect(output).toHaveBeenCalledTimes(1);
+    expect(output.mock.calls[0]![0]).toMatchObject({
+      priority: OutputMessagePriority.Error,
+      message: 'web-sketch-v2/v1-write-disabled @ tool:Sketch.Constraint.Pierce',
+    });
   });
 });

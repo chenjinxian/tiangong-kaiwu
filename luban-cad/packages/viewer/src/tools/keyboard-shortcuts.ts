@@ -46,6 +46,18 @@ let installed = false;
  */
 let deleteShortcutGuard: ((event: KeyboardEvent) => boolean) | undefined;
 
+/**
+ * ADR-FT-08 S3：全局写门。app 在旧 v1 文档（或只读连接）下设置该守卫，
+ * viewer 的 Ctrl+Z/Ctrl+Y/Delete 快捷键不得启动 Undo/Redo/DeleteElements。
+ * `undefined` 保持历史行为逐字不变。
+ */
+let editorWriteGuard: (() => boolean) | undefined;
+
+/** Install/clear the app-owned global write guard (idempotent). */
+export function setEditorWriteGuard(guard: (() => boolean) | undefined): void {
+  editorWriteGuard = guard;
+}
+
 /** Install/clear the app-owned Delete shortcut guard (idempotent). */
 export function setDeleteShortcutGuard(
   guard: ((event: KeyboardEvent) => boolean) | undefined,
@@ -72,12 +84,14 @@ export function handleEditorKeyDown(e: KeyboardEvent): void {
   if (ctrl && key === 'z' && !e.shiftKey) {
     e.preventDefault();
     e.stopPropagation();
+    if (editorWriteGuard?.() === true) return;
     void IModelApp.tools.run('Undo');
     return;
   }
   if (ctrl && ((key === 'z' && e.shiftKey) || key === 'y')) {
     e.preventDefault();
     e.stopPropagation();
+    if (editorWriteGuard?.() === true) return;
     void IModelApp.tools.run('Redo');
     return;
   }
@@ -89,6 +103,7 @@ export function handleEditorKeyDown(e: KeyboardEvent): void {
       return;
     e.preventDefault();
     e.stopPropagation();
+    if (editorWriteGuard?.() === true) return;
     void IModelApp.tools.run('DeleteElements');
     return;
   }

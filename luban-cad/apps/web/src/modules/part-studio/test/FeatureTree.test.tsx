@@ -782,46 +782,62 @@ describe('M6-a T7：草图节点本地化 + 编辑入口（Onshape 语义=双击
     }
   });
 
-  it('双击 sketch 节点 → enterSketch 进草图模式（store 断言+行红显联动）；无 plane 树行=契约缺省 XY@z=0', async () => {
+  it('双击 legacy sketch 节点（无连接）→ 编辑入口 fail-closed：稳定只读入口、零进入/零 legacy 对话框', async () => {
     const user = userEvent.setup();
     render(<FeatureTree entries={SKETCH_TREE_ENTRIES} />);
     await user.dblClick(screen.getByTestId('tree-row-sk1'));
+    // S3 v2-only：编辑入口先经 getSketchDesign 探针；无连接 → 稳定错误入口，
+    // 不进入草图模式、不打开 legacy SketchDialog（文案明确「未打开 legacy 草图对话框」）。
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/connection-unavailable');
+    expect(error.getAttribute('data-v2-error-path')).toBe('sketch:sk1');
+    expect(error.textContent).toContain('未打开 legacy 草图对话框');
     const sketch = usePartStudioStore.getState().sketch;
-    expect(sketch.isActive).toBe(true);
-    expect(sketch.activeSketchId).toBe('sk1');
-    // M6-b T1：树行 params 无 plane（旧库/未携平面）→ null=契约缺省 XY@z=0（回显降级语义）。
-    expect(sketch.activeSketchPlane).toBeNull();
-    // 树红显进行中草图（os-30 联动既有面）。
-    expect(screen.getByTestId('tree-row-sk1').getAttribute('data-sketch-active')).toBe('true');
-    // Onshape：双击草图同时打开草图对话框（只此一个对话框，无实体/约束清单）。
-    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'sk1' });
+    expect(sketch.isActive).toBe(false);
+    expect(sketch.activeSketchId).toBeNull();
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    // 无进行中草图行红显。
+    expect(screen.getByTestId('tree-row-sk1').getAttribute('data-sketch-active')).toBeNull();
   });
 
-  it('M6-b T1：编辑入口回显树行 params.plane → activeSketchPlane（双击/右键两路同义+串场防御）', async () => {
+  it('编辑入口（双击/右键/特征行基础草图）无连接时同门 fail-closed：稳定错误、零进入、零 legacy 对话框', async () => {
     const user = userEvent.setup();
-    render(<FeatureTree entries={SKETCH_TREE_ENTRIES} />);
-    // 双击带平面草图行 → 落库真平面入 store（AccuDraw/绘制投影的消费面）
+    // 特征行 f1 引用 sk3，覆盖「编辑 <基础草图>…」第三路。
+    const entries: FeatureTreeEntry[] = [
+      ...SKETCH_TREE_ENTRIES.filter((entry) => entry.id !== 'ex9'),
+      { id: 'ex9', featureType: 'extrude', orderKey: 3, suppressed: false, status: 0, params: { sketchId: 'sk3' } },
+    ];
+    render(<FeatureTree entries={entries} />);
+
+    // 双击路。
     await user.dblClick(screen.getByTestId('tree-row-sk3'));
-    let sketch = usePartStudioStore.getState().sketch;
-    expect(sketch.isActive).toBe(true);
-    expect(sketch.activeSketchId).toBe('sk3');
-    expect(sketch.activeSketchPlane).toEqual(FRONT_PLANE_DTO);
-    // 串场防御：上一会话残留异面后，编辑无 plane 草图归零（enterSketch 先归零再回显的序保证）
-    act(() => {
-      usePartStudioStore.setState({ sketch: { isActive: false, activeSketchId: null, activeSketchPlane: FRONT_PLANE_DTO } });
-    });
-    await user.dblClick(screen.getByTestId('tree-row-sk1'));
-    sketch = usePartStudioStore.getState().sketch;
-    expect(sketch.activeSketchId).toBe('sk1');
-    expect(sketch.activeSketchPlane).toBeNull();
-    // 右键路与双击同义：带平面行经菜单进编辑 → 同一平面回显
-    act(() => { usePartStudioStore.getState().exitSketch(); });
-    fireEventContextMenu(screen.getByTestId('tree-row-sk3'));
-    const menu = screen.getByRole('menu', { name: '特征菜单' });
-    await user.click(within(menu).getByRole('menuitem', { name: '编辑…' }));
-    sketch = usePartStudioStore.getState().sketch;
-    expect(sketch.isActive).toBe(true);
-    expect(sketch.activeSketchPlane).toEqual(FRONT_PLANE_DTO);
+    let error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/connection-unavailable');
+    expect(error.getAttribute('data-v2-error-path')).toBe('sketch:sk3');
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+
+    // 右键「编辑…」路与双击同门（同一 helper）。
+    fireEventContextMenu(screen.getByTestId('tree-row-sk1'));
+    await user.click(within(screen.getByRole('menu', { name: '特征菜单' })).getByRole('menuitem', { name: '编辑…' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('part-studio-sketch-edit-entry-error').getAttribute('data-v2-error-path'))
+        .toBe('sketch:sk1'),
+    );
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+
+    // 特征行「编辑 <基础草图>…」同门。
+    fireEventContextMenu(screen.getByTestId('tree-row-ex9'));
+    await user.click(
+      within(screen.getByRole('menu', { name: '特征菜单' })).getByTestId('tree-menu-edit-profile-sketch'),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('part-studio-sketch-edit-entry-error').getAttribute('data-v2-error-path'))
+        .toBe('sketch:sk3'),
+    );
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('双击特征节点 → onEdit（打开 FeatureDialog 二次编辑）且不进草图模式', async () => {
@@ -834,19 +850,24 @@ describe('M6-a T7：草图节点本地化 + 编辑入口（Onshape 语义=双击
     expect(usePartStudioStore.getState().sketch.activeSketchId).toBeNull();
   });
 
-  it('右键 sketch 节点：菜单「编辑…」（无图标，live w47-04）；点击进草图模式', async () => {
+  it('右键 sketch 节点：菜单「编辑…」（无图标，live w47-04）经 v2-only 路由；无连接 fail-closed', async () => {
     const user = userEvent.setup();
     render(<FeatureTree entries={SKETCH_TREE_ENTRIES} />);
     fireEventContextMenu(screen.getByTestId('tree-row-sk2'));
     const menu = screen.getByRole('menu', { name: '特征菜单' });
     const editSketch = within(menu).getByRole('menuitem', { name: '编辑…' });
-    // live：草图行与特征行同文案「编辑…」，且草图行无图标。
+    // live：草图行与特征行同文案「编辑…」，且草图行无图标；S3 起合法行不再被
+    // legacy 写门禁用（入口由 getSketchDesign 探针决定）。
     expect(editSketch.querySelector('svg')).toBeNull();
+    expect((editSketch as HTMLButtonElement).disabled).toBe(false);
     await user.click(editSketch);
-    expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
-    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('sk2');
-    // 菜单收合。
+    // 菜单收合；无连接 → 稳定只读入口错误，不进入草图、不打开 legacy 对话框。
     expect(screen.queryByRole('menu')).toBeNull();
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/connection-unavailable');
+    expect(error.getAttribute('data-v2-error-path')).toBe('sketch:sk2');
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
   });
 
   it('右键非 sketch 节点：菜单有「编辑…」（既有行为不变）', () => {
@@ -1741,11 +1762,15 @@ describe('W47 S17：关闭态特征行全菜单对齐', () => {
     expect(within(menu).queryByRole('menuitem', { name: '剖视图…' })).toBeNull();
     expect(within(menu).queryByRole('menuitem', { name: '清除选定内容' })).toBeNull();
     expect(within(menu).queryByRole('menuitem', { name: '添加表达式…' })).toBeNull();
-    // 基础草图项：点击进入该草图编辑（store 断言）。
+    // 基础草图项：S3 v2-only 路由下入口启用；无连接时稳定错误、零进入
+    //（不再直接走 legacy 草图对话框）。
     await user.click(within(menu).getByTestId('tree-menu-edit-profile-sketch'));
-    expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
-    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('s1');
     expect(screen.queryByRole('menu')).toBeNull();
+    const editError = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(editError.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/connection-unavailable');
+    expect(editError.getAttribute('data-v2-error-path')).toBe('sketch:s1');
+    expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
   });
 
   it('特征行无 params.sketchId：不渲染基础草图编辑项', () => {
@@ -1768,12 +1793,12 @@ describe('W47 S17：关闭态特征行全菜单对齐', () => {
   });
 });
 
-// ── R2-WEB（review2 P0）：草图编辑入口的 v2/非法身份写门 ────────────────────
-// 双击路径原本已有 featureEditBlocked；右键草图行「编辑…」与特征行
-// 「编辑 <基础草图>…」绕过 handleEditSketch 的写门，必须同门 fail-closed：
-// v2 草图（paramsVersion:2）不得打开 legacy 草图编辑（即 legacy updateSketch
-// 写通道）；非法 v2 身份行同样禁入。
-describe('R2-WEB review2：v2 草图行编辑入口 fail-closed（右键两路）', () => {
+// ── R2-WEB（review2，S3 重写）：v2 草图编辑入口走 v2-only 路由 ─────────────
+// ADR-FT-08 S3 后，合法 v2 草图行不再被 legacy 写门禁用：入口（双击/右键
+// 「编辑…」/特征行「编辑 <基础草图>…」）统一经 getSketchDesign 探针直达 v2；
+// 非法 v2 身份行仍 fail-closed。无连接时入口以稳定错误收口，零进入、零 legacy
+// 对话框。
+describe('R2-WEB review2：v2 草图编辑入口 v2-only 路由 + 非法身份 fail-closed', () => {
   const V2_SKETCH_ROWS: FeatureTreeEntry[] = [
     {
       id: 'v2sk', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0,
@@ -1789,32 +1814,38 @@ describe('R2-WEB review2：v2 草图行编辑入口 fail-closed（右键两路�
     },
   ];
 
-  it('右键 v2 草图行「编辑…」：禁用 + 可见原因，点击不进入草图模式/不写 store', () => {
+  it('右键 v2 草图行「编辑…」：入口启用（v2-only）；无连接点击 → 稳定错误、零进入', async () => {
+    const user = userEvent.setup();
     render(<FeatureTree entries={V2_SKETCH_ROWS} />);
     fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
     const menu = screen.getByRole('menu', { name: '特征菜单' });
     const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
-    expect(edit.disabled).toBe(true);
-    expect(edit.getAttribute('title')).toBeTruthy();
-    fireEvent.click(edit);
+    expect(edit.disabled).toBe(false);
+    await user.click(edit);
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/connection-unavailable');
+    expect(error.getAttribute('data-v2-error-path')).toBe('sketch:v2sk');
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
     expect(usePartStudioStore.getState().sketch.activeSketchId).toBeNull();
     expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
   });
 
-  it('特征行「编辑 <基础草图>…」指向 v2 草图：禁用 + 可见原因，点击不进入草图模式', () => {
+  it('特征行「编辑 <基础草图>…」指向 v2 草图：入口启用；无连接同一 fail-closed', async () => {
+    const user = userEvent.setup();
     render(<FeatureTree entries={V2_SKETCH_ROWS} />);
     fireEventContextMenu(screen.getByTestId('tree-row-f1'));
     const menu = screen.getByRole('menu', { name: '特征菜单' });
     const editProfile = within(menu).getByTestId('tree-menu-edit-profile-sketch') as HTMLButtonElement;
-    expect(editProfile.disabled).toBe(true);
-    expect(editProfile.getAttribute('title')).toBeTruthy();
-    fireEvent.click(editProfile);
+    expect(editProfile.disabled).toBe(false);
+    await user.click(editProfile);
+    const error = await screen.findByTestId('part-studio-sketch-edit-entry-error');
+    expect(error.getAttribute('data-v2-error')).toBe('web-sketch-v2-edit-entry/connection-unavailable');
+    expect(error.getAttribute('data-v2-error-path')).toBe('sketch:v2sk');
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
     expect(usePartStudioStore.getState().sketch.activeSketchId).toBeNull();
   });
 
-  it('非法 v2 身份草图行：两路均禁用（稳定 writeBlocked 原因）', () => {
+  it('非法 v2 身份草图行：编辑…禁用（稳定 writeBlocked 原因）；合法 v2 基础草图项保持启用', () => {
     render(<FeatureTree entries={V2_SKETCH_ROWS} />);
     fireEventContextMenu(screen.getByTestId('tree-row-badsk'));
     let menu = screen.getByRole('menu', { name: '特征菜单' });
@@ -1825,10 +1856,9 @@ describe('R2-WEB review2：v2 草图行编辑入口 fail-closed（右键两路�
 
     fireEventContextMenu(screen.getByTestId('tree-row-f1'));
     menu = screen.getByRole('menu', { name: '特征菜单' });
-    // f1 仍指向 v2sk（合法 v2）——非法行不改变基础草图解析；编辑门只按
-    // 目标行身份判定（v2sk 仍被禁）。
+    // f1 指向合法 v2 行 v2sk——v2-only 路由放行（非法行不影响基础草图解析）。
     const editProfile = within(menu).getByTestId('tree-menu-edit-profile-sketch') as HTMLButtonElement;
-    expect(editProfile.disabled).toBe(true);
+    expect(editProfile.disabled).toBe(false);
   });
 });
 
@@ -1905,34 +1935,19 @@ describe('R2-WEB-WRITE：特征编辑入口三态门（VITE_RPC_V2_WRITE_MODE）
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
-  it('enforce 下 v2 草图行仍禁入 legacy 草图编辑（更新管道不写 v2 草图）', () => {
-    vi.stubEnv('VITE_RPC_V2_WRITE_MODE', 'enforce');
-    render(<FeatureTree entries={[{
-      id: 'sv2',
-      featureType: 'sketch',
-      orderKey: 1,
-      suppressed: false,
-      status: 0,
-      params: { entities: [], constraints: [] },
-      featureInstanceId: featureInstanceId as FeatureTreeEntry['featureInstanceId'],
-      refVersion: 2,
-      paramsVersion: 2,
-      paramsDigest,
-    }]} />);
-    fireEventContextMenu(screen.getByTestId('tree-row-sv2'));
-    const menu = screen.getByRole('menu', { name: '特征菜单' });
-    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
-    expect(edit.disabled).toBe(true);
-  });
+  // ADR-FT-08 S3 移除：原「enforce 下 v2 草图行仍禁入 legacy 草图编辑」用例的
+  // 行为已被产品路线删除——v2 草图行现在由 v2-only 路由（getSketchDesign 探针）
+  // 直达编辑，不再依赖 VITE_RPC_V2_WRITE_MODE 的 legacy 写门。入口 fail-closed
+  // 覆盖见上方 R2-WEB review2（无连接）与 W-16（非法身份/探针失败）。
 });
 
-// ── W-16（default-off）：v2 草图编辑入口 ─────────────────────────────────────
-// 仅当 VITE_SKETCH_V2_EDITOR=enforce 且 VITE_SKETCH_V2_MODE≠off 时启用：
+// ── W-16（S3：固定 v2 路由）：v2 草图编辑入口 ───────────────────────────────
 // 三路编辑入口（双击 / 右键「编辑…」/ 特征行「编辑 <基础草图>…」）先经只读
 // getSketchDesign 探针；v2 → enterSketch + v2 design 平面、不开 legacy 对话框；
 // not-v2/migration-required → legacy 原路径；其它不可读/非法 → 本地化错误、
-// 零进入。默认/off/shadow 构建零探针、逐字不变。
-describe('W-16：v2 草图编辑入口（default-off）', () => {
+// 零进入。S3 起 VITE_SKETCH_V2_EDITOR / VITE_SKETCH_V2_MODE 不再读取：产品
+// 路由固定 enforce（下方固定路由用例钉死 env off 也不关闭入口）。
+describe('W-16：v2 草图编辑入口（固定 v2 路由）', () => {
   const DESIGN_FRAME = {
     origin: { x: 1, y: 2, z: 3 },
     xAxis: { x: 1, y: 0, z: 0 },
@@ -2014,54 +2029,27 @@ describe('W-16：v2 草图编辑入口（default-off）', () => {
     vi.restoreAllMocks();
   });
 
-  it('默认 off：v2 行仍禁入、零 getSketchDesign；v1 双击走原对话框（逐字不变）', async () => {
-    const user = userEvent.setup();
-    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
-    renderTree();
-    fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
-    const menu = screen.getByRole('menu', { name: '特征菜单' });
-    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
-    expect(edit.disabled).toBe(true);
-    expect(edit.getAttribute('title')).toBeTruthy();
-    fireEvent.mouseDown(document.body);
-    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
-    expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
-    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v1sk');
-    expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(FRONT_PLANE_DTO);
-    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'v1sk' });
-    expect(stub.getSketchDesign).not.toHaveBeenCalled();
-  });
-
-  it('editor shadow：零探针、v2 行仍禁入（行为逐字不变）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'shadow');
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    const user = userEvent.setup();
-    const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
-    renderTree();
-    fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
-    const menu = screen.getByRole('menu', { name: '特征菜单' });
-    expect((within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement).disabled)
-      .toBe(true);
-    fireEvent.mouseDown(document.body);
-    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
-    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'v1sk' });
-    expect(stub.getSketchDesign).not.toHaveBeenCalled();
-  });
-
-  it('editor enforce 但只读 VITE_SKETCH_V2_MODE=off：零探针、v2 行仍禁入', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+  // S3 重写：原「默认 off / editor shadow / enforce+mode off」三个 env 门用例
+  // 的行为已被产品路线移除——VITE_SKETCH_V2_EDITOR / VITE_SKETCH_V2_MODE 不再
+  // 读取，入口固定走 v2 路由。以下用例钉死「env off 也不关闭入口」。
+  it('默认固定 enforce（env off 不再读取）：v2 行「编辑…」可用、双击经 design read 直达 v2', async () => {
+    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'off');
     vi.stubEnv('VITE_SKETCH_V2_MODE', 'off');
     const user = userEvent.setup();
     const stub = stubDesign(designWithResolvedFrame(DESIGN_FRAME));
     renderTree();
     fireEventContextMenu(screen.getByTestId('tree-row-v2sk'));
     const menu = screen.getByRole('menu', { name: '特征菜单' });
-    expect((within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement).disabled)
-      .toBe(true);
+    const edit = within(menu).getByRole('menuitem', { name: '编辑…' }) as HTMLButtonElement;
+    expect(edit.disabled).toBe(false);
     fireEvent.mouseDown(document.body);
-    await user.dblClick(screen.getByTestId('tree-row-v1sk'));
-    expect(usePartStudioStore.getState().dialog).toMatchObject({ active: 'sketch', sketchId: 'v1sk' });
-    expect(stub.getSketchDesign).not.toHaveBeenCalled();
+    await user.dblClick(screen.getByTestId('tree-row-v2sk'));
+    await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+    const sketch = usePartStudioStore.getState().sketch;
+    expect(sketch.activeSketchId).toBe('v2sk');
+    expect(sketch.activeSketchPlane).toEqual(DESIGN_PLANE_DTO);
+    expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
+    expect(stub.getSketchDesign).toHaveBeenCalledWith('test.bim', 'v2sk');
   });
 
   it('双击 v2 行：enterSketch + v2 design 平面；不开 legacy 对话框、零 legacy 写', async () => {
@@ -2122,16 +2110,16 @@ describe('W-16：v2 草图编辑入口（default-off）', () => {
   });
 
   it.each(['sketch/not-v2', 'sketch/migration-required'])(
-    'enforce 下 v1 探针为 %s → legacy 原路径（params 平面 + SketchDialog）',
+    'enforce 下 v1 探针为 %s → legacy 只读画布（params 平面，不打开 SketchDialog）',
     async (code) => {
       enableV2EditEntry();
       const user = userEvent.setup();
       const stub = stubDesign(sketchV2OutputDesignUnavailable(code));
       renderTree();
       await user.dblClick(screen.getByTestId('tree-row-v1sk'));
-      await waitFor(() => expect(usePartStudioStore.getState().dialog)
-        .toMatchObject({ active: 'sketch', sketchId: 'v1sk' }));
-      expect(usePartStudioStore.getState().sketch.isActive).toBe(true);
+      await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+      // ADR-FT-08 S3：legacy 只读画布，不打开 legacy SketchDialog。
+      expect(usePartStudioStore.getState().dialog).toEqual({ active: null });
       expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('v1sk');
       expect(usePartStudioStore.getState().sketch.activeSketchPlane).toEqual(FRONT_PLANE_DTO);
       expect(stub.getSketchDesign).toHaveBeenCalledWith('test.bim', 'v1sk');

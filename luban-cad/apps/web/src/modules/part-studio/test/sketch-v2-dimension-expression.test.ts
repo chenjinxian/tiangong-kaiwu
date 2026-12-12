@@ -30,9 +30,10 @@ function variable(
   return { id: `var-${name}`, name, expression, ...(type === undefined ? {} : { type }) };
 }
 
-describe('Phase A：VITE_SKETCH_V2_DIMENSION_EXPRESSIONS 解析（default off）', () => {
-  it('缺省/空串/false → off（无诊断）；off/enforce 大小写与 trim 归一', () => {
-    expect(resolveSketchV2DimensionExpressionMode(undefined)).toEqual({ mode: 'off' });
+describe('Phase A：VITE_SKETCH_V2_DIMENSION_EXPRESSIONS 解析（产品路由固定 enforce）', () => {
+  it('不带参数 → enforce（固定产品路线）；空串/off → off；off/enforce 大小写与 trim 归一', () => {
+    expect(resolveSketchV2DimensionExpressionMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2DimensionExpressionMode(undefined)).toEqual({ mode: 'enforce' });
     expect(resolveSketchV2DimensionExpressionMode('')).toEqual({ mode: 'off' });
     expect(resolveSketchV2DimensionExpressionMode('off')).toEqual({ mode: 'off' });
     expect(resolveSketchV2DimensionExpressionMode(' OFF ')).toEqual({ mode: 'off' });

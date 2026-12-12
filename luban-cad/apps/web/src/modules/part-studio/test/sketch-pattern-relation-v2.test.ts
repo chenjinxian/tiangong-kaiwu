@@ -297,9 +297,11 @@ function expectPlan(
 }
 
 describe('VITE_SKETCH_V2_RELATIONS pattern dispatch / gizmo action', () => {
-  it('reuses the single relations flag (off/enforce/invalid fail-closed)', () => {
-    expect(resolveSketchV2RelationsMode(undefined)).toEqual({ mode: 'off' });
+  it('fixed product route defaults to enforce; explicit off/invalid still fail-closed', () => {
+    expect(resolveSketchV2RelationsMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2RelationsMode(undefined)).toEqual({ mode: 'enforce' });
     expect(resolveSketchV2RelationsMode(' ENFORCE ').mode).toBe('enforce');
+    expect(resolveSketchV2RelationsMode('off').mode).toBe('off');
     expect(resolveSketchV2RelationsMode('banana').mode).toBe('off');
   });
 

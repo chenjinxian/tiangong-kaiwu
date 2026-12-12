@@ -45,10 +45,16 @@ afterEach(() => {
 });
 
 describe('D3 v2 delete gate（复用 W-03 组合，不新增 flag）', () => {
-  it('缺省/非法 = off；enforce+enforce = on；v2 mode=off/shadow 或 editor shadow = off', () => {
-    expect(resolveSketchV2DeleteGate(undefined, undefined)).toMatchObject({
-      enabled: false, editorMode: 'off', v2Mode: 'off',
+  it('S3 产品缺省 = enforce+enforce（on）；显式非法/降级输入仍 fail closed', () => {
+    // ADR-FT-08 S3：删除门与创建门同一组合，产品调用恒 enforce（env 不读）。
+    expect(resolveSketchV2DeleteGate()).toMatchObject({
+      enabled: true, editorMode: 'enforce', v2Mode: 'enforce',
     });
+    expect(resolveSketchV2DeleteGate(undefined, undefined)).toMatchObject({
+      enabled: true, editorMode: 'enforce', v2Mode: 'enforce',
+    });
+    // 显式 raw（仅测试/工具可达）：enforce+enforce on；v2 off/shadow 仍 off
+    // 视 editor（shadow 不是 enforce）；非法值全部 fail closed。
     expect(resolveSketchV2DeleteGate('enforce', 'enforce').enabled).toBe(true);
     expect(resolveSketchV2DeleteGate('enforce', 'shadow').enabled).toBe(true);
     expect(resolveSketchV2DeleteGate('enforce', 'off').enabled).toBe(false);

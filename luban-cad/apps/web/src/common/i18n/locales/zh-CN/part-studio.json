@@ -2743,6 +2743,10 @@
     "failed": "自动保存失败：{{message}}",
     "undoBoundary": "已同步到云端；撤销历史从本次同步后开始。"
   },
+  "documentReadonly": {
+    "banner": "v1 文档（只读）：v2-only 产品路线下不可编辑。",
+    "sketchBanner": "v1 草图（只读）：v2-only 产品路线下不可编辑。"
+  },
   "expression": {
     "errors": {
       "empty": "表达式为空",

@@ -183,7 +183,7 @@ describe('B6 M-A5 T2：树变异 applyOp 接线（Sidebar handlers）', () => {
     );
   });
 
-  it('草图删除：直接删除 → applyOp deleteSketch（sketchId=行 id，不带 targetBodyId）', async () => {
+  it('草图删除：无 v2 删除通道（无连接）→ 稳定 Error toast、零 applyOp（不回落 legacy deleteSketch）', async () => {
     const user = userEvent.setup();
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     renderSidebar({
@@ -191,24 +191,31 @@ describe('B6 M-A5 T2：树变异 applyOp 接线（Sidebar handlers）', () => {
       entries: [{ id: 'sk1', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0, params: {} }],
     });
     await deleteViaTree(user, 'tree-row-sk1');
-    expect(applyOp).toHaveBeenCalledTimes(1);
-    expect(applyOp.mock.calls[0]![0]).toEqual({ kind: 'deleteSketch', sketchId: 'sk1' });
-    expect(lastToast()).toMatchObject({ priority: 1, briefMessage: '已删除 草图 1' });
+    // S3 v2-only：草图删除固定走 v2 分类门；无连接 → fail-closed，不发 legacy op。
+    expect(applyOp).not.toHaveBeenCalled();
+    const toast = lastToast();
+    expect(toast.priority).toBe(10);
+    expect(toast.briefMessage).toContain('web-sketch-v2-delete/connection-unavailable');
+    expect(toast.briefMessage).toContain('v2 草图删除通道不可用');
   });
 
-  it('草图删除被特征引用 → 后端拒收文案进 Error toast（不静默）', async () => {
+  it('草图删除：设计读失败 → 稳定 Error toast（不静默）、零 applyOp/零 legacy', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({
-      ok: false,
-      error: '草图被特征引用，不可删除（引用方: 0x5）',
-    }));
+    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
+      getSketchDesign: vi.fn(async () => {
+        throw new Error('rpc down');
+      }),
+    } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
     renderSidebar({
       applyOp,
+      connection: { key: 'test.bim' },
       entries: [{ id: 'sk1', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0, params: {} }],
     });
     await deleteViaTree(user, 'tree-row-sk1');
-    expect(lastToast()).toMatchObject({ priority: 10 });
-    expect(lastToast().briefMessage).toContain('草图被特征引用');
+    await waitFor(() => expect(lastToast().priority).toBe(10));
+    expect(lastToast().briefMessage).toContain('web-sketch-v2-delete/design-read-failed');
+    expect(applyOp).not.toHaveBeenCalled();
   });
 
   it('特征删除：无源映射 → 载荷省略 targetBodyId（不猜测；N≤1 legacy 语义）', async () => {
@@ -910,10 +917,10 @@ describe('W44 S13：树草图行粘贴到草图中（新鲜读面 + 一次 updat
   });
 });
 
-// D3（default-off）：树草图删除在 v2 UI gate 开启时先 getSketchDesign 分类——
+// D3（S3：gate 固定 enforce）：树草图删除先 getSketchDesign 分类——
 // v2 → HITL 确认 → deleteSketchV2（canonical id + 当前设计 pins + 每次新 key）；
-// v1 → 原 legacy deleteSketch；blocked → 稳定错误、零写；失败（disabled/
-// referenced-by-feature + referrers）无 legacy 回退。gate off 逐字不变。
+// v1 → 原 legacy deleteSketch（分类确认后）；blocked → 稳定错误、零写；失败
+// （disabled/referenced-by-feature + referrers）无 legacy 回退。env 门不再读取。
 describe('D3：v2 草图树删除（gate-enforce）', () => {
   const V2_SKETCH_ENTRY: FeatureTreeEntry = {
     id: 'v2sk', featureType: 'sketch', orderKey: 1, suppressed: false, status: 0,
@@ -1129,7 +1136,10 @@ describe('D3：v2 草图树删除（gate-enforce）', () => {
     expect(applyOp).not.toHaveBeenCalled();
   });
 
-  it('默认 off：零 getSketchDesign/零 deleteSketchV2，legacy deleteSketch 逐字不变', async () => {
+  it('env off 不再读取：草图删除仍走固定 v2 分类路由（HITL 对话框；零 legacy deleteSketch）', async () => {
+    // S3：VITE_SKETCH_V2_EDITOR / VITE_SKETCH_V2_MODE 不再读取——删除门固定
+    // enforce。原「默认 off：零分类、legacy deleteSketch 逐字不变」的行为已被
+    // 产品路线移除（legacy 草图删除仅经 v2 分类为 legacy 后才可达）。
     vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'off');
     vi.stubEnv('VITE_SKETCH_V2_MODE', 'off');
     const user = userEvent.setup();
@@ -1143,9 +1153,12 @@ describe('D3：v2 草图树删除（gate-enforce）', () => {
       connection: { key: 'test.bim' },
     });
     await triggerDelete(user);
-    await waitFor(() => expect(applyOp).toHaveBeenCalledTimes(1));
-    expect(applyOp.mock.calls[0]![0]).toEqual({ kind: 'deleteSketch', sketchId: 'v2sk' });
-    expect(getSketchDesign).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('v2-sketch-delete-dialog')).toBeDefined();
+    expect(getSketchDesign).toHaveBeenCalledWith('test.bim', 'v2sk');
+    expect(applyOp).not.toHaveBeenCalled();
     expect(deleteSketchV2).not.toHaveBeenCalled();
+    // 取消 HITL → 零删除、无遗留对话框。
+    await user.click(screen.getByTestId('v2-sketch-delete-cancel'));
+    expect(screen.queryByTestId('v2-sketch-delete-dialog')).toBeNull();
   });
 });

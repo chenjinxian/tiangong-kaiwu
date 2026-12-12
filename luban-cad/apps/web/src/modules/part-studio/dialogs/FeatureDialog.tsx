@@ -499,6 +499,8 @@ export interface FeatureDialogProps {
    * 缺省 true（壳期/纯展示语义保持——无写路径可关；生产宿主恒显式传参）。
    */
   canEdit?: boolean;
+  /** ADR-FT-08 S3：产品 v2-only 路径；legacy 草图为只读（不提交 v1 refs）。 */
+  v2OnlyProductRoute?: boolean;
   /** 初始实体 chips（RPC 接线前由宿主注入；缺省空集）。 */
   entities?: readonly FeatureDialogEntity[];
   /**
@@ -885,6 +887,7 @@ export function FeatureDialog({
   connection,
   leaseOk,
   canEdit = true,
+  v2OnlyProductRoute = false,
   entities,
   sketches,
   features = EMPTY_FEATURES,
@@ -1199,6 +1202,7 @@ export function FeatureDialog({
   );
   // 提交态（M4-T6）：提交中禁重入；错误就地 Alert（六态 error，对话框不关）。
   const [submitting, setSubmitting] = React.useState(false);
+  const [legacySketchReadOnly, setLegacySketchReadOnly] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>(undefined);
   // 卸载守卫：pending 期间宿主关闭（✗）后的迟到回包不得再 setState。
   // StrictMode 正确形态（T8 真栈冒烟修正，同 SketchDialog——原形态 dev 双挂载后
@@ -2469,6 +2473,7 @@ export function FeatureDialog({
     }
     setRegionsLoading(true);
     setRegionsError(undefined);
+    setLegacySketchReadOnly(false);
     const scopeArgs: [] | [string] = partStudioId === undefined ? [] : [partStudioId];
     const client = LubanFeatureRpcInterface.getClient();
     const failV2Output = (issue: SketchV2OutputUiIssue): void => {
@@ -2550,6 +2555,14 @@ export function FeatureDialog({
       setRegionsLoading(false);
     };
     const fetchLegacy = (enforceV2: boolean): void => {
+      if (enforceV2 && v2OnlyProductRoute) {
+        setLegacySketchReadOnly(true);
+        setRegionsError(
+          `web-sketch-v2-output/legacy-sketch-read-only @ sketch:${selectedSketchId}`,
+        );
+      } else {
+        setLegacySketchReadOnly(false);
+      }
       client.getSketch(connectionKey, selectedSketchId, ...scopeArgs).then(
         (sketch) => {
           if (regionsEpochRef.current !== epoch) return; // 迟写丢弃（身份已切换）
@@ -3814,6 +3827,7 @@ export function FeatureDialog({
   // W42 S11：存量倒角 mode 0/1/4（及未知）为诚实只读——✓/成品一律禁用，
   // 关闭出口只留取消。
   const submitDisabled = submitting || editReadOnly || !canEdit || chamferModeUnsupported
+    || legacySketchReadOnly
     || v2EditBlocked || createBlocked
     || !sketchReady || !filletReady
     || !draftReady || !thinThicknessValid || !endOffsetValid || expressionFieldsInvalid
@@ -4210,7 +4224,7 @@ export function FeatureDialog({
     // featureMirror 特征作用域覆盖提交类型；其余保持 effectiveFeatureType
     // （booleanAdd/Subtract 的 booleanScope 映射在此生效）。
     const submittedFeatureType = mirrorChannel && mirrorScope === 'feature' ? 'featureMirror' : effectiveFeatureType;
-    const canSubmit = applyOp !== undefined && submittedFeatureType !== undefined
+    const canSubmit = applyOp !== undefined && submittedFeatureType !== undefined && !legacySketchReadOnly
       && (mode === 'new' || (mode === 'edit' && featureId !== undefined));
     if (!canSubmit) {
       onConfirm?.(buildResult());

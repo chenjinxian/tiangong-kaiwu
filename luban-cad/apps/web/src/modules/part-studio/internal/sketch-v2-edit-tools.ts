@@ -26,7 +26,8 @@
  *   用同批 `draftVertex` 共享；受影响约束显式删除并在报告中列出（不静默重绑/
  *   复制）。仅 coincident（非共享顶点身份）连接的端点会开环 → fail-closed。
  * - 拓扑保持路径不删/不翻转约束（D-R4）：solver over/failed → 后端零写。
- * - C2-W08 A1（`VITE_SKETCH_V2_EXTEND_ENDPOINT_MERGE`，**默认 off**）：当延伸
+ * - C2-W08 A1（端点身份合并，ADR-FT-08 / S3 **固定 off**，SK-C13 配对前不启用；
+ *   env 不再读取，显式 `raw` 仅供单测）：当延伸
  *   交点落在边界 line/arc 的 start/end 端点容差内（`geometricClosureTolerance`，
  *   与 W-08 同一容差）时，同一批次 `updateEntity` 源端点 + `mergeVertices` 与
  *   边界端点合并为同一持久 `SketchVertexId`；目标 entity 不分割/不删除、0 新
@@ -186,8 +187,10 @@ export function sketchV2EditToolIssueToast(issue: SketchV2EditToolIssue): string
 }
 
 /**
- * C2-W08 A1 端点身份合并运行门（`VITE_SKETCH_V2_EXTEND_ENDPOINT_MERGE`）。
- * 缺省 off；非法值 fail-closed 到 off 并给出稳定诊断；不改变 v1/off 路径。
+ * C2-W08 A1 端点身份合并运行门（ADR-FT-08 / S3 固定 `off`；SK-C13 配对前不启用）。
+ * **产品调用方不传参** → 固定 off；`import.meta.env.VITE_SKETCH_V2_EXTEND_ENDPOINT_MERGE`
+ * 不再读取。显式 `raw` 参数仅供单元测试覆盖 off/enforce/非法值解析：空串 →
+ * off（无诊断）；非法值 fail-closed 到 off 并给出稳定诊断；不改变 v1/off 路径。
  */
 export type SketchV2ExtendEndpointMergeMode = 'off' | 'enforce';
 
@@ -197,7 +200,7 @@ export interface SketchV2ExtendEndpointMergeModeResolution {
 }
 
 export function resolveSketchV2ExtendEndpointMergeMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_EXTEND_ENDPOINT_MERGE,
+  raw: string | undefined = 'off',
 ): SketchV2ExtendEndpointMergeModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };

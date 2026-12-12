@@ -10,20 +10,24 @@
 //     草图通道（sketches/connectionKey 透传 → {sketchId, regions,
 //     profile:[]}——M6-c T3 面域寻址升级多选数组，getSketch 面域读面替身）；
 //  3) sketch 寻址：SketchDialog 照旧按 dialog.active==='sketch' 渲染；
-//     M6-a T4 起 sketch 提交链同款接线（✓ → applyOp 收 insertSketch →
-//     真 sketchId 入 store → closeDialog；canEdit=false → ✓ 禁用）。
+//     S3 起创建唯一走 createSketchV2（✓ → 严格 v2 create 回执 →
+//     sketchElementId 入 store；canEdit=false → ✓ 禁用）；legacy insertSketch
+//     通道已退役（fail-closed，不回落）。
 //
 // 定位：宿主接线验收层；@itwin/core-frontend 模块级 mock（零真实查看器），
 // 真实 store/i18n 参与（setup.ts 全局词库兜底，zh-CN 基线）。
 
 import type { RefObject } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as viewerApi from '@luban-cad/viewer';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ITwinError } from '@itwin/core-bentley';
 import type { BriefcaseConnection } from '@itwin/core-frontend';
 import type {
   BodyInfo,
+  CreateSketchV2RequestV1,
+  CreateSketchV2ResultV1,
   FeatureOp,
   FeatureOpResult,
   FeatureTreeEntry,
@@ -39,9 +43,33 @@ import { clearSketchClipboard, copySketchById } from '../internal/sketch-clipboa
 import { docVersionDenialMessage } from './doc-version-denial.js';
 
 // M6-a T6：面域读面 RPC 替身（FeatureDialog 拉伸草图通道 getSketch 直调）。
+// S3 v2-only：enforce 路线先经 getSketchDesign 严格判定；legacy 行（本文件
+// 的 v1 面域夹具）必须由 element-id unavailable 信封分类回 legacy。
 const featureRpc = vi.hoisted(() => ({
   getSketch: vi.fn(),
+  getSketchDesign: vi.fn(),
 }));
+
+/** `getSketchDesign` 的元素 id 寻址 unavailable 信封（W-16 分类为 legacy 行）。 */
+function legacyDesignUnavailable(sketchElementId = '0x20000000001'): Record<string, unknown> {
+  return { kind: 'unavailable', sketchElementId, code: 'sketch/not-v2' };
+}
+
+/** 合法 createSketchV2 成功回执（shared 严格 parser 同源形状）。 */
+function createSketchV2Success(sketchElementId: string): CreateSketchV2ResultV1 {
+  return {
+    ok: true,
+    kind: 'v2',
+    sketchElementId,
+    sketchId: `lbid_${'5'.repeat(32)}`,
+    sketchRevision: 1,
+    designHash: `sha256:${'b'.repeat(64)}`,
+    journalSeq: 4,
+    baseRevision: 0,
+    idMap: [],
+    solve: { status: 'solved', dof: 0, outputEligible: true, diagnostics: [] },
+  } as unknown as CreateSketchV2ResultV1;
+}
 
 vi.mock('@luban-cad/shared', async (importOriginal) => ({
   // ADR-0017：display-actions 消费 shared RENDER_DEFAULTS/rgbToHex；保留真实导出，
@@ -220,9 +248,11 @@ function renderCanvas(
     connection?: BriefcaseConnection;
     bodies?: readonly BodyInfo[];
     canEdit?: boolean;
+    legacyDocumentReadOnly?: boolean;
     featureEntries?: readonly FeatureTreeEntry[];
     featureParams?: unknown;
     sketchSystem?: UseSketchSystem;
+    createSketchV2?: (request: CreateSketchV2RequestV1) => Promise<CreateSketchV2ResultV1>;
     variables?: readonly unknown[];
     variablesLoading?: boolean;
     variablesReady?: boolean;
@@ -235,6 +265,7 @@ function renderCanvas(
     <PartStudioCanvas
       viewportRef={{ current: null } as RefObject<HTMLDivElement>}
       applyOp={applyOp}
+      createSketchV2={opts?.createSketchV2}
       sketches={opts?.sketches}
       bodies={opts?.bodies}
       featureEntries={opts?.featureEntries}
@@ -247,6 +278,7 @@ function renderCanvas(
       variablesError={opts?.variablesError}
       onRefreshVariables={opts?.onRefreshVariables}
       canEdit={opts?.canEdit ?? true}
+      legacyDocumentReadOnly={opts?.legacyDocumentReadOnly ?? false}
       connection={
         opts?.connection
           ?? (opts?.connectionKey ? ({ key: opts.connectionKey } as unknown as BriefcaseConnection) : undefined)
@@ -274,6 +306,9 @@ function treeEntry(id: string, featureType: string, orderKey: number): FeatureTr
 beforeEach(() => {
   vi.clearAllMocks();
   featureRpc.getSketch.mockReset();
+  // S3 v2-only：FeatureDialog 先严格读 v2 设计。本文件的草图夹具是 v1 行，
+  // 缺省按 element-id unavailable 分类回 legacy（各 v2 用例自行覆写）。
+  featureRpc.getSketchDesign.mockReset().mockResolvedValue(legacyDesignUnavailable());
   subEntityDeleteMock.mockReset().mockResolvedValue(undefined);
   readBrepFaceHandleMock.mockReset();
   mocks.viewport = null;
@@ -506,8 +541,9 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
     expect(usePartStudioStore.getState().dialog.active).toBeNull();
   });
 
-  it('ADR-0017 Stage D：草图对话框期间拾取单个面 → 「模型面」平面选项；选面即携带平面快照创建', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-face' }));
+  it('ADR-0017 Stage D：草图对话框期间拾取单个面 → 「模型面」平面选项；选面即携带平面快照经 createSketchV2 创建', async () => {
+    const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1) =>
+      createSketchV2Success('sk-face'));
     readBrepFaceHandleMock.mockResolvedValue({
       bodyKey: 'body-1',
       subEntityId: 6,
@@ -515,7 +551,7 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
       normal: [0, 0, 1],
       loops: [[{ kind: 'line', p0: [0, 0, 10], p1: [20, 0, 10] }]],
     });
-    renderCanvas(applyOp, { connectionKey: 'briefcase-key' });
+    renderCanvas(undefined, { connectionKey: 'briefcase-key', createSketchV2 });
     act(() => {
       usePartStudioStore.getState().openSketchDialog();
     });
@@ -533,18 +569,22 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
     const dialog = withinDialog().getByTestId('part-studio-sketch-dialog');
     await waitFor(() =>
       expect(within(dialog).getByTestId('sketch-plane-chip').textContent).toContain('模型面'));
-    // 选面即自动创建（Onshape 拾取流程；字段无下拉）。
+    // 选面即自动创建（Onshape 拾取流程；字段无下拉）。S3 起唯一新建路线是
+    // createSketchV2：平面快照映射为右手正交 frame 随严格请求下发。
     await waitFor(() =>
-      expect(applyOp).toHaveBeenCalledWith({
-        kind: 'insertSketch',
-        entities: [],
-        constraints: [],
+      expect(createSketchV2).toHaveBeenCalledWith({
+        requestVersion: 1,
+        name: '草图 1',
         plane: {
           origin: { x: 0, y: 0, z: 10 },
+          xAxis: { x: 1, y: 0, z: 0 },
+          yAxis: { x: 0, y: 1, z: 0 },
           normal: { x: 0, y: 0, z: 1 },
-          xDir: { x: 1, y: 0, z: 0 },
         },
+        idempotencyKey: expect.any(String),
       }));
+    await waitFor(() =>
+      expect(usePartStudioStore.getState().sketch.activeSketchId).toBe('sk-face'));
   });
 
   it('Stage D：非平面/读取失败 → Error toast、不设平面、✓ 仍禁用（不编造平面）', async () => {
@@ -565,10 +605,11 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
     expect((within(dialog).getByRole('button', { name: '确认' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('sketch 提交链（M6-a T4）：✓ 创建并保持编辑态对话框，再次 ✓ 完成退出', async () => {
+  it('sketch 提交链（M6-a T4）：✓ 经 createSketchV2 创建并保持编辑态对话框，再次 ✓ 完成退出', async () => {
     const user = userEvent.setup();
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-new-1' }));
-    renderCanvas(applyOp);
+    const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1) =>
+      createSketchV2Success('sk-new-1'));
+    renderCanvas(undefined, { createSketchV2 });
     act(() => {
       usePartStudioStore.getState().openSketchDialog();
     });
@@ -578,15 +619,16 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
       usePartStudioStore.getState().selectDatum('top');
     });
     await waitFor(() =>
-      expect(applyOp).toHaveBeenCalledWith({
-        kind: 'insertSketch',
-        entities: [],
-        constraints: [],
+      expect(createSketchV2).toHaveBeenCalledWith({
+        requestVersion: 1,
+        name: '草图 1',
         plane: {
           origin: { x: 0, y: 0, z: 0 },
+          xAxis: { x: 1, y: 0, z: 0 },
+          yAxis: { x: 0, y: 1, z: 0 },
           normal: { x: 0, y: 0, z: 1 },
-          xDir: { x: 1, y: 0, z: 0 },
         },
+        idempotencyKey: expect.any(String),
       }),
     );
     await waitFor(() =>
@@ -612,9 +654,10 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
     expect(usePartStudioStore.getState().sketch.isActive).toBe(false);
   });
 
-  it('M6-a T5：sketch 平面下发——树选「前视」即自动创建 → activeSketchPlane=前视 XZ 面三向量', async () => {
-    const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true, featureId: 'sk-front-1' }));
-    renderCanvas(applyOp);
+  it('M6-a T5：sketch 平面下发——树选「前视」即经 createSketchV2 自动创建 → activeSketchPlane=前视 XZ 面三向量', async () => {
+    const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1) =>
+      createSketchV2Success('sk-front-1'));
+    renderCanvas(undefined, { createSketchV2 });
     act(() => {
       usePartStudioStore.getState().openSketchDialog();
     });
@@ -638,16 +681,17 @@ describe('FeatureDialog 宿主寻址（T6-① key 必办 + 提交链）', () => 
         mirrorEdit: null,
       }),
     );
-    // op 侧 plane 同步下发（T4 口径不变）。
-    expect(applyOp).toHaveBeenCalledWith({
-      kind: 'insertSketch',
-      entities: [],
-      constraints: [],
+    // 创建请求的 plane 是完整右手正交 frame（yAxis = normal × xDir）。
+    expect(createSketchV2).toHaveBeenCalledWith({
+      requestVersion: 1,
+      name: '草图 1',
       plane: {
         origin: { x: 0, y: 0, z: 0 },
+        xAxis: { x: 1, y: 0, z: 0 },
+        yAxis: { x: 0, y: 0, z: -1 },
         normal: { x: 0, y: 1, z: 0 },
-        xDir: { x: 1, y: 0, z: 0 },
       },
+      idempotencyKey: expect.any(String),
     });
   });
 
@@ -915,6 +959,7 @@ const HOVER_SKETCH: SketchDto = {
 };
 const HOVER_SKETCH_SYSTEM = {
   activeSketch: HOVER_SKETCH,
+  legacyReadOnly: false,
   loading: false,
   applyUpdate: vi.fn(),
   applyConstraintValue: vi.fn(),
@@ -1013,6 +1058,7 @@ describe('W41 S10：树复制草图 → 草图内粘贴', () => {
     const applyUpdate = vi.fn(async () => ({ ok: true }));
     const system = {
       activeSketch: COPY_PASTE_SKETCH,
+      legacyReadOnly: false,
       loading: false,
       applyUpdate,
       applyConstraintValue: vi.fn(),
@@ -1052,6 +1098,7 @@ describe('W41 S10：树复制草图 → 草图内粘贴', () => {
     const applyUpdate = vi.fn(async () => ({ ok: true }));
     const system = {
       activeSketch: COPY_PASTE_SKETCH,
+      legacyReadOnly: false,
       loading: false,
       applyUpdate,
       applyConstraintValue: vi.fn(),
@@ -1096,6 +1143,7 @@ describe('W31-A（2026-11-17）：尺寸菜单驱动/从动切换宿主接线', 
     });
     const system = {
       activeSketch,
+      legacyReadOnly: false,
       loading: false,
       applyUpdate,
       applyConstraintValue: vi.fn(),
@@ -1188,6 +1236,26 @@ describe('B6 M-A5.2：面/边删除宿主动作', () => {
     expect(mocks.outputMessage).toHaveBeenCalledWith(
       expect.objectContaining({ briefMessage: '面/边已删除' }),
     );
+  });
+
+  it('legacy 文档：edge 删除菜单项禁用，零 HITL/零 deleteSelectedSubEntity', async () => {
+    const user = userEvent.setup();
+    const connection = { key: 'k' } as unknown as BriefcaseConnection;
+    renderCanvas(undefined, { connection, legacyDocumentReadOnly: true });
+    act(() => {
+      usePartStudioStore.getState().setCanvasSelection([
+        { kind: 'edge', id: 'edge:2:5', label: '边', ownerBodyKey: '0x18', cacheId: 9 },
+      ]);
+    });
+    fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
+      clientX: 60, clientY: 70,
+    });
+    const menu = screen.getByRole('menu', { name: '画布菜单' });
+    const deleteItem = within(menu).getByRole('menuitem', { name: '删除' }) as HTMLButtonElement;
+    expect(deleteItem.disabled).toBe(true);
+    await user.click(deleteItem);
+    expect(screen.queryByRole('dialog', { name: '删除 边' })).toBeNull();
+    expect(subEntityDeleteMock).not.toHaveBeenCalled();
   });
 
   it('face 选择 → 删除面项 disabled 并明确 blocked-kernel，零 HITL/零 deleteSelectedSubEntity/零 toast', async () => {
@@ -1309,6 +1377,7 @@ describe('PartStudioCanvas ADR-0020 S2：显示表达式投影与提交', () => 
   it('显示表达式开关切换标注 data-labels；表达式 → wholesale updateSketch；数字 → applyConstraintValue', async () => {
     const system = {
       activeSketch: sketchWithExpression,
+      legacyReadOnly: false,
       loading: false,
       applyUpdate: vi.fn(async () => ({ ok: true, featureId: 'sk-a' })),
       applyConstraintValue: vi.fn(async () => ({ ok: true, featureId: 'sk-a' })),
@@ -1364,6 +1433,7 @@ describe('PartStudioCanvas ADR-0020 S3b：变量对话框与内联创建', () =>
   function sketchSystemStub(): UseSketchSystem {
     return {
       activeSketch: VARIABLE_SKETCH,
+      legacyReadOnly: false,
       loading: false,
       applyUpdate: vi.fn(async () => ({ ok: true, featureId: 'sk-a' })),
       applyConstraintValue: vi.fn(async () => ({ ok: true, featureId: 'sk-a' })),
@@ -1816,6 +1886,7 @@ describe('PartStudioCanvas sketch v2 只读读数（default-off）', () => {
   function sketchSystemWith(overrides: Partial<UseSketchSystem>): UseSketchSystem {
     return {
       activeSketch: SKETCH,
+      legacyReadOnly: false,
       loading: false,
       applyUpdate: vi.fn(async () => ({ ok: true })),
       applyConstraintValue: vi.fn(async () => ({ ok: true })),
@@ -1945,5 +2016,25 @@ describe('PartStudioCanvas sketch v2 只读读数（default-off）', () => {
     }));
     const alert = screen.getByTestId('sketch-v2-design-error');
     expect(alert.getAttribute('data-error')).toBe('sketch/not-authorized @ sketchDesign:sk-v2.code');
+  });
+});
+
+
+describe('ADR-FT-08 S3：viewer 全局写门接线', () => {
+  it('legacyDocumentReadOnly → setEditorWriteGuard(blocked=true) 注册并在卸载时清除', () => {
+    const spy = vi.spyOn(viewerApi, 'setEditorWriteGuard');
+    const { unmount } = render(
+      <PartStudioCanvas
+        viewportRef={{ current: null } as RefObject<HTMLDivElement>}
+        canEdit
+        legacyDocumentReadOnly
+      />,
+    );
+    expect(spy).toHaveBeenCalled();
+    const guard = spy.mock.calls[0]?.[0];
+    expect(guard?.()).toBe(true);
+    unmount();
+    expect(spy.mock.calls.at(-1)?.[0]).toBeUndefined();
+    spy.mockRestore();
   });
 });

@@ -2,17 +2,18 @@
  * Copyright (c) LubanCAD. All rights reserved.
  * Licensed under the MIT License.
  *
- * Phase B（默认 off）：v2 尺寸 driving ↔ driven 显式切换
- * （`VITE_SKETCH_V2_DRIVEN_DIMENSIONS=off|enforce`）。
+ * Phase B：v2 尺寸 driving ↔ driven 显式切换（ADR-FT-08 / S3 固定 `enforce`）。
  *
  * 设计依据：`docs/architecture/V2-SKETCH-DIMENSIONS-EXPRESSIONS-DESIGN-2026-12-10.md`
  * §3.4（driven/reference 语义）、§3.7.2（右键切换）。本切片只做 **既有尺寸的
  * 显式切换**；不做过定义自动 driven（§3.5 / Phase C）。
  *
  * 边界（硬约束）：
- * - 门控沿用既有 v2 写门：`resolveSketchDimensionV2Availability`
- *   （`VITE_SKETCH_V2_EDITOR=enforce` + `VITE_SKETCH_V2_MODE≠off` + 活动草图
- *   对应的严格 v2 设计）。本模块的 flag 只控制 UI 可达性，不是第二套写门。
+ * - 产品调用方不传参 → 固定 enforce；`import.meta.env.VITE_SKETCH_V2_DRIVEN_DIMENSIONS`
+ *   不再读取。显式 `raw` 参数仅供单元测试覆盖解析。
+ * - 门控沿用既有 v2 写门：`resolveSketchDimensionV2Availability`（v2 editor
+ *   enforce + v2 读面非 off + 活动草图对应的严格 v2 设计）。本模块的模式只
+ *   控制 UI 可达性，不是第二套写门。
  * - 一次切换 = **一次** `applyV2Edit` = 单个 `updateConstraintDimension` =
  *   一个 undo 组；本地任一失败零派发，服务端失败原样返回（无假成功）。
  * - driving→driven：`driving:false`；若该尺寸已有持久表达式，调用方必须显式
@@ -60,13 +61,15 @@ export interface SketchV2DrivenDimensionModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_DRIVEN_DIMENSIONS`：
- * - 缺省/空串 → off（构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `enforce`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ enforce（固定的产品路线）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|enforce`（trim + 大小写不敏感，同既有 VITE_* 口径）→ 对应模式；
  * - 其它任何非空值 → off + 稳定诊断（绝不猜意图）。
  */
 export function resolveSketchV2DrivenDimensionMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_DRIVEN_DIMENSIONS,
+  raw: string | undefined = 'enforce',
 ): SketchV2DrivenDimensionModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };

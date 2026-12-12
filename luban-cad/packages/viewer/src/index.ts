@@ -4,7 +4,7 @@ export { ensureAccuSnap } from './tools/ensure-accusnap.js';
 // V2 sketch overlay Delete ownership: the app disables the viewer's global
 // DeleteElements shortcut while a v2 edit surface owns Delete/Backspace
 // (default-inactive; undefined keeps the historical dispatch unchanged).
-export { setDeleteShortcutGuard } from './tools/keyboard-shortcuts.js';
+export { setDeleteShortcutGuard, setEditorWriteGuard } from './tools/keyboard-shortcuts.js';
 // M6-a T5：SketchAccuSnap（tools/sketch-accu-snap.ts）经 web-initializer 懒引
 // 注入 startup——不静态引出（ensureEditTools 同款口径：class extends AccuSnap
 // 会把基类存在性强加给每个 barrel 消费方的 core-frontend mock 面）。

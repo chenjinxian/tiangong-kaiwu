@@ -33,6 +33,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { IModelApp, NotifyMessageDetails, OutputMessagePriority } from '@itwin/core-frontend';
+import {
+  isSketchV2DisabledCommand,
+  SKETCH_V2_DISABLED_COMMANDS,
+  sketchV2DisabledCommandMessage,
+} from '../internal/sketch-v2-disabled-commands.js';
 import type { CanvasSelection } from '../types.js';
 import { CAPABILITY_GUIDANCE, isGated } from '../internal/capabilities.js';
 import { variableWriteBlockI18nKey, variableWriteBlockReason } from '../internal/variables.js';
@@ -110,6 +115,13 @@ export function useToolActivation(
   }, [trustedBodyKeys]);
 
   const activate = React.useCallback(async (id: string) => {
+    // ADR-FT-08 S3：无 v2 写路径的命令 fail-closed（命令搜索/快捷键/程序化同门）。
+    if (isSketchV2DisabledCommand(id)) {
+      IModelApp.notifications.outputMessage(
+        new NotifyMessageDetails(OutputMessagePriority.Error, sketchV2DisabledCommandMessage(id)),
+      );
+      return;
+    }
     // P2.4 A 只读/权限只读总门：所有写工具/特征对话框入口不响应（gated 能力
     // 引导属纯信息面，仍放行到下方 isGated 分支）。
     if (!canEdit) {
@@ -510,6 +522,8 @@ function RibbonToolButton({ tool, onActivate, active, highlighted, disabled = fa
  * + 退出草图钮。
  */
 export interface RibbonProps {
+  /** ADR-FT-08 S3：旧 v1 文档模型只读；写工具/undo/redo/草图工具禁用。 */
+  legacyDocumentReadOnly?: boolean;
   /** 只读总门（P2.4）：false 时写工具钮禁用且激活不派发；gated 信息面仍可点。
    *  缺省 true（独立组件测试/旧调用语义）。 */
   canEdit?: boolean;
@@ -566,6 +580,7 @@ function findCommand(id: string) {
 
 export function Ribbon({
   canEdit = true,
+  legacyDocumentReadOnly = false,
   canUndo = false,
   canRedo = false,
   onUndo,
@@ -577,7 +592,8 @@ export function Ribbon({
   trustedBodyKeys,
 }: RibbonProps = {}): React.JSX.Element {
   const { t } = useTranslation();
-  const { activate, gatedCapability, closeGatedDialog } = useToolActivation(canEdit, trustedBodyKeys);
+  const writeCanEdit = canEdit && !legacyDocumentReadOnly;
+  const { activate, gatedCapability, closeGatedDialog } = useToolActivation(writeCanEdit, trustedBodyKeys);
   const activeToolId = usePartStudioStore((s) => s.tool.activeToolId);
   // W29（live 2026-11-17）：特征对话框路由不写 tool.activeToolId——主钮激活态
   // 另由当前对话框派生（拉伸/圆角/阵列组主钮在对话框打开期间保持 is-active，
@@ -653,7 +669,7 @@ export function Ribbon({
   // 时工具禁用）；草图创建后（sketch.isActive）启用。对话框期间不再停留在特征工具栏。
   const sketchDialogActive = usePartStudioStore((s) => s.dialog.active === 'sketch');
   const sketchToolbarVisible = sketchActive || sketchDialogActive;
-  const sketchToolsDisabled = !canEdit || !sketchActive;
+  const sketchToolsDisabled = !writeCanEdit || !sketchActive;
   const constructionMode = usePartStudioStore((s) => Boolean(s.sketch.constructionMode));
   /**
    * W23/W26（live 2026-11-17）：草图与特征工具栏的飞菜单均为变体群组，主钮
@@ -738,7 +754,7 @@ export function Ribbon({
         /* 草图模式变身（os-30）：草图工具组替换特征工具组。 */
         <div className="part-studio-ribbon__groups" role="toolbar" aria-label={t('partStudio.ribbon.sketchToolbarLabel')}>
           <HistoryGroup
-            canEdit={canEdit}
+            canEdit={writeCanEdit}
             canUndo={canUndo}
             canRedo={canRedo}
             onUndo={onUndo}
@@ -772,7 +788,8 @@ export function Ribbon({
                       onActivate={activate}
                       active={active}
                       highlighted={false}
-                      disabled={sketchToolsDisabled}
+                      disabled={sketchToolsDisabled || isSketchV2DisabledCommand(sketchTool.id)}
+                      disabledIds={SKETCH_V2_DISABLED_COMMANDS}
                       selectedId={selectedId}
                       onSelect={(id) => selectVariant(sketchTool.id, id)}
                     />
@@ -783,7 +800,7 @@ export function Ribbon({
                       onActivate={activate}
                       active={active}
                       highlighted={false}
-                      disabled={sketchToolsDisabled}
+                      disabled={sketchToolsDisabled || isSketchV2DisabledCommand(sketchTool.id)}
                     />
                   );
                 })}
@@ -795,7 +812,7 @@ export function Ribbon({
         <div className="part-studio-ribbon__groups" role="toolbar" aria-label={t('partStudio.ribbon.toolbarLabel')}>
           {/* Onshape 首组：撤消/重做（32×32，无标签）。 */}
           <HistoryGroup
-            canEdit={canEdit}
+            canEdit={writeCanEdit}
             canUndo={canUndo}
             canRedo={canRedo}
             onUndo={onUndo}
@@ -813,7 +830,8 @@ export function Ribbon({
               >
                 {tools.map((tool) => {
                   // 只读总门：full 写工具禁用；gated 项仅信息引导，保持可点（完整 UI 面）。
-                  const disabled = !canEdit && !isGated(tool.capability);
+                  const disabled = (!writeCanEdit && !isGated(tool.capability))
+                    || isSketchV2DisabledCommand(tool.id);
                   // W26：特征飞菜单组主钮展示「最近使用变体」（无飞菜单工具保持自身 id）。
                   // W29：激活态 = store 激活命令或当前特征对话框命中展示的变体。
                   const selectedId = tool.dropdownItems

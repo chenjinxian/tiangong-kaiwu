@@ -5,8 +5,10 @@
  * Web default-off sketch v2 **read-only consumer**（D-2026-12-08-06 / ADR-MAP-21 §10）。
  *
  * 边界：
- * - `VITE_SKETCH_V2_MODE=off|shadow|enforce`，**缺省 off**；非法值 fail-closed 到
- *   off 并给出可见稳定诊断（`web-sketch-v2/invalid-mode`）。
+ * - 产品路线固定（ADR-FT-08 / AIRR-FT08-S3，web v2-only）：`resolveSketchV2Mode()`
+ *   不带参数时恒为 `enforce`；`import.meta.env.VITE_SKETCH_V2_MODE` **不再读取**。
+ *   显式 `raw` 参数仅供单元测试覆盖 off/shadow/enforce/非法值的解析；非法值
+ *   fail-closed 到 off 并给出可见稳定诊断（`web-sketch-v2/invalid-mode`）。
  * - off：v1 草图保持 legacy `getSketch`/`updateSketch` 行为，**零** `getSketchDesign`
  *   RPC；**v2 草图行在任何模式都不得走 legacy 写**（见下方写门）。
  * - shadow/enforce：只在读面消费 `getSketchDesign`，用 shared
@@ -65,14 +67,16 @@ export interface SketchV2ModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_MODE`：
- * - 缺省/空串 → off（无诊断；构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `enforce`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ enforce（固定的产品路线）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|shadow|enforce`（trim + 大小写不敏感，同既有 VITE_RPC_V2_WRITE_MODE 口径）
  *   → 对应模式；
  * - 其它任何非空值 → off + `web-sketch-v2/invalid-mode`（可见诊断，绝不猜意图）。
  */
 export function resolveSketchV2Mode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_MODE,
+  raw: string | undefined = 'enforce',
 ): SketchV2ModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };

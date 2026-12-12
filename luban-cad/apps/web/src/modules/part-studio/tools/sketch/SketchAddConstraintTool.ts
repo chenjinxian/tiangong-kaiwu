@@ -52,6 +52,10 @@ import {
   resolveNearestPick,
 } from './sketch-constraint-logic.js';
 import {
+  isSketchV2DisabledCommand,
+  sketchV2DisabledCommandMessage,
+} from '../../internal/sketch-v2-disabled-commands.js';
+import {
   pickSketchV2ConstraintTargetAt,
   sketchV2ConstraintPickKey,
   sketchV2ConstraintPickSlotKinds,
@@ -130,6 +134,13 @@ export abstract class SketchAddConstraintTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
+    // ADR-FT-08 S3：v2-only 路线下该命令无 v2 写路径；绕过 Ribbon 的
+    // 程序化/快捷键激活同样 fail-closed，安装即退出，不进入任何写准备。
+    if (isSketchV2DisabledCommand(this.toolId)) {
+      this._notify(sketchV2DisabledCommandMessage(this.toolId), OutputMessagePriority.Error);
+      await this.exitTool();
+      return;
+    }
     if (this.v2ConstraintKind !== undefined) {
       const plan = resolveSketchElementaryConstraintPlan(
         getSketchSystem(),

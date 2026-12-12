@@ -69,8 +69,9 @@ afterEach(() => {
 });
 
 describe('R-SKETCH-19 flag（VITE_SKETCH_V2_CANVAS_PICK）', () => {
-  it('缺省/空串/off → off（零诊断）；enforce（trim/大小写不敏感）→ enforce', () => {
-    expect(resolveSketchV2CanvasPickMode(undefined)).toEqual({ mode: 'off' });
+  it('不带参数 → enforce（固定产品路线）；空串/off → off（显式测试参数）；enforce（trim/大小写不敏感）', () => {
+    expect(resolveSketchV2CanvasPickMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2CanvasPickMode(undefined)).toEqual({ mode: 'enforce' });
     expect(resolveSketchV2CanvasPickMode('')).toEqual({ mode: 'off' });
     expect(resolveSketchV2CanvasPickMode('off')).toEqual({ mode: 'off' });
     expect(resolveSketchV2CanvasPickMode('  ENFORCE ')).toEqual({ mode: 'enforce' });

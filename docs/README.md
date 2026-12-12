@@ -55,6 +55,7 @@
 |---|---|
 | [architecture/ADR-FREEZE-PACK-2026-12-12.md](./architecture/ADR-FREEZE-PACK-2026-12-12.md) | 7 个 ADR/冻结包与审批路径（开发前必须冻结） |
 | [architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md](./architecture/ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md) | **单轨收敛决策**：v2-only 产品路线 + RPC 1.92 下限；旧 v1 文档只读；S1–S6 切片与门 |
+| [architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md](./architecture/AIRR-FT08-S3-V2-ONLY-PRODUCT-ROUTE-2026-12-12.md) | **S3 代码已落地（cfda415e/c5752d54），静态门通过**：v2-only 路由、全文档只读（含边删除/命令面板/undo）、v1 写 fail-closed、工具禁用、v2 输出接线；真栈未执行，UI e2e 迁移为已知残余 |
 | [architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md) | Owner/ARB/CCB 评审包与签字表（Conditional Approved） |
 | [architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md](./architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md) | 目标技术架构、数据模型、建模闭环、部署/版本 |
 | [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | 特征树全部架构与技术方案（草图/约束/特征/树编辑/undo） |
@@ -84,8 +85,9 @@
 | [parity/KERNEL-BOUNDARIES.md](./parity/KERNEL-BOUNDARIES.md) | 内核边界 |
 | [evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md](./evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md) | E0–E4 证据记录模板 |
 | [evidence/TRUE-STACK-RUNBOOK-2026-12-12.md](./evidence/TRUE-STACK-RUNBOOK-2026-12-12.md) | 真栈验证手册 |
-| [evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md](./evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md) | VS-0 基线 preflight：spec 已建、静态校验通过、true-stack **BLOCKED**（契约/栈/native 前置） |
+| [evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md](./evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md) | VS-0 v1 基线 preflight：**已 BLOCKED，且 v1 spec 已按 FT-08 退休**；不得作为 v2 证据 |
 | [evidence/S2-DEAD-CODE-AUDIT-2026-12-12.md](./evidence/S2-DEAD-CODE-AUDIT-2026-12-12.md) | S2 单轨清理 E1 审计：内部 V1 信封/8 组死代码删除/OpenAPI 重生成；真栈未执行 |
+| [evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md](./evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md) | S3 v2-only 路由 E1 静态证据：typecheck/lint/unit、freeze/bundle、工具/能力降级；真栈/e2e 未执行 |
 
 ## 5. 研究、规格与参考
 

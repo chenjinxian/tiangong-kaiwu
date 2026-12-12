@@ -1,16 +1,15 @@
 // src/modules/part-studio/test/useSketchSystem.sketch-v2-editor.test.ts
 //
-// Default-off sketch v2 EDITOR write path at the hook seam
-// (D-2026-12-08-06 / ADR-MAP-21 §10; VITE_SKETCH_V2_EDITOR):
-// - off/illegal: `applyV2Edit` fails closed with a stable code and zero
-//   `applySketchEdit`; legacy `applyUpdate` behavior is unchanged;
-// - shadow: builds/previews the batch but never sends (zero write, no state
-//   mutation, no idMap merge);
+// S3 v2-only sketch EDITOR write path at the hook seam
+// (D-2026-12-08-06 / ADR-MAP-21 §10):
+// - the product route hardwires the editor to enforce;
+//   VITE_SKETCH_V2_EDITOR is no longer read;
 // - enforce + v2 design: one `applySketchEdit` call with the three base pins,
 //   unique opIds/draftKeys, idMap merged and pins advanced to the new head;
 // - update/delete entity and constraint/dimension ops are driveable from the
 //   existing v2 design read surface (stable IDs only, never synthesized);
-// - v2 rows never use legacy `updateSketch`; legacy sketches stay unaffected;
+// - v2 rows never use legacy `updateSketch`; legacy `applyUpdate` always fails
+//   closed on the v2-only route (legacy rows stay readable and read-only);
 // - backend error codes surface unchanged; empty batches never become silent
 //   no-ops (no drag / no hidden write).
 
@@ -26,6 +25,7 @@ import {
   type SketchEditIdMapEntryV2,
   type SketchEditRequestV2,
   type SketchEditResultV2,
+  type SketchEntityId,
 } from '@luban-cad/shared';
 import { useSketchSystem } from '../hooks/useSketchSystem.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
@@ -260,19 +260,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('VITE_SKETCH_V2_EDITOR=off（缺省）：写路径 fail closed、legacy 行为不变', () => {
-  it('off + v2 设计：applyV2Edit → editor-off，零 applySketchEdit；applyUpdate 仍禁 legacy 写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+describe('S3 产品路线固定 editor enforce：v2 写一次发送、legacy 写 fail closed', () => {
+  it('产品缺省 + v2 设计：editor 恒 enforce，applyV2Edit 一次发送；applyUpdate fail closed', async () => {
     resetStore();
     stubRpcClient(V2_SKETCH, designReadPayload());
-    const fs = fakeFeatureSystem();
+    const fs = fakeFeatureSystem(async (request) => successFor(request));
     const { result } = renderSketchSystem(fakeConnection(), fs);
     act(() => {
       usePartStudioStore.getState().enterSketch(sketchId);
     });
     await waitFor(() => expect(result.current.v2Design).toBeDefined());
 
-    expect(result.current.sketchV2EditorMode).toBe('off');
+    expect(result.current.sketchV2EditorMode).toBe('enforce');
     expect(result.current.sketchV2EditorModeIssue).toBeUndefined();
 
     let outcome: SketchV2EditOutcome | undefined;
@@ -281,37 +280,35 @@ describe('VITE_SKETCH_V2_EDITOR=off（缺省）：写路径 fail closed、legacy
         batch.createEntity({ entityClass: 'normal', geometry: lineGeometry() });
       });
     });
-    expect(outcome?.ok).toBe(false);
-    if (outcome !== undefined && !outcome.ok) {
-      expect(outcome.code).toBe('web-sketch-v2-editor/editor-off');
-    }
-    expect(fs.applySketchEdit).not.toHaveBeenCalled();
+    expect(fs.applySketchEdit).toHaveBeenCalledTimes(1);
+    expect(outcome?.ok).toBe(true);
+    await waitFor(() => expect(result.current.v2IdMap?.size).toBe(1));
 
-    // v2 rows never fall back to legacy updateSketch, even with the editor off.
+    // v2 rows never fall back to legacy updateSketch on the v2-only route.
     let legacyResult: FeatureOpResult | undefined;
     await act(async () => {
       legacyResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
     });
     expect(legacyResult?.ok).toBe(false);
     expect(legacyResult?.ok === false ? legacyResult.error : '')
-      .toContain('web-sketch-v2/legacy-write-blocked');
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(legacyResult?.ok === false ? legacyResult.error : '').toContain(`@ sketch:${sketchId}`);
     expect(fs.applyOp).not.toHaveBeenCalled();
   });
 
-  it('非法 editor 值：fail closed 到 off + 可见稳定诊断；零写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
+  it('VITE_SKETCH_V2_EDITOR 不再读取：非法 env 下仍 enforce、无诊断；v2 写一次发送', async () => {
     vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'banana');
     resetStore();
     stubRpcClient(V2_SKETCH, designReadPayload());
-    const fs = fakeFeatureSystem();
+    const fs = fakeFeatureSystem(async (request) => successFor(request));
     const { result } = renderSketchSystem(fakeConnection(), fs);
     act(() => {
       usePartStudioStore.getState().enterSketch(sketchId);
     });
     await waitFor(() => expect(result.current.v2Design).toBeDefined());
 
-    expect(result.current.sketchV2EditorMode).toBe('off');
-    expect(result.current.sketchV2EditorModeIssue).toContain('web-sketch-v2-editor/invalid-mode');
+    expect(result.current.sketchV2EditorMode).toBe('enforce');
+    expect(result.current.sketchV2EditorModeIssue).toBeUndefined();
 
     let outcome: SketchV2EditOutcome | undefined;
     await act(async () => {
@@ -319,18 +316,16 @@ describe('VITE_SKETCH_V2_EDITOR=off（缺省）：写路径 fail closed、legacy
         batch.createEntity({ entityClass: 'normal', geometry: lineGeometry() });
       });
     });
-    expect(outcome?.ok).toBe(false);
-    expect(fs.applySketchEdit).not.toHaveBeenCalled();
+    expect(outcome?.ok).toBe(true);
+    expect(fs.applySketchEdit).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('shadow：构建/校验批次但不发送（零写、零状态变更）', () => {
-  it('shadow 构建 createEntity 批次 → shadow-no-write + preview，零 applySketchEdit', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'shadow');
+describe('enforce：调用方显式 ops 数组不经 builder 也严格解析并一次发送', () => {
+  it('数组形式 deleteEntity：opId 原样、三基点固定；无新建 idMap；设计重读', async () => {
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
-    const fs = fakeFeatureSystem();
+    const fs = fakeFeatureSystem(async (request) => successFor(request));
     const { result } = renderSketchSystem(fakeConnection(), fs);
     act(() => {
       usePartStudioStore.getState().enterSketch(sketchId);
@@ -339,35 +334,36 @@ describe('shadow：构建/校验批次但不发送（零写、零状态变更）
 
     let outcome: SketchV2EditOutcome | undefined;
     await act(async () => {
-      outcome = await result.current.applyV2Edit((batch) => {
-        batch.createEntity({ entityClass: 'normal', geometry: lineGeometry() });
-      });
+      outcome = await result.current.applyV2Edit([
+        { kind: 'deleteEntity', opId: 'explicit-op-1', entityId: cid(99) as SketchEntityId },
+      ]);
     });
-    expect(outcome?.ok).toBe(false);
-    if (outcome === undefined || outcome.ok) throw new Error('expected shadow rejection');
-    expect(outcome.code).toBe('web-sketch-v2-editor/shadow-no-write');
-    expect(outcome.preview?.requestVersion).toBe(2);
-    expect(outcome.preview?.sketchId).toBe(sketchId);
-    expect(outcome.preview?.baseRevision).toBe(3);
-    expect(outcome.preview?.baseDesignHash).toBe(designHash);
-    expect(outcome.preview?.baseJournalSeq).toBe(41);
-    expect(outcome.preview?.ops).toHaveLength(1);
-    const createOp = outcome.preview?.ops[0];
-    expect(createOp?.kind).toBe('createEntity');
-    expect(createOp?.kind === 'createEntity' ? createOp.draftKey.length : 0).toBeGreaterThan(0);
 
-    expect(fs.applySketchEdit).not.toHaveBeenCalled();
-    // No refresh / no idMap merge: the read surface head is untouched.
-    expect(result.current.v2IdMap).toBeUndefined();
-    expect(result.current.v2Design?.summary.sketchRevision).toBe(3);
-    expect(rpc.getSketchDesign).toHaveBeenCalledTimes(1);
+    expect(fs.applySketchEdit).toHaveBeenCalledTimes(1);
+    const sent = fs.applySketchEdit.mock.calls[0]?.[0] as SketchEditRequestV2;
+    expect(sent).toMatchObject({
+      requestVersion: 2,
+      sketchId,
+      baseRevision: 3,
+      baseDesignHash: designHash,
+      baseJournalSeq: 41,
+    });
+    expect(sent.ops).toEqual([
+      { kind: 'deleteEntity', opId: 'explicit-op-1', entityId: cid(99) },
+    ]);
+
+    expect(outcome?.ok).toBe(true);
+    if (outcome === undefined || !outcome.ok) throw new Error('expected enforce success');
+    // delete-only batch creates no identities.
+    expect(outcome.mergedIdMap.size).toBe(0);
+    await waitFor(() => expect(result.current.v2IdMap?.size).toBe(0));
+    // A successful edit re-reads the design (fresh definition + head).
+    await waitFor(() => expect(rpc.getSketchDesign).toHaveBeenCalledTimes(2));
   });
 });
 
 describe('enforce：一次 applySketchEdit + 三基点 + idMap 合并 + 新 head', () => {
   it('create/update entity + create constraint + update dimension 全部从设计读面驱动', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
     resetStore();
     const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
     const fs = fakeFeatureSystem(async (request) => successFor(request));
@@ -444,8 +440,6 @@ describe('enforce：一次 applySketchEdit + 三基点 + idMap 合并 + 新 head
   });
 
   it('成功后的 base pins 前进到服务端新 head（下一次批次不再用旧 base）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
     resetStore();
     let currentDesign = designReadPayload();
     const getSketchDesign = vi.fn(async () => currentDesign);
@@ -500,8 +494,6 @@ describe('enforce：一次 applySketchEdit + 三基点 + idMap 合并 + 新 head
   // `design-not-v2` and the conic tool can never commit. RPC addressing
   // (design sketchId) and idMap semantics stay unchanged.
   it('活动身份=草图元素 id、设计 id=canonical lbid_：applyV2Edit 仍走 enforce（一次 RPC）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
     resetStore();
     const ELEMENT_ID = '0x16';
     const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
@@ -536,8 +528,6 @@ describe('enforce：一次 applySketchEdit + 三基点 + idMap 合并 + 新 head
 
 describe('错误呈现与失败封闭', () => {
   it('后端稳定码/opIndex/opId 原样透出到 hook error；不合并 idMap', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'enforce');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
     resetStore();
     stubRpcClient(V2_SKETCH, designReadPayload());
     const fs = fakeFeatureSystem(async (request) => ({
@@ -569,8 +559,6 @@ describe('错误呈现与失败封闭', () => {
   });
 
   it('空批次不静默 no-op：shared rpc-v2/invalid-envelope，零发送', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
     resetStore();
     stubRpcClient(V2_SKETCH, designReadPayload());
     const fs = fakeFeatureSystem(async (request) => successFor(request));
@@ -591,8 +579,6 @@ describe('错误呈现与失败封闭', () => {
   });
 
   it('v2 设计不可用（not-authorized）时：applyV2Edit → design-not-v2，零发送', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
     resetStore();
     stubRpcClient(V2_SKETCH, {
       kind: 'unavailable',
@@ -619,10 +605,8 @@ describe('错误呈现与失败封闭', () => {
   });
 });
 
-describe('legacy 草图不受 editor flag 影响', () => {
-  it('editor=enforce + 读面 shadow + legacy 草图：legacy applyUpdate 仍可用、零 applySketchEdit', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_MODE', 'shadow');
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
+describe('legacy 草图：读面可用且只读、v2 写入口不误挂 legacy 行', () => {
+  it('legacy 草图：applyUpdate fail closed、零 applyOp；applyV2Edit → design-not-v2', async () => {
     resetStore();
     stubRpcClient(LEGACY_SKETCH, {
       kind: 'unavailable',
@@ -636,30 +620,20 @@ describe('legacy 草图不受 editor flag 影响', () => {
     });
     await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
 
+    expect(result.current.v2Design).toBeUndefined();
+    expect(result.current.readBlockedReason).toBeUndefined();
+    expect(result.current.legacyReadOnly).toBe(true);
+
     let legacyResult: FeatureOpResult | undefined;
     await act(async () => {
       legacyResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
     });
-    expect(legacyResult?.ok).toBe(true);
-    expect(fs.applyOp).toHaveBeenCalledTimes(1);
-    expect(fs.applySketchEdit).not.toHaveBeenCalled();
-    expect(result.current.readBlockedReason).toBeUndefined();
-  });
+    expect(legacyResult?.ok).toBe(false);
+    expect(legacyResult?.ok === false ? legacyResult.error : '')
+      .toContain('web-sketch-v2/v1-write-disabled');
+    expect(fs.applyOp).not.toHaveBeenCalled();
 
-  it('editor=enforce 但读面 off（无 v2 设计）：applyV2Edit → design-not-v2；legacy 写不变', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_EDITOR', 'enforce');
-    resetStore();
-    const rpc = stubRpcClient(V2_SKETCH, designReadPayload());
-    const fs = fakeFeatureSystem(async (request) => successFor(request));
-    const { result } = renderSketchSystem(fakeConnection(), fs);
-    act(() => {
-      usePartStudioStore.getState().enterSketch(sketchId);
-    });
-    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
-
-    expect(result.current.v2Design).toBeUndefined();
-    expect(rpc.getSketchDesign).not.toHaveBeenCalled();
-
+    // No v2 design for a legacy row: the v2 editor never fabricates one.
     let outcome: SketchV2EditOutcome | undefined;
     await act(async () => {
       outcome = await result.current.applyV2Edit((batch) => {
@@ -670,14 +644,36 @@ describe('legacy 草图不受 editor flag 影响', () => {
     if (outcome === undefined || outcome.ok) throw new Error('expected design-not-v2');
     expect(outcome.code).toBe('web-sketch-v2-editor/design-not-v2');
     expect(fs.applySketchEdit).not.toHaveBeenCalled();
+  });
 
-    // Editor flag alone does not change the historical legacy write path when
-    // the read-only v2 mode is off (existing VITE_SKETCH_V2_MODE behavior).
+  it('legacy 文档（fs.legacyDocumentReadOnly=true）：读面可用；写以 legacy-document-read-only fail closed', async () => {
+    resetStore();
+    stubRpcClient(LEGACY_SKETCH, {
+      kind: 'unavailable',
+      sketchId,
+      code: 'sketch/not-v2',
+    });
+    const fs = {
+      ...fakeFeatureSystem(async (request) => successFor(request)),
+      legacyDocumentReadOnly: true,
+    };
+    const { result } = renderSketchSystem(fakeConnection(), fs);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.activeSketch?.id).toBe(sketchId));
+
+    expect(result.current.legacyReadOnly).toBe(true);
+
     let legacyResult: FeatureOpResult | undefined;
     await act(async () => {
-      legacyResult = await result.current.applyUpdate(V2_SKETCH.entities, []);
+      legacyResult = await result.current.applyUpdate(LEGACY_SKETCH.entities, []);
     });
-    expect(legacyResult?.ok).toBe(true);
-    expect(fs.applyOp).toHaveBeenCalledTimes(1);
+    expect(legacyResult?.ok).toBe(false);
+    expect(legacyResult?.ok === false ? legacyResult.error : '')
+      .toContain('web-sketch-v2/legacy-document-read-only');
+    expect(legacyResult?.ok === false ? legacyResult.error : '').toContain(`@ sketch:${sketchId}`);
+    expect(fs.applyOp).not.toHaveBeenCalled();
+    expect(fs.applySketchEdit).not.toHaveBeenCalled();
   });
 });

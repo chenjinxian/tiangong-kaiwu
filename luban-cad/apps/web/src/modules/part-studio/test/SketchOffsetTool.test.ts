@@ -17,6 +17,7 @@
  * x=0.875 [#16] + 大弧 R1.375 同心 [#15] + 顶切线 y=2.438 [#14]。
  */
 import { describe, expect, it, vi } from 'vitest';
+import { IModelApp, OutputMessagePriority } from '@itwin/core-frontend';
 import type { SketchConstraintDto, SketchEntityDto } from '@luban-cad/shared';
 
 const registerMock = vi.hoisted(() => vi.fn());
@@ -25,6 +26,7 @@ vi.mock('@itwin/core-frontend', () => {
   class Tool {
     static toolId = '';
     static iconSpec = '';
+    public get toolId(): string { return (this.constructor as typeof Tool).toolId; }
     async run(): Promise<boolean> { return true; }
     async exitTool(): Promise<void> { /* noop */ }
   }
@@ -408,5 +410,23 @@ describe('M6-c T4：SketchOffsetTool toolId 与注册接线', () => {
     registerSketchOffsetTools(); // 幂等：模块 flag 置位后 no-op
     const registered = registerMock.mock.calls.slice(before).map((call) => (call[0] as { toolId: string }).toolId);
     expect(registered).toEqual(['Sketch.Offset']);
+  });
+});
+
+describe('ADR-FT-08 S3：Sketch.Offset 禁用命令安装即 fail-closed', () => {
+  it('onPostInstall：Error 稳定文本 + exitTool，不进入平面/写准备', async () => {
+    const tool = new SketchOffsetTool();
+    const exit = vi.spyOn(tool, 'exitTool');
+    const output = IModelApp.notifications.outputMessage as unknown as ReturnType<typeof vi.fn>;
+    output.mockClear();
+
+    await tool.onPostInstall();
+
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(output).toHaveBeenCalledTimes(1);
+    expect(output.mock.calls[0]![0]).toMatchObject({
+      priority: OutputMessagePriority.Error,
+      briefMessage: 'web-sketch-v2/v1-write-disabled @ tool:Sketch.Offset',
+    });
   });
 });

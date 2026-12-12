@@ -98,6 +98,19 @@ const featureRpc = vi.hoisted(() => {
   listPartStudios: vi.fn(async (_key: string): Promise<unknown[]> => []),
   // useSketchSystem 活动草图读面（值确认浮层/标注数据源；无活动草图 → undefined）。
   getSketch: vi.fn(async (_key: string, _sketchId: string): Promise<unknown> => undefined),
+  // ADR-FT-08 S3：草图新建唯一路线 = createSketchV2（SketchDialog 选平面即创建）。
+  createSketchV2: vi.fn(async (_key: string, _request: unknown, _sessionId: string) => ({
+    ok: true as const,
+    kind: 'v2' as const,
+    sketchElementId: '0x20000000042',
+    sketchId: 'lbid_00000000000000000000000000000051',
+    sketchRevision: 1,
+    designHash: `sha256:${'a'.repeat(64)}`,
+    journalSeq: 3,
+    baseRevision: 0 as const,
+    idMap: [],
+    solve: { status: 'solved', dof: 0, outputEligible: true, diagnostics: [] },
+  })),
   };
 });
 
@@ -172,6 +185,7 @@ vi.mock('@luban-cad/viewer', () => ({
   useBriefcaseConnection: viewerMocks.useBriefcaseConnection,
   applyViewportBackground: viewerMocks.applyViewportBackground,
   ensureEditTools: viewerMocks.ensureEditTools,
+  setEditorWriteGuard: vi.fn(),
   toggleProjectExtents: viewerMocks.toggleProjectExtents,
   fitViewToModelRanges: vi.fn().mockResolvedValue(true),
   queryAllPhysicalModelIds: vi.fn().mockResolvedValue([]),
@@ -693,6 +707,8 @@ describe('对话框锚点（os-31/os-30/os-33/os-24）', () => {
   it('SketchDialog：四开关在场，✓ 确认进草图模式（ribbon 变身 + 约束覆盖层）', async () => {
     const user = userEvent.setup();
     await renderReadyPage();
+    // S3：特征树读面落定（legacyDocumentReadOnly 初始 fail-closed）→ 文档可写。
+    await waitFor(() => expect(screen.queryByTestId('document-readonly-banner')).toBeNull());
     // ribbon「草图」主钮 → SketchDialog（os-30 创建草图流程）。
     await user.click(
       within(screen.getByTestId('part-studio-ribbon')).getByRole('button', { name: '草图' }),
@@ -706,6 +722,9 @@ describe('对话框锚点（os-31/os-30/os-33/os-24）', () => {
       usePartStudioStore.getState().selectDatum('top');
     });
     await waitFor(() => expect(usePartStudioStore.getState().sketch.isActive).toBe(true));
+    // S3 v2-only：创建走 createSketchV2（不回落 legacy insertSketch FeatureOp）。
+    await waitFor(() => expect(featureRpc.createSketchV2).toHaveBeenCalledTimes(1));
+    expect(featureRpc.applyFeatureOp).not.toHaveBeenCalled();
     // 草图模式变身：草图工具组 ribbon + 约束覆盖层 + 搜索禁用；完成钮在草图面板。
     const ribbon = screen.getByTestId('part-studio-ribbon');
     expect(within(ribbon).getByRole('toolbar', { name: '草图工具' })).toBeDefined();

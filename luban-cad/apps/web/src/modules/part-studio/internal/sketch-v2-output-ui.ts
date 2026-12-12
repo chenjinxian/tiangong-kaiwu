@@ -5,9 +5,12 @@
  * C3-W15 Web default-off v2 SketchOutput consumption（2026-12-09）。
  *
  * 边界（硬约束）：
- * - `VITE_SKETCH_V2_OUTPUT_UI=off|enforce`，**缺省 off**；非法值 fail-closed 到
- *   off 并给出稳定诊断 `web-sketch-v2-output/invalid-mode`。off = 不调用
- *   `getSketchDesign`/`getSketchV2Output`，v1 对话框路径逐字不变。
+ * - 产品路线固定（ADR-FT-08 / AIRR-FT08-S3，web v2-only）：
+ *   `resolveSketchV2OutputUiMode()` / `currentSketchV2OutputUiMode()` 不带参数时
+ *   恒为 `enforce`；`import.meta.env.VITE_SKETCH_V2_OUTPUT_UI` **不再读取**。
+ *   显式 `raw` 参数仅供单元测试覆盖 off/enforce/非法值解析；非法值 fail-closed
+ *   到 off 并给出稳定诊断 `web-sketch-v2-output/invalid-mode`。off = 不调用
+ *   `getSketchDesign`/`getSketchV2Output`（该分支仅显式测试参数可达）。
  * - enforce 下只有 v2 草图走本模块（`getSketchDesign` 严格判定，不以 legacy
  *   `paramsVersion` 猜测）；`SketchOutput` 必须经 shared
  *   `parseSketchV2OutputReadResultV1` 严格解析。v2 output 不可用/非法时
@@ -121,13 +124,15 @@ export interface SketchV2OutputUiModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_OUTPUT_UI`：
- * - 缺省/空串 → off（构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `enforce`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ enforce（固定的产品路线）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|enforce`（trim + 大小写不敏感，同既有 VITE_* 口径）→ 对应模式；
  * - 其它任何非空值 → off + `web-sketch-v2-output/invalid-mode`（绝不猜意图）。
  */
 export function resolveSketchV2OutputUiMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_OUTPUT_UI,
+  raw: string | undefined = 'enforce',
 ): SketchV2OutputUiModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };
@@ -142,7 +147,7 @@ export function resolveSketchV2OutputUiMode(
   };
 }
 
-/** 当前构建门（每次调用读 env；测试 `vi.stubEnv` 可改写）。 */
+/** 当前产品路由（固定 enforce；env 不再读取；测试请显式传 raw 调 resolver）。 */
 export function currentSketchV2OutputUiMode(): SketchV2OutputUiModeResolution {
   return resolveSketchV2OutputUiMode();
 }

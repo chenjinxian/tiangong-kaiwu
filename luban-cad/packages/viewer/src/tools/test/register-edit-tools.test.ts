@@ -287,6 +287,27 @@ describe('registerDefaultShortcuts 子集（Undo/Redo/Delete/Escape 键位）', 
     expect(mocks.runMock).toHaveBeenCalledWith('DeleteElements');
   });
 
+  it('global write guard：旧文档/只读连接下 Undo/Redo/Delete 消费且不派发', async () => {
+    await registry.ensureEditTools();
+    mocks.runMock.mockClear();
+    keyboard.setEditorWriteGuard(() => true);
+    try {
+      const undo = keydownFromBody({ key: 'z', ctrlKey: true });
+      const redo = keydownFromBody({ key: 'y', ctrlKey: true });
+      const del = keydownFromBody({ key: 'Delete' });
+      expect(undo.defaultPrevented).toBe(true);
+      expect(redo.defaultPrevented).toBe(true);
+      expect(del.defaultPrevented).toBe(true);
+      expect(mocks.runMock).not.toHaveBeenCalledWith('Undo');
+      expect(mocks.runMock).not.toHaveBeenCalledWith('Redo');
+      expect(mocks.runMock).not.toHaveBeenCalledWith('DeleteElements');
+    } finally {
+      keyboard.setEditorWriteGuard(undefined);
+    }
+    keydownFromBody({ key: 'z', ctrlKey: true });
+    expect(mocks.runMock).toHaveBeenCalledWith('Undo');
+  });
+
   it('Escape → toolAdmin.startDefaultTool()（退出当前工具）', async () => {
     await registry.ensureEditTools();
     keydown({ key: 'Escape' });

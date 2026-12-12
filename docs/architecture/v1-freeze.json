@@ -30,7 +30,7 @@
     "v1SketchEntityKinds": 5,
     "v1SketchConstraintKinds": 19,
     "v1FeatureOpKinds": 12,
-    "v1FeatureTypes": 21,
+    "v1FeatureTypes": 22,
     "v1RpcMethods": 20,
     "v1RibbonMainToolIds": 20,
     "v1RibbonVariantToolIds": 32,
@@ -100,7 +100,8 @@
       "shell",
       "splitPart",
       "sweep",
-      "transform"
+      "transform",
+      "twistExtrude"
     ],
     "v1RpcMethods": [
       "acquireWriteLease",
@@ -231,5 +232,5 @@
       "Sketch.Conic"
     ]
   },
-  "surfaceHash": "sha256:7a8b2d01de081256ef0bdea755fc2874e66ee08233fed41a551811b126925873"
+  "surfaceHash": "sha256:5ce38a439d52829498887bdad37d31dca71cea1a2aefccc74c5266c478394cba"
 }

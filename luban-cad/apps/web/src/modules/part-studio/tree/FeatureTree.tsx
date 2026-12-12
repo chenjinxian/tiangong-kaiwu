@@ -688,7 +688,6 @@ export function FeatureTree({
   // ribbon 变身/栅格覆盖层/树红显全由既有 sketch 切片消费面驱动。
   const enterSketch = usePartStudioStore((s) => s.enterSketch);
   // Onshape：双击草图行进入编辑时同时打开草图对话框（平面/选项 + ✓/✗）。
-  const openSketchDialog = usePartStudioStore((s) => s.openSketchDialog);
   // B6 M-A5 T2：逐 body 可见性走会话态 store（hide/show 单一通道）——不直接触
   // EmphasizeElements；consumed∪manual neverDrawn effect 按 hiddenIds 重算。
   const hideNodes = usePartStudioStore((s) => s.hideNodes);
@@ -902,15 +901,16 @@ export function FeatureTree({
   const editEntryEpochRef = React.useRef(0);
   const editEntryPendingRef = React.useRef<string | null>(null);
   const connectionKey = connection?.key;
-  const openLegacySketchEdit = React.useCallback(
+  // ADR-FT-08 S3：旧 v1 草图只读——进入只读画布并显示 banner，不打开 legacy
+  // SketchDialog（其写通道已关闭）。
+  const openLegacySketchReadOnly = React.useCallback(
     (node: FeatureNode) => {
       const entry = entries?.find((e) => e.id === node.id);
       const plane = (entry?.params as { plane?: SketchPlaneDto } | undefined)?.plane;
       enterSketch(node.id);
       setActiveSketchPlane(plane ?? null);
-      openSketchDialog(node.id);
     },
-    [enterSketch, setActiveSketchPlane, openSketchDialog, entries],
+    [enterSketch, setActiveSketchPlane, entries],
   );
   const handleEditSketch = React.useCallback(
     (node: TreeNode) => {
@@ -921,7 +921,7 @@ export function FeatureTree({
       if (sketchEditEntryBlocked(node)) return;
       if (!isSketchV2EditEntryEnabled()) {
         setEditEntryIssue(undefined);
-        openLegacySketchEdit(node);
+        openLegacySketchReadOnly(node);
         return;
       }
       if (editEntryPendingRef.current === node.id) return;
@@ -944,7 +944,7 @@ export function FeatureTree({
             setEditEntryIssue(sketchV2EditEntryIdentityMismatch(node.id));
             return;
           }
-          openLegacySketchEdit(node);
+          openLegacySketchReadOnly(node);
           return;
         }
         if (probe.kind === 'blocked') {
@@ -957,7 +957,7 @@ export function FeatureTree({
         setActiveSketchPlane(probe.plane);
       })();
     },
-    [connectionKey, partStudioId, enterSketch, openLegacySketchEdit, setActiveSketchPlane],
+    [connectionKey, partStudioId, enterSketch, openLegacySketchReadOnly, setActiveSketchPlane],
   );
 
   // 双击路由（Onshape 语义=双击进编辑）：草图 → 进草图模式（W-16 门内 v2

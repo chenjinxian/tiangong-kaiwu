@@ -162,9 +162,13 @@ function expectRpcV2Error(fn: () => unknown, code: string): RpcV2FieldError {
   throw new Error(`expected ${code} to be thrown`);
 }
 
-describe('resolveSketchV2EditorMode（VITE_SKETCH_V2_EDITOR 三态，缺省 off）', () => {
+describe('resolveSketchV2EditorMode（产品路由固定 enforce；off/shadow 仅显式测试参数可达）', () => {
+  it('不带参数 → enforce（固定产品路线，env 不再读取）', () => {
+    expect(resolveSketchV2EditorMode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2EditorMode(undefined)).toEqual({ mode: 'enforce' });
+  });
+
   it.each([
-    [undefined, 'off'],
     ['', 'off'],
     ['off', 'off'],
     ['shadow', 'shadow'],
@@ -172,7 +176,7 @@ describe('resolveSketchV2EditorMode（VITE_SKETCH_V2_EDITOR 三态，缺省 off�
     [' shadow ', 'shadow'],
     ['ENFORCE', 'enforce'],
     ['OFF ', 'off'],
-  ] as const)('合法/缺省 %j → %s（无诊断）', (raw, expected) => {
+  ] as const)('显式参数 %j → %s（无诊断）', (raw, expected) => {
     const resolution = resolveSketchV2EditorMode(raw);
     expect(resolution.mode).toBe(expected);
     expect(resolution.issue).toBeUndefined();

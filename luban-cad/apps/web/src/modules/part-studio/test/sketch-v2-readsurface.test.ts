@@ -119,9 +119,13 @@ function readResultPayload(overrides: Record<string, unknown> = {}): Record<stri
   };
 }
 
-describe('resolveSketchV2Mode（VITE_SKETCH_V2_MODE 三态）', () => {
+describe('resolveSketchV2Mode（产品路由固定 enforce；off/shadow 仅显式测试参数可达）', () => {
+  it('不带参数 → enforce（固定产品路线，env 不再读取）', () => {
+    expect(resolveSketchV2Mode()).toEqual({ mode: 'enforce' });
+    expect(resolveSketchV2Mode(undefined)).toEqual({ mode: 'enforce' });
+  });
+
   it.each([
-    [undefined, 'off'],
     ['', 'off'],
     ['off', 'off'],
     ['shadow', 'shadow'],
@@ -129,7 +133,7 @@ describe('resolveSketchV2Mode（VITE_SKETCH_V2_MODE 三态）', () => {
     [' shadow ', 'shadow'],
     ['ENFORCE', 'enforce'],
     ['OFF ', 'off'],
-  ] as const)('valid/unset %j → %s（无诊断）', (raw, expected) => {
+  ] as const)('explicit %j → %s（无诊断）', (raw, expected) => {
     const resolution = resolveSketchV2Mode(raw);
     expect(resolution.mode).toBe(expected);
     expect(resolution.issue).toBeUndefined();

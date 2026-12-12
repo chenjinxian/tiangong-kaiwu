@@ -2,9 +2,11 @@
  * Copyright (c) LubanCAD. All rights reserved.
  * Licensed under the MIT License.
  *
- * M6-a T5：useSketchSystem hook 单测——applyUpdate 载荷形态/就绪门禁/拒收透出/
- * 成功重取/代际防竞态。M6-b T5 增 applyConstraintValue（updateSketchConstraint
- * 通道）载荷与门禁口径。RPC 客户端经 getClient 桩替换（不触网络）。
+ * M6-a T5：useSketchSystem hook 单测——读面/scope/代际防竞态，以及 S3
+ * v2-only 路线的写门契约：v1 updateSketch/updateSketchConstraint 恒 fail
+ * closed（零 applyOp、零刷新；legacy 文档用 legacy-document-read-only）。
+ * v2 设计的读写通道由 useSketchSystem.sketch-v2*.test.ts 覆盖。
+ * RPC 客户端经 getClient 桩替换（不触网络）。
  */
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -20,6 +22,7 @@ import type {
 } from '@luban-cad/shared';
 import { useSketchSystem } from '../hooks/useSketchSystem.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
+import { sketchV2OutputDesignRead } from './sketch-v2-output-fixtures.js';
 
 const solvedSketch: SketchDto = {
   id: 'sk-1',
@@ -72,24 +75,33 @@ function renderSketchSystem(
 }
 
 describe('M6-a T5：useSketchSystem', () => {
-  it('applyUpdate → updateSketch op 载荷形态（sketchId=store 活动 id）+ 成功后重取活动草图', async () => {
+  it('S3 v2-only：applyUpdate 恒 fail closed（v1 legacy 写不再派发 applyOp / 不重取读面）', async () => {
     stubRpcClient();
     resetStore();
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
-    const { result } = renderSketchSystem(connection, { applyOp } as never);
+    const { result } = renderSketchSystem(connection, { applyOp, legacyDocumentReadOnly: false } as never);
     act(() => {
       usePartStudioStore.getState().enterSketch('sk-1');
     });
     await waitFor(() => expect(result.current.activeSketch?.id).toBe('sk-1'));
+    const getSketchCallsBefore = (LubanFeatureRpcInterface.getClient().getSketch as ReturnType<typeof vi.fn>).mock.calls.length;
 
     const entities: SketchDto['entities'] = [{ kind: 'point', id: 1, x: 0, y: 0 }];
     let opResult: FeatureOpResult | undefined;
     await act(async () => {
       opResult = await result.current.applyUpdate(entities, []);
     });
-    expect(opResult?.ok).toBe(true);
-    expect(applyOp).toHaveBeenCalledWith({ kind: 'updateSketch', sketchId: 'sk-1', entities, constraints: [] });
+    // S3 起 v1 写通道退役：无论读面是否就绪都零派发（不构造 updateSketch）。
+    expect(opResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/v1-write-disabled @ sketch:sk-1',
+    });
+    expect(result.current.error).toBe('web-sketch-v2/v1-write-disabled @ sketch:sk-1');
+    expect(applyOp).not.toHaveBeenCalled();
+    // 拒收不触发刷新（失败路径保持既有读面）。
+    expect((LubanFeatureRpcInterface.getClient().getSketch as ReturnType<typeof vi.fn>).mock.calls.length)
+      .toBe(getSketchCallsBefore);
   });
 
   it('草图系统未就绪（无 fs）→ ok:false 不发起 RPC；无活动草图 → ok:false', async () => {
@@ -107,12 +119,12 @@ describe('M6-a T5：useSketchSystem', () => {
     expect(applyOp).not.toHaveBeenCalled();
   });
 
-  it('M6-b T5：applyConstraintValue → updateSketchConstraint op 载荷（sketchId+constraintId+value）+ 成功后重取', async () => {
+  it('M6-b T5：applyConstraintValue 在 v2-only 路线恒 fail closed（零 op / 零刷新）', async () => {
     stubRpcClient();
     resetStore();
     const applyOp = vi.fn(async (_op: FeatureOp): Promise<FeatureOpResult> => ({ ok: true }));
     const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
-    const { result } = renderSketchSystem(connection, { applyOp } as never);
+    const { result } = renderSketchSystem(connection, { applyOp, legacyDocumentReadOnly: false } as never);
     act(() => {
       usePartStudioStore.getState().enterSketch('sk-1');
     });
@@ -123,28 +135,27 @@ describe('M6-a T5：useSketchSystem', () => {
     await act(async () => {
       opResult = await result.current.applyConstraintValue(6, 12);
     });
-    expect(opResult?.ok).toBe(true);
-    expect(applyOp).toHaveBeenCalledWith({
-      kind: 'updateSketchConstraint',
-      sketchId: 'sk-1',
-      constraintId: 6,
-      value: 12,
+    // v1 尺寸内联通道不再派发 updateSketchConstraint；值也不在本地求值。
+    expect(opResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/v1-write-disabled @ sketch:sk-1',
     });
-    // 成功 → refresh 重取（后端改值重解算后的新现场）。
+    expect(applyOp).not.toHaveBeenCalled();
     expect((LubanFeatureRpcInterface.getClient().getSketch as ReturnType<typeof vi.fn>).mock.calls.length)
-      .toBeGreaterThan(callsBefore);
+      .toBe(callsBefore);
   });
 
-  it('M6-b T5：applyConstraintValue 就绪门禁/拒收透出与 applyUpdate 同口径', async () => {
+  it('M6-b T5：applyConstraintValue 无 fs / 有 fs 均拒收；legacy 文档以 legacy-document-read-only 拒收', async () => {
     stubRpcClient();
     resetStore();
     const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
-    // 无 fs → ok:false 不发起 RPC。
+    // 无 fs（无活动草图）：稳定码 + sketch:none，且零 RPC。
     const { result } = renderSketchSystem(connection, undefined);
     const r1 = await result.current.applyConstraintValue(6, 12);
-    expect(r1.ok).toBe(false);
+    expect(r1).toEqual({ ok: false, error: 'web-sketch-v2/v1-write-disabled @ sketch:none' });
+    expect(result.current.legacyReadOnly).toBe(true);
 
-    // 拒收 → 原样返回不重取。
+    // 可写 fs 但 S3 路线 v1 写仍禁用；负数不再触发后端校验（零 op）。
     const applyOp = vi.fn(async (): Promise<FeatureOpResult> => ({ ok: false, error: 'radius must be positive' }));
     const { result: result2 } = renderSketchSystem(connection, { applyOp } as never);
     act(() => {
@@ -155,30 +166,46 @@ describe('M6-a T5：useSketchSystem', () => {
     await act(async () => {
       opResult = await result2.current.applyConstraintValue(7, -1);
     });
-    expect(opResult).toEqual({ ok: false, error: 'radius must be positive' });
-    expect(result2.current.error).toBe('radius must be positive');
-  });
+    expect(opResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/v1-write-disabled @ sketch:sk-1',
+    });
+    expect(result2.current.error).toBe('web-sketch-v2/v1-write-disabled @ sketch:sk-1');
+    expect(applyOp).not.toHaveBeenCalled();
 
-  it('后端拒收（ok:false）→ error 透出原样返回，不重取', async () => {
-    stubRpcClient();
-    resetStore();
-    const applyOp = vi.fn(async (): Promise<FeatureOpResult> => ({ ok: false, error: 'conflicting dof=3' }));
-    const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
-    const { result } = renderSketchSystem(connection, { applyOp } as never);
+    // 旧 v1 文档：写门优先级更高的 legacy-document-read-only 稳定码。
+    const { result: result3 } = renderSketchSystem(connection, {
+      applyOp,
+      legacyDocumentReadOnly: true,
+    } as never);
     act(() => {
       usePartStudioStore.getState().enterSketch('sk-1');
     });
-    await waitFor(() => expect(result.current.activeSketch?.id).toBe('sk-1'));
-    const getSketchCallsBefore = (LubanFeatureRpcInterface.getClient().getSketch as ReturnType<typeof vi.fn>).mock.calls.length;
-
-    let opResult: FeatureOpResult | undefined;
+    await waitFor(() => expect(result3.current.activeSketch?.id).toBe('sk-1'));
+    expect(result3.current.legacyReadOnly).toBe(true);
+    let legacyResult: FeatureOpResult | undefined;
     await act(async () => {
-      opResult = await result.current.applyUpdate([], []);
+      legacyResult = await result3.current.applyUpdate([], []);
     });
-    expect(opResult).toEqual({ ok: false, error: 'conflicting dof=3' });
-    expect(result.current.error).toBe('conflicting dof=3');
-    expect((LubanFeatureRpcInterface.getClient().getSketch as ReturnType<typeof vi.fn>).mock.calls.length).toBe(getSketchCallsBefore);
+    expect(legacyResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/legacy-document-read-only @ sketch:sk-1',
+    });
+    let legacyConstraintResult: FeatureOpResult | undefined;
+    await act(async () => {
+      legacyConstraintResult = await result3.current.applyConstraintValue(6, 12);
+    });
+    expect(legacyConstraintResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/legacy-document-read-only @ sketch:sk-1',
+    });
+    expect(applyOp).not.toHaveBeenCalled();
   });
+
+  // 已移除「后端拒收（ok:false）透出」用例：S3 v2-only 路线下 v1
+  // updateSketch/updateSketchConstraint 不再派发，后端拒收（dof/冲突 id）
+  // 只属于 v2 applySketchEdit 通道，由 useSketchSystem.sketch-v2-editor.test.ts
+  // 覆盖；这里保留的写用例均钉住零 op 的 fail-closed 契约。
 
   // ── B-model v1.17：Part Studio scope（路由 ?model=） ──────────────────────
 
@@ -224,7 +251,7 @@ describe('M6-a T5：useSketchSystem', () => {
   });
 
   // ── v1.85（S1）：externalRefs 保留 + 投影状态透出 ────────────────────────
-  it('S1：applyUpdate 未显式传 externalRefs → 保留活动草图引用；显式 [] → 清空', async () => {
+  it('S1：legacy externalRefs 读面仍透出；v1 整体覆写（含显式 []）已禁用，零 applyOp', async () => {
     const externalRefs: SketchExternalReferenceDto[] = [{
       id: 1,
       kind: 'project',
@@ -243,20 +270,26 @@ describe('M6-a T5：useSketchSystem', () => {
     });
     await waitFor(() => expect(result.current.activeSketch?.externalRefs).toEqual(externalRefs));
 
+    // S3：v1 updateSketch 的 externalRefs 保留/清空语义不再可达——两种调用
+    // 都必须零派发（omit 与显式 [] 都不构造 op，避免误清后端引用表）。
     const entities: SketchDto['entities'] = [{ kind: 'point', id: 1, x: 0, y: 0 }];
+    let omitResult: FeatureOpResult | undefined;
     await act(async () => {
-      await result.current.applyUpdate(entities, []);
+      omitResult = await result.current.applyUpdate(entities, []);
     });
-    expect(applyOp).toHaveBeenLastCalledWith({
-      kind: 'updateSketch', sketchId: 'sk-1', entities, constraints: [], externalRefs,
+    expect(omitResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/v1-write-disabled @ sketch:sk-1',
     });
-
+    let clearResult: FeatureOpResult | undefined;
     await act(async () => {
-      await result.current.applyUpdate(entities, [], []);
+      clearResult = await result.current.applyUpdate(entities, [], []);
     });
-    expect(applyOp).toHaveBeenLastCalledWith({
-      kind: 'updateSketch', sketchId: 'sk-1', entities, constraints: [], externalRefs: [],
+    expect(clearResult).toEqual({
+      ok: false,
+      error: 'web-sketch-v2/v1-write-disabled @ sketch:sk-1',
     });
+    expect(applyOp).not.toHaveBeenCalled();
   });
 
   it('S1：projection 状态透出到 hook（读面同源）', async () => {
@@ -277,18 +310,24 @@ describe('M6-a T5：useSketchSystem', () => {
     await waitFor(() => expect(result.current.projection).toEqual(projection));
   });
 
-  it('R2-WEB：合法 v2 草图读面暴露 revision/designHash/regionId（只读投影）', async () => {
+  it('R2-WEB：合法 v2 草图读面暴露 revision/designHash/regionId（只读投影；不发布 legacy DTO）', async () => {
     resetStore();
     const regionId = `lbid_${'7'.repeat(32)}`;
+    const designHash = `sha256:${'a'.repeat(64)}`;
     const v2Sketch: SketchDto = {
       ...solvedSketch,
       paramsVersion: 2,
       sketchRevision: 3,
-      designHash: `sha256:${'a'.repeat(64)}`,
+      designHash,
       regions: [{ area: 1, outerEntityIds: [1], regionId: regionId as never, sketchRevision: 3, paramsVersion: 2 }],
     };
     vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
       getSketch: vi.fn(async () => v2Sketch),
+      // enforce 路线先严格读 v2 设计；ready 时不回退 legacy DTO（V2-B01）。
+      getSketchDesign: vi.fn(async () => sketchV2OutputDesignRead({
+        sketchRevision: 3,
+        designHash,
+      })),
     } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
     usePartStudioStore.setState({
       sketch: { isActive: true, activeSketchId: 'sk-1', activeSketchPlane: null },
@@ -296,12 +335,13 @@ describe('M6-a T5：useSketchSystem', () => {
     const connection = { key: 'conn-1', txns: { onCommitted: { addListener: vi.fn(), removeListener: vi.fn() } } };
     const { result } = renderSketchSystem(connection, { applyOp: vi.fn() } as never);
 
-    await waitFor(() => expect(result.current.activeSketch).toBeDefined());
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+    expect(result.current.activeSketch).toBeUndefined();
     expect(result.current.v2).toMatchObject({
       kind: 'v2',
       paramsVersion: 2,
       sketchRevision: 3,
-      designHash: `sha256:${'a'.repeat(64)}`,
+      designHash,
     });
     expect(result.current.v2?.regions).toEqual([{
       kind: 'v2',
@@ -310,6 +350,8 @@ describe('M6-a T5：useSketchSystem', () => {
       sketchRevision: 3,
       paramsVersion: 2,
     }]);
+    // v2 设计读面就绪后 legacy 写门即锁定（稳定原因供工具消费）。
+    expect(result.current.readBlockedReason).toBe('web-sketch-v2/legacy-write-blocked @ sketch:sk-1');
   });
 
   it('R2-WEB：非法 v2 草图 → 拒绝读面（activeSketch 清空 + 稳定错误），不回退 legacy', async () => {
@@ -337,18 +379,21 @@ describe('M6-a T5：useSketchSystem', () => {
     expect(result.current.readBlockedReason).toContain('web-v2/region-revision-mismatch');
 
     // R2-WEB（review2 P1 零写）：读面被拒绝后任何草图写（工具/尺寸内联）都
-    // 必须 fail-closed——空 base 的 wholesale updateSketch 会覆盖整张草图。
+    // 必须 fail-closed——S3 v2-only 路线下 v1 写恒以 v1-write-disabled 零派发。
     let updateResult: FeatureOpResult | undefined;
     await act(async () => {
       updateResult = await result.current.applyUpdate([], []);
     });
     expect(updateResult?.ok).toBe(false);
-    expect(updateResult?.ok === false ? updateResult.error : '').toContain('web-v2/region-revision-mismatch');
+    expect(updateResult?.ok === false ? updateResult.error : '')
+      .toBe('web-sketch-v2/v1-write-disabled @ sketch:sk-1');
     let constraintResult: FeatureOpResult | undefined;
     await act(async () => {
       constraintResult = await result.current.applyConstraintValue(1, 2);
     });
     expect(constraintResult?.ok).toBe(false);
+    expect(constraintResult?.ok === false ? constraintResult.error : '')
+      .toBe('web-sketch-v2/v1-write-disabled @ sketch:sk-1');
     expect(applyOp).not.toHaveBeenCalled();
   });
 

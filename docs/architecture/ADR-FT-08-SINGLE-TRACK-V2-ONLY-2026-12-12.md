@@ -35,9 +35,9 @@
 |---|---|
 | **D-FT08-01** | **唯一产品路线 = SketchDesign v2 + 当前 FeatureOp/history 契约。** 产品不再提供 v1/v2 双路线、双默认或影子开关作为可选路径；v1 只作为旧数据只读适配（保留至退役/迁移 ADR）与待退役的 wire 兼容面存在。 |
 | **D-FT08-02** | **RPC 兼容下限 = 1.92.0。** 只支持与当前源码配对的 MS；<1.92 产物不受支持；移除 `1.92 backend 可服务旧 web` 一类兼容承诺。**V1 wire 方法/FeatureOp/字段不在 1.92 内删除**；删除属于 breaking，必须 paired backend + major 或登记的兼容窗口（见 §5 S5）。 |
-| **D-FT08-03** | **v1 草图写路径关闭**：新文档只创建 v2 design；v1 草图写、v1 整体覆写 op 的产品入口 fail-closed（稳定码），不得静默回退。**旧 v1 文档保持只读可打开**（legacy read adapter），不得写入、不得双写。不迁移、不回填（P-18 A 保持；P0-06 例外 X-41）。 |
+| **D-FT08-03** | **v1 草图写路径关闭**：新文档只创建 v2 design；v1 草图写、v1 整体覆写 op 的产品入口 fail-closed（稳定码），不得静默回退。**旧 v1 文档保持只读可打开**（legacy read adapter），不得写入、不得双写。不迁移、不回填（P-18 A 保持；P0-06 例外 X-41）。Part Studio 的 rename/delete（容纳元数据，不改 params/几何）不在模型只读承诺内。 |
 | **D-FT08-04** | **无 v2 写路径的工具不保留 v1 回退**：Offset/Fillet/Chamfer/Slot/Pierce/Use/剪贴板/DXF 等按切片补齐 v2 前，工具入口 unregister 或显式 fail-closed；能力账本相应降级，不得写 `supported/full`。 |
-| **D-FT08-05** | **特征消费单轨**：新特征只消费 v2 sketch output/region；v2 输出 RPC、feature-consume、solver/output/undo 的 backend gates 必须由 paired backend 显式开启。**S3 先切 create/edit，输出/消费/undo/solver 在 S4 前保持 fail-closed**；未配对前不得宣称闭环。 |
+| **D-FT08-05** | **特征消费单轨**：新特征只消费 v2 sketch output/region。**S3 在 web 端接线 v2 output/region 消费（无 v1 回退）；backend 的 output/solver/undo/feature-consume gate 启用、产品化与证据归 S4。** 后端 gates 未开时 web fail-closed；未配对前不得宣称闭环。 |
 | **D-FT08-06** | **backend 配对与顺序**：私有 `luban-backend` 必须按 1.92+ 与 v2 gates 重建/发布，先 backend 后 web；公共仓只改生产者契约与 web/查看器；跨仓删除走 X 接口/CCB。 |
 | **D-FT08-07** | **清理单轨代码**：删除 shared 内部 V1 命令信封及其测试，V2 设计成为唯一命令信封设计（无 V1/V2 后缀）；按清单删除安全死代码（§5.1）。v1 wire 方法与 freeze 门作为**待退役面**保留，删除须走 S5；**legacy read adapter 保留至旧文档退役/迁移 ADR，S5 不删除读路径**。 |
 | **D-FT08-08** | **治理**：本 ADR 取代 FT-04/FT-05 中“v1 产品默认/双轨/V1 内部信封保留”的路线含义；**不取代**旧数据只读兼容、wire 兼容与回滚要求。freeze 清单的 v1 集合在删除切片中按评审后的 `--update` 更新，CI 不得跑 `--update`。 |
@@ -50,7 +50,7 @@
 | 旧 v1 文档 | 可读（legacy adapter 保留至旧文档退役/迁移 ADR）、**不可写**；无迁移/回填；fail-closed 稳定码 |
 | v1 RPC 方法/FeatureOp | **保留在 wire 契约**，直到 paired backend 的 breaking 删除切片；产品不再调用 |
 | v1 read DTO（getSketch 等） | 仅旧数据只读；不得成为新写路径或第二权威 |
-| 特征消费 | S3 保持 fail-closed；S4 起新特征只消费 v2 output；v1 regions 不再产生新消费 |
+| 特征消费 | S3 在 web 端接线 v2 output/region（无 v1 回退；后端 gate 未开时 fail-closed）；S4 完成后端启用/证据；v1 regions 不再产生新消费 |
 | 命令信封 | 只有一套（原 V2 设计），无 V1/V2 命名 |
 | 工具 | v2 有写路径的保留；无 v2 路径的禁用/fail-closed，逐项补齐 |
 | 渲染/选择/undo | v2 design-nominal 渲染、v2 selection、单 undo 组；输出 undo 未定前不得宣称 |
@@ -78,8 +78,8 @@
 | **S2a 内部信封** | 删除内部 V1 命令信封/测试；V2 信封成为唯一设计 | shared build/test、freeze/bundle 检查；E1；不宣称 wire 变更 |
 | **S2b 死代码** | 按 §5.1 清单删除 8 组安全死代码（逐文件引用审计） 无产品 import；调用图/测试/fixture 审计；过期注释/文档注记同 PR 更新；仅文档引用可移出或登记说明；不混生成物；E1 |
 | **S2c OpenAPI** | 重新生成 `docs/api-specs/luban-rpc.json`（独立提交，不与删除混批） | `gen:openapi` 输出与当前 1.92 源一致；review diff |
-| **S3 v2-only 产品路线** | 硬切 v2 **create/edit + gate-ready read**；移除 v1 写 UI 分支；无 v2 路径工具禁用/fail-closed；旧文档只读；`vs0-v1-loop.spec.ts` 作为 v1-only 基线重写/退役；**输出/feature-consume/undo/solver 保持 fail-closed 至 S4** | 独立 AIRR；typecheck/lint/unit；真栈未执行须写“未执行”；能力账本降级 |
-| **S4 v2 补齐** | Offset/Fillet/Chamfer/Slot/Pierce/Use/剪贴板/DXF；实体补齐 ellipse/ellipticalArc/bezier/regularPolygon/rectangle/text/image/polyline（14/14）；外部引用；solver/output/undo/feature-consume 产品化 | 每工具 AIRR + 单元/契约；真栈按 paired backend；output/undo 完成前不得宣称 v2-only 读/消费闭环 |
+| **S3 v2-only 产品路线** | 硬切 v2 **create/edit**；web 端接线 v2 output/region 消费（无 v1 回退）；移除 v1 写 UI 分支；旧 v1 文档全文档只读（variables/feature ops/rename/sketch 写均 fail-closed）；无 v2 路径工具禁用/fail-closed；`vs0-v1-loop.spec.ts` 作为 v1-only 基线重写/退役；**backend output/solver/undo/feature-consume 的启用与证据归 S4** | 独立 AIRR；typecheck/lint/unit；真栈未执行须写“未执行”；能力账本降级 |
+| **S4 v2 补齐** | Offset/Fillet/Chamfer/Slot/Pierce/Use/剪贴板/DXF；实体补齐 ellipse/ellipticalArc/bezier/regularPolygon/rectangle/text/image/polyline（14/14）；外部引用；solver/output/undo/feature-consume 的 backend 启用、产品化与证据 | 每工具 AIRR + 单元/契约；真栈按 paired backend；output/undo 完成前不得宣称 v2-only 读/消费闭环 |
 | **S5 配对与退役** | backend 1.92+ 发布；删除 V1 **wire** 方法/FeatureOps/deprecated 字段/LubanRpcInterface；freeze 评审更新。**legacy read adapter 不在此切片删除**；旧文档退役/迁移另立 ADR | breaking major 或登记窗口；E2/E3；release owner |
 | **S6 证据** | VS-C0/SK/EX/TR/PS 与 v2 路线证据 | 独立 runner/QA；不得自证 |
 
@@ -111,14 +111,20 @@ S3 另立 AIRR（复用矩阵/跨仓影响/测试/回滚）后开工；S4 每工
    取代（删除 test-only V1 信封）。
 3. **FT-03/FT-06**：单输出/legacy body 读取与 BIS 底座不变；本文不改变 VS-BIS/VS-PS
    门。
-4. **v1-freeze**：在 S2/S3 删除工具/UI 分支时按评审后的 manifest 更新；wire v1 方法集合
-   在 S5 前仍保留并继续受冻结门保护。
+4. **v1-freeze**：在 S2/S3 删除工具/UI 分支时按评审后的 manifest 更新；S3 的
+   `twistExtrude` 修正由 CCB-20261212-002/X-40 记录（1.89.0 已存在能力，非新增），
+   与工具集删除无关；wire v1 方法集合在 S5 前仍保留并继续受冻结门保护。
 5. **P-18 A**：不迁移/不回填保持；本文的“旧文档只读”是该决定的产品化，不是迁移承诺。
 6. **握手兼容 vs 产品支持**：iTwin 的 `backend.minor >= frontend.minor` 握手方向仍是 wire 机制事实；
    本文的 **1.92 下限是产品支持政策**。`LATEST-TECHNICAL-ARCHITECTURE-2026-12-11.md`、
    `AIRR-FEATURE-TREE-VERTICAL-SLICE-2026-12-11.md`、`AIRR-AF-2-SKETCH-OWNER-1.92-2026-12-11.md`
    与 `CONTRACT-CHANGE-BOARD.md` 中“1.92 backend 可服务旧 web”的表述只描述握手机制，不构成本项目
    对旧 web/旧产物的支持承诺；支持政策以本文为准。
+
+> **2026-12-12 S3 范围澄清（独立复核后）**：S3 的“web 端接线 v2 output/region”
+> 不等于 S4 的产品化/证据；后端 `SKETCH_V2_OUTPUT_*`/`SKETCH_V2_FEATURE_CONSUME`/
+> solver/undo gate 未开启时，web 必须 fail-closed，不得回退 v1。旧 v1 文档的只读是
+> **全文档级**（variables/feature ops/rename/sketch 写），不只草图写门。
 
 ## 7. 不宣称
 

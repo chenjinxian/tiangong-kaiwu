@@ -19,6 +19,7 @@ vi.mock('@itwin/core-frontend', () => {
   class Tool {
     static toolId = '';
     static iconSpec = '';
+    public get toolId(): string { return (this.constructor as typeof Tool).toolId; }
     async run(): Promise<boolean> { return true; }
     async exitTool(): Promise<void> { /* noop */ }
   }

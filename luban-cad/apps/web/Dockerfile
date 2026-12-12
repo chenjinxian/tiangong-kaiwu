@@ -58,10 +58,8 @@ ARG VITE_E2E_HOOKS=
 # 切换必须重建镜像；enforce 须与后端 RPC_V2_WRITE_MODE 同批显式开启。
 ARG VITE_RPC_V2_WRITE_MODE=
 
-# D-2026-12-08-06 / ADR-MAP-21 §10：sketch v2 只读消费模式（off|shadow|enforce；
-# 缺省空=off）。构建期 Vite 注入，切换必须重建镜像；非法值 fail-closed 到 off
-# 并在草图 UI 显示稳定诊断。本 flag 只开只读设计面，不启用 v2 写/drag。
-ARG VITE_SKETCH_V2_MODE=
+# ADR-FT-08 S3：sketch v2 是唯一产品路线，构建期硬编码（无 env/ARG 开关）。
+# 其余 sketch v2 子开关同样已硬编码；切换路线须改代码并重建镜像。
 
 # 构建段 base=node:22-alpine（M5-T9 brief 钉死；本机构建缓存常驻——旧镜像的
 # node:20-bookworm-slim 需外网拉取。构建面纯 JS 工具链（pnpm/vite/tsc/esbuild
@@ -73,11 +71,9 @@ FROM node:22-alpine AS builder
 ARG VITE_B_MODEL_ENABLED
 ARG VITE_E2E_HOOKS
 ARG VITE_RPC_V2_WRITE_MODE
-ARG VITE_SKETCH_V2_MODE
 ENV VITE_B_MODEL_ENABLED=${VITE_B_MODEL_ENABLED} \
     VITE_E2E_HOOKS=${VITE_E2E_HOOKS} \
-    VITE_RPC_V2_WRITE_MODE=${VITE_RPC_V2_WRITE_MODE} \
-    VITE_SKETCH_V2_MODE=${VITE_SKETCH_V2_MODE}
+    VITE_RPC_V2_WRITE_MODE=${VITE_RPC_V2_WRITE_MODE}
 
 ENV CI=true \
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
@@ -173,12 +169,11 @@ ARG GIT_COMMIT=unknown
 ARG VITE_B_MODEL_ENABLED=
 ARG VITE_E2E_HOOKS=
 ARG VITE_RPC_V2_WRITE_MODE=
-ARG VITE_SKETCH_V2_MODE=
 LABEL org.opencontainers.image.revision="${GIT_COMMIT}"
 LABEL org.opencontainers.image.b-model-enabled="${VITE_B_MODEL_ENABLED}"
 LABEL org.opencontainers.image.e2e-hooks="${VITE_E2E_HOOKS}"
 LABEL org.opencontainers.image.rpc-v2-write-mode="${VITE_RPC_V2_WRITE_MODE}"
-LABEL org.opencontainers.image.sketch-v2-mode="${VITE_SKETCH_V2_MODE}"
+LABEL org.opencontainers.image.sketch-route="v2-only"
 COPY luban-cad/apps/web/web-nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /build/luban-cad/apps/web/dist /usr/share/nginx/html
 EXPOSE 3000

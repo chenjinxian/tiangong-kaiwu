@@ -47,6 +47,10 @@ import type { SketchPlaneFrame } from './sketch-plane.js';
 import { pickSketchPlaneLocal } from './sketch-pick.js';
 import { clearSketchToolFeedback, publishSketchToolHint } from './sketch-tool-feedback.js';
 import { pickPierceEdge, resolvePiercePointPick, toPierceHit } from './sketch-pierce-logic.js';
+import {
+  isSketchV2DisabledCommand,
+  sketchV2DisabledCommandMessage,
+} from '../../internal/sketch-v2-disabled-commands.js';
 import { buildPierceExternalRefRow, nextExternalRefId } from '../../internal/sketch-use.js';
 import { loadSketchUseBodyCandidates } from '../../internal/sketch-use-candidates.js';
 import type { SketchUseBodyCandidate } from '../../internal/sketch-use-candidates.js';
@@ -82,6 +86,14 @@ export class PierceAddTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
+    // ADR-FT-08 S3：v2-only 路线下该命令无 v2 写路径；PierceAddTool 直接继承
+    // PrimitiveTool（不经过 SketchAddConstraintTool 基类），防御门必须建在
+    // 真实工具类上；绕过 Ribbon 的激活同样 fail-closed，不读取模型边。
+    if (isSketchV2DisabledCommand(this.toolId)) {
+      this._notify(sketchV2DisabledCommandMessage(this.toolId), OutputMessagePriority.Error);
+      await this.exitTool();
+      return;
+    }
     this._plane = resolveSketchPlaneFrame();
     // 与约束工具同款：不 locate 元素（无定位圈）但开启 AccuSnap 吸附（点拾取
     // 精确并列；取点仍走统一 `pickSketchPlaneLocal`）。

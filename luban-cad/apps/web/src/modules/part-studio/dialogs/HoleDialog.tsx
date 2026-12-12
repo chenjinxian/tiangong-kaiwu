@@ -133,6 +133,8 @@ export interface HoleDialogProps {
   sketches?: readonly HoleDialogSketchOption[];
   bodies?: readonly BodyInfo[];
   canEdit?: boolean;
+  /** ADR-FT-08 S3：产品 v2-only 路径；legacy 草图为只读（不提交 v1 孔位）。 */
+  v2OnlyProductRoute?: boolean;
   /** ADR-0020 S4c：Part Studio 变量表（Session 单点持有，PartStudioCanvas 透传）。 */
   variables?: readonly VariableDto[];
   variablesLoading?: boolean;
@@ -221,12 +223,13 @@ export function HoleDialog({
   featureName, featureId, initialParams, paramsVersion, paramsDigest, paramsIdentityError,
   featureInstanceId, refVersion,
   applyOp, previewOp, connection, viewport,
-  connectionKey, sketches = [], bodies = [], canEdit = true,
+  connectionKey, sketches = [], bodies = [], canEdit = true, v2OnlyProductRoute = false,
   variables, variablesLoading = false, variablesError, variablesReady = true, onCreateVariable,
   onConfirm, onCancel,
 }: HoleDialogProps): React.JSX.Element {
   const { t } = useTranslation();
   const partStudioId = useWorkspaceRef()?.modelId;
+  const [legacySketchReadOnly, setLegacySketchReadOnly] = React.useState(false);
   // C3-W15（build-time 默认 off）：enforce 下先严格判定 v2；v2 草图的孔位
   // 引用仍是数字 entityId/pointId 契约，canonical output 身份无法映射 →
   // fail-closed（不伪造 pointIds/vertexRefs，不回退 legacy 坐标）。
@@ -613,6 +616,8 @@ export function HoleDialog({
       // 首次装载 / 切换草图：edit 回显 stored v2 refs（一次），否则不预选。
       setSelected(new Set(storedKeys ?? []));
     };
+    // ADR-FT-08 S3：切换草图时清掉上一跳的 legacy 只读态；v2/legacy 分支重新判定。
+    setLegacySketchReadOnly(false);
     const outputUiMode = currentSketchV2OutputUiMode();
     if (outputUiMode.mode !== 'enforce') {
       fetchLegacy(false);
@@ -635,6 +640,12 @@ export function HoleDialog({
       const design = classifySketchV2DesignRead(rawDesign, `sketchDesign:${sketchId}`);
       if (design.kind === 'legacy') {
         // v1 行：既有 getSketch 路径（enforce 下唯一允许的 legacy 回退面）。
+        if (v2OnlyProductRoute) {
+          setLegacySketchReadOnly(true);
+          setError(`web-sketch-v2-output/legacy-sketch-read-only @ sketch:${sketchId}`);
+        } else {
+          setLegacySketchReadOnly(false);
+        }
         fetchLegacy(true);
         return;
       }
@@ -642,6 +653,7 @@ export function HoleDialog({
         failClosed(design.issue);
         return;
       }
+      setLegacySketchReadOnly(false);
       // v2：孔位候选只来自 getSketchV2Output（shared 严格 parser）；不可用/
       // stale/under-constrained/身份矛盾 → fail-closed，绝不回退 getSketch。
       let rawOutput: unknown;
@@ -852,6 +864,7 @@ export function HoleDialog({
   const v2PositionRefsReady = sketchV2Output === undefined
     || (v2PositionRefsPlan !== undefined && v2PositionRefsPlan.kind === 'ready');
   const submitDisabled = !canEdit || busy || !applyOp || !sketchId || selected.size === 0
+    || legacySketchReadOnly
     || expressionFieldInvalid || v2EditBlocked || createBlocked || !v2PositionRefsReady
     || !Number.isFinite(diameterMm) || diameterMm <= 0
     || (endBound === 'blind' && (!Number.isFinite(depthMm) || depthMm <= 0))

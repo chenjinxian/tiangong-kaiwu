@@ -1,13 +1,14 @@
-// R-SKETCH-24 READY 子集（gap 6，default off）：PartStudioCanvas 关系产品
-// 可见性接线（VITE_SKETCH_V2_RELATIONS=enforce 时）。
+// R-SKETCH-24 READY 子集（gap 6）：PartStudioCanvas 关系产品可见性接线。
+// S3 起 relations resolver 的产品调用恒为 enforce（env 不再读取）：
 // - 显示层模型不包含 skipped/tombstoned/out-of-grid 的生成产品；
 // - 拾取层同源（模型缺失 → 不可命中）；
 // - Delete 宿主守卫对隐藏产品零写稳定拒绝（即使选择陈旧/绕过 UI）；
-// - flag off（默认）→ 既有显示与 Delete 行为逐字不变。
+// - off 分支只在 resolver 显式 off 时可达，本文件用模块替身保留其接线覆盖
+//   （既有显示与 Delete 行为逐字不变）。
 
 import type { RefObject } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   parseSketchDesignReadResultV2,
   type SketchDesignV2Read,
@@ -45,6 +46,22 @@ const editorProbe = vi.hoisted(() => ({
     ) => Promise<string | undefined>;
   },
 }));
+
+// S3：relations resolver 的产品调用恒为 enforce（env 不再读取）。本文件用
+// 可变替身保留 off 分支的组件接线覆盖：无参调用读 relationsModeMock，显式
+// raw 仍走真实解析（resolver 语义本身的覆盖在 sketch-mirror/pattern 测试）。
+const relationsModeMock = vi.hoisted(() => ({ mode: 'enforce' as 'off' | 'enforce' }));
+vi.mock('../tools/sketch/sketch-relations-v2-mode.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../tools/sketch/sketch-relations-v2-mode.js')>();
+  return {
+    ...actual,
+    resolveSketchV2RelationsMode: (
+      raw?: string,
+    ): ReturnType<typeof actual.resolveSketchV2RelationsMode> => raw === undefined
+      ? { mode: relationsModeMock.mode }
+      : actual.resolveSketchV2RelationsMode(raw),
+  };
+});
 
 vi.mock('@itwin/core-frontend', () => ({
   Tool: class {},
@@ -404,6 +421,7 @@ function fakeSystem(design: SketchDesignV2Read): FakeSystem {
   return {
     system: {
       activeSketch: undefined,
+      legacyReadOnly: false,
       loading: false,
       sketchV2Mode: 'enforce',
       sketchV2EditorMode: 'enforce',
@@ -467,16 +485,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   decorationProbe.calls = [];
   editorProbe.props = undefined;
+  relationsModeMock.mode = 'enforce';
   resetStore();
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
 });
 
 describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
   it('relations=enforce：skipped mirror 生成线不进入显示模型；seed 仍可见', () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = skippedMirrorDesign();
     renderCanvas(fakeSystem(design).system);
 
@@ -494,7 +508,6 @@ describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
   });
 
   it('relations=enforce：隐藏产品 Delete → 零 applyV2Edit + relation-product-hidden 提示', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = skippedMirrorDesign();
     const { system, applyV2Edit } = fakeSystem(design);
     renderCanvas(system);
@@ -513,7 +526,6 @@ describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
   });
 
   it('relations=enforce：active seed Delete 仍可计划并一次提交（可见产品可编辑）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = skippedMirrorDesign();
     const { system, applyV2Edit, requests } = fakeSystem(design);
     renderCanvas(system);
@@ -532,7 +544,6 @@ describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
   });
 
   it('relations=enforce：隐藏关系生成尺寸编辑 → onCommit 零写 + relation-product-hidden', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = skippedMirrorDesign();
     const { system, applyV2Edit } = fakeSystem(design);
     renderCanvas(system);
@@ -548,7 +559,11 @@ describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
     expect(applyV2Edit).not.toHaveBeenCalled();
   });
 
-  it('relations off（默认）：隐藏关系生成尺寸编辑仍走既有 v2 编辑通道（逐字不变）', async () => {
+  it('relations off（resolver 显式 off；产品默认 enforce）：隐藏关系生成尺寸编辑仍走既有 v2 编辑通道', async () => {
+    // S3 起 resolver 默认恒 enforce 且不再读 env；off 分支仅能由显式解析输入
+    // 到达。这里用模块替身保留组件 off 接线的回归覆盖（resolver 本身在
+    // sketch-mirror-relation-v2/sketch-pattern-relation-v2 测试覆盖）。
+    relationsModeMock.mode = 'off';
     const design = skippedMirrorDesign();
     const { system, applyV2Edit, requests } = fakeSystem(design);
     renderCanvas(system);
@@ -565,7 +580,8 @@ describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
     expect(requests[0]?.ops.map((op) => op.kind)).toEqual(['updateConstraintDimension']);
   });
 
-  it('relations off（默认）：生成线照常显示与 Delete（既有行为逐字不变）', async () => {
+  it('relations off（resolver 显式 off；产品默认 enforce）：生成线照常显示与 Delete', async () => {
+    relationsModeMock.mode = 'off';
     const design = skippedMirrorDesign();
     const { system, applyV2Edit } = fakeSystem(design);
     renderCanvas(system);
@@ -587,9 +603,8 @@ describe('R-SKETCH-24 gap 6：PartStudioCanvas 关系产品过滤', () => {
   });
 });
 
-describe('P1-A 关系管理（default off）：Delete 路由 / 零写', () => {
+describe('P1-A 关系管理：Delete 路由 / 零写', () => {
   it('relations=enforce：active Pattern 生成实体 Delete → 一次 skipRelationInstance 批次并清选择', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = activeLinearPatternDesign();
     const { system, applyV2Edit, requests } = fakeSystem(design);
     renderCanvas(system);
@@ -610,7 +625,6 @@ describe('P1-A 关系管理（default off）：Delete 路由 / 零写', () => {
   });
 
   it('relations=enforce：生成约束 Delete → owned-product-delete 零写并保留选择', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = activeLinearPatternDesign();
     const { system, applyV2Edit } = fakeSystem(design);
     renderCanvas(system);
@@ -629,7 +643,6 @@ describe('P1-A 关系管理（default off）：Delete 路由 / 零写', () => {
   });
 
   it('relations=enforce：active Mirror 产品 Delete → skip-unsupported 零写（引导删除关系）', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = mirrorDesign('active');
     const { system, applyV2Edit } = fakeSystem(design);
     renderCanvas(system);
@@ -648,7 +661,7 @@ describe('P1-A 关系管理（default off）：Delete 路由 / 零写', () => {
   });
 });
 
-describe('P1-A Mirror 编辑（default off）：上下文菜单 handoff', () => {
+describe('P1-A Mirror 编辑：上下文菜单 handoff', () => {
   function openCanvasMenu(): void {
     fireEvent.contextMenu(screen.getByTestId('part-studio-canvas'), {
       clientX: 120,
@@ -657,7 +670,6 @@ describe('P1-A Mirror 编辑（default off）：上下文菜单 handoff', () => 
   }
 
   it('relations=enforce：Edit mirror → store handoff + 生产 Sketch.Mirror；零写', async () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     mocks.run.mockResolvedValue(true);
     const design = mirrorDesign('active');
     const { system, applyV2Edit } = fakeSystem(design);
@@ -683,7 +695,6 @@ describe('P1-A Mirror 编辑（default off）：上下文菜单 handoff', () => 
   });
 
   it('pattern relation menu 不出现 Edit mirror（kind 判别）', () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = activeLinearPatternDesign();
     const { system } = fakeSystem(design);
     renderCanvas(system);
@@ -701,7 +712,6 @@ describe('P1-A Mirror 编辑（default off）：上下文菜单 handoff', () => 
   });
 
   it('Mirror 工具激活时关系菜单隐藏（避免与创建流程冲突）', () => {
-    vi.stubEnv('VITE_SKETCH_V2_RELATIONS', 'enforce');
     const design = mirrorDesign('active');
     const { system } = fakeSystem(design);
     renderCanvas(system);

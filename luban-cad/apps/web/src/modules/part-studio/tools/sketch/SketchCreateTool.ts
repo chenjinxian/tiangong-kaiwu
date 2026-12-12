@@ -87,6 +87,10 @@ import {
 } from './sketch-tool-feedback.js';
 import type { SketchToolDrawLabel } from './sketch-tool-feedback.js';
 import type { SketchPlaneFrame, SketchPoint2 } from './sketch-plane.js';
+import {
+  isSketchV2DisabledCommand,
+  sketchV2DisabledCommandMessage,
+} from '../../internal/sketch-v2-disabled-commands.js';
 import { resolveSketchV2EditorMode, type SketchV2EditorMode } from '../../internal/sketch-v2-editor.js';
 import { resolveSketchV2Mode, type SketchV2Mode } from '../../internal/sketch-v2-readsurface.js';
 import { SketchConicTool } from './SketchConicTool.js';
@@ -245,6 +249,14 @@ export abstract class SketchCreateTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
+    // ADR-FT-08 S3：仅对无 v2 写路径的创建命令生效（Midline/Bezier）；其余
+    // 创建工具 toolId 不在禁用集，行为逐字不变。绕过 Ribbon 的程序化/快捷键
+    // 激活同样 fail-closed，安装即退出，不进入任何写准备。
+    if (isSketchV2DisabledCommand(this.toolId)) {
+      this._notify(sketchV2DisabledCommandMessage(this.toolId), OutputMessagePriority.Error);
+      await this.exitTool();
+      return;
+    }
     // 草图平面：store 当前活动草图的 plane（SketchDialog 确认链下发——
     // enterSketch 先归零、onConfirm 再落平面，工具启动读到的恒为本会话平面）；
     // null → 契约缺省 XY@z=0（编辑既有草图的平面回显待契约下发，types.ts 注）。

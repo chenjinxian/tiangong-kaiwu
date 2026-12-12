@@ -1290,6 +1290,17 @@ function PartStudioSession({
           partStudioId={activeModelId}
         />
       )}
+      {featureSystem.legacyDocumentReadOnly
+        && !featureSystem.loading
+        && featureSystem.error === undefined && (
+        <div
+          role="status"
+          className="part-studio-scope-banner"
+          data-testid="document-readonly-banner"
+        >
+          {t('partStudio.documentReadonly.banner')}
+        </div>
+      )}
       {undoBoundaryNotice && (
         <div
           role="status"
@@ -1543,6 +1554,7 @@ function PartStudioSession({
           {/* 工具 ribbon（os-11 第二行）：撤消/重做 + 特征组 + 命令搜索触发钮。 */}
           <Ribbon
             canEdit={canEdit}
+            legacyDocumentReadOnly={featureSystem.legacyDocumentReadOnly}
             trustedBodyKeys={trustedBodyKeys}
             canUndo={undoRedo.canUndo}
             canRedo={undoRedo.canRedo}
@@ -1578,7 +1590,7 @@ function PartStudioSession({
               // 同时驱动菜单禁用与 handler 拒收（隐藏/显示为会话态，不受此门限制）。
               applyOp={applyOpAndFit}
               deleteSketchV2={featureSystem.deleteSketchV2}
-              canEdit={canEdit}
+              canEdit={canEdit && !featureSystem.legacyDocumentReadOnly}
               renameFeature={featureSystem.renameFeature}
               renameBody={featureSystem.renameBody}
               bodyTransparency={bodyTransparency}
@@ -1651,6 +1663,8 @@ function PartStudioSession({
                 sketchSystem={sketchSystem}
                 displaySettings={displaySettings}
                 featureEntries={featureSystem.tree}
+                legacyDocumentReadOnly={featureSystem.legacyDocumentReadOnly}
+                v2OnlyProductRoute
                 variables={partStudioVariables.variables}
                 variablesLoading={partStudioVariables.loading}
                 variablesReady={partStudioVariables.ready}
@@ -1742,7 +1756,10 @@ function PartStudioSession({
         }}
       />
       {/* 命令搜索面板：页面级常驻挂载（alt+/ 热键经 store 驱动开合）。 */}
-      <CommandPalette canEdit={canEdit} trustedBodyKeys={trustedBodyKeys} />
+      <CommandPalette
+        canEdit={canEdit && !featureSystem.legacyDocumentReadOnly}
+        trustedBodyKeys={trustedBodyKeys}
+      />
     </div>
   );
 }

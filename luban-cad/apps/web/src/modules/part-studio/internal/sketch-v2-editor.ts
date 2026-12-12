@@ -6,10 +6,12 @@
  * ADR-MAP-21 §10；`VITE_SKETCH_V2_EDITOR`）。
  *
  * 边界（最小诚实切片）：
- * - 构建期开关三态 `off|shadow|enforce`，**缺省 off**；非法值 fail-closed 到
- *   off 并给出可见稳定诊断（`web-sketch-v2-editor/invalid-mode`）。本开关
- *   **不改变**既有只读 `VITE_SKETCH_V2_MODE` 行为；编辑器写只在开关非 off
- *   **且**当前设计是 v2（`getSketchDesign` 严格解析成功）时可达。
+ * - 产品路线固定（ADR-FT-08 / AIRR-FT08-S3，web v2-only）：
+ *   `resolveSketchV2EditorMode()` 不带参数时恒为 `enforce`；
+ *   `import.meta.env.VITE_SKETCH_V2_EDITOR` **不再读取**。显式 `raw` 参数仅供
+ *   单元测试覆盖三态/非法值解析；非法值 fail-closed 到 off 并给出可见稳定诊断
+ *   （`web-sketch-v2-editor/invalid-mode`）。编辑器写仍只在当前设计是 v2
+ *   （`getSketchDesign` 严格解析成功）时可达。
  * - 批次只由六类已批准 op（createEntity/updateEntity/deleteEntity/
  *   createConstraint/updateConstraintDimension/deleteConstraint）与 SK-C13
  *   additive（`transferVertexLineage`；C2-W08 A1 追加 web-only
@@ -107,13 +109,15 @@ export interface SketchV2EditorModeResolution {
 }
 
 /**
- * 解析 `VITE_SKETCH_V2_EDITOR`：
- * - 缺省/空串 → off（构建缺省即产品缺省）；
+ * 解析显式 `raw` 值。**产品调用方不传参** → 固定 `enforce`；env 不再读取。
+ * 显式参数仅供单元测试覆盖解析：
+ * - 缺省（不传参/undefined）→ enforce（固定的产品路线）；
+ * - 空串 → off（显式测试输入；无诊断）；
  * - `off|shadow|enforce`（trim + 大小写不敏感，同既有 VITE_* 口径）→ 对应模式；
  * - 其它任何非空值 → off + `web-sketch-v2-editor/invalid-mode`（绝不猜意图）。
  */
 export function resolveSketchV2EditorMode(
-  raw: string | undefined = import.meta.env.VITE_SKETCH_V2_EDITOR,
+  raw: string | undefined = 'enforce',
 ): SketchV2EditorModeResolution {
   const normalized = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   if (normalized === '') return { mode: 'off' };
