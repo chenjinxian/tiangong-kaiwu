@@ -26,7 +26,7 @@
 | S4F-04 | 欠约束策略（D-A13） | Owner/ARB/CCB 决策记录；shared/backend/web 行为一致；UI 警告或 fail-closed 按决策 |
 | S4F-05 | Output 产品行为 | `getSketchV2Output` 只消费持久化 1.0.5 记录；ready/unavailable 全有或全无；region/curve/pin 与设计 head 一致；stale/under-constrained 原因可见 |
 | S4F-06 | Output 失败语义 | 不得静默“设计成功、输出 pending”；additive receipt `outputState` 或明确接受的偏差 |
-| S4F-07 | 一次 undo | 设计+输出一次用户操作=一次 undo；`OUTPUT_MODE=enforce` 与 `OUTPUT_UNDO_GROUP=on` 同批；undo/redo 的 output/region 可观察；禁止独立翻转 UNDO_GROUP（source-mode 与 candidate artifact-layout 正例已证分组 undo；release artifact-mode/全量待 QA） |
+| S4F-07 | 一次 undo | 设计+输出一次用户操作=一次 undo；`OUTPUT_MODE=enforce` 与 `OUTPUT_UNDO_GROUP=on` 同批；undo/redo 的 output/region 可观察；禁止独立翻转 UNDO_GROUP（source-mode 与 candidate artifact-layout 正例/全量 mirror 已证分组 undo；release artifact-mode 待 QA） |
 | S4F-08 | 特征消费 | 只消费 `RegionRefV2`+完整 pins；不回退 legacy `regions`/数字 index/坐标；invalid/stale/unsolved fail-closed；冷重开覆盖 |
 | S4F-09 | E2 artifact-mode 证据 | 用发布 artifact（非 source mode）跑隔离真栈；主运行+独立 runner；负例/零写；按证据模板；人类 QA 签收 |
 | S4F-10 | E3 产品证据 | 发布 artifact 上 UI create→constrain→output→extrude→undo/redo→冷重开；设计+输出分组 undo；mirror 或窄专用 spec |
@@ -57,7 +57,7 @@
 | Solver 冲突/过约束 | **PASS（candidate artifact-layout 真栈负例）** | 不可满足批次（新点 fix + 线起点 fix + coincident）被判 over-constrained，零写；公共码为通用 `sketch/edit-batch-invalid`，`error` 暴露内部稳定码 `sketch/solve-overconstraint` 与 zero write；设计头与五组 ECSql 在提交后 deep-equal 复跑（2 passed/20.2s）中逐字不变。冗余（REDUNDANT_OKAY 警告）未覆盖 |
 | Solver 公共稳定码 | 残差 | 冲突/过约束没有一等公共 code（仅 error 字符串内稳定码、无结构化 diagnostics）；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed 不假成功 |
 | Output 失败 receipt | 未实现 | 设计先提交、输出第二内部事务；无 `outputState` |
-| 设计+输出分组 undo | **正例 PASS（source-mode + candidate artifact-layout）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；候选 layout 正例亦复现；仍非 release artifact-mode/全量 |
+| 设计+输出分组 undo | **PASS（source-mode 正例 + candidate artifact-layout 正例/全量）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；候选 layout 正例与全量 mirror 亦复现；仍非 release artifact-mode |
 | Release artifact | BLOCKED | 现有本地 `dist-backend` 的 1.86.0 是 2026-12-02 本地 dirty 重建（非 fetched release；更早 fetched backup 为 1.85.0），其 `@itwin` 副本缺 1.92 导入 API；本地仅有 candidate artifact-layout (local, non-release)；无 1.92 release tag/manifest/provenance/SBOM/签名/digest-pinned 配对 |
 | D-A13 | BLOCKED | 目标策略 Proposed；当前代码保守 fail-closed；无 ADR/CCB 决策 |
 | 人类 QA 签收 | 未执行 | 独立子代理运行≠人类 Q1/QA 签字 |
