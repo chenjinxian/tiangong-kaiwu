@@ -156,9 +156,11 @@ spec 或产品全局已无 V1 调用。
    session 字节，恢复的 refresh token 可能已在服务端失效，下一次调用可能回退一次
    `/auth/email/login` 并受登录配额限制。该成本已记录，预期可能触发一次登录。
 8. **项目/iModel 保留**：唯一 Hub project/iModel 为证据保留，不自动删除；不是 fresh DB。
-9. **残余 V1**：当前树仍有 **110 个 spec/196 处** `kind:'insertSketch'`、**3 个**
-   `updateSketch` 站点（cplane-point、intro-to-cad、sketch-use）与 **6 个 spec/18 处**
-   `updateSketchConstraint` 写调用（当前树共 12 个 spec 引用：6 kind 写 + 6 仅注释/名单）；
+9. **残余 V1（pilot 后、Batch1 前当时树）**：当时仍有 **110 个 spec/196 处**
+   `kind:'insertSketch'`、**3 个** `updateSketch` 站点（cplane-point、intro-to-cad、
+   sketch-use）与 **6 个 spec/18 处** `updateSketchConstraint` 写调用（当时共 12 个 spec
+   引用：6 kind 写 + 6 仅注释/名单）；Batch1 后当前树为 105 spec/190 处、19 个引用，
+   见 `S5-BATCH1-E2E-2026-12-13.md` 与 `S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`。
    `sketch-face-projection`、`sketch-use`、
    `sketch-use-face`、intro/use 仍未迁移/仍受阻（intro/use blocked）。**V1 wire 未删除。**
 10. **S5 状态不变**：#11 仍 `DRAFT-IN-PROGRESS`，S5 仍 `BLOCKED`；本 pilot 不改变任何

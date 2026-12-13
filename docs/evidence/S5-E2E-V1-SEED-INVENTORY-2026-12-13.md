@@ -36,26 +36,27 @@
 - `cplane-point.spec.ts` 只有 `updateSketch`（`:64`）、没有 `insertSketch`，因此不在 111 内；
   它是四个 updateSketch 站点之一，列入 §5/§7。
 
-### 1.2 2026-12-13 pilot 后当前树计数（只读复核）
+### 1.2 2026-12-13 pilot + Batch1 后当前树计数（只读复核）
 
-> §1 的基线表是 pilot 前的盘点；pilot 提交 `0dcf747c42` 只把
-> `sketch-face-plane.spec.ts` 的 V1 seed 改为 v2，其他 spec 未动。以下为当前树复核：
+> §1 的基线表是 pilot 前的盘点。pilot `0dcf747c42` 迁移了
+> `sketch-face-plane`；Batch1 test-only 迁移了 `draft-ui`、`move-face-ui`、
+> `mirror-face-ui`、`part-rename`、`chamfer-expression`；`variables-ui` 仍
+> BLOCKED/未修改。以下为 Batch1 后当前树复核：
 
-| 项 | pilot 前基线 | 当前树 | 变化/说明 |
+| 项 | 原始基线 | 当前树 | 变化/说明 |
 |---|---:|---:|---|
-| 含 `kind:'insertSketch'` 的 spec | 111 | **110** | 仅 `sketch-face-plane` 移出；其余 110 个未迁移 |
-| `kind:'insertSketch'` 调用点 | 197 | **196** | pilot 消除了该文件 1 个 seed 调用 |
+| 含 `kind:'insertSketch'` 的 spec | 111 | **105** | pilot 1 + Batch1 5 移出；其余 105 个未迁移 |
+| `kind:'insertSketch'` 调用点 | 197 | **190** | pilot -1；Batch1 -6（part-rename 2 个 seed） |
 | `kind:'updateSketch'` 调用点 | 4 | **3** | 剩 `cplane-point:64`、`examples/intro-to-cad:210`、`sketch-use:175` |
-| `kind:'updateSketchConstraint'` 写调用 | 6 spec/18 处 | **6 spec/18 处** | 未迁移；当前树共 12 个 spec 引用该字符串（6 个 kind 写 + 6 个仅注释/方法名单；新增 `sketch-face-plane` 与 `sketch-v2-s4b-planners` 引用） |
-| 已迁移并 test-only green 的 spec | 0 | **1**（`sketch-face-plane`） | 单次运行；不是全部迁移、不是 QA |
+| `kind:'updateSketchConstraint'` 写调用 | 6 spec/18 处 | **6 spec/18 处** | 未迁移；当前树共 19 个 spec 引用该字符串（6 kind 写 + 13 仅注释/名单/spy） |
+| 已迁移并 test-only green 的 spec | 0 | **6**（face-plane + Batch1 5） | Batch1 单次真栈 7 passed/6.0m；不是全部迁移、不是 QA |
 
-**口径**：111/197 是 pilot 前基线；110/196 是当前树。任何文档不得把两者混写。pilot 的
-`insertSketch=0/updateSketch=0/updateSketchConstraint=0` 只适用于该 spec，不适用于全局。
-复核命令沿用 §1 的 `grep -rlE/-rnE` 统计（工作目录 `luban-cad/apps/web`）；当前输出为
-110 个 insertSketch spec/196 处调用、3 处 updateSketch、6 个 spec/18 处 updateSketchConstraint
-kind 写调用，另有 12 个 spec 引用该字符串（6 kind 写 + 6 仅注释/名单）。其中 10 个引用的
-盘点基线在 S4b spec `9455ebaed9` 之前；`sketch-v2-s4b-planners` 由 S4b test-only commit
-新增引用，`sketch-face-plane` 由 pilot `0dcf747c42` 新增引用。
+**口径**：111/197 是原始基线；105/190 是当前树。任何文档不得把两者混写。pilot 与
+Batch1 的 `insertSketch=0/updateSketch=0/updateSketchConstraint=0` 只适用于对应 spec，
+不适用于全局。复核命令沿用 §1 的 `grep -rlE/-rnE` 统计（工作目录
+`luban-cad/apps/web`）；当前输出为 105 个 insertSketch spec/190 处调用、3 处
+updateSketch、6 个 spec/18 处 updateSketchConstraint kind 写调用，另有 19 个 spec
+引用该字符串（6 kind 写 + 13 仅注释/名单/spy）。
 
 ## 2. 处置定义（建议；待 QA/owner 批准）
 
@@ -82,9 +83,12 @@ kind 写调用，另有 12 个 spec 引用该字符串（6 kind 写 + 6 仅注�
 | 合计 | 111 | 另有 `cplane-point`（updateSketch-only）M pilot，见 §5/§7 |
 
 - 63 M + 23 R + 25 L = 111；`cplane-point` 不在 111 内。
-- **pilot 后进度（2026-12-13）**：63 个 M 中只有 `sketch-face-plane` 已执行 test-only 迁移并
-  单次绿色；其余 62 个 M、23 个 R、25 个 L 均未动。当前树因此为 110 个 `insertSketch` spec/
-  196 处调用（见 §1.2），但处置分类总量仍以原始 111 基线记账。
+- **Batch1 后进度（2026-12-13）**：63 个 M 中 `sketch-face-plane`（pilot）、
+  `draft-ui`、`move-face-ui`、`mirror-face-ui`、`part-rename`、`chamfer-expression`
+  已执行 test-only 迁移并在 1.94 candidate 真栈通过（Batch1 7 passed/6.0m）；
+  `variables-ui` 仍 BLOCKED/未改；其余 57 个 M、23 个 R、25 个 L 未动。当前树为
+  **105 个 `insertSketch` spec/190 处调用**（见 §1.2），但处置分类总量仍以原始
+  111 基线记账。
 - R 中 `sketch-slot`/`sketch-pierce-ui`/`sketch-use-face`/`sketch-face-projection`/`sketch-projection-body`
   的最终处置依赖 S4c/S4d；若 S4 在 S5 前交付 v2 写路径，应新建 v2 spec，而不是复活 V1 spec。
 - Examples 默认 L；若产品 owner 要保留某个示例为当前演示，需另行批准 M（工作量与 UI 路径不同）。
@@ -212,6 +216,9 @@ pilot 已在单一 test-only 运行中通过；剩余三项未执行。
 
 > 表为**建议处置**；R 必须经 QA 确认替代覆盖后方可删除；M 不得以 skip 过渡；L 必须在 1.92
 > legacy 作业真实运行。计数列为调用点数量，`Legacy hdr` 表示文件含 `LEGACY WIRE REGRESSION` 头注。
+> 原始处置为 pilot/Batch1 前基线；截至 2026-12-13 Batch1，`sketch-face-plane`（pilot）与
+> `chamfer-expression`/`draft-ui`/`mirror-face-ui`/`move-face-ui`/`part-rename` 已 test-only
+> 迁移到 v2 seed（状态见 §1.2 与 `S5-BATCH1-E2E-2026-12-13.md`）。
 
 | # | Spec | `insertSketch` | `updateSketch` | `updateSketchConstraint` | Legacy hdr | Disposition | Basis |
 |---:|---|---:|---:|---:|:---:|---|---|
@@ -244,9 +251,9 @@ pilot 已在单一 test-only 运行中通过；剩余三项未执行。
 | 27 | `e2e/b-viewport.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
 | 28 | `e2e/boolean-bodies.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 29 | `e2e/boolean-intersect-ui.spec.ts` | 2 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
-| 30 | `e2e/chamfer-expression.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
+| 30 | `e2e/chamfer-expression.spec.ts` | 1 | 0 | 0 | — | **M — Batch1 migrated** | S3 c1 feature UI; 2026-12-13 test-only v2 seed 迁移（Batch1 7 passed/6.0m） |
 | 31 | `e2e/context-menu-states.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
-| 32 | `e2e/draft-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
+| 32 | `e2e/draft-ui.spec.ts` | 1 | 0 | 0 | — | **M — Batch1 migrated** | S3 c1 feature UI; 2026-12-13 test-only v2 seed 迁移；底面拾取受 KI-2026-12-13-01 影响（test-only 规避） |
 | 33 | `e2e/editor-state-refresh.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
 | 34 | `e2e/examples/intro-to-cad.spec.ts` | 1 | 1 | 0 | — | **M — BLOCKED** | M4 pilot (updateSketch seed)；intro/use blocked（S4d/regions）；未迁移/未执行 |
 | 35 | `e2e/extrude-draft-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
@@ -265,19 +272,19 @@ pilot 已在单一 test-only 运行中通过；剩余三项未执行。
 | 48 | `e2e/feature-pattern-tree-ops.spec.ts` | 4 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 49 | `e2e/hole-expression-fields.spec.ts` | 2 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 50 | `e2e/loft-sweep-preview.spec.ts` | 4 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
-| 51 | `e2e/mirror-face-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
+| 51 | `e2e/mirror-face-ui.spec.ts` | 1 | 0 | 0 | — | **M — Batch1 migrated** | S3 c1 feature UI; 2026-12-13 test-only v2 seed 迁移（Batch1 7 passed/6.0m） |
 | 52 | `e2e/mirror-face.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 53 | `e2e/mirror-operation-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 54 | `e2e/mouse-interaction.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
 | 55 | `e2e/move-face-per-face.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
-| 56 | `e2e/move-face-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
+| 56 | `e2e/move-face-ui.spec.ts` | 1 | 0 | 0 | — | **M — Batch1 migrated** | S3 c1 feature UI; 2026-12-13 test-only v2 seed 迁移（Batch1 7 passed/6.0m） |
 | 57 | `e2e/move-face.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 58 | `e2e/n3-native-gate-mismatch.spec.ts` | 1 | 0 | 0 | — | **M** | S3 d other; seed-only |
 | 59 | `e2e/n3-native-gate-positive.spec.ts` | 1 | 0 | 0 | — | **M** | S3 d other; seed-only |
 | 60 | `e2e/newbody.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 61 | `e2e/part-delete.spec.ts` | 1 | 0 | 0 | — | **M** | S3 d other; seed-only |
 | 62 | `e2e/part-isolate.spec.ts` | 1 | 0 | 0 | — | **M** | S3 d other; seed-only |
-| 63 | `e2e/part-rename.spec.ts` | 2 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
+| 63 | `e2e/part-rename.spec.ts` | 2 | 0 | 0 | — | **M — Batch1 migrated** | S3 c1 feature UI; 2026-12-13 test-only v2 seed 迁移（Batch1 2 tests green） |
 | 64 | `e2e/pattern-angle-expression.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 65 | `e2e/pattern-centered-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 66 | `e2e/pattern-second-direction-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
@@ -341,8 +348,9 @@ pilot 已在单一 test-only 运行中通过；剩余三项未执行。
 ## 8. 风险与未决问题
 
 1. **计数口径**：pilot 前 `updateSketchConstraint` 有 10 个 spec 引用（6 个 kind 写 + 4 个仅注释/
-   名单）；pilot 后当前树为 12 个引用（6 个 kind 写 + 6 个仅注释/名单），kind 写调用仍是
-   6 个 spec/18 处。任何文档/账本不得把引用数与 kind 写调用混写为同一计数。
+   名单）；pilot 后为 12 个引用（6 + 6）；Batch1 后当前树为 **19 个引用（6 个 kind 写 +
+   13 个仅注释/名单/spy）**，kind 写调用仍是 6 个 spec/18 处。任何文档/账本不得把引用数
+   与 kind 写调用混写为同一计数。
 2. **v2 特征消费**：seed 迁移后，extrude/revolve/boolean/hole/loft/sweep 需要 v2 `regionRefs`/
    `positionRefsV2`/`sectionRefs` 等（或特征明确允许的缺省语义）；仅 seed 迁移可能仍被后端拒收。
    需 S3 AIRR/S4f 证据确认每个特征的 v2 消费路径。
@@ -356,14 +364,14 @@ pilot 已在单一 test-only 运行中通过；剩余三项未执行。
    不得用 `test.skip`/`grepInvert` 伪装。
 7. **helper 边界**：v2 seed helper 只做测试构造，不得被产品代码引用或演变为第二套写 API；不得写
    legacy `params`/`updateSketch`。
-8. **执行范围**：只有 `sketch-face-plane` 一个 spec 执行了 test-only pilot；单次绿色、非独立
-   QA、非隔离栈/fresh DB。其余 110 个 `insertSketch` spec、cplane/intro/use 站点与
-   `updateSketchConstraint` 未迁移；不得把单 spec 结果外推为全量迁移或 S5 可开工。
+8. **执行范围**：面部 pilot + Batch1 共 6 个 spec 迁移；Batch1 单次真栈绿色、非独立
+   QA、非隔离栈/fresh DB。其余 105 个 `insertSketch` spec、`variables-ui`、cplane/intro/use
+   站点与 `updateSketchConstraint` 未迁移；不得把 Batch1 结果外推为全量迁移或 S5 可开工。
 
 ## 9. 不宣称
 
-- 不宣称除 `sketch-face-plane` test-only pilot 外的任何 spec 已迁移/已退役/可通过；pilot 的
-  单次绿色不等于测试迁移完成、不代表 QA 或稳定通过、不宣称 skip 被允许。
+- 不宣称除 `sketch-face-plane` + Batch1 5 个 spec 外的任何 spec 已迁移/已退役/可通过；
+  Batch1 的单次绿色不等于测试迁移完成、不代表 QA 或稳定通过、不宣称 skip 被允许。
 - 不宣称正式 E2/E3、隔离栈/fresh DB、artifact-mode 或 release 通过。
 - 不宣称 V1 wire 已删除或 S5 已批准；#11 仍 `DRAFT-IN-PROGRESS`，S5 仍 `BLOCKED`；不宣称能力
   `supported/full`、接口/schema 冻结或 release。

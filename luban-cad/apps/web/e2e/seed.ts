@@ -129,16 +129,20 @@ async function readItwinData(
   return body.iTwin?.data;
 }
 
-/** B 项目必须带**精确** P2.1 标记；否则视为人工同名项目——不删改，直接红（L4）。 */
+/**
+ * B 项目必须带**精确** P2.1 标记；否则视为人工同名项目——不删改，直接红（L4）。
+ * `projectName` 只用于诊断文案（缺省 B 种子项目名）；不影响标记校验。
+ */
 export async function assertBModelProject(
   request: APIRequestContext,
   accessToken: string,
   itwinId: string,
+  projectName: string = B_SEED_PROJECT_NAME,
 ): Promise<void> {
   const data = await readItwinData(request, accessToken, itwinId);
   if (!hasExactBModelMarker(data)) {
     throw new Error(
-      `B 种子项目 ${B_SEED_PROJECT_NAME}（${itwinId}）未带精确标记 ` +
+      `B 种子项目 ${projectName}（${itwinId}）未带精确标记 ` +
         `data.luban={modelMode:'B',schemaVersion:1}（实得 ${JSON.stringify(data?.luban)}）——` +
         '拒绝删改未知同名项目；请人工删除该项目后重跑 auth.setup',
     );
@@ -224,15 +228,18 @@ export async function resetE2eSeed(
 export async function resetBModelSeed(
   request: APIRequestContext,
   accessToken: string,
+  options: { projectName?: string; imodelName?: string } = {},
 ): Promise<SeedImodelRef> {
+  const projectName = options.projectName?.trim() || B_SEED_PROJECT_NAME;
+  const imodelName = options.imodelName?.trim() || B_SEED_IMODEL_NAME;
   const itwinId = await ensureSeedProject(
     request,
     accessToken,
-    B_SEED_PROJECT_NAME,
+    projectName,
     B_MODEL_MARKER,
   );
-  await assertBModelProject(request, accessToken, itwinId);
-  const imodelId = await resetSeedImodel(request, accessToken, itwinId, B_SEED_IMODEL_NAME);
+  await assertBModelProject(request, accessToken, itwinId, projectName);
+  const imodelId = await resetSeedImodel(request, accessToken, itwinId, imodelName);
   return { itwinId, imodelId };
 }
 

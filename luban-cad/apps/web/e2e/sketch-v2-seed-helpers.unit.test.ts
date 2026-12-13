@@ -8,7 +8,9 @@
  * - sketchV2ReplacementDeletePlan: constraints first, then entities (the order
  *   `replaceSketchV2Entities` uses to avoid `sketch/entity-in-use`);
  * - terminal output-unavailable classification (fail-fast vs retryable);
- * - plane frame normalization and world → sketch-local projection.
+ * - plane frame normalization and world → sketch-local projection;
+ * - S5 Batch1 run-unique document options and the V1-write transport spy
+ *   counting rules (longest-name-first, one count per frame).
  *
  * The true-stack pilot (`sketch-face-plane.spec.ts`) remains the end-to-end
  * coverage for createSketchV2/applySketchEdit/getSketchDesign/getSketchV2Output;
@@ -17,15 +19,21 @@
  * pure plan ordering.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Page } from '@playwright/test';
 import type { SketchDesignV2Read, SketchV2OutputUnavailableReason } from '@luban-cad/shared';
 import {
   fixedCircleV2Seed,
+  installSketchSeedTransportSpy,
   isTerminalSketchV2OutputReason,
+  legacySketchWriteCounts,
   rectangleV2Seed,
+  s5Batch1BSeedOptions,
+  s5Batch1ExampleDocumentOptions,
   SeedEnvironmentError,
   sketchLocalPointFromWorld,
   sketchPlaneFrameFromDtoSeed,
+  sketchSeedRpcCount,
   sketchV2ReplacementDeletePlan,
   TERMINAL_SKETCH_V2_OUTPUT_REASONS,
 } from './sketch-v2-seed-helpers';
@@ -229,5 +237,135 @@ describe('plane frame normalization', () => {
       expect(error).toBeInstanceOf(SeedEnvironmentError);
       expect((error as SeedEnvironmentError).code).toBe('seed/invalid-plane');
     }
+  });
+});
+
+describe('S5 Batch1 run-unique document options', () => {
+  const ENV_KEYS = [
+    'E2E_S5_BATCH1_PROJECT_NAME',
+    'E2E_S5_BATCH1_NAME_SUFFIX',
+    'E2E_S5_BATCH1_BSEED_IMODEL_NAME',
+  ] as const;
+  const saved = new Map<string, string | undefined>();
+
+  beforeEach(() => {
+    for (const key of ENV_KEYS) {
+      saved.set(key, process.env[key]);
+      delete process.env[key];
+    }
+  });
+
+  afterEach(() => {
+    for (const key of ENV_KEYS) {
+      const value = saved.get(key);
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it('keeps historical fixed names when the runner env is absent or blank', () => {
+    expect(s5Batch1ExampleDocumentOptions()).toEqual({});
+    expect(s5Batch1BSeedOptions()).toEqual({});
+    process.env.E2E_S5_BATCH1_PROJECT_NAME = '   ';
+    process.env.E2E_S5_BATCH1_NAME_SUFFIX = '';
+    expect(s5Batch1ExampleDocumentOptions()).toEqual({});
+    expect(s5Batch1BSeedOptions()).toEqual({});
+  });
+
+  it('passes trimmed run-unique names through when provided', () => {
+    process.env.E2E_S5_BATCH1_PROJECT_NAME = ' s5-batch1-project ';
+    process.env.E2E_S5_BATCH1_NAME_SUFFIX = ' run-204739 ';
+    process.env.E2E_S5_BATCH1_BSEED_IMODEL_NAME = ' s5-batch1-bseed ';
+    expect(s5Batch1ExampleDocumentOptions()).toEqual({
+      projectName: 's5-batch1-project',
+      nameSuffix: 'run-204739',
+    });
+    expect(s5Batch1BSeedOptions()).toEqual({
+      projectName: 's5-batch1-project',
+      imodelName: 's5-batch1-bseed',
+    });
+  });
+});
+
+describe('V1 sketch-write transport spy', () => {
+  interface SocketHarness {
+    send(payload: unknown): void;
+  }
+
+  function makeSpyHarness() {
+    // Mirrors Playwright: one `page.on('websocket')` listener receives every
+    // socket the page opens (reloads included).
+    const socketOpenedListeners: Array<(socket: unknown) => void> = [];
+    const page = {
+      on(event: string, listener: (socket: unknown) => void) {
+        expect(event).toBe('websocket');
+        socketOpenedListeners.push(listener);
+      },
+    } as unknown as Page;
+    const spy = installSketchSeedTransportSpy(page);
+    function openSocket(): SocketHarness {
+      const frameListeners: Array<(frame: { payload: unknown }) => void> = [];
+      for (const opened of socketOpenedListeners) {
+        opened({
+          on(socketEvent: string, frameListener: (frame: { payload: unknown }) => void) {
+            expect(socketEvent).toBe('framesent');
+            frameListeners.push(frameListener);
+          },
+        });
+      }
+      return {
+        send(payload: unknown) {
+          for (const listener of frameListeners) listener({ payload });
+        },
+      };
+    }
+    return { spy, openSocket };
+  }
+
+  it('counts a constraint write as updateSketchConstraint, not updateSketch', () => {
+    const { spy, openSocket } = makeSpyHarness();
+    openSocket().send('{"method":"updateSketchConstraint","params":{}}');
+    expect(sketchSeedRpcCount(spy, 'updateSketchConstraint')).toBe(1);
+    expect(sketchSeedRpcCount(spy, 'updateSketch')).toBe(0);
+    expect(legacySketchWriteCounts(spy)).toEqual({
+      insertSketch: 0,
+      updateSketch: 0,
+      updateSketchConstraint: 1,
+    });
+  });
+
+  it('counts v2 seed frames and leaves every legacy count at zero', () => {
+    const { spy, openSocket } = makeSpyHarness();
+    const socket = openSocket();
+    socket.send('{"method":"createSketchV2"}');
+    socket.send('{"method":"applySketchEdit"}');
+    socket.send(Buffer.from('{"method":"applyFeatureOp"}'));
+    socket.send(
+      new TextEncoder().encode('{"method":"createSketchV2"}').buffer as ArrayBuffer,
+    );
+    socket.send('{"method":"unrelated"}');
+    expect(sketchSeedRpcCount(spy, 'createSketchV2')).toBe(2);
+    expect(sketchSeedRpcCount(spy, 'applySketchEdit')).toBe(1);
+    expect(sketchSeedRpcCount(spy, 'applyFeatureOp')).toBe(1);
+    expect(legacySketchWriteCounts(spy)).toEqual({
+      insertSketch: 0,
+      updateSketch: 0,
+      updateSketchConstraint: 0,
+    });
+  });
+
+  it('counts each legacy frame once and accumulates across sockets', () => {
+    const { spy, openSocket } = makeSpyHarness();
+    const first = openSocket();
+    const second = openSocket();
+    first.send('{"method":"insertSketch"}');
+    first.send('{"method":"insertSketch"}');
+    second.send('{"method":"insertSketch"}');
+    second.send('{"method":"updateSketch"}');
+    expect(legacySketchWriteCounts(spy)).toEqual({
+      insertSketch: 3,
+      updateSketch: 1,
+      updateSketchConstraint: 0,
+    });
   });
 });

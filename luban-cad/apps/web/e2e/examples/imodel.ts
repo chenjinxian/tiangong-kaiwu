@@ -47,7 +47,7 @@ export async function ensureExampleProjectNamed(
     projectName,
     B_MODEL_MARKER,
   );
-  await assertBModelProject(request, accessToken, itwinId);
+  await assertBModelProject(request, accessToken, itwinId, projectName);
   return itwinId;
 }
 
@@ -117,16 +117,23 @@ async function ensureImodelInProject(
 }
 
 /**
- * 按名确保示例 iModel 存在（固定默认示例项目）；保留给 legacy 12 个 spec。
+ * 按名确保示例 iModel 存在（缺省固定默认示例项目）；保留给 legacy 12 个 spec。
+ * S5 Batch 1 runner 可用 `projectName` + `nameSuffix` 传入每次运行唯一的项目/
+ * 文档名（仍走同一 B 标记校验与 reset 语义）；缺省值逐字不变。
  */
 export async function ensureExampleImodel(
   request: APIRequestContext,
   accessToken: string,
   imodelName: string,
-  options: { reset?: boolean } = {},
+  options: { reset?: boolean; projectName?: string; nameSuffix?: string } = {},
 ): Promise<SeedImodelRef> {
-  const itwinId = await ensureExampleProject(request, accessToken);
-  return ensureImodelInProject(request, accessToken, itwinId, imodelName, options);
+  const projectName = options.projectName?.trim() ?? '';
+  const itwinId = projectName === ''
+    ? await ensureExampleProject(request, accessToken)
+    : await ensureExampleProjectNamed(request, accessToken, projectName);
+  const nameSuffix = options.nameSuffix?.trim() ?? '';
+  const effectiveName = nameSuffix === '' ? imodelName : `${imodelName} ${nameSuffix}`;
+  return ensureImodelInProject(request, accessToken, itwinId, effectiveName, options);
 }
 
 /**

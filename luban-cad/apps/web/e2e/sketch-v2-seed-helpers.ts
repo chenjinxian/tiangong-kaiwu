@@ -28,6 +28,11 @@
  * failure); spec-level product oracles may still use Playwright `expect`.
  * Specs must not skip on these: the candidate stack/session is wrong, and a
  * skip would hide a red environment behind a green run.
+ *
+ * The transport spy (`installSketchSeedTransportSpy`) observes the page's own
+ * WebSocket frames only; it never sends/rewrites a frame. Migrated S5 specs use
+ * it to assert the seed RPC methods and ZERO legacy
+ * `insertSketch`/`updateSketch`/`updateSketchConstraint` writes.
  */
 
 import type { Page } from '@playwright/test';
@@ -947,4 +952,129 @@ export function regionRefsFromOutput(ready: SketchV2OutputReadReady): RegionRefV
     designHash: ready.output.designHash,
     paramsVersion: 2,
   }));
+}
+
+// ---------------------------------------------------------------------------
+// S5 Batch 1 run-unique document names (runner-provided env; test-only)
+// ---------------------------------------------------------------------------
+
+/**
+ * Options for `ensureExampleImodel` so one runner invocation never reuses the
+ * previous run's example project/iModel rows. Unset env keeps the historical
+ * fixed names byte-for-byte (direct spec runs are unchanged).
+ */
+export interface S5Batch1ExampleDocumentOptions {
+  readonly projectName?: string;
+  readonly nameSuffix?: string;
+}
+
+export function s5Batch1ExampleDocumentOptions(): S5Batch1ExampleDocumentOptions {
+  const projectName = process.env.E2E_S5_BATCH1_PROJECT_NAME?.trim();
+  const nameSuffix = process.env.E2E_S5_BATCH1_NAME_SUFFIX?.trim();
+  return {
+    ...(projectName === undefined || projectName === '' ? {} : { projectName }),
+    ...(nameSuffix === undefined || nameSuffix === '' ? {} : { nameSuffix }),
+  };
+}
+
+/** Options for `resetBModelSeed` (chamfer-expression's B-model seed document). */
+export interface S5Batch1BSeedOptions {
+  readonly projectName?: string;
+  readonly imodelName?: string;
+}
+
+export function s5Batch1BSeedOptions(): S5Batch1BSeedOptions {
+  const projectName = process.env.E2E_S5_BATCH1_PROJECT_NAME?.trim();
+  const imodelName = process.env.E2E_S5_BATCH1_BSEED_IMODEL_NAME?.trim();
+  return {
+    ...(projectName === undefined || projectName === '' ? {} : { projectName }),
+    ...(imodelName === undefined || imodelName === '' ? {} : { imodelName }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// V1 sketch-write transport spy (spec-level zero-V1 assertion surface)
+// ---------------------------------------------------------------------------
+
+/**
+ * Legacy V1 sketch-write RPC method names. `updateSketchConstraint` contains
+ * `updateSketch` as a substring, so frame matching must try the longest name
+ * first and stop after the first hit (one frame counts once).
+ */
+export const LEGACY_SKETCH_WRITE_METHODS = [
+  'updateSketchConstraint',
+  'updateSketch',
+  'insertSketch',
+] as const;
+
+export type LegacySketchWriteMethod = typeof LEGACY_SKETCH_WRITE_METHODS[number];
+
+/**
+ * Frame names this spy counts: the three V1 sketch writes plus the v2 seed /
+ * feature RPC methods a migrated spec expects. This is observation only — the
+ * spy never sends, rewrites or retries a frame.
+ */
+const SKETCH_SEED_SPY_METHODS = [
+  'updateSketchConstraint',
+  'updateSketch',
+  'insertSketch',
+  'createSketchV2',
+  'applySketchEdit',
+  'applyFeatureOp',
+] as const;
+
+export interface SketchSeedTransportSpy {
+  readonly counts: ReadonlyMap<string, number>;
+}
+
+function spyFrameText(payload: unknown): string {
+  if (typeof payload === 'string') return payload;
+  if (Buffer.isBuffer(payload)) return payload.toString('utf8');
+  // Cross-realm check: under jsdom the test's TextEncoder ArrayBuffer may come
+  // from a different realm than this module's `ArrayBuffer` global.
+  if (
+    payload instanceof ArrayBuffer ||
+    Object.prototype.toString.call(payload) === '[object ArrayBuffer]'
+  ) {
+    return Buffer.from(payload as ArrayBuffer).toString('utf8');
+  }
+  return String(payload);
+}
+
+/**
+ * Install a WebSocket frame listener over the page's own `/ipc` session. Every
+ * frame is checked against the ordered method list; the first matching method
+ * is counted once per frame. The returned counts are cumulative for the page's
+ * lifetime (including after `reloadWithFlush`, which opens a new socket that
+ * this same page-level listener observes).
+ */
+export function installSketchSeedTransportSpy(page: Page): SketchSeedTransportSpy {
+  const counts = new Map<string, number>();
+  page.on('websocket', (socket) => {
+    socket.on('framesent', (frame) => {
+      const text = spyFrameText(frame.payload);
+      for (const method of SKETCH_SEED_SPY_METHODS) {
+        if (!text.includes(method)) continue;
+        counts.set(method, (counts.get(method) ?? 0) + 1);
+        return;
+      }
+    });
+  });
+  return { counts };
+}
+
+/** Count of sent frames for one tracked method (0 when never seen). */
+export function sketchSeedRpcCount(spy: SketchSeedTransportSpy, method: string): number {
+  return spy.counts.get(method) ?? 0;
+}
+
+/** Per-method V1 sketch-write counts; every field must be 0 in a migrated spec. */
+export function legacySketchWriteCounts(
+  spy: SketchSeedTransportSpy,
+): Record<LegacySketchWriteMethod, number> {
+  return {
+    insertSketch: sketchSeedRpcCount(spy, 'insertSketch'),
+    updateSketch: sketchSeedRpcCount(spy, 'updateSketch'),
+    updateSketchConstraint: sketchSeedRpcCount(spy, 'updateSketchConstraint'),
+  };
 }

@@ -21,12 +21,18 @@
  * 5) 原生 Ribbon Undo 一次 → sp=2/values1=2/体积恢复，Redo → 4；两条路径均
  *    保持 values2=π/4 与两个表达式原文；
  * 6) push + 冷重开：体积与 Redo 后完全一致 + 表达式/物化值保持。
+ *
+ * S5（2026-12-13, test-only）：盒体草图 seed 由 V1 insertSketch 迁移为
+ * createSketchV2 + applySketchEdit；拉伸消费 stored output 的 full-pin
+ * RegionRefV2（无 legacy regions）。变量/倒角表达式/undo-redo/重开断言不变。
+ * 真栈前提（S5 candidate v2 profile，与 S5 seed pilot 同口径）：
+ * SKETCH_V2_CREATE=on、SKETCH_V2_OUTPUT_RPC=on、SKETCH_V2_OUTPUT_MODE=enforce、
+ * SKETCH_OUTPUT_RECORD_V105_ENABLED=true、SKETCH_V2_FEATURE_CONSUME=on、
+ * VITE_E2E_HOOKS=true；不是产品默认开启。
  */
 import { expect, test } from '@playwright/test';
 import type {
   FeatureOp,
-  SketchConstraintDto,
-  SketchEntityDto,
   SketchPlaneDto,
 } from '@luban-cad/shared';
 import {
@@ -42,6 +48,17 @@ import {
 import { resetBModelSeed, SEED_AND_OPEN_TIMEOUT_MS } from './seed.js';
 import { pushExampleChanges } from './examples/imodel.js';
 import { frameStandardView, projectWorld } from './tutorial2-helpers.js';
+import {
+  applySketchV2Seed,
+  createSketchV2Seed,
+  installSketchSeedTransportSpy,
+  legacySketchWriteCounts,
+  rectangleV2Seed,
+  regionRefsFromOutput,
+  s5Batch1BSeedOptions,
+  sketchSeedRpcCount,
+  waitSketchV2OutputReady,
+} from './sketch-v2-seed-helpers';
 
 const XY_PLANE: SketchPlaneDto = {
   origin: { x: 0, y: 0, z: 0 },
@@ -50,41 +67,6 @@ const XY_PLANE: SketchPlaneDto = {
 };
 
 const BOX_RANGE = { low: { x: 0, y: 0, z: 0 }, high: { x: 20, y: 20, z: 10 } };
-
-/** 20×20 方形草图（8 点 + 4 线 + 10 约束；与 feature-expression-fields 同形）。 */
-function rectangleSketch(
-  width: number,
-  height: number,
-): { entities: SketchEntityDto[]; constraints: SketchConstraintDto[] } {
-  return {
-    entities: [
-      { kind: 'point', id: 1, x: 0, y: 0 },
-      { kind: 'point', id: 2, x: width, y: 0 },
-      { kind: 'point', id: 3, x: width, y: height },
-      { kind: 'point', id: 4, x: 0, y: height },
-      { kind: 'point', id: 5, x: 0, y: 0 },
-      { kind: 'point', id: 6, x: width, y: 0 },
-      { kind: 'point', id: 7, x: width, y: height },
-      { kind: 'point', id: 8, x: 0, y: height },
-      { kind: 'line', id: 11, p1: 5, p2: 6 },
-      { kind: 'line', id: 12, p1: 6, p2: 7 },
-      { kind: 'line', id: 13, p1: 7, p2: 8 },
-      { kind: 'line', id: 14, p1: 8, p2: 5 },
-    ],
-    constraints: [
-      { kind: 'coincident', id: 21, refs: [1, 5] },
-      { kind: 'coincident', id: 22, refs: [2, 6] },
-      { kind: 'coincident', id: 23, refs: [3, 7] },
-      { kind: 'coincident', id: 24, refs: [4, 8] },
-      { kind: 'horizontal', id: 25, refs: [11] },
-      { kind: 'horizontal', id: 26, refs: [13] },
-      { kind: 'vertical', id: 27, refs: [12] },
-      { kind: 'vertical', id: 28, refs: [14] },
-      { kind: 'distance', id: 29, refs: [1, 2], value: width },
-      { kind: 'distance', id: 30, refs: [2, 3], value: height },
-    ],
-  };
-}
 
 async function openWithRetry(
   page: import('@playwright/test').Page,
@@ -146,37 +128,59 @@ test.describe('ADR-0020 S7 倒角距离-角度表达式（真栈）', () => {
   test('`#sp` + `#ang` → 参数/编辑回显/变量重算/undo-redo/push 冷重开', async ({ page, request }) => {
     test.setTimeout(SEED_AND_OPEN_TIMEOUT_MS + 900_000);
     const token = await getApiToken();
-    const seed = await resetBModelSeed(request, token);
+    const transport = installSketchSeedTransportSpy(page);
+    const seed = await resetBModelSeed(request, token, s5Batch1BSeedOptions());
     let ctx = await openWithRetry(page, seed);
-    const sketch = rectangleSketch(20, 20);
     let extrudeId: string;
     const lease = await borrowWriteLease(ctx, token, 'chamfer-expression-ui');
     try {
-      let result = await applyFeatureOpRpc(ctx, {
+      const variablesResult = await applyFeatureOpRpc(ctx, {
         kind: 'updateVariables',
         variables: [
           { id: 'v1', name: 'sp', expression: '2', type: 'length' },
           { id: 'v2', name: 'ang', expression: '45', type: 'angle' },
         ],
       } as FeatureOp, lease, token);
-      assertFeatureOpOk(result, '建变量 sp=2 / ang=45');
-      result = await applyFeatureOpRpc(ctx, {
-        kind: 'insertSketch',
-        entities: sketch.entities,
-        constraints: sketch.constraints,
-        plane: XY_PLANE,
-      } as FeatureOp, lease, token);
-      assertFeatureOpOk(result, '20×20 草图');
-      const sketchId = result.featureId!;
-      result = await applyFeatureOpRpc(ctx, {
+      assertFeatureOpOk(variablesResult, '建变量 sp=2 / ang=45');
+
+      // S5 v2 seed: createSketchV2 + ONE applySketchEdit batch; the extrude
+      // consumes the stored output's full-pin RegionRefV2 (product payload
+      // shape: `{profile:[], distance, sketchId, regionRefs}`, no legacy
+      // regions). Variable expressions below live on the chamfer feature, not
+      // on the sketch, so they are unaffected by the v2 sketch seed.
+      const created = await createSketchV2Seed(page, ctx, lease, XY_PLANE, { name: '20×20 草图' });
+      const sketchSeed = rectangleV2Seed(20, 20);
+      const seeded = await applySketchV2Seed(
+        page, ctx, lease, created.sketchElementId, sketchSeed,
+      );
+      expect(seeded.design.definition.entities, 'v2 seed must persist four lines').toHaveLength(4);
+      expect(seeded.design.definition.constraints, 'v2 seed must persist seven constraints')
+        .toHaveLength(7);
+      const output = await waitSketchV2OutputReady(page, ctx, created.sketchElementId);
+      expect(output.output.regions, 'v2 seed output must store exactly one Region').toHaveLength(1);
+      expect(
+        Math.abs((output.output.regions[0]?.area ?? 0) - 400),
+        'v2 seed Region area must be 20×20 mm²',
+      ).toBeLessThanOrEqual(1e-4);
+      const extrudeResult = await applyFeatureOpRpc(ctx, {
         kind: 'insertFeature',
         featureType: 'extrude',
         params: {
-          profile: [], distance: 10, sketchId, regions: [0], operation: 'new',
+          profile: [], distance: 10, sketchId: created.sketchElementId,
+          regionRefs: regionRefsFromOutput(output), operation: 'new',
         },
-      } as FeatureOp, lease, token);
-      assertFeatureOpOk(result, '20×20×10 盒体');
-      extrudeId = result.featureId!;
+      }, lease, token);
+      assertFeatureOpOk(extrudeResult, '20×20×10 盒体');
+      extrudeId = extrudeResult.featureId!;
+      expect(sketchSeedRpcCount(transport, 'createSketchV2'), 'seed: one createSketchV2').toBe(1);
+      expect(sketchSeedRpcCount(transport, 'applySketchEdit'), 'seed: one applySketchEdit').toBe(1);
+      expect(
+        sketchSeedRpcCount(transport, 'applyFeatureOp'),
+        'seed: updateVariables + extrude use two applyFeatureOp frames',
+      ).toBe(2);
+      expect(legacySketchWriteCounts(transport), 'seed: zero V1 sketch writes').toEqual({
+        insertSketch: 0, updateSketch: 0, updateSketchConstraint: 0,
+      });
     } finally {
       await releaseWriteLease(ctx, lease, token);
     }
@@ -363,5 +367,11 @@ test.describe('ADR-0020 S7 倒角距离-角度表达式（真栈）', () => {
     await expect.poll(async () => Math.abs((await volumeOf(ctx, token)) - redoVolume), {
       timeout: 90_000, intervals: [2000, 5000, 10_000],
     }).toBeLessThan(0.5);
+
+    // Transport discipline: the whole spec (seed + UI chamfer + variable
+    // updates + push/reload) must never send a V1 sketch write.
+    expect(legacySketchWriteCounts(transport), 'zero V1 sketch writes across the spec').toEqual({
+      insertSketch: 0, updateSketch: 0, updateSketchConstraint: 0,
+    });
   });
 });

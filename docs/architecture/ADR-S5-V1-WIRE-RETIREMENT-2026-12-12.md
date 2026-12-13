@@ -63,13 +63,25 @@ S5 是 single-track v2-only 路线的**唯一 paired-backend breaking 切片**�
 >
 > **Pilot progress（2026-12-13，test-only；不改变本 ADR 状态）**：`sketch-face-plane.spec.ts`
 > 已用 `e2e/sketch-v2-seed-helpers.ts` 迁到 v2 seed，单次 e2e **2 passed/1.1m**，transport
-> 证明该 spec 的 `insertSketch/updateSketch/updateSketchConstraint` 均为 0；当前树因此为
-> **110 spec/196 处 insertSketch、3 处 updateSketch**；`updateSketchConstraint` 仍 6 spec/18 处
-> （当前树共 12 个 spec 引用：6 个 kind 写 + 6 个仅注释/名单；盘点基线为 10 个引用/4 个
-> 仅注释，且该 10 是 S4b spec `9455ebaed9` 之前；`sketch-v2-s4b-planners` 由 S4b commit
-> 新增引用，`sketch-face-plane` 由 pilot 新增引用），其余站点未迁移、V1 wire 未删除。环境为既有 release stack proxies + candidate MS
+> 证明该 spec 的 `insertSketch/updateSketch/updateSketchConstraint` 均为 0；pilot 后
+> （Batch1 前）当时为 **110 spec/196 处 insertSketch、3 处 updateSketch**；
+> `updateSketchConstraint` 仍 6 spec/18 处（当时共 12 个 spec 引用：6 个 kind 写 + 6 个
+> 仅注释/名单；盘点基线为 10 个引用/4 个仅注释，且该 10 是 S4b spec `9455ebaed9` 之前；
+> `sketch-v2-s4b-planners` 由 S4b commit 新增引用，`sketch-face-plane` 由 pilot 新增引用），
+> 其余站点未迁移、V1 wire 未删除。环境为既有 release stack proxies + candidate MS
 > （非隔离栈/fresh DB），单次运行且无独立 QA。证据：
 > `docs/evidence/S5-SEED-PILOT-E2E-2026-12-13.md`。S5 仍 **Proposed / BLOCKED**。
+>
+> **Batch1 progress（2026-12-13，test-only；不改变本 ADR 状态）**：`draft-ui`、
+> `move-face-ui`、`mirror-face-ui`、`part-rename`（2 tests）、`chamfer-expression`
+> 已迁到 v2 seed/full-pin `RegionRefV2`，在 1.94 candidate artifact 真栈
+> **7 passed/6.0m**；`variables-ui` 因 legacy 尺寸 UI/v2 表达式传播未交付而 BLOCKED/
+> 未修改。当前树为 **105 spec/190 处 insertSketch、3 处 updateSketch**；
+> `updateSketchConstraint` 仍 6 spec/18 处 kind 写，当前树 19 个 spec 引用
+> （6 kind 写 + 13 仅注释/名单/spy）。其余 105 spec、R/L 批次与 V1 wire 删除均未动；
+> 环境为 1.94 local candidate artifact + release 栈代理（非隔离/fresh DB），单次运行、
+> 无独立 QA。证据：`docs/evidence/S5-BATCH1-E2E-2026-12-13.md`。S5 仍
+> **Proposed / BLOCKED**。
 
 ### 2.2 Deprecated 字段与 legacy selector（同文件）
 

@@ -5,9 +5,17 @@
  * → ribbon「移动面」路由快照选中面 → MoveFaceDialog 距离 +5（向外）→
  * insertFeature/moveFace {faces, distanceMm:5} → **6000 mm³** 质心 z=7.5 →
  * push + 重开一致。
+ *
+ * S5（2026-12-13, test-only）：盒体草图 seed 由 V1 insertSketch 迁移为
+ * createSketchV2 + applySketchEdit；拉伸消费 stored output 的 full-pin
+ * RegionRefV2（无 legacy regions）。选面/对话框/体积/树/重开断言不变。
+ * 真栈前提（S5 candidate v2 profile，与 S5 seed pilot 同口径）：
+ * SKETCH_V2_CREATE=on、SKETCH_V2_OUTPUT_RPC=on、SKETCH_V2_OUTPUT_MODE=enforce、
+ * SKETCH_OUTPUT_RECORD_V105_ENABLED=true、SKETCH_V2_FEATURE_CONSUME=on、
+ * VITE_E2E_HOOKS=true；不是产品默认开启。
  */
 import { expect, test } from '@playwright/test';
-import type { FeatureOp, SketchConstraintDto, SketchEntityDto, SketchPlaneDto } from '@luban-cad/shared';
+import type { FeatureOp, SketchPlaneDto } from '@luban-cad/shared';
 import {
   applyFeatureOpRpc,
   assertFeatureOpOk,
@@ -18,37 +26,17 @@ import {
 import { SEED_AND_OPEN_TIMEOUT_MS } from './seed.js';
 import { frameStandardView, projectWorld } from './tutorial2-helpers.js';
 import { ensureExampleImodel, openExampleEditor, pushExampleChanges } from './examples/imodel.js';
-
-function rectangleSketch(width: number, height: number): { entities: SketchEntityDto[]; constraints: SketchConstraintDto[] } {
-  return {
-    entities: [
-      { kind: 'point', id: 1, x: 0, y: 0 },
-      { kind: 'point', id: 2, x: width, y: 0 },
-      { kind: 'point', id: 3, x: width, y: height },
-      { kind: 'point', id: 4, x: 0, y: height },
-      { kind: 'point', id: 5, x: 0, y: 0 },
-      { kind: 'point', id: 6, x: width, y: 0 },
-      { kind: 'point', id: 7, x: width, y: height },
-      { kind: 'point', id: 8, x: 0, y: height },
-      { kind: 'line', id: 11, p1: 5, p2: 6 },
-      { kind: 'line', id: 12, p1: 6, p2: 7 },
-      { kind: 'line', id: 13, p1: 7, p2: 8 },
-      { kind: 'line', id: 14, p1: 8, p2: 5 },
-    ],
-    constraints: [
-      { kind: 'coincident', id: 21, refs: [1, 5] },
-      { kind: 'coincident', id: 22, refs: [2, 6] },
-      { kind: 'coincident', id: 23, refs: [3, 7] },
-      { kind: 'coincident', id: 24, refs: [4, 8] },
-      { kind: 'horizontal', id: 25, refs: [11] },
-      { kind: 'horizontal', id: 26, refs: [13] },
-      { kind: 'vertical', id: 27, refs: [12] },
-      { kind: 'vertical', id: 28, refs: [14] },
-      { kind: 'distance', id: 29, refs: [1, 2], value: width },
-      { kind: 'distance', id: 30, refs: [2, 3], value: height },
-    ],
-  };
-}
+import {
+  applySketchV2Seed,
+  createSketchV2Seed,
+  installSketchSeedTransportSpy,
+  legacySketchWriteCounts,
+  rectangleV2Seed,
+  regionRefsFromOutput,
+  s5Batch1ExampleDocumentOptions,
+  sketchSeedRpcCount,
+  waitSketchV2OutputReady,
+} from './sketch-v2-seed-helpers';
 
 const XY_PLANE: SketchPlaneDto = {
   origin: { x: 0, y: 0, z: 0 },
@@ -62,7 +50,11 @@ test.describe('MoveFace UI（ADR-0014）', () => {
   test('选顶面 → 移动面对话框 +5 → 6000 mm³ 质心 z=7.5/push+重开', async ({ page, request }) => {
     test.setTimeout(SEED_AND_OPEN_TIMEOUT_MS + 600_000);
     const token = await getApiToken();
-    const ids = await ensureExampleImodel(request, token, 'E2E - Move Face UI', { reset: true });
+    const transport = installSketchSeedTransportSpy(page);
+    const ids = await ensureExampleImodel(request, token, 'E2E - Move Face UI', {
+      reset: true,
+      ...s5Batch1ExampleDocumentOptions(),
+    });
     const openWithRetry = async () => {
       try {
         return await openExampleEditor(page, ids);
@@ -80,18 +72,35 @@ test.describe('MoveFace UI（ADR-0014）', () => {
       return result.featureId ?? '';
     };
 
-    const sketch = rectangleSketch(20, 20);
-    const sketchId = await apply(
-      { kind: 'insertSketch', entities: sketch.entities, constraints: sketch.constraints, plane: XY_PLANE },
-      '盒体草图',
-    );
+    // S5 v2 seed: createSketchV2 + ONE applySketchEdit batch; the extrude
+    // consumes the stored output's full-pin RegionRefV2 (product payload shape:
+    // `{profile:[], distance, sketchId, regionRefs}`, no legacy regions).
+    const created = await createSketchV2Seed(page, ctx, lease, XY_PLANE, { name: '盒体草图' });
+    const sketchSeed = rectangleV2Seed(20, 20);
+    const seeded = await applySketchV2Seed(page, ctx, lease, created.sketchElementId, sketchSeed);
+    expect(seeded.design.definition.entities, 'v2 seed must persist four lines').toHaveLength(4);
+    expect(seeded.design.definition.constraints, 'v2 seed must persist seven constraints')
+      .toHaveLength(7);
+    const output = await waitSketchV2OutputReady(page, ctx, created.sketchElementId);
+    expect(output.output.regions, 'v2 seed output must store exactly one Region').toHaveLength(1);
+    expect(
+      Math.abs((output.output.regions[0]?.area ?? 0) - 400),
+      'v2 seed Region area must be 20×20 mm²',
+    ).toBeLessThanOrEqual(1e-4);
+    const sketchId = created.sketchElementId;
     await apply(
       {
         kind: 'insertFeature', featureType: 'extrude',
-        params: { profile: [], distance: 10, sketchId, regions: [0] },
+        params: { profile: [], distance: 10, sketchId, regionRefs: regionRefsFromOutput(output) },
       },
       '盒体拉伸',
     );
+    expect(sketchSeedRpcCount(transport, 'createSketchV2'), 'seed: one createSketchV2').toBe(1);
+    expect(sketchSeedRpcCount(transport, 'applySketchEdit'), 'seed: one applySketchEdit').toBe(1);
+    expect(sketchSeedRpcCount(transport, 'applyFeatureOp'), 'seed: one applyFeatureOp extrude').toBe(1);
+    expect(legacySketchWriteCounts(transport), 'seed: zero V1 sketch writes').toEqual({
+      insertSketch: 0, updateSketch: 0, updateSketchConstraint: 0,
+    });
 
     await frameStandardView(page, 0, RANGE, { left: 0.2, right: 0.05, top: 0.15, bottom: 0.1 });
     const canvas = page.getByTestId('part-studio-viewport').locator('canvas').first();
@@ -175,5 +184,11 @@ test.describe('MoveFace UI（ADR-0014）', () => {
     result = await mass(ctx);
     expect(result.volume).toBeCloseTo(6000, 2);
     expect(result.centroid.z).toBeCloseTo(7.5, 3);
+
+    // Transport discipline: the whole spec (seed + UI moveFace + push/reload)
+    // must never send a V1 sketch write.
+    expect(legacySketchWriteCounts(transport), 'zero V1 sketch writes across the spec').toEqual({
+      insertSketch: 0, updateSketch: 0, updateSketchConstraint: 0,
+    });
   });
 });
