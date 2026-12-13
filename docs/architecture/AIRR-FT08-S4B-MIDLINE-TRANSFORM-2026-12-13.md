@@ -380,9 +380,10 @@ Transform 用例：
   冷重开（见 §7.5）。**环境不是隔离 compose 栈/fresh DB：只有 Vite 与新建 Hub
   项目隔离；这是 test-only 页面适配器集成，不是产品 E2/UI、不是 live、不是工具启用，
   也不是 1:1；页面 sessionId 为合成值，不是真实租约。**
-- **E2 产品/工具路径：未执行**。Stage-1 接线已提交；Stage-2 入口已在
-  `feat/web-s4b-product-midline-transform` 分支工作区启用，Ribbon/工具手势
-  可测，但产品 E2 尚未由独立 runner 执行/签收。证据通过前不得合并。
+- **E2 产品/工具路径：PASS（2026-12-13）**。真实 Ribbon/工具/gizmo/选择权威，
+  2 passed/49.8s；证据见 `../evidence/S4B-PRODUCT-E2-2026-12-13.md`。环境为
+  配对 1.93 source-mode MS + release 栈代理、output off；非 artifact-mode、
+  非 live/1:1、非独立 QA。E3 仍未执行；E3 通过前不得合并。
 - **E3 产品 e2e：未执行**。入口已在本分支启用以运行产品 E2/E3；E3 仍需
   output ON 与独立 runner，未执行。
 - 未执行项一律写“未执行”，不得写 PASS。
@@ -496,8 +497,9 @@ Transform 用例：
 | 独立技术复核 | **已完成；发现项（arc co-owner 顺序、malformed 输入守卫、early op cap/Map、tautological idMap 断言、co-owner kind 白名单）修复后复核通过；不替代人类 QA/owner 签字** |
 | E2 test-only 规划器集成 | **PASS（2026-12-13）**：独立 spec/config/runner（`9455ebaed9`）；既有 release stack（291xx 代理）+ candidate MS（local, non-release）；2 passed/20.0s；A–E、undo/redo、零长失败零写、push、冷重开；证据见 `../evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`。**非产品 E2/UI、非 live、非 1:1、非隔离栈/fresh DB；gates 为 operator 声明；合成页面 session 不是真实租约** |
 | Stage-2 入口启用 | **已在本分支落地（未合并）**：`SKETCH_V2_DISABLED_COMMANDS` 移除 `Sketch.Midline`/`sketchTransform`；capability `full`；scope notes/账本保留 v1-equivalent（auto-weld 未复制）/translation-only（无 rotate/scale/copy）caveat，账本状态 `partial`；单测钉死其余命令仍 fail-closed |
-| E3/live/QA | **未执行/未签**（入口已在分支启用；SK-C02/SK-E09 live `not-collected`；产品 E2/E3 未执行） |
-| 结论 | **E1 implemented + E2 test-only planner integration PASS；Stage-1 接线已提交 + Stage-2 入口已在本分支启用（仅用于运行产品 E2/E3）；产品 E2/E3/live/1:1/release/人类 QA 仍未完成，证据通过前不得合并** |
+| **E2 产品路径** | **PASS（2026-12-13）**：真实 Ribbon + canvas 工具/gizmo + 选择权威；2 passed/49.8s；M1–M3/T0–T3/P1/R1 全 PASS；证据见 `../evidence/S4B-PRODUCT-E2-2026-12-13.md`。**配对 1.93 source-mode MS + release 栈代理；output off；非 artifact-mode、非 live/1:1、非独立 QA** |
+| E3/live/QA | **未执行/未签**（入口已在分支启用；SK-C02/SK-E09 live `not-collected`；产品 E3 未执行） |
+| 结论 | **E1 + E2 test-only + E2 产品路径 PASS；Stage-1 接线与 Stage-2 入口已在本分支落地；E3/live/1:1/release/独立 QA 仍未完成；E3 通过前不得合并** |
 
 ---
 
