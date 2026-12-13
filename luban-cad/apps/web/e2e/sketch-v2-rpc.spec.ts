@@ -67,10 +67,28 @@
  *   `sketchRegion` records, and the pushed+reopened record. When the env is not
  *   `enforce` the older NOT RUN annotation is kept and zero output rows are
  *   asserted instead of fabricating one.
+ * - S4f output stale-revision reason (TEST-ONLY off-group stack variant): when
+ *   `SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off` is explicitly requested AND the MS
+ *   runs `SKETCH_V2_OUTPUT_UNDO_GROUP=off`, one ribbon undo after the update
+ *   reverts ONLY the second internal output transaction (output row back to the
+ *   byte-identical create envelope rev1/outRev1, same aspect ECInstanceId)
+ *   while the design head stays at update rev2 and the journal head is
+ *   unchanged. `getSketchV2Output` must then withhold the stale row with reason
+ *   `stale-revision` twice identically and zero-write; one redo must restore
+ *   rev2/outRev2 and the strict read to the exact pre-undo envelope (ready only
+ *   when the update output is downstream-consumable; on this under-constrained
+ *   E2 fixture the pre-undo and post-redo reads are the identical
+ *   `under-constrained` unavailable envelope, never a fabricated ready read).
+ *   This exists only to cover the reason matrix: the chosen product profile
+ *   keeps grouped undo ON, where a single user undo removes design+output and
+ *   this stale state is unreachable. It is NOT the chosen product profile and
+ *   not a release/QA claim. Without the explicit off request the cell is
+ *   annotated NOT RUN (never silently downgraded).
  *
  * Run through `scripts/e2e-sketch-v2.ps1` (isolated stack only):
  *   SKETCH_V2_E2E_MODE=enforce
  *   SKETCH_V2_E2E_OUTPUT=enforce               (new; output record assertions)
+ *   optional: SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off  (test-only off-group stale cell)
  *   E2E_HUB_URL / E2E_MS_URL / E2E_WA_URL / E2E_AZURITE_ENDPOINT at the isolated stack
  *   E2E_SKETCH_V2_FIXTURE=<absolute .bim path>
  *   E2E_SKETCH_V2_SCOPE_ID=<fixture part studio scope id>
@@ -104,6 +122,11 @@ import { resetFixtureImodel, SEED_RESET_TIMEOUT_MS, type SeedImodelRef } from '.
 const MODE = process.env.SKETCH_V2_E2E_MODE ?? '';
 const OUTPUT_MODE = process.env.SKETCH_V2_E2E_OUTPUT ?? 'off';
 const OUTPUT_ENFORCE = OUTPUT_MODE === 'enforce';
+// Explicit test-only opt-in for the S4f stale-revision cell. The chosen product
+// profile keeps SKETCH_V2_OUTPUT_UNDO_GROUP=on (design+output = one user undo),
+// which makes a stale output row unreachable; only an explicit `off` runs the
+// cell and any other value must not be treated as grouped/off by accident.
+const UNDO_GROUP = (process.env.SKETCH_V2_E2E_OUTPUT_UNDO_GROUP ?? '').trim().toLowerCase();
 const PROJECT_NAME = process.env.E2E_SKETCH_V2_PROJECT_NAME ?? 'E2E Sketch V2 Output 20261208';
 const FIXTURE_PATH = process.env.E2E_SKETCH_V2_FIXTURE ?? '';
 const SCOPE_ID = process.env.E2E_SKETCH_V2_SCOPE_ID ?? '';
@@ -1123,8 +1146,9 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
       designHash: updated.designHash,
       legacyParams,
     });
+    let updatedEnvelope: OutputEnvelopeView | undefined;
     if (OUTPUT_ENFORCE) {
-      const updatedEnvelope = expectOutputEnvelope(afterUpdate, sketchElementId, {
+      updatedEnvelope = expectOutputEnvelope(afterUpdate, sketchElementId, {
         sketchId: design.sketchId,
         revision: updated.sketchRevision,
         designHash: updated.designHash,
@@ -1142,6 +1166,216 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
       );
     } else {
       expect(afterUpdate.outputRecords, 'output 未启用：update 后不得出现记录').toEqual([]);
+    }
+
+    // 5b) S4f output stale-revision reason cell — TEST-ONLY OFF-GROUP STACK
+    // VARIANT. Note: "rev1/rev2" below are ordinal design edits; actual
+    // sketchRevision is 2 (create) and 3 (update), while outputRevision is 1/2.
+    // The chosen product profile keeps SKETCH_V2_OUTPUT_UNDO_GROUP=on
+    // (one user undo removes design+output), which deliberately makes a
+    // stale-revision output row unreachable. This cell runs ONLY when the run
+    // explicitly asks for the off-group variant
+    // (SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off) AND output enforcement is on: the
+    // design update and its output are then two undo units, so one ribbon undo
+    // reverts the output to the create revision while the design head stays at
+    // the update revision. It is reason-matrix coverage, not the product
+    // profile and not a release/QA claim.
+    if (OUTPUT_ENFORCE && UNDO_GROUP === 'off') {
+      if (createdEnvelope === undefined || updatedEnvelope === undefined)
+        throw new Error('output envelopes must exist for the off-group stale-revision cell');
+
+      const preUndo = await readSketchSql(page);
+      expect(preUndo.outputRecords, 'undo 前 output 必须仍是 update 版本').toEqual(
+        afterUpdate.outputRecords,
+      );
+      // Baseline read of the update-state output BEFORE the off-group undo. On
+      // this unconstrained line+circle fixture the stored update output is not
+      // downstream-consumable, so the strict read is already `unavailable`
+      // (under-constrained/output-ineligible) even before undo; the redo branch
+      // below then asserts restoration to THIS exact envelope instead of
+      // fabricating a ready read. When the update output IS consumable, the
+      // full ready-envelope assertions run instead.
+      const preUndoRead = await readSketchOutput(page, ctx, sketchElementId, ctx.scopeId);
+      console.log(
+        `[sketch-v2][getSketchV2Output] pre-undo-update -> ${JSON.stringify(preUndoRead)}`,
+      );
+      const undoButton = page.getByTestId('part-studio-ribbon-undo');
+      const redoButton = page.getByTestId('part-studio-ribbon-redo');
+      // The test build lengthens the autosave debounce, so the native stack is
+      // intact here; ensure the history cell is live before the single undo.
+      await expect(undoButton, '离组栈：ribbon undo 必须可用').toBeEnabled({ timeout: 60_000 });
+      await undoButton.click();
+
+      // One undo reverts ONLY the second internal output txn: the output record
+      // must return byte-for-byte to the after-create envelope (same aspect
+      // ECInstanceId, rev1/outRev1) while Sketch/design aspect/journal stay at
+      // the update head (design rev2) and the design journal head is unchanged.
+      await expect.poll(async () => {
+        const snapshot = await readSketchSql(page);
+        return {
+          outputRecords: snapshot.outputRecords,
+          sketchRows: snapshot.sketchRows,
+          designAspects: snapshot.designAspects,
+          heads: parseJournalHeads(snapshot),
+        };
+      }, {
+        message: '离组栈一次 undo 必须只回退 output 事务（rev1/outRev1），设计头保持 rev2',
+        timeout: 60_000,
+        intervals: [300, 600, 1200],
+      }).toEqual({
+        outputRecords: afterCreate.outputRecords,
+        sketchRows: afterUpdate.sketchRows,
+        designAspects: afterUpdate.designAspects,
+        heads: parseJournalHeads(afterUpdate),
+      });
+      const afterUndo = await readSketchSql(page);
+      expect(afterUndo.outputRecords, 'undo 后必须仍恰有一个 output 记录').toHaveLength(1);
+      const staleRow = afterUndo.outputRecords[0]!;
+      expect(staleRow.id, 'undo 必须恢复同一个 output aspect 身份').toBe(createdEnvelope.row.id);
+      expect(staleRow.sketchRevision, 'undo 后 output 行必须是 create 版本 rev1').toBe(
+        web.enforce.sketchRevision,
+      );
+      expect(staleRow.outputRevision, 'undo 后 output 行必须是 create 版本 outRev1').toBe(1);
+
+      // getSketchV2Output must withhold the now-stale output with the stable
+      // reason (never a partial/stale payload), identically on two reads, with
+      // zero writes to any Sketch/design/journal/Naming/output row.
+      const staleReadBase = await readSketchSql(page);
+      const staleRead1 = await readSketchOutput(page, ctx, sketchElementId, ctx.scopeId);
+      const staleRead2 = await readSketchOutput(page, ctx, sketchElementId, ctx.scopeId);
+      console.log(
+        `[sketch-v2][getSketchV2Output] stale-after-undo -> ${JSON.stringify(staleRead1)}`,
+      );
+      expect(staleRead1.kind, 'stale output 必须不可用（不得返回陈旧/部分输出）').toBe(
+        'unavailable',
+      );
+      if (staleRead1.kind === 'unavailable') {
+        expect(staleRead1.code, 'stale output 稳定码').toBe('sketch/output-unavailable');
+        expect(staleRead1.reason, '设计头领先 output 行必须映射 stale-revision').toBe(
+          'stale-revision',
+        );
+        expect(
+          Object.prototype.hasOwnProperty.call(staleRead1, 'output'),
+          'unavailable 分支不得携带 partial output',
+        ).toBe(false);
+        expect(
+          Object.prototype.hasOwnProperty.call(staleRead1, 'outputRevision'),
+          'unavailable 分支不得携带 outputRevision',
+        ).toBe(false);
+      }
+      expect(staleRead2, 'stale-revision 读必须两读一致').toEqual(staleRead1);
+      expectNoWrite(staleReadBase, await readSketchSql(page), 'getSketchV2Output stale-revision');
+      const designAfterUndo = await readDesign(page, ctx, sketchElementId, ctx.scopeId);
+      expect(designAfterUndo.sketchRevision, 'undo 不得回退设计头（仍为 update rev2）').toBe(
+        design3.sketchRevision,
+      );
+      expect(designAfterUndo.designHash, 'undo 不得改设计 hash').toBe(design3.designHash);
+      expect(designAfterUndo.journalSeq, 'undo 不得改设计 journalSeq').toBe(design3.journalSeq);
+      console.log(
+        '[sketch-v2] stale-revision output withheld: reason=stale-revision; zero write; design head rev2',
+      );
+
+      // Redo restores the SAME output aspect to the update envelope
+      // (rev2/outRev2) and the strict read must return to the exact pre-undo
+      // envelope (ready when the update output is consumable; on this
+      // under-constrained fixture the identical explainable unavailable
+      // envelope, never a fabricated ready read). Design/journal stay unchanged.
+      await expect(redoButton, '离组栈：一次 undo 后 ribbon redo 必须可用').toBeEnabled({
+        timeout: 60_000,
+      });
+      await redoButton.click();
+      await expect.poll(async () => (await readSketchSql(page)).outputRecords, {
+        message: 'redo 必须恢复 update 版本 output 行（rev2/outRev2，同一 aspect 身份）',
+        timeout: 60_000,
+        intervals: [300, 600, 1200],
+      }).toEqual(afterUpdate.outputRecords);
+      const afterRedo = await readSketchSql(page);
+      expect(afterRedo.outputRecords[0]?.id, 'redo 后 output aspect 身份必须不变').toBe(
+        updatedEnvelope.row.id,
+      );
+      expect(afterRedo.sketchRows, 'redo 不得改 Sketch 行（设计头仍 rev2）').toEqual(
+        afterUpdate.sketchRows,
+      );
+      expect(afterRedo.designAspects, 'redo 不得改 SketchDesign aspect').toEqual(
+        afterUpdate.designAspects,
+      );
+      expect(parseJournalHeads(afterRedo), 'redo 不得改 journal head').toEqual(
+        parseJournalHeads(afterUpdate),
+      );
+      const restoredRead = await readSketchOutput(page, ctx, sketchElementId, ctx.scopeId);
+      console.log(
+        `[sketch-v2][getSketchV2Output] restored-after-redo -> ${JSON.stringify(restoredRead)}`,
+      );
+      expect(
+        restoredRead,
+        'redo 后 output 读必须回到 undo 前的同一 envelope（不得再 stale，也不得伪造 ready）',
+      ).toEqual(preUndoRead);
+      if (preUndoRead.kind === 'ready') {
+        expect(restoredRead.kind, 'redo 后 output 读必须 ready（update output 可消费时）').toBe(
+          'ready',
+        );
+        if (restoredRead.kind === 'ready') {
+          expect(
+            restoredRead.sketchRevision,
+            'redo 后 output 读 revision 必须等于 update head',
+          ).toBe(design3.sketchRevision);
+          expect(restoredRead.designHash, 'redo 后 output 读 designHash 必须等于 update head').toBe(
+            design3.designHash,
+          );
+          expect(restoredRead.outputRevision, 'redo 后 outputRevision 必须回到 2').toBe(2);
+          expect(restoredRead.output.regions, 'redo 后 regions 必须与 update envelope 相等').toEqual(
+            updatedEnvelope.regions,
+          );
+        }
+      } else {
+        // The update output is not downstream-consumable on this fixture, so
+        // the strict read is unavailable before AND after the off-group undo
+        // round-trip. The stale verdict must still be gone (identical
+        // pre-undo envelope, never stale-revision); row restoration itself is
+        // proven by the ECSql deep-equal above.
+        expect(preUndoRead.reason, 'undo 前 unavailable reason 必须可解释（非 stale）').toMatch(
+          /^(under-constrained|output-ineligible|not-solved)$/,
+        );
+        if (restoredRead.kind === 'unavailable') {
+          expect(restoredRead.code, 'redo 后 unavailable 稳定码').toBe('sketch/output-unavailable');
+          expect(restoredRead.reason, 'redo 后不得再报 stale-revision').not.toBe('stale-revision');
+        }
+      }
+      console.log(
+        '[sketch-v2] off-group undo/redo: output rev1/outRev1 -> stale-revision (zero write) ' +
+          '-> rev2/outRev2 restored; strict read=' +
+          (preUndoRead.kind === 'ready'
+            ? `ready (outputRevision ${preUndoRead.outputRevision})`
+            : `unavailable/${preUndoRead.reason} (same as before undo; fixture output not consumable)`),
+      );
+      test.info().annotations.push({
+        type: 'PASS',
+        description:
+          'Output stale-revision reason (TEST-ONLY off-group stack variant, NOT the chosen ' +
+          'product profile with SKETCH_V2_OUTPUT_UNDO_GROUP=on): one ribbon undo reverted only ' +
+          'the second internal output txn to the byte-identical rev1/outRev1 envelope (same ' +
+          'aspect ECInstanceId) while Sketch/SketchDesign/journal stayed at the update head; ' +
+          'getSketchV2Output returned {kind:unavailable, code:"sketch/output-unavailable", ' +
+          'reason:"stale-revision"} twice identically with no output/outputRevision and zero ' +
+          'ECSql writes; one redo restored the same aspect to rev2/outRev2 and the strict read ' +
+          (preUndoRead.kind === 'ready'
+            ? 'returned ready with matching revision/hash/outputRevision 2 and deep-equal regions.'
+            : `returned the identical pre-undo {reason:"${preUndoRead.reason}"} unavailable ` +
+              'envelope (the fixture line+circle output is not downstream-consumable, so no ' +
+              'ready envelope is fabricated; row restoration is proven by ECSql deep-equal).'),
+      });
+    } else {
+      const staleCellNotRunReason = !OUTPUT_ENFORCE
+        ? 'Output stale-revision undo/redo cell was not run because SKETCH_V2_E2E_OUTPUT was not ' +
+          'enforce (no committed output row exists to make stale).'
+        : 'Output stale-revision undo/redo cell was not run because ' +
+          `SKETCH_V2_E2E_OUTPUT_UNDO_GROUP is not explicitly 'off' (got ` +
+          `${JSON.stringify(UNDO_GROUP)}). On the chosen product profile (grouped design+output ` +
+          'undo, ON) one user undo removes both the design head and its output, so a ' +
+          'stale-revision output row is unreachable; this cell is a test-only off-group stack ' +
+          'variant and a wrong grouping must not silently downgrade it to PASS.';
+      test.info().annotations.push({ type: 'NOT RUN', description: staleCellNotRunReason });
+      console.log(`[sketch-v2] stale-revision undo cell NOT RUN: ${staleCellNotRunReason}`);
     }
 
     // 6) Delete the circle (third write).

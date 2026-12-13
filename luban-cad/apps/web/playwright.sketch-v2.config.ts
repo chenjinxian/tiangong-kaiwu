@@ -68,6 +68,10 @@ export default defineConfig({
     env: {
       VITE_B_MODEL_ENABLED: 'true',
       VITE_E2E_HOOKS: 'true',
+      // Test-build only: keep the native undo stack until the explicit
+      // stale-revision undo/redo cell (SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off);
+      // the spec flushes explicitly before the cold reopen.
+      VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS: '600000',
       ...(process.env.E2E_HUB_URL ? { E2E_HUB_URL: process.env.E2E_HUB_URL } : {}),
       ...(process.env.E2E_MS_URL ? { E2E_MS_URL: process.env.E2E_MS_URL } : {}),
       ...(process.env.E2E_AZURITE_ENDPOINT

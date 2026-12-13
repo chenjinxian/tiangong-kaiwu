@@ -30,6 +30,15 @@
 #      the SketchOutputRecord/RegionId in ECSql. `-OutputMode off` is a negative
 #      control ONLY for a stack started with SKETCH_V2_OUTPUT_MODE=off; it
 #      asserts zero output records instead.
+#   6. The optional S4f output stale-revision cell requires a TEST-ONLY
+#      off-group stack variant: MS `SKETCH_V2_OUTPUT_UNDO_GROUP=off` AND an
+#      explicit `SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off` for this run. The chosen
+#      product profile keeps grouping ON (one user undo removes design+output),
+#      where a stale output row is unreachable; this runner NEVER defaults or
+#      flips that profile. If `SKETCH_V2_E2E_OUTPUT_UNDO_GROUP` is set to
+#      anything but `off`, or if a provided SKETCH_V2_STACK_STATE reports the MS
+#      is not off, the runner fails closed. Without the explicit off request the
+#      spec annotates the cell NOT RUN instead of claiming it.
 #
 # Example (isolated stack):
 #   $env:E2E_HUB_URL          = 'http://127.0.0.1:15400'
@@ -145,6 +154,48 @@ if (-not [string]::IsNullOrWhiteSpace($env:E2E_SKETCH_V2_MANIFEST) -and
     if ([string]::IsNullOrWhiteSpace($env:E2E_SKETCH_V2_DESIGN_HASH)) { $env:E2E_SKETCH_V2_DESIGN_HASH = [string]$manifest.designHash }
     if ([string]::IsNullOrWhiteSpace($env:E2E_SKETCH_V2_JOURNAL_SEQ)) { $env:E2E_SKETCH_V2_JOURNAL_SEQ = [string]$manifest.journalSeq }
     if ([string]::IsNullOrWhiteSpace($env:E2E_SKETCH_V2_LEGACY_PARAMS)) { $env:E2E_SKETCH_V2_LEGACY_PARAMS = [string]$manifest.rawLegacyParams }
+}
+
+# --- S4f stale-revision cell: explicit test-only off-group stack variant -----
+# The Owner-chosen product profile keeps output undo grouping ON (design+output
+# = one user undo); a stale-revision output row is unreachable there. This
+# runner never defaults or flips that profile: the reason-matrix cell only runs
+# when the caller explicitly opts into an off-group stack with
+# SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off. Any other explicit value fails closed so
+# a wrong grouping cannot be silently downgraded to NOT RUN.
+$undoGroupEnvRaw = [Environment]::GetEnvironmentVariable('SKETCH_V2_E2E_OUTPUT_UNDO_GROUP')
+$undoGroupEnv = if ([string]::IsNullOrWhiteSpace($undoGroupEnvRaw)) { '' } else { $undoGroupEnvRaw.Trim().ToLowerInvariant() }
+if (-not [string]::IsNullOrWhiteSpace($undoGroupEnv) -and $undoGroupEnv -ne 'off') {
+    Fail ("SKETCH_V2_E2E_OUTPUT_UNDO_GROUP must be 'off' when set (got '$undoGroupEnvRaw'); " +
+        "the stale-revision cell requires the test-only off-group stack variant and must not " +
+        'silently downgrade a grouped stack. The chosen product profile is ON.')
+}
+$undoGroupExplicitOff = ($undoGroupEnv -eq 'off')
+$staleCellRequested = ($OutputMode -eq 'enforce' -and $undoGroupExplicitOff)
+$undoGroupStack = 'unverified'
+if (-not [string]::IsNullOrWhiteSpace($env:SKETCH_V2_STACK_STATE)) {
+    if (-not (Test-Path -LiteralPath $env:SKETCH_V2_STACK_STATE)) {
+        Fail "SKETCH_V2_STACK_STATE does not exist: $($env:SKETCH_V2_STACK_STATE)"
+    }
+    try {
+        $stack = Get-Content -LiteralPath $env:SKETCH_V2_STACK_STATE -Raw | ConvertFrom-Json
+        $undoGroupStack = [string]$stack.flags.SKETCH_V2_OUTPUT_UNDO_GROUP
+        if ($staleCellRequested -and $undoGroupStack -ne 'off') {
+            Fail ("SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off was requested but SKETCH_V2_STACK_STATE " +
+                "reports MS SKETCH_V2_OUTPUT_UNDO_GROUP='$undoGroupStack'; refusing to run the " +
+                'stale-revision cell against a grouped stack.')
+        }
+        if (-not $staleCellRequested -and $undoGroupStack -eq 'off') {
+            Write-Host ("WARNING: SKETCH_V2_STACK_STATE reports an off-group MS but the stale cell " +
+                'is not requested (output mode or explicit flag); it will be NOT RUN.') -ForegroundColor Yellow
+        }
+    } catch {
+        Fail "could not verify the isolated stack flags from SKETCH_V2_STACK_STATE: $($_.Exception.Message)"
+    }
+} elseif ($staleCellRequested) {
+    Write-Host ('WARNING: SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off requested but ' +
+        'SKETCH_V2_STACK_STATE is not provided; the MS grouping is unverified (the spec cell ' +
+        'still requires the MS itself to be off).') -ForegroundColor Yellow
 }
 
 # auth.setup only logs in; the spec resets the fixture iModel itself.
@@ -277,6 +328,9 @@ Set-Content -LiteralPath $envPath -Encoding utf8 -Value @(
     "sketch-v2 output e2e runner evidence ($Stamp)",
     "SKETCH_V2_E2E_MODE=enforce",
     "SKETCH_V2_E2E_OUTPUT=$OutputMode",
+    "SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=$(if ($undoGroupExplicitOff) { 'off' } else { '(unset)' })",
+    "SKETCH_V2_STACK_STATE_UNDO_GROUP=$undoGroupStack",
+    "stale-revision-cell=$(if ($OutputMode -ne 'enforce') { 'NOT RUN (SKETCH_V2_E2E_OUTPUT != enforce)' } elseif ($undoGroupExplicitOff) { 'requested (test-only off-group stack variant)' } else { 'NOT RUN (explicit SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off not set)' })",
     "E2E_SKETCH_V2_PROJECT_NAME=$($env:E2E_SKETCH_V2_PROJECT_NAME)",
     "SKETCH_V2_WEB_PORT=$WebPort",
     "E2E_MS_URL=$($env:E2E_MS_URL)",
