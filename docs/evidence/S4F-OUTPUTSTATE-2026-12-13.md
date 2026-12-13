@@ -43,11 +43,20 @@
   `S4B-PRODUCT-E3-2026-12-13.md`。
 - 环境：release 栈代理 + **operator 声明的**配对 1.93 source-mode MS；非 artifact-mode/隔离栈/QA。
 
-## 5. 候选产物
+## 5. 候选产物与 artifact-layout 复跑
 
-- 本地构建 `dist-out/modeling-server-win-x64-s4f-outputstate-193-candidate.tgz`
-  （clean private branch；1.93.0；public/private provenance 分离）。
-- **未安装为 artifact-mode 运行、未发布、未签 digest/tag/manifest。**
+- 1.93 候选 `dist-out/modeling-server-win-x64-s4f-outputstate-193-candidate.tgz`
+  （clean private branch；public/private provenance 分离）。
+- 1.94 候选 `dist-out/modeling-server-win-x64-s4c-entityclass-194-candidate.tgz`
+  （SHA256 `204f07d8e7a322feace3d719a696ad9fabd5accb01ccc30edf10716f16ffc20d`；
+  shared/backend 均 1.94.0）。
+- 1.94 candidate 经 `fetch-backend.ps1 -LocalArtifact` 安装并从 artifact
+  `dist/main.js` 启动，S4b E2（output off）**2 passed/1.3m（JSON 77.3s）**、
+  E3（output ON）**2 passed/38.9s**；E3 观测 outputState produced rev1/rev2。
+  证据：`%TEMP%\sketch-v2-s4b-product-e2e-20261213-184254`、
+  `%TEMP%\sketch-v2-s4b-e3-20261213-184459`。
+- 仍是**本地 candidate artifact-layout、非发布、非隔离 compose/fresh DB、非独立
+  QA**；**未 tag/未发布、未生成 release manifest/SBOM/签名/attestation。**
 
 ## 6. 未完成
 
