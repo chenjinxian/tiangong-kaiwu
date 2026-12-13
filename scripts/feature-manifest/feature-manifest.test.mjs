@@ -12,8 +12,7 @@
  *   - v2-shadow / v2-enforce golden vectors (stable bytes);
  *   - unknown/duplicate rows and overlay double-write rejection;
  *   - shadow diff behavior (drift is non-blocking, invalid input is not);
- *   - the generated 21-type set, tool/capability/test invariants;
- *   - mapping parity with the legacy FeatureType<->interface helper.
+ *   - the generated 21-type set, tool/capability/test invariants.
  *
  * No network access. Tests only read the real repository files; mutation tests
  * copy them into a temp root and never modify the checkout.
@@ -33,7 +32,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   EXPECTED_NON_X_ROWS,
@@ -46,7 +44,6 @@ import {
   SUPPORTED_FEATURE_TYPES,
   buildEnforceVectorSet,
   buildFeatureManifestSet,
-  buildShadowArtifact,
   canonicalJson,
   canonicalManifestJson,
   computeFamilyXRootHash,
@@ -865,41 +862,4 @@ test("canonical JSON sorts keys, normalizes NFC, folds -0 and rejects invalid va
   assert.throws(() => canonicalJson(Infinity), /non-finite/);
   assert.throws(() => canonicalJson("\ud800"), /lone surrogate/);
   assert.throws(() => canonicalJson(undefined), /unsupported/);
-});
-
-// =============================================================================
-// Mapping parity with the legacy generator helper
-// =============================================================================
-
-test("overlay interfaceIds match the legacy FeatureType<->interface mapping", () => {
-  const source = readFileSync(
-    join(REPO_ROOT, "scripts", "generate-part-studio-interface-registry.mjs"),
-    "utf8",
-  );
-  const mappingMatch = source.match(
-    /const LEGACY_BY_INTERFACE = \{([\s\S]*?)\n\};/,
-  );
-  assert.ok(mappingMatch, "LEGACY_BY_INTERFACE mapping must exist");
-  const legacyToTypes = {};
-  for (const pair of mappingMatch[1].matchAll(/"([^"]+)"\s*:\s*\[([^\]]*)\]/g)) {
-    const interfaceId = pair[1];
-    const types = [...pair[2].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-    for (const type of types) legacyToTypes[type] = [interfaceId];
-  }
-  const typesMatch = source.match(/const ALL_LEGACY_TYPES = \[([\s\S]*?)\];/);
-  assert.ok(typesMatch);
-  const allLegacyTypes = [...typesMatch[1].matchAll(/"([^"]+)"/g)].map(
-    (match) => match[1],
-  );
-  assert.deepEqual(
-    [...allLegacyTypes].sort(),
-    [...SUPPORTED_FEATURE_TYPES].sort(),
-  );
-  for (const type of SUPPORTED_FEATURE_TYPES) {
-    assert.deepEqual(
-      INPUTS.overlay.types[type].interfaceIds,
-      legacyToTypes[type],
-      `${type} mapping drifted from the legacy helper`,
-    );
-  }
 });

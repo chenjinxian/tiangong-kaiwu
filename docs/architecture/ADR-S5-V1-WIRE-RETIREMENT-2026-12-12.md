@@ -146,7 +146,7 @@ Shell/MoveFace L1527）、`TwistExtrudeParams.regions`（L1041，与 deprecated 
 | C. 1.92/1.93 minor 内删除 | — | **拒绝**：握手盲区；违反 D-FT08-02；无配对证据 |
 | D. 不删除 | — | **拒绝**：违反 Owner 指令；V1 写路径仍可调用 |
 
-**推荐 A（2.0.0）**；仅当 §4 前置在目标窗口内确实无法满足且 CCB 登记窗口与退出日期时，才允许 B。
+**Owner 2026-12-13 定向决定：采用 A（2.0.0）；B（CCB 登记窗口）不选。** 原“仅当 §4 前置无法满足且 CCB 登记窗口时才允许 B”的历史备选不再作为本轮路径。
 `LubanRpcInterface` 的删除不享受 Feature RPC major 的握手保护，须单独完成外部消费者清单与配对发布。
 
 ## 4. Paired release 前置（全部满足前 BLOCKED）
@@ -210,7 +210,7 @@ Shell/MoveFace L1527）、`TwistExtrudeParams.regions`（L1041，与 deprecated 
 - [ ] 1. 登记 CCB breaking 条目（2.0.0 或窗口）、ADR 批准/ARB、release owner、QA runner；X-40 **不覆盖本条**。
 - [ ] 2. 生成最终清单：四 op、15 方法、deprecated 字段、DTO 别名、web/测试/fixture 引用；residual caller 归零或证明不可达。
 - [ ] 3. 证明旧文档只读回归矩阵（open/read/tree/regions/dimensions/variables）不依赖将被删除的写 DTO。
-- [ ] 4. shared 变更：删除目标面；Feature RPC bump 按 §3 选项 A（2.0.0，推荐）或选项 B（CCB 登记窗口）；评审式 `--update` 冻结清单；重生成 bundle；ci/release 双模式。
+- [ ] 4. shared 变更：删除目标面；Feature RPC bump 按 §3 选项 A（2.0.0，Owner 已决）；评审式 `--update` 冻结清单；重生成 bundle；ci/release 双模式。
 - [ ] 5. 私有 backend 配对变更：删 handler/validator、拒绝旧载荷、开启 v2 gates；构建并发布产物（provenance）。
 - [ ] 6. web/viewer 变更：移除 `LubanRpcInterface` 注册与 residual 调用；按 shared→editor→viewer→web 重建；固定镜像。
 - [ ] 7. 隔离真栈 E2/E3（独立 runner）：v2 正向、V1 负向、旧文档只读、undo/save/reopen、冷重开。
@@ -218,7 +218,7 @@ Shell/MoveFace L1527）、`TwistExtrudeParams.regions`（L1041，与 deprecated 
 - [ ] 9. 发布：backend 先、web 后；计划内 fail-closed 窗口；发布后复跑 `verify-stack`。
 - [ ] 10. 关闭 CCB/更新冻结矩阵/能力账本/文档；不得宣称超出门禁的状态。
 
-**停止条件（出现即停，不得降级通过）**：私有 backend 2.0.0/窗口产物缺失、embedded shared 版本不一致、或使用
+**停止条件（出现即停，不得降级通过）**：私有 backend 2.0.0 产物缺失、embedded shared 版本不一致、或使用
 `-AllowContractSkew`；v2 gates 未开启或 S4 缺口导致必须回退 v1 写入口；fresh Hub DB/native provenance/Docker 真栈任一
 不可复现；无独立 runner/QA 签收；冻结/bundle release 失败；工作树 dirty 却试图发布；仍有可执行 residual V1 caller；
 旧文档只读回归失败；计划包含删除 legacy 读适配器或迁移/回填/重写旧文档；CCB/ARB/release owner/Legal 未签；X-40 过期
@@ -228,7 +228,7 @@ Shell/MoveFace L1527）、`TwistExtrudeParams.regions`（L1041，与 deprecated 
 
 | 风险 | 处置 |
 |---|---|
-| minor 删除的握手盲区 | 只允许 major 2.0.0 或 CCB 登记窗口；不得在 1.9x 内删 |
+| minor 删除的握手盲区 | 只允许 major 2.0.0（Owner 2026-12-13 已决）；不得在 1.9x 内删 |
 | 旧文档 params 依赖 deprecated 字段 | 保留只读形状；无法保留则 defer 到退役 ADR |
 | `bodyKey` 读面未迁移 | S5 只评写侧；读侧迁移单列，未完成不删 |
 | freeze/bundle 漂移被 `--update` 掩盖 | CI 只检查；`--update` 仅评审 PR；同批恢复 |

@@ -7,7 +7,7 @@
 | 类别 | 代表脚本 | 作用 |
 |---|---|---|
 | 契约/冻结检查 | `check-contract-bundle.mjs`、`check-contract-freeze.mjs`、`check-modeling-freeze.mjs`、`check-rpc-validator-freeze.mjs`、`check-v1-freeze.mjs` | 校验 shared 契约/bundle/freeze/生成物；CI 阻断 |
-| 生成 | `generate-contract-bundle.mjs`、`generate-feature-manifest.mjs`、`generate-part-studio-interface-registry.mjs`、`shadow-feature-manifest.mjs` | 从唯一源生成契约/清单/registry；不手改产物 |
+| 生成 | `generate-contract-bundle.mjs`、`generate-feature-manifest.mjs`、`shadow-feature-manifest.mjs` | 从唯一源生成契约/清单/registry；不手改产物 |
 | 本地栈 | `generate-env.ps1`、`quickstart.ps1`、`start-ms-host.ps1`、`stop-ms-host.ps1`、`verify-stack.ps1`、`backup-stack.ps1`、`restore-stack.ps1` | 生成环境、起停宿主 MS、全栈验收、备份/恢复 |
 | 产物/发布 | `fetch-backend.ps1`、`rebuild-web.ps1`、`make-deploy-bundle.ps1`、`release-gate.ps1`、`release-manifest.mjs`、`check-release-hygiene.mjs` | 拉取发布产物、重建 web、部署包、发布门/清单 |
 | E2E | `e2e-*.ps1`、`e2e-baseline.mjs` | 隔离真栈/专项 e2e 编排；不启动未授权的 live 写 |

@@ -39,7 +39,7 @@
 | 门 | 要求（执行前逐项记录） | 当前状态（2026-12-13） |
 |---|---|---|
 | G0 前置账本 | 11/11 `MET`；每项附证据 | **BLOCKED（0/11 MET）** |
-| G1 CCB breaking | CCB 条目录入并 Approved；含 2.0.0/窗口、配对、回滚、证据条件 | **PENDING（未提交）** |
+| G1 CCB breaking | CCB 条目录入并 Approved；含 2.0.0（Owner 2026-12-13 已决；option B 不选）、配对、回滚、证据条件 | **PENDING（未提交）** |
 | G2 ARB/ADR | ADR-S5 经 ARB 评审（冻结后变更）；ADR 状态不再是 Proposed/BLOCKED | **PENDING** |
 | G3 产物 | 2.0.0 backend + web 的不可变 tag/registry digest/manifest 已生成 | **MISSING** |
 | G4 回滚基线 | 已发布且 digest-pinned 的上一对 1.92 artifacts 可在窗口内重新部署 | **MISSING** |
@@ -298,7 +298,7 @@ v2 方法/新增能力；Hub/schema/native/solver 变更；S4 未完成工具；
 
 ## 11. 停止条件与不宣称
 
-**停止条件**：任一项前置未 `MET`；私有 2.0.0/窗口产物缺失或 embedded shared 版本不一致；使用
+**停止条件**：任一项前置未 `MET`；私有 2.0.0 产物缺失或 embedded shared 版本不一致；使用
 `-AllowContractSkew`；v2 gates 未开启或 S4 缺口迫使回退 v1 写；fresh Hub DB/native provenance/Docker
 真栈任一不可复现；无独立 QA；冻结/bundle release 失败；工作树 dirty 却发布；仍有可执行 V1 caller；
 旧文档只读回归失败；计划包含删除 legacy 读适配器或迁移/回填；CCB/ARB/Release/Legal 未签；
