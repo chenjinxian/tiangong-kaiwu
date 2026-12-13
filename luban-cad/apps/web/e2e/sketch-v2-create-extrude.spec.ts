@@ -26,9 +26,29 @@
  *   volume. A full-navigation cold reopen (new per-session briefcase) must keep
  *   the feature/body volume and the v2 output Region identity.
  * - Negative cell: a second UI-created v2 sketch with an unconstrained circle
- *   has `outputEligible=false`; submitting extrude through the same product
- *   dialog must fail closed (`sketch/output-unavailable`) with zero feature/
- *   body/volume writes.
+ *   has `outputEligible=false` and reason `under-constrained` (all-or-nothing
+ *   unavailable envelope, no partial output); submitting extrude through the
+ *   same product dialog must fail closed (`sketch/output-unavailable`) with
+ *   zero feature/body/volume writes.
+ * - Output pin oracle (S4F-05): the ready `getSketchV2Output` envelope must
+ *   pin the current design head (`sketchId`/`sketchRevision`/`designHash`) and
+ *   the strict design plane scope, and must be downstream consumable
+ *   (`valid` + `outputEligible` + `solved`).
+ * - RegionRefV2 fail-closed matrix (S4F-05/08): direct `applyFeatureOp`
+ *   insertFeature extrude calls seeded from the exact web-built full-pin
+ *   RegionRefV2 must reject stale/wrong pins (sketchRevision, designHash,
+ *   signature, regionId, sketchId, scope) and wire-invalid selections (missing
+ *   pin, duplicate ref, legacy regions overlap, paramsVersion 1) with
+ *   `ok:false`, `sketch/output-unavailable`/`rpc-v2/*`, and no persisted
+ *   BIS/OpLog/NamedRecord/volume change. This is rejection-only: direct-RPC
+ *   positive acceptance is inferred from the product path, never executed.
+ * - Direct under-constrained rejection (S4F-11): even with the UI pre-submit
+ *   gate bypassed, a direct extrude on the unconstrained sketch must be
+ *   rejected by the backend (`sketch/output-unavailable` + `under-constrained`)
+ *   with zero writes.
+ * - Cold reopen keeps the persisted full-pin `regionRefs[0]` (kind/refVersion/
+ *   paramsVersion/canonical IDs/signature/sketchRevision/designHash/full scope)
+ *   and must not persist legacy `regions`/`regionIndex`.
  * - NOT covered: other sketch tools/dimension subfamilies, editing the extrude,
  *   region selection UI, multi-body, product enablement/release/CCB, or any
  *   Gate/Stage change. Product defaults stay off; only the isolated test stack
@@ -43,12 +63,19 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   parseSketchDesignReadResultV2,
   parseSketchV2OutputReadResultV1,
+  type FeatureOp,
+  type RegionRefV2,
   type SketchDesignV2Read,
+  type SketchV2OutputReadReady,
+  type SketchV2OutputReadResultV1,
 } from '@luban-cad/shared';
 import {
+  applyFeatureOpRpc,
+  borrowWriteLease,
   getApiToken,
   openSeedImodelEditor,
   type BSeedEditorContext,
+  type WriteLease,
 } from './helpers';
 import { resetFixtureImodel, SEED_RESET_TIMEOUT_MS, type SeedImodelRef } from './seed';
 
@@ -64,6 +91,24 @@ const EXTRUDE_DISTANCE = 5;
 const CIRCLE_DIAMETER = 20;
 const CIRCLE_RADIUS = CIRCLE_DIAMETER / 2;
 const EXPECTED_VOLUME = Math.PI * CIRCLE_RADIUS * CIRCLE_RADIUS * EXTRUDE_DISTANCE;
+
+/**
+ * Exact, unique RegionRefV2 fail-closed cells exercised below. The guard
+ * asserts the run collected exactly these names (no silently skipped/renamed
+ * cell, no duplicate cell counted as coverage).
+ */
+const REGION_REF_REJECT_CELLS = [
+  'region-ref-stale-revision',
+  'region-ref-stale-design-hash',
+  'region-ref-wrong-signature',
+  'region-ref-unknown-regionId',
+  'region-ref-foreign-sketchId',
+  'region-ref-wrong-scope',
+  'region-refs-missing-pin',
+  'region-refs-duplicate',
+  'region-refs-legacy-overlap',
+  'region-ref-paramsVersion-1',
+] as const;
 
 const POSITIVE_CENTER = { x: 0, y: 0 };
 const POSITIVE_RADIUS_EDGE = { x: 10, y: 0 };
@@ -146,9 +191,11 @@ interface OutputProbe {
   kind: 'ready' | 'unavailable';
   outputEligible: boolean;
   solveStatus: string | null;
+  /** Backend `SketchV2OutputUnavailableReason` for the unavailable branch. */
+  reason: string | null;
   regionIds: string[];
   regionSignatures: string[];
-  raw: unknown;
+  raw: SketchV2OutputReadResultV1;
 }
 
 async function readOutput(
@@ -163,6 +210,7 @@ async function readOutput(
       kind: 'unavailable',
       outputEligible: false,
       solveStatus: null,
+      reason: parsed.reason,
       regionIds: [],
       regionSignatures: [],
       raw: parsed,
@@ -172,10 +220,137 @@ async function readOutput(
     kind: 'ready',
     outputEligible: parsed.output.validity.outputEligible === true,
     solveStatus: parsed.output.validity.solveStatus,
+    reason: null,
     regionIds: parsed.output.regions.map((region) => region.regionId),
     regionSignatures: parsed.output.regions.map((region) => region.signature),
     raw: parsed,
   };
+}
+
+function readyOutputOf(probe: OutputProbe): SketchV2OutputReadReady {
+  if (probe.raw.kind !== 'ready') throw new Error('output probe is not the ready branch');
+  return probe.raw;
+}
+
+/**
+ * Exact full-pin `RegionRefV2` selector the web builds for one stored output
+ * Region (same shape as `sketchV2RegionRefsFromView`/`regionRefFromView` in
+ * `sketch-v2-output-ui.ts`): output scope + canonical sketch identity + Region
+ * identity/signature + design-head revision/hash + paramsVersion 2.
+ */
+function outputRegionRefOf(ready: SketchV2OutputReadReady): RegionRefV2 {
+  const region = ready.output.regions[0];
+  if (region === undefined) throw new Error('ready output has no Region to select');
+  return {
+    kind: 'region',
+    refVersion: 2,
+    scope: ready.output.scope,
+    sketchId: ready.output.sketchId,
+    regionId: region.regionId,
+    signature: region.signature,
+    sketchRevision: ready.output.sketchRevision,
+    designHash: ready.output.designHash,
+    paramsVersion: 2,
+  };
+}
+
+/** Flip the first hex digit after a canonical `lbid_`/`sha256:` prefix. */
+function flipFirstHex(value: string, prefix: string): string {
+  if (!value.startsWith(prefix)) {
+    throw new Error(`expected a ${prefix} value, got ${value.slice(0, 24)}`);
+  }
+  const index = prefix.length;
+  const current = value[index];
+  if (current === undefined || !/[0-9a-f]/.test(current)) {
+    throw new Error(`expected a hex digit after ${prefix}, got ${value.slice(0, 24)}`);
+  }
+  const flipped = current === '0' ? '1' : '0';
+  return `${value.slice(0, index)}${flipped}${value.slice(index + 1)}`;
+}
+
+/**
+ * JSON wire view of an in-memory value: drops object keys whose value is
+ * `undefined` (the persisted side has absent keys, not undefined ones) so the
+ * deep-equal compares product truth rather than TypeScript optional-property
+ * presence. Key order is irrelevant to `toEqual`.
+ */
+function jsonPlainValue(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value)) as unknown;
+}
+
+/** Evidence-only redaction: never serialize document scope / token fields. */
+function redactSensitiveEvidence(text: string): string {
+  return text
+    .replace(
+      /("?(?:documentToken|accessToken|refreshToken)"?\s*[:=]\s*"?)[^",}\s]+/gi,
+      '$1<redacted>',
+    )
+    .replace(/("?token"?\s*[:=]\s*"?)[^",}\s]{8,}/gi, '$1<redacted>');
+}
+
+/** Direct insertFeature extrude op with an explicit persisted RegionRefV2 selection. */
+function extrudeWithRegionRefsOp(
+  sketchElementId: string,
+  regionRefs: readonly RegionRefV2[],
+  extraParams: Record<string, unknown> = {},
+): FeatureOp {
+  return {
+    kind: 'insertFeature',
+    featureType: 'extrude',
+    params: {
+      profile: [],
+      distance: EXTRUDE_DISTANCE,
+      sketchId: sketchElementId,
+      regionRefs,
+      ...extraParams,
+    },
+  } as FeatureOp;
+}
+
+/**
+ * Direct FeatureOp rejection oracle: `ok:false`, every expected error sample in
+ * the stable message, and a byte-identical read-only snapshot of every
+ * projected row — Sketch (id/sketchId/paramsVersion/sketchRevision/designHash/
+ * params), SketchDesign (id/ownerId/paramsVersion/sketchRevision/designHash/
+ * definitionJson), Feature (id/featureType/paramsVersion/params), BodySolid
+ * (id), SketchOutputRecord (id/ownerId/sketchRevision/designHash/
+ * outputRevision/outputEligible/recordJson), OpLogEntry (id/opType/undone/
+ * discarded/payload) and NamedRecord (id/idKind/stableId/ownerKind/ownerKey/
+ * recordState) — plus unchanged total body volume. The evidenced claim is zero
+ * persisted BIS/OpLog/NamedRecord/volume change; preflight ordering is inferred
+ * from the stable errors, not directly observed (there is no transaction-start
+ * probe in this oracle).
+ */
+async function expectDirectRejectZeroWrite(
+  page: Page,
+  ctx: BSeedEditorContext,
+  lease: WriteLease,
+  token: string,
+  label: string,
+  op: FeatureOp,
+  errorSamples: readonly string[],
+): Promise<{ error: string; snapshot: BisSnapshot }> {
+  const before = await readBisSnapshot(page);
+  const volumeBefore = totalVolume(await readMass(page, ctx));
+  const result = await applyFeatureOpRpc(ctx, op, lease, token);
+  expect(result.ok, `${label}: applyFeatureOp must be rejected`).toBe(false);
+  const error = result.ok ? '<unexpected ok result>' : result.error;
+  const evidenceError = redactSensitiveEvidence(error);
+  for (const sample of errorSamples) {
+    expect(
+      error.includes(sample),
+      `${label}: stable error must contain ${JSON.stringify(sample)}; actual=${evidenceError}`,
+    ).toBe(true);
+  }
+  const after = await readBisSnapshot(page);
+  expect(after, `${label}: rejected op must leave every BIS row unchanged`).toEqual(before);
+  const volumeAfter = totalVolume(await readMass(page, ctx));
+  expect(
+    Math.abs(volumeAfter - volumeBefore),
+    `${label}: rejected op must not change body volume (${volumeBefore} -> ${volumeAfter})`,
+  ).toBeLessThanOrEqual(1e-9);
+  console.log(`[v2-extrude-ui] ${label}: rejected zero-write (${evidenceError.slice(0, 240)})`);
+  return { error, snapshot: after };
 }
 
 interface MassLike { bodyKey?: string; volume?: number; surfaceArea?: number }
@@ -236,6 +411,8 @@ interface BisSnapshot {
   featureRows: Array<Record<string, unknown>>;
   bodyRows: Array<Record<string, unknown>>;
   outputRecords: Array<Record<string, unknown>>;
+  opLogRows: Array<Record<string, unknown>>;
+  namedRecords: Array<Record<string, unknown>>;
 }
 
 async function readBisSnapshot(page: Page): Promise<BisSnapshot> {
@@ -269,12 +446,13 @@ async function readBisSnapshot(page: Page): Promise<BisSnapshot> {
     return {
       sketchRows: await run(
         'SELECT ECInstanceId AS id, SketchId AS sketchId, ParamsVersion AS paramsVersion, ' +
-          'SketchRevision AS sketchRevision, DesignHash AS designHash, Params AS params FROM LubanCAD.Sketch',
+          'SketchRevision AS sketchRevision, DesignHash AS designHash, Params AS params ' +
+          'FROM LubanCAD.Sketch ORDER BY ECInstanceId',
       ),
       designAspects: await run(
         'SELECT ECInstanceId AS id, Element.Id AS ownerId, ParamsVersion AS paramsVersion, ' +
           'SketchRevision AS sketchRevision, DesignHash AS designHash, DefinitionJson AS definitionJson ' +
-          'FROM LubanCAD.SketchDesign',
+          'FROM LubanCAD.SketchDesign ORDER BY ECInstanceId',
       ),
       featureRows: await run(
         'SELECT ECInstanceId AS id, FeatureType AS featureType, ParamsVersion AS paramsVersion, Params AS params ' +
@@ -282,12 +460,36 @@ async function readBisSnapshot(page: Page): Promise<BisSnapshot> {
       ),
       bodyRows: await run('SELECT ECInstanceId AS id FROM LubanCAD.BodySolid ORDER BY ECInstanceId'),
       outputRecords: await run(
-        'SELECT Element.Id AS ownerId, SketchRevision AS sketchRevision, DesignHash AS designHash, ' +
-          'OutputRevision AS outputRevision, OutputEligible AS outputEligible, RecordJson AS recordJson ' +
-          'FROM LubanCAD.SketchOutputRecord',
+        'SELECT ECInstanceId AS id, Element.Id AS ownerId, SketchRevision AS sketchRevision, ' +
+          'DesignHash AS designHash, OutputRevision AS outputRevision, ' +
+          'OutputEligible AS outputEligible, RecordJson AS recordJson ' +
+          'FROM LubanCAD.SketchOutputRecord ORDER BY ECInstanceId',
+      ),
+      opLogRows: await run(
+        'SELECT ECInstanceId AS id, opType AS opType, undone AS undone, discarded AS discarded, ' +
+          'Payload AS payload FROM LubanCAD.OpLogEntry ORDER BY ECInstanceId',
+      ),
+      // Naming records persist stable ids/region state; a rejected op must not
+      // mint or rewrite any of them, so all of their projected rows join the
+      // zero-write deep-equal.
+      namedRecords: await run(
+        'SELECT ECInstanceId AS id, IdKind AS idKind, StableId AS stableId, ' +
+          'OwnerKind AS ownerKind, OwnerKey AS ownerKey, RecordState AS recordState ' +
+          'FROM LubanCAD.NamedRecord ORDER BY ECInstanceId',
       ),
     };
   }) as Promise<BisSnapshot>, 20_000, 'ECSql snapshot');
+}
+
+function featureParamsOf(row: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  if (row === undefined) return undefined;
+  let parsed: unknown = row.params;
+  if (typeof parsed === 'string') {
+    try { parsed = JSON.parse(parsed) as unknown; } catch { return undefined; }
+  }
+  return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : undefined;
 }
 
 function outputRecordOf(snapshot: BisSnapshot, ownerId: string): Record<string, unknown> | undefined {
@@ -561,7 +763,10 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     });
     const ctx = await openSeedImodelEditor(page, seed);
     expect(ctx.scopeId, 'editor must land on the fixture Part Studio scope').toBe(SCOPE_ID);
-    console.log(`[v2-extrude-ui] scope=${ctx.scopeId} imodel=${seed.imodelId}`);
+    // Page-scoped lease (the page owns the server write lease; the helper only
+    // probes/borrows): direct FeatureOp calls below run through the page bridge.
+    const lease = await borrowWriteLease(ctx, token, 's4f-e3-negative');
+    console.log(`[v2-extrude-ui] scope=${ctx.scopeId} imodel=${seed.imodelId} lease=${lease.sessionId}`);
 
     const initialSketches = await listSketches(page, ctx);
     const initialV2 = initialSketches.filter((summary) => summary.paramsVersion === 2);
@@ -724,9 +929,38 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     }).toBe(true);
     const output = await readOutput(page, ctx, sketchElementId!);
     expect(output.kind, 'getSketchV2Output must be ready').toBe('ready');
+    expect(output.reason, 'the ready output branch has no unavailable reason').toBeNull();
     expect(output.solveStatus, 'the fully constrained circle must solve').toBe('solved');
     expect(output.regionIds, 'exactly one closed Region (the circle)').toHaveLength(1);
     expect(output.regionSignatures[0], 'the Region must carry a signature').toMatch(/^sketch-region-signature-v1:/);
+    // S4F-05 output pin oracle: the ready envelope must pin the current design
+    // head + strict plane scope and be downstream consumable.
+    const readyOutput = readyOutputOf(output);
+    const outputHeadDesign = await readDesign(page, ctx, sketchElementId!);
+    expect(outputHeadDesign.sketchRevision, 'output read must be at the current design head')
+      .toBe(dimensionedDesign.sketchRevision);
+    expect(outputHeadDesign.designHash, 'output read must carry the current design hash')
+      .toBe(dimensionedDesign.designHash);
+    expect(readyOutput.output.sketchId, 'ready output must pin the canonical sketch identity')
+      .toBe(outputHeadDesign.sketchId);
+    expect(readyOutput.output.sketchRevision, 'ready output must pin the design-head revision')
+      .toBe(outputHeadDesign.sketchRevision);
+    expect(readyOutput.output.designHash, 'ready output must pin the design-head hash')
+      .toBe(outputHeadDesign.designHash);
+    expect(readyOutput.output.scope, 'ready output must carry the strict design plane scope')
+      .toEqual(outputHeadDesign.definition.plane.ref.scope);
+    // The shared `isSketchOutputDownstreamConsumable` predicate is
+    // valid && outputEligible && solved; it is not re-exported from the package
+    // index, so assert the same three fields explicitly (no deep import).
+    expect(readyOutput.output.validity.valid, 'ready output must be valid').toBe(true);
+    expect(readyOutput.output.validity.outputEligible, 'ready output must be outputEligible').toBe(true);
+    expect(readyOutput.output.validity.solveStatus, 'ready output must be solved').toBe('solved');
+    // Exact web-shaped full-pin seed used by the RegionRefV2 negative matrix.
+    const seedRegionRef = outputRegionRefOf(readyOutput);
+    expect(seedRegionRef.sketchRevision, 'seed RegionRef pins the design-head revision')
+      .toBe(outputHeadDesign.sketchRevision);
+    expect(seedRegionRef.designHash, 'seed RegionRef pins the design-head hash')
+      .toBe(outputHeadDesign.designHash);
     const bisEligible = await readBisSnapshot(page);
     const bisOutput = outputRecordOf(bisEligible, sketchElementId!);
     expect(bisOutput?.outputEligible, 'the 1.0.5 SketchOutputRecord must be outputEligible').toBe(true);
@@ -735,6 +969,11 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     console.log(
       `[v2-extrude-ui] output ready eligible=true regions=${output.regionIds.length} ` +
         `regionId=${output.regionIds[0]} rev=${dimensionedDesign.sketchRevision} outputRev=${outputRevisionBeforeExtrude}`,
+    );
+    console.log(
+      `[v2-extrude-ui] output pins sketchId=${readyOutput.output.sketchId} rev=${readyOutput.output.sketchRevision} ` +
+        `hash=${readyOutput.output.designHash} workspace=${readyOutput.output.scope.workspaceRef.workspaceId} ` +
+        `reason=${String(output.reason)}`,
     );
     await expect(page.getByTestId('sketch-v2-design-readout')).toHaveAttribute('data-constraint-count', '2');
     await shot(page, '02-v2-sketch-solved');
@@ -801,6 +1040,151 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
         `body=${bodyKey} featureRows=${bisAfterExtrude.featureRows.length}`,
     );
     await shot(page, '03-v2-extrude-body');
+
+    // 8a) Positive seed control (no extra write): the product FeatureDialog
+    //     persisted the exact full-pin RegionRefV2 the web built. Compare the
+    //     persisted feature params `regionRefs[0]` to the synthesized seed ref
+    //     after undefined-vs-absent wire normalization.
+    //     Limitation: this proves only that the synthesized ref deep-equals the
+    //     product-persisted `regionRefs[0]`. It is not a direct-RPC positive
+    //     acceptance: no positive direct applyFeatureOp/preview is executed
+    //     (the S4F matrix below drives direct rejections only), so direct
+    //     positive acceptance is inferred from the product path, not observed.
+    const extrudedFeatureRow = bisAfterExtrude.featureRows
+      .find((row) => String(row.featureType) === 'extrude');
+    expect(extrudedFeatureRow, 'the UI extrude must persist a feature row').toBeDefined();
+    const extrudedFeatureParams = featureParamsOf(extrudedFeatureRow);
+    const persistedSeedRegionRefs = extrudedFeatureParams?.regionRefs;
+    expect(
+      Array.isArray(persistedSeedRegionRefs) && persistedSeedRegionRefs.length === 1,
+      'persisted extrude params must carry exactly one full-pin regionRefs entry',
+    ).toBe(true);
+    const persistedSeedRef = Array.isArray(persistedSeedRegionRefs)
+      ? (persistedSeedRegionRefs as unknown[])[0]
+      : undefined;
+    expect(
+      persistedSeedRef,
+      'persisted regionRefs[0] must deep-equal the web-built full-pin seed ref',
+    ).toEqual(jsonPlainValue(seedRegionRef));
+    console.log(
+      '[v2-extrude-ui] positive seed control: persisted regionRefs[0] deep-equals the web-built full-pin ref',
+    );
+
+    // 8b) S4F-05/08 RegionRefV2 fail-closed matrix: direct FeatureOps seeded
+    //     from the exact full-pin ref the web builds/persists. Every cell must
+    //     be rejected with the stable code/message and zero BIS/OpLog/volume
+    //     writes (feature params, bodies, output records, design/sketch rows).
+    const seedRevision = seedRegionRef.sketchRevision;
+    const seedDesignHash = seedRegionRef.designHash;
+    const seedSignature = seedRegionRef.signature;
+    const seedSketchId = String(seedRegionRef.sketchId);
+    const seedRegionId = String(seedRegionRef.regionId);
+    if (seedRevision === undefined || seedDesignHash === undefined || seedSignature === undefined) {
+      throw new Error('ready output did not yield a fully pinned seed RegionRef');
+    }
+    const mutateRef = (overrides: Partial<RegionRefV2>): RegionRefV2 => ({ ...seedRegionRef, ...overrides });
+    const otherWorkspaceScope = {
+      ...seedRegionRef.scope,
+      workspaceRef: { ...seedRegionRef.scope.workspaceRef, workspaceId: `${ctx.scopeId}-other` },
+    } as unknown as RegionRefV2['scope'];
+    const regionRefRejects: Array<{ cell: string; error: string }> = [];
+    const recordReject = (cell: string, error: string): void => {
+      // Evidence keeps the stable message only; token/scope fields are redacted.
+      regionRefRejects.push({ cell, error: redactSensitiveEvidence(error).slice(0, 400) });
+    };
+
+    recordReject('region-ref-stale-revision', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-05 regionRef stale sketchRevision',
+      extrudeWithRegionRefsOp(sketchElementId!, [mutateRef({ sketchRevision: seedRevision - 1 })]),
+      ['sketch/output-unavailable', 'regionRef', 'stale'],
+    )).error);
+
+    recordReject('region-ref-stale-design-hash', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-05 regionRef stale designHash',
+      extrudeWithRegionRefsOp(sketchElementId!, [
+        mutateRef({ designHash: flipFirstHex(seedDesignHash, 'sha256:') }),
+      ]),
+      ['sketch/output-unavailable', 'designHash', 'stale'],
+    )).error);
+
+    recordReject('region-ref-wrong-signature', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-05 regionRef wrong signature',
+      extrudeWithRegionRefsOp(sketchElementId!, [
+        mutateRef({ signature: `${seedSignature}-mutated` }),
+      ]),
+      ['sketch/output-unavailable', 'signature', 'does not match'],
+    )).error);
+
+    recordReject('region-ref-unknown-regionId', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-05 regionRef unknown regionId',
+      extrudeWithRegionRefsOp(sketchElementId!, [
+        mutateRef({ regionId: flipFirstHex(seedRegionId, 'lbid_') as RegionRefV2['regionId'] }),
+      ]),
+      ['sketch/output-unavailable', 'regionId', 'does not exist'],
+    )).error);
+
+    recordReject('region-ref-foreign-sketchId', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-05 regionRef foreign sketchId',
+      extrudeWithRegionRefsOp(sketchElementId!, [
+        mutateRef({ sketchId: flipFirstHex(seedSketchId, 'lbid_') as RegionRefV2['sketchId'] }),
+      ]),
+      ['sketch/output-unavailable', 'targets sketch'],
+    )).error);
+
+    recordReject('region-ref-wrong-scope', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-05 regionRef wrong workspace scope',
+      extrudeWithRegionRefsOp(sketchElementId!, [mutateRef({ scope: otherWorkspaceScope })]),
+      ['sketch/output-unavailable', 'scope differs'],
+    )).error);
+
+    // Wire-shape invalid selections: shared strict parser codes, still zero-write.
+    const missingRevisionRef = { ...seedRegionRef } as Record<string, unknown>;
+    delete missingRevisionRef.sketchRevision;
+    recordReject('region-refs-missing-pin', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-08 regionRefs missing pin',
+      extrudeWithRegionRefsOp(sketchElementId!, [missingRevisionRef as unknown as RegionRefV2]),
+      ['rpc-v2/region-refs-pin-incomplete'],
+    )).error);
+
+    recordReject('region-refs-duplicate', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-08 regionRefs duplicate',
+      extrudeWithRegionRefsOp(sketchElementId!, [seedRegionRef, seedRegionRef]),
+      ['rpc-v2/region-refs-duplicate'],
+    )).error);
+
+    recordReject('region-refs-legacy-overlap', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-08 regionRefs legacy overlap',
+      extrudeWithRegionRefsOp(sketchElementId!, [seedRegionRef], { regions: [0] }),
+      ['rpc-v2/region-refs-legacy-overlap'],
+    )).error);
+
+    recordReject('region-ref-paramsVersion-1', (await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-08 regionRef paramsVersion 1',
+      extrudeWithRegionRefsOp(sketchElementId!, [mutateRef({ paramsVersion: 1 })]),
+      ['rpc-v2/invalid-ref'],
+    )).error);
+
+    // 10-cell guard: exactly the declared cells ran, each once and no other.
+    const rejectedCells = regionRefRejects.map((entry) => entry.cell);
+    expect(
+      rejectedCells,
+      `RegionRefV2 matrix must exercise every declared cell (got ${JSON.stringify(rejectedCells)})`,
+    ).toHaveLength(REGION_REF_REJECT_CELLS.length);
+    expect(
+      new Set(rejectedCells).size,
+      `RegionRefV2 matrix cells must be unique (got ${JSON.stringify(rejectedCells)})`,
+    ).toBe(REGION_REF_REJECT_CELLS.length);
+    expect(
+      [...rejectedCells].sort(),
+      'RegionRefV2 matrix must equal the declared cell list exactly',
+    ).toEqual([...REGION_REF_REJECT_CELLS].sort());
+
+    expect(totalVolume(await readMass(page, ctx)), 'the RegionRef matrix must not change body volume')
+      .toBeCloseTo(volumeAfterExtrude, 9);
+    console.log(
+      `[v2-extrude-ui] RegionRefV2 matrix: ${regionRefRejects.length} rejected cells, zero-write ` +
+        `volume=${totalVolume(await readMass(page, ctx))}`,
+    );
 
     // 9) One standard product undo removes the feature + body but keeps the sketch;
     //    one redo restores the exact volume. Performed before the autosave push
@@ -896,7 +1280,13 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     }).toBe(1);
     if ((await readActiveToolId(page)) === 'Sketch.CenterCircle') await exitToolViaEscape(page, 'Sketch.CenterCircle');
     const underOutput = await readOutput(page, ctx, underSketchElementId!);
+    expect(underOutput.kind, 'the unconstrained sketch has no ready v2 output').toBe('unavailable');
     expect(underOutput.outputEligible, 'the unconstrained circle must stay output-ineligible').toBe(false);
+    expect(underOutput.reason, 'the unavailable output must surface the backend reason')
+      .toBe('under-constrained');
+    expect('output' in (underOutput.raw as unknown as Record<string, unknown>),
+      'the unavailable output branch is all-or-nothing (never a partial output)').toBe(false);
+    console.log(`[v2-extrude-ui] under-constrained output reason=${String(underOutput.reason)}`);
     const underBis = await readBisSnapshot(page);
     const underRecord = outputRecordOf(underBis, underSketchElementId!);
     expect(underRecord?.outputEligible, 'the BIS record must be outputEligible=false').toBe(false);
@@ -955,9 +1345,22 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     const volumeAfterNegative = totalVolume(await readMass(page, ctx));
     expectVolumeWithin(volumeAfterNegative, volumeBeforeNegative, 1e-9,
       'failed extrude must not change the body volume');
+    // 10b) S4F-11 direct backend rejection: bypass the UI pre-submit gate and
+    //      submit the same under-constrained sketch through applyFeatureOp.
+    //      The backend consumption gate must reject before any write.
+    const directUnder = await expectDirectRejectZeroWrite(
+      page, ctx, lease, token, 'S4F-11 under-constrained direct backend reject',
+      {
+        kind: 'insertFeature',
+        featureType: 'extrude',
+        params: { profile: [], distance: EXTRUDE_DISTANCE, sketchId: underSketchElementId! },
+      } as FeatureOp,
+      ['sketch/output-unavailable', 'under-constrained'],
+    );
     console.log(
       `[v2-extrude-ui] under-constrained fail-closed ok (${submitted ? 'backend-rejected submit' : 'UI pre-submit gate'}): ` +
-        `${negativeText}; features=${bisAfterNegative.featureRows.length} volume=${volumeAfterNegative}`,
+        `${negativeText}; features=${bisAfterNegative.featureRows.length} volume=${volumeAfterNegative}; ` +
+        `direct=${redactSensitiveEvidence(directUnder.error).slice(0, 200)}`,
     );
     await shot(page, '04-underconstrained-fail-closed');
     await featureDialog.getByRole('button', { name: /取消|Cancel/ }).click().catch(async () => {
@@ -990,6 +1393,48 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
       .toBe(output.regionSignatures[0]);
     const reopenedOutputProbe = await readOutput(page, reopenedCtx, sketchElementId!);
     expect(reopenedOutputProbe.outputEligible, 'cold reopen keeps the output eligible').toBe(true);
+    expect(reopenedOutputProbe.reason, 'cold reopen output stays on the ready branch').toBeNull();
+    // Full-pin persistence oracle (S4F-08): the cold-reopened feature row must
+    // carry the exact full-pin RegionRefV2 the web built, with no legacy index
+    // selection.
+    const reopenedExtrudeRows = reopenedBis.featureRows
+      .filter((row) => String(row.featureType) === 'extrude');
+    expect(reopenedExtrudeRows.length, 'cold reopen must keep exactly one extrude feature row').toBe(1);
+    const reopenedExtrudeParams = featureParamsOf(reopenedExtrudeRows[0]);
+    const persistedRegionRefs = reopenedExtrudeParams?.regionRefs;
+    expect(Array.isArray(persistedRegionRefs) && persistedRegionRefs.length === 1,
+      'persisted params must carry exactly one full-pin regionRefs entry').toBe(true);
+    const persistedRef = (persistedRegionRefs as Array<Record<string, unknown>>)[0]!;
+    expect(persistedRef.kind, 'persisted ref must be kind=region').toBe('region');
+    expect(persistedRef.refVersion, 'persisted ref must be refVersion=2').toBe(2);
+    expect(persistedRef.paramsVersion, 'persisted ref must be paramsVersion=2').toBe(2);
+    expect(persistedRef.sketchId, 'persisted ref pins the canonical sketch identity')
+      .toBe(readyOutput.output.sketchId);
+    expect(String(persistedRef.sketchId), 'persisted sketchId must stay canonical').toMatch(/^lbid_[0-9a-f]{32}$/);
+    expect(persistedRef.regionId, 'persisted ref pins the output RegionId').toBe(output.regionIds[0]);
+    expect(String(persistedRef.regionId), 'persisted regionId must stay canonical').toMatch(/^lbid_[0-9a-f]{32}$/);
+    expect(persistedRef.signature, 'persisted ref pins the Region signature')
+      .toBe(output.regionSignatures[0]);
+    expect(persistedRef.sketchRevision, 'persisted ref pins the design-head revision')
+      .toBe(outputHeadDesign.sketchRevision);
+    expect(persistedRef.designHash, 'persisted ref pins the design-head hash')
+      .toBe(outputHeadDesign.designHash);
+    expect(persistedRef.scope, 'persisted ref keeps the full strict design scope')
+      .toEqual(readyOutput.output.scope);
+    expect(reopenedExtrudeParams?.regions, 'persisted v2 feature must not carry legacy regions')
+      .toBeUndefined();
+    expect(reopenedExtrudeParams?.regionIndex, 'persisted v2 feature must not carry legacy regionIndex')
+      .toBeUndefined();
+    const reopenedDesignHead = await readDesign(page, reopenedCtx, sketchElementId!);
+    expect(reopenedDesignHead.sketchRevision, 'cold reopen keeps the persisted design-head revision')
+      .toBe(readyOutput.output.sketchRevision);
+    expect(reopenedDesignHead.designHash, 'cold reopen keeps the persisted design-head hash')
+      .toBe(readyOutput.output.designHash);
+    console.log(
+      `[v2-extrude-ui] cold reopen full-pin regionRef sketchId=${String(persistedRef.sketchId)} ` +
+        `regionId=${String(persistedRef.regionId)} rev=${String(persistedRef.sketchRevision)} ` +
+        `hash=${String(persistedRef.designHash)} workspace=${readyOutput.output.scope.workspaceRef.workspaceId}`,
+    );
     await expect(page.getByTestId(`tree-row-${sketchElementId}`), 'cold reopen keeps the sketch row')
       .toBeVisible({ timeout: 60_000 });
     console.log(
@@ -1014,6 +1459,35 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
         outputRevision: outputRevisionBeforeExtrude,
         regionIds: output.regionIds,
         regionSignatures: output.regionSignatures,
+        outputReason: output.reason,
+        underOutputReason: underOutput.reason,
+        outputPins: {
+          sketchId: readyOutput.output.sketchId,
+          sketchRevision: readyOutput.output.sketchRevision,
+          designHash: readyOutput.output.designHash,
+          workspaceId: readyOutput.output.scope.workspaceRef.workspaceId,
+        },
+        regionRefRejects,
+        // Evidence redaction: never serialize the full persisted scope
+        // (documentRef/documentToken); ids + version/pin metadata + workspaceId
+        // only. The full-scope deep-equal stays as an internal assertion above.
+        persistedRegionRef: {
+          kind: persistedRef.kind,
+          refVersion: persistedRef.refVersion,
+          paramsVersion: persistedRef.paramsVersion,
+          sketchId: persistedRef.sketchId,
+          regionId: persistedRef.regionId,
+          signature: persistedRef.signature,
+          sketchRevision: persistedRef.sketchRevision,
+          designHash: persistedRef.designHash,
+          workspaceId:
+            (persistedRef.scope as { workspaceRef?: { workspaceId?: unknown } } | undefined)
+              ?.workspaceRef?.workspaceId ?? null,
+        },
+        persistedLegacySelection: {
+          regions: reopenedExtrudeParams?.regions ?? null,
+          regionIndex: reopenedExtrudeParams?.regionIndex ?? null,
+        },
         diameter: CIRCLE_DIAMETER,
         extrudeDistance: EXTRUDE_DISTANCE,
         expectedVolume: EXPECTED_VOLUME,
@@ -1039,7 +1513,11 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
         'Not a product enablement/release/CCB and not a capability flip: the v2 UI path exists only ' +
         'in this isolated test build/stack (VITE_SKETCH_V2_* enforce + SKETCH_V2_CREATE/FEATURE_CONSUME ' +
         'on + SKETCH_V2_OUTPUT_UNDO_GROUP=on + SKETCH_V2_SHARED_VERTEX_REGIONS=enforce; product defaults ' +
-        'stay off). Other sketch tools, dimension subfamilies, region selection UI, extrude editing, ' +
+        'stay off). The RegionRefV2 matrix drives applyFeatureOp directly from the web-shaped full-pin ' +
+        'seed; it does not exercise region-selection UI gestures. The positive seed control only proves ' +
+        'the synthesized ref deep-equals the product-persisted regionRefs[0]; no positive direct ' +
+        'applyFeatureOp/preview is executed, so direct-RPC positive acceptance is inferred, not ' +
+        'observed. Other sketch tools, dimension subfamilies, region selection UI, extrude editing, ' +
         'multi-body and v2 parity are not exercised; no full/1:1 claim.',
     });
   });

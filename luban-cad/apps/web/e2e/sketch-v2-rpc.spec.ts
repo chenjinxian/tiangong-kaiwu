@@ -33,6 +33,27 @@
  *   stable `sketch/solve-overconstraint` code and the zero-write statement, an
  *   unchanged design head and a zero-write before/after ECSql diff (the created
  *   entities of the rejected batch must never persist).
+ * - getSketchV2Output read-only negatives: with `SKETCH_V2_OUTPUT_RPC=on` and
+ *   zero stored output rows, the fixture sketch, an unknown `0x...` element id
+ *   and a bogus partStudioId must all parse strictly to the stable
+ *   `{kind:'unavailable', code:'sketch/output-unavailable', reason:'missing'}`
+ *   envelope (never a partial output). A before/after ECSql diff proves the
+ *   read is zero-write; when output enforcement is off the cell is annotated
+ *   NOT RUN instead of fabricating a reason.
+ * - Redundant-constraint warning oracle: one successful `applySketchEdit`
+ *   batch (fix on the line start vertex + two identical horizontal constraints
+ *   + a driving horizontal dimension between start/end) must advance
+ *   revision/journalSeq and return four constraint ids. The public success DTO
+ *   has no solve field, so the warning is observed on the MS CommandJournal
+ *   receipt (`solveStatus`, `resultOutputEligible`, `solve.status/dof/
+ *   outputEligible/diagnostics` containing `sketch/redundant-constraint`) and
+ *   the `sketchDesignEdit` projection (status/eligibility only). A redundant
+ *   but consistent solve must be strictly solved: `solveStatus=solved`,
+ *   `solve.dof=0`, `resultOutputEligible=true` (no solved-or-under tolerance);
+ *   the warning is the diagnostic, not a downgraded solve status. The output
+ *   record (when enforced) advances to outputRevision 4 with zero regions,
+ *   `outputEligible=true` and `validity={valid:true, solveStatus:'solved',
+ *   outputEligible:true}`.
  * - Web flag probe: VITE_SKETCH_V2_MODE / VITE_SKETCH_V2_EDITOR are asserted
  *   through the checked-in modules and their gates. This covers the client
  *   gate + batch builder + transport, not the React UI click path.
@@ -63,6 +84,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   parseSketchDesignReadResultV2,
   parseSketchEditResultV2,
+  parseSketchV2OutputReadResultV1,
   sketchCanonicalJson,
   type SketchDesignReadResultV2,
   type SketchDesignV2Read,
@@ -167,6 +189,17 @@ async function applyEdit(
   return parseSketchEditResultV2(raw, 'e2e.applySketchEdit');
 }
 
+/** Strict `getSketchV2Output` read (shared parser on the Node side). */
+async function readSketchOutput(
+  page: Page,
+  ctx: BSeedEditorContext,
+  sketchRef: string,
+  scopeId: string,
+): Promise<ReturnType<typeof parseSketchV2OutputReadResultV1>> {
+  const raw = await callFeatureRpc(page, 'getSketchV2Output', [ctx.dbKey, sketchRef, scopeId]);
+  return parseSketchV2OutputReadResultV1(raw, 'e2e.getSketchV2Output');
+}
+
 // ---------------------------------------------------------------------------
 // BIS / journal oracles (direct ECSql over the open briefcase = MS-side truth)
 // ---------------------------------------------------------------------------
@@ -263,28 +296,31 @@ async function readSketchSql(page: Page): Promise<SketchSqlSnapshot> {
     return {
       sketchRows: await run(
         'SELECT ECInstanceId AS id, SketchId AS sketchId, ParamsVersion AS paramsVersion, ' +
-          'SketchRevision AS sketchRevision, DesignHash AS designHash, Params AS params FROM LubanCAD.Sketch',
+          'SketchRevision AS sketchRevision, DesignHash AS designHash, Params AS params ' +
+          'FROM LubanCAD.Sketch ORDER BY ECInstanceId',
       ),
       designAspects: await run(
         'SELECT ECInstanceId AS id, Element.Id AS ownerId, ParamsVersion AS paramsVersion, ' +
           'SketchRevision AS sketchRevision, DesignHash AS designHash, DefinitionJson AS definitionJson ' +
-          'FROM LubanCAD.SketchDesign',
+          'FROM LubanCAD.SketchDesign ORDER BY ECInstanceId',
       ),
+      // ALL OpLog rows (no OpType filter): the zero-write oracle must see a
+      // write to any OpLog type, not only the two sketch-journal projections.
       journal: await run(
-        "SELECT ECInstanceId AS id, OpType AS opType, Undone AS undone, Discarded AS discarded, " +
-          "Payload AS payload FROM LubanCAD.OpLogEntry " +
-          "WHERE OpType IN ('commandJournal','sketchDesignEdit')",
+        'SELECT ECInstanceId AS id, OpType AS opType, Undone AS undone, Discarded AS discarded, ' +
+          'Payload AS payload FROM LubanCAD.OpLogEntry ORDER BY ECInstanceId',
       ),
       namedRecords: await run(
         'SELECT ECInstanceId AS id, StableId AS stableId, IdKind AS idKind, OwnerKind AS ownerKind, ' +
-          'OwnerKey AS ownerKey, RecordState AS recordState FROM LubanCAD.NamedRecord',
+          'OwnerKey AS ownerKey, RecordState AS recordState FROM LubanCAD.NamedRecord ' +
+          'ORDER BY ECInstanceId',
       ),
       outputRecords: await run(
         'SELECT ECInstanceId AS id, Element.Id AS ownerId, OutputRecordVersion AS outputRecordVersion, ' +
           'SketchId AS sketchId, SketchRevision AS sketchRevision, DesignHash AS designHash, ' +
           'OutputEligible AS outputEligible, OutputHash AS outputHash, ExtractorVersion AS extractorVersion, ' +
           'SolvedHash AS solvedHash, OutputRevision AS outputRevision, RecordJson AS recordJson ' +
-          'FROM LubanCAD.SketchOutputRecord',
+          'FROM LubanCAD.SketchOutputRecord ORDER BY ECInstanceId',
       ),
     } as {
       sketchRows: Array<Record<string, unknown>>;
@@ -388,6 +424,10 @@ function parseJournalHeads(snapshot: SketchSqlSnapshot): JournalHeads {
   const commandJournalSeq: number[] = [];
   const projectionSeq: number[] = [];
   for (const row of snapshot.journal) {
+    // The snapshot carries ALL OpLog types (so any foreign write is visible to
+    // the zero-write diff); only the two sketch-journal projections are
+    // interpreted here, and only those must be live (not undone/discarded).
+    if (row.opType !== 'commandJournal' && row.opType !== 'sketchDesignEdit') continue;
     if (!isFalseLike(row.undone) || !isFalseLike(row.discarded))
       throw new Error(`journal row ${row.id} carries undone/discarded state`);
     const payload = JSON.parse(String(row.payload ?? '{}')) as {
@@ -400,6 +440,85 @@ function parseJournalHeads(snapshot: SketchSqlSnapshot): JournalHeads {
       projectionSeq.push(payload.sketchDesignJournal.journalSeq);
   }
   return { commandJournalSeq, projectionSeq };
+}
+
+/** Internal solve summary persisted on the CommandJournal receipt (not the public DTO). */
+interface CommandJournalSolveView {
+  readonly status?: string;
+  readonly dof?: number;
+  readonly outputEligible?: boolean;
+  readonly diagnostics?: ReadonlyArray<{ readonly code?: string; readonly message?: string }>;
+}
+
+interface CommandJournalReceiptView {
+  readonly kind?: string;
+  readonly sketchId?: string;
+  readonly sketchRevision?: number;
+  readonly designHash?: string;
+  readonly resultOutputEligible?: boolean;
+  readonly solveStatus?: string;
+  readonly solve?: CommandJournalSolveView;
+}
+
+/**
+ * The `commandJournal` row for one journalSeq, with its persisted
+ * `receipt.result` (the internal solve summary lives only here/on the log).
+ */
+function commandJournalEventOf(
+  snapshot: SketchSqlSnapshot,
+  journalSeq: number,
+): { readonly row: OpLogRow; readonly receipt: CommandJournalReceiptView } {
+  const row = snapshot.journal.find((candidate) => {
+    if (candidate.opType !== 'commandJournal')
+      return false;
+    const payload = JSON.parse(String(candidate.payload ?? '{}')) as {
+      commandJournal?: { journalSeq?: number };
+    };
+    return payload.commandJournal?.journalSeq === journalSeq;
+  });
+  expect(row, `CommandJournal 事件 seq=${journalSeq} 必须存在`).toBeTruthy();
+  const payload = JSON.parse(String(row!.payload ?? '{}')) as {
+    commandJournal?: { receipt?: { result?: CommandJournalReceiptView } };
+  };
+  const receipt = payload.commandJournal?.receipt?.result;
+  expect(receipt, `CommandJournal seq=${journalSeq} 必须携带 receipt.result`).toBeTruthy();
+  return { row: row!, receipt: receipt! };
+}
+
+interface SketchDesignProjectionView {
+  readonly solveStatus?: string;
+  readonly resultOutputEligible?: boolean;
+  readonly hasDiagnostics: boolean;
+}
+
+/** The `sketchDesignEdit` projection row for one journalSeq (status/eligibility only). */
+function sketchDesignProjectionOf(
+  snapshot: SketchSqlSnapshot,
+  journalSeq: number,
+): SketchDesignProjectionView {
+  const row = snapshot.journal.find((candidate) => {
+    if (candidate.opType !== 'sketchDesignEdit')
+      return false;
+    const payload = JSON.parse(String(candidate.payload ?? '{}')) as {
+      sketchDesignJournal?: { journalSeq?: number };
+    };
+    return payload.sketchDesignJournal?.journalSeq === journalSeq;
+  });
+  expect(row, `sketchDesignEdit 投影 seq=${journalSeq} 必须存在`).toBeTruthy();
+  const payload = JSON.parse(String(row!.payload ?? '{}')) as {
+    sketchDesignJournal?: {
+      solveStatus?: string;
+      resultOutputEligible?: boolean;
+      diagnostics?: unknown;
+    };
+  };
+  const journal = payload.sketchDesignJournal;
+  expect(journal, `sketchDesignEdit seq=${journalSeq} 的 payload 必须存在`).toBeTruthy();
+  return {
+    solveStatus: journal!.solveStatus,
+    resultOutputEligible: journal!.resultOutputEligible,
+    hasDiagnostics: Object.prototype.hasOwnProperty.call(journal!, 'diagnostics'),
+  };
 }
 
 function expectSingleAspect(
@@ -457,6 +576,12 @@ interface OutputEnvelopeView {
     readonly outputRevision: number;
     readonly outputEligible: boolean;
     readonly output: {
+      readonly diagnostics?: ReadonlyArray<{ readonly code: string; readonly message?: string }>;
+      readonly validity?: {
+        readonly valid: boolean;
+        readonly outputEligible: boolean;
+        readonly solveStatus: string;
+      };
       readonly regions: Array<{ readonly regionId: string; readonly signature: string; readonly area: number }>;
     };
   };
@@ -813,7 +938,57 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
     });
     console.log(`[sketch-v2][ecsql] base=${JSON.stringify(sqlEvidence(beforeAny, sketchElementId))}`);
 
-    // 4) Web build flags + client gate: shadow/off zero-send, enforce real send.
+    // 4a) getSketchV2Output read-only negatives. The fixture has one v2 sketch
+    // and ZERO stored output rows, so the fixture sketch itself, an unknown
+    // element id and a bogus partStudioId must all withhold the output with the
+    // stable `missing` reason (never a partial output, never a write).
+    if (OUTPUT_ENFORCE) {
+      const outputProbes: ReadonlyArray<{
+        readonly label: string;
+        readonly sketchRef: string;
+        readonly scopeId: string;
+      }> = [
+        { label: 'fixture sketch', sketchRef: sketchElementId, scopeId: ctx.scopeId },
+        { label: 'unknown element id', sketchRef: '0x7f0000000000abcd', scopeId: ctx.scopeId },
+        {
+          label: 'bogus partStudioId',
+          sketchRef: sketchElementId,
+          scopeId: `${ctx.scopeId}-missing-scope`,
+        },
+      ];
+      for (const probe of outputProbes) {
+        const result = await readSketchOutput(page, ctx, probe.sketchRef, probe.scopeId);
+        console.log(`[sketch-v2][getSketchV2Output] ${probe.label} -> ${JSON.stringify(result)}`);
+        expect(result.kind, `${probe.label}：输出读面必须不可用（不得返回部分输出）`).toBe(
+          'unavailable',
+        );
+        if (result.kind !== 'unavailable') continue;
+        expect(result.code, `${probe.label}：稳定码`).toBe('sketch/output-unavailable');
+        expect(result.reason, `${probe.label}：零输出记录必须映射 missing`).toBe('missing');
+        expect(
+          Object.prototype.hasOwnProperty.call(result, 'output'),
+          `${probe.label}：unavailable 分支不得携带 partial output`,
+        ).toBe(false);
+        expect(
+          Object.prototype.hasOwnProperty.call(result, 'outputRevision'),
+          `${probe.label}：unavailable 分支不得携带 outputRevision`,
+        ).toBe(false);
+      }
+      expectNoWrite(beforeAny, await readSketchSql(page), 'getSketchV2Output missing');
+      console.log(
+        '[sketch-v2] getSketchV2Output: fixture/unknown-id/bogus-scope all reason=missing; zero write',
+      );
+    } else {
+      test.info().annotations.push({
+        type: 'NOT RUN',
+        description:
+          'getSketchV2Output missing-reason cells were not asserted because SKETCH_V2_E2E_OUTPUT ' +
+          'was not enforce (the output RPC is not guaranteed on, so no reason is fabricated).',
+      });
+      console.log('[sketch-v2] getSketchV2Output NOT RUN: SKETCH_V2_E2E_OUTPUT!=enforce');
+    }
+
+    // 4b) Web build flags + client gate: shadow/off zero-send, enforce real send.
     const rawDesign = await callFeatureRpc(page, 'getSketchDesign', [
       ctx.dbKey, sketchElementId, ctx.scopeId,
     ]);
@@ -1235,7 +1410,12 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
     ).toBe(true);
 
     const ctx2 = await openSeedImodelEditor(page, seed);
-    console.log(`[sketch-v2] reopened scope=${ctx2.scopeId} hubHead=${headChangeset?.id}`);
+    // The reopen is a NEW page/editor session: acquire a NEW write lease for
+    // it; never reuse the pre-reopen session label for post-reopen writes.
+    const lease2 = await borrowWriteLease(ctx2, token, 'sketch-v2-e2e-reopen');
+    console.log(
+      `[sketch-v2] reopened scope=${ctx2.scopeId} hubHead=${headChangeset?.id} lease=${lease2.sessionId}`,
+    );
     const designReopen = await readDesign(page, ctx2, sketchElementId, ctx2.scopeId);
     expect(designReopen.sketchId).toBe(design.sketchId);
     expect(designReopen.sketchRevision).toBe(design4.sketchRevision);
@@ -1303,6 +1483,337 @@ test.describe('Sketch v2 RPC true stack (read + enforce edit + negatives)', () =
         '[sketch-v2] OUTPUT NOT RUN: SKETCH_V2_E2E_OUTPUT!=enforce; zero SketchOutputRecord rows asserted',
       );
     }
+
+    // 11) Redundant-but-consistent batch: fix the line start vertex, add the
+    // SAME horizontal constraint twice on the line entity, and a driving
+    // horizontal dimension between start/end. The duplicate makes the solver
+    // rank-deficient (REDUNDANT_OKAY), which is a SUCCESS with a warning — not
+    // a failure and not a zero-write. The public success DTO has no solve
+    // field, so the warning is read from the MS CommandJournal receipt.
+    // NOTE: this scenario intentionally leaves the reopened briefcase dirty
+    // (the redundant edits are committed locally via the RPC but not flushed
+    // to the Hub), so it MUST remain the last scenario in this test — any
+    // scenario appended after it would run against/push those unflushed edits.
+    const redundantBase = await readDesign(page, ctx2, sketchElementId, ctx2.scopeId);
+    const redundantLineVertices = redundantBase.definition.vertices.filter(
+      (vertex) => vertex.ownerEntityId === lineId,
+    );
+    const redundantStart = redundantLineVertices.find((vertex) => vertex.role === 'start');
+    const redundantEnd = redundantLineVertices.find((vertex) => vertex.role === 'end');
+    expect(redundantStart, `line ${lineId} 必须暴露 start 顶点`).toBeTruthy();
+    expect(redundantEnd, `line ${lineId} 必须暴露 end 顶点`).toBeTruthy();
+    if (redundantStart === undefined || redundantEnd === undefined) return;
+    const redundantRequest: SketchEditRequestV2 = {
+      requestVersion: 2,
+      sketchId: redundantBase.sketchId,
+      baseRevision: redundantBase.sketchRevision,
+      baseDesignHash: redundantBase.designHash,
+      baseJournalSeq: redundantBase.journalSeq,
+      ops: [
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-redundant-fix-op',
+          draftKey: 'e2e-redundant-fix',
+          constraintKind: 'fix',
+          bindings: [{
+            ref: {
+              kind: 'vertex',
+              entityId: lineId,
+              vertexId: redundantStart.id,
+              role: 'start',
+            },
+            role: 'point',
+          }],
+        },
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-redundant-horizontal-1-op',
+          draftKey: 'e2e-redundant-horizontal-1',
+          constraintKind: 'horizontal',
+          bindings: [{ ref: { kind: 'entity', entityId: lineId }, role: 'line' }],
+        },
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-redundant-horizontal-2-op',
+          draftKey: 'e2e-redundant-horizontal-2',
+          constraintKind: 'horizontal',
+          bindings: [{ ref: { kind: 'entity', entityId: lineId }, role: 'line' }],
+        },
+        {
+          kind: 'createConstraint',
+          opId: 'e2e-redundant-dimension-op',
+          draftKey: 'e2e-redundant-dimension',
+          constraintKind: 'dimension',
+          bindings: [
+            {
+              ref: {
+                kind: 'vertex',
+                entityId: lineId,
+                vertexId: redundantStart.id,
+                role: 'start',
+              },
+              role: 'from',
+            },
+            {
+              ref: {
+                kind: 'vertex',
+                entityId: lineId,
+                vertexId: redundantEnd.id,
+                role: 'end',
+              },
+              role: 'to',
+            },
+          ],
+          dimension: {
+            subfamily: 'horizontal',
+            driving: true,
+            nominal: { value: 25, unit: 'mm', dimension: { length: 1 } },
+          },
+        },
+      ],
+    };
+    // Raw response first: if the shared strict parser rejected the success
+    // envelope, that rejection is itself evidence and must be reported.
+    const redundantRaw = await callFeatureRpc(page, 'applySketchEdit', [
+      ctx2.dbKey, redundantRequest, lease2.sessionId, ctx2.scopeId,
+    ]);
+    console.log(`[sketch-v2][redundant] response=${JSON.stringify(redundantRaw)}`);
+    const redundant = parseSketchEditResultV2(redundantRaw, 'e2e.applySketchEdit.redundant');
+    expect(
+      redundant.ok,
+      `冗余但一致的批必须提交成功（不得零写）：${redundant.ok ? '' : redundant.code}`,
+    ).toBe(true);
+    if (!redundant.ok) return;
+    expect(redundant.sketchId, '冗余写入 sketchId 必须不变').toBe(redundantBase.sketchId);
+    expect(redundant.sketchRevision, '冗余写入 revision 必须 +1').toBe(
+      redundantBase.sketchRevision + 1,
+    );
+    expect(redundant.journalSeq, '冗余写入 journalSeq 必须前进').toBeGreaterThan(
+      redundantBase.journalSeq,
+    );
+    expect(redundant.idMap, '冗余批次必须返回 4 个新约束身份').toHaveLength(4);
+    for (const entry of redundant.idMap) {
+      expect(entry.kind, 'constraint idMap 必须标记为 constraint').toBe('constraint');
+      expect(entry.stableId, 'constraint stableId 必须是 canonical lbid_').toMatch(
+        /^lbid_[0-9a-f]{32}$/,
+      );
+    }
+    const redundantIdsByDraft = new Map(
+      redundant.idMap.map((entry) => [entry.draftKey, entry.stableId] as const),
+    );
+    for (const draftKey of [
+      'e2e-redundant-fix',
+      'e2e-redundant-horizontal-1',
+      'e2e-redundant-horizontal-2',
+      'e2e-redundant-dimension',
+    ]) {
+      expect(redundantIdsByDraft.get(draftKey) ?? '', `idMap 必须含 ${draftKey}`).toMatch(
+        /^lbid_[0-9a-f]{32}$/,
+      );
+    }
+    expect(
+      new Set(redundant.idMap.map((entry) => entry.stableId)).size,
+      '4 个约束 stableId 必须互不相同（不得重复身份）',
+    ).toBe(4);
+    console.log(
+      `[sketch-v2] redundant write ok rev=${redundant.sketchRevision} ` +
+        `seq=${redundant.journalSeq} idMap=${redundant.idMap.length}`,
+    );
+
+    const afterRedundant = await readSketchSql(page);
+    expectSingleAspect(afterRedundant, sketchElementId, {
+      revision: redundant.sketchRevision,
+      designHash: redundant.designHash,
+    });
+    expectJournalSameSeq(afterRedundant, redundant.journalSeq);
+    expectSketchRowMarkers(afterRedundant, sketchElementId, {
+      sketchId: design.sketchId,
+      revision: redundant.sketchRevision,
+      designHash: redundant.designHash,
+      legacyParams,
+    });
+
+    const commandEvent = commandJournalEventOf(afterRedundant, redundant.journalSeq);
+    const receipt = commandEvent.receipt;
+    const solveStatus = String(receipt.solveStatus ?? '');
+    expect(receipt.kind, 'CommandJournal receipt kind').toBe('sketchDesignWrite');
+    expect(receipt.sketchRevision, 'receipt revision 必须等于写入 head').toBe(
+      redundant.sketchRevision,
+    );
+    expect(receipt.designHash, 'receipt designHash 必须等于写入 head').toBe(redundant.designHash);
+    // Strict solve oracle: the redundant-but-consistent batch must be fully
+    // solved with zero DOF and an output-eligible result. No solved-or-under
+    // tolerance: the redundancy is a diagnostic warning, not a downgrade.
+    expect(
+      receipt.solveStatus,
+      `冗余但一致的写入必须严格 solved（实得 ${solveStatus}；不允许 solved-or-under 容忍）`,
+    ).toBe('solved');
+    expect(receipt.resultOutputEligible, 'solved 写入必须 resultOutputEligible=true').toBe(true);
+    const solve = receipt.solve;
+    expect(solve, 'CommandJournal receipt 必须携带内部 solve 摘要').toBeTruthy();
+    if (solve === undefined) return;
+    expect(solve.status, 'receipt solve.status 必须严格 solved').toBe('solved');
+    expect(solve.dof, 'receipt solve.dof 必须为 0（无剩余自由度）').toBe(0);
+    expect(solve.outputEligible, 'receipt solve.outputEligible 必须为 true').toBe(true);
+    const solveDiagnosticCodes = (solve.diagnostics ?? []).map((entry) => entry.code);
+    expect(
+      solveDiagnosticCodes,
+      '冗余但一致的写入必须携带 sketch/redundant-constraint 诊断（不得当作失败/零写）',
+    ).toContain('sketch/redundant-constraint');
+    const projection = sketchDesignProjectionOf(afterRedundant, redundant.journalSeq);
+    expect(projection.solveStatus, '投影 solveStatus 必须与 receipt 一致').toBe(solveStatus);
+    expect(
+      projection.resultOutputEligible,
+      '投影 resultOutputEligible 必须与 receipt 一致',
+    ).toBe(receipt.resultOutputEligible);
+    expect(projection.hasDiagnostics, 'sketchDesignEdit 投影不持久化 diagnostics').toBe(false);
+    console.log(
+      `[sketch-v2] redundant warning: solveStatus=${solveStatus} dof=${String(solve.dof)} ` +
+        `outputEligible=${String(receipt.resultOutputEligible)} ` +
+        `diagnostics=${solveDiagnosticCodes.join(',')}`,
+    );
+
+    const designAfterRedundant = await readDesign(page, ctx2, sketchElementId, ctx2.scopeId);
+    const baseConstraintIds = new Set(
+      redundantBase.definition.constraints.map((constraint) => constraint.id),
+    );
+    const newConstraints = designAfterRedundant.definition.constraints.filter(
+      (constraint) => !baseConstraintIds.has(constraint.id),
+    );
+    expect(newConstraints, '设计中必须持久化 4 条新约束').toHaveLength(4);
+    const constraintById = new Map(
+      designAfterRedundant.definition.constraints.map(
+        (constraint) => [constraint.id, constraint] as const,
+      ),
+    );
+    const fixConstraint = constraintById.get(redundantIdsByDraft.get('e2e-redundant-fix')!);
+    const horizontal1 = constraintById.get(
+      redundantIdsByDraft.get('e2e-redundant-horizontal-1')!,
+    );
+    const horizontal2 = constraintById.get(
+      redundantIdsByDraft.get('e2e-redundant-horizontal-2')!,
+    );
+    const dimensionConstraint = constraintById.get(
+      redundantIdsByDraft.get('e2e-redundant-dimension')!,
+    );
+    expect(fixConstraint?.kind, 'fix 约束必须持久化').toBe('fix');
+    expect(horizontal1?.kind, '第一条 horizontal 约束必须持久化').toBe('horizontal');
+    expect(horizontal2?.kind, '第二条 horizontal 约束必须持久化').toBe('horizontal');
+    expect(dimensionConstraint?.kind, 'horizontal 尺寸约束必须持久化').toBe('dimension');
+    // Exact persisted bindings (canonical order, no pass on undefined): the two
+    // horizontals are the same line-entity binding, the fix is the line start
+    // vertex with structural role start + binding role point, and the driving
+    // horizontal dimension binds start(from)/end(to) with their roles.
+    expect(horizontal1?.bindings, '第一条 horizontal 必须精确绑定 line 实体').toEqual([
+      { ref: { kind: 'entity', entityId: lineId }, role: 'line' },
+    ]);
+    expect(horizontal2?.bindings, '第二条 horizontal 必须精确绑定同一 line 实体').toEqual([
+      { ref: { kind: 'entity', entityId: lineId }, role: 'line' },
+    ]);
+    expect(fixConstraint?.bindings, 'fix 必须精确绑定 line start 顶点').toEqual([
+      {
+        ref: {
+          kind: 'vertex',
+          entityId: lineId,
+          vertexId: redundantStart.id,
+          role: 'start',
+        },
+        role: 'point',
+      },
+    ]);
+    expect(dimensionConstraint?.bindings, 'horizontal 尺寸必须精确绑定 start/end 顶点').toEqual([
+      {
+        ref: {
+          kind: 'vertex',
+          entityId: lineId,
+          vertexId: redundantStart.id,
+          role: 'start',
+        },
+        role: 'from',
+      },
+      {
+        ref: {
+          kind: 'vertex',
+          entityId: lineId,
+          vertexId: redundantEnd.id,
+          role: 'end',
+        },
+        role: 'to',
+      },
+    ]);
+    const dimension = dimensionConstraint?.dimension;
+    expect(dimension?.subfamily, '尺寸子族必须是 horizontal').toBe('horizontal');
+    expect(dimension?.driving, '尺寸必须按驱动尺寸写入').toBe(true);
+    expect(dimension?.nominal?.value, '尺寸 nominal 必须是 25 mm').toBe(25);
+    expect(dimension?.nominal?.unit, '尺寸单位必须是 mm').toBe('mm');
+    console.log(
+      `[sketch-v2] redundant design facts: kinds=${newConstraints
+        .map((constraint) => constraint.kind)
+        .join(',')} dimension=${
+        dimension === undefined
+          ? 'none'
+          : `${dimension.subfamily}/${dimension.nominal.value}${dimension.nominal.unit}`
+      }`,
+    );
+
+    if (OUTPUT_ENFORCE) {
+      const redundantEnvelope = expectOutputEnvelope(afterRedundant, sketchElementId, {
+        sketchId: design.sketchId,
+        revision: redundant.sketchRevision,
+        designHash: redundant.designHash,
+        outputRevision: 4,
+      });
+      expect(
+        redundantEnvelope.regions,
+        '冗余写入后仍是开放 line：不得伪造封闭 region',
+      ).toHaveLength(0);
+      expect(
+        redundantEnvelope.record.outputEligible,
+        '冗余但 solved 的输出记录必须 outputEligible=true',
+      ).toBe(true);
+      const validity = redundantEnvelope.record.output.validity;
+      expect(validity?.valid, 'output validity.valid 必须为 true').toBe(true);
+      expect(validity?.solveStatus, 'output validity.solveStatus 必须镜像 solved').toBe(
+        solveStatus,
+      );
+      expect(validity?.solveStatus, 'output validity.solveStatus 必须严格 solved').toBe('solved');
+      expect(
+        validity?.outputEligible,
+        'output validity.outputEligible 必须为 true（严格 solved，不做 under 容忍）',
+      ).toBe(true);
+      const outputDiagnosticCodes = (redundantEnvelope.record.output.diagnostics ?? []).map(
+        (entry) => entry.code,
+      );
+      expect(outputDiagnosticCodes, 'output diagnostics 必须携带冗余诊断').toContain(
+        'sketch/redundant-constraint',
+      );
+      console.log(
+        `[sketch-v2] output redundant: outputRevision=${redundantEnvelope.record.outputRevision} ` +
+          `regions=${redundantEnvelope.regions.length} ` +
+          `eligible=${String(redundantEnvelope.record.outputEligible)} ` +
+          `validity.solveStatus=${String(validity?.solveStatus)}`,
+      );
+    } else {
+      expect(afterRedundant.outputRecords, 'output 未启用：冗余写入后不得出现记录').toEqual([]);
+    }
+
+    test.info().annotations.push({
+      type: 'PASS',
+      description:
+        `Redundant-but-consistent sketch batch committed as a strict SUCCESS (revision ` +
+        `${redundantBase.sketchRevision} -> ${redundant.sketchRevision}, journalSeq ` +
+        `${redundantBase.journalSeq} -> ${redundant.journalSeq}, 4 distinct constraint ids with ` +
+        'exact persisted bindings); the MS CommandJournal receipt carries ' +
+        `solveStatus=${solveStatus}, dof=${String(solve.dof)}, ` +
+        `resultOutputEligible=${String(receipt.resultOutputEligible)} and the ` +
+        'sketch/redundant-constraint diagnostic; no solved-or-under tolerance (strictly solved, ' +
+        'dof 0, eligible true); the public success DTO exposes no solve field, and the ' +
+        'sketchDesignEdit projection mirrors status/eligibility without diagnostics.' +
+        (OUTPUT_ENFORCE
+          ? ' The output record advanced to outputRevision 4 with zero regions, outputEligible=true ' +
+            'and validity={valid:true, solveStatus:solved, outputEligible:true}.'
+          : ''),
+    });
 
     console.log(
       '[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives ' +
