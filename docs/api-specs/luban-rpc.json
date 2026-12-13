@@ -706,9 +706,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/listPartStudios": {
+    "/LubanFeatureRpcInterface-1.94.0/listPartStudios": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-listPartStudios",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-listPartStudios",
         "summary": "B-model P2.2 v1.18：列 Part Studio 注册表（纯读——不初始化、不建分区；空文档=[]）。 顺序=metadata.order 升序、同序按分区 ECInstanceId；无元数据的 P1 标签 name=id/order=0。",
         "requestBody": {
           "required": true,
@@ -755,9 +755,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/createPartStudio": {
+    "/LubanFeatureRpcInterface-1.94.0/createPartStudio": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-createPartStudio",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-createPartStudio",
         "summary": "B-model P2.2 v1.18：创建 Part Studio（唯一创建者）——显式初始化 def/phys model + init BodySolid，并在 def 分区 JsonProperties.luban.partStudio 写注册表元数据。 空/scoped 文档可建；legacy/mixed/unknown 文档诚实拒收；名称 trim 后非空且 ≤120 字符。 `sessionId` 必填且须持有该 iModel 的写租约（assertHeld 失败→拒收，不建任何东西）。",
         "requestBody": {
           "required": true,
@@ -807,9 +807,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/renamePartStudio": {
+    "/LubanFeatureRpcInterface-1.94.0/renamePartStudio": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-renamePartStudio",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-renamePartStudio",
         "summary": "B-model P2.2 v1.18：重命名 Part Studio（仅改元数据；id/order/createdAt 保持）。 不存在/legacy scope 诚实拒收；名称校验同 createPartStudio；`sessionId` 必填且须持写租约。",
         "requestBody": {
           "required": true,
@@ -862,9 +862,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/deletePartStudio": {
+    "/LubanFeatureRpcInterface-1.94.0/deletePartStudio": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-deletePartStudio",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-deletePartStudio",
         "summary": "B-model P2.2 v1.18：删除 Part Studio（只删本 scope 的 features/sketches/bodies/OpLog/ def+phys models/分区；共享 SpatialCategory 与其它 scope 不受影响）。**最后一个完整 scope 拒删**（抛错）；**同一事务写持久 tombstone**——已删 scope 的惰性初始化/读写不得复活。 `sessionId` 必填且须持写租约。",
         "requestBody": {
           "required": true,
@@ -907,9 +907,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getFeatureTree": {
+    "/LubanFeatureRpcInterface-1.94.0/getFeatureTree": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getFeatureTree",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getFeatureTree",
         "summary": "B-model v1.17：可选 `partStudioId`——缺省=legacy 单工作室读面（旧行为逐字）。",
         "requestBody": {
           "required": true,
@@ -959,9 +959,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getHistoryTree": {
+    "/LubanFeatureRpcInterface-1.94.0/getHistoryTree": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getHistoryTree",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getHistoryTree",
         "summary": "v1.91/v1.92（AF-2 W1 + 1.92 sketch owner 导出；Owner 已批准方向； **CCB-20261211-003 受理/未签**；additive 只读，default off）：历史树 typed 只读面。**方法名/参数不变，不新增 RPC 方法**。",
         "requestBody": {
           "required": true,
@@ -1017,9 +1017,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/applyFeatureOp": {
+    "/LubanFeatureRpcInterface-1.94.0/applyFeatureOp": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-applyFeatureOp",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-applyFeatureOp",
         "summary": "B-model v1.17：可选 `partStudioId`——缺省=legacy 写路径（含 legacy 写保护：库内有 scoped 分区即拒收）。",
         "requestBody": {
           "required": true,
@@ -1072,9 +1072,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/applyFeatureOps": {
+    "/LubanFeatureRpcInterface-1.94.0/applyFeatureOps": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-applyFeatureOps",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-applyFeatureOps",
         "summary": "C7 v1.86：把同一用户命令的多个 FeatureOp 作为一个 native operation group 提交。 一次 undo 回退整组；成员失败整组回滚；空组 no-op；组内不 push。 `results` 为逐项结果（诊断/审计）；`ok=false` 表示整组未提交。",
         "requestBody": {
           "required": true,
@@ -1130,9 +1130,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/acquireWriteLease": {
+    "/LubanFeatureRpcInterface-1.94.0/acquireWriteLease": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-acquireWriteLease",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-acquireWriteLease",
         "requestBody": {
           "required": true,
           "description": "Positional parameters: iModelKey, sessionId, user?",
@@ -1192,9 +1192,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/releaseWriteLease": {
+    "/LubanFeatureRpcInterface-1.94.0/releaseWriteLease": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-releaseWriteLease",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-releaseWriteLease",
         "requestBody": {
           "required": true,
           "description": "Positional parameters: iModelKey, sessionId",
@@ -1233,9 +1233,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/previewFeatureOp": {
+    "/LubanFeatureRpcInterface-1.94.0/previewFeatureOp": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-previewFeatureOp",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-previewFeatureOp",
         "summary": "M3-a v1.1：op 预览（不提交事务，回报受影响特征）；B-model v1.17 可选 `partStudioId`（缺省=legacy 读面）",
         "requestBody": {
           "required": true,
@@ -1288,9 +1288,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/resolveEdgeRef": {
+    "/LubanFeatureRpcInterface-1.94.0/resolveEdgeRef": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-resolveEdgeRef",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-resolveEdgeRef",
         "summary": "M3-a v1.1：拾取元素子实体 → 边引用（edgeRefs 表单值的寻址端点；M6-d v1.9 起 ref=边自身持久 id 单引用——邻接通道门禁 + op31 边语义换号，面对对已退役）。",
         "requestBody": {
           "required": true,
@@ -1354,9 +1354,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/resolveFaceRef": {
+    "/LubanFeatureRpcInterface-1.94.0/resolveFaceRef": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-resolveFaceRef",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-resolveFaceRef",
         "summary": "RW2-T7 v1.5：拾取元素面 → 持久拓扑 id（faceRefs/shell faces 表单值的寻址端点；op31 topologyIdFromSubEntity）",
         "requestBody": {
           "required": true,
@@ -1420,9 +1420,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/resolveQuerySpec": {
+    "/LubanFeatureRpcInterface-1.94.0/resolveQuerySpec": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-resolveQuerySpec",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-resolveQuerySpec",
         "summary": "v1.89（ADR-MAP-17 Q7-A；default-off，公共方法默认关闭）：Q-7 QuerySpec 只读解析。",
         "requestBody": {
           "required": true,
@@ -1472,9 +1472,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getFeatureFormModel": {
+    "/LubanFeatureRpcInterface-1.94.0/getFeatureFormModel": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getFeatureFormModel",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getFeatureFormModel",
         "summary": "M3-a v1.1：按特征类型取参数表单模型（前端动态渲染）",
         "requestBody": {
           "required": true,
@@ -1518,9 +1518,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getSketch": {
+    "/LubanFeatureRpcInterface-1.94.0/getSketch": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getSketch",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getSketch",
         "summary": "M3-b v1.2：读单张草图（实体+约束+解算状态；不存在返回 undefined）；B-model v1.17 可选 `partStudioId`",
         "requestBody": {
           "required": true,
@@ -1575,9 +1575,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/listSketches": {
+    "/LubanFeatureRpcInterface-1.94.0/listSketches": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-listSketches",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-listSketches",
         "summary": "M3-b v1.2：列 iModel 内全部草图（摘要读面）；B-model v1.17 可选 `partStudioId`（缺省=legacy 全库读面）",
         "requestBody": {
           "required": true,
@@ -1627,9 +1627,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getSketchDesign": {
+    "/LubanFeatureRpcInterface-1.94.0/getSketchDesign": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getSketchDesign",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getSketchDesign",
         "summary": "v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off）：v2 设计只读面。 返回 `SketchDefinitionV2` + `sketchRevision`/`designHash`/`journalSeq`； 不可用时返回稳定码（不返回部分设计、不降级 legacy）。零写：不迁移、不分配 ID、 不 rebuild、不生成 region/output、不写 cache/journal。legacy `getSketch` 不变。 `partStudioId` 为可选 scope 提示（语义同既有读面）；`sessionId` 不适用（只读）。",
         "requestBody": {
           "required": true,
@@ -1679,9 +1679,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/applySketchEdit": {
+    "/LubanFeatureRpcInterface-1.94.0/applySketchEdit": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-applySketchEdit",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-applySketchEdit",
         "summary": "v1.89（D-2026-12-08-06 / ADR-MAP-21；default-off）：有序 sketch v2 编辑批次。 一次调用 = 一个 EditTxn/undo group：全有或全无；首个 op 失败整批零写并返回 `opIndex`/`opId`/稳定 code。写路径仍须经 FeatureOp/写租约/ACL/事务/审计边界 （`sessionId` 必填且须持写租约）；ID 只由服务端 NamingService 在事务内分配并回传 `idMap`。不提供 drag、不提供第二草图写 API、不写 legacy `updateSketch` 通道。 v1.90 additive（Draft ADR `ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10`， default off）：同一有序批次可含 `createRelation`/`updateRelation`/ `deleteRelation`/`skipRelationInstance`（Mirror 首切片；其它 kind 稳定 `rpc-v2/unsupported-relation-kind`）与 `idMap.kind:\"relation\"`；不新增 第二写方法、不接产品入口。",
         "requestBody": {
           "required": true,
@@ -1734,9 +1734,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/createSketchV2": {
+    "/LubanFeatureRpcInterface-1.94.0/createSketchV2": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-createSketchV2",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-createSketchV2",
         "summary": "v1.90 additive（W-03 cutover；default-off，CCB 未签收）：新建 v2 草图。",
         "requestBody": {
           "required": true,
@@ -1789,9 +1789,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/deleteSketchV2": {
+    "/LubanFeatureRpcInterface-1.94.0/deleteSketchV2": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-deleteSketchV2",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-deleteSketchV2",
         "summary": "v1.90 additive（D1 v2 sketch delete lifecycle；default-off，CCB 未签收）： 删除一张 v2 草图（唯一 v2 删除语义）。",
         "requestBody": {
           "required": true,
@@ -1844,9 +1844,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getSketchV2MigrationReport": {
+    "/LubanFeatureRpcInterface-1.94.0/getSketchV2MigrationReport": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getSketchV2MigrationReport",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getSketchV2MigrationReport",
         "summary": "v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）： C4 v1→v2 草图迁移只读 dry-run 报告。",
         "requestBody": {
           "required": true,
@@ -1896,9 +1896,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/applySketchV2Migration": {
+    "/LubanFeatureRpcInterface-1.94.0/applySketchV2Migration": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-applySketchV2Migration",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-applySketchV2Migration",
         "summary": "v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）： HITL 确认后的 C4 迁移提交。",
         "requestBody": {
           "required": true,
@@ -1951,9 +1951,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/verifySketchV2Migration": {
+    "/LubanFeatureRpcInterface-1.94.0/verifySketchV2Migration": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-verifySketchV2Migration",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-verifySketchV2Migration",
         "summary": "v1.90 additive（Owner 2026-12-09 C4 decision；default-off，CCB 未签收）： C4 迁移只读回读校验。",
         "requestBody": {
           "required": true,
@@ -2006,9 +2006,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getSketchV2Output": {
+    "/LubanFeatureRpcInterface-1.94.0/getSketchV2Output": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getSketchV2Output",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getSketchV2Output",
         "summary": "v1.90 additive（Owner 2026-12-09 C3 read slice；default-off，CCB 未签收）： 只读读取已持久化的 v2 `SketchOutput`（1.0.5 `SketchOutputRecord`）。",
         "requestBody": {
           "required": true,
@@ -2058,9 +2058,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getVariables": {
+    "/LubanFeatureRpcInterface-1.94.0/getVariables": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getVariables",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getVariables",
         "summary": "v1.71（ADR-0020）：读当前 Part Studio 变量表（缺省=legacy scope 读面）。纯读，无租约门禁； 变量表元素按需创建，旧库无该元素时返回空数组。",
         "requestBody": {
           "required": true,
@@ -2110,9 +2110,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getBodies": {
+    "/LubanFeatureRpcInterface-1.94.0/getBodies": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getBodies",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getBodies",
         "summary": "B6 M-A3.1 v1.15：body 读面（只读，无租约门禁）——authored body（含 consumed 的 active=false）， 按 bodyKey 升序；直改副本/orphan 不在读面。M3.2 的树/参数面板消费。",
         "requestBody": {
           "required": true,
@@ -2162,9 +2162,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/getMassProperties": {
+    "/LubanFeatureRpcInterface-1.94.0/getMassProperties": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-getMassProperties",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-getMassProperties",
         "summary": "v1.19：body 质量属性只读面（无租约门禁；authored/active body 逐个体积/质心/表面积）。 缺省 Part Studio=legacy 单工作室读面（与 getBodies 同锚）。",
         "requestBody": {
           "required": true,
@@ -2214,9 +2214,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/renameFeature": {
+    "/LubanFeatureRpcInterface-1.94.0/renameFeature": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-renameFeature",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-renameFeature",
         "summary": "v1.70（Onshape 树内联重命名）：只改特征/草图行显示名 （jsonProperties.luban.feature.name；草图行同在树内、同一 RPC），不动 params/orderKey/依赖图；名称 trim 后非空且 ≤120 字符。 `sessionId` 必填且须持写租约；只接受本 studio 内的特征/草图（跨 studio 拒收）。 不创建历史特征、不写 OpLog；保存为普通 briefcase 事务（可撤销）。",
         "requestBody": {
           "required": true,
@@ -2272,9 +2272,9 @@
         }
       }
     },
-    "/LubanFeatureRpcInterface-1.93.0/renameBody": {
+    "/LubanFeatureRpcInterface-1.94.0/renameBody": {
       "post": {
-        "operationId": "LubanFeatureRpcInterface-1.93.0-renameBody",
+        "operationId": "LubanFeatureRpcInterface-1.94.0-renameBody",
         "summary": "v1.70：只改 authored body 显示名（userLabel + jsonProperties.luban.body.name —— `getBodies[].name` 读面来源），不动几何/特征图；校验/租约/scope 同 renameFeature。",
         "requestBody": {
           "required": true,

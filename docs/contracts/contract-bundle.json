@@ -2,11 +2,11 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-13T08:19:02.091Z",
+  "generatedAt": "2026-12-13T10:06:59.391Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "96e0cff128826ef82214e36ba1534f54cf738b20",
-    "commitTime": "2026-12-13T16:18:56+08:00",
+    "commit": "1398edfc0e6f57e67c0e7118214fcabe1b916b17",
+    "commitTime": "2026-12-13T18:06:55+08:00",
     "dirty": false,
     "dirtyEntryCount": 0
   },
@@ -16,8 +16,8 @@
   },
   "rpc": {
     "interface": "LubanFeatureRpcInterface",
-    "version": "1.93.0",
-    "sourceHash": "sha256:3ed52336d69263631272d9c2bf0098bad333a78ec01c4d5b13ce8d2e5ba49362",
+    "version": "1.94.0",
+    "sourceHash": "sha256:889bbd2b67a08e40bee5b891a28fe19ce3800d2056ab35e7a082828c246d203f",
     "legacy": {
       "interface": "LubanRpcInterface",
       "version": "1.1.0",
@@ -81,7 +81,7 @@
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:ec140a4f8cad6d26ffb351df1c3841ce21f447ad502db692b7d4b0aaa1615ec4"
+      "fileSha256": "sha256:51986c66bfbfcd85218d04ba1205bdd154bd396ee539841ffeb33d88212737a8"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
@@ -89,16 +89,16 @@
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:1931a9345eafcdefcdce4d4fa093449a78ab86d230eaab98820e5909fe047d9e",
-      "declaredSourceHash": "2944ce83bb324afebe0bede538f1c1bfa278ddb1d3ce531e6bdac22b2b7df3ee",
+      "fileSha256": "sha256:d8e259fbbf400b1fb0376ff86f4fd7c74e3b8926266822ac1065e73f4d74b78e",
+      "declaredSourceHash": "71638378e25986eb869b6e3e763678cb53ecf2b7f9180975c911c5d931d7e398",
       "counts": {
         "total": 136,
         "byStatus": {
           "blocked-design": 1,
           "blocked-kernel": 2,
           "blocked-license": 1,
-          "gated": 51,
-          "partial": 80,
+          "gated": 50,
+          "partial": 81,
           "planned": 1
         }
       }
