@@ -1,9 +1,9 @@
-# 玄镜平台开发规则（v1.1）
+# 玄镜平台开发规则（v1.2）
 
-- 状态：**v1.1 修订（2026-12-12）**；P1-13/P1-14 按 Owner 2026-12-12 指令加入；正式 Owner 确认/ARB 登记待补。
+- 状态：**v1.2 修订（2026-12-13）**；P0-11 按 Owner 2026-12-13 指令加入（单一技术架构/单一命名/直接重构）；P1-13/P1-14 按 Owner 2026-12-12 指令加入；正式 ARB 登记与 Owner 确认待补。
 - 适用范围：`tiangong-kaiwu`、`luban-backend`、`imodel-native`、`imodelhub-services`、`DanQing` 及所有关联/参考仓
 - 权威性：本文件是**开发规则唯一权威**；各仓 `CLAUDE.md`、`CONTRIBUTING.md` 只能补充领域细节，冲突以本文件为准
-- 变更记录：v1.0（2026-11-04）→ v1.1（2026-12-12）：新增 P1-13 任务分支与合并、P1-14 子代理开发模式；新增架构冻结包执行门。
+- 变更记录：v1.0（2026-11-04）→ v1.1（2026-12-12）：新增 P1-13/P1-14 与架构冻结门；v1.2（2026-12-13）：新增 P0-11 单一技术架构与单一命名、直接重构、唯一 legacy 读兼容面。
 - 配套文件：
   - 接口冻结：[`architecture/INTERFACE-FREEZE-MATRIX.md`](./architecture/INTERFACE-FREEZE-MATRIX.md)
   - AIRR 模板：[`architecture/AIRR-TEMPLATE.md`](./architecture/AIRR-TEMPLATE.md)
@@ -36,7 +36,7 @@
 
 ---
 
-## 2. P0 平台宪法（10 条）
+## 2. P0 平台宪法（11 条）
 
 ### P0-01 iTwin 唯一底座
 
@@ -110,6 +110,17 @@
 - 当前不可逆/受限操作（如草图整体覆写、部分 native 操作）必须进入 [`architecture/EXCEPTIONS.md`](./architecture/EXCEPTIONS.md)，有 owner、期限、退出计划。
 - 禁止“静默不可逆”“假成功 no-op”。
 - 执行：例外登记 + 真栈 undo/redo e2e + AI 审计日志。
+
+### P0-11 单一技术架构、单一命名与直接重构
+
+- **单一实现**：每个能力只有一个 canonical 实现、一套 canonical 契约与命名；禁止 V1/V2/V3 并行实现、并行契约、兼容层或版本后缀命名。发现第二套实现即停止并重构。
+- **直接重构**：有更优技术路线时直接替换旧实现并在同一批修改全部消费者（shared → backend → web → e2e → 生成物/docs）；不建 shim、不做双读/双写、不保留旧命名。breaking 用 major/窗口发布，但代码标识符不带代际后缀。
+- **唯一兼容面**：旧文档只读解码器（X-41；目标命名 `LegacyDocumentRead`/`ReadOnlyDocument`）是唯一例外；不得写、不得被新功能消费；旧写路径/迁移写路径删除。离线迁移若获 Owner 另批，属于数据操作，不是运行时兼容面。
+- **架构先行**：每个功能开工前必须按 [`ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md`](./architecture/ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md) 的 A–F 检查表复核；发现更优路线先更新 ADR，再全仓重构。
+- **命名**：`V1/V2/V3/V192` 只允许出现在历史文档和数值字段值中；产品代码、契约、模块、开关、测试 ID 不得使用代际后缀；旧数据形状用 `Legacy*` 角色名。发布 semver（`interfaceVersion` 等）与 `paramsVersion`/`schemaVersion` 等数值字段保留。
+- **过渡/allowlist**：现存 V1/V2 标识符在 R0 allowlist 中冻结（只减不增），R1–R3 按 ADR 删除；allowlist 批准前本规则是**前瞻作用域**（不是 P0 例外，不进入 EXCEPTIONS 清单），不追溯把现有文件判为 P0 违规；若 R0 后仍未清退，再按 P0 例外登记 owner/期限/退出计划。新代码/新文件不得新增代际命名。
+- **不放宽 P0-06**：canonical schema/params 变更仍需版本化、旧数据 fixture、迁移/回滚门；X-41 仅覆盖旧 v1 草图只读，不是一般迁移豁免。
+- **执行**：当前树检索 + 构建 + 单测/契约 + 真栈 E2/E3（触碰 iModel/RPC/native/schema/事务时）+ 回滚 + 跨仓配对；未执行写“未执行”，不得写 PASS。
 
 ---
 
@@ -287,4 +298,4 @@
 
 ---
 
-*v1.1；2026-12-12 修订（P1-13/P1-14 与架构冻结包执行门）；v1.0 于 2026-11-04 owner 确认生效。P0/P1 例外与期限见 `architecture/EXCEPTIONS.md`。*
+*v1.2；2026-12-13 修订（P0-11 单一架构/单一命名/直接重构；P1-13/P1-14 仍为 Owner 2026-12-12 指令、正式确认待补）；v1.0 于 2026-11-04 owner 确认生效。P0/P1 例外与期限见 `architecture/EXCEPTIONS.md`。*

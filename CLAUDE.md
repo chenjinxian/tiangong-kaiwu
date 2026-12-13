@@ -53,6 +53,7 @@
 | **P0-08 Fork/native 最小可追溯** | fork 改动登记 `docs/ITWINJS_CORE_MODIFICATIONS.md`；native 改动源码+`NativeLibrary.ts`+ctest+下游回归+provenance；只保留一个 canonical native | 手改生成产物；多份 native checkout 并行；改 editor 导出后不重建 viewer `dist` |
 | **P0-09 内核/求解器冻结与许可** | 玄机几何内核只经 `SolidKernel.h`；玄机约束求解器只经 solver-neutral；ACIS 只用 Modeler+Polyhedra；libslvs 仅纯云 SaaS 姿态 | STEP/healing 等未授权 ACIS 能力接线；on-prem 打包 libslvs；引入未经合法授权的代码或资料 |
 | **P0-10 可撤销或 HITL** | 每个用户/Agent 操作走标准事务；不可逆操作登记例外并强制预览→确认→提交+审计 | 静默不可逆、假成功 no-op、跳过 HITL |
+| **P0-11 单一架构/单一命名** | 每个能力一套 canonical 实现/契约/命名；有更优路线直接全仓重构；唯一兼容面是 X-41 旧文档只读解码器（目标命名 `Legacy*`/`ReadOnly*`）；semver 与 `paramsVersion`/`schemaVersion` 等数值字段保留；现存 V1/V2 标识符按 R0 allowlist 只减不增 | V1/V2/V3 并行实现或命名、兼容 shim、双读/双写、保留旧写路径、新增代际命名、先做功能后补架构 |
 
 **开工/完工门禁**
 
