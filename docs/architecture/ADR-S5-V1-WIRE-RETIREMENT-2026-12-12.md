@@ -30,10 +30,10 @@ S5 是 single-track v2-only 路线的**唯一 paired-backend breaking 切片**�
 
 | V1 op kind | 行 | 当前 web 调用方 | backend/其他要求 | 旧数据影响 |
 |---|---|---|---|---|
-| `insertSketch` | L1685–1690 | 无产品调用（仅注释）；新建只走 `createSketchV2` | 私有 backend validator/handler 分支删除；strict parser 不再接受 | 旧文档存 `Sketch.params`，不是 op；无迁移 |
-| `updateSketch` | L1691–1697 | 残留：`PartStudioSidebar.tsx` L481–486 粘贴通道（须先证明 S3 后不可达并删除） | 同上；v2 写走 `applySketchEdit` | 同上 |
-| `updateSketchConstraint` | L1676–1677 | **无产品 wire 调用**：`useSketchSystem.applyConstraintValue` 已是 fail-closed stub（`useSketchSystem.ts:896-907`，零 applyOp）；v2 尺寸编辑走 `applySketchEdit.updateConstraintDimension` | 同上 | 旧约束在 `Sketch.params`；无迁移 |
-| `deleteSketch` | L1698–1699 | 残留：`PartStudioSidebar.tsx:623-629` legacy 行树删除；`SketchDialog.tsx:527/585` 为死分支（`createdSketchIdRef` 只与 `createdSketchV2Ref` 同置，v2 分支先命中） | 同上；v2 删除唯一入口=`deleteSketchV2` | 旧文档只读，不删除 |
+| `insertSketch` | L1685–1690（2026-12-13 核查仍在；未删除） | **无产品 wire 调用**：`apps/web/src` 非测试源码四 op 引号字面量为 0；新建只走 `createSketchV2` | 私有 backend validator/handler 分支删除；strict parser 不再接受 | 旧文档存 `Sketch.params`，不是 op；无迁移 |
+| `updateSketch` | L1691–1697（2026-12-13 核查仍在；未删除） | **无产品 wire 调用**：树粘贴通道已退役为零读面/零 RPC/零 applyOp（`PartStudioSidebar.tsx:391-400`）；S3 R4 后无 v1 写入口 | 同上；v2 写走 `applySketchEdit` | 同上 |
+| `updateSketchConstraint` | L1677 | **无产品 wire 调用**：`useSketchSystem.applyUpdate`（`:880-900`）与 `applyConstraintValue`（`:902-916`）均为 fail-closed stub（零发送/零 RPC/零 applyOp）；v2 尺寸编辑走 `applySketchEdit.updateConstraintDimension` | 同上 | 旧约束在 `Sketch.params`；无迁移 |
+| `deleteSketch` | L1699 | **无产品 wire 调用**：legacy 草图行删除为稳定诊断+零写（`PartStudioSidebar.tsx:518-527`）；`SketchDialog.tsx:288-345/524-546` 的取消/清平面只经 `deleteSketchV2`，本对话框无 v1 写入口 | 同上；v2 删除唯一入口=`deleteSketchV2` | 旧文档只读，不删除 |
 
 - 保留 8 个 FeatureOp：`insertFeature`/`updateParams`/`deleteFeature`/`setFeatureSuppressed`/`reorderFeature`/
   `updateVariables`/`undo`/`redo`；`applyFeatureOp`/`applyFeatureOps`/`previewFeatureOp` **方法保留**，只收缩 union。
@@ -42,9 +42,23 @@ S5 是 single-track v2-only 路线的**唯一 paired-backend breaking 切片**�
 - 私有 backend 若持久 CommandJournal/OpLog 含 V1 op 语义，须保留**内部**旧解码直到退役 ADR（公共仓不可验证）。
 - **shared 导出消费**：四 op 也出现在 `opDsl.ts`（`OP_KINDS` L71-75、serialize L137-160、parse L451-489），
   经 `shared/src/index.ts:591` 导出；删除必须同步 opDsl/DSL 测试与 `shared/src/index.test.ts`。
-- **e2e 消费**：约 125 个 e2e 文件引用 `insertSketch`（111 个 `.spec.ts` 使用 `kind:'insertSketch'`）；
-  `cplane-point.spec.ts:64`/`intro-to-cad.spec.ts:210` 有真实 V1 `updateSketch` 写；11 个引用
-  `updateSketchConstraint`（如 `sketch-slot.spec.ts:239,487`）。S5 前必须迁移或退役这些 seed/断言，不能当脚注。
+- **e2e 消费（2026-12-13 只读核查）**：111 个 `.spec.ts` 使用 `kind:'insertSketch'`（197 处调用：
+  根 e2e 100 个/177 处，`e2e/examples` 11 个/20 处）；`kind:'updateSketch'` 恰 4 处：
+  `cplane-point.spec.ts:64`、`examples/intro-to-cad.spec.ts:210`、`sketch-face-plane.spec.ts:184`、
+  `sketch-use.spec.ts:175`；10 个 spec 引用 `updateSketchConstraint`，其中 6 个 spec、18 处为
+  `kind:'updateSketchConstraint'` 写调用（如 `sketch-slot.spec.ts:239,487`）。S5 前必须迁移或退役
+  这些 seed/断言，不能当脚注；测试-only 盘点/设计见 `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`，
+  前置账本见 `docs/evidence/S5-PREREQ-LEDGER-2026-12-13.md`。
+
+> **2026-12-13 校正（只读核查，未改 wire、未执行）**：S3 R4 后产品 web 已无 V1 草图写入口；
+> `apps/web/src`（非测试）四 op 引号字面量为 0，`packages/viewer`、`packages/editor`（非 `lib/dist`）
+> 同为 0。写路径 fail-closed：`useSketchSystem.ts:880-900`（`applyUpdate`）与 `:902-916`
+> （`applyConstraintValue`）零发送/零 RPC；`PartStudioSidebar.tsx:391-400`（粘贴）、`:518-527`
+> （legacy 删除）稳定诊断+零写；`SketchDialog.tsx:288-345/524-546` 只经 `deleteSketchV2`。
+> 上表旧“残留/Paste 通道/死分支”表述已被本节取代。V1 wire 仍在（FeatureOp union
+> `L1677/1686/1692/1699`；`interfaceVersion` `L2990 = 1.92.0`），本 ADR 状态不变：
+> **Proposed / BLOCKED**。计数核查命令与逐 spec 处置见
+> `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`。
 
 ### 2.2 Deprecated 字段与 legacy selector（同文件）
 

@@ -59,10 +59,14 @@
 | [architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md](./architecture/AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md) | **S4 补齐计划（Proposed）**：工具/实体/外部引用/求解/输出/undo 差距、切片 S4a–S4f、blocker 矩阵；不是实现授权 |
 | [architecture/AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md](./architecture/AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md) | **S4a 切片 AIRR（Owner 已授权；E1 已实现）**：Offset/Slot/Fillet/Chamfer/剪贴板纯规划器与单批提交；工具保持禁用，真栈未执行 |
 | [architecture/AIRR-FT08-S4F-PRODUCTIZATION-2026-12-12.md](./architecture/AIRR-FT08-S4F-PRODUCTIZATION-2026-12-12.md) | **S4f 产品化 AIRR（Proposed）**：solver/output/undo/feature-consume、artifact-mode E2/E3、release/QA 门；source-mode 与 candidate artifact-layout (local, non-release) 证据及 solver 冲突零写负例已记录，非发布 |
+| [architecture/AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13.md](./architecture/AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13.md) | **S4b 切片 AIRR 草案（Proposed，BLOCKED）**：Midline line+point+midpoint、Transform translation-only v1-equivalent 规划器；SK-C02/SK-E09 live 未采集、Owner 决策/授权未给、无实现 |
+| [architecture/S4C-DECISION-PACKET-2026-12-13.md](./architecture/S4C-DECISION-PACKET-2026-12-13.md) | **S4c 决策包（Proposed）**：entityClass 微批、实体白名单扩展、rectangle/polygon freeze、chain offset/slot width；CCB/版本/配对 backend 未批，代码 BLOCKED |
+| [architecture/ADR-S4D-EXTERNAL-REFS-2026-12-13.md](./architecture/ADR-S4D-EXTERNAL-REFS-2026-12-13.md) | **S4d 外部引用 ADR/AIRR 草案（Proposed）**：externalRef 写 op/external binding/Use/Pierce/Intersection 分期、pin/失败零写/后端 X 项；依赖 S4c，CCB/配对 backend 未批 |
 | [architecture/S4F-DECISION-PACKET-2026-12-12.md](./architecture/S4F-DECISION-PACKET-2026-12-12.md) | **S4f 决策包（待 Owner/CCB）**：D-A13 欠约束、D-A14 同批 undo、outputState、relations profile |
 | [evidence/S4F-EVIDENCE-PACKAGE-SKELETON-2026-12-12.md](./evidence/S4F-EVIDENCE-PACKAGE-SKELETON-2026-12-12.md) | **S4f 发布/QA 证据包骨架（占位）**：artifact-mode 矩阵、负例、release 门与签收；非 PASS |
 | [architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md](./architecture/X-42-SKETCH-TREE-V2-PROJECTION-2026-12-12.md) | **X-42 跨仓接口项（私有本地已修复，未发布）**：`getFeatureTree` sketch 行投影 `paramsVersion:2`；UI 已越过只读分类；native 39-op 已本地对齐，E3 source-mode 与 candidate artifact-layout 通过（非 release/QA）；无 shared/版本变更 |
-| [architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md](./architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md) | **S5 V1 wire 退役 ADR/检查单（Proposed，BLOCKED）**：V1 方法/字段/接口、2.0 major 建议、配对发布/证据/回滚门 |
+| [architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md](./architecture/ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md) | **S5 V1 wire 退役 ADR/检查单（Proposed，BLOCKED）**：V1 方法/字段/接口、2.0 major 建议、配对发布/证据/回滚门；调用方 inventory 已按当前代码修正（产品 web 0 处 V1 草图写） |
+| [architecture/S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md](./architecture/S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md) | **S5 配对发布/回滚 runbook 草案（Proposed，BLOCKED）**：backend→web、fail-closed 窗口、manifest/hygiene/SBOM/native digest、verify-stack Release、digest-pinned 回滚对、CCB breaking 草稿；无批准、无 tag/digest |
 | [architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md](./architecture/ADR-FREEZE-REVIEW-PACKET-2026-12-12.md) | Owner/ARB/CCB 评审包与签字表（Conditional Approved） |
 | [architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md](./architecture/TECHNICAL-ARCHITECTURE-2026-12-12.md) | 目标技术架构、数据模型、建模闭环、部署/版本 |
 | [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | 特征树全部架构与技术方案（草图/约束/特征/树编辑/undo） |
@@ -99,6 +103,8 @@
 | [evidence/S4A-WEB-PLANNERS-STATIC-2026-12-12.md](./evidence/S4A-WEB-PLANNERS-STATIC-2026-12-12.md) | S4a 规划器 E1 静态证据：单批计划层、Offset/Slot/Fillet/Chamfer/剪贴板/树粘贴规划器、单测与禁用门；入口未启用，真栈未执行 |
 | [evidence/S4-S5-GATE-MATRIX-2026-12-12.md](./evidence/S4-S5-GATE-MATRIX-2026-12-12.md) | **S4/S5 剩余门禁矩阵**：S4a DONE(E1)；S4b live 证据、S4c/S4d CCB+配对、S4e 许可、S4f E2 RPC + E3 create/extrude（source-mode）及 candidate artifact-layout 复跑通过，solver 冲突零写负例与 mirror 全量正例+负例通过；S5 0/11 的前置；release artifact/QA 仍 BLOCKED，无 S4f/S5 完成或发布 |
 | [evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md](./evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md) | **S4f E2/E3 真栈证据（source-mode + candidate artifact-layout）**：source-mode v2 RPC、E3 create/extrude 主运行+独立复跑、mirror 正例；candidate artifact-layout (local, non-release) E2 2 passed（17.8s；solver-conflict 首次 18.6s + 提交后 deep-equal 复跑 2 passed/20.2s）、E3 2 passed（33.8s）、mirror 正例 2 passed（1.5m）、mirror 全量正例+负例 3 passed（2.7m，负例零写/500 mm³ unchanged）；首次全量尝试因 Hub 4×429 失败，冷却后 0 429 通过；solver 冲突零写已覆盖但公共码通用；非 S4f 完成、无 release artifact/QA |
+| [evidence/S5-PREREQ-LEDGER-2026-12-13.md](./evidence/S5-PREREQ-LEDGER-2026-12-13.md) | **S5 11 项前置 ledger（审计）**：0 MET/3 PARTIAL/6 NOT MET/1 DRAFT/1 DRAFT-IN-PROGRESS；S5 BLOCKED |
+| [evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md](./evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md) | **S5 e2e V1 seed 盘点/迁移设计**：111 spec 处置（63 migrate/23 retire/25 legacy-only）、v2 seed helper 设计与 4 个 updateSketch pilot；未改代码、未删 wire |
 
 ## 5. 研究、规格与参考
 
