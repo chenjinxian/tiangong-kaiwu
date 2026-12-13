@@ -1313,6 +1313,7 @@
     "patternPrompt": "线性阵列：拖动手柄或点击数值；实例为独立副本，无关联阵列约束；Enter 确认，Esc 取消",
     "patternPromptCircular": "环形阵列：拖动中心/角度手柄或实例数；实例为独立副本，无关联阵列约束；Enter 确认，Esc 取消",
     "patternPromptTransform": "变换：拖动移动/旋转/缩放手柄；Enter 确认，Esc 取消",
+    "patternPromptTransformV2": "变换（仅平移）：拖动移动手柄；Enter 确认，Esc 取消",
     "patternPromptV2": "线性阵列关系：拖动手柄或点击数值；Enter 创建阵列关系，Esc 取消",
     "patternPromptCircularV2": "环形阵列关系：拖动中心/角度手柄或实例数；Enter 创建阵列关系，Esc 取消",
     "patternMove": "拖动移动选中图元",

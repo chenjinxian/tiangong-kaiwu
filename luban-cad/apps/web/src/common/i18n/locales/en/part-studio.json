@@ -1303,6 +1303,7 @@
     "patternPrompt": "Linear pattern: drag the handles or click a value; instances are independent copies with no associative pattern constraint; Enter accepts, Esc cancels",
     "patternPromptCircular": "Circular pattern: drag the center/angle handles or instance count; instances are independent copies with no associative pattern constraint; Enter accepts, Esc cancels",
     "patternPromptTransform": "Transform: drag move/rotate/scale handles; Enter accepts, Esc cancels",
+    "patternPromptTransformV2": "Transform (translation only): drag the move handle; Enter accepts, Esc cancels",
     "patternPromptV2": "Linear pattern relation: drag the handles or click a value; Enter creates the pattern relation, Esc cancels",
     "patternPromptCircularV2": "Circular pattern relation: drag the center/angle handles or instance count; Enter creates the pattern relation, Esc cancels",
     "patternMove": "Drag to move the selection",

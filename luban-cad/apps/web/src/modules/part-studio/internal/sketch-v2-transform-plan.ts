@@ -21,7 +21,9 @@
  *   radius/角度/closed/端点导数/约束/尺寸全部原样保留。
  * - 只产出 `updateEntity` 步骤，按 canonical entity id 升序固定请求顺序；
  *   无 createEntity/约束 op，因此没有新身份（idMap 为空）。
- * - 本模块不被任何工具/Ribbon/store/禁用集/能力账本引用；E1 仅规划器+单测。
+ * - S4b Stage-1 起由 `tools/sketch/sketch-transform-v2-logic.ts` 消费
+ *   （入口准入/预览/提交接线）；工具入口仍由 `SKETCH_V2_DISABLED_COMMANDS`
+ *   禁用，直到产品 E2/E3 通过。本模块仍不写 store/禁用集/能力账本。
  */
 
 import {
@@ -535,6 +537,46 @@ function resolveSelection(
     if (admitted !== undefined) return { ok: false, issue: admitted };
   }
   return { ok: true, entities, entityIds: sortedIds };
+}
+
+/**
+ * 选择准入结果（S4b Stage-1 产品接线用；不含 delta/几何计划）。
+ * `ok:true` 返回已排序去重的 canonical entity id；失败时与规划器同一稳定
+ * issue 且 `zeroWrite: true`（调用方不得发送任何写请求）。
+ */
+export type SketchV2TransformSelectionResult =
+  | { readonly ok: true; readonly entityIds: readonly string[] }
+  | {
+      readonly ok: false;
+      readonly issue: SketchV2TransformPlanIssue;
+      readonly zeroWrite: true;
+    };
+
+/**
+ * 纯选择准入（`resolveSelection` 的薄包装）：仅校验选中 id 是否可作为
+ * Transform 源（origin/class/kind/external/relation/上限），不需要 delta，
+ * 不发 RPC、不写 store。入口/预览用它在拖动开始前验证选择；规划器行为不变。
+ */
+export function resolveSketchV2TransformSelection(
+  design: SketchDesignV2Read,
+  entityIds: readonly string[],
+): SketchV2TransformSelectionResult {
+  if (!Array.isArray(entityIds)) {
+    return {
+      ok: false,
+      zeroWrite: true,
+      issue: issue(
+        'web-sketch-v2-edit/transform-invalid-selection',
+        'entityIds',
+        'transform entityIds must be an array of canonical entity ids',
+        'invalid-selection',
+      ),
+    };
+  }
+  const selection = resolveSelection(design, entityIds);
+  return selection.ok
+    ? { ok: true, entityIds: selection.entityIds }
+    : { ok: false, zeroWrite: true, issue: selection.issue };
 }
 
 function admitEntity(entity: SketchEntityV2): SketchV2TransformPlanIssue | undefined {

@@ -67,6 +67,7 @@ import {
   commitSketchV2EditPlan,
   type SketchV2EditCommitResult,
   type SketchV2EditCommitSystem,
+  type SketchV2EditPlanStep,
   type SketchV2ToolPlanStep,
 } from './sketch-v2-edit-plan.js';
 import type { SketchV2EditorMode } from './sketch-v2-editor.js';
@@ -881,10 +882,14 @@ function compareEntityIds(left: { readonly entityId: SketchEntityId }, right: { 
  * 其顶点；create 追加 `preview:` 占位实体（非持久、不可提交）；A1 merge 在
  * 投影中重写 entity.vertexIds、移除被 tombstone 的顶点并把其 owner 角色合并
  * 到 survivor（显示语义，不是持久写入）。
+ *
+ * S4b Stage-1：导出为稳定纯投影入口（步骤类型放宽到通用
+ * `SketchV2EditPlanStep`，忽略 constraint/lineage 步骤），供 Transform
+ * preview 复用；trim/extend/split 行为逐字不变。
  */
-function previewDesignFor(
+export function previewSketchV2EditPlanDesign(
   design: SketchDesignV2Read,
-  steps: readonly SketchV2ToolPlanStep[],
+  steps: readonly SketchV2EditPlanStep[],
 ): SketchDesignV2Read {
   const deleted = new Set<string>();
   const updates = new Map<string, SketchEntityGeometry>();
@@ -1009,7 +1014,7 @@ function finalizePlan(acc: PlanAccumulator): SketchV2ToolPlan {
         ? {}
         : { closureVertexRole: acc.closureVertexRole }),
     },
-    previewDesign: previewDesignFor(acc.design, acc.steps),
+    previewDesign: previewSketchV2EditPlanDesign(acc.design, acc.steps),
   };
 }
 

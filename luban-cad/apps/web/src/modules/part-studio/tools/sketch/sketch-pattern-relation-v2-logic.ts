@@ -86,13 +86,13 @@ export function resolveSketchV2PatternDispatch(
 
 /**
  * Gizmo 会话动作（wrapper 的唯一决策点；exit-* 动作只 toast + cancel，
- * 零写、无 v1 回退）。
+ * 零写、无 v1 回退）。S4b Stage-1 起 transform 在 v2 运行时也走 `v2`
+ * （translation-only 分支），不再有 unsupported-kind 退出动作。
  */
 export type SketchV2PatternGizmoAction =
   | 'v1'
   | 'v2'
   | 'exit-blocked'
-  | 'exit-unsupported-kind'
   | 'exit-no-write-target';
 
 export interface SketchV2PatternGizmoActionInput {
@@ -109,8 +109,9 @@ export function resolveSketchV2PatternGizmoAction(
   if (input.relationsMode !== 'enforce') return 'v1';
   if (input.runtimeMode === 'blocked') return 'exit-blocked';
   if (input.runtimeMode === 'v2') {
-    // 本切片只实现 linear/circular；transform（一次性 op）保持 fail-closed。
-    return input.kind === 'transform' ? 'exit-unsupported-kind' : 'v2';
+    // linear/circular 走 relation 分支；transform 走 S4b Stage-1
+    // translation-only 分支（同一 gizmo/同一写管道，不是 relation）。
+    return 'v2';
   }
   // enforce + legacy：只有真正存在 v1 草图时才走 v1；v2 面上的 legacy
   // 写目标不可用 → 零写退出（不猜、不回退）。

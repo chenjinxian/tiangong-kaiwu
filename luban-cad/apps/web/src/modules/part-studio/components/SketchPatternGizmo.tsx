@@ -64,6 +64,14 @@ import {
   type SketchPatternRelationUpdatePlanResult,
   type SketchV2PatternGizmoState,
 } from '../tools/sketch/sketch-pattern-relation-v2-logic.js';
+import {
+  commitSketchTransformV2,
+  planSketchTransformV2,
+  resolveSketchTransformV2Entry,
+  sketchTransformV2FailureToast,
+  sketchTransformV2IssueToast,
+  type SketchTransformV2PlanResult,
+} from '../tools/sketch/sketch-transform-v2-logic.js';
 import './SketchPlanePicker.css';
 
 export interface SketchPatternApplyResult {
@@ -127,11 +135,11 @@ interface SketchPatternGizmoBodyProps extends SketchPatternGizmoProps {
 const V1_GIZMO_MODE: SketchPatternGizmoMode = Object.freeze({ kind: 'v1' });
 
 /**
- * 唯一入口（ribbon `sketchLinearPattern`/`sketchCircularPattern` → 同一
- * gizmo 会话）：relations 开关 off → 既有 v1 组件逐字不变；enforce → 按既有
- * v2 工具运行时分派（blocked → 零写 + 稳定 toast + 取消会话；v2 →
- * linear/circular relation 分支；transform → fail-closed 不写）。不注册第二
- * 工具/工具 id/预览管线。
+ * 唯一入口（ribbon `sketchLinearPattern`/`sketchCircularPattern`/`sketchTransform`
+ * → 同一 gizmo 会话）：relations 开关 off → 既有 v1 组件逐字不变；enforce →
+ * 按既有 v2 工具运行时分派（blocked → 零写 + 稳定 toast + 取消会话；v2 →
+ * linear/circular relation 分支，transform → translation-only 分支，写仍走
+ * 同一 `commitSketchV2EditPlan` 批次）。不注册第二工具/工具 id/预览管线。
  */
 export function SketchPatternGizmo(props: SketchPatternGizmoProps): React.JSX.Element | null {
   const relations = React.useMemo(() => resolveSketchV2RelationsMode(), []);
@@ -172,8 +180,23 @@ function SketchPatternGizmoEnforced(
     && editRelation.kind === expectedRelationKind;
   const editTargetMissing = editRequested && action === 'v2' && !editTargetReady;
   const editUnavailable = editRequested && action !== 'v2' && action !== 'exit-blocked';
+  const v2SeedEntityIds = props.v2SeedEntityIds ?? [];
+  // S4b Stage-1：Transform 会话期间 v2 实体拾取层不挂载；action 已确定为 v2
+  // 后用**设计读面 + 选择准入助手**复验 seed（无 delta），无/非法选择以
+  // stable toast + cancel 零写退出，避免非交互拾取死路。不新增选择状态；
+  // legacy/blocked 分支不经过本守卫（由既有 exit 动作处理）。
+  const transformEntry = React.useMemo(() => {
+    if (action !== 'v2' || props.kind !== 'transform' || runtime.mode !== 'v2')
+      return undefined;
+    return resolveSketchTransformV2Entry(runtime.design, v2SeedEntityIds);
+  }, [action, props.kind, runtime, v2SeedEntityIds]);
   const { onCancel, onError } = props;
   React.useEffect(() => {
+    if (transformEntry !== undefined && !transformEntry.ok) {
+      onError(sketchTransformV2IssueToast(transformEntry.issue));
+      onCancel();
+      return;
+    }
     if (editTargetMissing || editUnavailable) {
       onError(t('partStudio.sketch.editV2.failed', {
         code: 'web-sketch-v2-relations/relation-not-found',
@@ -186,12 +209,6 @@ function SketchPatternGizmoEnforced(
     if (!exit) return;
     if (action === 'exit-blocked' && runtime.mode === 'blocked') {
       onError(sketchV2EditToolIssueToast(runtime.issue));
-    } else if (action === 'exit-unsupported-kind') {
-      onError(t('partStudio.sketch.editV2.unsupported', {
-        code: 'sketch/unsupported-relation-kind',
-        path: 'sketch.pattern.kind',
-        message: 'transform is a one-shot operation, not a sketch relation',
-      }));
     } else {
       onError(t('partStudio.sketch.editV2.unavailable', {
         code: 'web-sketch-v2-edit/design-not-active',
@@ -200,8 +217,9 @@ function SketchPatternGizmoEnforced(
       }));
     }
     onCancel();
-  }, [action, editTargetMissing, editUnavailable, exit, runtime, onCancel, onError, t]);
+  }, [action, editTargetMissing, editUnavailable, exit, runtime, onCancel, onError, t, transformEntry]);
 
+  if (transformEntry !== undefined && !transformEntry.ok) return null;
   if (editTargetMissing || editUnavailable) return null;
   if (action === 'v1' && props.sketch !== undefined) {
     return <SketchPatternGizmoBody {...props} sketch={props.sketch} mode={V1_GIZMO_MODE} />;
@@ -431,7 +449,9 @@ function SketchPatternGizmoBody({
   // v2 relation 输入映射（direction=angle、second 仅 count>=2、center=nominal，
   // 与 v1 gizmo 字段一一对应；不新增用户开关）。
   const v2PatternInput = React.useMemo((): SketchPatternRelationCreateInput | undefined => {
-    if (mode.kind !== 'v2' || editState !== undefined) return undefined;
+    // transform 是 translation-only 一次性 op，不是 pattern relation：
+    // 不进入 relation 输入/展开/提交路径（S4b Stage-1）。
+    if (mode.kind !== 'v2' || editState !== undefined || kind === 'transform') return undefined;
     return sketchV2PatternInputFromGizmo({
       kind: kind === 'circular' ? 'circular' : 'linear',
       seedEntityIds: v2SeedEntityIds,
@@ -497,7 +517,20 @@ function SketchPatternGizmoBody({
     [mode, editState, editGizmoState, editFlags, v2PatternInput],
   );
 
-  const patternReady = mode.kind === 'v2' ? v2Plan?.ok === true : preview.ok;
+  // S4b Stage-1：transform 预览 = translation-only 规划器 + 既有显示投影
+  //（仅 updateEntity；共享顶点 co-owner 同批显示）。零/近零 delta 稳定失败，
+  // 不产生静默 no-op 预览。
+  const v2TransformPlan = React.useMemo((): SketchTransformV2PlanResult | undefined => {
+    if (mode.kind !== 'v2' || kind !== 'transform') return undefined;
+    return planSketchTransformV2(mode.design, {
+      entityIds: effectiveV2SeedEntityIds,
+      delta: { u: deltaLocal.u, v: deltaLocal.v },
+    });
+  }, [mode, kind, effectiveV2SeedEntityIds, deltaLocal]);
+
+  const patternReady = mode.kind === 'v2'
+    ? (kind === 'transform' ? v2TransformPlan?.ok === true : v2Plan?.ok === true)
+    : preview.ok;
   const v2PreviewTruncated = v2Plan?.ok === true && 'updateRelation' in v2Plan.plan
     ? v2Plan.plan.previewTruncated
     : false;
@@ -752,20 +785,39 @@ function SketchPatternGizmoBody({
     let lines: readonly { readonly points: readonly Point3d[] }[];
     let v2PreviewMarkers: readonly Point3d[] = [];
     if (mode.kind === 'v2') {
-      if (v2Plan === undefined || v2Plan.ok === false)
-        return;
-      const model = buildSketchV2DisplayModel(v2Plan.plan.previewDesign);
-      const previewIds = new Set(v2Plan.plan.previewEntityIds);
-      lines = model.curves.filter((curve) => previewIds.has(curve.entityId));
-      // 生成点（point seed 实例）没有 curve 采样：用代表点/顶点标记预览。
-      v2PreviewMarkers = [
-        ...model.points
-          .filter((point) => previewIds.has(point.entityId))
-          .map((point) => point.position),
-        ...model.vertices
-          .filter((vertex) => previewIds.has(vertex.entityId))
-          .map((vertex) => vertex.position),
-      ];
+      if (kind === 'transform') {
+        // translation-only：预览计划中实际更新的实体（含共享顶点 co-owner）。
+        if (v2TransformPlan === undefined || v2TransformPlan.ok === false)
+          return;
+        const model = buildSketchV2DisplayModel(v2TransformPlan.plan.previewDesign);
+        const updatedIds = new Set(v2TransformPlan.plan.updatedEntityIds);
+        lines = model.curves.filter((curve) => updatedIds.has(curve.entityId));
+        // point co-owner 没有 curve 采样：与 relation 分支同口径补代表点/顶点
+        // 标记，只取本批更新的实体。
+        v2PreviewMarkers = [
+          ...model.points
+            .filter((point) => updatedIds.has(point.entityId))
+            .map((point) => point.position),
+          ...model.vertices
+            .filter((vertex) => updatedIds.has(vertex.entityId))
+            .map((vertex) => vertex.position),
+        ];
+      } else {
+        if (v2Plan === undefined || v2Plan.ok === false)
+          return;
+        const model = buildSketchV2DisplayModel(v2Plan.plan.previewDesign);
+        const previewIds = new Set(v2Plan.plan.previewEntityIds);
+        lines = model.curves.filter((curve) => previewIds.has(curve.entityId));
+        // 生成点（point seed 实例）没有 curve 采样：用代表点/顶点标记预览。
+        v2PreviewMarkers = [
+          ...model.points
+            .filter((point) => previewIds.has(point.entityId))
+            .map((point) => point.position),
+          ...model.vertices
+            .filter((vertex) => previewIds.has(vertex.entityId))
+            .map((vertex) => vertex.position),
+        ];
+      }
     } else {
       if (preview.ok === false || sketch === undefined)
         return;
@@ -808,8 +860,9 @@ function SketchPatternGizmoBody({
       }
     }
   }, [
-    patternReady, v2Plan, mode.kind, preview, viewport, sketch, seedCenter, lastWorld,
-    secondLastWorld, kind, seedLocal, centerLocal, deltaLocal, frame, angleRad,
+    patternReady, v2Plan, v2TransformPlan, mode.kind, preview, viewport, sketch,
+    seedCenter, lastWorld, secondLastWorld, kind, seedLocal, centerLocal, deltaLocal,
+    frame, angleRad,
   ]);
 
   React.useEffect(() => { draw(); }, [draw]);
@@ -870,6 +923,35 @@ function SketchPatternGizmoBody({
       submittingRef.current = true;
       setSubmitting(true);
       try {
+        // S4b Stage-1：translation-only Transform。`commitSketchTransformV2`
+        // 内部复验 pin 并以**最新设计**重新规划（选择准入 + 平移 + 共享
+        // all-owner），一次 applyV2Edit 批次 = 一次 undo；不进入 relation
+        // 创建/编辑路径，也不回退 v1 onApply。
+        if (kind === 'transform') {
+          const committed = await commitSketchTransformV2({
+            system: getSketchSystem(),
+            pin: mode.pin,
+            entityIds: effectiveV2SeedEntityIds,
+            delta: { u: deltaLocal.u, v: deltaLocal.v },
+          });
+          if (!committed.ok) {
+            onError(sketchTransformV2FailureToast(committed.failure));
+            // 写目标失效：会话不可继续，退出（与 relation 分支同口径）。
+            if (committed.failure.code === 'web-sketch-v2-edit/write-target-changed')
+              onCancel();
+            return false;
+          }
+          if (!committed.outcome.ok) {
+            onError(t('partStudio.sketch.editV2.failed', {
+              code: committed.outcome.code,
+              path: committed.outcome.path ?? 'applySketchEdit',
+              message: committed.outcome.error,
+            }));
+            return false;
+          }
+          onCancel();
+          return true;
+        }
         // 写目标/pin/帧复验：切换草图/连接/设计换代 → 零写 + 稳定错误 + 退出。
         const revalidated = revalidateSketchV2ToolPin(mode.pin);
         if (!revalidated.ok) {
@@ -989,8 +1071,9 @@ function SketchPatternGizmoBody({
       setSubmitting(false);
     }
   }, [
-    mode, editState, editGizmoState, editFlags, v2PatternInput, preview,
-    onApply, onCancel, onError, onRelationUpdated, t, errorMessage,
+    mode, kind, deltaLocal, effectiveV2SeedEntityIds, editState, editGizmoState,
+    editFlags, v2PatternInput, preview, onApply, onCancel, onError, onRelationUpdated,
+    t, errorMessage,
   ]);
 
   const commitRef = React.useRef(commit);
@@ -1005,7 +1088,10 @@ function SketchPatternGizmoBody({
   // 拾取层选种子，不提交。
   React.useEffect(() => {
     const canvas = viewport?.canvas;
-    if (!canvas || !patternReady)
+    // v2 transform：即使当前 delta 无效（零/近零）也允许画布点击进入提交流程，
+    // 由规划器给出稳定 transform-degenerate toast（不是静默 no-op）。
+    const transformV2Clickable = mode.kind === 'v2' && kind === 'transform' && seedLocal !== undefined;
+    if (!canvas || (!patternReady && !transformV2Clickable))
       return;
     let down: { x: number; y: number } | null = null;
     const onDown = (event: PointerEvent): void => {
@@ -1018,12 +1104,14 @@ function SketchPatternGizmoBody({
         return;
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX)
         return;
-      if (kind === 'transform'
+      if (mode.kind === 'v1'
+        && kind === 'transform'
         && Math.abs(deltaLocal.u) < 1e-12
         && Math.abs(deltaLocal.v) < 1e-12
         && Math.abs(rotationRad) < 1e-12
         && Math.abs(scale - 1) < 1e-12) {
-        // 无变换 = 无写操作的退出（Onshape 同样不产生历史项）。
+        // v1 无变换 = 无写操作的退出（Onshape 同样不产生历史项）。
+        // v2 不走静默 no-op：零 delta 由规划器稳定失败并 toast（S4b）。
         onCancel();
         return;
       }
@@ -1035,7 +1123,7 @@ function SketchPatternGizmoBody({
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
     };
-  }, [viewport, patternReady, kind, deltaLocal, rotationRad, scale, onCancel]);
+  }, [viewport, patternReady, mode.kind, kind, seedLocal, deltaLocal, rotationRad, scale, onCancel]);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -1337,7 +1425,9 @@ function SketchPatternGizmoBody({
                   ? 'partStudio.sketch.patternEditPromptCircularV2'
                   : 'partStudio.sketch.patternPromptCircularV2')
                 : 'partStudio.sketch.patternPromptCircular')
-              : t('partStudio.sketch.patternPromptTransform')}
+              : t(mode.kind === 'v2'
+                ? 'partStudio.sketch.patternPromptTransformV2'
+                : 'partStudio.sketch.patternPromptTransform')}
         {previewNote}
       </div>
       {hasSeed && seedClient && (
@@ -1360,7 +1450,8 @@ function SketchPatternGizmoBody({
               </svg>
             </button>
           )}
-          {kind === 'transform' && rotateHandle && (
+          {/* v2 transform 只有平移手柄（rotate/scale 未接线；v1 逐字不变）。 */}
+          {mode.kind === 'v1' && kind === 'transform' && rotateHandle && (
             <button
               type="button"
               className="part-studio-pattern-handle part-studio-pattern-handle--rotate"
@@ -1379,7 +1470,7 @@ function SketchPatternGizmoBody({
               </svg>
             </button>
           )}
-          {kind === 'transform' && scaleHandles.map((handle) => (
+          {mode.kind === 'v1' && kind === 'transform' && scaleHandles.map((handle) => (
             <button
               key={handle.id}
               type="button"

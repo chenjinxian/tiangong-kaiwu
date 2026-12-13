@@ -140,6 +140,9 @@ export function useToolActivation(
       const store = usePartStudioStore.getState();
       if (!store.sketch.isActive)
         return;
+      // S4b Stage-1：Transform 的 v2 选择准入在 gizmo action 确定后校验
+      // （`SketchPatternGizmoEnforced`）；Ribbon 只写会话态，不按 relations
+      // 模式猜路径。禁用集检查仍在本函数开头 fail-closed。
       store.startSketchPattern(
         id === 'sketchCircularPattern'
           ? 'circular'

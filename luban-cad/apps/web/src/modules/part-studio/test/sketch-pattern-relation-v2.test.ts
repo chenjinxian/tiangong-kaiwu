@@ -4,7 +4,8 @@
 // default off, VITE_SKETCH_V2_RELATIONS，与 Mirror 共用同一开关）：
 // - off / legacy → gizmo action 回到既有 v1 独立副本路径（v1 逻辑/测试不动）；
 // - enforce + blocked → 退出动作（零写，无 v1 回退）；enforce + v2 → relation
-//   builder/plan 分支；transform 保持 fail-closed；
+//   builder/plan 分支；transform（S4b Stage-1）→ 同一 gizmo 的 v2 动作，
+//   由 SketchPatternGizmo 走 translation-only 分支（不在本文件覆盖）；
 // - builder 严格校验 seed/direction/center/distance/count/angle/equalSpacing/
 //   second/centered；失败稳定 shared `sketch/*` 码 + path；
 // - 预览 = shared `expandSketchRelationPlan`（合成**仅预览**账本，active 记录
@@ -313,7 +314,7 @@ describe('VITE_SKETCH_V2_RELATIONS pattern dispatch / gizmo action', () => {
     expect(resolveSketchV2PatternDispatch('enforce', 'v2')).toBe('v2');
   });
 
-  it('gizmo action matrix：blocked/transform/无 v1 面全部零写退出，不回退 v1 副本', () => {
+  it('gizmo action matrix：linear/circular/transform + v2 全部走 v2；blocked/无 v1 面零写退出', () => {
     expect(resolveSketchV2PatternGizmoAction({
       relationsMode: 'off', runtimeMode: 'v2', kind: 'linear', hasV1Sketch: false,
     })).toBe('v1');
@@ -326,9 +327,11 @@ describe('VITE_SKETCH_V2_RELATIONS pattern dispatch / gizmo action', () => {
     expect(resolveSketchV2PatternGizmoAction({
       relationsMode: 'enforce', runtimeMode: 'v2', kind: 'circular', hasV1Sketch: false,
     })).toBe('v2');
+    // S4b Stage-1：transform 不再 exit-unsupported-kind，走 translation-only
+    // v2 gizmo 分支（关系创建路径仍只接受 linear/circular）。
     expect(resolveSketchV2PatternGizmoAction({
       relationsMode: 'enforce', runtimeMode: 'v2', kind: 'transform', hasV1Sketch: false,
-    })).toBe('exit-unsupported-kind');
+    })).toBe('v2');
     expect(resolveSketchV2PatternGizmoAction({
       relationsMode: 'enforce', runtimeMode: 'legacy', kind: 'linear', hasV1Sketch: true,
     })).toBe('v1');
