@@ -1,4 +1,4 @@
-# AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（E1 implemented + E2 test-only integration PASS；Stage-1 接线已提交 + Stage-2 入口已在本分支启用，产品 E2/E3 pending）
+# AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（E1 implemented + E2 test-only + E2/E3 产品路径 PASS（source-mode）；Stage-1/2 已在本分支落地）
 
 > **状态：E1 规划器已于 2026-12-13 实现（Midline + translation-only Transform）；**
 > **E2 test-only 规划器集成已于 2026-12-13 通过（2 passed/20.0s）。**
@@ -6,9 +6,10 @@
 > **Stage-1 工具接线已实现并提交；Stage-2 入口启用（disabled set 移除 +**
 > **capability full + scope notes）已在本分支 `feat/web-s4b-product-midline-transform`**
 > **落地，仅用于运行产品 E2/E3；尚未合并，证据通过前不得合并。**
-> **E2 是 test-only 页面适配器集成，不是产品 E2/UI、不是 live、不是 1:1 证据、**
-> **不是接口冻结、不是发布；产品 E2/E3/live 证据与人类 QA 未执行；**
-> **S4b 未完成。** 本文件定义 S4b 的 v1-equivalent 规划器方案、
+> **E2 是 test-only 页面适配器集成；产品 E2/E3 已在 2026-12-13 通过**
+> **（source-mode；E2 output off / E3 output ON），不是 artifact-mode、不是 live、**
+> **不是 1:1、不是发布；live 证据与人类 QA 未执行；S4b 未完成。**
+> 本文件定义 S4b 的 v1-equivalent 规划器方案、
 > 门禁、测试与回滚；E1 静态证据见
 > `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`；E2 test-only 集成证据见
 > `../evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`。
@@ -29,7 +30,7 @@
 > `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`）；E2 test-only 规划器集成证据
 > （2026-12-13，见 `../evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`）。**
 > `SK-C02`（Midline）与 `SK-E09`（Transform）live 均为 `not-collected`；本文件不产生
-> 产品 E2/E3/live 证据，也不宣称任何能力 `supported/full`。
+> live 证据；产品 E2/E3 证据见 §7.2/§11，也不宣称任何能力 `supported/full`。
 
 ---
 
@@ -57,12 +58,12 @@
 - 规划失败时 **零 RPC、零 `applyV2Edit`、零本地 head 前进**；后端失败全有或全无。
 - E1 阶段设备/工具禁用集、Ribbon、能力账本、`toolId` 注册不变；`Sketch.Midline`
   与 `sketchTransform` 仍 fail-closed（E1 历史证据口径）。Stage-2 已按 §12 在
-  本分支工作区解除入口禁用，仅用于运行产品 E2/E3；产品 E2/E3 未执行前不得
-  合并/宣称完成。
+  本分支工作区解除入口禁用；产品 E2/E3 已于 2026-12-13 通过（source-mode），
+  但 live/独立 QA 未签收、尚未合并。
 - 不新增 shared 字段/版本、不新增 RPC、不新增第二套写 API、不回落 v1
   `insertSketch/updateSketch`。
-- E1 时明确写出 E2/E3 **未执行**，不以单测冒充真栈；后续 E2 仅为 test-only
-  规划器集成（§7.5），产品 E2/E3 仍未执行。
+- E1 时明确写出 E2/E3 **未执行**，不以单测冒充真栈；后续 E2 test-only 集成
+  （§7.5）与产品 E2/E3 已于 2026-12-13 通过（source-mode，§7.2/§11）。
 
 ### 1.3 非目标
 
@@ -383,9 +384,10 @@ Transform 用例：
 - **E2 产品/工具路径：PASS（2026-12-13）**。真实 Ribbon/工具/gizmo/选择权威，
   2 passed/49.8s；证据见 `../evidence/S4B-PRODUCT-E2-2026-12-13.md`。环境为
   配对 1.93 source-mode MS + release 栈代理、output off；非 artifact-mode、
-  非 live/1:1、非独立 QA。E3 仍未执行；E3 通过前不得合并。
-- **E3 产品 e2e：未执行**。入口已在本分支启用以运行产品 E2/E3；E3 仍需
-  output ON 与独立 runner，未执行。
+  非 live/1:1、非独立 QA。
+- **E3 产品 e2e：PASS（2026-12-13）**。output ON，2 passed/37.3s；证据见
+  `../evidence/S4B-PRODUCT-E3-2026-12-13.md`。非 artifact-mode、非 live/1:1、
+  非独立 QA；合并仍待独立评审。
 - 未执行项一律写“未执行”，不得写 PASS。
 
 ### 7.3 SK-C02 live 采集清单（Midline）
@@ -479,8 +481,8 @@ Transform 用例：
 | 过度宣称 | 账本不动；真栈未执行写“未执行”；不写 full/supported |
 
 **不宣称**：本文件不宣称 S4b 完成、Midline/Transform 可用、Onshape 1:1、
-产品 E2/E3 通过（E2 test-only 规划器集成除外）、接口冻结、能力 `supported/full`
-或 Gate 变化；不包含私有源码、native 证据或密钥。
+live/artifact-mode/release/QA 通过、接口冻结、能力 `supported/full` 或 Gate
+变化；不包含私有源码、native 证据或密钥。
 
 ---
 
@@ -498,17 +500,18 @@ Transform 用例：
 | E2 test-only 规划器集成 | **PASS（2026-12-13）**：独立 spec/config/runner（`9455ebaed9`）；既有 release stack（291xx 代理）+ candidate MS（local, non-release）；2 passed/20.0s；A–E、undo/redo、零长失败零写、push、冷重开；证据见 `../evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`。**非产品 E2/UI、非 live、非 1:1、非隔离栈/fresh DB；gates 为 operator 声明；合成页面 session 不是真实租约** |
 | Stage-2 入口启用 | **已在本分支落地（未合并）**：`SKETCH_V2_DISABLED_COMMANDS` 移除 `Sketch.Midline`/`sketchTransform`；capability `full`；scope notes/账本保留 v1-equivalent（auto-weld 未复制）/translation-only（无 rotate/scale/copy）caveat，账本状态 `partial`；单测钉死其余命令仍 fail-closed |
 | **E2 产品路径** | **PASS（2026-12-13）**：真实 Ribbon + canvas 工具/gizmo + 选择权威；2 passed/49.8s；M1–M3/T0–T3/P1/R1 全 PASS；证据见 `../evidence/S4B-PRODUCT-E2-2026-12-13.md`。**配对 1.93 source-mode MS + release 栈代理；output off；非 artifact-mode、非 live/1:1、非独立 QA** |
-| E3/live/QA | **未执行/未签**（入口已在分支启用；SK-C02/SK-E09 live `not-collected`；产品 E3 未执行） |
-| 结论 | **E1 + E2 test-only + E2 产品路径 PASS；Stage-1 接线与 Stage-2 入口已在本分支落地；E3/live/1:1/release/独立 QA 仍未完成；E3 通过前不得合并** |
+| **E3 产品路径** | **PASS（2026-12-13）**：output ON、真实 v2 UI/Transform/Midline Ribbon/FeatureDialog/applyFeatureOp；2 passed/37.3s；R0/N1/T1/M1/U1/E1/U2/C1 全 PASS；extrude 体积 1000（200 mm²×5 mm）；证据见 `../evidence/S4B-PRODUCT-E3-2026-12-13.md`。**Midline 为独立共存几何、不属于被拉伸 profile；非 artifact-mode/live/1:1/独立 QA** |
+| live/QA | **live 未采集/QA 未签**（SK-C02/SK-E09 `not-collected`；人类 QA 未签） |
+| 结论 | **E1 + E2 test-only + E2/E3 产品路径 PASS；Stage-1 接线与 Stage-2 入口已在本分支落地；live/1:1/release/独立 QA 仍未完成；source-mode 证据不等于 artifact-mode/发布** |
 
 ---
 
 ## 12. 产品接线/启用 addendum（Owner 2026-12-13 第二轮授权）
 
 > 本节记录实现授权与边界。**实施状态（2026-12-13）：Stage-1 工具接线已实现并
-> 提交；Stage-2 入口启用已在本分支落地（仅用于运行产品 E2/E3，未合并）。**
-> 产品 E2/E3 未执行/未签收，启用不等于通过；证据通过前不得合并。依据
-> `OWNER-AUTHORIZATION-2026-12-13.md` 与 D-S4B-06 B。
+> 提交；Stage-2 入口启用已在本分支落地；产品 E2（output off）与 E3（output ON）
+> 已于 2026-12-13 通过（source-mode），尚未合并。** live/独立 QA 未签收。
+> 依据 `OWNER-AUTHORIZATION-2026-12-13.md` 与 D-S4B-06 B。
 
 ### 12.1 分阶段范围
 
