@@ -51,8 +51,9 @@
 2/2+2/2，以及 candidate artifact-layout (local, non-release) E2/E3、mirror 正例与全量
 正例+负例（3 expected/2.7m，负例零写/500 mm³ unchanged）、solver 冲突零写负例、
 getSketchV2Output `missing`/`under-constrained` 与 ready pins、RegionRefV2 10-cell
-wrong-pin/wire-shape 零写矩阵、full-pin 冷重开、冗余 warning 成功非零写。均不是
-release artifact-mode，不是人类 QA 签收。
+wrong-pin/wire-shape 零写矩阵、full-pin 冷重开、冗余 warning 成功非零写，以及
+2026-12-13 output stale-revision test-only off-group 变体（2 passed/18.5s；非产品
+ON profile、ready-redo 未证）。均不是 release artifact-mode，不是人类 QA 签收。
 
 ## 4. 负例/零写清单（占位）
 
@@ -60,7 +61,7 @@ release artifact-mode，不是人类 QA 签收。
 - under-constrained：策略待 D-A13；当前保守 fail-closed（candidate E3 已有 output reason `under-constrained` 无 output key + insertFeature 拒收零写；release artifact-mode 待执行）
 - solver conflict / over-constrained：candidate artifact-layout 已有 deep-equal 零写负例（公共码通用 `sketch/edit-batch-invalid`，内部稳定码在 error）；release artifact-mode 待执行
 - redundant（`REDUNDANT_OKAY` warning）：candidate E2 已覆盖**成功非零写**矩阵（rev 4→5、journalSeq 4→5、4 个 constraint id、journal diagnostic `sketch/redundant-constraint`、solveStatus solved/dof 0/eligible；`applySketchEdit` 的 `SketchEditSuccessV2` 无 solve 字段且无公共 `solve.redundant`）；release artifact-mode 待执行；**不得写成零写失败或公共 `solve.redundant`**
-- output unavailable 原因矩阵：candidate E2 已覆盖 `missing`（fixture 草图/未知 element id/伪造 partStudioId，无部分输出，读零写 deep-equal）；candidate E3 已覆盖 `under-constrained`；stale（需 `SKETCH_V2_OUTPUT_UNDO_GROUP=off` 栈变体）与 not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/solve-mismatch/not-solved/output-ineligible/tampered 未覆盖；release artifact-mode 待执行
+- output unavailable 原因矩阵：candidate E2 已覆盖 `missing`（fixture 草图/未知 element id/伪造 partStudioId，无部分输出，读零写 deep-equal）；candidate E3 已覆盖 `under-constrained`；**stale-revision 已由 2026-12-13 test-only off-group 变体覆盖**（E2 2 passed/18.5s；一次 off-group undo 只回退 output txn，两读 `{reason:'stale-revision'}` 一致、无 output key、零写；redo 恢复同一 aspect，fixture 欠约束故 ready 未证；**不是产品 ON profile**）；not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/solve-mismatch/not-solved/output-ineligible/tampered 未覆盖；release artifact-mode 待执行
 - feature consume stale/invalid RegionRefV2：candidate E3 10-cell 矩阵（6 语义 wrong-pin 前缀 `sketch/output-unavailable` + 4 wire-shape `rpc-v2/*`）均 `ok:false`、零 BIS/OpLog/NamedRecord/volume 变化；ready pins 与设计 head/scope 一致；冷重开 full pin 无 legacy regions/regionIndex；release artifact-mode 待执行；正例 direct apply/preview 未做（direct-RPC 接受为推断）、区域选择 UI 手势未执行
 - 每项须记录稳定码、前后 ECSql/设计 head、零写证明；candidate 证据不等于本骨架的 release artifact-mode PASS
 

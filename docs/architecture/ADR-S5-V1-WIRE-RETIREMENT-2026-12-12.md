@@ -42,7 +42,8 @@ S5 是 single-track v2-only 路线的**唯一 paired-backend breaking 切片**�
 - 私有 backend 若持久 CommandJournal/OpLog 含 V1 op 语义，须保留**内部**旧解码直到退役 ADR（公共仓不可验证）。
 - **shared 导出消费**：四 op 也出现在 `opDsl.ts`（`OP_KINDS` L71-75、serialize L137-160、parse L451-489），
   经 `shared/src/index.ts:591` 导出；删除必须同步 opDsl/DSL 测试与 `shared/src/index.test.ts`。
-- **e2e 消费（2026-12-13 只读核查）**：111 个 `.spec.ts` 使用 `kind:'insertSketch'`（197 处调用：
+- **e2e 消费（2026-12-13 只读核查，pilot 前基线；当前树见 §2.1 校正段）**：111 个 `.spec.ts`
+  使用 `kind:'insertSketch'`（197 处调用：
   根 e2e 100 个/177 处，`e2e/examples` 11 个/20 处）；`kind:'updateSketch'` 恰 4 处：
   `cplane-point.spec.ts:64`、`examples/intro-to-cad.spec.ts:210`、`sketch-face-plane.spec.ts:184`、
   `sketch-use.spec.ts:175`；10 个 spec 引用 `updateSketchConstraint`，其中 6 个 spec、18 处为
@@ -59,6 +60,16 @@ S5 是 single-track v2-only 路线的**唯一 paired-backend breaking 切片**�
 > `L1677/1686/1692/1699`；`interfaceVersion` `L2990 = 1.92.0`），本 ADR 状态不变：
 > **Proposed / BLOCKED**。计数核查命令与逐 spec 处置见
 > `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`。
+>
+> **Pilot progress（2026-12-13，test-only；不改变本 ADR 状态）**：`sketch-face-plane.spec.ts`
+> 已用 `e2e/sketch-v2-seed-helpers.ts` 迁到 v2 seed，单次 e2e **2 passed/1.1m**，transport
+> 证明该 spec 的 `insertSketch/updateSketch/updateSketchConstraint` 均为 0；当前树因此为
+> **110 spec/196 处 insertSketch、3 处 updateSketch**；`updateSketchConstraint` 仍 6 spec/18 处
+> （当前树共 12 个 spec 引用：6 个 kind 写 + 6 个仅注释/名单；盘点基线为 10 个引用/4 个
+> 仅注释，且该 10 是 S4b spec `9455ebaed9` 之前；`sketch-v2-s4b-planners` 由 S4b commit
+> 新增引用，`sketch-face-plane` 由 pilot 新增引用），其余站点未迁移、V1 wire 未删除。环境为既有 release stack proxies + candidate MS
+> （非隔离栈/fresh DB），单次运行且无独立 QA。证据：
+> `docs/evidence/S5-SEED-PILOT-E2E-2026-12-13.md`。S5 仍 **Proposed / BLOCKED**。
 
 ### 2.2 Deprecated 字段与 legacy selector（同文件）
 

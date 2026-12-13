@@ -1,9 +1,13 @@
 # S5 e2e V1 seed 盘点与 v2 seed 设计（测试-only，2026-12-13）
 
-> **状态：测试-only 盘点/设计草案（E1 静态证据）；不是 E2/E3、不是真栈证据、不是能力
-> `supported/full`、不是 wire 删除、不是测试迁移完成、不是 skip/retirement 执行。**
-> 本文件只读统计并对 111 个 V1 seed spec 提出**待 QA 确认**的处置建议，设计 v2 seed helper 与
-> 四个 `updateSketch` 站点 pilot。**未修改任何代码/spec/config，未运行测试，未 commit。**
+> **状态：测试-only 盘点/设计 + 一个 pilot 迁移（2026-12-13）；不是正式 E2/E3/QA 签收、
+> 不是 release artifact 证据、不是能力 `supported/full`、不是 wire 删除、不是测试迁移
+> 完成、不是 skip/retirement 执行，也不改变 S5 `BLOCKED`。**
+> 本文件先只读统计 111 个 V1 seed spec 并提出**待 QA 确认**的处置建议，设计 v2 seed helper 与
+> 四个 `updateSketch` 站点 pilot；随后 `sketch-face-plane.spec.ts` 已按 v2 seed 迁移并在
+> 单一 test-only e2e pilot 中通过（见 `S5-SEED-PILOT-E2E-2026-12-13.md`）。**原始盘点未改
+> 代码/未跑测试；pilot 只改测试资产，未删 V1 wire、未改产品/shared/backend/native；其余
+> spec 未迁移。**
 >
 > 依据：`ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md` §2.1（2026-12-13 校正）；
 > `docs/evidence/S3-E2E-V2-ONLY-INVENTORY-2026-12-12.md`；`docs/evidence/S3-V2-ONLY-ROUTE-STATIC-2026-12-12.md`；
@@ -18,7 +22,7 @@
 | `grep -rnE "kind:\\s*['\"]insertSketch['\"]" e2e --include='*.spec.ts' \| wc -l` | **197** 调用点（根 177；examples 20） |
 | `grep -rnE "kind:\\s*['\"]updateSketch['\"]" e2e --include='*.spec.ts'` | **4** 调用点：`cplane-point.spec.ts:64`、`examples/intro-to-cad.spec.ts:210`、`sketch-face-plane.spec.ts:184`、`sketch-use.spec.ts:175` |
 | `grep -rlE "kind:\\s*['\"]updateSketchConstraint['\"]" e2e --include='*.spec.ts' \| wc -l` | **6** spec（kind 写调用）；共 **18** 处；`sketch-slot.spec.ts:239,487` 等 |
-| `grep -rl "updateSketchConstraint" e2e --include='*.spec.ts' \| wc -l` | **10** spec（其中 4 个仅为注释/方法名单，不是写调用） |
+| `grep -rl "updateSketchConstraint" e2e --include='*.spec.ts' \| wc -l` | **10** spec（其中 4 个仅为注释/方法名单，不是写调用；pilot 后当前树为 12，见 §1.2） |
 | `grep -rl "LEGACY WIRE REGRESSION" e2e --include='*.spec.ts' \| wc -l` | 17（其中 15 个出现在本 111 清单） |
 | 产品 web 四 op 引号字面量 | `apps/web/src`（非 test/spec）**0**；`packages/{viewer,editor}`（非 lib/dist）**0** |
 
@@ -31,6 +35,27 @@
   ADR 校正采用“10 个 spec 引用、其中 6 个 spec/18 处为 kind 写调用”的精确表述。
 - `cplane-point.spec.ts` 只有 `updateSketch`（`:64`）、没有 `insertSketch`，因此不在 111 内；
   它是四个 updateSketch 站点之一，列入 §5/§7。
+
+### 1.2 2026-12-13 pilot 后当前树计数（只读复核）
+
+> §1 的基线表是 pilot 前的盘点；pilot 提交 `0dcf747c42` 只把
+> `sketch-face-plane.spec.ts` 的 V1 seed 改为 v2，其他 spec 未动。以下为当前树复核：
+
+| 项 | pilot 前基线 | 当前树 | 变化/说明 |
+|---|---:|---:|---|
+| 含 `kind:'insertSketch'` 的 spec | 111 | **110** | 仅 `sketch-face-plane` 移出；其余 110 个未迁移 |
+| `kind:'insertSketch'` 调用点 | 197 | **196** | pilot 消除了该文件 1 个 seed 调用 |
+| `kind:'updateSketch'` 调用点 | 4 | **3** | 剩 `cplane-point:64`、`examples/intro-to-cad:210`、`sketch-use:175` |
+| `kind:'updateSketchConstraint'` 写调用 | 6 spec/18 处 | **6 spec/18 处** | 未迁移；当前树共 12 个 spec 引用该字符串（6 个 kind 写 + 6 个仅注释/方法名单；新增 `sketch-face-plane` 与 `sketch-v2-s4b-planners` 引用） |
+| 已迁移并 test-only green 的 spec | 0 | **1**（`sketch-face-plane`） | 单次运行；不是全部迁移、不是 QA |
+
+**口径**：111/197 是 pilot 前基线；110/196 是当前树。任何文档不得把两者混写。pilot 的
+`insertSketch=0/updateSketch=0/updateSketchConstraint=0` 只适用于该 spec，不适用于全局。
+复核命令沿用 §1 的 `grep -rlE/-rnE` 统计（工作目录 `luban-cad/apps/web`）；当前输出为
+110 个 insertSketch spec/196 处调用、3 处 updateSketch、6 个 spec/18 处 updateSketchConstraint
+kind 写调用，另有 12 个 spec 引用该字符串（6 kind 写 + 6 仅注释/名单）。其中 10 个引用的
+盘点基线在 S4b spec `9455ebaed9` 之前；`sketch-v2-s4b-planners` 由 S4b test-only commit
+新增引用，`sketch-face-plane` 由 pilot `0dcf747c42` 新增引用。
 
 ## 2. 处置定义（建议；待 QA/owner 批准）
 
@@ -57,11 +82,19 @@
 | 合计 | 111 | 另有 `cplane-point`（updateSketch-only）M pilot，见 §5/§7 |
 
 - 63 M + 23 R + 25 L = 111；`cplane-point` 不在 111 内。
+- **pilot 后进度（2026-12-13）**：63 个 M 中只有 `sketch-face-plane` 已执行 test-only 迁移并
+  单次绿色；其余 62 个 M、23 个 R、25 个 L 均未动。当前树因此为 110 个 `insertSketch` spec/
+  196 处调用（见 §1.2），但处置分类总量仍以原始 111 基线记账。
 - R 中 `sketch-slot`/`sketch-pierce-ui`/`sketch-use-face`/`sketch-face-projection`/`sketch-projection-body`
   的最终处置依赖 S4c/S4d；若 S4 在 S5 前交付 v2 写路径，应新建 v2 spec，而不是复活 V1 spec。
 - Examples 默认 L；若产品 owner 要保留某个示例为当前演示，需另行批准 M（工作量与 UI 路径不同）。
 
 ## 4. v2 seed helper 设计（测试-only）
+
+> **实现注记（2026-12-13）**：实际 helper 为 `e2e/sketch-v2-seed-helpers.ts`，导出
+> `createSketchV2Seed`、`readSketchDesignV2Strict`、`rectangleV2Seed`、`fixedCircleV2Seed`、
+> `applySketchV2Seed`、`replaceSketchV2Entities`、`waitSketchV2OutputReady`、
+> `regionRefsFromOutput` 等；§4.2 的 `seedSketchV2FromLegacy` 等名称是设计草案，不是最终 API。
 
 ### 4.1 位置与边界
 
@@ -146,18 +179,34 @@ export async function readSketchDesignV2Strict(...): Promise<SketchDesignV2Read>
 - helper 不支持/环境未开 → 测试 FAIL（带原因）或由 QA 显式标 `BLOCKED` 并登记；**不得 `test.skip`
   伪装通过**。
 
-## 5. 四个 `updateSketch` 站点 pilot（设计；未执行）
+## 5. 四个 `updateSketch` 站点 pilot（设计 + face-plane 已迁移）
 
-| Spec | 当前 V1 用法 | v2 迁移设计 | 依赖/阻塞 |
+| Spec | 当前 V1 用法 | v2 迁移设计 | 状态/依赖 |
 |---|---|---|---|
-| `e2e/cplane-point.spec.ts` | `:64` `updateSketch` 向 UI 创建的草图注入 RECTANGLE；无 `insertSketch` | UI 创建（SketchDialog→`createSketchV2`）后用 `getSketchDesign` 取 canonical id/pins，`applySketchEdit` createEntity 注入；断言改用 strict v2 读；extrude 用 v2 refs | v2 feature consume/gates（S3/S4f）；cPlane 平面 pins |
-| `e2e/examples/intro-to-cad.spec.ts` | `:88` `insertSketch`（sketch 1 seed）+ `:210` `updateSketch`（sketch 2 实体注入） | 两处 seed 都改用 `seedSketchV2FromLegacy`/`replaceSketchV2Entities`；`getSketchRpc` 断言改 strict `getSketchDesign`；示例镜头/演示步骤不变 | 示例 UI 创建路径、v2 输出/特征消费；是否作为当前 demo 由 owner 决定 |
-| `e2e/sketch-face-plane.spec.ts` | `:113` plate `insertSketch` seed + `:184` `updateSketch` 在面平面注入圆 | plate 改 v2 seed；面平面草图仍由 UI 创建（v2）；圆注入改 `applySketchEdit`；extrude 用 v2 output refs；平面快照断言改 v2 design pins | v2 output/feature consume；面平面 pin/读取路径 |
-| `e2e/sketch-use.spec.ts` | `:52`/`:62` 两个 `insertSketch` seed + `:175` `updateSketch` 改源圆半径 | 两个草图改 v2 seed；源半径改 `updateSketchV2Dimension`（radius）或 replace 批次；`getSketch` 投影断言改 strict v2 读 | **S4d**：Use/Pierce externalRef v2 写路径未交付；helper/零 V1 调用可先单测，整用例在 S4d 前 `BLOCKED` |
+| `e2e/cplane-point.spec.ts` | `:64` `updateSketch` 向 UI 创建的草图注入 RECTANGLE；无 `insertSketch` | UI 创建（SketchDialog→`createSketchV2`）后用 `getSketchDesign` 取 canonical id/pins，`applySketchEdit` createEntity 注入；断言改用 strict v2 读；extrude 用 v2 refs | **CONDITIONAL / NOT RUN**：v2 feature consume/gates（S3/S4f）；cPlane 平面 pins；本 pilot 未覆盖 |
+| `e2e/examples/intro-to-cad.spec.ts` | `:88` `insertSketch`（sketch 1 seed）+ `:210` `updateSketch`（sketch 2 实体注入） | 两处 seed 都改用 `seedSketchV2FromLegacy`/`replaceSketchV2Entities`；`getSketchRpc` 断言改 strict `getSketchDesign`；示例镜头/演示步骤不变 | **BLOCKED / NOT RUN**：intro/use 仍受阻（S4d/regions）；示例 UI 创建路径、v2 输出/特征消费；是否作为当前 demo 由 owner 决定 |
+| `e2e/sketch-face-plane.spec.ts` | 原 `:113` plate `insertSketch` seed + `:184` `updateSketch` 在面平面注入圆 | plate 改 v2 seed；面平面草图仍由 UI 创建（v2）；圆注入改 `applySketchEdit`；extrude 用 v2 output refs；平面快照断言改 v2 design pins | **MIGRATED / GREEN（test-only pilot）**：`0dcf747c42`；2 passed/1.1m；0 V1 草图写；见 `S5-SEED-PILOT-E2E-2026-12-13.md`。**非隔离栈/fresh DB、单次运行、无独立 QA** |
+| `e2e/sketch-use.spec.ts` | `:52`/`:62` 两个 `insertSketch` seed + `:175` `updateSketch` 改源圆半径 | 两个草图改 v2 seed；源半径改 `updateSketchV2Dimension`（radius）或 replace 批次；`getSketch` 投影断言改 strict v2 读 | **BLOCKED / NOT RUN**：**S4d** Use/Pierce externalRef v2 写路径未交付；整用例在 S4d 前 `BLOCKED` |
 
-**Pilot 验收（将来）**：`typecheck:e2e`；helper 纯映射单测；四个 spec 仅改测试代码；transport
-spy 证明 0 V1 写；在 2.0 配对真栈由独立 runner 执行；保留原产品断言；证据记录含 commit/
-bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本日未执行任何项。**
+**Pilot 验收（本记录可复核项）**：helper 纯映射单测 **10/10**；pilot spec 仅改测试代码；
+transport spy 证明 0 V1 写；保留原产品断言；证据含 commit/interfaceVersion/环境/命令/
+testIds；失败如实登记。`typecheck:e2e` 属验收清单，本记录未单独登记其输出。face-plane
+pilot 已在单一 test-only 运行中通过；剩余三项未执行。
+
+### 5.1 face-plane pilot 结果（2026-12-13，test-only）
+
+| 项 | 结果 |
+|---|---|
+| 资产/运行 | 测试资产 `0dcf747c42`；运行捕获 HEAD 为前一提交（资产当时未提交）；见证据文件 |
+| Playwright | **2 passed / 0 skipped / 0 unexpected / 0 flaky**；总时长 1.1m（67.1s）；pilot 61.3s；无 429 |
+| Plate | 4 线/4 共享顶点/7 约束/2 驱动尺寸；Region 400 mm²；UI 拉伸体积 1999.9999999999998 mm³ |
+| Face | 模型面 frame origin z=5、normal +Z；1 circle/2 约束（fix+radius 3）；output ready；UI 拉伸体积 2056.5468 vs 2056.549 |
+| 持久化 | 两次拉伸 full-pin `regionRefs[0]` deep-equal；无 legacy `regions`/`regionIndex`；冷重开 revision/designHash/frame/volume 保持 |
+| Transport | `insertSketch=0 updateSketch=0 updateSketchConstraint=0`；`createSketchV2=2 applySketchEdit=2 applyFeatureOp=2` |
+| 限制 | 仅 Vite `:15317` 隔离；release stack proxies + candidate MS；非 fresh DB；candidate gates operator 声明；单次运行；项目/iModel 保留 |
+
+证据：[`S5-SEED-PILOT-E2E-2026-12-13.md`](./S5-SEED-PILOT-E2E-2026-12-13.md)。
+**该记录不把 pilot 当作 S5 #11 完成或全部 spec 迁移。**
 
 ## 6. 处置表（111 个 `insertSketch` spec）
 
@@ -199,7 +248,7 @@ bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本�
 | 31 | `e2e/context-menu-states.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
 | 32 | `e2e/draft-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 33 | `e2e/editor-state-refresh.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
-| 34 | `e2e/examples/intro-to-cad.spec.ts` | 1 | 1 | 0 | — | **M** | M4 pilot (updateSketch seed) |
+| 34 | `e2e/examples/intro-to-cad.spec.ts` | 1 | 1 | 0 | — | **M — BLOCKED** | M4 pilot (updateSketch seed)；intro/use blocked（S4d/regions）；未迁移/未执行 |
 | 35 | `e2e/extrude-draft-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 36 | `e2e/extrude-thin-wall-ui.spec.ts` | 3 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 37 | `e2e/extrude-up-to-next-ui.spec.ts` | 2 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
@@ -246,10 +295,10 @@ bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本�
 | 78 | `e2e/sketch-entity-delete.spec.ts` | 1 | 0 | 0 | — | **M** | basic v2 sketch route; seed/UI rewrite |
 | 79 | `e2e/sketch-entity-menu.spec.ts` | 4 | 0 | 0 | — | **M** | basic v2 sketch route; seed/UI rewrite |
 | 80 | `e2e/sketch-entity-select.spec.ts` | 1 | 0 | 0 | — | **M** | basic v2 sketch route; seed/UI rewrite |
-| 81 | `e2e/sketch-face-plane.spec.ts` | 1 | 1 | 0 | — | **M** | M4 pilot (updateSketch seed) |
+| 81 | `e2e/sketch-face-plane.spec.ts` | 1 | 1 | 0 | — | **M — pilot migrated** | M4 pilot；2026-12-13 test-only v2 seed 迁移并单次 e2e green（2 passed/1.1m；0 V1 草图写）；见 `S5-SEED-PILOT-E2E-2026-12-13.md`；不是全量迁移/QA |
 | 82 | `e2e/sketch-region-fill.spec.ts` | 1 | 0 | 0 | — | **M** | basic v2 sketch route; seed/UI rewrite |
 | 83 | `e2e/sketch-symmetric.spec.ts` | 1 | 0 | 0 | — | **M** | basic v2 sketch route; seed/UI rewrite |
-| 84 | `e2e/sketch-use.spec.ts` | 2 | 1 | 0 | — | **M** | M4 pilot (updateSketch seed) |
+| 84 | `e2e/sketch-use.spec.ts` | 2 | 1 | 0 | — | **M — BLOCKED** | M4 pilot (updateSketch seed)；Use externalRef v2 未交付（S4d）；未迁移/未执行 |
 | 85 | `e2e/split-part-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 86 | `e2e/transform-ui.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c1 feature UI; subject remains; seed-only |
 | 87 | `e2e/tree-interactions.spec.ts` | 1 | 0 | 0 | — | **M** | S3 c2 read/display; re-verify on v2 seeds |
@@ -282,7 +331,7 @@ bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本�
 
 | 文件 | 关系 | 处置建议 |
 |---|---|---|
-| `e2e/cplane-point.spec.ts:64` | 四 updateSketch 站点之一；无 insertSketch | **M pilot**（见 §5）；不加入 111 计数 |
+| `e2e/cplane-point.spec.ts:64` | 四 updateSketch 站点之一；无 insertSketch | **M pilot（CONDITIONAL / NOT RUN）**（见 §5）；不加入 111 计数 |
 | `e2e/history-tree-read.spec.ts:147` | 方法名单包含 `updateSketchConstraint`，非 V1 写 | 保留；不迁移 seed（v2 只读/诊断 spec） |
 | `e2e/sketch-v2-conic-tool.spec.ts:401` | `WRITE_OPERATIONS` 名单包含 `updateSketchConstraint`（`:405`），非 V1 写 | 保留；v2 spec |
 | `e2e/sketch-v2-create-extrude.spec.ts:708` | `TRACKED_OPERATIONS` 包含 `updateSketch`，用于断言 0 V1 写 | 保留；v2 spec |
@@ -291,8 +340,9 @@ bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本�
 
 ## 8. 风险与未决问题
 
-1. **计数口径**：`updateSketchConstraint` 的“10 个 spec”是引用数；kind 写调用是 6 个 spec/18 处。
-   任何文档/账本不得把两者混写为同一计数。
+1. **计数口径**：pilot 前 `updateSketchConstraint` 有 10 个 spec 引用（6 个 kind 写 + 4 个仅注释/
+   名单）；pilot 后当前树为 12 个引用（6 个 kind 写 + 6 个仅注释/名单），kind 写调用仍是
+   6 个 spec/18 处。任何文档/账本不得把引用数与 kind 写调用混写为同一计数。
 2. **v2 特征消费**：seed 迁移后，extrude/revolve/boolean/hole/loft/sweep 需要 v2 `regionRefs`/
    `positionRefsV2`/`sectionRefs` 等（或特征明确允许的缺省语义）；仅 seed 迁移可能仍被后端拒收。
    需 S3 AIRR/S4f 证据确认每个特征的 v2 消费路径。
@@ -306,10 +356,17 @@ bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本�
    不得用 `test.skip`/`grepInvert` 伪装。
 7. **helper 边界**：v2 seed helper 只做测试构造，不得被产品代码引用或演变为第二套写 API；不得写
    legacy `params`/`updateSketch`。
-8. **未执行**：本文件无任何 e2e 运行、无真栈、无 Docker/MS、无构建；不得宣称迁移通过或 S5 可开工。
+8. **执行范围**：只有 `sketch-face-plane` 一个 spec 执行了 test-only pilot；单次绿色、非独立
+   QA、非隔离栈/fresh DB。其余 110 个 `insertSketch` spec、cplane/intro/use 站点与
+   `updateSketchConstraint` 未迁移；不得把单 spec 结果外推为全量迁移或 S5 可开工。
 
 ## 9. 不宣称
 
-- 不宣称任何 spec 已迁移/已退役/可通过；不宣称 skip 被允许；不宣称真栈/E2/E3 通过。
-- 不宣称 V1 wire 已删除或 S5 已批准；不宣称能力 `supported/full`、接口/schema 冻结或 release。
+- 不宣称除 `sketch-face-plane` test-only pilot 外的任何 spec 已迁移/已退役/可通过；pilot 的
+  单次绿色不等于测试迁移完成、不代表 QA 或稳定通过、不宣称 skip 被允许。
+- 不宣称正式 E2/E3、隔离栈/fresh DB、artifact-mode 或 release 通过。
+- 不宣称 V1 wire 已删除或 S5 已批准；#11 仍 `DRAFT-IN-PROGRESS`，S5 仍 `BLOCKED`；不宣称能力
+  `supported/full`、接口/schema 冻结或 release。
+- 不宣称 direct `applyFeatureOp` full-pin 正例、replace 删除 RPC 路径、面 persistent FaceRef 或
+  树顺序 invariant 已覆盖。
 - 不包含私有源码、私有绝对路径、密钥或 native 构建证据；未执行即写“未执行”。

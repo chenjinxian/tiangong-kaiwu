@@ -3,10 +3,13 @@
 > **状态：规划/只读核查账本（E1 级），不是 ADR 批准、不是 CCB/ARB 签字、不是实现授权、
 > 不是 wire/schema 冻结、不是 E2/E3 证据、不是 release。S5 结论仍为 `BLOCKED`。**
 > 本文件以 `ADR-S5-V1-WIRE-RETIREMENT-2026-12-12.md` §4 的 11 项前置为源，逐项核对
-> 2026-12-13 仓库当前事实；未执行真栈、未改产品代码/测试、未 commit。
+> 2026-12-13 仓库当前事实；**本文件自身**未执行真栈、未改产品代码/测试、未 commit。
+> 另有一个独立的 test-only e2e pilot（`sketch-face-plane.spec.ts`）已于 2026-12-13 执行并
+> 单次绿色；仅登记为 #11 进度，不改变任何前置状态或 S5 结论。
 >
 > 配套文件：`docs/architecture/S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md`（发布 runbook 草案）、
-> `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`（e2e V1 seed 盘点/设计）。
+> `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`（e2e V1 seed 盘点/设计）、
+> `docs/evidence/S5-SEED-PILOT-E2E-2026-12-13.md`（单 spec pilot 证据）。
 > 文件不包含私有源码、私有绝对路径、密钥或 native 构建证据。
 
 ## 1. 状态口径
@@ -36,7 +39,7 @@
 | 8 | 部署顺序 backend 先、web 后；major 窗口内旧 web fail-closed；不接受混合 major | `DRAFT`：runbook 草案已写（本日配套文件），未批准、未演练；旧 1.92 web 对 2.0 backend 的握手 fail-closed 未现场证明 | Release Owner + SP6 + SP3 + Q1 | 批准的 runbook；维护窗口；部署前后检查；旧 web fail-closed 观察；回滚对与演练 | `docs/architecture/S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md`；ADR §2.3 `:94-96`；`scripts/verify-stack.ps1:731-801` | #1/#2/#7/#9/#10；CCB/ARB |
 | 9 | release manifest/hygiene：contractVersion 2.0.0、registry digest、artifact/native digest、SBOM/签名/attestation/provenance | `NOT MET`：仓根无 `release-manifest.json`（只读检查）；无 2.0 tag/registry digest/SBOM/签名/attestation/provenance；工具链在场但未对真实产物运行 | Release Owner + SP8 LGL + SP2/SP3 | 真实 tag/sourceCommit、registry image digests、artifact/native digests、SBOM、signature 或 attestation、provenance；`release-manifest.mjs verify/verify-files`、`check-release-hygiene --mode release`、`release-gate.ps1` 全绿 | `docs/operations/RELEASE-MANIFEST.md:14-49,169-188,258-290`；`scripts/check-release-hygiene.mjs:3-40`；`scripts/release-gate.ps1:1-31,240-310` | #1/#4/#7；签名/registry/release 环境；LGL |
 | 10 | **回滚基线存在**：已发布且 digest-pinned 的上一对 1.92 artifacts 被保留并可在窗口内重新部署 | `NOT MET`：公开 Release 产物 1.85.0；本地基线 1.86.0；源码 1.92.0；本地 candidate artifact-layout 1.92.0 无 release tag/manifest/digest-pinned 配对 | Release Owner + SP3 backend owner | 先发布/保留 digest-pinned 1.92 配对（web+backend）与 manifest；窗口内重部署演练；握手检查 | `docs/evidence/VS-0-BASELINE-BLOCKED-2026-12-12.md:58`；`docs/evidence/S4-S5-GATE-MATRIX-2026-12-12.md:27,39`；ADR §7 `:178` | 先建立 1.92 基线（#9/#6）；S5 不得先开工 |
-| 11 | **e2e seeds/断言迁移或退役**：V1 `insertSketch/updateSketch/updateSketchConstraint` 的测试/fixture 已迁移到 v2 或登记退役 | `DRAFT-IN-PROGRESS`：只读盘点完成——111 个 spec/197 处 `kind:'insertSketch'`，4 处 `kind:'updateSketch'`，10 个 spec 引用 `updateSketchConstraint`（6 个 spec/18 处为 kind 写调用）；尚无任何迁移/退役执行 | SP7 Q1 + SP6 web test owners | 逐 spec 处置批准；v2 seed helper 实现与验证；四 spec pilot；legacy-only 测试作业策略；真栈证据；不得用 skip 掩盖 | `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`；ADR-S5 §2.1（2026-12-13 校正）；`luban-cad/apps/web/e2e/sketch-slot.spec.ts:239,487` | #1/#2/#3；QA 资源；Use/Slot/Pierce/projection 的 S4c/S4d 决策 |
+| 11 | **e2e seeds/断言迁移或退役**：V1 `insertSketch/updateSketch/updateSketchConstraint` 的测试/fixture 已迁移到 v2 或登记退役 | `DRAFT-IN-PROGRESS`：只读盘点完成——pilot 前 111 个 spec/197 处 `kind:'insertSketch'`，4 处 `kind:'updateSketch'`，10 个 spec 引用 `updateSketchConstraint`（6 个 spec/18 处为 kind 写调用）。2026-12-13 **仅 1 个 spec test-only pilot**（`sketch-face-plane.spec.ts`，`0dcf747c42`）迁移并单次绿色：2 passed/1.1m、0 V1 草图写；当前树 **110 spec/196 处**、**3 处 `updateSketch`**（cplane-point/intro-to-cad/sketch-use）、`updateSketchConstraint` 仍 **6 个 spec/18 处 kind 写调用**（当前树共 12 个 spec 引用：6 kind 写 + 6 仅注释/名单）。仍无任何退役、无 V1 wire 删除、无其他 spec 迁移、无独立 QA/隔离栈；#11 未完成 | SP7 Q1 + SP6 web test owners | 逐 spec 处置批准；v2 seed helper 实现与验证；四 spec pilot（仅 1 个已执行）；legacy-only 测试作业策略；正式/独立证据；不得用 skip 掩盖 | `docs/evidence/S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`；`docs/evidence/S5-SEED-PILOT-E2E-2026-12-13.md`；ADR-S5 §2.1（2026-12-13 校正）；`luban-cad/apps/web/e2e/sketch-slot.spec.ts:239,487` | #1/#2/#3；QA 资源；Use/Slot/Pierce/projection 的 S4c/S4d 决策；其余 110 spec + 3 个 updateSketch 站点 |
 
 ## 3. 只读核查事实（2026-12-13）
 
@@ -67,12 +70,19 @@
 | `.spec.ts` 含 `kind:'insertSketch'` | **111** | `grep -rlE "kind:\\s*['\"]insertSketch['\"]" e2e --include='*.spec.ts'` |
 | `kind:'insertSketch'` 调用点 | **197** | 根 e2e 100 spec/177 处；`e2e/examples` 11 spec/20 处 |
 | `kind:'updateSketch'` 调用点 | **4** | `cplane-point.spec.ts:64`、`examples/intro-to-cad.spec.ts:210`、`sketch-face-plane.spec.ts:184`、`sketch-use.spec.ts:175` |
-| 引用 `updateSketchConstraint` 的 spec | **10** | 其中 6 个 spec/18 处为 `kind:'updateSketchConstraint'` 写调用（`sketch-slot.spec.ts:239,487` 等）；另 4 个仅为注释/方法名单 |
+| 引用 `updateSketchConstraint` 的 spec | **10** | 盘点基线（S4b spec `9455ebaed9` 之前）：6 个 spec/18 处为 `kind:'updateSketchConstraint'` 写调用（`sketch-slot.spec.ts:239,487` 等）；另 4 个仅为注释/方法名单 |
 | `LEGACY WIRE REGRESSION` 头注 | 111 中 **15** | 全部 LEG 头注 17 个；另 2 个无 `insertSketch` |
 
 > `cplane-point.spec.ts` 只有 `updateSketch`、无 `insertSketch`，故不在 111 内；它属于四个 updateSketch
 > 站点之一，测试-only 处置见配套 e2e 盘点 §5/§7。`history-tree-read.spec.ts:147` 与
 > `sketch-v2-conic-tool.spec.ts:405` 仅在方法名单中提到 `updateSketchConstraint`，不是 V1 写调用。
+
+**2026-12-13 pilot 后当前树（只读复核）**：上表 111/197/4 为 pilot 前基线；
+`sketch-face-plane.spec.ts` 的 1 个 `insertSketch` + 1 个 `updateSketch` 已改为 v2 后，当前为
+**110 个 spec / 196 处 `insertSketch`、3 处 `updateSketch`**；`updateSketchConstraint` 仍为
+6 个 spec/18 处写调用。`insertSketch/updateSketch` 的 111→110、197→196、4→3 变化来自该
+test-only pilot；`updateSketchConstraint` 引用 10→12 另含 S4b spec `9455ebaed9` 的新增引用。
+不删除 V1 wire，不改变 #11 状态。
 
 ## 4. 更新规则
 
@@ -87,4 +97,6 @@
 
 - 不宣称 S5 已批准/已排期/已开工、V1 wire 已删除、任何 2.0 产物/tag/digest 存在。
 - 不宣称 E2/E3/真栈/release artifact-mode 通过、QA 签收、能力 `supported/full`、接口/schema 冻结。
+- 不把 2026-12-13 `sketch-face-plane` test-only pilot 的单次绿色当作 #11 完成、正式 E2/E3/QA、
+  隔离栈/fresh DB 或全部 spec 迁移证据；其环境限制见 `S5-SEED-PILOT-E2E-2026-12-13.md`。
 - 不包含私有源码、私有绝对路径、密钥或 native 构建证据；真栈未执行即写“未执行”。

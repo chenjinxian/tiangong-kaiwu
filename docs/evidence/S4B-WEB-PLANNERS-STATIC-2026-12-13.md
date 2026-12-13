@@ -2,7 +2,9 @@
 
 > **状态：E1 静态/单元证据；不是 E2/E3，不是真栈/live 证据，不是能力 `supported/full`、**
 > **接口冻结、产品启用或发布。`Sketch.Midline` 与 `sketchTransform` 仍禁用（`gated`），**
-> **规划器未接入任何工具/Ribbon/store/禁用集/能力账本；E2/E3/live/QA 未执行。**
+> **规划器未接入任何工具/Ribbon/store/禁用集/能力账本；E1 交付时 E2/E3/live/QA**
+> **未执行（后续 2026-12-13 E2 test-only 规划器集成见
+> `S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`；仍不是产品 E2/UI，E3/live/QA 未执行）。**
 >
 > 依据：`../architecture/AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13.md`
 > （Owner 2026-12-13 按 D-S4B-01 B 授权 E1，显式 v1-equivalent、非 1:1 caveat）；
@@ -17,7 +19,7 @@
 | 实现提交 | `aecd2e0beb` `feat(web): add S4b Midline and translation-only Transform planners`（2026-12-13） |
 | 实现范围 | 两个纯规划器 + 共享顶点 helper 抽取 + E1 单测 |
 | 未修改 | shared/RPC/schema、私有 backend/native、工具类、Ribbon、store、disabled set、能力状态 |
-| 未执行（作为 S4b 证据） | E2 隔离真栈、E3 产品 e2e、SK-C02/SK-E09 live 采集、求解器映射、人类 QA、发布 |
+| E1 交付时未执行 | E2 test-only 集成、E3 产品 e2e、SK-C02/SK-E09 live 采集、求解器映射、人类 QA、发布；**后续（2026-12-13）E2 test-only 规划器集成已执行（`S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`，既有 release stack 代理 + candidate MS，非隔离栈/fresh DB），不是产品 E2/UI；E3/live/QA 仍未执行** |
 
 ## 2. 交付内容
 
@@ -117,9 +119,13 @@
 
 ## 5. 已知残余（E2/E3 或后续切片）
 
-1. **E2 求解映射未证**：Midline 的 point+line midpoint binding、Transform 的共享
-   顶点同批 `updateEntity` 在 solver/输出/undo 的映射均未在真栈验证；E2 隔离真栈、
-   E3 产品 e2e 均未执行。
+1. **E2 求解映射未证（E1 时点）**：Midline 的 point+line midpoint binding、Transform 的
+   共享顶点同批 `updateEntity` 在 solver/输出/undo 的映射均未在真栈验证；E1 交付时
+   E2 test-only 集成、E3 产品 e2e 均未执行。**后续（2026-12-13）E2 test-only 规划器
+    集成已证本 fixture 的 midpoint binding solve（underConstrained/dof 12）与共享顶点
+    updateEntity/undo/冷重开，见 `S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`；环境为既有
+    release stack 代理 + candidate MS（非隔离栈/fresh DB），不是产品 E2/UI、不是
+    output/Region 证据；E3/live/QA 仍未执行。**
 2. **co-owner class 不设限**：全 owner 拓扑完整性优先，construction/annotation
    co-owner 仍随批更新；选中实体仍只准 `normal`。若 E2 证明 solver 语义需要限制，
    另行决策。
@@ -135,5 +141,6 @@
 ## 6. 不宣称
 
 - 不宣称 S4b 完成、Midline/Transform 可用、入口已启用、能力 `supported/full`、
-  接口/schema 冻结、Onshape 1:1、E2/E3/live/QA 通过、Gate 变化或发布。
+  接口/schema 冻结、Onshape 1:1、正式/产品 E2/E3/live/QA 通过（本文件所记 E2 仅为
+  test-only 规划器集成）、Gate 变化或发布。
 - 不包含私有源码、私有路径、native 证据、密钥或客户数据；无伪造 PASS。

@@ -2,7 +2,8 @@
 
 > **状态：E2/E3 source-mode 证据（v2 RPC、create/extrude、mirror 正例）+ candidate**
 > **artifact-layout (local, non-release) 复跑（E2/E3、mirror 全量正例+负例、solver 冲突零写、**
-> **output 原因/RegionRefV2 10-cell 负例矩阵、冗余警告成功路径）；**
+> **output 原因/RegionRefV2 10-cell 负例矩阵、冗余警告成功路径），以及 2026-12-13**
+> **output stale-revision test-only off-group 栈变体（非产品 ON profile）；**
 > **release artifact-mode、人类 QA 未完成；不是 S4f 完成、不是产品启用、不是能力**
 > **`supported/full`、不是发布。S4a 规划器未接线，本证据不证明 S4a 工具可用。**
 >
@@ -233,12 +234,54 @@
     signature/sketchRevision/designHash/完整 scope 与 output 相等；无 legacy regions/regionIndex。
   - 该次 E3：**2 passed（1 auth setup + 1 E3 spec），35.3s（初次修复后运行）；snapshot-column
     调整后最终复跑 2 passed/52.4s 总时长（spec 39.3s）；无 429**。
-- 剩余覆盖缺口：stale-revision reason 需要 `SKETCH_V2_OUTPUT_UNDO_GROUP=off` 栈变体；
+- 剩余覆盖缺口：stale-revision reason 的覆盖见 §4.7（test-only off-group 栈变体）；
   not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/solve-mismatch/not-solved/
   output-ineligible/tampered fixtures 未覆盖；公共 FeatureOpResult 仍只在 error 字符串暴露稳定码
   （无结构化 reason）；区域选择 UI 手势未执行。**不得**据此把 S4F-05/08/11 标为完成。
 
-### 4.7 认证、清理与非宣称
+### 4.7 Output stale-revision（test-only off-group 栈变体，2026-12-13）
+
+> **定位：test-only off-group 栈变体；不是 Owner 选定的产品 profile（产品为
+> `SKETCH_V2_OUTPUT_UNDO_GROUP=on`，one user undo 同时移除 design+output，stale
+> output 行不可达），不是 release artifact-mode、不是人类 QA。** 本节只补
+> reason-matrix 的 stale-revision 单元，不把 S4F-05/11 标为完成。
+
+- **触发条件**：E2 spec 的 stale-revision cell 仅在
+  `OUTPUT_ENFORCE && SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off` 时运行，且 MS 必须实际
+  以 `SKETCH_V2_OUTPUT_UNDO_GROUP=off` 启动；runner 对显式 flag 与
+  `SKETCH_V2_STACK_STATE` 做交叉校验（请求 off 但栈为 on → 失败即拒跑；栈为 off
+  但未显式请求 → warning + cell NOT RUN；其它显式值 → 失败）。**runner 从不默认或
+  翻转产品 profile。**
+- **test-build 设置**：config 把 `VITE_EDITOR_AUTOSAVE_DEBOUNCE_MS` 设为 600000 ms
+  （仅 test build），保证一次 ribbon undo 时 native undo stack 仍完整；spec 在冷
+  重开前显式 flush。不是产品配置。
+- **运行**：E2 **2 passed（1 auth setup + 1 E2 spec）/ 0 skipped / 0 unexpected /
+  0 flaky**，**18.5s**（JSON `duration=18477.518 ms`；Web 端口 15312），**无 429**；
+  证据 `%TEMP%\s4f-stale-20261213\e2e-rerun`（runner env 记录
+  `SKETCH_V2_E2E_OUTPUT_UNDO_GROUP=off`、
+  `SKETCH_V2_STACK_STATE_UNDO_GROUP=off`、`stale-revision-cell=requested`）。
+- **off-group 一次 undo 的行为**（实际 revision 口径）：
+  - output 行逐字回到 create envelope：`outputRevision=1`、`sketchRevision=2`，
+    **同一 aspect ECInstanceId**；
+  - 设计头保持在 update 版本 `sketchRevision=3`（designHash/journalSeq 不变）；
+  - journal head 不变（undo 只回退第二个内部 output txn）。
+  - 注：spec 内部注释用 ordinal “rev1/rev2”（第 1/2 次设计编辑），实际
+    `sketchRevision` 是 2/3、`outputRevision` 是 1/2。
+- **stale 读**：`getSketchV2Output` 两次读取均返回
+  `{kind:'unavailable', code:'sketch/output-unavailable', reason:'stale-revision'}`，
+  无 `output` key、无 `outputRevision`；两次响应完全相等；Sketch/design/journal/
+  Naming/output 五组 ECSql 读路径 deep-equal 零写。
+- **redo**：恢复同一 output aspect 的 update 行（`outputRevision=2`）；Sketch/
+  design/journal 头不变；严格读回到 undo 前的同一 envelope。该 fixture 的
+  line+circle output 本身欠约束，因此 redo 后严格读仍为
+  `under-constrained`（与 undo 前相同，不伪造 ready）；**redo 后 ready 分支未证**。
+- **同一次运行的后续单元**：delete / 冷重开 / 冗余 warning 成功路径仍通过
+  （完整 PASS 行与 JSON 证据同上）。
+- **边界**：产品 ON profile 下 stale-revision output 行不可达，本单元不证明产品
+  profile 的 stale 行为；不证明 `tampered` 等其它 reason、公共结构化 reason、
+  区域选择 UI 手势或 release artifact-mode；不替代人类 QA。
+
+### 4.8 认证、清理与非宣称
 
 - E2/E3/mirror 正例与全量重跑窗口无 429，auth logins 200；全量 mirror 首次尝试的
   429 见 §4.4。候选 MS/代理已停止；候选目录保持本地/gitignored。
@@ -253,14 +296,16 @@
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
 - **E3 create/extrude：PASS（主运行+独立复跑）**：native 39-op 对齐后通过，覆盖 UI 草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed。
   **Mirror UI：正例 PASS（串行/清 session），candidate artifact-layout 全量正例+负例 PASS（3 expected/2.7m）**；首次全量尝试失败为 Hub 429/共享身份限流（harness），冷却后通过。
-- **Candidate artifact-layout (local, non-release)：E2 2 passed（基础 17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s；output 原因+冗余矩阵复跑 2 passed/18.8s）、E3 create/extrude 2 passed（33.8s；RegionRefV2 10-cell 负例矩阵 35.3s、最终复跑 2 passed/52.4s）、mirror 正例 2 passed（1.5m）与 mirror 全量正例+负例 3 expected（2.7m）通过**；
+- **Candidate artifact-layout (local, non-release)：E2 2 passed（基础 17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s；output 原因+冗余矩阵复跑 2 passed/18.8s；stale-revision off-group 变体 2 passed/18.5s）、E3 create/extrude 2 passed（33.8s；RegionRefV2 10-cell 负例矩阵 35.3s、最终复跑 2 passed/52.4s）、mirror 正例 2 passed（1.5m）与 mirror 全量正例+负例 3 expected（2.7m）通过**；
   仍非 release artifact、非 artifact-mode 发布、非人类 QA。E2 首次总时长约 187s（cold briefcase
   下载约 174s）后 editor open 超时，harness 需计入或预热。Solver 冲突零写已覆盖（deep-equal
   复跑实际执行）；公共码仍是通用 `sketch/edit-batch-invalid`（内部稳定码在 error）。
   Output 读原因（`missing`/`under-constrained`）、RegionRefV2 消费 10-cell 负例（6 语义 + 4 wire-shape，
-  均零写）与冗余 warning 成功路径（非零写）已覆盖；stale-reason（需 `UNDO_GROUP=off` 栈变体）、
-  not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/solve-mismatch/not-solved/
-  output-ineligible/tampered 负例、公共结构化 reason 与区域选择 UI 手势仍未覆盖/未执行。
+  均零写）与冗余 warning 成功路径（非零写）已覆盖；stale-revision 由 2026-12-13
+  test-only off-group 变体覆盖（§4.7；E2 2 passed/18.5s；产品 ON profile 下不可达/未证，
+  redo 后 ready 未证）；not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/
+  solve-mismatch/not-solved/output-ineligible/tampered 负例、公共结构化 reason 与区域选择
+  UI 手势仍未覆盖/未执行。
 - **S4f 仍未完成**：缺 1.92+/2.0 release 产物、D-A13 欠约束策略、output/undo 同批决策、
   产品 gates 默认开启、独立 QA（人类）签收、release artifact-mode E2/E3 与 mirror 全量/负例；
   S4F-05/08/11 仅部分证据，不得标为完成。
@@ -274,8 +319,11 @@
   本地/gitignored `dist-backend/` 区域，不提交。
 - 不宣称 S4/S5 完成、release artifact-mode/E3 全量通过、人类 QA 签收、能力 `supported/full`、
   接口冻结、Gate 变更或发布；不宣称 fixture 已提交或可公开展示。
-- 不宣称 S4F-05/08/11 完成：output 读原因矩阵仍不完整（stale 等未覆盖），RegionRefV2 无正例
-  direct apply/preview 证据、区域选择 UI 手势未执行，公共 FeatureOpResult 无结构化 reason。
+- 不宣称 S4F-05/08/11 完成：output 读原因矩阵的 stale-revision 仅由 test-only
+  off-group 变体覆盖（产品 ON profile 不可达/未证、redo 后 ready 未证；tampered 等仍缺），
+  RegionRefV2 无正例 direct apply/preview 证据、区域选择 UI 手势未执行，公共
+  FeatureOpResult 无结构化 reason。**test-only off-group 变体不是产品 profile、不是
+  release artifact-mode、不是 QA。**
 - 冗余约束是 warning 成功路径（非零写失败）；`applySketchEdit` 的 `SketchEditSuccessV2`
   无 solve 字段（`createSketchV2` success 另有 solve summary），不得写成公共
   `solve.redundant` 已提供。
