@@ -2,11 +2,11 @@
   "$schema": "./contract-bundle.schema.json",
   "schemaVersion": 1,
   "bundleVersion": "contract-bundle/1",
-  "generatedAt": "2026-12-13T10:06:59.391Z",
+  "generatedAt": "2026-12-13T10:48:36.889Z",
   "generator": "scripts/generate-contract-bundle.mjs",
   "source": {
-    "commit": "1398edfc0e6f57e67c0e7118214fcabe1b916b17",
-    "commitTime": "2026-12-13T18:06:55+08:00",
+    "commit": "711d5be6ea96a35407dda0127c96c38443bdc086",
+    "commitTime": "2026-12-13T18:47:54+08:00",
     "dirty": false,
     "dirtyEntryCount": 0
   },
@@ -81,7 +81,7 @@
   "manifests": {
     "contractFreeze": {
       "path": "docs/architecture/contract-freeze.json",
-      "fileSha256": "sha256:51986c66bfbfcd85218d04ba1205bdd154bd396ee539841ffeb33d88212737a8"
+      "fileSha256": "sha256:60c0ab9b2b904023150dba1f1e23465814221b7f10917ce20a802167c074c512"
     },
     "modelingFreeze": {
       "path": "docs/architecture/modeling-contract-freeze.json",
@@ -89,7 +89,7 @@
     },
     "capabilityLedger": {
       "path": "docs/parity/capability-ledger.json",
-      "fileSha256": "sha256:d8e259fbbf400b1fb0376ff86f4fd7c74e3b8926266822ac1065e73f4d74b78e",
+      "fileSha256": "sha256:5b6263f2919e60c1fa473d3c460a9446a81d98f447fb2ebab6dc770eac2ac812",
       "declaredSourceHash": "71638378e25986eb869b6e3e763678cb53ecf2b7f9180975c911c5d931d7e398",
       "counts": {
         "total": 136,
