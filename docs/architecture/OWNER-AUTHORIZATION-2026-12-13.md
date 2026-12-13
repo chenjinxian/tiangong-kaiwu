@@ -90,3 +90,12 @@
 | 团队派工 | 按 19 槽位制定逐人工作包；具体姓名由 Owner 填入；派工不替代 CCB/ARB/QA/Legal/Release 签字 |
 | 门禁 | 本指令不豁免 AIRR/ADR、接口冻结、真栈 E2/E3、回滚、公私边界与发布门；不伪造证据/签字 |
 | 记录 | 架构决策见 [`ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md`](ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md)；功能/派工见 [`FEATURE-AUDIT-AND-TEAM-PLAN-2026-12-13.md`](FEATURE-AUDIT-AND-TEAM-PLAN-2026-12-13.md)；开发规则 P0-11 已加入 `DEVELOPMENT-RULES.md` v1.2 |
+
+## 8. 2026-12-14 Owner 确认：按推荐决策进入 R0/R1
+
+- Owner 通过选项确认：**按推荐决策进入 R0/R1**。
+- 接受内容：definition-first FeatureDefinition；RegionRef ID+signature（revision/designHash 仅溯源）；
+  22 legacy FeatureType → 17 canonical definitions + legacy 只读映射；2.0 paired 重命名；一个读模型/
+  命令/undo；旧文档只读不迁移。
+- 仍不包含：ARB/CCB/QA/Legal 签字、接口冻结、1.92 回滚对、release 凭据、push/tag/publish。
+- R0 allowlist 与 R1 切片见 [`R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md`](R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md)。
