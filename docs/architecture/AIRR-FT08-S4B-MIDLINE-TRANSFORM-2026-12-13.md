@@ -1,8 +1,9 @@
 # AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（Proposed）
 
-> **状态：Proposed（切片 AIRR 草案）。不是批准、不是实现授权、不是接口冻结、不是证据、不是发布。**
-> 本文件只定义 S4b 的 v1-equivalent 规划器方案、门禁、测试与回滚；在 Owner 明确授权前
-> **不得写实现代码**。
+> **状态：Owner 2026-12-13 已授权按 D-S4B-01 B（显式 v1-equivalent、非 1:1 caveat）**
+> **实现 E1 规划器（Midline + translation-only Transform）；仍不是 1:1 证据、不是 E2/E3、**
+> **不是接口冻结、不是发布，工具保持禁用。** 本文件定义 S4b 的 v1-equivalent 规划器方案、
+> 门禁、测试与回滚。
 >
 > 依据：`../evidence/S4-S5-GATE-MATRIX-2026-12-12.md` S4b 行（**BLOCKED**）；
 > `AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §2/§6/§7；
@@ -351,15 +352,15 @@ Transform 用例：
 
 ---
 
-## 9. 决策表（Owner；全部 pending）
+## 9. 决策表（Owner 2026-12-13：E1 授权）
 
-| 编号 | 决策 | 选项 | 建议 | 影响/门禁 |
+| 编号 | 决策 | 选项 | 结论/建议 | 影响/门禁 |
 |---|---|---|---|---|
-| D-S4B-01 | 证据路径 | A 采集 SK-C02/SK-E09 live；B Owner 显式接受“v1-equivalent、非 1:1” caveat；C 继续 BLOCKED | **A 优先；B 仅在显式记录 caveat 后可接受；C 是当前默认** | 无 live/无 caveat 不得实现 |
-| D-S4B-02 | 切片实现授权 | 批准/修改后批准/拒绝本 AIRR | 待 Owner | AIRR 批准后才可写代码 |
-| D-S4B-03 | 范围 | A Midline v1-equivalent + Transform translation-only；B 加 rotate/scale；C 只 Midline | **A** | B 另需 S4b.2 addendum 与证据 |
-| D-S4B-04 | Transform construction 实体 | 排除（S1）/ 纳入 | **排除**；待证据或 caveat 再议 | 纳入会扩大 solver/尺寸语义面 |
-| D-S4B-05 | rotation/scale 计划步骤 | A 暂缓；B 现在加 web-only `updateConstraintDimension` 步骤 | **A** | B 需要 SK-E09 或显式 caveat + 独立 AIRR |
+| D-S4B-01 | 证据路径 | A 采集 SK-C02/SK-E09 live；B Owner 显式接受“v1-equivalent、非 1:1” caveat；C 继续 BLOCKED | **Owner 2026-12-13 选 B** | 仅 E1 v1-equivalent；无 live 不得写 1:1 |
+| D-S4B-02 | 切片实现授权 | 批准/修改后批准/拒绝本 AIRR | **Owner 2026-12-13 批准 E1** | 仅规划器/测试；工具禁用 |
+| D-S4B-03 | 范围 | A Midline v1-equivalent + Transform translation-only；B 加 rotate/scale；C 只 Midline | **A（本次授权范围）** | B 另需 S4b.2 addendum 与证据 |
+| D-S4B-04 | Transform construction 实体 | 排除（S1）/ 纳入 | **排除（本次）**；待证据或独立决策 | 纳入会扩大 solver/尺寸语义面 |
+| D-S4B-05 | rotation/scale 计划步骤 | A 暂缓；B 现在加 web-only `updateConstraintDimension` 步骤 | **A（本次）** | B 需要 SK-E09 或独立 AIRR |
 | D-S4B-06 | 工具接线/启用 | A 只交付规划器，工具保持禁用；B 同步接线 | **A** | 启用必须等 paired gates + E2 |
 | D-S4B-07 | shared/版本 | 零修改 / additive | **零修改** | 任何 shared 变更需另立 ADR/CCB |
 | D-S4B-08 | 1:1 宣称 | 允许/禁止 | **禁止** | 无 live 证据不得写 1:1 或 `supported/full` |
@@ -383,7 +384,7 @@ native 证据或密钥。
 
 ---
 
-## 11. 评审结论（pending）
+## 11. 评审结论（E1 授权，其余 pending）
 
 | 项 | 状态 |
 |---|---|
@@ -391,9 +392,9 @@ native 证据或密钥。
 | 跨仓影响明确 | 是（§5） |
 | P0 例外已登记 | 不适用（无 shared/backend/native 变更） |
 | ADR | 不需要（slice AIRR；shared 零修改） |
-| Owner 实现授权 | **未授予** |
-| 独立技术复核 | **未进行** |
-| 结论 | **Proposed / 修改后批准 / 拒绝 均待定** |
+| Owner 实现授权 | **2026-12-13 授权 E1（B caveat；仅规划器，工具禁用）** |
+| 独立技术复核 | **进行中/待签** |
+| 结论 | **E1 实现授权；S4b 未完成；E2/E3/1:1/release 仍 BLOCKED** |
 
 ---
 
