@@ -14,8 +14,9 @@
  *   （3..50）、构造模式、退化零写；
  * - v1 design / editor off·shadow：仅既有 `applyUpdate`，payload 逐字一致；
  * - 写目标切换/设计身份不匹配/非法帧/服务端拒收/传输异常：零写；
- * - Bezier/Midline 保持 v1-only（不构造 v2 批次）；Spline 的 v2 路径见
- *   `sketch-spline-v2.test.ts`（C2-W04 SPLINE 切片，同一 toolId）。
+ * - Bezier 保持 v1-only（不构造 v2 批次）；Spline 的 v2 路径见
+ *   `sketch-spline-v2.test.ts`（C2-W04 SPLINE 切片，同一 toolId）；
+ *   Midline 的 S4b Stage-1 提交覆盖见 `sketch-midline-v2.test.ts`。
  *
  * 本文件不伪造真栈/UI/undo/冷开证据（本轮按指令未运行）。
  */
@@ -109,7 +110,6 @@ import {
   SketchCenterArcTool,
   SketchCircumscribedPolygonTool,
   SketchInscribedPolygonTool,
-  SketchMidlineTool,
 } from '../tools/sketch/SketchCreateTool.js';
 import { SketchTangentArcTool } from '../tools/sketch/SketchTangentArcTool.js';
 import {
@@ -542,10 +542,6 @@ class TestableCircumscribedPolygon extends SketchCircumscribedPolygonTool {
 }
 
 class TestableBezier extends SketchBezierTool {
-  public callCommit(points: SketchPoint2[]): Promise<void> { return this.commitAnchors(points); }
-}
-
-class TestableMidline extends SketchMidlineTool {
   public callCommit(points: SketchPoint2[]): Promise<void> { return this.commitAnchors(points); }
 }
 
@@ -1517,10 +1513,10 @@ describe('C2-W04 弧/多边形失败封闭', () => {
 });
 
 // =============================================================================
-// Spline / Bezier / Midline stay v1-only
+// Bezier stays v1-only (Midline Stage-1 wiring: sketch-midline-v2.test.ts)
 // =============================================================================
 
-describe('C2-W04 Bezier/Midline：保持 v1-only', () => {
+describe('C2-W04 Bezier：保持 v1-only', () => {
   const legacyWriteGate = 'web-sketch-v2/legacy-write-blocked @ sketch:sketch-element-1';
 
   it('Bezier（v2 设计）：不构造 v2 批次；v1 写门零写', async () => {
@@ -1529,15 +1525,6 @@ describe('C2-W04 Bezier/Midline：保持 v1-only', () => {
     await tool.callCommit([
       { u: 0, v: 0 }, { u: 3, v: 3 }, { u: 7, v: 3 }, { u: 10, v: 0 },
     ]);
-    expect(harness.applyV2Edit).not.toHaveBeenCalled();
-    expect(harness.applyUpdate).not.toHaveBeenCalled();
-    expect(lastToast()).toContain('web-sketch-v2/legacy-write-blocked');
-  });
-
-  it('Midline（v2 设计）：不构造 v2 批次；v1 写门零写', async () => {
-    const harness = makeHarness({ readBlockedReason: legacyWriteGate });
-    const tool = await install(new TestableMidline(), harness);
-    await tool.callCommit([{ u: 0, v: 0 }, { u: 10, v: 0 }]);
     expect(harness.applyV2Edit).not.toHaveBeenCalled();
     expect(harness.applyUpdate).not.toHaveBeenCalled();
     expect(lastToast()).toContain('web-sketch-v2/legacy-write-blocked');

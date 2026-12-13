@@ -86,6 +86,10 @@ export type SketchV2EditorErrorCode =
   | 'web-sketch-v2-editor/transport-failed'
   | 'web-sketch-v2-editor/invalid-result'
   | 'web-sketch-v2-editor/id-map-conflict'
+  // S4a/S4b 通用计划助手 `commitSketchV2EditPlan` 的本地稳定码（无写系统 /
+  // 传输异常）。仅补类型面，运行时码不变。
+  | 'web-sketch-v2-edit/system-unavailable'
+  | 'web-sketch-v2-edit/transport-failed'
   // P1-A relations web slice（Draft ADR 2026-12-10，default off）：
   // 工具侧关系批次稳定码；不新增第二写入/契约通道。
   | 'web-sketch-v2-relations/system-unavailable'

@@ -4,8 +4,10 @@
  *
  * ADR-FT-08 S3：草图工具中没有 v2 写路径的命令集合。
  *
- * - 产品路线是 SketchDesign v2-only；这些命令的 v1 写路径已关闭，v2 写路径
- *   尚未实现（S4）。入口必须禁用/fail-closed，不得回退 v1。
+ * - 产品路线是 SketchDesign v2-only；这些命令的 v1 写路径已关闭。多数命令的
+ *   v2 写路径尚未实现（S4）；`Sketch.Midline` 已在 S4b Stage-1 完成**隐藏**
+ *   v2 提交接线（`sketch-midline-v2-logic.ts`），但入口仍保持禁用，直到
+ *   产品 E2/E3 通过。入口必须禁用/fail-closed，不得回退 v1。
  * - 保留 toolId 注册（不改 `v1-freeze` 的 39 registered toolIds）；S5 再处理
  *   退役。
  * - 不改变共享 capability `sketch`（否则会禁用全部草图工具）。

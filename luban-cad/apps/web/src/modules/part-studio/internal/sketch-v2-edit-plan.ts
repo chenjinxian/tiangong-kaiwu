@@ -34,6 +34,7 @@ import type {
   SketchEditBatchBuilder,
   SketchEditVertexAttachmentInputV2,
   SketchV2EditOutcome,
+  SketchV2EditorErrorCode,
   SketchV2EditSuccessOutcome,
 } from './sketch-v2-editor.js';
 
@@ -156,7 +157,8 @@ export type SketchV2EditCommitResult =
   | { readonly ok: true; readonly outcome: SketchV2EditSuccessOutcome }
   | {
       readonly ok: false;
-      readonly code: string;
+      /** 唯一写管道的稳定码（rpc-v2/* / sketch/* / web-sketch-v2-*）。 */
+      readonly code: SketchV2EditorErrorCode;
       readonly error: string;
       readonly path?: string;
       readonly opIndex?: number;

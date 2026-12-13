@@ -14,8 +14,8 @@
  * - 服务端拒收/传输异常：零写、不推进锚点/链、无假实体；重试仍可提交；
  * - 写目标切换 / 设计视图身份不匹配 / design-not-v2 seam：零写稳定错误；
  * - v1 design 或 editor off/shadow：仅既有 `applyUpdate`，payload 与 v1 逐字一致；
- * - Midline 保持 v1-only：v2 设计上只触达 legacy 通道（由 hook 写门零写），
- *   不构造 v2 批次；
+ * - Midline（S4b Stage-1 接线后）产品入口仍禁用：安装即 fail-closed 退出，
+ *   零 v2/legacy 请求（提交路径测试见 `sketch-midline-v2.test.ts`）；
  * - 非有限/零长/链位置超差：本地 fail-closed 零写；
  * - 右键取消后链清空（下一次提交不带 attachment）。
  *
@@ -32,6 +32,8 @@ vi.mock('@itwin/core-frontend', () => {
     public static toolId = '';
     public static iconSpec = '';
     public static namespace = '';
+    // 与真实 Tool 同口径（Tool.ts:444）：实例 toolId 取类静态值（禁用集按此判定）。
+    public get toolId(): string { return (this.constructor as typeof Tool).toolId; }
     public get iconSpec(): string { return (this.constructor as typeof Tool).iconSpec; }
     public get isDynamicsStarted(): boolean { return true; }
     public async run(): Promise<boolean> { return true; }
@@ -115,6 +117,7 @@ import {
   SketchLineTool,
   SketchMidlineTool,
 } from '../tools/sketch/SketchCreateTool.js';
+import { sketchV2DisabledCommandMessage } from '../internal/sketch-v2-disabled-commands.js';
 import { usePartStudioStore } from '../stores/use-part-studio-store.js';
 import type { SketchPoint2 } from '../tools/sketch/sketch-plane.js';
 
@@ -338,12 +341,6 @@ class TestableLine extends SketchLineTool {
   public get anchors(): readonly SketchPoint2[] {
     return this.anchorPoints;
   }
-  public callCommit(points: SketchPoint2[]): Promise<void> {
-    return this.commitAnchors(points);
-  }
-}
-
-class TestableMidline extends SketchMidlineTool {
   public callCommit(points: SketchPoint2[]): Promise<void> {
     return this.commitAnchors(points);
   }
@@ -677,20 +674,17 @@ describe('C2-W04 v1 回退：仅 applyUpdate，payload 逐字不变', () => {
   });
 });
 
-describe('C2-W04 Midline：保持 v1-only（v2 设计上 fail-closed，不构造 v2 批次）', () => {
-  it('v2 design + enforce：不触达 v2 批次；v1 写门（无 legacy base）零写', async () => {
-    const harness = makeHarness({
-      readBlockedReason: 'web-sketch-v2/legacy-write-blocked @ sketch:sketch-element-1',
-    });
+describe('S4b Stage-1 Midline：产品入口仍禁用（接线不解除禁用）', () => {
+  it('Sketch.Midline 安装即 fail-closed：退出工具、零 v2/legacy 请求', async () => {
+    const harness = makeHarness();
     systemRef.current = harness.system;
-    const tool = new TestableMidline();
+    const tool = new SketchMidlineTool();
     await tool.onPostInstall();
 
-    await tool.callCommit([{ u: 0, v: 0 }, { u: 10, v: 0 }]);
-
+    expect(exitToolMock).toHaveBeenCalledTimes(1);
     expect(harness.applyV2Edit).not.toHaveBeenCalled();
     expect(harness.applyUpdate).not.toHaveBeenCalled();
-    expect(lastToast()).toContain('web-sketch-v2/legacy-write-blocked');
+    expect(lastToast()).toBe(sketchV2DisabledCommandMessage('Sketch.Midline'));
   });
 });
 

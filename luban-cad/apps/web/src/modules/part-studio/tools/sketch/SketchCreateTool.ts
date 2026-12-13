@@ -104,6 +104,7 @@ import {
   commitSketchCircleV2,
   commitSketchRectangleV2,
 } from './sketch-primitive-v2-logic.js';
+import { commitSketchMidlineV2 } from './sketch-midline-v2-logic.js';
 import {
   commitSketchArcV2,
   commitSketchPolygonV2,
@@ -120,6 +121,7 @@ import {
 import {
   attemptSketchV2ShapeCommit,
   resolveSketchV2WritePlan,
+  sketchShapeV2Failure,
   type SketchV2AttemptContext,
   type SketchV2CommitKind,
   type SketchV2ShapeCommitResult,
@@ -177,10 +179,12 @@ export abstract class SketchCreateTool extends PrimitiveTool {
   /**
    * C2-W04：本工具是否已有 v2 写路径，以及精确工具种类（分派/稳定码族）。
    * - `'line'`：SketchLineTool（连续链共享端点）；
+   * - `'midline'`：SketchMidlineTool（S4b Stage-1 接线；line+point+midpoint
+   *   单批；工具入口仍禁用，见 `sketch-v2-disabled-commands.ts`）；
    * - `'rectangle'` / `'centerRectangle'` / `'alignedRectangle'`；
    * - `'circle'` / `'perimeterCircle'`；
    * - `'arc3Point'` / `'centerArc'` / `'polygonInscribed'` / `'polygonCircumscribed'`。
-   * Midline/样条/贝塞尔保持 undefined → 提交恒走既有 v1 `applyUpdate`
+   * 贝塞尔保持 undefined → 提交恒走既有 v1 `applyUpdate`
    * （在 v2 设计上由 hook 的 legacy 写门零写阻断，绝不静默写错几何）。
    * `Sketch.Point` 是独立 PrimitiveTool，在同一共享骨架上单独接线；
    * `Sketch.TangentArc` 是独立 PrimitiveTool，锚定既有 line 端点（见其工具类）。
@@ -249,9 +253,10 @@ export abstract class SketchCreateTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
-    // ADR-FT-08 S3：仅对无 v2 写路径的创建命令生效（Midline/Bezier）；其余
-    // 创建工具 toolId 不在禁用集，行为逐字不变。绕过 Ribbon 的程序化/快捷键
-    // 激活同样 fail-closed，安装即退出，不进入任何写准备。
+    // ADR-FT-08 S3：禁用集内的创建命令安装即退出。Midline 虽已 Stage-1 接线
+    // v2 提交（S4b §12.1），入口在产品 E2/E3 通过前仍保持禁用；Bezier 无 v2
+    // 写路径。其余创建工具 toolId 不在禁用集，行为逐字不变。绕过 Ribbon 的
+    // 程序化/快捷键激活同样 fail-closed，不进入任何写准备。
     if (isSketchV2DisabledCommand(this.toolId)) {
       this._notify(sketchV2DisabledCommandMessage(this.toolId), OutputMessagePriority.Error);
       await this.exitTool();
@@ -530,6 +535,29 @@ export abstract class SketchCreateTool extends PrimitiveTool {
           end,
           entityClass,
           ...(this._v2ChainStart === undefined ? {} : { chainStart: this._v2ChainStart }),
+        });
+      }
+      case 'midline': {
+        // S4b Stage-1：首击=中点 M、次击=端点 A；构造模式作用于 line，
+        // point 恒 normal（与 v1 buildShape 同口径）。工具入口仍禁用。
+        const [mid, end] = points;
+        if (mid === undefined || end === undefined) {
+          return Promise.resolve<SketchV2ShapeCommitResult>({
+            ok: false,
+            failure: sketchShapeV2Failure(
+              'midline',
+              'invalid-point',
+              'anchors',
+              'midline requires a midpoint and an endpoint',
+            ),
+          });
+        }
+        return commitSketchMidlineV2({
+          system: context.system,
+          activeSketchId: context.activeSketchId,
+          mid,
+          end,
+          construction: usePartStudioStore.getState().sketch.constructionMode,
         });
       }
       case 'rectangle':
@@ -1022,11 +1050,18 @@ export class SketchLineTool extends SketchCreateTool {
  * 中点线（2026-11-13 live 飞菜单补齐）：首击=线段中点 M，次击=一端点 A；
  * 线段对称于 M（另一端 B=2M−A）+ 可见中点 point + midpoint 约束。
  * 后端 SolverTypes 支持 midpoint 的 point+line 形态（SlvsSolver AT_MIDPOINT）。
+ *
+ * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：v2 设计上
+ * 提交走 `commitSketchMidlineV2`（单批 line → point → midpoint）；工具入口
+ * 仍在禁用集，产品 E2/E3 通过前不解除。`buildShape` 保留为 v1 回退路径且
+ * 行为不变（Stage-1 不改变 v1 payload）。
  */
 export class SketchMidlineTool extends SketchCreateTool {
   public static override toolId = 'Sketch.Midline';
   public static override iconSpec = 'icon-midline';
   protected readonly sketchKind = 'line';
+  /** S4b Stage-1：Midline v2 提交接线（工具入口仍 fail-closed）。 */
+  protected override readonly v2CommitKind = 'midline' as const;
   protected readonly requiredPoints = 2;
   protected readonly promptKeys = [
     'partStudio.sketch.create.midline.firstPrompt',

@@ -4,7 +4,7 @@
  *
  * C2-W04：草图创建工具 v2 写路径的**共享骨架**（default off；不注册新工具）。
  *
- * 本模块把 line 垂直切片中的通用部分抽出，供 Line / Rectangle（三变体）/
+ * 本模块把 line 垂直切片中的通用部分抽出，供 Line / Midline / Rectangle（三变体）/
  * Circle（两变体）/ Point 复用：
  * - 分派门：系统注册 + `VITE_SKETCH_V2_EDITOR=enforce` + `VITE_SKETCH_V2_MODE≠off`
  *   + 活动草图存在严格解析的 v2 设计；否则 `v1`（调用方走既有 `applyUpdate`）。
@@ -38,6 +38,12 @@ export type SketchV2CommitFamily = 'line' | 'rectangle' | 'circle' | 'point' | '
 /** 精确工具种类（变体共享同一族语义）。 */
 export type SketchV2CommitKind =
   | 'line'
+  /**
+   * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：
+   * `Sketch.Midline` 的 v2 提交接线（工具仍禁用）。一次提交 = 3 op
+   * （line → point → midpoint），失败码族与 line 共用（本工具产出 line）。
+   */
+  | 'midline'
   | 'rectangle'
   | 'centerRectangle'
   | 'alignedRectangle'
@@ -55,6 +61,12 @@ export type SketchV2CommitKind =
 export function sketchV2CommitFamily(kind: SketchV2CommitKind): SketchV2CommitFamily {
   switch (kind) {
     case 'line':
+      return 'line';
+    // S4b Midline 产出 line（+point/midpoint）：分派/写目标/帧失败复用 line 族
+    // 稳定码与文案（`web-sketch-line-v2/*`），不复制第二套元数据表；规划器
+    // 自身的输入/退化失败仍使用 `web-sketch-v2-edit/midline-*` 码
+    // （见 `sketch-midline-v2-logic.ts`）。
+    case 'midline':
       return 'line';
     case 'rectangle':
     case 'centerRectangle':
@@ -367,7 +379,7 @@ export function sketchV2PlanUnavailableFailure(
 
 /** 工具启动后 store 活动草图被切换：写目标变化，零写并退出。 */
 export function sketchV2WriteTargetChangedFailure(kind: SketchV2CommitKind): SketchV2WriteFailure {
-  if (sketchV2CommitFamily(kind) === 'line') {
+  if (kind === 'line') {
     return sketchShapeV2Failure(
       'line',
       'write-target-changed',
@@ -375,11 +387,15 @@ export function sketchV2WriteTargetChangedFailure(kind: SketchV2CommitKind): Ske
       'the active sketch changed after the line tool started',
     );
   }
+  // Midline 复用 line 族稳定码/文案键（family 表），但诊断文本按工具种类给出，
+  // 不冒充 line 工具。
   return sketchShapeV2Failure(
     kind,
     'write-target-changed',
     'sketch.activeSketchId',
-    'the active sketch changed after the sketch tool started',
+    kind === 'midline'
+      ? 'the active sketch changed after the midline tool started'
+      : 'the active sketch changed after the sketch tool started',
   );
 }
 
