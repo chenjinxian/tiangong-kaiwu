@@ -1,20 +1,26 @@
-# AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（Proposed）
+# AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（E1 implemented；其余 pending）
 
-> **状态：Owner 2026-12-13 已授权按 D-S4B-01 B（显式 v1-equivalent、非 1:1 caveat）**
-> **实现 E1 规划器（Midline + translation-only Transform）；仍不是 1:1 证据、不是 E2/E3、**
-> **不是接口冻结、不是发布，工具保持禁用。** 本文件定义 S4b 的 v1-equivalent 规划器方案、
-> 门禁、测试与回滚。
+> **状态：E1 规划器已于 2026-12-13 实现（Midline + translation-only Transform）；**
+> **Owner 2026-12-13 按 D-S4B-01 B 授权（显式 v1-equivalent、非 1:1 caveat）。**
+> **仍不是 1:1 证据、不是 E2/E3、不是接口冻结、不是发布，工具保持禁用；**
+> **E2/E3/live 证据与人类 QA 未执行。** 本文件定义 S4b 的 v1-equivalent 规划器方案、
+> 门禁、测试与回滚；E1 静态证据见
+> `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`。
 >
-> 依据：`../evidence/S4-S5-GATE-MATRIX-2026-12-12.md` S4b 行（**BLOCKED**）；
+> 依据：`../evidence/S4-S5-GATE-MATRIX-2026-12-12.md` S4b 行（AIRR 起草时 **BLOCKED**；
+> E1 实现后矩阵记为 E1 IMPLEMENTED，见 §11）；
 > `AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §2/§6/§7；
 > `ADR-P1A-SKETCH-CURVE-BREADTH-DRAFT-2026-12-10.md`（SK-C02、OD-2）；
 > `ADR-P1A-SKETCH-RELATIONS-DRAFT-2026-12-10.md`（SK-E09、ARB-4）；
 > `AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md`（通用计划层与提交助手）；
 > `ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md`。
 >
-> 分支：`docs/s4b-s4c-s4d-s5-prep`。日期：2026-12-13。
-> **证据等级：无新证据。** `SK-C02`（Midline）与 `SK-E09`（Transform）live 均为
-> `not-collected`；本文件不产生 E2/E3，也不宣称任何能力 `supported/full`。
+> 分支：`docs/s4b-s4c-s4d-s5-prep`（AIRR 起草）；E1 实现与证据记录于
+> `docs/s4b-e1-evidence`。日期：2026-12-13。
+> **证据等级：E1 静态/单元证据（2026-12-13，见
+> `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`）。** `SK-C02`（Midline）与
+> `SK-E09`（Transform）live 均为 `not-collected`；本文件不产生 E2/E3，也不宣称
+> 任何能力 `supported/full`。
 
 ---
 
@@ -77,7 +83,8 @@
 
 ### 3.1 Gate 事实
 
-`../evidence/S4-S5-GATE-MATRIX-2026-12-12.md` S4b 行为 **BLOCKED**：
+`../evidence/S4-S5-GATE-MATRIX-2026-12-12.md` S4b 行在 AIRR 起草时为 **BLOCKED**
+（2026-12-13 E1 实现后矩阵记为 E1 IMPLEMENTED；本 AIRR §11）：
 
 - `SK-C02`（Midline）与 `SK-E09`（Transform）live 证据 `not-collected`；
 - 无 live 证据且无 Owner **显式 v1-equivalent evidence caveat** 时，实现 1:1
@@ -140,8 +147,22 @@
 
 ### 4.1 Midline（v1-equivalent，单批 3 op）
 
-**输入**（草图局部米）：`mid: {u,v}`、`end: {u,v}`、`construction?: boolean`。
-`start = 2*mid - end`；若 `|end-start| < 1e-12` 或任一坐标非有限 → 退化失败。
+**输入**（草图局部毫米（shared canonical mm））：`mid: {u,v}`、`end: {u,v}`、
+`construction?: boolean`。`start = 2*mid - end`。
+
+**失败分类与优先级（实现口径）**：
+
+1. 缺失/非对象/字段缺失/非数字/非有限输入、非法 construction 标记
+   → `midline-unsupported`（reason `missing-input` / `non-finite-input` /
+   `invalid-construction-flag`）；
+2. `mid == end` 精确重复（两个坐标逐位相等，先于 draftKey/几何检查）
+   → `midline-unsupported`（reason `duplicate-input`）；
+3. draftKey 非法/重复 → `midline-invalid-draft-key`；
+4. 近似但可区分的近重合（`|end-start| < 1e-12`，严格小于）或计算溢出
+   → `midline-degenerate`（reason `zero-length` / `non-finite-result`）。
+
+即：精确重复输入归 `unsupported`（不是 `degenerate`），近重合零长归
+`degenerate`；两者不混用。
 
 **计划**（draftKey 固定以保证请求 JSON 确定性）：
 
@@ -159,8 +180,9 @@
   所选形态 solver 映射不成立，规划器稳定 fail-closed，**不得拆批、不得创建无约束
   线、不得回落 v1**。
 - **失败码**（`web-sketch-v2-edit/*` 命名空间）：
-  `midline-unsupported`（缺失/重复输入、非有限）、`midline-degenerate`
-  （零长/端点与中点重合）、`midline-invalid-draft-key`（空/超 200/纯数字/重复）。
+  `midline-unsupported`（缺失/非有限输入、精确 `mid==end` 重复输入）、
+  `midline-degenerate`（近重合零长/非有限结果）、
+  `midline-invalid-draft-key`（空/超 200/纯数字/重复）。
 - **不生成**：无第二套 toolId、无 relation、无 `symmetric`、无隐藏点、无
   额外自动约束（v1 只发 midpoint）。
 
@@ -189,15 +211,25 @@
 1. 初始移动集 = 选中曲线。
 2. 对每条曲线的每个结构顶点（start/end/center/…），按既有 all-owner 语义
    计算 co-owner；若顶点为 shared vertex，则**所有 owner 必须同批更新**。
-   实现时把当前模块私有的 `planSharedVertexUpdates`（`sketch-v2-edit-tools.ts:1017-1163`）
-   提取为可复用 web-only helper（或复用其等价导出），**不得复制第二套** role→geometry
-   映射与一致性预检。
-3. co-owner 为 external/relation/不可映射 kind → 稳定失败
-   （`external-reference`/`relation-product-hidden`/`unmapped-role`）；
-   不完整共享移动 → `incomplete-shared-move`；位置不一致 →
-   `position-mismatch`。
-4. 同批发出 `updateEntity`，按 canonical entity id 排序以固定请求顺序；
+   E1 已把 `sketch-v2-edit-tools.ts` 的共享顶点逻辑拆为导出的
+   `expandSketchV2SharedVertexOwners` / `validateSketchV2SharedVertexMoves`；
+   `planSharedVertexUpdates` 保留为薄封装（缺省选项 = C2-W08 原行为），
+   **不复制第二套** role→geometry 映射与一致性预检。
+3. **co-owner kind 白名单**：point/line/circle/arc/fitSpline；conic/ellipse/
+   ellipticalArc/bezier/rectangle 等其它 kind → `transform-unsupported`
+   （reason `unsupportedCoOwnerKind`）；允许 kind 但 role 不可映射 →
+   `unmapped-role`；co-owner 为 external/relation → `external-reference`/
+   `relation-product-hidden`；不完整共享移动 → `incomplete-shared-move`；
+   位置不一致 → `position-mismatch`。
+4. **co-owner class 不设限**（all-owner 拓扑完整性优先；construction/annotation
+   co-owner 仍随批更新），但**选中实体**仍要求 `class:'normal'`（见上方准入）。
+5. 同批发出 `updateEntity`，按 canonical entity id 排序以固定请求顺序；
    `idMap` 为空（无新身份）。
+
+**已知残余（本切片）**：arc 两端点均为 shared vertex 而圆心未共享时，同批只移动
+端点会使弧几何与圆心位置不一致，规划器按 `position-mismatch` 稳定 fail-closed——
+这是本切片的**有意**行为（不是成功路径），E1 无该场景成功测试；完整处理需后续
+切片的求解/约束拓扑能力。
 
 **几何**：只平移。line 两端点、circle/arc 圆心、fitSpline 控制/拟合点均加
 `(du,dv)`；半径不变、角度不变、约束不变。**不发** `createConstraint`/
@@ -282,10 +314,16 @@ Transform gizmo/命令。工具接线与入口启用在 paired gates + E2 通过
 
 ### 7.1 E1 单元/契约（本切片交付）
 
-建议文件：
+实际文件（2026-12-13 已实现）：
 
-- `luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-midline-plan.test.ts`
-- `luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-transform-plan.test.ts`
+- `luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-midline-plan.test.ts`（18 tests）
+- `luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-transform-plan.test.ts`（51 tests）
+- `luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-edit-tools.test.ts`
+  （既有 47 tests，验证 C2-W08 缺省行为不变）
+
+执行结果与命令见 `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md` §3
+（3 files / 116 tests；web 全量 272 files / 4993 tests；`tsc --noEmit`、targeted
+eslint 通过）。
 
 Midline 用例：
 
@@ -384,7 +422,7 @@ native 证据或密钥。
 
 ---
 
-## 11. 评审结论（E1 授权，其余 pending）
+## 11. 评审结论（E1 已实现，其余 pending）
 
 | 项 | 状态 |
 |---|---|
@@ -393,13 +431,16 @@ native 证据或密钥。
 | P0 例外已登记 | 不适用（无 shared/backend/native 变更） |
 | ADR | 不需要（slice AIRR；shared 零修改） |
 | Owner 实现授权 | **2026-12-13 授权 E1（B caveat；仅规划器，工具禁用）** |
-| 独立技术复核 | **进行中/待签** |
-| 结论 | **E1 实现授权；S4b 未完成；E2/E3/1:1/release 仍 BLOCKED** |
+| E1 实现 | **2026-12-13 已实现**（Midline 18 + Transform 51 单测；edit-tools 47 回归；web 全量 272 files/4993 tests、`tsc --noEmit`、targeted eslint 通过；证据见 `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`） |
+| 独立技术复核 | **已完成；发现项（arc co-owner 顺序、malformed 输入守卫、early op cap/Map、tautological idMap 断言、co-owner kind 白名单）修复后复核通过；不替代人类 QA/owner 签字** |
+| E2/E3/live/QA | **未执行/未签** |
+| 结论 | **E1 implemented；S4b 未完成；E2/E3/1:1/release/人类 QA 仍 BLOCKED** |
 
 ---
 
 ## 12. 参考
 
+- [S4b E1 静态证据](../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md)
 - [S4/S5 剩余门禁状态矩阵](../evidence/S4-S5-GATE-MATRIX-2026-12-12.md)
 - [AIRR S4 v2 补齐计划](AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md)
 - [AIRR FT-08 / S4a Web 规划器](AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md)
