@@ -3,7 +3,8 @@
  * Licensed under the MIT License.
  *
  * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：
- * `Sketch.Midline` v2 提交接线（工具入口仍禁用）的纯逻辑证据。
+ * `Sketch.Midline` v2 提交接线的纯逻辑证据；Stage-2（2026-12-13，本分支）
+ * 已解除入口禁用以运行产品 E2/E3（仍为 v1-equivalent，非 1:1）。
  *
  * 覆盖：
  * - 规划器 → 唯一写管道：一次 `applyV2Edit` 恰好 3 op
@@ -16,7 +17,7 @@
  * - 服务端失败/传输异常单批原样透出（零重试、零本地 idMap）；
  * - 分派门（无 v2 设计/系统未注册/写目标切换）：零写稳定失败（line 族码）。
  *
- * 本文件不是产品 E2/E3、真栈/undo/冷开证据，也不解除工具禁用。
+ * 本文件不是产品 E2/E3、真栈/undo/冷开证据；产品 E2/E3 仍待独立 runner。
  */
 
 import { describe, expect, it, vi } from 'vitest';

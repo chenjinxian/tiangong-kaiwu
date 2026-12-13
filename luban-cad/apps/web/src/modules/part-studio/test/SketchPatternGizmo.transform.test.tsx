@@ -13,8 +13,9 @@
  * - 零 delta / 无 v2 实体选择：稳定错误 toast + 零写，不是静默 no-op；
  * - pin 复验由 submit 管道内部完成（本文件 mock 读面返回 v2 设计）。
  *
- * jsdom-only：无真栈、无 RPC handler、无后端、无 undo/冷开证据；工具入口仍
- * 由 `SKETCH_V2_DISABLED_COMMANDS` 禁用，本文件不解除禁用。
+ * jsdom-only：无真栈、无 RPC handler、无后端、无 undo/冷开证据；S4b Stage-2
+ * （2026-12-13，本分支）已从 `SKETCH_V2_DISABLED_COMMANDS` 移除
+ * `sketchTransform`，但本文件不是产品 E2/E3。
  */
 
 import React from 'react';

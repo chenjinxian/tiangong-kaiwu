@@ -42,18 +42,24 @@
       "lastUpdated": "2026-12-06"
     },
     "ui.sketchMidline": {
-      "status": "gated",
-      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4 补齐）。v1 中点线逻辑仍有单测，不作为当前产品可用性。",
+      "status": "partial",
+      "scopeNote": "S4b Stage-1 完成 v2 提交接线（line+point+midpoint 单批）；S4b Stage-2（2026-12-13，本分支）已解除产品入口禁用/能力 gated，仅用于运行产品 E2/E3；仍为 v1-equivalent：未复制 Onshape live 的自动焊接（auto-weld）与其它自动约束/推断，SK-C02 live/1:1 未采集，产品 E2/E3 未执行。入口可用不等于 full parity。",
       "missing": [
-        "v2 write path (S4)",
-        "真栈 e2e 迁移（v2-only）"
+        "SK-C02 live/1:1 证据（点击顺序/自动点/自动约束/auto-weld/DOF/重编辑语义）",
+        "auto-weld 及其它 live 自动约束/推断未复制",
+        "产品 E2/E3（真实 Ribbon/工具手势、undo/redo、冷重开、零 v1 草图写）未执行",
+        "未按七维 full 门审计"
       ],
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
       "evidence": [
-        "luban-cad/apps/web/src/modules/part-studio/test/SketchCreateTool.test.ts"
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-midline-plan.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-midline-v2.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-line-v2.test.ts",
+        "docs/evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md",
+        "docs/evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md"
       ],
       "wave": "S3",
-      "lastUpdated": "2026-12-12"
+      "lastUpdated": "2026-12-13"
     },
     "ui.sketchChamfer": {
       "status": "gated",
@@ -132,18 +138,23 @@
     },
     "ui.sketchTransform": {
       "status": "partial",
-      "scopeNote": "ADR-FT-08 S3：产品入口已禁用（v2 写路径未实现；S4b 补齐）。v1 草图变换 gizmo/单测存在，保留为 S4 素材，不作为当前产品可用性；不用共享 sketch 行代替。",
+      "scopeNote": "S4b Stage-1 完成 v2 translation-only 接线；S4b Stage-2（2026-12-13，本分支）已解除产品入口禁用/能力 gated，仅用于运行产品 E2/E3；仍仅平移：无 rotate/scale/copy，point-only/mixed/external/relation/construction/不支持 kind 一律 fail-closed、共享顶点 all-owner 完整性约束等准入限制是 v1 差异，SK-E09 live/1:1 未采集，产品 E2/E3 未执行。入口可用不等于 full parity。",
       "missing": [
-        "v2 write path (S4)",
-        "无 v2 transform/copy planner（S4b）",
-        "真栈 e2e 迁移（v2-only）"
+        "SK-E09 live/1:1 证据（rotate/scale/copy、基点/轴、90/270 语义、驱动尺寸规则）",
+        "rotate/scale/copy 未实现（仅 translation-only）",
+        "产品 E2/E3（真实 Ribbon/gizmo 手势、共享顶点、undo/redo、冷重开、零 v1 草图写）未执行",
+        "未按七维 full 门审计"
       ],
       "uiRef": "luban-cad/apps/web/src/modules/part-studio/internal/capabilities.ts",
       "evidence": [
-        "luban-cad/apps/web/src/modules/part-studio/test/sketch-pattern.test.ts"
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-transform-plan.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/sketch-transform-v2-logic.test.ts",
+        "luban-cad/apps/web/src/modules/part-studio/test/SketchPatternGizmo.transform.test.tsx",
+        "docs/evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md",
+        "docs/evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md"
       ],
       "wave": "S3",
-      "lastUpdated": "2026-12-12"
+      "lastUpdated": "2026-12-13"
     },
     "ui.sketchInsertDxf": {
       "status": "partial",

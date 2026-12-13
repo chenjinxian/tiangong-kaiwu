@@ -1031,11 +1031,11 @@ describe('R2-WEB review2：SketchCreateTool 读面失败 fail-closed', () => {
 });
 
 // ---------------------------------------------------------------------------
-// ADR-FT-08 S3：无 v2 写路径的创建命令（Midline/Bezier）安装即 fail-closed
+// ADR-FT-08 S3：无 v2 写路径的创建命令（Bezier）安装即 fail-closed。
+// Midline 已于 S4b Stage-2 启用，正向用例见下组。
 // ---------------------------------------------------------------------------
 describe('ADR-FT-08 S3：禁用创建命令安装即 fail-closed', () => {
   const cases: ReadonlyArray<readonly [string, () => SketchCreateTool]> = [
-    ['Sketch.Midline', () => new SketchMidlineTool()],
     ['Sketch.Bezier', () => new SketchBezierTool()],
   ];
 
@@ -1057,4 +1057,26 @@ describe('ADR-FT-08 S3：禁用创建命令安装即 fail-closed', () => {
       expect(getSketchToolFeedback()).toBeUndefined();
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// S4b Stage-2（2026-12-13，本分支）：Midline 入口启用，不再 fail-closed。
+// 仅为运行产品 E2/E3；v1-equivalent caveat 与账本 partial 仍有效。
+// ---------------------------------------------------------------------------
+describe('S4b Stage-2：Sketch.Midline 安装不再 fail-closed', () => {
+  it('安装不 exitTool、不发 v1-write-disabled 错误（零写准备，不提交）', async () => {
+    clearSketchToolFeedback();
+    const output = IModelApp.notifications.outputMessage as ReturnType<typeof vi.fn>;
+    output.mockClear();
+    const tool = new SketchMidlineTool();
+    const exit = vi.spyOn(tool, 'exitTool');
+
+    await tool.onPostInstall();
+
+    expect(exit).not.toHaveBeenCalled();
+    const disabledToasts = output.mock.calls
+      .map((call) => (call[0] as { message?: unknown } | undefined)?.message)
+      .filter((message) => message === 'web-sketch-v2/v1-write-disabled @ tool:Sketch.Midline');
+    expect(disabledToasts).toHaveLength(0);
+  });
 });

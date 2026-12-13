@@ -14,8 +14,9 @@
  * - 服务端拒收/传输异常：零写、不推进锚点/链、无假实体；重试仍可提交；
  * - 写目标切换 / 设计视图身份不匹配 / design-not-v2 seam：零写稳定错误；
  * - v1 design 或 editor off/shadow：仅既有 `applyUpdate`，payload 与 v1 逐字一致；
- * - Midline（S4b Stage-1 接线后）产品入口仍禁用：安装即 fail-closed 退出，
- *   零 v2/legacy 请求（提交路径测试见 `sketch-midline-v2.test.ts`）；
+ * - Midline（S4b Stage-1 接线、Stage-2 启用）安装不再 fail-closed：入口已从
+ *   disabled set 移除，安装不退出、零 v2/legacy 请求（提交路径测试见
+ *   `sketch-midline-v2.test.ts`）；
  * - 非有限/零长/链位置超差：本地 fail-closed 零写；
  * - 右键取消后链清空（下一次提交不带 attachment）。
  *
@@ -674,17 +675,19 @@ describe('C2-W04 v1 回退：仅 applyUpdate，payload 逐字不变', () => {
   });
 });
 
-describe('S4b Stage-1 Midline：产品入口仍禁用（接线不解除禁用）', () => {
-  it('Sketch.Midline 安装即 fail-closed：退出工具、零 v2/legacy 请求', async () => {
+describe('S4b Stage-2 Midline：入口启用（安装不再 fail-closed）', () => {
+  it('Sketch.Midline 安装不退出、不报禁用错误、零 v2/legacy 请求', async () => {
     const harness = makeHarness();
     systemRef.current = harness.system;
     const tool = new SketchMidlineTool();
     await tool.onPostInstall();
 
-    expect(exitToolMock).toHaveBeenCalledTimes(1);
+    // Stage-2 已从 SKETCH_V2_DISABLED_COMMANDS 移除 Sketch.Midline；安装只做
+    // 写路径准备，不提交任何请求。提交路径见 sketch-midline-v2.test.ts。
+    expect(exitToolMock).not.toHaveBeenCalled();
     expect(harness.applyV2Edit).not.toHaveBeenCalled();
     expect(harness.applyUpdate).not.toHaveBeenCalled();
-    expect(lastToast()).toBe(sketchV2DisabledCommandMessage('Sketch.Midline'));
+    expect(lastToast()).not.toBe(sketchV2DisabledCommandMessage('Sketch.Midline'));
   });
 });
 

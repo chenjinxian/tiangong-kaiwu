@@ -21,9 +21,11 @@
  * Spline、Offset、Constraint 家族、Dimension 家族）；未实现的 live 项登记
  * gated 能力（点击开能力引导说明真实原因，不静默 no-op）。
  * ADR-FT-08 S3 逐命令残项（R2，2026-12-12）：Offset/Fillet/Bezier/Use/
- * Transform/InsertDxf/Construction 的 v1 逻辑存在但 v2 写路径未实现，产品入口
- * 由 SKETCH_V2_DISABLED_COMMANDS 禁用；条目登记独立 capability 键（不再借用
- * 共享 `sketch`）供能力账本/引导文案消费，S4 按切片翻转。
+ * InsertDxf/Construction 的 v1 逻辑存在但 v2 写路径未实现，产品入口由
+ * SKETCH_V2_DISABLED_COMMANDS 禁用；条目登记独立 capability 键（不再借用
+ * 共享 `sketch`）供能力账本/引导文案消费，S4 按切片翻转。S4b Stage-2
+ * （2026-12-13）已启用 Midline/Transform（入口 full，caveat 见
+ * capabilities.ts 的 CAPABILITY_SCOPE_NOTES）。
  */
 
 import type { RibbonDropdownItem, RibbonIcon } from './ribbon-registry.js';

@@ -40,8 +40,9 @@ export type SketchV2CommitKind =
   | 'line'
   /**
    * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：
-   * `Sketch.Midline` 的 v2 提交接线（工具仍禁用）。一次提交 = 3 op
-   * （line → point → midpoint），失败码族与 line 共用（本工具产出 line）。
+   * `Sketch.Midline` 的 v2 提交接线（Stage-2 入口启用在分支运行产品 E2/E3）。
+   * 一次提交 = 3 op（line → point → midpoint），失败码族与 line 共用
+   * （本工具产出 line）。
    */
   | 'midline'
   | 'rectangle'

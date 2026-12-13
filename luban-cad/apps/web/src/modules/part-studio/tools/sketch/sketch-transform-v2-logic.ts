@@ -3,8 +3,9 @@
  * Licensed under the MIT License.
  *
  * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：
- * 草图 v2 **translation-only Transform** 的入口准入、预览规划与提交接线
- * （工具入口仍由 `SKETCH_V2_DISABLED_COMMANDS` 禁用；不注册新工具/toolId）。
+ * 草图 v2 **translation-only Transform** 的入口准入、预览规划与提交接线；
+ * Stage-2（2026-12-13，本分支）已从 `SKETCH_V2_DISABLED_COMMANDS` 移除
+ * `sketchTransform` 以运行产品 E2/E3（仍非 1:1；不注册新工具/toolId）。
  *
  * 边界（硬约束）：
  * - 只做接线，不复制第二套写管道：`planSketchV2Transform`（E1 规划器）→
@@ -22,7 +23,7 @@
  *   relation / construction / 范围外 kind 一律 fail-closed）。
  * - 稳定 entity/vertex 身份只来自设计读面（`lbid_`）；本模块不铸造持久 ID。
  * - 不实现 rotate/scale/copy/relation，不写 store、不新增 undo 状态机；
- *   工具入口在 Stage 1 保持禁用，直到产品 E2/E3 通过。
+ *   入口于 Stage 2 启用仅供产品 E2/E3，证据未通过前不得合并/宣称完成。
  */
 
 import i18next from 'i18next';

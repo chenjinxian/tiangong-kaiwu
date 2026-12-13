@@ -2268,10 +2268,6 @@
       "title": "Conic (gated)",
       "message": "The v2 sketch contract now includes a conic entity, but the conic tool is not registered or enabled in this build (default off; solver/display/CCB pending). Clicking writes nothing."
     },
-    "sketchMidline": {
-      "title": "Midpoint line (planned)",
-      "message": "The midpoint-line creation variant is not wired yet; draw a line and use the Midpoint constraint instead. Planned for a later milestone."
-    },
     "sketchEllipse": {
       "title": "Ellipse (not supported)",
       "message": "Ellipses require a new ellipse entity type with solver/backend support; the current sketch contract only has line/circle/arc/spline. Clicking writes nothing."
@@ -2315,10 +2311,6 @@
     "sketchUse": {
       "title": "Use (planned for S4)",
       "message": "The v1 Use/projection logic exists, but the v2 edit path is not implemented yet (S4d). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
-    },
-    "sketchTransform": {
-      "title": "Transform (planned for S4)",
-      "message": "The v1 sketch transform gizmo logic exists, but the v2 write path is not implemented yet (S4b). The product entry is disabled by ADR-FT-08 S3; clicking writes nothing."
     },
     "sketchInsertDxf": {
       "title": "Insert DXF or DWG (planned for S4)",
@@ -2396,6 +2388,14 @@
       "sketchSlot": {
         "available": "Slot outline around a single straight centerline (two parallel walls + semicircular caps), default Ø20 driven by the Ø dimension, centerline kept, one undoable updateSketch",
         "notImplemented": "Multi-segment chains, arc/circle centerlines, closed-profile ring slots and linked equal-width slots (no live interaction evidence yet; the tool rejects them explicitly)"
+      },
+      "sketchMidline": {
+        "available": "Midpoint line (v1-equivalent): first click sets the midpoint, second sets an endpoint; one batch creates the line, a visible point and a midpoint constraint, undoable as one operation; construction mode makes the line construction",
+        "notImplemented": "Live auto-weld and other automatic constraints/inferences are not replicated; SK-C02 live/1:1 evidence is not collected; product E2/E3 not run"
+      },
+      "sketchTransform": {
+        "available": "Sketch transform (translation only): selected normal user curves (line/circle/arc/fitSpline) and their shared vertices are updated in one batch, one confirm = one undo",
+        "notImplemented": "Rotate/scale/copy are not implemented; construction/annotation, external/relation, conic/ellipse/bezier selections fail closed; SK-E09 live/1:1 evidence is not collected; product E2/E3 not run"
       }
     }
   },

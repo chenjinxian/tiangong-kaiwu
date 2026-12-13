@@ -21,6 +21,7 @@
     "playwright.sketch-v2-expression-driven.config.ts",
     "playwright.sketch-v2-feature-gaps.config.ts",
     "playwright.sketch-v2-hole-variants.config.ts",
+    "playwright.sketch-v2-s4b-product.config.ts",
     "playwright.workspace-runtime.config.ts",
     "vite.workspace-runtime.config.ts"
   ]

@@ -25,13 +25,16 @@ import {
   capabilityScopeNoteOf,
   isGated,
 } from '../internal/capabilities.js';
+import { SKETCH_V2_DISABLED_COMMANDS } from '../internal/sketch-v2-disabled-commands.js';
 
 /** 当前 gated 键集：spec §5 初始集合（材料/外观、曲面/曲线各两条）+ T5 dependencies
  * + T7 汉堡文档菜单五项 + M4-T8 D3 特征段头三钮 + B5 曲线阵列 + W1.2b 十项
  * + 草图文本/圆锥曲线/飞菜单变体 + 2026-11-13 live 工具栏项 + 右键菜单三项
- * + W26 面混合 + ADR-FT-08 S3 逐命令残项七项（Offset/Fillet/Bezier/Use/
- * Transform/InsertDxf/Construction）。v1.81 对称约束、AX-01 拔模、
- * ADR-0022 S2 槽、ADR-0006 切片 A 孔已翻 full；当前共 62。
+ * + W26 面混合 + ADR-FT-08 S3 逐命令残项六项（Offset/Fillet/Bezier/Use/
+ * InsertDxf/Construction）。Midline/Transform 于 S4b Stage-2（2026-12-13）
+ * 启用为 full（入口可运行产品 E2/E3；v1-equivalent/translation-only caveat
+ * 仍见 scope notes）；v1.81 对称约束、AX-01 拔模、
+ * ADR-0022 S2 槽、ADR-0006 切片 A 孔已翻 full；当前共 60。
  * R2（2026-12-12）：剪贴板复制/粘贴无 ribbon 消费方，不登记
  * TOOL_CAPABILITIES，改由能力账本 EXTRA_CAPABILITIES 逐命令登记。 */
 const EXPECTED_GATED_IDS = [
@@ -70,7 +73,6 @@ const EXPECTED_GATED_IDS = [
   'sketchText', // 草图文本（2026-11-13：占位改 gated；字体轮廓引擎/新实体类型未实现）
   'sketchConic', // 草图圆锥曲线（2026-11-13：占位改 gated；conic 实体/求解器未实现）
   // ADR-FT-08 S3：v2 写路径未实现（S4），入口禁用/引导。
-  'sketchMidline',
   'sketchSlot',
   'sketchChamfer',
   'sketchPierce',
@@ -81,7 +83,6 @@ const EXPECTED_GATED_IDS = [
   'sketchFillet',
   'sketchBezier',
   'sketchUse',
-  'sketchTransform',
   'sketchInsertDxf',
   'sketchConstruction',
   // 2026-11-13 live 飞菜单盘点（136-flyout-*）八项变体。
@@ -109,7 +110,7 @@ const EXPECTED_GATED_IDS = [
 ] as const;
 
 describe('TOOL_CAPABILITIES 初始 gated 集合（spec §5）', () => {
-  it('gated 键集精确等于 spec 钉死集合（14）+ T5 dependencies + T7 五项 + M4-T8 三项 + B5 curvePattern + W1.2b 十项 + 草图文本/圆锥曲线 + 飞菜单变体（倒角/同心/穿透等已翻 full）+ 2026-11-13 live 工具栏项 + moveFace/transform/splitPart 已翻 full + 右键菜单三项（选择过滤/创建选定内容/选择其他）+ W26 面混合 + S3 逐命令残项七项（v1.81 对称、AX-01 拔模；S3 禁用后共 62，不多不少）', () => {
+  it('gated 键集精确等于 spec 钉死集合（14）+ T5 dependencies + T7 五项 + M4-T8 三项 + B5 curvePattern + W1.2b 十项 + 草图文本/圆锥曲线 + 飞菜单变体（倒角/同心/穿透等已翻 full）+ 2026-11-13 live 工具栏项 + moveFace/transform/splitPart 已翻 full + 右键菜单三项（选择过滤/创建选定内容/选择其他）+ W26 面混合 + S3 逐命令残项六项（v1.81 对称、AX-01 拔模；S4b Stage-2 Midline/Transform 启用后共 60，不多不少）', () => {
     const gatedIds = Object.keys(TOOL_CAPABILITIES)
       .filter((id) => TOOL_CAPABILITIES[id] === 'gated')
       .sort();
@@ -120,6 +121,53 @@ describe('TOOL_CAPABILITIES 初始 gated 集合（spec §5）', () => {
     for (const capability of Object.values(TOOL_CAPABILITIES)) {
       expect(['full', 'gated']).toContain(capability);
     }
+  });
+});
+
+// S4b Stage-2（2026-12-13，本分支）：仅为运行产品 E2/E3 启用入口；Midline
+// 仍为 v1-equivalent、Transform 仍为 translation-only，账本记 partial 而非
+// full parity。其余未接 v2 写路径的命令必须继续 fail-closed。
+describe('S4b Stage-2 入口启用（Midline / Transform）', () => {
+  it('两个命令已从 v2 disabled set 移除，其余禁用命令保持 fail-closed', () => {
+    expect(SKETCH_V2_DISABLED_COMMANDS.has('Sketch.Midline')).toBe(false);
+    expect(SKETCH_V2_DISABLED_COMMANDS.has('sketchTransform')).toBe(false);
+    expect(SKETCH_V2_DISABLED_COMMANDS.size).toBe(16);
+    for (const id of [
+      'Sketch.Offset',
+      'Sketch.Slot',
+      'Sketch.Fillet',
+      'Sketch.Chamfer',
+      'Sketch.Constraint.Pierce',
+      'Sketch.Bezier',
+      'sketchUse',
+      'sketchInsertDxf',
+      'sketchConstruction',
+      'sketchCopy',
+      'sketchPaste',
+    ]) {
+      expect(SKETCH_V2_DISABLED_COMMANDS.has(id), `${id} 必须保持禁用`).toBe(true);
+    }
+  });
+
+  it('能力档位为 full，无 gated 引导，并有作用域注记', () => {
+    expect(TOOL_CAPABILITIES.sketchMidline).toBe('full');
+    expect(TOOL_CAPABILITIES.sketchTransform).toBe('full');
+    expect(isGated('sketchMidline')).toBe(false);
+    expect(isGated('sketchTransform')).toBe(false);
+    expect(CAPABILITY_GUIDANCE.sketchMidline).toBeUndefined();
+    expect(CAPABILITY_GUIDANCE.sketchTransform).toBeUndefined();
+    expect(capabilityScopeNoteOf('sketchMidline')).toBeDefined();
+    expect(capabilityScopeNoteOf('sketchTransform')).toBeDefined();
+    // 同族其余未启用项仍 gated。
+    expect(isGated('sketchOffset')).toBe(true);
+    expect(isGated('sketchFillet')).toBe(true);
+    expect(isGated('sketchBezier')).toBe(true);
+    expect(isGated('sketchUse')).toBe(true);
+    expect(isGated('sketchInsertDxf')).toBe(true);
+    expect(isGated('sketchConstruction')).toBe(true);
+    expect(isGated('sketchSlot')).toBe(true);
+    expect(isGated('sketchChamfer')).toBe(true);
+    expect(isGated('sketchPierce')).toBe(true);
   });
 });
 

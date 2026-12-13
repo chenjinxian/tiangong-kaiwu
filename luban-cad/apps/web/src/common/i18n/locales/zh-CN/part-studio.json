@@ -2268,10 +2268,6 @@
       "title": "圆锥曲线（gated）",
       "message": "v2 草图契约已包含 conic 实体，但圆锥曲线工具在当前构建未注册/未启用（默认 off；求解/显示/CCB 待完成）；点击不会写入数据。"
     },
-    "sketchMidline": {
-      "title": "中点线（规划中）",
-      "message": "中点线创建变体尚未接入；可先画线并用「中点」约束替代，后续里程碑提供。"
-    },
     "sketchEllipse": {
       "title": "椭圆（未支持）",
       "message": "椭圆需要新的椭圆实体类型及求解器/后端支持，当前草图契约只含线/圆/弧/样条；点击不会写入数据。"
@@ -2315,10 +2311,6 @@
     "sketchUse": {
       "title": "使用（S4 规划中）",
       "message": "使用/投影的 v1 逻辑已实现，但 v2 编辑路径尚未实现（S4d），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
-    },
-    "sketchTransform": {
-      "title": "变换（S4 规划中）",
-      "message": "草图变换的 v1 gizmo 逻辑已实现，但 v2 写路径尚未实现（S4b），产品入口按 ADR-FT-08 S3 禁用；点击不会写入数据。"
     },
     "sketchInsertDxf": {
       "title": "插入 DXF 或 DWG（S4 规划中）",
@@ -2396,6 +2388,14 @@
       "sketchSlot": {
         "available": "单条直线中线的槽轮廓（两条平行边界 + 两端半圆帽），默认 Ø20、Ø 尺寸驱动宽度、原中线保留、一次 updateSketch 可撤销",
         "notImplemented": "多段连续链、圆弧/整圆中线、闭合环槽、多条独立曲线联动等宽槽（尚未采到 live 交互证据，工具内诚实拒收）"
+      },
+      "sketchMidline": {
+        "available": "中点线（v1-equivalent）：首击中点、次击端点，单批生成中点线、可见点与中点约束，可一次撤销；构造模式下线为构造线",
+        "notImplemented": "未复制 live 的自动焊接（auto-weld）及其它自动约束/推断；SK-C02 live/1:1 未采集；产品 E2/E3 未执行"
+      },
+      "sketchTransform": {
+        "available": "草图变换仅平移：选中 normal 用户曲线（line/circle/arc/fitSpline）及其共享顶点同批更新，一次确认一次撤销",
+        "notImplemented": "旋转/缩放/复制未实现；construction/annotation、external/relation、conic/ellipse/bezier 等选择 fail-closed；SK-E09 live/1:1 未采集；产品 E2/E3 未执行"
       }
     }
   },

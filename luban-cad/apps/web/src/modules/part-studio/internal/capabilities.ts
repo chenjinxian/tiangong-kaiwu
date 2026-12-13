@@ -71,8 +71,9 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   sketchText: 'gated', // 草图文本（字体 provider/许可未闭）
   sketchConic: 'gated', // 草图圆锥曲线（v2 schema default off；求解/显示/证据 pending）
   // 2026-11-13 live 飞菜单盘点（136-flyout-*）：Onshape 草图下拉变体全量登记。
-  // ADR-FT-08 S3：v2 写路径未实现（S4），产品入口禁用/引导。
-  sketchMidline: 'gated',
+  // S4b Stage-2（2026-12-13，本分支）：Midline 已完成 v2 接线并解除入口禁用；
+  // 仅 v1-equivalent，作用域/证据 caveat 见 CAPABILITY_SCOPE_NOTES。
+  sketchMidline: 'full',
   sketchEllipse: 'gated', // 椭圆（新实体类型/求解器/后端未实现）
   sketchEllipseArc: 'gated', // 椭圆弧（同上）
   sketchSplineControlPoints: 'gated', // 样条控制点（控制点创建模式未实现）
@@ -92,7 +93,10 @@ export const TOOL_CAPABILITIES: Record<string, Capability> = {
   sketchFillet: 'gated', // 草图圆角（v1 Sketch.Fillet 已实现；v2 写路径 S4）
   sketchBezier: 'gated', // 贝塞尔（v1 Sketch.Bezier 四点逻辑已实现；v2 写路径 S4）
   sketchUse: 'gated', // 使用/投影（v1 Use 叠加已实现；v2 编辑路径 S4）
-  sketchTransform: 'gated', // 草图变换（v1 gizmo 已实现；v2 写路径 S4）
+  // S4b Stage-2（2026-12-13，本分支）：Transform 已完成 v2 translation-only
+  // 接线并解除入口禁用；无 rotate/scale/copy，作用域 caveat 见
+  // CAPABILITY_SCOPE_NOTES。
+  sketchTransform: 'full',
   sketchInsertDxf: 'gated', // 插入 DXF 或 DWG（v1 导入已实现；v2 写路径 S4）
   sketchConstruction: 'gated', // 构造切换（v1 切换已实现；v2 无 entityClass 写路径，S4）
   // 2026-11-13 工具栏 live 全量对拍：草图约束飞菜单补齐 live 全 14 变体；
@@ -237,11 +241,9 @@ export const CAPABILITY_GUIDANCE: Record<string, CapabilityGuidance> = {
   sketchFillet: guidanceFor('sketchFillet'),
   sketchBezier: guidanceFor('sketchBezier'),
   sketchUse: guidanceFor('sketchUse'),
-  sketchTransform: guidanceFor('sketchTransform'),
   sketchInsertDxf: guidanceFor('sketchInsertDxf'),
   sketchConstruction: guidanceFor('sketchConstruction'),
   // ADR-FT-08 S3：无 v2 写路径的工具产品禁用（v1 逻辑保留，S4 补 v2）。
-  sketchMidline: guidanceFor('sketchMidline'),
   sketchSlot: guidanceFor('sketchSlot'),
   sketchChamfer: guidanceFor('sketchChamfer'),
   sketchPierce: guidanceFor('sketchPierce'),
@@ -277,6 +279,18 @@ export const CAPABILITY_SCOPE_NOTES: Record<string, CapabilityScopeNote> = {
   sketchSlot: {
     availableKey: 'partStudio.capabilities.scope.sketchSlot.available',
     notImplementedKey: 'partStudio.capabilities.scope.sketchSlot.notImplemented',
+  },
+  // S4b Stage-2（2026-12-13，本分支）：入口已启用以运行产品 E2/E3；仅
+  // v1-equivalent，SK-C02 live/1:1 未采集，自动焊接（auto-weld）未复制。
+  sketchMidline: {
+    availableKey: 'partStudio.capabilities.scope.sketchMidline.available',
+    notImplementedKey: 'partStudio.capabilities.scope.sketchMidline.notImplemented',
+  },
+  // S4b Stage-2（2026-12-13，本分支）：入口已启用以运行产品 E2/E3；仅
+  // translation-only，无 rotate/scale/copy，SK-E09 live/1:1 未采集。
+  sketchTransform: {
+    availableKey: 'partStudio.capabilities.scope.sketchTransform.available',
+    notImplementedKey: 'partStudio.capabilities.scope.sketchTransform.notImplemented',
   },
 };
 

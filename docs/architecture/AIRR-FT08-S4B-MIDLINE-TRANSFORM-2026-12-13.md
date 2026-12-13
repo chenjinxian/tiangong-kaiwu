@@ -1,11 +1,13 @@
-# AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（E1 implemented + E2 test-only integration PASS；Owner 2026-12-13 第二轮授权产品接线/启用，已授权待实施）
+# AIRR FT-08 / S4b — Midline 与 Transform v2 规划器（E1 implemented + E2 test-only integration PASS；Stage-1 接线已提交 + Stage-2 入口已在本分支启用，产品 E2/E3 pending）
 
 > **状态：E1 规划器已于 2026-12-13 实现（Midline + translation-only Transform）；**
 > **E2 test-only 规划器集成已于 2026-12-13 通过（2 passed/20.0s）。**
 > **Owner 2026-12-13 按 D-S4B-01 B 授权（显式 v1-equivalent、非 1:1 caveat）。**
+> **Stage-1 工具接线已实现并提交；Stage-2 入口启用（disabled set 移除 +**
+> **capability full + scope notes）已在本分支 `feat/web-s4b-product-midline-transform`**
+> **落地，仅用于运行产品 E2/E3；尚未合并，证据通过前不得合并。**
 > **E2 是 test-only 页面适配器集成，不是产品 E2/UI、不是 live、不是 1:1 证据、**
-> **不是接口冻结、不是发布；工具当前保持禁用；产品接线/启用已授权待实施（§12）；**
-> **E3/live 证据与人类 QA 未执行；**
+> **不是接口冻结、不是发布；产品 E2/E3/live 证据与人类 QA 未执行；**
 > **S4b 未完成。** 本文件定义 S4b 的 v1-equivalent 规划器方案、
 > 门禁、测试与回滚；E1 静态证据见
 > `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`；E2 test-only 集成证据见
@@ -54,8 +56,9 @@
   `SketchEditBatchBuilder.build()` 的 shared 严格解析器通过。
 - 规划失败时 **零 RPC、零 `applyV2Edit`、零本地 head 前进**；后端失败全有或全无。
 - E1 阶段设备/工具禁用集、Ribbon、能力账本、`toolId` 注册不变；`Sketch.Midline`
-  与 `sketchTransform` 仍 fail-closed。产品接线/启用前也必须保持禁用，直到 §12
-  的 E2/E3 门通过。
+  与 `sketchTransform` 仍 fail-closed（E1 历史证据口径）。Stage-2 已按 §12 在
+  本分支工作区解除入口禁用，仅用于运行产品 E2/E3；产品 E2/E3 未执行前不得
+  合并/宣称完成。
 - 不新增 shared 字段/版本、不新增 RPC、不新增第二套写 API、不回落 v1
   `insertSketch/updateSketch`。
 - E1 时明确写出 E2/E3 **未执行**，不以单测冒充真栈；后续 E2 仅为 test-only
@@ -289,9 +292,13 @@ E2 TEST-ONLY PLANNER INTEGRATION PASS；本 AIRR §11）：
 ### 4.4 工具接线
 
 E1 只交付 **规划器 + 单测**，不改 `SketchMidlineTool` 的 `v2CommitKind`，不改
-Transform gizmo/命令。Owner 2026-12-13 第二轮授权 D-S4B-06 B：工具接线按 §12
-分阶段进行；入口启用/解除禁用必须等 paired gates + 产品 E2/E3 通过。接线阶段
-`SKETCH_V2_DISABLED_COMMANDS` 与 capability `gated` 仍保持不变。
+Transform gizmo/命令（E1 历史口径）。Owner 2026-12-13 第二轮授权 D-S4B-06 B：
+Stage-1 工具接线已提交（Midline v2 提交 + Transform gizmo v2 translation-only）；
+Stage-2 已在本分支工作区从 `SKETCH_V2_DISABLED_COMMANDS` 移除
+`Sketch.Midline`/`sketchTransform` 并将 capability 翻 full，仅供运行产品
+E2/E3。入口启用不等于 E2/E3 通过：证据未通过前不得合并；v1-equivalent
+（auto-weld 未复制）/translation-only（无 rotate/scale/copy）caveat 仍有效，
+账本记 `partial`。
 
 ---
 
@@ -373,10 +380,11 @@ Transform 用例：
   冷重开（见 §7.5）。**环境不是隔离 compose 栈/fresh DB：只有 Vite 与新建 Hub
   项目隔离；这是 test-only 页面适配器集成，不是产品 E2/UI、不是 live、不是工具启用，
   也不是 1:1；页面 sessionId 为合成值，不是真实租约。**
-- **E2 产品/工具路径：未执行/未接线**。工具当前未启用；无 Ribbon/UI 手势可测。
-  接线按 D-S4B-06 B 分阶段；入口启用/解除禁用前不得越过 paired gates +
-  产品 E2/E3。
-- **E3 产品 e2e：未执行**。工具仍禁用；无产品路径可测。
+- **E2 产品/工具路径：未执行**。Stage-1 接线已提交；Stage-2 入口已在
+  `feat/web-s4b-product-midline-transform` 分支工作区启用，Ribbon/工具手势
+  可测，但产品 E2 尚未由独立 runner 执行/签收。证据通过前不得合并。
+- **E3 产品 e2e：未执行**。入口已在本分支启用以运行产品 E2/E3；E3 仍需
+  output ON 与独立 runner，未执行。
 - 未执行项一律写“未执行”，不得写 PASS。
 
 ### 7.3 SK-C02 live 采集清单（Midline）
@@ -466,7 +474,7 @@ Transform 用例：
 | midpoint binding solver 映射（E2 test-only 已证本 fixture；其它形状/约束未证） | E2 gate；失败零写；不得拆批/无约束线/回落 v1 |
 | 共享顶点/外部 owner | all-owner 展开 + 稳定 fail-closed；不得部分移动 |
 | v1 与 v2 端点模型不同 | 明确登记差异；以 v2 完整性优先，不为对齐 v1 放宽 |
-| 工具误启用 | 接线阶段保持禁用集/Ribbon；启用时按门禁变更并用单测 + grep 钉死 |
+| 工具误启用/过度宣称 | Stage-2 变更以单测钉死（disabled set 无 Midline/Transform、capability full、其余命令仍 fail-closed），scope notes/账本记 `partial` + v1-equivalent/translation-only caveat；产品 E2/E3 未过前不得合并 |
 | 过度宣称 | 账本不动；真栈未执行写“未执行”；不写 full/supported |
 
 **不宣称**：本文件不宣称 S4b 完成、Midline/Transform 可用、Onshape 1:1、
@@ -487,14 +495,17 @@ Transform 用例：
 | E1 实现 | **2026-12-13 已实现**（Midline 18 + Transform 51 单测；edit-tools 47 回归；web 全量 272 files/4993 tests、`tsc --noEmit`、targeted eslint 通过；证据见 `../evidence/S4B-WEB-PLANNERS-STATIC-2026-12-13.md`） |
 | 独立技术复核 | **已完成；发现项（arc co-owner 顺序、malformed 输入守卫、early op cap/Map、tautological idMap 断言、co-owner kind 白名单）修复后复核通过；不替代人类 QA/owner 签字** |
 | E2 test-only 规划器集成 | **PASS（2026-12-13）**：独立 spec/config/runner（`9455ebaed9`）；既有 release stack（291xx 代理）+ candidate MS（local, non-release）；2 passed/20.0s；A–E、undo/redo、零长失败零写、push、冷重开；证据见 `../evidence/S4B-TESTONLY-E2-PLANNERS-2026-12-13.md`。**非产品 E2/UI、非 live、非 1:1、非隔离栈/fresh DB；gates 为 operator 声明；合成页面 session 不是真实租约** |
-| E3/live/QA | **未执行/未签**（工具仍禁用/未接线；SK-C02/SK-E09 live `not-collected`） |
-| 结论 | **E1 implemented + E2 test-only planner integration PASS；产品接线/启用已获 Owner 2026-12-13 授权但尚未完成；产品 E2/E3/live/1:1/release/人类 QA 仍未完成** |
+| Stage-2 入口启用 | **已在本分支落地（未合并）**：`SKETCH_V2_DISABLED_COMMANDS` 移除 `Sketch.Midline`/`sketchTransform`；capability `full`；scope notes/账本保留 v1-equivalent（auto-weld 未复制）/translation-only（无 rotate/scale/copy）caveat，账本状态 `partial`；单测钉死其余命令仍 fail-closed |
+| E3/live/QA | **未执行/未签**（入口已在分支启用；SK-C02/SK-E09 live `not-collected`；产品 E2/E3 未执行） |
+| 结论 | **E1 implemented + E2 test-only planner integration PASS；Stage-1 接线已提交 + Stage-2 入口已在本分支启用（仅用于运行产品 E2/E3）；产品 E2/E3/live/1:1/release/人类 QA 仍未完成，证据通过前不得合并** |
 
 ---
 
 ## 12. 产品接线/启用 addendum（Owner 2026-12-13 第二轮授权）
 
-> 本节只记录实现授权与边界，不宣称已实现或已通过。依据
+> 本节记录实现授权与边界。**实施状态（2026-12-13）：Stage-1 工具接线已实现并
+> 提交；Stage-2 入口启用已在本分支落地（仅用于运行产品 E2/E3，未合并）。**
+> 产品 E2/E3 未执行/未签收，启用不等于通过；证据通过前不得合并。依据
 > `OWNER-AUTHORIZATION-2026-12-13.md` 与 D-S4B-06 B。
 
 ### 12.1 分阶段范围
@@ -503,9 +514,11 @@ Transform 用例：
    （新增 per-commit draftKey，避免 `mergeSketchEditIdMap` 冲突）；Transform 接入
    `SketchPatternGizmo` 的 v2 translation-only 分支与工具准入；所有写仍走
    `commitSketchV2EditPlan` → `applyV2Edit`，一次确认一个批次/一个 undo。
-2. **Stage 2（启用）**：仅在候选栈产品 E2/E3 通过后，从
+2. **Stage 2（启用）**：本分支工作区已从
    `SKETCH_V2_DISABLED_COMMANDS` 移除 `Sketch.Midline` / `sketchTransform`，
-   更新 capability 与 scope note（Midline v1-equivalent；Transform 仅平移）。
+   更新 capability 与 scope note（Midline v1-equivalent；Transform 仅平移），
+   **仅用于运行候选栈产品 E2/E3**。该变更尚未合并；只有产品 E2/E3
+   证据通过并由独立 runner/QA 签收后才可合并，否则恢复禁用集。
 3. **明确不做**：rotate/scale/copy、relation/external/projected/imported 选择、
    第二套写 API/选择/undo、shared/backend/native 变更。
 

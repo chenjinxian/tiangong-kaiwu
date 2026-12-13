@@ -497,16 +497,18 @@ describe('W23 草图变体群组：主钮=最近使用变体（live 2026-11-17�
   });
 });
 
-// ── ADR-FT-08 S3：无 v2 写路径的草图命令禁用（disabled set）──────────────
+// ── ADR-FT-08 S3 / S4b Stage-2：草图 disabled set ────────────────────────
 // `web-sketch-v2/v1-write-disabled`：Sketch.Offset/Slot/Fillet/Chamfer/
-// Constraint.Pierce/Midline/Bezier、sketchUse/sketchTransform/sketchInsertDxf/
-// sketchConstruction 等入口禁用；含禁用变体的飞菜单仍可打开，禁用行不可激活。
-describe('S3 草图 disabled set（无 v2 写路径的命令禁用）', () => {
+// Constraint.Pierce/Bezier、sketchUse/sketchInsertDxf/sketchConstruction 等
+// 入口禁用；含禁用变体的飞菜单仍可打开，禁用行不可激活。S4b Stage-2
+// （2026-12-13）已从 disabled set 移除 Sketch.Midline/sketchTransform，本组
+// 用例同时钉死二者可激活、其余禁用项不回归。
+describe('S3/S4b 草图 disabled set（未接 v2 的命令禁用；Midline/Transform 已启用）', () => {
   function button(name: string): HTMLButtonElement {
     return screen.getByRole('button', { name }) as HTMLButtonElement;
   }
 
-  it('主钮/箭头禁用；飞菜单内禁用变体行不可激活；同组可用变体照常运行', async () => {
+  it('主钮/箭头禁用；飞菜单内禁用变体行不可激活；Midline/Transform 已启用', async () => {
     const user = userEvent.setup();
     render(<Ribbon />);
     act(() => usePartStudioStore.getState().enterSketch('sk-1'));
@@ -531,16 +533,16 @@ describe('S3 草图 disabled set（无 v2 写路径的命令禁用）', () => {
     expect(mocks.toolsRun).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'Escape' });
 
-    // 中点线（Sketch.Midline）禁用；同菜单的线主行（v2 可用）照常激活。
+    // S4b Stage-2：中点线（Sketch.Midline）已启用，选行投真实工具。
     await user.click(button('线 ▾'));
     const lines = screen.getByRole('menu', { name: '线' });
     const midline = within(lines).getByRole('menuitem', { name: '中点线' }) as HTMLButtonElement;
-    expect(midline.disabled).toBe(true);
-    await user.click(within(lines).getByRole('menuitem', { name: '线' }));
-    expect(mocks.toolsRun).toHaveBeenCalledWith('Sketch.Line');
+    expect(midline.disabled).toBe(false);
+    mocks.toolsRun.mockClear();
+    await user.click(midline);
+    expect(mocks.toolsRun).toHaveBeenCalledWith('Sketch.Midline');
 
-    // R2：重挂独立 capability（sketchBezier/sketchTransform）后 S3 禁用不变——
-    // 贝塞尔与变换在飞菜单内保持禁用且零 tools.run（不是 gated 引导放行）。
+    // 贝塞尔（sketchBezier）仍禁用且零 tools.run（不是 gated 引导放行）。
     await user.click(button('样条 ▾'));
     const spline = screen.getByRole('menu', { name: '样条' });
     const bezier = within(spline).getByRole('menuitem', { name: 'Bezier' }) as HTMLButtonElement;
@@ -550,12 +552,16 @@ describe('S3 草图 disabled set（无 v2 写路径的命令禁用）', () => {
     expect(mocks.toolsRun).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'Escape' });
 
+    // S4b Stage-2：变换（sketchTransform）已启用；选行只开 canvas gizmo
+    // 会话（kind='transform'），不投 PrimitiveTool、零 tools.run。
     await user.click(button('线性阵列 ▾'));
     const patterns = screen.getByRole('menu', { name: '线性阵列' });
     const transform = within(patterns).getByRole('menuitem', { name: '变换' }) as HTMLButtonElement;
-    expect(transform.disabled).toBe(true);
+    expect(transform.disabled).toBe(false);
+    mocks.toolsRun.mockClear();
     await user.click(transform);
     expect(mocks.toolsRun).not.toHaveBeenCalled();
+    expect(usePartStudioStore.getState().sketch.pattern).toEqual({ kind: 'transform' });
   });
 });
 

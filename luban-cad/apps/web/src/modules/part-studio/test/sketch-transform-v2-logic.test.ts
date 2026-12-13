@@ -3,7 +3,8 @@
  * Licensed under the MIT License.
  *
  * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：
- * 草图 v2 translation-only Transform 产品接线（工具入口仍禁用）的纯逻辑证据。
+ * 草图 v2 translation-only Transform 产品接线的纯逻辑证据；Stage-2
+ * （2026-12-13，本分支）已解除入口禁用以运行产品 E2/E3（仍非 1:1）。
  *
  * 覆盖：
  * - 选择准入（薄包装 `resolveSketchV2TransformSelection`）：空/混合/point-only/
@@ -16,8 +17,8 @@
  *   pin 失效/规划失败/服务端失败/传输异常全部零重试、无 legacy applyUpdate、
  *   零第二写 API；选择拒绝时不发送。
  *
- * 本文件是 jsdom/纯逻辑证据，不是产品 E2/E3、真栈 undo/冷开证据，也不解除
- * 工具禁用；不测试 rotate/scale/copy/relation。
+ * 本文件是 jsdom/纯逻辑证据，不是产品 E2/E3、真栈 undo/冷开证据；产品
+ * E2/E3 仍待独立 runner。不测试 rotate/scale/copy/relation。
  */
 
 import { describe, expect, it, vi, type Mock } from 'vitest';

@@ -180,7 +180,8 @@ export abstract class SketchCreateTool extends PrimitiveTool {
    * C2-W04：本工具是否已有 v2 写路径，以及精确工具种类（分派/稳定码族）。
    * - `'line'`：SketchLineTool（连续链共享端点）；
    * - `'midline'`：SketchMidlineTool（S4b Stage-1 接线；line+point+midpoint
-   *   单批；工具入口仍禁用，见 `sketch-v2-disabled-commands.ts`）；
+   *   单批；Stage-2 已解除入口禁用以运行产品 E2/E3，仍为 v1-equivalent，
+   *   见 `sketch-v2-disabled-commands.ts`）；
    * - `'rectangle'` / `'centerRectangle'` / `'alignedRectangle'`；
    * - `'circle'` / `'perimeterCircle'`；
    * - `'arc3Point'` / `'centerArc'` / `'polygonInscribed'` / `'polygonCircumscribed'`。
@@ -253,9 +254,9 @@ export abstract class SketchCreateTool extends PrimitiveTool {
 
   public override async onPostInstall(): Promise<void> {
     await super.onPostInstall();
-    // ADR-FT-08 S3：禁用集内的创建命令安装即退出。Midline 虽已 Stage-1 接线
-    // v2 提交（S4b §12.1），入口在产品 E2/E3 通过前仍保持禁用；Bezier 无 v2
-    // 写路径。其余创建工具 toolId 不在禁用集，行为逐字不变。绕过 Ribbon 的
+    // ADR-FT-08 S3：禁用集内的创建命令安装即退出。Midline 已于 S4b Stage-2
+    // 从禁用集移除（入口启用以运行产品 E2/E3）；Bezier 仍无 v2 写路径。
+    // 其余创建工具 toolId 不在禁用集，行为逐字不变。绕过 Ribbon 的
     // 程序化/快捷键激活同样 fail-closed，不进入任何写准备。
     if (isSketchV2DisabledCommand(this.toolId)) {
       this._notify(sketchV2DisabledCommandMessage(this.toolId), OutputMessagePriority.Error);
@@ -1060,7 +1061,7 @@ export class SketchMidlineTool extends SketchCreateTool {
   public static override toolId = 'Sketch.Midline';
   public static override iconSpec = 'icon-midline';
   protected readonly sketchKind = 'line';
-  /** S4b Stage-1：Midline v2 提交接线（工具入口仍 fail-closed）。 */
+  /** S4b Stage-1 接线；Stage-2 入口启用（产品 E2/E3 pending）。 */
   protected override readonly v2CommitKind = 'midline' as const;
   protected readonly requiredPoints = 2;
   protected readonly promptKeys = [

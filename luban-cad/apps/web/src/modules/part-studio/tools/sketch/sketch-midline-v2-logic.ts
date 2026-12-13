@@ -3,7 +3,8 @@
  * Licensed under the MIT License.
  *
  * S4b Stage-1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §12.1）：
- * `Sketch.Midline` 的 v2 提交接线（工具仍禁用；不注册新工具/toolId）。
+ * `Sketch.Midline` 的 v2 提交接线（Stage-2 已启用在分支运行产品 E2/E3；
+ * 仍为 v1-equivalent，不注册新工具/toolId）。
  *
  * 边界（硬约束）：
  * - **只做接线，不复制第二套写管道**：`planSketchV2Midline`（E1 规划器）→
@@ -17,8 +18,9 @@
  * - 规划失败 → 稳定 `web-sketch-v2-edit/midline-*` code + `zeroWrite: true`；
  *   在派发前返回，零 RPC、零本地推进，不部分发送。
  * - 稳定 entity/vertex/constraint ID 只来自服务端 idMap；本模块不铸造持久 ID。
- * - 不写 store、不新增 undo 状态机；工具入口仍由
- *   `sketch-v2-disabled-commands.ts` fail-closed，直到产品 E2/E3 通过。
+ * - 不写 store、不新增 undo 状态机；Stage-2 已从
+ *   `sketch-v2-disabled-commands.ts` 移除工具入口，仅供运行产品 E2/E3；
+ *   证据通过前不得合并/宣称完成。
  * - **不含 v1 auto-weld**：v1 `commitAnchors` 还会经 `autoWeldConstraints` 为
  *   落在既有端点坐标上的新端点补 coincident；Stage-1 固定 3 op 计划不复刻该
  *   推断。因此本切片只宣称有限 Midline v2 接线，不构成更广的 v1-equivalent

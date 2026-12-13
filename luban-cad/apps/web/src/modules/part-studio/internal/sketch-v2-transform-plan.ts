@@ -4,7 +4,8 @@
  *
  * S4b E1（AIRR-FT08-S4B-MIDLINE-TRANSFORM-2026-12-13 §4.2/§7）：
  * 草图 v2 **translation-only Transform 纯规划器**（v1-equivalent 子集，
- * 非 1:1；工具/入口保持禁用）。
+ * 非 1:1；入口于 S4b Stage-2 启用仅供产品 E2/E3，见
+ * `sketch-v2-disabled-commands.ts`）。
  *
  * 边界（硬约束）：
  * - 输入 = 严格解析后的 `SketchDesignV2Read` + canonical `lbid_` 曲线选择 +
@@ -22,8 +23,8 @@
  * - 只产出 `updateEntity` 步骤，按 canonical entity id 升序固定请求顺序；
  *   无 createEntity/约束 op，因此没有新身份（idMap 为空）。
  * - S4b Stage-1 起由 `tools/sketch/sketch-transform-v2-logic.ts` 消费
- *   （入口准入/预览/提交接线）；工具入口仍由 `SKETCH_V2_DISABLED_COMMANDS`
- *   禁用，直到产品 E2/E3 通过。本模块仍不写 store/禁用集/能力账本。
+ *   （入口准入/预览/提交接线）；Stage-2 已解除入口禁用仅供产品 E2/E3，
+ *   证据未通过前不得合并/宣称完成。本模块仍不写 store/禁用集/能力账本。
  */
 
 import {

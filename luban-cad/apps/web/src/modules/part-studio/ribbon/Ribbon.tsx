@@ -142,7 +142,8 @@ export function useToolActivation(
         return;
       // S4b Stage-1：Transform 的 v2 选择准入在 gizmo action 确定后校验
       // （`SketchPatternGizmoEnforced`）；Ribbon 只写会话态，不按 relations
-      // 模式猜路径。禁用集检查仍在本函数开头 fail-closed。
+      // 模式猜路径。Transform 已于 Stage-2 从禁用集移除（入口供产品 E2/E3）；
+      // 其余禁用命令仍在本函数开头 fail-closed。
       store.startSketchPattern(
         id === 'sketchCircularPattern'
           ? 'circular'

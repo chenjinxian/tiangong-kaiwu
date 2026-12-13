@@ -13,7 +13,8 @@
  * - 失败/零写：缺失/重复/非有限输入、退化零长/计算溢出、非法 construction、
  *   非法/重复 draftKey —— 全部 `zeroWrite: true` 且无 plan。
  * - 本文件是纯逻辑 E1 证据，不是真栈创建/持久化/求解/undo 证据，也不是
- *   Onshape 1:1 或 E2/E3 证据；Midline 工具保持禁用。
+ *   Onshape 1:1 或 E2/E3 证据；Midline 入口已在 S4b Stage-2 启用于分支
+ *   供产品 E2/E3，但本文件不构成产品证据。
  */
 
 import { describe, expect, it } from 'vitest';

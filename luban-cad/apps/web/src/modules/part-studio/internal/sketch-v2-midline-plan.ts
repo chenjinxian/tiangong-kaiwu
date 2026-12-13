@@ -6,12 +6,14 @@
  * 草图 v2 **Midline（中点线）v1-equivalent 纯规划器**。
  *
  * 状态（不得过度宣称）：
- * - Owner 2026-12-13 仅授权 E1（D-S4B-01 B / D-S4B-02）：这是 v1-equivalent
- *   规划器，不是 Onshape 1:1 证据、不是 E2/E3、不是接口冻结，也不启用工具。
- * - `Sketch.Midline` 仍在禁用集（`sketch-v2-disabled-commands.ts`）且 capability
- *   仍为 `gated`；S4b Stage-1 起仅由 `tools/sketch/sketch-midline-v2-logic.ts`
- *   在禁用入口之后接线（每次提交覆盖 per-commit draftKey），不直接触达
- *   Ribbon/store/能力账本。
+ * - Owner 2026-12-13 授权 E1（D-S4B-01 B / D-S4B-02）与产品接线/启用：
+ *   这是 v1-equivalent 规划器，不是 Onshape 1:1 证据、不是 E2/E3、不是接口
+ *   冻结；Stage-2 入口启用仅供运行产品 E2/E3。
+ * - `Sketch.Midline` 已于 S4b Stage-2 从禁用集
+ *   （`sketch-v2-disabled-commands.ts`）移除且 capability 为 `full`（scope
+ *   note 保留 v1-equivalent/auto-weld 未复制 caveat）；提交只经
+ *   `tools/sketch/sketch-midline-v2-logic.ts` 的 per-commit draftKey 接线，
+ *   本规划器不直接触达 Ribbon/store/能力账本。
  *
  * v1 事实（`SketchCreateTool.ts:1026-1064`，AIRR §3.2）：
  * - 首击中点 M、次击端点 A，B = 2M − A；产出 line + 可见 point + midpoint
