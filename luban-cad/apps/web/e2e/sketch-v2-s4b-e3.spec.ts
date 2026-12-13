@@ -2830,8 +2830,11 @@ test.describe('S4b product E3: output ON, Transform/Midline, RegionRefV2 extrude
         notRunCells.push('C1 cold reopen');
       } else {
         const finalDesign = await readDesign(page, ctx, sketchElementId);
-        expect(finalDesign, 'the pre-push sketch head must be the rectangle-only head')
-          .toEqual(designBeforeExtrude);
+        expectSketchContentUnchanged(
+          finalDesign,
+          designBeforeExtrude,
+          'the pre-push sketch content must be the rectangle-only head',
+        );
         const finalReady = await waitOutputReadyAtHead(
           page, ctx, sketchElementId, finalDesign, 'pre-push output',
         );
