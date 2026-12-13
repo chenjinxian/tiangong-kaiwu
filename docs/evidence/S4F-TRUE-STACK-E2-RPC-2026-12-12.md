@@ -1,7 +1,8 @@
 # S4f 真栈 E2 证据：v2 RPC 读写/零写/重开（2026-12-12）
 
 > **状态：E2/E3 source-mode 证据（v2 RPC、create/extrude、mirror 正例）+ candidate**
-> **artifact-layout (local, non-release) 复跑（E2/E3、mirror 全量正例+负例、solver 冲突零写）；**
+> **artifact-layout (local, non-release) 复跑（E2/E3、mirror 全量正例+负例、solver 冲突零写、**
+> **output 原因/RegionRefV2 10-cell 负例矩阵、冗余警告成功路径）；**
 > **release artifact-mode、人类 QA 未完成；不是 S4f 完成、不是产品启用、不是能力**
 > **`supported/full`、不是发布。S4a 规划器未接线，本证据不证明 S4a 工具可用。**
 >
@@ -194,9 +195,50 @@
   PASS 行：`[sketch-v2] PASS: v2 read + enforce create/update/delete + zero-write negatives (incl. solver conflict) + reopen + 1.0.5 output/Region ECSql`。
   `expectNoWrite` 对 Sketch 行/aspect/journal/Naming/output 五组 ECSql 全部 `toEqual`；
   冲突负例与 stale/hash/cross-scope/legacy 负例均通过，设计头保持 4/4/4。
-- 冗余约束（`REDUNDANT_OKAY`，warning 非失败）**未覆盖**；不得把本负例写成冗余零写。
+- 本负例是零写拒收；冗余约束（`REDUNDANT_OKAY`，warning 非失败）是**成功非零写**路径，
+  单独矩阵见 §4.6；不得把两者混写或把冗余写成零写。
 
-### 4.6 认证、清理与非宣称
+### 4.6 Output 原因 / RegionRefV2 消费 / 冗余约束矩阵（candidate artifact-layout）
+
+> 本小节为 test-only 证据：同一 candidate artifact-layout 真栈、扩展后的 E2/E3 spec；
+> 不是 release artifact-mode、不是人类 QA，也不把 S4F-05/08/11 标为完成。
+
+- E2（`sketch-v2-rpc.spec.ts`）扩展：
+  - `getSketchV2Output` 读原因：fixture 草图（无输出）、未知 element id、伪造 partStudioId 均返回
+    `{kind:'unavailable', code:'sketch/output-unavailable', reason:'missing'}`，无部分输出；
+    读路径零写以 Sketch/SketchDesign/全部 OpLog/NamedRecord/OutputRecord 行 deep-equal 断言。
+  - 冗余约束批（reopen 后追加）：fix 线起点 vertex + 该线重复 horizontal + 驱动水平尺寸 25 mm
+    start→end。结果为**成功（非零写）**：revision 4→5、journalSeq 4→5、4 个不同 constraint id；
+    CommandJournal receipt `solveStatus=solved`、`dof=0`、`resultOutputEligible=true`、diagnostic
+    `sketch/redundant-constraint`；持久化 bindings 逐字断言；`sketchDesignEdit` 投影
+    solveStatus solved/eligible true 且无 diagnostics；outputRevision 4、0 regions、outputEligible true、
+    validity solved/eligible。`applySketchEdit` 的 `SketchEditSuccessV2` 仍无 solve 字段
+    （`createSketchV2` success 另有 solve summary）；冗余只在内部（journal/output）可观察，
+    **没有**公共 `solve.redundant`。
+  - 该次 E2：**2 passed（1 auth setup + 1 E2 spec），18.8s（JSON 18.757s），无 429**。
+- E3（`sketch-v2-create-extrude.spec.ts`）扩展：
+  - ready output pins 与设计 head/scope 一致：output sketchId/rev/designHash 等于 design；
+    `output.scope` 与 design plane scope deep-equal；valid+eligible+solved。
+  - 六个语义 RegionRefV2 wrong-pin 单元：stale sketchRevision、stale designHash、wrong signature、
+    unknown regionId、foreign sketchId、wrong workspace scope —— 全部 `ok:false`，error 前缀
+    `sketch/output-unavailable`，persisted BIS/OpLog/NamedRecord/volume 零变化。
+  - 四个 wire-shape 单元：`rpc-v2/region-refs-pin-incomplete`、`rpc-v2/region-refs-duplicate`、
+    `rpc-v2/region-refs-legacy-overlap`、`rpc-v2/invalid-ref` —— 全部 `ok:false`，零写。
+  - 10-cell 精确 guard；合成的 web 形状 seed ref 与 UI extrude 后产品持久化的 feature
+    `regionRefs[0]` deep-equal。**未做**正例 direct apply/preview（direct-RPC 接受为推断）；
+    **未执行**区域选择 UI 手势。
+  - 欠约束 output reason 为 `under-constrained`，无 output key；直接 backend insertFeature 拒收
+    `sketch/output-unavailable ... not consumable (under-constrained)` 且零写（另观察到 UI 预提交门）。
+  - 冷重开 `regionRefs[0]` 全 pin：kind region/refVersion2/paramsVersion2/canonical sketchId+regionId/
+    signature/sketchRevision/designHash/完整 scope 与 output 相等；无 legacy regions/regionIndex。
+  - 该次 E3：**2 passed（1 auth setup + 1 E3 spec），35.3s（初次修复后运行）；snapshot-column
+    调整后最终复跑 2 passed/52.4s 总时长（spec 39.3s）；无 429**。
+- 剩余覆盖缺口：stale-revision reason 需要 `SKETCH_V2_OUTPUT_UNDO_GROUP=off` 栈变体；
+  not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/solve-mismatch/not-solved/
+  output-ineligible/tampered fixtures 未覆盖；公共 FeatureOpResult 仍只在 error 字符串暴露稳定码
+  （无结构化 reason）；区域选择 UI 手势未执行。**不得**据此把 S4F-05/08/11 标为完成。
+
+### 4.7 认证、清理与非宣称
 
 - E2/E3/mirror 正例与全量重跑窗口无 429，auth logins 200；全量 mirror 首次尝试的
   429 见 §4.4。候选 MS/代理已停止；候选目录保持本地/gitignored。
@@ -211,12 +253,17 @@
 - **E2 v2 RPC/gates：PASS（主运行 + 独立复跑）**，覆盖读/写/零写负例/重开/1.0.5 输出。
 - **E3 create/extrude：PASS（主运行+独立复跑）**：native 39-op 对齐后通过，覆盖 UI 草图→圆/fix/直径→output→extrude→undo/redo/冷重开/欠约束 fail-closed。
   **Mirror UI：正例 PASS（串行/清 session），candidate artifact-layout 全量正例+负例 PASS（3 expected/2.7m）**；首次全量尝试失败为 Hub 429/共享身份限流（harness），冷却后通过。
-- **Candidate artifact-layout (local, non-release)：E2 2 passed（17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s）、E3 create/extrude 2 passed（33.8s）、mirror 正例 2 passed（1.5m）与 mirror 全量正例+负例 3 expected（2.7m）通过**；
+- **Candidate artifact-layout (local, non-release)：E2 2 passed（基础 17.8s；solver-conflict 首次 18.6s、提交后 deep-equal 复跑 2 passed/20.2s；output 原因+冗余矩阵复跑 2 passed/18.8s）、E3 create/extrude 2 passed（33.8s；RegionRefV2 10-cell 负例矩阵 35.3s、最终复跑 2 passed/52.4s）、mirror 正例 2 passed（1.5m）与 mirror 全量正例+负例 3 expected（2.7m）通过**；
   仍非 release artifact、非 artifact-mode 发布、非人类 QA。E2 首次总时长约 187s（cold briefcase
   下载约 174s）后 editor open 超时，harness 需计入或预热。Solver 冲突零写已覆盖（deep-equal
-  复跑实际执行）；公共码仍是通用 `sketch/edit-batch-invalid`（内部稳定码在 error），冗余未覆盖。
+  复跑实际执行）；公共码仍是通用 `sketch/edit-batch-invalid`（内部稳定码在 error）。
+  Output 读原因（`missing`/`under-constrained`）、RegionRefV2 消费 10-cell 负例（6 语义 + 4 wire-shape，
+  均零写）与冗余 warning 成功路径（非零写）已覆盖；stale-reason（需 `UNDO_GROUP=off` 栈变体）、
+  not-v2/ambiguous/invalid-envelope/unsupported-version/scope-mismatch/solve-mismatch/not-solved/
+  output-ineligible/tampered 负例、公共结构化 reason 与区域选择 UI 手势仍未覆盖/未执行。
 - **S4f 仍未完成**：缺 1.92+/2.0 release 产物、D-A13 欠约束策略、output/undo 同批决策、
-  产品 gates 默认开启、独立 QA（人类）签收、release artifact-mode E2/E3 与 mirror 全量/负例。
+  产品 gates 默认开启、独立 QA（人类）签收、release artifact-mode E2/E3 与 mirror 全量/负例；
+  S4F-05/08/11 仅部分证据，不得标为完成。
 - **S4a 未由此启用**：S4a 规划器未接线；本证据不证明任何 S4a 工具可用。
 - **S5**：不受此 E2 结果影响，仍按 11 项前置 BLOCKED。
 
@@ -227,3 +274,8 @@
   本地/gitignored `dist-backend/` 区域，不提交。
 - 不宣称 S4/S5 完成、release artifact-mode/E3 全量通过、人类 QA 签收、能力 `supported/full`、
   接口冻结、Gate 变更或发布；不宣称 fixture 已提交或可公开展示。
+- 不宣称 S4F-05/08/11 完成：output 读原因矩阵仍不完整（stale 等未覆盖），RegionRefV2 无正例
+  direct apply/preview 证据、区域选择 UI 手势未执行，公共 FeatureOpResult 无结构化 reason。
+- 冗余约束是 warning 成功路径（非零写失败）；`applySketchEdit` 的 `SketchEditSuccessV2`
+  无 solve 字段（`createSketchV2` success 另有 solve summary），不得写成公共
+  `solve.redundant` 已提供。
