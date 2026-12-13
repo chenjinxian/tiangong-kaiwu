@@ -1017,87 +1017,157 @@ function finalizePlan(acc: PlanAccumulator): SketchV2ToolPlan {
 // Shared-vertex all-owner expansion (reuses C2-W05 drag role mapping)
 // =============================================================================
 
-interface MovedVertex {
+export interface SketchV2MovedVertex {
   readonly vertex: SketchVertex;
   readonly position: SketchPoint2;
 }
 
-/**
- * 把被移动端点在**所有** co-owner 上表达为同批 updateEntity，并做与 drag
- * 相同的一致性预检：
- * - 某 owner 的 role/kind 无法稳定映射 → 稳定 fail-closed；
- * - 派生 nominal 超出 `geometricClosureTolerance` → position-mismatch；
- * - 共享顶点被移动但并非所有 owner 都在本批更新 → incomplete-shared-move。
- * 单 owner 直接返回 target 更新。
- */
-function planSharedVertexUpdates(
-  design: SketchDesignV2Read,
-  targetEntityId: string,
-  targetGeometry: SketchEntityGeometry,
-  moved: MovedVertex | undefined,
-): { readonly ok: true; readonly geometries: Map<string, SketchEntityGeometry> } | { readonly ok: false; readonly issue: SketchV2EditToolIssue } {
-  const geometries = new Map<string, SketchEntityGeometry>([[targetEntityId, targetGeometry]]);
-  if (moved !== undefined && canPreserveVertex(moved.vertex)) {
-    const ownerIds = [
-      String(moved.vertex.ownerEntityId),
-      ...(moved.vertex.sharedOwners ?? []).map((owner) => String(owner.entityId)),
-    ];
-    for (const ownerId of ownerIds) {
-      if (ownerId === targetEntityId) continue;
-      const owner = entityById(design, ownerId);
-      if (owner === undefined) {
-        return {
-          ok: false,
-          issue: issue(
-            'web-sketch-v2-edit/missing-entity',
-            `vertices.${moved.vertex.id}.ownerEntityId`,
-            `shared vertex owner entity ${ownerId} is not present in the design`,
-          ),
-        };
-      }
-      if (owner.externalRefId !== undefined) {
-        return {
-          ok: false,
-          issue: issue(
-            'web-sketch-v2-edit/external-reference',
-            `entity:${ownerId}.externalRefId`,
-            'a shared vertex has an external owner entity and cannot be moved',
-          ),
-        };
-      }
-      const role = sketchVertexRoleForEntity(moved.vertex, ownerId as SketchEntityId);
-      if (role === undefined) {
-        return {
-          ok: false,
-          issue: issue(
-            'web-sketch-v2-edit/unmapped-role',
-            `vertices.${moved.vertex.id}.role`,
-            `shared vertex has no persisted role for owner entity ${ownerId}`,
-          ),
-        };
-      }
-      const mapped = mapRoleToGeometry(owner, role, moved.position);
-      if (!mapped.ok) {
-        return {
-          ok: false,
-          issue: mapped.reason === 'degenerate'
-            ? issue(
-                'web-sketch-v2-edit/degenerate-target',
-                `entity:${ownerId}.geometry`,
-                `moving ${owner.kind}/${JSON.stringify(role)} to the new endpoint is degenerate`,
-              )
-            : issue(
-                'web-sketch-v2-edit/unmapped-role',
-                `entity:${ownerId}.geometry`,
-                `cannot map ${owner.kind} role ${JSON.stringify(role)} to a shared vertex move`,
-              ),
-        };
-      }
-      geometries.set(ownerId, mapped.geometry);
-    }
-  }
+/** 共享顶点 all-owner 展开选项（缺省与 C2-W08 逐字同行为）。 */
+export interface SketchV2SharedVertexMoveOptions {
+  /**
+   * S4b Transform additive：co-owner 为 relation 生成实体时稳定拒绝
+   * （`relation-product-hidden`）。缺省 false，C2-W08 trim/extend 行为不变。
+   */
+  readonly rejectRelationOwners?: boolean;
+  /**
+   * S4b Transform additive：co-owner kind 白名单。缺省 undefined = 不限制
+   * （C2-W08 行为不变）；不在集合内 → `unsupported-entity`
+   * （reason `unsupportedCoOwnerKind`）。
+   */
+  readonly allowedCoOwnerKinds?: ReadonlySet<string>;
+  /**
+   * S4b Transform additive：两阶段角色顺序。`'frame'` 只映射 `center`
+   * （圆/弧框架角色），`'endpoint'` 映射其余角色；缺省 = 全部映射（C2-W08
+   * 行为不变）。Arc 的 endpoint 映射依赖 center 先落位，避免同一 co-owner
+   * 上 center/endpoint 同时被共享时的映射顺序依赖。
+   */
+  readonly rolePhase?: 'frame' | 'endpoint';
+}
 
-  // 影响面一致性：与 C2-W05 drag 同一口径（本批更新实体涉及的所有顶点）。
+/**
+ * 把一个被移动端点在**所有**并非“本批已定稿”的 co-owner 上表达为同批
+ * updateEntity（C2-W08 trim/extend 与 S4b Transform 共用）：
+ * - `completeEntityIds` 中的 owner（已整体定稿的实体）跳过；
+ * - 已存在部分 update 的 owner 在**当前**几何上继续映射（多顶点 co-owner）；
+ * - 某 owner 缺失 / external / relation（显式开启）→ 稳定 fail-closed；
+ * - role/kind 无法稳定映射 → 稳定 fail-closed。
+ * `geometries` 会被更新并原样返回；一致性预检由
+ * `validateSketchV2SharedVertexMoves` 在全部展开后统一执行。
+ */
+export function expandSketchV2SharedVertexOwners(
+  design: SketchDesignV2Read,
+  geometries: Map<string, SketchEntityGeometry>,
+  moved: SketchV2MovedVertex | undefined,
+  completeEntityIds: ReadonlySet<string>,
+  options?: SketchV2SharedVertexMoveOptions,
+): { readonly ok: true; readonly geometries: Map<string, SketchEntityGeometry> } | { readonly ok: false; readonly issue: SketchV2EditToolIssue } {
+  if (moved === undefined || !canPreserveVertex(moved.vertex)) {
+    return { ok: true, geometries };
+  }
+  const ownerIds = [
+    String(moved.vertex.ownerEntityId),
+    ...(moved.vertex.sharedOwners ?? []).map((owner) => String(owner.entityId)),
+  ];
+  for (const ownerId of ownerIds) {
+    if (completeEntityIds.has(ownerId)) continue;
+    const owner = entityById(design, ownerId);
+    if (owner === undefined) {
+      return {
+        ok: false,
+        issue: issue(
+          'web-sketch-v2-edit/missing-entity',
+          `vertices.${moved.vertex.id}.ownerEntityId`,
+          `shared vertex owner entity ${ownerId} is not present in the design`,
+        ),
+      };
+    }
+    if (owner.externalRefId !== undefined) {
+      return {
+        ok: false,
+        issue: issue(
+          'web-sketch-v2-edit/external-reference',
+          `entity:${ownerId}.externalRefId`,
+          'a shared vertex has an external owner entity and cannot be moved',
+        ),
+      };
+    }
+    if (options?.rejectRelationOwners === true && owner.origin === 'relation') {
+      return {
+        ok: false,
+        issue: issue(
+          'web-sketch-v2-edit/relation-product-hidden',
+          `entity:${ownerId}.origin`,
+          'a shared vertex has a relation-generated owner entity and cannot be moved',
+        ),
+      };
+    }
+    if (
+      options?.allowedCoOwnerKinds !== undefined
+      && !options.allowedCoOwnerKinds.has(owner.kind)
+    ) {
+      return {
+        ok: false,
+        issue: issue(
+          'web-sketch-v2-edit/unsupported-entity',
+          `entity:${ownerId}.kind`,
+          `co-owner entity kind ${owner.kind} is not supported by this batch`,
+          undefined,
+          'unsupportedCoOwnerKind',
+        ),
+      };
+    }
+    const role = sketchVertexRoleForEntity(moved.vertex, ownerId as SketchEntityId);
+    if (role === undefined) {
+      return {
+        ok: false,
+        issue: issue(
+          'web-sketch-v2-edit/unmapped-role',
+          `vertices.${moved.vertex.id}.role`,
+          `shared vertex has no persisted role for owner entity ${ownerId}`,
+        ),
+      };
+    }
+    if (options?.rolePhase === 'frame' && role !== 'center') continue;
+    if (options?.rolePhase === 'endpoint' && role === 'center') continue;
+    const current = geometries.get(ownerId);
+    const mapped = mapRoleToGeometry(
+      current === undefined ? owner : withGeometry(owner, current),
+      role,
+      moved.position,
+    );
+    if (!mapped.ok) {
+      return {
+        ok: false,
+        issue: mapped.reason === 'degenerate'
+          ? issue(
+              'web-sketch-v2-edit/degenerate-target',
+              `entity:${ownerId}.geometry`,
+              `moving ${owner.kind}/${JSON.stringify(role)} to the new endpoint is degenerate`,
+            )
+          : issue(
+              'web-sketch-v2-edit/unmapped-role',
+              `entity:${ownerId}.geometry`,
+              `cannot map ${owner.kind} role ${JSON.stringify(role)} to a shared vertex move`,
+            ),
+      };
+    }
+    geometries.set(ownerId, mapped.geometry);
+  }
+  return { ok: true, geometries };
+}
+
+/**
+ * 共享顶点移动的一致性预检（与 C2-W05 drag 同一口径）：对本批更新实体涉及的
+ * 所有设计顶点逐个 owner 派生 nominal：
+ * - 任一 owner role 无法派生 → unmapped-role；
+ * - owner 间派生位置不一致 → position-mismatch；
+ * - 共享顶点会移动但并非所有 owner 都在本批更新 → incomplete-shared-move。
+ * 纯函数；不改输入 design/geometries。
+ */
+export function validateSketchV2SharedVertexMoves(
+  design: SketchDesignV2Read,
+  geometries: ReadonlyMap<string, SketchEntityGeometry>,
+): { readonly ok: true } | { readonly ok: false; readonly issue: SketchV2EditToolIssue } {
   const nextEntities = new Map<string, SketchEntityV2>();
   for (const entity of design.definition.entities) {
     const geometry = geometries.get(String(entity.id));
@@ -1159,6 +1229,29 @@ function planSharedVertexUpdates(
       }
     }
   }
+  return { ok: true };
+}
+
+/**
+ * 单目标（trim/extend）的共享顶点计划：seed 目标更新 → all-owner 展开 →
+ * 一致性预检。Transform 复用上面两个导出 helper（多目标/多顶点形态）。
+ */
+function planSharedVertexUpdates(
+  design: SketchDesignV2Read,
+  targetEntityId: string,
+  targetGeometry: SketchEntityGeometry,
+  moved: SketchV2MovedVertex | undefined,
+): { readonly ok: true; readonly geometries: Map<string, SketchEntityGeometry> } | { readonly ok: false; readonly issue: SketchV2EditToolIssue } {
+  const geometries = new Map<string, SketchEntityGeometry>([[targetEntityId, targetGeometry]]);
+  const expanded = expandSketchV2SharedVertexOwners(
+    design,
+    geometries,
+    moved,
+    new Set<string>([targetEntityId]),
+  );
+  if (!expanded.ok) return expanded;
+  const validation = validateSketchV2SharedVertexMoves(design, geometries);
+  if (!validation.ok) return validation;
   return { ok: true, geometries };
 }
 
