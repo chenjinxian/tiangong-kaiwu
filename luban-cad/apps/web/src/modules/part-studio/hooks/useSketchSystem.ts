@@ -31,7 +31,13 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BriefcaseConnection } from '@itwin/core-frontend';
+import { useTranslation } from 'react-i18next';
+import {
+  IModelApp,
+  NotifyMessageDetails,
+  OutputMessagePriority,
+  type BriefcaseConnection,
+} from '@itwin/core-frontend';
 import {
   type BodyInfo,
   type FeatureOpResult,
@@ -45,6 +51,7 @@ import {
   type SketchEditRequestV2,
   type SketchEntityDto,
   type SketchExternalReferenceDto,
+  type SketchOutputStateV1,
   type SketchProjectionStatusDto,
   type SketchV2OutputReadReady,
 } from '@luban-cad/shared';
@@ -89,8 +96,10 @@ import {
 } from '../internal/sketch-v2-driven-dimension.js';
 import { designHasDrivenDimensions } from '../internal/sketch-v2-dimensions.js';
 import {
+  formatSketchOutputStateWarning,
   parseSketchV2OutputRead,
   resolveSketchV2OutputUiMode,
+  sketchOutputStateWarning,
 } from '../internal/sketch-v2-output-ui.js';
 import type { DocumentMode } from '@modules/documents';
 import { useWorkspaceRef } from '@common/workspace/use-workspace-ref.js';
@@ -285,11 +294,29 @@ export interface UseSketchSystemOptions {
   scopeMode?: DocumentMode;
 }
 
+/**
+ * v1.93 additive（S4F-06）：成功 receipt 的 outputState 只做**非阻塞**
+ * warning 呈现。设计提交（head/idMap）已经成功，本函数不写 hook 状态、
+ * 不回滚、不把提交改成失败。
+ */
+function notifySketchOutputStateWarning(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  outputState: SketchOutputStateV1 | undefined,
+): void {
+  const warning = sketchOutputStateWarning(outputState);
+  if (warning === undefined) return;
+  IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+    OutputMessagePriority.Warning,
+    formatSketchOutputStateWarning(t, warning),
+  ));
+}
+
 export function useSketchSystem(
   connection: BriefcaseConnection | undefined,
   fs: UseFeatureSystem | undefined,
   opts?: UseSketchSystemOptions,
 ): UseSketchSystem {
+  const { t } = useTranslation();
   const connectionKey = connection?.key;
   const readEnabled = opts?.readEnabled ?? true;
   // B-model v1.17：活动 Part Studio id（文档路由 `?model=`）——getSketch 可选 scope。
@@ -866,6 +893,10 @@ export function useSketchSystem(
         },
       };
       setError(undefined);
+      // v1.93 additive（S4F-06）：设计提交已成功。输出 receipt 的
+      // failed/disabled/produced(ineligible) 只发非阻塞 warning——head/idMap
+      // 保持，error 保持清空，设计提交绝不变失败。
+      notifySketchOutputStateWarning(t, outcome.outputState);
       await refresh();
       // C2-W04：工具在提交成功后需要按稳定 entityId 定位新建实体的顶点身份
       // （链式共享端点）。`refresh` 同步推进内部 ref；返回最新设计视图，
@@ -874,7 +905,7 @@ export function useSketchSystem(
       const refreshedDesignView = v2DesignRef.current;
       return refreshedDesignView === undefined ? outcome : { ...outcome, designView: refreshedDesignView };
     },
-    [fs, readActiveId, refresh, sketchV2EditorMode],
+    [fs, readActiveId, refresh, sketchV2EditorMode, t],
   );
 
   const applyUpdate = useCallback(

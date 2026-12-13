@@ -55,6 +55,8 @@ import {
   type SketchOutputCurve,
   type SketchOutputEntity,
   type SketchOutputRegion,
+  type SketchOutputStateReason,
+  type SketchOutputStateV1,
   type SketchOutputVertex,
   type SketchPlaneDto,
   type SketchPoint2,
@@ -2072,4 +2074,75 @@ export function sketchV2SelectionPinsChanged(
     || previous.sketchRevision !== next.sketchRevision
     || previous.designHash !== next.designHash
     || previous.outputRevision !== next.outputRevision;
+}
+
+// =============================================================================
+// v1.93 S4F-06 output receipt warning (edit + create success receipts)
+// =============================================================================
+
+/**
+ * 成功 receipt（`applySketchEdit` / `createSketchV2`）可选 `outputState` 的
+ * 非阻塞 warning 描述。设计/创建提交已经成功；本类型只描述「输出未按预期
+ * 产出」的呈现，绝不参与 rollback，也不把提交改成失败。
+ *
+ * - `failed`：输出内部事务失败（reason 为 shared 稳定原因词表，非
+ *   `output-disabled`）；
+ * - `disabled`：输出生成被产品 gate 关闭；
+ * - `ineligible`：输出已产出但 `outputEligible === false`，不可用于下游特征。
+ */
+export type SketchOutputStateWarning =
+  | {
+      readonly kind: 'failed';
+      readonly reason: Exclude<SketchOutputStateReason, 'output-disabled'>;
+    }
+  | { readonly kind: 'disabled' }
+  | { readonly kind: 'ineligible'; readonly outputRevision: number };
+
+/**
+ * 成功 receipt 的 `outputState` → 是否需要 warning。
+ * - 缺省（旧后端/旧载荷）或 `produced` + `outputEligible === true` → undefined；
+ * - `failed` / `disabled` / `produced` + `outputEligible === false` → 描述。
+ * 纯函数：不发送、不写状态、不回滚。
+ */
+export function sketchOutputStateWarning(
+  outputState: SketchOutputStateV1 | undefined,
+): SketchOutputStateWarning | undefined {
+  if (outputState === undefined) return undefined;
+  if (outputState.state === 'failed') return { kind: 'failed', reason: outputState.reason };
+  if (outputState.state === 'disabled') return { kind: 'disabled' };
+  return outputState.outputEligible
+    ? undefined
+    : { kind: 'ineligible', outputRevision: outputState.outputRevision };
+}
+
+/**
+ * 稳定 reason → 本地化短语 key（只呈现人话，不呈现 producer 原始码）。
+ * `failed` 分支的 reason 由 shared parser 保证非 `output-disabled`。
+ */
+const SKETCH_OUTPUT_STATE_REASON_KEYS: Readonly<
+  Record<Exclude<SketchOutputStateReason, 'output-disabled'>, string>
+> = {
+  'output-schema-unavailable': 'partStudio.sketch.editV2.outputWarning.reasons.schemaUnavailable',
+  'output-solver-unavailable': 'partStudio.sketch.editV2.outputWarning.reasons.solverUnavailable',
+  'output-base-stale': 'partStudio.sketch.editV2.outputWarning.reasons.baseStale',
+  'output-generation-failed': 'partStudio.sketch.editV2.outputWarning.reasons.generationFailed',
+};
+
+/** 本地化 warning 文案（edit 与 create 共用同一组词条）。 */
+export function formatSketchOutputStateWarning(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  warning: SketchOutputStateWarning,
+): string {
+  switch (warning.kind) {
+    case 'failed':
+      return t('partStudio.sketch.editV2.outputWarning.failed', {
+        reason: t(SKETCH_OUTPUT_STATE_REASON_KEYS[warning.reason]),
+      });
+    case 'disabled':
+      return t('partStudio.sketch.editV2.outputWarning.disabled');
+    case 'ineligible':
+      return t('partStudio.sketch.editV2.outputWarning.ineligible', {
+        outputRevision: warning.outputRevision,
+      });
+  }
 }

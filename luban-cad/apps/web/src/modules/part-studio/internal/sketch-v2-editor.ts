@@ -61,6 +61,7 @@ import {
   type SketchRevision,
   type SketchConstraintId,
   type SketchId,
+  type SketchOutputStateV1,
   type SketchVertexId,
   checkSketchEditBasePinsV2,
   parseSketchEditRequestV2,
@@ -695,6 +696,13 @@ export interface SketchV2EditSuccessOutcome {
   /** 既有 map + 本次 idMap 的合并结果（新 Map）。 */
   readonly mergedIdMap: SketchV2IdMap;
   /**
+   * v1.93 additive（S4F-06；可省略）：服务端成功 receipt 携带的输出状态。
+   * 设计提交与输出生成是两个内部事务；设计已成功时输出 failed/disabled
+   * 必须可观察（调用方只做非阻塞提示，绝不回滚 head/idMap）。字段缺省
+   * （旧后端/旧载荷）保持缺省——本模块不合成任何状态。
+   */
+  readonly outputState?: SketchOutputStateV1;
+  /**
    * 提交成功后、`UseSketchSystem.applyV2Edit` 刷新得到的最新设计视图
    * （工具据此按稳定 entityId 解析新建实体的顶点身份；`commitSketchV2Edit`
    * 纯逻辑不产生本字段）。读面刷新失败时缺省。
@@ -873,5 +881,7 @@ export async function commitSketchV2Edit(
     journalSeq: result.journalSeq,
     idMap: result.idMap,
     mergedIdMap: merge.map,
+    // v1.93 additive：缺省保持缺省（旧后端/旧载荷），不合成 key。
+    ...(result.outputState === undefined ? {} : { outputState: result.outputState }),
   };
 }

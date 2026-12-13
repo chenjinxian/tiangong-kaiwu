@@ -1251,7 +1251,18 @@
       "unavailable": "The sketch edit target is no longer available ({{code}} @ {{path}}); nothing was written",
       "unsupported": "The current v2 sketch does not support this edit ({{code}} @ {{path}}); nothing was written",
       "invalidGeometry": "The sketch geometry for this edit is invalid or degenerate ({{code}} @ {{path}}); nothing was written",
-      "coincidentEndpoint": "This edit would disconnect an endpoint connected only by a coincident constraint ({{code}} @ {{path}}); nothing was written"
+      "coincidentEndpoint": "This edit would disconnect an endpoint connected only by a coincident constraint ({{code}} @ {{path}}); nothing was written",
+      "outputWarning": {
+        "failed": "The sketch design was saved, but its output was not generated ({{reason}}); dependent features may be out of date.",
+        "disabled": "The sketch design was saved, but sketch output generation is disabled; dependent features may be out of date.",
+        "ineligible": "The sketch design was saved, but output revision {{outputRevision}} is not eligible for dependent features.",
+        "reasons": {
+          "schemaUnavailable": "the sketch output schema is unavailable",
+          "solverUnavailable": "the constraint solver is unavailable",
+          "baseStale": "the output base was stale",
+          "generationFailed": "output generation failed"
+        }
+      }
     },
     "pasteFailed": "Paste sketch entities failed: {{message}}",
     "copySketchFailed": "Copy sketch failed: {{message}}",

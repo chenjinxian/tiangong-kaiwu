@@ -14,6 +14,7 @@ import {
 } from '@luban-cad/shared';
 import {
   buildCreateSketchV2Request,
+  createSketchV2OutputState,
   parseCreateSketchV2Result,
   resolveSketchV2CreateGate,
   sketchPlaneFrameFromDto,
@@ -180,5 +181,44 @@ describe('parseCreateSketchV2Result', () => {
     const unknown = parseCreateSketchV2Result({ ...success, extra: true });
     expect(unknown.ok).toBe(false);
     if (unknown.ok === false) expect(unknown.issue.code).toBe('web-sketch-v2-create/invalid-result');
+  });
+
+  // v1.93 additive（S4F-06）：严格解析后显式携带可选 outputState；缺省保持
+  // 缺省（旧后端），失败分支不携带（设计未提交）。
+  it('v1.93 outputState：严格解析携带三态；缺省保持缺省', () => {
+    const states = [
+      { state: 'produced', outputRevision: 2, outputEligible: true },
+      { state: 'produced', outputRevision: 3, outputEligible: false },
+      { state: 'failed', reason: 'output-solver-unavailable' },
+      { state: 'disabled', reason: 'output-disabled' },
+    ] as const;
+    for (const outputState of states) {
+      const parsed = parseCreateSketchV2Result({ ...success, outputState });
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok === false || !parsed.result.ok) throw new Error('expected create success');
+      expect(createSketchV2OutputState(parsed.result)).toEqual(outputState);
+    }
+
+    const parsedAbsent = parseCreateSketchV2Result(success);
+    expect(parsedAbsent.ok).toBe(true);
+    if (parsedAbsent.ok === false || !parsedAbsent.result.ok) throw new Error('expected create success');
+    expect(createSketchV2OutputState(parsedAbsent.result)).toBeUndefined();
+  });
+
+  it('v1.93 outputState：非法三分支 fail-closed；失败分支不携带', () => {
+    const malformed = parseCreateSketchV2Result({
+      ...success,
+      outputState: { state: 'disabled', reason: 'output-generation-failed' },
+    });
+    expect(malformed.ok).toBe(false);
+    if (malformed.ok === false)
+      expect(malformed.issue.code).toBe('web-sketch-v2-create/invalid-result');
+
+    const failure: CreateSketchV2ResultV1 = {
+      ok: false,
+      code: 'sketch/create-v2-disabled',
+      error: 'backend off',
+    };
+    expect(createSketchV2OutputState(failure)).toBeUndefined();
   });
 });

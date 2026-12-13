@@ -24,6 +24,7 @@ import {
   type CreateSketchV2ErrorCode,
   type CreateSketchV2RequestV1,
   type CreateSketchV2ResultV1,
+  type SketchOutputStateV1,
   type SketchPlaneDto,
   type SketchPlaneFrame,
   type SketchPoint3,
@@ -245,4 +246,16 @@ export function parseCreateSketchV2Result(raw: unknown): ParseCreateSketchV2Resu
     };
   }
   return { ok: true, result: validated.value };
+}
+
+/**
+ * v1.93 additive（S4F-06）：严格 create result 上可省略的输出 receipt。
+ * - `result.ok === true` 且后端携带时原样返回（shared parser 已做三分支校验）；
+ * - 缺省（旧后端/旧载荷）保持 `undefined`——绝不合成 produced/failed/disabled；
+ * - 失败分支不携带（设计未提交），恒为 `undefined`。
+ */
+export function createSketchV2OutputState(
+  result: CreateSketchV2ResultV1,
+): SketchOutputStateV1 | undefined {
+  return result.ok ? result.outputState : undefined;
 }

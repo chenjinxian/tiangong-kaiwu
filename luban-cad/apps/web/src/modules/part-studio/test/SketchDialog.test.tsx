@@ -35,6 +35,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   toolsRun: vi.fn(),
+  /** v1.93 S4F-06：outputState warning 走 notifications 通道（briefMessage 可观测）。 */
+  outputMessage: vi.fn(),
   /** 测试可改写：null=无 viewport（emphasize 效果静默跳过）。 */
   viewport: null as unknown,
 }));
@@ -51,7 +53,18 @@ vi.mock('@itwin/core-frontend', () => ({
   // I-2 notifications 呈现桥（PartStudioPage → ViewerNotifications）：
   // ToasterNotificationManager extends NotificationManager——模块加载期即需基类。
   NotificationManager: class { public outputMessage(): void { /* 哑通道桩 */ } },
+  // v1.93 S4F-06：成功 create receipt 的 outputState warning（briefMessage 可观测）。
+  NotifyMessageDetails: class {
+    public priority: number;
+    public briefMessage: string;
+    public constructor(priority: number, briefMessage: string) {
+      this.priority = priority;
+      this.briefMessage = briefMessage;
+    }
+  },
+  OutputMessagePriority: { None: 0, Success: 1, Error: 10, Warning: 11, Info: 12 },
   IModelApp: {
+    notifications: { outputMessage: mocks.outputMessage },
     tools: {
       run: mocks.toolsRun,
     },
@@ -785,6 +798,45 @@ describe('W-03：v2 草图创建（v2-only 路线）', () => {
       mirrorEdit: null,
     }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  // v1.93 additive（S4F-06）：create 成功后的 outputState 只做非阻塞 warning；
+  // pending create receipt 保留、进入草图流程不变（创建绝不因输出状态失败）。
+  it.each([
+    ['failed', { state: 'failed', reason: 'output-generation-failed' }, '输出生成失败'],
+    ['disabled', { state: 'disabled', reason: 'output-disabled' }, '草图输出生成已禁用'],
+    ['produced-ineligible', { state: 'produced', outputRevision: 2, outputEligible: false }, '输出修订 2'],
+  ] as const)('v1.93 outputState=%s：create 成功 + warning（receipt 保留、无 Alert）', async (_label, outputState, expectedText) => {
+    const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => ({
+      ...V2_CREATE_SUCCESS,
+      outputState,
+    }));
+    const { onConfirm } = renderDialog({ createSketchV2, planeId: 'front' });
+    await userEvent.setup().click(screen.getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.outputMessage).toHaveBeenCalledTimes(1));
+    const details = mocks.outputMessage.mock.calls[0]![0] as { priority: number; briefMessage: string };
+    expect(details.priority).toBe(11);
+    // 本地化人话（i18n 词条存在且已插值），不回显 producer 原因码。
+    expect(details.briefMessage).toContain('草图设计已保存');
+    expect(details.briefMessage).toContain(expectedText);
+    expect(details.briefMessage).not.toMatch(/output-(disabled|generation|schema|solver|base)/);
+    // 创建仍是成功路径：receipt 入 store、onConfirm 调用、无错误 Alert。
+    expect(usePartStudioStore.getState().sketch.activeSketchId).toBe(V2_CREATE_SUCCESS.sketchElementId);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('part-studio-sketch-dialog-error')).toBeNull();
+  });
+
+  it('v1.93 outputState=produced+eligible：无 warning（既有成功路径不变）', async () => {
+    const createSketchV2 = vi.fn(async (_request: CreateSketchV2RequestV1): Promise<CreateSketchV2ResultV1> => ({
+      ...V2_CREATE_SUCCESS,
+      outputState: { state: 'produced', outputRevision: 3, outputEligible: true },
+    }));
+    const { onConfirm } = renderDialog({ createSketchV2, planeId: 'front' });
+    await userEvent.setup().click(screen.getByRole('button', { name: '确认' }));
+    await waitFor(() => expect(createSketchV2).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+    expect(mocks.outputMessage).not.toHaveBeenCalled();
   });
 
   it('后端 create-v2 关闭：稳定码本地化就地 Alert，不进草图、不回退 legacy', async () => {

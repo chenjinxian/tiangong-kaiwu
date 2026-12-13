@@ -34,6 +34,27 @@ import type {
   SketchV2EditOutcome,
 } from '../internal/sketch-v2-editor.js';
 
+// v1.93 S4F-06：outputState warning 走标准 notifications 通道（非阻塞 toast）。
+// 钉形 @itwin/core-frontend，briefMessage/priority 可观测；不引导查看器。
+const coreFrontendMocks = vi.hoisted(() => ({
+  outputMessage: vi.fn(),
+}));
+
+vi.mock('@itwin/core-frontend', () => ({
+  NotifyMessageDetails: class {
+    public priority: number;
+    public briefMessage: string;
+    public constructor(priority: number, briefMessage: string) {
+      this.priority = priority;
+      this.briefMessage = briefMessage;
+    }
+  },
+  OutputMessagePriority: { None: 0, Success: 1, Error: 10, Warning: 11, Info: 12 },
+  IModelApp: {
+    notifications: { outputMessage: coreFrontendMocks.outputMessage },
+  },
+}));
+
 const cid = (seed: number): string => `lbid_${seed.toString(16).padStart(32, '0')}`;
 
 const sketchId = cid(1);
@@ -675,5 +696,114 @@ describe('legacy 草图：读面可用且只读、v2 写入口不误挂 legacy �
     expect(legacyResult?.ok === false ? legacyResult.error : '').toContain(`@ sketch:${sketchId}`);
     expect(fs.applyOp).not.toHaveBeenCalled();
     expect(fs.applySketchEdit).not.toHaveBeenCalled();
+  });
+});
+
+// v1.93 additive（S4F-06）：设计提交成功后的 outputState 只做非阻塞 warning；
+// head/idMap/error 不受影响（设计提交绝不因输出状态变成失败或回滚）。
+type SketchOutputReceipt =
+  NonNullable<Extract<SketchEditResultV2, { readonly ok: true }>['outputState']>;
+
+describe('v1.93 outputState warning：failed/disabled/ineligible 只提示，不失败、不回滚', () => {
+  async function runOutputStateEdit(outputState: SketchOutputReceipt): Promise<{
+    readonly outcome: SketchV2EditOutcome | undefined;
+    readonly result: ReturnType<typeof renderSketchSystem>['result'];
+  }> {
+    resetStore();
+    coreFrontendMocks.outputMessage.mockClear();
+    let currentDesign = designReadPayload();
+    vi.spyOn(LubanFeatureRpcInterface, 'getClient').mockReturnValue({
+      getSketch: vi.fn(async () => V2_SKETCH),
+      getSketchDesign: vi.fn(async () => currentDesign),
+    } as unknown as ReturnType<typeof LubanFeatureRpcInterface.getClient>);
+    const fs = fakeFeatureSystem(async (request) => {
+      const success = successFor(request);
+      currentDesign = designReadPayload({
+        sketchRevision: success.sketchRevision,
+        designHash: success.designHash,
+        journalSeq: success.journalSeq,
+      });
+      return { ...success, outputState };
+    });
+    const { result } = renderSketchSystem(fakeConnection(), fs);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+
+    let outcome: SketchV2EditOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current.applyV2Edit((batch) => {
+        batch.createEntity({ entityClass: 'normal', geometry: lineGeometry() });
+      });
+    });
+    await waitFor(() => expect(result.current.v2IdMap?.size).toBe(1));
+    return { outcome, result };
+  }
+
+  function warningDetails(): { priority: number; briefMessage: string } {
+    expect(coreFrontendMocks.outputMessage).toHaveBeenCalledTimes(1);
+    return coreFrontendMocks.outputMessage.mock.calls[0]![0] as {
+      priority: number;
+      briefMessage: string;
+    };
+  }
+
+  it.each([
+    ['failed', { state: 'failed', reason: 'output-generation-failed' }, '输出生成失败'],
+    ['disabled', { state: 'disabled', reason: 'output-disabled' }, '草图输出生成已禁用'],
+    ['produced-ineligible', { state: 'produced', outputRevision: 9, outputEligible: false }, '输出修订 9'],
+  ] as const)('%s：warning 一次；head/idMap 保留、error 清空', async (_label, outputState, expectedText) => {
+    const { outcome, result } = await runOutputStateEdit(outputState);
+    expect(outcome?.ok).toBe(true);
+    if (outcome === undefined || !outcome.ok) throw new Error('expected design commit success');
+    // 设计提交本身仍是成功：新 head + 合并 idMap 保留。
+    expect(outcome.outputState).toEqual(outputState);
+    expect(outcome.sketchRevision).toBe(4);
+    expect(outcome.mergedIdMap.size).toBe(1);
+    expect(result.current.v2Design?.design.sketchId).toBe(sketchId);
+    expect(result.current.v2IdMap?.size).toBe(1);
+    expect(result.current.error).toBeUndefined();
+
+    const details = warningDetails();
+    expect(details.priority).toBe(11);
+    // 本地化人话（i18n 词条存在且已插值），不回显 producer 原因码。
+    expect(details.briefMessage).toContain('草图设计已保存');
+    expect(details.briefMessage).toContain(expectedText);
+    expect(details.briefMessage).not.toMatch(/output-(disabled|generation|schema|solver|base)/);
+  });
+
+  it('produced + outputEligible：无 warning（设置不变）', async () => {
+    const { outcome } = await runOutputStateEdit({
+      state: 'produced',
+      outputRevision: 10,
+      outputEligible: true,
+    });
+    expect(outcome?.ok).toBe(true);
+    if (outcome === undefined || !outcome.ok) throw new Error('expected design commit success');
+    expect(outcome.outputState).toEqual({ state: 'produced', outputRevision: 10, outputEligible: true });
+    expect(coreFrontendMocks.outputMessage).not.toHaveBeenCalled();
+  });
+
+  it('缺省 outputState（旧后端）：无 warning', async () => {
+    resetStore();
+    coreFrontendMocks.outputMessage.mockClear();
+    stubRpcClient(V2_SKETCH, designReadPayload());
+    const fs = fakeFeatureSystem(async (request) => successFor(request));
+    const { result } = renderSketchSystem(fakeConnection(), fs);
+    act(() => {
+      usePartStudioStore.getState().enterSketch(sketchId);
+    });
+    await waitFor(() => expect(result.current.v2Design).toBeDefined());
+    let outcome: SketchV2EditOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current.applyV2Edit((batch) => {
+        batch.createEntity({ entityClass: 'normal', geometry: lineGeometry() });
+      });
+    });
+    expect(outcome?.ok).toBe(true);
+    if (outcome === undefined || !outcome.ok) throw new Error('expected design commit success');
+    expect('outputState' in outcome).toBe(false);
+    expect(coreFrontendMocks.outputMessage).not.toHaveBeenCalled();
   });
 });

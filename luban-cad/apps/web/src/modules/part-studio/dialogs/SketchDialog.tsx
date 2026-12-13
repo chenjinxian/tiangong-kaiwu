@@ -32,7 +32,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SvgClock } from '@itwin/itwinui-icons-react';
-import { IModelApp } from '@itwin/core-frontend';
+import { IModelApp, NotifyMessageDetails, OutputMessagePriority } from '@itwin/core-frontend';
 import type {
   CreateSketchV2RequestV1,
   CreateSketchV2ResultV1,
@@ -44,10 +44,15 @@ import { usePartStudioStore } from '../stores/use-part-studio-store.js';
 import { OnshapeIcon } from '../icons/onshape-icons.js';
 import {
   buildCreateSketchV2Request,
+  createSketchV2OutputState,
   parseCreateSketchV2Result,
   resolveSketchV2CreateGate,
   type SketchV2CreateIssue,
 } from '../internal/sketch-v2-create.js';
+import {
+  formatSketchOutputStateWarning,
+  sketchOutputStateWarning,
+} from '../internal/sketch-v2-output-ui.js';
 import {
   buildDeleteSketchV2Request,
   deleteSketchV2FailureIssue,
@@ -453,6 +458,16 @@ export function SketchDialog({
           };
           setNewlyCreated(true);
           createIdempotencyKeyRef.current = undefined;
+          // v1.93 additive（S4F-06）：创建已成功（设计头已提交）。输出 receipt
+          // 的 failed/disabled/produced(ineligible) 只发非阻塞 warning——create
+          // receipt 保留、进入草图流程不变，创建绝不变失败。
+          const outputWarning = sketchOutputStateWarning(createSketchV2OutputState(result));
+          if (outputWarning !== undefined) {
+            IModelApp.notifications.outputMessage(new NotifyMessageDetails(
+              OutputMessagePriority.Warning,
+              formatSketchOutputStateWarning(t, outputWarning),
+            ));
+          }
           enterSketch(result.sketchElementId);
           onConfirm?.(buildResult());
         } else {

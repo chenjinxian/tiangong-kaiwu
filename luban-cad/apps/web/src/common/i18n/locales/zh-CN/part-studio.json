@@ -1251,7 +1251,18 @@
       "unavailable": "草图编辑目标已不可用（{{code}} @ {{path}}），未写入任何内容",
       "unsupported": "当前 v2 草图不支持这次编辑（{{code}} @ {{path}}），未写入任何内容",
       "invalidGeometry": "这次编辑的草图几何非法或退化（{{code}} @ {{path}}），未写入任何内容",
-      "coincidentEndpoint": "这次编辑会断开仅靠 coincident（非共享顶点身份）连接的端点（{{code}} @ {{path}}），未写入任何内容"
+      "coincidentEndpoint": "这次编辑会断开仅靠 coincident（非共享顶点身份）连接的端点（{{code}} @ {{path}}），未写入任何内容",
+      "outputWarning": {
+        "failed": "草图设计已保存，但未生成草图输出（{{reason}}）；依赖该输出的特征可能已过期。",
+        "disabled": "草图设计已保存，但草图输出生成已禁用；依赖该输出的特征可能已过期。",
+        "ineligible": "草图设计已保存，但输出修订 {{outputRevision}} 不可用于下游特征。",
+        "reasons": {
+          "schemaUnavailable": "草图输出 schema 不可用",
+          "solverUnavailable": "约束求解器不可用",
+          "baseStale": "输出基点已过期",
+          "generationFailed": "输出生成失败"
+        }
+      }
     },
     "pasteFailed": "粘贴草图图元失败：{{message}}",
     "copySketchFailed": "复制草图失败：{{message}}",

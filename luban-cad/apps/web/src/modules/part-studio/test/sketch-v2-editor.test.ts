@@ -453,6 +453,58 @@ describe('commitSketchV2Edit：flag 门、base pin、shadow 零写、enforce 发
     expect(outcome.mergedIdMap.get(entry.draftKey)).toEqual(entry);
   });
 
+  // v1.93 additive（S4F-06）：成功 receipt 的可选 outputState 原样携带。
+  it('v1.93 outputState：成功 receipt 的 produced/failed/disabled 原样携带', async () => {
+    const { design, request } = fixtureRequest();
+    const states = [
+      { state: 'produced', outputRevision: 7, outputEligible: true },
+      { state: 'produced', outputRevision: 8, outputEligible: false },
+      { state: 'failed', reason: 'output-generation-failed' },
+      { state: 'disabled', reason: 'output-disabled' },
+    ] as const;
+    for (const outputState of states) {
+      const send = vi.fn(async (sent: SketchEditRequestV2) => ({
+        ...successFor(sent),
+        outputState,
+      }));
+      const outcome = await commitSketchV2Edit({ mode: 'enforce', design, request, send });
+      expect(outcome.ok).toBe(true);
+      if (!outcome.ok) return;
+      expect(outcome.outputState).toEqual(outputState);
+    }
+  });
+
+  it('v1.93 outputState：缺省保持缺省（不合成 key）', async () => {
+    const { design, request } = fixtureRequest();
+    const send = vi.fn(async (sent: SketchEditRequestV2) => successFor(sent));
+    const outcome = await commitSketchV2Edit({ mode: 'enforce', design, request, send });
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect('outputState' in outcome).toBe(false);
+  });
+
+  it('v1.93 outputState：失败 outcome 不携带；非法输出状态 fail-closed', async () => {
+    const { design, request } = fixtureRequest();
+    const failingSend = vi.fn(async () => ({
+      ok: false,
+      error: 'base revision is stale',
+      code: 'sketch/base-stale',
+    }));
+    const failure = await commitSketchV2Edit({ mode: 'enforce', design, request, send: failingSend });
+    expect(failure.ok).toBe(false);
+    if (failure.ok) return;
+    expect('outputState' in failure).toBe(false);
+
+    const malformedSend = vi.fn(async (sent: SketchEditRequestV2) => ({
+      ...successFor(sent),
+      outputState: { state: 'produced', outputEligible: true },
+    }));
+    const malformed = await commitSketchV2Edit({ mode: 'enforce', design, request, send: malformedSend });
+    expect(malformed.ok).toBe(false);
+    if (malformed.ok) return;
+    expect(malformed.code).toBe('rpc-v2/invalid-sketch-result');
+  });
+
   it('后端失败：code/opIndex/opId/path 原样透出，不携带 idMap', async () => {
     const { design, request } = fixtureRequest();
     const firstOpId = request.ops[0]!.opId;
