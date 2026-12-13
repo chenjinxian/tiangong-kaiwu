@@ -1,20 +1,20 @@
 # AIRR — S4c-1 `updateEntity.entityClass` shared additive 切片
 
-> **状态：Owner 2026-12-13 授权实现（shared 契约/parser/测试 + web E1 纯规划器；
-> default-off/未接线）；不是 CCB/ARB 独立会签，不是接口冻结，不是证据，不是发布，
-> 不是能力升级。**
+> **状态：Owner 2026-12-13 授权实现（shared 契约/parser/测试 + web E1 纯规划器 +
+> 私有配对 backend default-off 已实现/已提交；未产品启用/未接线）；不是 CCB/ARB
+> 独立会签，不是接口冻结，不是产品 E2/E3 证据，不是发布，不是能力升级。**
 > 对应 CCB 条目 [`CCB-20261213-002`](./CONTRACT-CHANGE-BOARD.md)；决策依据
 > [`S4C-DECISION-PACKET-2026-12-13.md`](./S4C-DECISION-PACKET-2026-12-13.md)
 > D-S4C-01/02/03/04 与 [`OWNER-AUTHORIZATION-2026-12-13.md`](./OWNER-AUTHORIZATION-2026-12-13.md) §1/§4。
 > Gate：`SKETCH_V2_ENTITY_CLASS` **default off**（后端建议名，名称/值仍待 CCB 定）。
-> 本切片只做契约基座与 web E1 纯规划器；私有 backend dispatcher/solver、web 工具/
-> 产品接线与真栈证据均未实现。`sketchConstruction` 未启用、未注册/修改工具、未改
-> 能力账本、无能力/E2 声明。
+> 本切片已完成契约基座、web E1 纯规划器与私有配对 backend default-off 消费；
+> web 工具/产品接线与真栈 E2/E3 证据均未实现。`sketchConstruction` 未启用、
+> 未注册/修改工具、未改能力账本、无能力/E2 声明。
 
 - 日期：2026-12-13
 - Owner：chenjinxian（授权实现，非 CCB/ARB 签字）
 - 关联需求：S4c-1 构造切换（`AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §3；`AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md` D-S4A-01）
-- 预计影响仓：`luban-cad/packages/shared`（本切片）；私有 `luban-backend`（配对，未实现）；`luban-cad/apps/web`（E1 纯规划器已实现，default-off/未接线；工具/产品接线未实现）
+- 预计影响仓：`luban-cad/packages/shared`（已实现 1.94）；私有 `luban-backend`（配对 default-off 已实现，提交 `e940b5d`）；`luban-cad/apps/web`（E1 纯规划器已实现，default-off/未接线；工具/产品接线未实现）
 - 是否需要 ADR：**否**——既有 `updateEntity` op 的 additive optional 字段，不新增
   RPC 方法/schema/迁移/native/渲染管线；语义边界由 S4c 决策包冻结为切片约束。
   若后续选择 annotation 类转换或 geometry 改为可选，另立 ADR/CCB。
@@ -63,7 +63,7 @@
 | luban-cad/packages/editor | 草图工具基座 | v1 `SketchCreateTool` 构造模式（产品不调用 v1 写路径） | vendored editor | 不适用（v2 契约切片） |
 | luban-cad/packages/viewer | 工具注册/连接 | 既有 RPC client | — | 不适用（未接线） |
 | luban-cad/packages/shared | `SketchEditOpV2`/严格 parser/版本 | `v2-fields.ts`、`LubanFeatureRpcInterface.ts` | 1.94.0 工作树 | **扩展（additive）** |
-| 私有 `luban-backend`/modeling-server | dispatcher/设计写入/solver/output | 既有 `applySketchEdit` 事务与 v2 gates | 仓外 | **配对扩展（未实现）** |
+| 私有 `luban-backend`/modeling-server | dispatcher/设计写入/solver/output | 既有 `applySketchEdit` 事务与 v2 gates | 仓外 | **配对扩展（default-off 已实现；真栈未执行）** |
 | 私有 `luban-backend`/webhook-agent | — | — | — | 不适用 |
 | imodel-native | — | — | — | 不适用（无 native/ABI 变更） |
 | imodelhub-services | — | — | — | 不适用 |
@@ -91,7 +91,7 @@
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
 | shared | 1.93.0→**1.94.0**；`updateEntity.entityClass?`；parser/keys | 无 | 无新方法；导出面 additive | build/单测/冻结/manifest/ledger | shared→backend→web 同批（未开始） |
-| 私有 backend | 消费 optional 字段；gate `SKETCH_V2_ENTITY_CLASS` | 无 schema 迁移；`params` 内 class 值变更 | dispatcher 读取 strict sanitized op | 单元/契约/真栈 E2（未执行） | 配对必填 |
+| 私有 backend | 消费 optional 字段；gate `SKETCH_V2_ENTITY_CLASS` | 无 schema 迁移；`params` 内 class 值变更 | dispatcher 读取 strict sanitized op | default-off 单元/契约已过（69 tests）；真栈 E2 未执行 | 配对必填 |
 | web | E1 纯规划器已实现：`planSketchV2EntityClass` + builder/edit-plan additive 透传（default-off/未接线；`sketchConstruction` 未启用） | 无 | 无 | 规划器/editor 单测 + part-studio 全量单测（已执行）；工具/产品 E3（未执行） | consumer 后合 |
 | viewer/editor | 无 | 无 | 无 | — | — |
 | itwinjs-core | 无修改 | 无 | 无 | — | — |
@@ -104,7 +104,7 @@
   web（构造切换规划器）。consumer 不得先合未发布契约。
 - 发布顺序：shared → backend → web；本切片 **未提交/未发布/未启用**。
 
-### 4.1 私有 backend dispatcher/solver 消费计划（未实现）
+### 4.1 私有 backend dispatcher/solver 消费计划（default-off 已实现）
 
 1. **解析**：backend 必须先调用 shared 严格 parser（`parseSketchEditRequestV2`
    或其等价入口），不得自行宽松解析；未知/`reference`/`annotation`/非字符串值在
