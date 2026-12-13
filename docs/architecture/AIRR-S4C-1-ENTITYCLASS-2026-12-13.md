@@ -1,17 +1,20 @@
 # AIRR — S4c-1 `updateEntity.entityClass` shared additive 切片
 
-> **状态：Owner 2026-12-13 授权实现（仅 shared 契约/parser/测试）；不是 CCB/ARB
-> 独立会签，不是接口冻结，不是证据，不是发布，不是能力升级。**
+> **状态：Owner 2026-12-13 授权实现（shared 契约/parser/测试 + web E1 纯规划器；
+> default-off/未接线）；不是 CCB/ARB 独立会签，不是接口冻结，不是证据，不是发布，
+> 不是能力升级。**
 > 对应 CCB 条目 [`CCB-20261213-002`](./CONTRACT-CHANGE-BOARD.md)；决策依据
 > [`S4C-DECISION-PACKET-2026-12-13.md`](./S4C-DECISION-PACKET-2026-12-13.md)
 > D-S4C-01/02/03/04 与 [`OWNER-AUTHORIZATION-2026-12-13.md`](./OWNER-AUTHORIZATION-2026-12-13.md) §1/§4。
 > Gate：`SKETCH_V2_ENTITY_CLASS` **default off**（后端建议名，名称/值仍待 CCB 定）。
-> 本切片只做契约基座；私有 backend dispatcher/solver、web 消费与真栈证据均未实现。
+> 本切片只做契约基座与 web E1 纯规划器；私有 backend dispatcher/solver、web 工具/
+> 产品接线与真栈证据均未实现。`sketchConstruction` 未启用、未注册/修改工具、未改
+> 能力账本、无能力/E2 声明。
 
 - 日期：2026-12-13
 - Owner：chenjinxian（授权实现，非 CCB/ARB 签字）
 - 关联需求：S4c-1 构造切换（`AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §3；`AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md` D-S4A-01）
-- 预计影响仓：`luban-cad/packages/shared`（本切片）；私有 `luban-backend`（配对，未实现）；`luban-cad/apps/web`（消费，未实现）
+- 预计影响仓：`luban-cad/packages/shared`（本切片）；私有 `luban-backend`（配对，未实现）；`luban-cad/apps/web`（E1 纯规划器已实现，default-off/未接线；工具/产品接线未实现）
 - 是否需要 ADR：**否**——既有 `updateEntity` op 的 additive optional 字段，不新增
   RPC 方法/schema/迁移/native/渲染管线；语义边界由 S4c 决策包冻结为切片约束。
   若后续选择 annotation 类转换或 geometry 改为可选，另立 ADR/CCB。
@@ -39,7 +42,9 @@
      不带 `sketchRevision`/`idMap`。
   6. 不新增 RPC 方法；legacy 方法/旧 op 载荷逐字兼容。
 - 非目标（明确不做）：
-  - 不实现私有 backend dispatcher/solver/profile/output 重算；不接 web 工具；
+  - 不实现私有 backend dispatcher/solver/profile/output 重算；不接 web 工具、
+    不启用 `sketchConstruction`、不改能力账本；web 仅提供 E1 纯规划器与
+    `updateEntity.entityClass` additive 透传（default-off/未接线）；
   - 不允许 `annotation`（text/image 域，归 S4e）或 `reference`（非持久 class）；
   - 不把 `geometry` 改为可选；不新增 `updateEntityClass` op；
   - 不改 kind 白名单（ellipse/ellipticalArc/bezier/polyline 仍不可写）；
@@ -87,7 +92,7 @@
 |---|---|---|---|---|---|
 | shared | 1.93.0→**1.94.0**；`updateEntity.entityClass?`；parser/keys | 无 | 无新方法；导出面 additive | build/单测/冻结/manifest/ledger | shared→backend→web 同批（未开始） |
 | 私有 backend | 消费 optional 字段；gate `SKETCH_V2_ENTITY_CLASS` | 无 schema 迁移；`params` 内 class 值变更 | dispatcher 读取 strict sanitized op | 单元/契约/真栈 E2（未执行） | 配对必填 |
-| web | 规划器可携带 `entityClass`（未实现） | 无 | 无 | 工具/产品 E3（未执行） | consumer 后合 |
+| web | E1 纯规划器已实现：`planSketchV2EntityClass` + builder/edit-plan additive 透传（default-off/未接线；`sketchConstruction` 未启用） | 无 | 无 | 规划器/editor 单测 + part-studio 全量单测（已执行）；工具/产品 E3（未执行） | consumer 后合 |
 | viewer/editor | 无 | 无 | 无 | — | — |
 | itwinjs-core | 无修改 | 无 | 无 | — | — |
 | imodel-native | 无 | 无 | 无 | — | — |
@@ -155,6 +160,16 @@
   `check-modeling-freeze`/`check-v1-freeze` PASS（manifest 已 `--update`）；
   `generate-feature-manifest --check` PASS；`verify-capability-ledger` PASS；
   `verify-feature-platform-consistency` PASS。
+- Web E1（已执行，2026-12-13）：`updateEntity.entityClass` builder/edit-plan
+  additive 透传（缺省不合成默认值；固定 batchId 的 present/absent 请求 JSON
+  逐字节钉死）；新纯规划器 `sketch-v2-entity-class-plan.ts`（显式 target
+  normal/construction；决策包 origin ∈ {user, constructor}；曲线白名单
+  line/circle/arc/fitSpline，point 明确排除；external/projected/imported/
+  relation/annotation、重复/空选择/缺失实体/已目标 class/批次上限/malformed
+  全部 zero-write）。定向 **3 files/83 tests PASS**；trim/extend/split/transform
+  回归 **3 files/119 tests PASS**；part-studio 全量 **219 files/4653 tests PASS**；
+  `tsc --noEmit` PASS；定向 eslint PASS。规划器 default-off/未接线，不注册/修改
+  工具、不启用 `sketchConstruction`、不改能力账本；**无真栈 E2/E3（未执行）**。
 - StandaloneDb 集成：未执行（本切片无 backend/schema 变更）。
 - 真栈 e2e：**未执行**（无 backend 消费）。
 - 视觉/性能：未执行（不适用）。
@@ -187,16 +202,20 @@
 - 跨仓影响明确：是（§4；私有 dispatcher/solver/output 计划与证据缺口已列）。
 - P0 例外已登记：不需要（未见 P0 例外；gate default off）。
 - ADR：不需要（additive optional 字段，无新方法/schema/native/迁移）。
-- Owner 签字：chenjinxian — 2026-12-13 **授权实现（仅 shared）**。
+- Owner 签字：chenjinxian — 2026-12-13 **授权实现（shared 契约 + web E1 纯规划器；
+  default-off/未接线）**。
 - CCB/ARB：`CCB-20261213-002` **受理/未签**；独立 CCB/ARB 评审待。
-- 结论：**Owner 授权下实现 shared 契约切片；不是接口冻结/发布/能力升级**。
+- 结论：**Owner 授权下实现 shared 契约切片与 web E1 纯规划器；不是接口冻结/发布/
+  能力升级/E2 证据**。
 
 ---
 
 ## 10. 不宣称
 
 - 不宣称 S4c 完成、`entityClass` 已产品可写、构造切换能力 `supported/full`。
-- 不宣称 backend dispatcher/solver/output 已消费、web 已接线、真栈 E2/E3 已执行。
+- 不宣称 backend dispatcher/solver/output 已消费、web 工具已接线或
+  `sketchConstruction` 已启用、真栈 E2/E3 已执行；web E1 纯规划器
+  （default-off/未接线）不是产品能力，也不是 E2/E3 证据。
 - 不宣称接口已冻结、CCB/ARB/QA/Legal 已签、发布已发生或 Onshape 1:1。
 - 不包含私有源码、私有路径、native 证据、密钥或客户数据；未执行项一律写“未执行”。
 
@@ -210,5 +229,8 @@
 - [S4a Web 规划器 AIRR](./AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md)（D-S4A-01）
 - [契约变更板](./CONTRACT-CHANGE-BOARD.md) `CCB-20261213-002`
 - [接口冻结矩阵](./INTERFACE-FREEZE-MATRIX.md)
-- 代码：`luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`、
+- 代码（shared）：`luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts`、
   `src/rpc/v2-fields.ts`、`src/modeling/sketch-ir.ts`
+- 代码（web E1，default-off/未接线）：
+  `luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-entity-class-plan.ts`、
+  `internal/sketch-v2-edit-plan.ts`、`internal/sketch-v2-editor.ts`

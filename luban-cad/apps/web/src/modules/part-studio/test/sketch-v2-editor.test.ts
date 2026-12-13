@@ -220,6 +220,42 @@ describe('SketchEditBatchBuilder：三基点 + 唯一 opId/draftKey，覆盖六�
     expect('draftKey' in remove).toBe(false);
   });
 
+  it('updateEntity.entityClass（v1.94 S4c-1）：仅显式给出才进入 op，缺省/undefined 不合成', () => {
+    const inspectBuilder = createSketchEditBatch(designFixture(), { batchId: 'b2-class-inspect' });
+    const absent = inspectBuilder.updateEntity(entityId, nextLineGeometry);
+    const explicitUndefined = inspectBuilder.updateEntity(entityId, nextLineGeometry, {
+      entityClass: undefined,
+    });
+    for (const op of [absent, explicitUndefined]) {
+      expect('entityClass' in op).toBe(false);
+      expect(op).toMatchObject({ kind: 'updateEntity', entityId });
+      expect(op.geometry).toEqual(nextLineGeometry);
+    }
+
+    const builder = createSketchEditBatch(designFixture(), { batchId: 'b2-class' });
+    const construction = builder.updateEntity(entityId, nextLineGeometry, {
+      entityClass: 'construction',
+    });
+    expect(construction.entityClass).toBe('construction');
+    expect(construction.geometry).toEqual(nextLineGeometry);
+
+    const request = builder.build();
+    expect(request.ops).toHaveLength(1);
+    expect(Object.keys(request.ops[0]!).sort()).toEqual([
+      'entityClass',
+      'entityId',
+      'geometry',
+      'kind',
+      'opId',
+    ]);
+    expect(request.ops[0]).toMatchObject({
+      kind: 'updateEntity',
+      entityId,
+      entityClass: 'construction',
+      geometry: nextLineGeometry,
+    });
+  });
+
   it('createConstraint / updateConstraintDimension / deleteConstraint', () => {
     const builder = createSketchEditBatch(designFixture(), { batchId: 'b3' });
     const create = builder.createConstraint({

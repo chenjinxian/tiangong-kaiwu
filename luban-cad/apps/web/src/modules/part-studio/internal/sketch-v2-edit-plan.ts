@@ -26,6 +26,7 @@
 import {
   RpcV2FieldError,
   type SketchDiagnostic,
+  type SketchEditableEntityClass,
   type SketchEntityClass,
   type SketchEntityGeometry,
 } from '@luban-cad/shared';
@@ -55,7 +56,17 @@ export type SketchV2ToolPlanStep =
       readonly geometry: SketchEntityGeometry;
       readonly vertexAttachments?: readonly SketchEditVertexAttachmentInputV2[];
     }
-  | { readonly kind: 'updateEntity'; readonly entityId: string; readonly geometry: SketchEntityGeometry }
+  | {
+      readonly kind: 'updateEntity';
+      readonly entityId: string;
+      /**
+       * v1.94 S4c-1 additive（可省略；省略=class 不变）：normal↔construction
+       * 显式切换。`geometry` 必须原样回传当前名义几何（服务端校验未变后才按
+       * class 变更处理）；annotation/reference/未知值由 shared parser fail-closed。
+       */
+      readonly entityClass?: SketchEditableEntityClass;
+      readonly geometry: SketchEntityGeometry;
+    }
   | {
       /** SK-C13 additive（默认 off）：C2-W08 A1 端点身份合并。 */
       readonly kind: 'mergeVertices';
@@ -120,7 +131,12 @@ export function applySketchV2EditPlan(
         }, { draftKey: step.draftKey });
         break;
       case 'updateEntity':
-        builder.updateEntity(step.entityId, step.geometry);
+        builder.updateEntity(
+          step.entityId,
+          step.geometry,
+          // 缺省不携带 entityClass（行为与 v1.93 逐字一致）；只在显式给出时透传。
+          step.entityClass === undefined ? undefined : { entityClass: step.entityClass },
+        );
         break;
       case 'mergeVertices':
         builder.mergeVertices(step.survivingVertexId, step.sourceVertexIds);

@@ -52,6 +52,7 @@ import {
   type SketchEditRequestV2,
   type SketchEditResultV2,
   type SketchEditVertexAttachmentV2,
+  type SketchEditableEntityClass,
   type SketchEntityClass,
   type SketchEntityGeometry,
   type SketchEntityId,
@@ -249,6 +250,17 @@ export interface SketchEditOpKeyOptions {
   readonly draftKey?: string;
 }
 
+/**
+ * `updateEntity` 附加选项：既有显式 op key + v1.94 S4c-1 可选 `entityClass`。
+ *
+ * `entityClass` 只在显式给出时进入 op；缺省**不合成**任何默认值（class 保持
+ * 不变）。值域 `normal|construction` 由 shared `parseSketchEditRequestV2` 在
+ * `build()` 时复验（annotation/reference/未知值 fail-closed）。
+ */
+export interface UpdateEntityOpOptions extends SketchEditOpKeyOptions {
+  readonly entityClass?: SketchEditableEntityClass;
+}
+
 export interface SketchEditBatchOptions {
   /** 批次 id 前缀（诊断/日志用；缺省自动生成）。不是身份。 */
   readonly batchId?: string;
@@ -398,13 +410,15 @@ export class SketchEditBatchBuilder {
   public updateEntity(
     entityId: string,
     geometry: SketchEntityGeometry,
-    keys?: SketchEditOpKeyOptions,
+    options?: UpdateEntityOpOptions,
   ): Extract<SketchEditOpV2, { readonly kind: 'updateEntity' }> {
     const index = this.ops.length;
     const op: SketchEditOpV2 = {
       kind: 'updateEntity',
-      opId: allocateOpId(this.keyState, index, keys?.opId),
+      opId: allocateOpId(this.keyState, index, options?.opId),
       entityId: entityId as SketchEntityId,
+      // v1.94 S4c-1 additive：只在显式给出时携带；缺省=class 不变（不合成默认）。
+      ...(options?.entityClass === undefined ? {} : { entityClass: options.entityClass }),
       geometry,
     };
     pushOp(this.ops, op);

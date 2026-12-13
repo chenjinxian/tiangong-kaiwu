@@ -339,6 +339,111 @@ describe('S4a 通用计划：createConstraint 步骤 → 唯一 builder 批次',
 });
 
 // =============================================================================
+// S4c-1: optional updateEntity.entityClass (additive)
+// =============================================================================
+
+// 固定 batchId 下的完整请求 JSON（present/absent entityClass），逐字节钉死：
+// absent 形状必须与 v1.93 一致；present 只 additive 增加 entityClass。
+const PINNED_UPDATE_WITH_CLASS_REQUEST_JSON =
+  '{"requestVersion":2,"sketchId":"lbid_00000000000000000000000000000001","baseRevision":3,"baseDesignHash":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseJournalSeq":7,"ops":[{"kind":"updateEntity","opId":"s4c-class-pin:op:1","entityId":"lbid_0000000000000000000000000000000a","entityClass":"construction","geometry":{"kind":"line","start":{"x":0,"y":0},"end":{"x":10,"y":0}}}]}';
+const PINNED_UPDATE_ABSENT_REQUEST_JSON =
+  '{"requestVersion":2,"sketchId":"lbid_00000000000000000000000000000001","baseRevision":3,"baseDesignHash":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseJournalSeq":7,"ops":[{"kind":"updateEntity","opId":"s4c-class-pin-absent:op:1","entityId":"lbid_0000000000000000000000000000000a","geometry":{"kind":"line","start":{"x":0,"y":0},"end":{"x":10,"y":0}}}]}';
+
+describe('S4c-1 updateEntity.entityClass：计划透传/缺省形状', () => {
+  it.each(['normal', 'construction'] as const)(
+    'entityClass=%s 透传到唯一 builder，几何逐字节 unchanged',
+    (entityClass) => {
+      const designRead = sourceLineDesign();
+      const original = designRead.definition.entities[0]!.geometry;
+      const builder = createSketchEditBatch(designRead, { batchId: `s4c-class-${entityClass}` });
+      applySketchV2EditPlan(builder, {
+        steps: [{
+          kind: 'updateEntity',
+          entityId: SOURCE_LINE_ID,
+          entityClass,
+          geometry: original,
+        }],
+      });
+      const request = builder.build();
+
+      expect(request.ops).toHaveLength(1);
+      const op = request.ops[0]!;
+      if (op.kind !== 'updateEntity') throw new Error('expected updateEntity');
+      expect(Object.keys(op).sort()).toEqual([
+        'entityClass',
+        'entityId',
+        'geometry',
+        'kind',
+        'opId',
+      ]);
+      expect(op).toMatchObject({
+        kind: 'updateEntity',
+        entityId: SOURCE_LINE_ID,
+        entityClass,
+      });
+      // 几何不做任何归一化：序列化逐字节一致。
+      expect(JSON.stringify(op.geometry)).toBe(JSON.stringify(original));
+      // 显式 round-trip 经 shared 严格 parser 复验。
+      const roundTrip = parseSketchEditRequestV2(
+        JSON.parse(JSON.stringify(request)),
+        'test.sketchV2EditPlan.entityClassRoundTrip',
+      );
+      expect(roundTrip).toEqual(request);
+    },
+  );
+
+  it('缺省 entityClass：op 形状与 v1.93 逐字一致（不合成默认值）', () => {
+    const designRead = sourceLineDesign();
+    const original = designRead.definition.entities[0]!.geometry;
+    const builder = createSketchEditBatch(designRead, { batchId: 's4c-class-absent' });
+    applySketchV2EditPlan(builder, {
+      steps: [{
+        kind: 'updateEntity',
+        entityId: SOURCE_LINE_ID,
+        geometry: original,
+      }],
+    });
+    const request = builder.build();
+
+    expect(request.ops).toHaveLength(1);
+    const op = request.ops[0]!;
+    if (op.kind !== 'updateEntity') throw new Error('expected updateEntity');
+    expect(Object.keys(op).sort()).toEqual([
+      'entityId',
+      'geometry',
+      'kind',
+      'opId',
+    ]);
+    expect('entityClass' in op).toBe(false);
+    expect(op.geometry).toEqual(original);
+  });
+
+  it('固定 batchId 下 present/absent updateEntity 请求 JSON 逐字节钉死', () => {
+    const designRead = sourceLineDesign();
+    const original = designRead.definition.entities[0]!.geometry;
+
+    const withClassBuilder = createSketchEditBatch(designRead, { batchId: 's4c-class-pin' });
+    applySketchV2EditPlan(withClassBuilder, {
+      steps: [{
+        kind: 'updateEntity',
+        entityId: SOURCE_LINE_ID,
+        entityClass: 'construction',
+        geometry: original,
+      }],
+    });
+    expect(JSON.stringify(withClassBuilder.build()))
+      .toBe(PINNED_UPDATE_WITH_CLASS_REQUEST_JSON);
+
+    const absentBuilder = createSketchEditBatch(designRead, { batchId: 's4c-class-pin-absent' });
+    applySketchV2EditPlan(absentBuilder, {
+      steps: [{ kind: 'updateEntity', entityId: SOURCE_LINE_ID, geometry: original }],
+    });
+    expect(JSON.stringify(absentBuilder.build()))
+      .toBe(PINNED_UPDATE_ABSENT_REQUEST_JSON);
+  });
+});
+
+// =============================================================================
 // Commit path (one applyV2Edit = one batch = one undo)
 // =============================================================================
 
