@@ -27,7 +27,9 @@ import type {
   SketchDesignReadResultV2,
   SketchEditRequestV2,
   SketchEditResultV2,
+  SketchEditSuccessV2,
   SketchFeatureOpResultV2,
+  SketchOutputStateV1,
 } from "./LubanFeatureRpcInterface.js";
 import {
   checkSketchEditBasePinsV2,
@@ -192,9 +194,9 @@ function expectCode(
 // ---------------------------------------------------------------------------
 
 describe("v1.90 sketch v2 RPC surface (1.89 slice + 1.90 SK-C13 additive)", () => {
-  it("bumps the Feature RPC interfaceVersion to 1.92.0", () => {
+  it("bumps the Feature RPC interfaceVersion to 1.93.0", () => {
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("adds exactly getSketchDesign/applySketchEdit on the prototype", () => {
@@ -215,6 +217,11 @@ describe("v1.90 sketch v2 RPC surface (1.89 slice + 1.90 SK-C13 additive)", () =
     expectTypeOf<SketchDesignReadResultV2["kind"]>().toEqualTypeOf<"v2" | "unavailable">();
     expectTypeOf<SketchEditResultV2["ok"]>().toEqualTypeOf<boolean>();
     expectTypeOf<SketchFeatureOpResultV2["sketchRevision"]>().toEqualTypeOf<number>();
+    // v1.93 additive outputState：可选、严格三分支判别联合（compile-time）。
+    expectTypeOf<SketchEditSuccessV2["outputState"]>()
+      .toEqualTypeOf<SketchOutputStateV1 | undefined>();
+    expectTypeOf<SketchOutputStateV1["state"]>()
+      .toEqualTypeOf<"produced" | "failed" | "disabled">();
     // Legacy FeatureOpResult remains constructible without `sketch`.
     expectTypeOf<FeatureOpResult>().toExtend<{ ok: boolean }>();
     const legacy: FeatureOpResult = { ok: true, featureId: "f-1" };
@@ -1141,6 +1148,134 @@ describe("applySketchEdit result (strict v2)", () => {
     expect(failure.value).toMatchObject({ ok: false, code: "sketch/base-stale" });
   });
 
+  it("accepts the additive outputState union; absence stays valid for old payloads", () => {
+    const produced = validateSketchEditResultV2(editSuccessPayload({
+      outputState: { state: "produced", outputRevision: 2, outputEligible: true },
+    }));
+    expect(produced.ok).toBe(true);
+    expect(produced.value).toMatchObject({
+      outputState: { state: "produced", outputRevision: 2, outputEligible: true },
+    });
+
+    const failed = validateSketchEditResultV2(editSuccessPayload({
+      outputState: { state: "failed", reason: "output-generation-failed" },
+    }));
+    expect(failed.ok).toBe(true);
+    expect(failed.value).toMatchObject({
+      outputState: { state: "failed", reason: "output-generation-failed" },
+    });
+
+    const disabled = validateSketchEditResultV2(editSuccessPayload({
+      outputState: { state: "disabled", reason: "output-disabled" },
+    }));
+    expect(disabled.ok).toBe(true);
+    expect(disabled.value).toMatchObject({
+      outputState: { state: "disabled", reason: "output-disabled" },
+    });
+
+    // v1.93 additive：字段缺省=旧后端/旧载荷，仍被接受且不合成默认值。
+    const absent = validateSketchEditResultV2(editSuccessPayload());
+    expect(absent.ok).toBe(true);
+    expect(absent.value).not.toHaveProperty("outputState");
+  });
+
+  it("rejects malformed outputState combinations (strict discriminated union)", () => {
+    const withState = (outputState: unknown): Record<string, unknown> =>
+      editSuccessPayload({ outputState });
+
+    // produced：outputRevision 正整数 + outputEligible 布尔；不接受 reason。
+    expectCode(
+      validateSketchEditResultV2(withState({ state: "produced", outputEligible: true })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({ state: "produced", outputRevision: 2 })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "produced", outputRevision: 0, outputEligible: true,
+      })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "produced", outputRevision: 1.5, outputEligible: true,
+      })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "produced", outputRevision: 2, outputEligible: "yes",
+      })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "produced",
+        outputRevision: 2,
+        outputEligible: true,
+        reason: "output-base-stale",
+      })),
+      "rpc-v2/unknown-key",
+    );
+    // failed：reason 不得为 output-disabled，且不得携带 revision/eligible。
+    expectCode(
+      validateSketchEditResultV2(withState({ state: "failed", reason: "output-disabled" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({ state: "failed", reason: "output-nope" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "failed", reason: "output-base-stale", outputRevision: 2,
+      })),
+      "rpc-v2/unknown-key",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "failed", reason: "output-base-stale", outputEligible: false,
+      })),
+      "rpc-v2/unknown-key",
+    );
+    // disabled：reason 只能是 output-disabled。
+    expectCode(
+      validateSketchEditResultV2(withState({ state: "disabled", reason: "output-base-stale" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "disabled", reason: "output-disabled", outputRevision: 1,
+      })),
+      "rpc-v2/unknown-key",
+    );
+    // 未知 state / 未知 key。
+    expectCode(
+      validateSketchEditResultV2(withState({ state: "pending" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateSketchEditResultV2(withState({
+        state: "produced", outputRevision: 1, outputEligible: true, extra: 1,
+      })),
+      "rpc-v2/unknown-key",
+    );
+  });
+
+  it("rejects outputState on the failure branch (no partial success)", () => {
+    expectCode(
+      validateSketchEditResultV2({
+        ok: false,
+        error: "stale base",
+        code: "sketch/base-stale",
+        outputState: { state: "failed", reason: "output-base-stale" },
+      }),
+      "rpc-v2/unknown-key",
+    );
+  });
+
   it("rejects malformed idMap entries and unknown result keys", () => {
     expectCode(
       validateSketchEditResultV2({ ...editSuccessPayload(), extra: 1 }),
@@ -1313,8 +1448,8 @@ function readyOutputResult(overrides: Record<string, unknown> = {}): Record<stri
 }
 
 describe("getSketchV2Output read result (strict v1.90 C3 additive)", () => {
-  it("declares the read-only method on the 1.92.0 train", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("declares the read-only method on the 1.93.0 train", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
     expect(typeof LubanFeatureRpcInterface.prototype.getSketchV2Output).toBe("function");
   });
 

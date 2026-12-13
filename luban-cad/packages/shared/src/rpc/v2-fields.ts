@@ -115,6 +115,8 @@ import type {
   SketchMigrationReportItem,
   SketchMigrationSketchCounts,
   SketchMigrationSketchReport,
+  SketchOutputStateReason,
+  SketchOutputStateV1,
   SketchRelationParametersV2,
   SketchV2MigrationApplyRequest,
   SketchV2MigrationVerifyRequest,
@@ -1658,7 +1660,37 @@ const SKETCH_EDIT_SUCCESS_KEYS: readonly string[] = Object.freeze([
   "designHash",
   "journalSeq",
   "idMap",
+  "outputState",
 ]);
+
+/**
+ * v1.93（S4F-06 outputState additive；Owner 2026-12-13 授权；CCB-20261213-001
+ * 受理/未签）：成功 receipt 可选输出状态。三个分支各有精确 key 白名单。
+ */
+const SKETCH_OUTPUT_STATE_KEYS: Readonly<
+  Record<SketchOutputStateV1["state"], readonly string[]>
+> = Object.freeze({
+  produced: ["state", "outputRevision", "outputEligible"],
+  failed: ["state", "reason"],
+  disabled: ["state", "reason"],
+});
+
+/** 完整稳定原因词表（`disabled` 只允许 `output-disabled`，`failed` 禁止它）。 */
+export const SKETCH_OUTPUT_STATE_REASONS = Object.freeze([
+  "output-disabled",
+  "output-schema-unavailable",
+  "output-solver-unavailable",
+  "output-base-stale",
+  "output-generation-failed",
+] as const satisfies readonly SketchOutputStateReason[]);
+
+const SKETCH_OUTPUT_STATE_FAILED_REASONS: readonly SketchOutputStateReason[] =
+  Object.freeze(
+    SKETCH_OUTPUT_STATE_REASONS.filter(
+      (reason): reason is Exclude<SketchOutputStateReason, "output-disabled"> =>
+        reason !== "output-disabled",
+    ),
+  );
 
 const SKETCH_EDIT_FAILURE_KEYS: readonly string[] = Object.freeze([
   "ok",
@@ -3248,9 +3280,94 @@ export function makeSketchDesignReadUnavailable(
 }
 
 /**
+ * v1.93（S4F-06 additive；Owner 2026-12-13 授权；CCB-20261213-001 受理/未签）：
+ * 严格 `SketchOutputStateV1` parser。按 `state` 分支使用精确 key 白名单
+ * （own-data/未知 key 拒收）：
+ * - `produced`：只允许 state/outputRevision/outputEligible；`outputRevision` 为
+ *   正整数，`outputEligible` 为布尔；任何 `reason` 都是未知 key；
+ * - `failed`：只允许 state/reason；reason 必须属于稳定词表且不得是
+ *   `output-disabled`；不允许 outputRevision/outputEligible；
+ * - `disabled`：只允许 state/reason；reason 必须是 `output-disabled`。
+ * 未知 state/reason/额外 key 全部 fail-closed，不做静默降级。
+ */
+export function parseSketchOutputStateV1(
+  value: unknown,
+  path = "sketchOutputState",
+): SketchOutputStateV1 {
+  const record = expectStrictRecord(value, path);
+  const state = record.state;
+  if (state === "produced") {
+    rejectUnknownKeysStrict(record, SKETCH_OUTPUT_STATE_KEYS.produced, path);
+    const outputRevision = record.outputRevision;
+    if (
+      typeof outputRevision !== "number"
+      || !Number.isInteger(outputRevision)
+      || outputRevision < 1
+    ) {
+      fail(
+        "rpc-v2/invalid-sketch-result",
+        `${path}.outputRevision`,
+        "outputRevision must be a positive integer",
+      );
+    }
+    if (typeof record.outputEligible !== "boolean") {
+      fail(
+        "rpc-v2/invalid-sketch-result",
+        `${path}.outputEligible`,
+        "outputEligible must be a boolean",
+      );
+    }
+    return { state: "produced", outputRevision, outputEligible: record.outputEligible };
+  }
+  if (state === "failed") {
+    rejectUnknownKeysStrict(record, SKETCH_OUTPUT_STATE_KEYS.failed, path);
+    if (
+      typeof record.reason !== "string"
+      || !(SKETCH_OUTPUT_STATE_FAILED_REASONS as readonly string[]).includes(record.reason)
+    ) {
+      fail(
+        "rpc-v2/invalid-sketch-result",
+        `${path}.reason`,
+        'failed outputState reason must be a stable reason other than "output-disabled"',
+      );
+    }
+    return {
+      state: "failed",
+      reason: record.reason as Exclude<SketchOutputStateReason, "output-disabled">,
+    };
+  }
+  if (state === "disabled") {
+    rejectUnknownKeysStrict(record, SKETCH_OUTPUT_STATE_KEYS.disabled, path);
+    if (record.reason !== "output-disabled") {
+      fail(
+        "rpc-v2/invalid-sketch-result",
+        `${path}.reason`,
+        'disabled outputState reason must be "output-disabled"',
+      );
+    }
+    return { state: "disabled", reason: "output-disabled" };
+  }
+  fail(
+    "rpc-v2/invalid-sketch-result",
+    `${path}.state`,
+    "outputState state must be produced, failed or disabled",
+  );
+}
+
+/** Result-style wrapper for `parseSketchOutputStateV1`. */
+export function validateSketchOutputStateV1(
+  value: unknown,
+  path = "sketchOutputState",
+): RpcV2ValidationResult<SketchOutputStateV1> {
+  return runValidation(() => parseSketchOutputStateV1(value, path));
+}
+
+/**
  * Strict parser for the `applySketchEdit` response. Success requires the new
  * revision/designHash/journalSeq head and a canonical idMap (possibly empty);
- * failure never carries revision/idMap (no partial success).
+ * failure never carries revision/idMap (no partial success). v1.93: the
+ * optional `outputState` is parsed strictly; absence stays valid for old
+ * payloads.
  */
 export function parseSketchEditResultV2(
   value: unknown,
@@ -3266,6 +3383,9 @@ export function parseSketchEditResultV2(
       designHash: parseSketchDesignHash(record.designHash, `${path}.designHash`),
       journalSeq: parseJournalSeqValue(record.journalSeq, `${path}.journalSeq`),
       idMap: parseSketchIdMapEntries(record.idMap, `${path}.idMap`),
+      ...(record.outputState === undefined
+        ? {}
+        : { outputState: parseSketchOutputStateV1(record.outputState, `${path}.outputState`) }),
     };
   }
   if (record.ok === false) {
@@ -4177,6 +4297,7 @@ const CREATE_SKETCH_SUCCESS_KEYS = [
   "baseRevision",
   "idMap",
   "solve",
+  "outputState",
 ] as const;
 
 const CREATE_SKETCH_SOLVE_KEYS = [
@@ -4409,6 +4530,9 @@ export function parseCreateSketchV2ResultV1(
       baseRevision: 0,
       idMap: [],
       solve,
+      ...(record.outputState === undefined
+        ? {}
+        : { outputState: parseSketchOutputStateV1(record.outputState, `${path}.outputState`) }),
     };
   }
   rejectUnknownKeysStrict(record, CREATE_SKETCH_FAILURE_KEYS, path);

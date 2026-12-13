@@ -359,9 +359,18 @@ describe("RPC v2 validation entry is exported from the shared package root", () 
       "validateCreateSketchV2RequestV1",
       "validateCreateSketchV2ResultV1",
       "parseCreateSketchV2Plane",
+      "parseSketchOutputStateV1",
+      "validateSketchOutputStateV1",
     ]) {
       expect(typeof (packageRoot as Record<string, unknown>)[name], name).toBe("function");
     }
+    expect(packageRoot.SKETCH_OUTPUT_STATE_REASONS).toEqual([
+      "output-disabled",
+      "output-schema-unavailable",
+      "output-solver-unavailable",
+      "output-base-stale",
+      "output-generation-failed",
+    ]);
   });
 });
 
@@ -528,6 +537,113 @@ describe("RPC v2 fields: createSketchV2 W-03 request/response", () => {
     );
     expectCode(
       validateCreateSketchV2ResultV1({ ...validSuccess, extra: 1 }),
+      "rpc-v2/unknown-key",
+    );
+  });
+
+  it("accepts the additive outputState union; absence stays valid for old payloads", () => {
+    const produced = validateCreateSketchV2ResultV1({
+      ...validSuccess,
+      outputState: { state: "produced", outputRevision: 1, outputEligible: true },
+    });
+    expect(produced).toMatchObject({
+      ok: true,
+      value: {
+        outputState: { state: "produced", outputRevision: 1, outputEligible: true },
+      },
+    });
+
+    const failed = validateCreateSketchV2ResultV1({
+      ...validSuccess,
+      outputState: { state: "failed", reason: "output-solver-unavailable" },
+    });
+    expect(failed).toMatchObject({
+      ok: true,
+      value: { outputState: { state: "failed", reason: "output-solver-unavailable" } },
+    });
+
+    const disabled = validateCreateSketchV2ResultV1({
+      ...validSuccess,
+      outputState: { state: "disabled", reason: "output-disabled" },
+    });
+    expect(disabled).toMatchObject({
+      ok: true,
+      value: { outputState: { state: "disabled", reason: "output-disabled" } },
+    });
+
+    const absent = validateCreateSketchV2ResultV1(validSuccess);
+    expect(absent).toMatchObject({ ok: true, code: null });
+    expect(absent.value).not.toHaveProperty("outputState");
+  });
+
+  it("rejects malformed outputState combinations (strict discriminated union)", () => {
+    const withState = (outputState: unknown): Record<string, unknown> =>
+      ({ ...validSuccess, outputState });
+
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({ state: "produced", outputEligible: true })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({ state: "produced", outputRevision: 1 })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({
+        state: "produced", outputRevision: 0, outputEligible: true,
+      })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({
+        state: "produced", outputRevision: 1.5, outputEligible: true,
+      })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({
+        state: "produced", outputRevision: 1, outputEligible: true, reason: "output-base-stale",
+      })),
+      "rpc-v2/unknown-key",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({ state: "failed", reason: "output-disabled" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({ state: "failed", reason: "output-nope" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({
+        state: "failed", reason: "output-base-stale", outputRevision: 2,
+      })),
+      "rpc-v2/unknown-key",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({ state: "disabled", reason: "output-base-stale" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({ state: "pending" })),
+      "rpc-v2/invalid-sketch-result",
+    );
+    expectCode(
+      validateCreateSketchV2ResultV1(withState({
+        state: "produced", outputRevision: 1, outputEligible: true, extra: 1,
+      })),
+      "rpc-v2/unknown-key",
+    );
+  });
+
+  it("rejects outputState on the create failure branch (no partial success)", () => {
+    expectCode(
+      validateCreateSketchV2ResultV1({
+        ok: false,
+        code: "sketch/solver-unavailable",
+        error: "solver unavailable",
+        outputState: { state: "failed", reason: "output-solver-unavailable" },
+      }),
       "rpc-v2/unknown-key",
     );
   });

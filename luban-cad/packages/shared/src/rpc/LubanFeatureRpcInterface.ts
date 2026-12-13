@@ -388,6 +388,20 @@
  * **1.91 backend 不能服务 1.92 web**；**1.92 backend 可服务 1.91 web**
  * （旧方法/旧数据逐字兼容；R2 应用层精确门仍未实现）。1.92 未冻结、未发布、
  * 未启用任何 v2 能力。
+ * v1.93（S4F-06 outputState additive；Owner 2026-12-13 授权实现；**CCB-20261213-001
+ * 受理/未签**；default off，仅 shared 契约，未接 backend/web、未发布、未启用）：
+ * `SketchEditSuccessV2`/`CreateSketchV2SuccessV1` 增 optional `outputState`——
+ * 严格三分支判别联合 `SketchOutputStateV1`（produced=`outputRevision` 正整数 +
+ * `outputEligible` 布尔；failed 带稳定 reason 且不得为 `output-disabled`；
+ * disabled 仅 `output-disabled`），稳定词表 `SketchOutputStateReason`。失败分支
+ * DTO 不含该字段；字段缺省=旧载荷逐字兼容。`v2-fields.ts` 增严格
+ * `parseSketchOutputStateV1` 并接入 `parseSketchEditResultV2`/
+ * `parseCreateSketchV2ResultV1`：未知 state/reason/key、produced 带 reason、
+ * failed/disabled 带 revision/eligible 一律拒收。不新增 RPC 方法、不改 legacy
+ * 方法；配对 backend 必须同批消费并回传该 receipt 后才可宣称产品可见。握手：
+ * **1.92 backend 不能服务 1.93 web**；**1.93 backend 可服务 1.92 web**
+ * （旧方法/旧载荷逐字兼容；R2 应用层精确门仍未实现）。1.93 未冻结、未发布、
+ * 未启用任何 v2 能力。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
@@ -2376,6 +2390,42 @@ export type SketchEditErrorCode =
   | "sketch/unsupported-relation-kind";
 
 /**
+ * v1.93（S4F-06 additive；Owner 2026-12-13 授权；CCB-20261213-001 受理/未签）：
+ * 草图输出 receipt 的稳定原因词表。设计提交与输出生成是两个内部事务；设计成功后
+ * 输出失败/禁用必须可观察，不得静默「设计成功、输出 pending」。
+ */
+export type SketchOutputStateReason =
+  | "output-disabled"
+  | "output-schema-unavailable"
+  | "output-solver-unavailable"
+  | "output-base-stale"
+  | "output-generation-failed";
+
+/**
+ * v1.93 additive：`applySketchEdit`/`createSketchV2` 成功 receipt 上的可选输出状态。
+ * 严格三分支判别联合（不是可选宽松形状）：
+ * - `produced`：输出已持久化；`outputRevision` 为正整数，`outputEligible` 为布尔；
+ * - `failed`：设计头已提交但输出内部事务失败；`reason` 不得为 `output-disabled`；
+ * - `disabled`：输出生成被产品 gate 关闭；`reason` 只能是 `output-disabled`。
+ * 字段缺省（省略）=旧后端/旧载荷，仍被接受；失败分支 DTO 不得携带本字段。
+ * shared `parseSketchOutputStateV1` 执行 own-data/unknown-key/state-reason 交叉校验。
+ */
+export type SketchOutputStateV1 =
+  | {
+      readonly state: "produced";
+      readonly outputRevision: number;
+      readonly outputEligible: boolean;
+    }
+  | {
+      readonly state: "failed";
+      readonly reason: Exclude<SketchOutputStateReason, "output-disabled">;
+    }
+  | {
+      readonly state: "disabled";
+      readonly reason: "output-disabled";
+    };
+
+/**
  * v1.89：成功结果。`idMap` 必填（无新建身份时为空数组）；`sketchRevision`/
  * `designHash`/`journalSeq` 是本次提交后的新 head 投影。失败分支不得携带
  * revision/idMap（不得部分成功）；`opIndex`/`opId`/`path` 定位首个失败 op。
@@ -2387,6 +2437,11 @@ export interface SketchEditSuccessV2 {
   readonly designHash: string;
   readonly journalSeq: number;
   readonly idMap: readonly SketchEditIdMapEntryV2[];
+  /**
+   * v1.93 additive（可省略；省略=旧后端/旧载荷）：本次编辑后的输出 receipt。
+   * 设计提交成功但输出未产出时必须显式 failed/disabled，不得静默 pending。
+   */
+  readonly outputState?: SketchOutputStateV1;
 }
 
 export interface SketchEditFailureV2 {
@@ -2861,6 +2916,11 @@ export interface CreateSketchV2SuccessV1 {
   readonly baseRevision: 0;
   readonly idMap: readonly SketchEditIdMapEntryV2[];
   readonly solve: CreateSketchV2SolveSummary;
+  /**
+   * v1.93 additive（可省略；省略=旧后端/旧载荷）：创建后输出 receipt。
+   * 创建成功但输出未产出时必须显式 failed/disabled，不得静默 pending。
+   */
+  readonly outputState?: SketchOutputStateV1;
 }
 
 /** Failure branch: never carries a design/revision (no partial success). */
@@ -2987,7 +3047,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.92.0";
+  public static interfaceVersion = "1.93.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {

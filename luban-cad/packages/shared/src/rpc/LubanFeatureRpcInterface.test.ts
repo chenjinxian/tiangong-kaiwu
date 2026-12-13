@@ -136,7 +136,7 @@ import type {
 describe("LubanFeatureRpcInterface", () => {
   it("接口名与版本固定（干净标识符：云端 RPC URL 按 - 与 / 切分，名字含 / - 无法寻址）", () => {
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("提供 getClient 静态入口（同 LubanRpcInterface 模式）", () => {
@@ -945,7 +945,7 @@ describe("B5 v1.14 契约（pattern PART 级阵列——PatternParams）", () =>
     // 旧载荷无新键：序列化不出现（旧 backend 逐字兼容）
     const legacy: PatternParams = { kind: "linear", count: 2, spacing: 5, axis: "Y" };
     expect("spacingExpression" in JSON.parse(JSON.stringify(legacy))).toBe(false);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("insertFeature/updateParams op 携带 pattern params 可构造（FeatureParams 联合扩展回归锁）", () => {
@@ -1036,7 +1036,7 @@ describe("B6 M-A3.1 v1.15 契约（NEW-body / body 读面 / 显式目标）", ()
     expectTypeOf<FeatureTreeEntry["properties"]>().toEqualTypeOf<Record<string, unknown> | undefined>();
     expect(JSON.parse(JSON.stringify(legacy))).toEqual(legacy);
     expect(JSON.parse(JSON.stringify(projected))).toEqual(projected);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("v1.70 重命名 RPC：renameFeature/renameBody 方法 + 可选 partStudioId + RenameResult/FeatureTreeEntry.name", () => {
@@ -1074,7 +1074,7 @@ describe("B6 M-A3.1 v1.15 契约（NEW-body / body 读面 / 显式目标）", ()
     expect(JSON.parse(JSON.stringify(legacy))).toEqual(legacy);
     // 版本不因本字段变化（M-A3.1 已升 1.15，M-A3.2 不二次升版；B-model v1.17 为 scope 参数升版，
     // P2.2 v1.18 为注册表升版）。
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("insertFeature 与 deleteFeature 的 targetBodyId 同锚（FeatureOp 类型面可达；无私有扩展需求）", () => {
@@ -1250,7 +1250,7 @@ describe("B-model P1 spike v1.17 契约（可选 Part Studio scope 参数）", (
   });
 
   it("版本 1.30.0（revolve 多面域；cPlane 基准面 + SketchPlaneDto.sourceFeatureId；hole 沉头孔；面域有序环 + fillet 预览几何；v1.17 可选 scope 参数保持旧调用兼容）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -1314,7 +1314,7 @@ describe("B-model P2.2 v1.18 契约（Part Studio 注册表 RPC）", () => {
     expectTypeOf<LubanFeatureRpcInterface["applyFeatureOp"]>().toBeCallableWith("conn-1", { kind: "undo" }, "sess-1");
     expectTypeOf<LubanFeatureRpcInterface["applyFeatureOp"]>().toBeCallableWith("conn-1", { kind: "undo" }, "sess-1", "ps-1");
     expectTypeOf<LubanFeatureRpcInterface["getBodies"]>().toBeCallableWith("conn-1", "ps-1");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -1580,7 +1580,7 @@ describe("v1.30 契约（revolve 多面域）", () => {
   });
 
   it("版本 1.30.0（revolve regions 多面域；旧 regionIndex 简写保留一版）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -1830,8 +1830,8 @@ describe("v1.64 契约（faceExtrude startOffset + draft；ADR-0016 切片 A1）
     expect(split.splitByLine?.keepSide).toBe("left");
   });
 
-  it("接口版本 1.92.0（当前列车 AF-2 W1 getHistoryTree additive；1.90.0 为上一未发布列车）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("接口版本 1.93.0（当前列车 S4F outputState additive；1.92.0 为上一已签列车）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -1859,8 +1859,8 @@ describe("v1.72 契约（ADR-0020 S3：VariableDto.type?/description?）", () =>
     expect(JSON.parse(JSON.stringify(op))).toEqual(op);
   });
 
-  it("接口版本 1.92.0（当前列车 AF-2 W1；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("接口版本 1.93.0（当前列车 S4F outputState additive；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -1969,7 +1969,7 @@ describe("v1.71 契约（ADR-0020：SketchConstraintDto.expression + VariableDto
     type GetVariablesFn = LubanFeatureRpcInterface["getVariables"];
     expectTypeOf<Parameters<GetVariablesFn>[1]>().toEqualTypeOf<string | undefined>();
     expectTypeOf<ReturnType<GetVariablesFn>>().toEqualTypeOf<Promise<VariableDto[]>>();
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -2086,8 +2086,8 @@ describe("v1.74 契约（ADR-0020 S4c：其他特征数值字段表达式）", (
       expect(JSON.parse(JSON.stringify(op))).toEqual(op);
   });
 
-  it("接口版本 1.92.0（当前列车 AF-2 W1；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("接口版本 1.93.0（当前列车 S4F outputState additive；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -2220,8 +2220,8 @@ describe("v1.78 契约（ADR-0020 S8：HoleParams 沉头/锥口字段表达式�
     expect(JSON.parse(JSON.stringify(update))).toEqual(update);
   });
 
-  it("接口版本 1.92.0（当前列车 AF-2 W1；1.89.0 曾为 ADR-0020 S12 additive bump）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("接口版本 1.93.0（当前列车 S4F outputState additive；1.89.0 曾为 ADR-0020 S12 additive bump）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -2240,7 +2240,7 @@ describe("v1.79 契约（ADR-0020 S9：阵列第二方向间距表达式）", ()
     // 旧载荷（v1.62 第二方向无表达式键）：序列化不出现新键。
     const legacy: PatternSecondDirection = { count: 2, spacing: 10, axis: "Y" };
     expect(Object.keys(JSON.parse(JSON.stringify(legacy)))).toEqual(["count", "spacing", "axis"]);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("两层同名键区分：顶层 spacingExpression（第一方向）与 secondDirection.spacingExpression（第二方向）可共存", () => {
@@ -2325,7 +2325,7 @@ describe("v1.80 契约（ADR-0020 S12：圆周阵列总角度表达式）", () =
     // 旧载荷（v1.79 及更早圆周阵列无新键）：序列化不出现新键。
     const legacy: PatternParams = { kind: "circular", count: 4, angle: 360, axis: "Z" };
     expect("angleExpression" in JSON.parse(JSON.stringify(legacy))).toBe(false);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 
   it("FeaturePatternParams.angleExpression：与 PART 阵列同口径；随 insertFeature/updateParams op 往返", () => {
@@ -2381,7 +2381,7 @@ describe("v1.81 契约（ADR-0022 S1：草图对称约束）", () => {
     expect(constraint.kind).toBe("symmetric");
     expect(constraint.value).toBeUndefined();
     expect(JSON.parse(JSON.stringify(constraint))).toEqual(constraint);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -2417,7 +2417,7 @@ describe("v1.84 契约（ADR-0022 §2.12 / ADR-0023 §2.4：ring 中线 line/arc
     };
     expect(slot.refs).toHaveLength(6);
     expect(JSON.parse(JSON.stringify(slot))).toEqual(slot);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -2437,7 +2437,7 @@ describe("v1.82 契约（ADR-0021 AX-01：独立拔模特征）", () => {
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
     const insert: FeatureOp = { kind: "insertFeature", featureType: "draft", params };
     expect(JSON.parse(JSON.stringify(insert))).toEqual(insert);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });
 
@@ -2581,24 +2581,26 @@ describe("v1.88 契约（ADR-MAP-16 DRAFT：Feature RPC additive v2 fields）", 
   };
   const legacyTopology: LubanTopologyId = { nodeId: 1, entityId: 2 };
 
-  it("interfaceVersion 1.92.0；1.91 backend 不能服务 1.92 web，1.92 backend 可服务 1.91 web（非精确匹配）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("interfaceVersion 1.93.0；1.92 backend 不能服务 1.93 web，1.93 backend 可服务 1.92 web（非精确匹配）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
     // 旧 legacy RPC / IPC 契约版本不在本切片内变动。
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
 
     // R1-FIX P1-2：iTwin `isVersionCompatible(backend, frontend)` 为同 major 且
     // backend minor >= frontend minor。因此：
-    // - 1.91 backend 不能服务 1.92 web（握手失败；1.92 web 可调用扩宽的
-    //   getHistoryTree 返回 union，旧 backend 不支持 1.92 读面）；
-    // - 1.92 backend 可以服务 1.91 web（旧客户端不会调用 1.92-only 形状；
-    //   1.91 getHistoryTree/旧方法逐字兼容），握手不拦截新 backend 下发 v2 载荷。
+    // - 1.92 backend 不能服务 1.93 web（握手失败：frontend minor 更高；1.93
+    //   契约含 additive outputState receipt，旧 backend 不会产出该字段）；
+    // - 1.93 backend 可以服务 1.92 web（1.92 客户端不依赖 1.93-only 字段；
+    //   1.92 载荷缺省 outputState 逐字兼容），握手不拦截新 backend 下发 v2 载荷。
     // 后者必须由 backend 接线时的应用层显式版本能力门/等值 pin 处理（R2 门）。
+    expect(RpcInterface.isVersionCompatible("1.92.0", "1.93.0")).toBe(false);
+    expect(RpcInterface.isVersionCompatible("1.93.0", "1.92.0")).toBe(true);
+    // 历史语义保持：1.91 backend 不能服务 1.92 web、1.92 backend 可服务 1.91 web；
+    // 1.90 backend 不能服务 1.91 web、1.91 backend 可服务 1.90 web；
+    // 1.89 backend 不能服务 1.90 web、1.88 backend 不能服务 1.89 web。
     expect(RpcInterface.isVersionCompatible("1.91.0", "1.92.0")).toBe(false);
     expect(RpcInterface.isVersionCompatible("1.92.0", "1.91.0")).toBe(true);
-    // 历史语义保持：1.90 backend 不能服务 1.91 web、1.91 backend 可服务 1.90 web；
-    // 1.89 backend 不能服务 1.90 web、1.88 backend 不能服务 1.89 web。
     expect(RpcInterface.isVersionCompatible("1.90.0", "1.91.0")).toBe(false);
-    expect(RpcInterface.isVersionCompatible("1.91.0", "1.90.0")).toBe(true);
     expect(RpcInterface.isVersionCompatible("1.89.0", "1.90.0")).toBe(false);
     expect(RpcInterface.isVersionCompatible("1.88.0", "1.89.0")).toBe(false);
   });
@@ -2817,7 +2819,7 @@ describe("v1.91/v1.92 AF-2 历史树契约（getHistoryTree additive 只读 unio
     expectTypeOf<HistoryTreeReadResultV1["legacyRows"]>().toEqualTypeOf<readonly LegacyHistoryRowV1[]>();
   });
 
-  it("版本 1.92.0（AF-2 1.92 sketch owner 导出；1.91.0 为上一未发布列车）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.92.0");
+  it("版本 1.93.0（当前列车 S4F outputState additive；AF-2 1.92 sketch owner 导出为上一已签列车）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
   });
 });

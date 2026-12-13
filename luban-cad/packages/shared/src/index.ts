@@ -294,6 +294,9 @@ export type {
   SketchEditSuccessV2,
   SketchEditFailureV2,
   SketchEditResultV2,
+  // v1.93 additive（S4F-06：成功 receipt 可选 outputState；default off/仅 shared）
+  SketchOutputStateReason,
+  SketchOutputStateV1,
   // v1.90 additive（Owner 2026-12-09 C4 decision：v1→v2 迁移 RPC；default-off）
   SketchMigrationErrorCode,
   SketchMigrationClassification,
@@ -371,6 +374,7 @@ export {
   SKETCH_EDIT_MAX_VERTEX_ATTACHMENTS_V2,
   SKETCH_MIGRATION_REPORT_HASH_RE,
   SKETCH_MIGRATION_SCOPES,
+  SKETCH_OUTPUT_STATE_REASONS,
   SKETCH_V2_OUTPUT_UNAVAILABLE_REASONS,
   checkSketchEditBasePinsV2,
   isSketchElementIdRef,
@@ -379,6 +383,7 @@ export {
   parseSketchDesignReadResultV2,
   parseSketchEditRequestV2,
   parseSketchEditResultV2,
+  parseSketchOutputStateV1,
   parseExtrudeEndVertexRefV2,
   parseHolePositionRefsV2,
   parseRevolveAxisRefV2,
@@ -404,6 +409,7 @@ export {
   validateSketchDesignReadResultV2,
   validateSketchEditRequestV2,
   validateSketchEditResultV2,
+  validateSketchOutputStateV1,
   validateSketchV2Fields,
   validateSketchV2MigrationApplyRequest,
   validateSketchV2MigrationReport,

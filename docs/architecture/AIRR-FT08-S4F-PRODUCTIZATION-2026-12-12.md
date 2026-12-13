@@ -2,8 +2,11 @@
 
 > **状态：Proposed（准备/评审稿）；不是实现授权、不是接口冻结、不是 E2/E3 签收、**
 > **不是发布。** Owner 2026-12-12 授权继续准备 S4f；Owner 2026-12-13 已对四项决策各选 A
-> （见 §3；仅为 Owner 决策，不是 CCB/ARB 批准）。本 AIRR 汇总已完成的技术证据、未决决策与
-> 发布/QA 门。任何默认开启/发布必须另行取得 CCB/release/QA 签字。
+> （见 §3；仅为 Owner 决策，不是 CCB/ARB 批准）。**2026-12-13 `outputState` 共享契约
+> 实现已开始（仅 shared：Feature RPC 1.93.0 additive + 严格 parser/测试；工作树未
+> commit/push，CCB-20261213-001 受理/未签）；backend/web 消费未实现，S4F-06 未完成。**
+> 本 AIRR 汇总已完成的技术证据、未决决策与发布/QA 门。任何默认开启/发布必须另行取得
+> CCB/release/QA 签字。
 >
 > 依据：`ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md` D-FT08-05/06；
 > `AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §5/§6；`AIRR-FT08-S3...` §8；
@@ -60,7 +63,7 @@
 | RegionRefV2 特征消费（S4F-08/11） | **部分 PASS（candidate artifact-layout, local, non-release）** | E3 10-cell 负例矩阵：6 语义 wrong-pin（stale sketchRevision、stale designHash、wrong signature、unknown regionId、foreign sketchId、wrong workspace scope）error 前缀 `sketch/output-unavailable`；4 wire-shape（`rpc-v2/region-refs-pin-incomplete`、`rpc-v2/region-refs-duplicate`、`rpc-v2/region-refs-legacy-overlap`、`rpc-v2/invalid-ref`）使用 `rpc-v2/*` 稳定码；10 项均 `ok:false` 且 BIS/OpLog/NamedRecord/volume 零变化；合成 web 形状 seed ref 与 UI extrude 后持久化 `regionRefs[0]` deep-equal；冷重开 full pin 无 legacy regions/regionIndex。**缺口**：未跑正例 direct apply/preview（direct-RPC 接受为推断）；区域选择 UI 手势未执行；not-v2/ambiguous/invalid-envelope 等未覆盖。非 release artifact-mode |
 | 冗余约束警告（S4F-03） | **PASS（candidate artifact-layout, local, non-release；成功非零写）** | E2 reopen 后冗余批（fix 线起点 + 重复 horizontal + 驱动水平尺寸 25 mm start→end）成功：rev 4→5、journalSeq 4→5、4 个不同 constraint id；journal receipt solveStatus `solved`/dof 0/resultOutputEligible true/diagnostic `sketch/redundant-constraint`；投影 solved/eligible 且无 diagnostics；outputRevision 4、0 regions、eligible true、validity solved/eligible；持久化 bindings 逐字断言。**不得写成零写失败**；`applySketchEdit` 的 `SketchEditSuccessV2` 无 solve 字段（`createSketchV2` success 另有 solve summary），无公共 `solve.redundant`。非 release artifact-mode |
 | Solver 公共稳定码 | 残差 | 冲突/过约束没有一等公共 code（仅 error 字符串内稳定码、无结构化 diagnostics）；冗余也只在 journal/output 内部可观察；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed 不假成功 |
-| Output 失败 receipt | 未实现（Owner 2026-12-13 选 A） | 设计先提交、输出第二内部事务；无 `outputState`；Owner 选 A（additive receipt `outputState`），实现未开始，待 shared/backend additive + 版本 bump/CCB/发布配对 |
+| Output 失败 receipt | **shared 实现已开始（Owner 2026-12-13 选 A；仅 shared）** | 设计先提交、输出第二内部事务；Owner 选 A（additive receipt `outputState`）。**2026-12-13 shared 工作树**：Feature RPC **1.93.0** additive `outputState`（严格 produced/failed/disabled 判别联合 + `parseSketchOutputStateV1` 接入 `applySketchEdit`/`createSketchV2` 结果 parser；失败分支不含该字段；缺省=旧载荷兼容），shared build + 全量 74 files/2604 tests PASS；CCB-20261213-001 受理/未签。生成物已刷新：feature manifest `--update`（`contractAnchor.interfaceVersion` 1.93.0 / `manifestHash sha256:65caf59a…`）+ `--check` PASS；capability ledger `build`（`sharedInterfaceVersion` 1.93.0 / `sourceHash 2944ce83…`）+ `verify` PASS；`verify-feature-platform-consistency` PASS；bundle/OpenAPI 仍为 1.92.0，待 clean-tree 重生成。**backend 回传与 web 消费未实现**，配对发布/真栈证据未执行，S4F-06 未完成。 |
 | 设计+输出分组 undo | **PASS（source-mode 正例 + candidate artifact-layout 正例/全量）** | Mirror 正例 undo #2 同时移除 relation 与输出区域（regions 2→1）；候选 layout 正例与全量 mirror 亦复现；仍非 release artifact-mode |
 | Release artifact | BLOCKED | 现有本地 `dist-backend` 的 1.86.0 是 2026-12-02 本地 dirty 重建（非 fetched release；更早 fetched backup 为 1.85.0），其 `@itwin` 副本缺 1.92 导入 API；本地仅有 candidate artifact-layout (local, non-release)；无 1.92 release tag/manifest/provenance/SBOM/签名/digest-pinned 配对 |
 | D-A13 | BLOCKED（Owner 2026-12-13 选 A；CCB/ARB 待） | Owner 选 A：S4f 保持保守 fail-closed、记录目标策略 deferral、无代码/契约变化；目标策略另立 ADR/CCB；CCB/ARB 未签 |
@@ -82,8 +85,14 @@
    candidate artifact-layout (local, non-release) full mirror 正例+负例已复现分组 undo；
    release artifact-mode 分组 undo E3 仍待 QA。CCB/release profile 冻结未完成。
 3. **`outputState` — Owner 2026-12-13 选 A**：additive receipt `outputState`
-   （produced/failed/disabled + stable reason）。**实现尚未开始**；需 shared/backend additive、
-   版本 bump、CCB 与发布配对；当前契约不含该字段，不得宣称已实现。CCB/版本 bump 未完成。
+   （produced/failed/disabled + stable reason）。**2026-12-13 shared 实现已开始（工作树）**：
+   Feature RPC **1.93.0** additive 类型/字段 + `v2-fields.ts` 严格 parser（接入
+   `applySketchEdit`/`createSketchV2` 结果 parser），shared build/全量测试 PASS；
+   feature manifest `--update`/`--check` PASS（interfaceVersion 1.93.0，
+   `manifestHash sha256:65caf59a…`）、capability ledger `build`/`verify` PASS
+   （`sourceHash 2944ce83…`）、`verify-feature-platform-consistency` PASS；
+   CCB-20261213-001 受理/未签，bundle/OpenAPI 待 clean-tree 重生成。**backend 消费/回传与
+   web 展示未实现，配对发布/真栈证据未执行；S4F-06 未完成，不得宣称端到端已实现。**
 4. **`SKETCH_V2_RELATIONS` — Owner 2026-12-13 选 A**：纳入产品 profile，要求 mirror E2/E3；
    candidate artifact-layout (local, non-release) full mirror 正例+负例已通过。**产品 profile
    尚未冻结**；release artifact-mode、profile 冻结与 CCB 仍待。不得 web 宣称可用而 backend
@@ -112,7 +121,8 @@ SKETCH_V2_RELATIONS=on                # Owner 2026-12-13 选 A（纳入）；pro
 ```
 
 - Owner 2026-12-13 决策：`SKETCH_V2_RELATIONS` 纳入（A）；`outputState` 为 receipt additive
-  （A，未实现，不属于本 gate profile）。两项均待 CCB/ARB 与 release profile 冻结。
+  （A；shared 契约工作树已开始（1.93.0 + parser），backend/web 未实现，不属于本 gate
+  profile）。两项均待 CCB/ARB 与 release profile 冻结。
 - 本 profile 仍为候选，未冻结；release artifact-mode QA 完成前不得作为发布 profile。
 - 测试临时 `.env` 已在运行后恢复；产品默认不得由本 AIRR 开启。
 - profile 必须作为非密文 stack state 记录并 hash；正式发布由 release owner 冻结。
@@ -123,8 +133,8 @@ SKETCH_V2_RELATIONS=on                # Owner 2026-12-13 选 A（纳入）；pro
 
 | 仓/层 | 契约 | schema/迁移 | native/接口 | 测试 | 发布 |
 |---|---|---|---|---|---|
-| web | 现有 v2 RPC；outputState（Owner A，未实现）为 additive；D-A13 无变化 | 无 | 无 | E3/UI、负例 | 与 backend 同批 |
-| shared | 现有 1.92；仅 outputState additive（未实现，版本 bump/CCB 待） | 无 | 无 | parser/contract | 版本 bump 若 additive |
+| web | 现有 v2 RPC；outputState（Owner A；shared 已开始，web 未消费）为 additive；D-A13 无变化 | 无 | 无 | E3/UI、负例 | 与 backend 同批 |
+| shared | **1.92 → 1.93.0**：outputState additive（工作树已实现类型/parser/测试；CCB-20261213-001 受理/未签；bundle/OpenAPI 待 clean-tree 重生成） | 无 | 无 | parser/contract（shared 74 files/2604 tests PASS） | 版本已 bump；配对发布待 backend/web |
 | 私有 backend | 无新 API；gate profile/输出/undo/solver；X-42 | 无迁移 | 无新 native op | E2 artifact-mode | 先于 web |
 | native | 39-op 现有实现 | 无 | digest/provenance | handshake | release owner |
 | Hub/WA | 夹具/上传路径 | 无 | 无 | 隔离栈 | 发布镜像 digest |
@@ -171,7 +181,7 @@ SKETCH_V2_RELATIONS=on                # Owner 2026-12-13 选 A（纳入）；pro
 | D-A13 目标与当前保守默认冲突 | Owner 2026-12-13 选 A（S4f 保守 deferral）；目标策略另立 ADR/CCB；CCB/ARB 待 |
 | 分组 undo 已在 source-mode 与 candidate artifact-layout 正例/全量 mirror 复现；release artifact-mode 未证 | 保持 mirror 全量门；未过不发 |
 | solver 冲突公共码为通用 `sketch/edit-batch-invalid` | 内部稳定码仅在 `error`；需 shared/backend additive + CCB，另立 ADR；当前 fail-closed |
-| outputState 缺失 | Owner 2026-12-13 选 A（additive）；实现未开始，待 shared/backend + 版本 bump/CCB/发布配对 |
+| outputState 缺失 | Owner 2026-12-13 选 A（additive）；shared 契约工作树已开始（1.93.0 + 严格 parser），**backend 回传/web 消费未实现**，待配对实现、CCB 与发布配对；S4F-06 未完成 |
 | mirror UI 环境/harness 失败（首次全量遇 Hub 4×429、MS briefcases=0；冷却后 0 429 通过） | 冷却后单进程重跑；清 session；独立身份；seed 轮询 401/403/429 fail-fast |
 | release artifact/provenance 缺 | release owner；本地 source-mode 不算 |
 | native 39-op 无 release provenance | native owner 提供 digest/handshake |
@@ -188,6 +198,7 @@ QA/Q1；release owner。S4f 不是 S5；不得自签或替代人类 QA。
 
 ## 11. 不宣称
 
-- 不宣称 S4f 完成、E2/E3 release artifact-mode 通过、CCB/ARB 已签、outputState 已实现、
+- 不宣称 S4f 完成、E2/E3 release artifact-mode 通过、CCB/ARB 已签、outputState
+  **端到端已实现**（当前仅 shared 契约/parser 工作树；backend/web 未实现）、
   relations profile 已冻结、release 或能力 `full`；Owner 2026-12-13 选择仅为 Owner 决策。
 - source-mode 与 candidate artifact-layout (local, non-release) 证据已记录，但不等同发布证据。

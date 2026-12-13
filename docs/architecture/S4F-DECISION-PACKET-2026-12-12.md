@@ -50,9 +50,10 @@ artifact-mode 分组 undo E3 仍待 QA。CCB/release profile 冻结未完成。
 ## 3. `outputState` receipt
 
 **事实**：设计先提交、输出第二内部事务；输出失败不影响设计，诊断只内部
-（`FeatureRpcImpl.ts:1417-1431`）；公开 `SketchEditSuccessV2` 无 `outputState`
-（`LubanFeatureRpcInterface.ts:2383-2390`）。目标要求见 AIRR-S4:163 与
-FEATURE-TREE-ARCHITECTURE:474,680。
+（`FeatureRpcImpl.ts:1417-1431`）。**初始事实（2026-12-12）**：公开
+`SketchEditSuccessV2` 无 `outputState`；**2026-12-13 shared 工作树已追加 additive
+`outputState`（Feature RPC 1.93.0 + 严格 parser/测试），backend 回传与 web 消费仍未实现。**
+目标要求见 AIRR-S4:163 与 FEATURE-TREE-ARCHITECTURE:474,680。
 
 | 选项 | 形态 | 影响 | 评价 |
 |---|---|---|---|
@@ -60,9 +61,11 @@ FEATURE-TREE-ARCHITECTURE:474,680。
 | **B** | 不改契约；web 每次编辑后 `getSketchV2Output` 重读并 fail-closed/警告 | 无契约变更 | 低成本；但仍是目标偏差，需书面接受 |
 
 **Owner 决定（2026-12-13，选项 A）**：采用 additive receipt `outputState`
-（produced/failed/disabled + stable reason）。**该实现尚未开始**；需要 shared/backend
-additive、版本 bump、CCB 与发布配对；当前契约不存在该字段，不得宣称已实现。CCB/版本 bump
-未完成。
+（produced/failed/disabled + stable reason）。**shared 契约实现已开始（2026-12-13
+工作树）**：Feature RPC **1.93.0** additive 类型/字段 + `v2-fields.ts` 严格 parser
+（接入 `applySketchEdit`/`createSketchV2` 结果 parser），shared build/全量测试 PASS；
+CCB-20261213-001 受理/未签。**backend 回传与 web 消费未实现，配对发布/真栈证据未执行；
+S4F-06 未完成，不得宣称端到端已实现。**
 
 ## 4. `SKETCH_V2_RELATIONS` 产品 profile
 
@@ -85,9 +88,9 @@ gate 未开。
 |---|---|---|---|---|---|
 | D-A13 | A（S4f 保守；deferral 记录） | A（2026-12-13） | 待 | 2026-12-13 | Owner 选 A；CCB/ARB 待 |
 | D-A14/DQ-03 | A（同批 + 分组 undo E3 门） | A（2026-12-13） | 待 | 2026-12-13 | Owner 选 A；CCB/release profile 待 |
-| outputState | A（additive receipt） | A（2026-12-13） | 待 | 2026-12-13 | Owner 选 A；实现未开始，版本 bump/CCB/配对未完成 |
+| outputState | A（additive receipt） | A（2026-12-13） | 待 | 2026-12-13 | Owner 选 A；shared 契约实现已开始（1.93.0 + parser，工作树），backend/web 未实现；CCB/配对未完成 |
 | relations profile | A（纳入） | A（2026-12-13） | 待 | 2026-12-13 | Owner 选 A；profile 未冻结，release artifact-mode/E2/E3 与 CCB 待 |
 
 > Owner 选择仅为 Owner 决策，不是 CCB/ARB 签字，不是实现授权。CCB/ARB 列保持待签；
-> outputState 未实现、relations profile 未冻结前不得宣称已落地。S4f release 前四项仍须完成
-> CCB/ARB/release 门。
+> outputState 仅 shared 契约实现已开始（backend/web 未实现）、relations profile 未冻结前
+> 不得宣称已落地。S4f release 前四项仍须完成 CCB/ARB/release 门。
