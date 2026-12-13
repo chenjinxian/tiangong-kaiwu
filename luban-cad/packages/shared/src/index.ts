@@ -297,6 +297,8 @@ export type {
   // v1.93 additive（S4F-06：成功 receipt 可选 outputState；default off/仅 shared）
   SketchOutputStateReason,
   SketchOutputStateV1,
+  // v1.94 additive（S4c-1：updateEntity.entityClass 仅 normal|construction；default off/仅 shared）
+  SketchEditableEntityClass,
   // v1.90 additive（Owner 2026-12-09 C4 decision：v1→v2 迁移 RPC；default-off）
   SketchMigrationErrorCode,
   SketchMigrationClassification,

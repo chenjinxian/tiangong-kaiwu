@@ -20,11 +20,16 @@ import type {
   SketchVertexId,
 } from "../modeling/identity.js";
 import { computeSketchRegionSignatureFromLoopRefs } from "../modeling/sketch-ir.js";
-import type { SketchConstraintId, SketchDefinitionV2 } from "../modeling/sketch-ir.js";
+import type {
+  SketchConstraintId,
+  SketchDefinitionV2,
+} from "../modeling/sketch-ir.js";
 import { LubanFeatureRpcInterface } from "./LubanFeatureRpcInterface.js";
 import type {
   FeatureOpResult,
   SketchDesignReadResultV2,
+  SketchEditableEntityClass,
+  SketchEditOpV2,
   SketchEditRequestV2,
   SketchEditResultV2,
   SketchEditSuccessV2,
@@ -194,9 +199,9 @@ function expectCode(
 // ---------------------------------------------------------------------------
 
 describe("v1.90 sketch v2 RPC surface (1.89 slice + 1.90 SK-C13 additive)", () => {
-  it("bumps the Feature RPC interfaceVersion to 1.93.0", () => {
+  it("bumps the Feature RPC interfaceVersion to 1.94.0", () => {
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
   });
 
   it("adds exactly getSketchDesign/applySketchEdit on the prototype", () => {
@@ -222,6 +227,11 @@ describe("v1.90 sketch v2 RPC surface (1.89 slice + 1.90 SK-C13 additive)", () =
       .toEqualTypeOf<SketchOutputStateV1 | undefined>();
     expectTypeOf<SketchOutputStateV1["state"]>()
       .toEqualTypeOf<"produced" | "failed" | "disabled">();
+    // v1.94 additive updateEntity.entityClass：编译期即排除 annotation/reference，
+    // 只允许 normal|construction（与严格 parser 的运行时允许集一致）。
+    expectTypeOf<SketchEditableEntityClass>().toEqualTypeOf<"normal" | "construction">();
+    expectTypeOf<Extract<SketchEditOpV2, { kind: "updateEntity" }>["entityClass"]>()
+      .toEqualTypeOf<SketchEditableEntityClass | undefined>();
     // Legacy FeatureOpResult remains constructible without `sketch`.
     expectTypeOf<FeatureOpResult>().toExtend<{ ok: boolean }>();
     const legacy: FeatureOpResult = { ok: true, featureId: "f-1" };
@@ -410,6 +420,86 @@ describe("applySketchEdit request (strict v2)", () => {
     });
     expect(result.ok).toBe(true);
     expect(result.value?.ops).toHaveLength(5);
+  });
+
+  // v1.94 S4c-1 additive: optional updateEntity.entityClass (default off).
+  function updateOp(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      kind: "updateEntity",
+      opId: "op-class-1",
+      entityId,
+      geometry: { kind: "line", start: { x: 0, y: 0 }, end: { x: 12, y: 0 } },
+      ...overrides,
+    };
+  }
+
+  it("accepts updateEntity.entityClass normal/construction or absence and round-trips it", () => {
+    for (const entityClass of ["normal", "construction"] as const) {
+      const result = validateSketchEditRequestV2({
+        ...editRequestPayload(),
+        ops: [updateOp({ entityClass })],
+      });
+      expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
+      expect(result.value?.ops[0]).toMatchObject({ kind: "updateEntity", entityClass });
+
+      // The sanitized DTO survives a JSON wire round-trip byte-for-byte.
+      const parsed = parseSketchEditRequestV2({
+        ...editRequestPayload(),
+        ops: [updateOp({ entityClass })],
+      });
+      expect(parseSketchEditRequestV2(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
+    }
+
+    // Absence = class unchanged; the parser does not synthesize a default.
+    const absent = validateSketchEditRequestV2({
+      ...editRequestPayload(),
+      ops: [updateOp()],
+    });
+    expect(absent.ok).toBe(true);
+    expect(absent.value?.ops[0]).not.toHaveProperty("entityClass");
+  });
+
+  it("rejects updateEntity.entityClass outside normal/construction at .entityClass with no success DTO", () => {
+    // The same op without entityClass is otherwise valid, so only the rejected
+    // class causes the failure.
+    expect(validateSketchEditRequestV2({
+      ...editRequestPayload(),
+      ops: [updateOp()],
+    }).ok).toBe(true);
+
+    for (const entityClass of ["annotation", "reference", "Normal", "CONSTRUCTION", "", null, 1, {}]) {
+      const result = validateSketchEditRequestV2({
+        ...editRequestPayload(),
+        ops: [updateOp({ entityClass })],
+      });
+      expectCode(result, "rpc-v2/invalid-sketch-edit-op");
+      // Zero-write: no sanitized request/success DTO and no partial op.
+      expect(result.value).toBeUndefined();
+      expect(result.diagnostics[0]?.path).toBe("sketchEditRequest.ops[0].entityClass");
+      expect(() => parseSketchEditRequestV2({
+        ...editRequestPayload(),
+        ops: [updateOp({ entityClass })],
+      })).toThrow(/entityClass must be normal or construction/);
+    }
+
+    // geometry stays required even for a class-only update.
+    expectCode(
+      validateSketchEditRequestV2({
+        ...editRequestPayload(),
+        ops: [{
+          kind: "updateEntity",
+          opId: "op-class-1",
+          entityId,
+          entityClass: "construction",
+        }],
+      }),
+      "rpc-v2/invalid-envelope",
+    );
+
+    // Response-side failure envelopes are not touched by this slice (no new
+    // response field); the generic `applySketchEdit result (strict v2)` tests
+    // already pin the no-revision/no-idMap failure shape, so no
+    // entityClass-specific response case is forced here.
   });
 
   it("rejects entity kinds outside the approved first slice", () => {
@@ -1448,8 +1538,8 @@ function readyOutputResult(overrides: Record<string, unknown> = {}): Record<stri
 }
 
 describe("getSketchV2Output read result (strict v1.90 C3 additive)", () => {
-  it("declares the read-only method on the 1.93.0 train", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.93.0");
+  it("declares the read-only method on the 1.94.0 train", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
     expect(typeof LubanFeatureRpcInterface.prototype.getSketchV2Output).toBe("function");
   });
 

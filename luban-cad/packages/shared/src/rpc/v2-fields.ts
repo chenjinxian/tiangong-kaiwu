@@ -100,6 +100,7 @@ import type {
   SketchDesignReadErrorCode,
   SketchDesignReadResultV2,
   SketchDesignReadUnavailable,
+  SketchEditableEntityClass,
   SketchEditBindingRefV2,
   SketchEditBindingV2,
   SketchEditIdMapEntryV2,
@@ -1567,7 +1568,8 @@ const SKETCH_EDIT_REQUEST_KEYS: readonly string[] = Object.freeze([
 const SKETCH_EDIT_OP_KEYS: Readonly<Record<SketchEditOpV2["kind"], readonly string[]>> =
   Object.freeze({
     createEntity: ["kind", "opId", "draftKey", "entityClass", "geometry", "vertexAttachments"],
-    updateEntity: ["kind", "opId", "entityId", "geometry"],
+    // v1.94 S4c-1 additive: optional entityClass (absence = class unchanged).
+    updateEntity: ["kind", "opId", "entityId", "entityClass", "geometry"],
     deleteEntity: ["kind", "opId", "entityId"],
     mergeVertices: ["kind", "opId", "survivingVertexId", "sourceVertexIds"],
     transferVertexLineage: ["kind", "opId", "vertexId", "newOwnerEntityId"],
@@ -2822,10 +2824,27 @@ function parseSketchEditOp(
       fail("rpc-v2/duplicate-op-id", `${path}.opId`, "duplicate opId in batch");
     }
     seenOpIds.add(opId);
+    // v1.94 S4c-1 additive: entityClass is optional and absence leaves the
+    // class unchanged. Only the explicit normal<->construction toggle is
+    // writable in this slice; annotation belongs to the text/image domain
+    // (S4e) and reference is not a persisted class. Unknown values fail with
+    // the same stable code the createEntity branch uses.
+    let entityClass: SketchEditableEntityClass | undefined;
+    if (record.entityClass !== undefined) {
+      if (record.entityClass !== "normal" && record.entityClass !== "construction") {
+        fail(
+          "rpc-v2/invalid-sketch-edit-op",
+          `${path}.entityClass`,
+          "updateEntity entityClass must be normal or construction",
+        );
+      }
+      entityClass = record.entityClass;
+    }
     return {
       kind: "updateEntity",
       opId,
       entityId: parseId(parseSketchEntityId, record.entityId, `${path}.entityId`),
+      ...(entityClass === undefined ? {} : { entityClass }),
       geometry: parseEditGeometry(record.geometry, `${path}.geometry`),
     };
   }

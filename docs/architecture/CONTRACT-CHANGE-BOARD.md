@@ -255,6 +255,7 @@
 | CCB-20261212-001 | ADR-FREEZE-PACK：7 个特征树/建模编辑 ADR/冻结包（FT-01..07） | architecture/freeze intake（尚无 wire/schema 变更） | A0/SP1（Owner 指令） | Owner + ARB + CCB + Q1；FT-06/07 加 Hub/Legal | **Approved (Conditional) 2026-12-12**；Owner chenjinxian — SIGNED；ARB chenjinxian — SIGNED（X-39）；CCB Approver chenjinxian — SIGNED（X-39）；Q1/E2-E3 证据与 Legal 许可结论仍待；未实现/未发布；条件见评审包 | 2026-12-12；`ADR-FREEZE-REVIEW-PACKET-2026-12-12.md` |
 | CCB-20261212-002 | 单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限（v1 写入口关闭；旧 v1 文档只读；无 v2 工具禁用；V1 wire 保留到 S5） | behavioral / breaking product route（非 wire/schema） | A0/SP1（Owner 2026-12-12 指令） | Owner + ARB + CCB + web/backend（角色级） | **Approved (Owner) 2026-12-12**；Owner/ARB/CCB chenjinxian — SIGNED（X-40）；条件：V1 wire 删除另立 breaking、paired backend、旧文档只读 X-41、真栈未执行；未实现/未发布 | 2026-12-12；`ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md` |
 | CCB-20261213-001 | `LubanFeatureRpcInterface` 1.92.0→**1.93.0**：`SketchEditSuccessV2`/`CreateSketchV2SuccessV1` 增 optional `outputState`（严格三分支判别联合：produced=正整数 `outputRevision`+布尔 `outputEligible`；failed 稳定 reason 且非 `output-disabled`；disabled 仅 `output-disabled`）；失败分支不含该字段；`v2-fields.ts` 严格 `parseSketchOutputStateV1` 并接入两个结果 parser；不新增 RPC 方法 | additive（optional field + strict validator） | P1 Architecture/Platform（S4F-06；Owner 2026-12-13 授权实现） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Proposed / owner-authorized implementation（工作树；仅 shared 契约/parser/测试）**；独立 CCB/ARB 评审待；未 commit/push/release、未产品启用；配对 backend required；bundle/OpenAPI 须 clean-tree 重生成 | 2026-12-13 Owner 授权；CCB/ARB 待 |
+| CCB-20261213-002 | `LubanFeatureRpcInterface` 1.93.0→**1.94.0**：既有 `updateEntity` op 增 optional `entityClass`（仅 `normal`/`construction` 显式互切；`reference`/`annotation`/未知值 fail-closed；`geometry` 仍必填；不新增 op/RPC 方法、不产生 idMap）；`v2-fields.ts` 的 `SKETCH_EDIT_OP_KEYS.updateEntity` 增 key 并以 createEntity 同稳定码严格解析；配对 backend gate `SKETCH_V2_ENTITY_CLASS=off` | additive（optional field + strict validator） | P1 Architecture/Platform（S4c-1；Owner 2026-12-13 授权实现） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Proposed / owner-authorized implementation（工作树；仅 shared 契约/parser/测试）**；独立 CCB/ARB 评审待；未 commit/push/release、未产品启用；配对 backend required；bundle/OpenAPI 须 clean-tree 重生成 | 2026-12-13 Owner 授权；CCB/ARB 待 |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
@@ -1142,6 +1143,73 @@
   (shared only)**；CCB/ARB 独立评审待；Release Owner N/A（无 release）。
 - **Links**: [`AIRR-FT08-S4F-PRODUCTIZATION-2026-12-12.md`](./AIRR-FT08-S4F-PRODUCTIZATION-2026-12-12.md)、
   [`S4F-DECISION-PACKET-2026-12-12.md`](./S4F-DECISION-PACKET-2026-12-12.md)、
+  [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
+
+### CCB-20261213-002 — S4c-1 `updateEntity.entityClass` additive（Feature RPC 1.94.0）
+
+- **Status**: Proposed / owner-authorized implementation（工作树；**仅 shared 契约/
+  parser/测试**；独立 CCB/ARB 评审待；未 commit/push/release；未产品启用；不构成
+  S4c 完成或能力 `supported/full`）
+- **Requester**: P1 Architecture/Platform（S4c-1 构造切换契约基座）
+- **Owner**: shared contract owner + 私有 backend owner（角色级）+ web owner
+- **Approver**: 待定的独立 CCB/ARB 评审；Owner 2026-12-13 授权实现**不是** CCB/ARB
+  签字；不虚构签字
+- **Repos**: public / private-backend（仓外，配对消费待实现；不写私有路径/证据）/
+  web（待接线）
+- **Contract surface**: `LubanFeatureRpcInterface.interfaceVersion` 1.93.0 →
+  **1.94.0**；
+  - `SketchEditOpV2.updateEntity` 增 optional
+    `readonly entityClass?: SketchEditableEntityClass`
+    （`Extract<SketchEntityClass, "normal" | "construction">`；编译期即排除
+    annotation/reference）；缺省=class 不变；`geometry` 仍必填；
+  - 运行时只允许 `normal`/`construction` 显式互切；`reference`/`annotation`/
+    未知值/非字符串/`null` 一律 `rpc-v2/invalid-sketch-edit-op`；annotation 属
+    text/image 域（S4e），reference 不是持久 class；
+  - `v2-fields.ts` 的 `SKETCH_EDIT_OP_KEYS.updateEntity` 增 `entityClass`，
+    updateEntity 分支以与 createEntity 相同的稳定码严格解析；缺省不合成默认值；
+  - **不新增 op/RPC 方法**；legacy 方法/旧 op 载荷逐字不变；不产生 idMap。
+- **Change type**: additive（optional field + strict validator）
+- **Version bump**: Feature RPC 1.93.0 → **1.94.0**；`LubanRpcInterface` 1.1.0 不变；
+  `LUBAN_IPC_INTERFACE_VERSION` 1.1.0 不变；`@luban-cad/shared` package semver
+  1.0.0 不变；无 params/iModel schema 变更、无迁移/回填。
+- **Dual release**: shared → backend → web 同批；**配对 backend required**（backend
+  必须同批消费 optional 字段并受 `SKETCH_V2_ENTITY_CLASS=off` gate 门控后才可宣称
+  产品可见）；未配对发布；1.93 backend 不能服务 1.94 web；1.94 backend 可服务
+  1.93 web（旧载荷缺省 entityClass 逐字兼容；R2 应用层精确门仍未实现）。
+- **Freeze matrix update**: `contract-freeze.json` Feature **1.94.0** /
+  `sha256:889bbd2b67a0…`（`--update` 流程）；`rpc-validator-freeze.json`
+  `sha256:c65175e67803…`（`--update` 流程）；modeling freeze 41 modules 未变
+  （`sha256:33b61c222b6d…`）；`check-contract-freeze`/
+  `check-rpc-validator-freeze`/`check-modeling-freeze`/`check-v1-freeze` **PASS**；
+  `check-contract-bundle --mode ci` **FAIL（预期）**：bundle 仍为 1.93.0，
+  `docs/contracts/contract-bundle.json` 与 `docs/api-specs/luban-rpc.json` 必须在本
+  分支 commit 后从 clean tree 用 `generate-contract-bundle.mjs`/
+  `generate-openapi.ts` 重生成并随同 PR 提交；不得在 dirty tree 生成或手写 hash。
+- **Compatibility**: 旧 1.93 载荷（无 entityClass）逐字接受并原样往返（不合成默认
+  值）；旧 1.93 backend 不消费该字段，1.94 web 必须按缺省处理；未知 key 仍
+  fail-closed；未知/reference/annotation 值在事务前拒收、零写；无数据迁移/无回填。
+- **Evidence**: shared build PASS；`tsc -p tsconfig.test.json` PASS；shared 全量
+  **74 files/2608 tests PASS**；定向 `sketch-v2-rpc.test.ts`+`v2-fields.test.ts` 等
+  6 个 RPC 测试文件 **302 tests PASS**；
+  `generate-feature-manifest.mjs --update` 后 `contractAnchor.interfaceVersion`
+  **1.94.0**、`manifestHash sha256:9146be127a47…`，`--check` **PASS**（in sync；
+  `src/modeling/feature-manifest-runtime.test.ts` 的 golden hash 已同批重钉）；
+  `build-capability-ledger.mjs` 后 `sharedInterfaceVersion` **1.94.0**、
+  `sourceHash 71638378e259…`（136 rows），`verify-capability-ledger.mjs`
+  **PASS**；`verify-feature-platform-consistency.mjs` **PASS**（no cross-consistency
+  errors）。真实 backend/web 消费、真栈 e2e **未执行**；
+  `docs/contracts/contract-bundle.json` 与 `docs/api-specs/luban-rpc.json`
+  仍为 1.93.0，保留为本分支 commit 后 clean-tree 重生成项；不得以本条目宣称
+  S4c 完成。
+- **Rollback**: 回退 `entityClass` 字段/白名单/parser/测试/版本/freeze 同批；gate
+  off + web fail-closed；无数据迁移；未产品启用故无用户路径影响；不得单改 hash。
+- **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；无新写 RPC；
+  默认不启用任何产品行为。
+- **Decision**: 2026-12-13；Owner `chenjinxian` — **AUTHORIZED implementation
+  (shared only)**；CCB/ARB 独立评审待；Release Owner N/A（无 release）。
+- **Links**: [`AIRR-S4C-1-ENTITYCLASS-2026-12-13.md`](./AIRR-S4C-1-ENTITYCLASS-2026-12-13.md)、
+  [`S4C-DECISION-PACKET-2026-12-13.md`](./S4C-DECISION-PACKET-2026-12-13.md)、
+  [`OWNER-AUTHORIZATION-2026-12-13.md`](./OWNER-AUTHORIZATION-2026-12-13.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 ## 10. 与现有门禁/工具的连接

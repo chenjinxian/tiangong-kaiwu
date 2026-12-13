@@ -402,6 +402,20 @@
  * **1.92 backend 不能服务 1.93 web**；**1.93 backend 可服务 1.92 web**
  * （旧方法/旧载荷逐字兼容；R2 应用层精确门仍未实现）。1.93 未冻结、未发布、
  * 未启用任何 v2 能力。
+ * v1.94（S4c-1 `updateEntity.entityClass` additive；Owner 2026-12-13 授权实现；
+ * **CCB-20261213-002 受理/未签**；default off，仅 shared 契约，未接 backend/web、
+ * 未发布、未启用）：既有 `updateEntity` op 增 optional `entityClass`（类型
+ * `SketchEntityClass`；缺省=class 不变）。运行时只允许 `normal`/`construction`
+ * 显式互切；`reference`/`annotation`/未知值一律 fail-closed——`annotation` 属
+ * text/image 域（S4e），`reference` 不是持久 class。`geometry` 仍必填（仅切 class
+ * 时客户端回传当前 nominal，服务端校验几何未变）；不新增 op/RPC 方法、不产生
+ * idMap；legacy 方法/旧 op 载荷逐字兼容。`v2-fields.ts` 的
+ * `SKETCH_EDIT_OP_KEYS.updateEntity` 增 key，并在 updateEntity 分支以与
+ * createEntity 相同的稳定码（`rpc-v2/invalid-sketch-edit-op`）严格解析。配对
+ * backend 必须同批消费并受 `SKETCH_V2_ENTITY_CLASS`（default off）门控后才可
+ * 宣称产品可见。握手：**1.93 backend 不能服务 1.94 web**；**1.94 backend 可服务
+ * 1.93 web**（旧载荷缺省字段逐字兼容；R2 应用层精确门仍未实现）。1.94 未冻结、
+ * 未发布、未启用任何 v2 能力。
  */
 import {
   type ElementGeometryDataEntry, type Placement3dProps, RpcInterface, RpcManager,
@@ -2176,6 +2190,14 @@ export interface SketchEditVertexAttachmentV2 {
 }
 
 /**
+ * v1.94 S4c-1：`updateEntity.entityClass` 的可写值（normal↔construction 显式切换）。
+ * `SketchEntityClass` 仍含 `annotation`（text/image 域，S4e），但本 op 不可写；
+ * `reference` 从不是持久 class。编译期允许集与 shared parser 的运行时允许集
+ * 保持一致（均为 `normal`|`construction`）。
+ */
+export type SketchEditableEntityClass = Extract<SketchEntityClass, "normal" | "construction">;
+
+/**
  * v1.89 有序 sketch 编辑 op（ADR-MAP-21 D-21.6 已批准 op 集）；v1.90 在其上做
  * SK-C13 additive（`vertexAttachments`/`mergeVertices`，默认 off）。
  * - `createEntity`：首切片仅 point/line/circle/arc/fitSpline（其余 kind 稳定码零写）；
@@ -2184,7 +2206,9 @@ export interface SketchEditVertexAttachmentV2 {
  *   SK-C13 additive（默认 off）：可选 `vertexAttachments` 在创建期把结构角色附着到
  *   既有/同批顶点（共享顶点身份；survivor ID 不变）。
  * - `updateEntity`：首切片只允许名义几何更新；kind/顶点角色结构变化走 delete+create；
- *   移动 shared vertex 必须走显式顶点移动语义（本契约切片不含该 op），否则零写拒绝。
+ *   v1.94 additive：可选 `entityClass` 显式切换 normal↔construction（annotation/
+ *   reference/未知值仍拒收；`geometry` 仍必填）；移动 shared vertex 必须走显式
+ *   顶点移动语义（本契约切片不含该 op），否则零写拒绝。
  * - `mergeVertices`：SK-C13 additive（默认 off）显式合并既有顶点；survivor 保留
  *   ID/lineage owner/role，source ID tombstone 且永不复用（无 alias 表）；同批重写
  *   `vertexIds` 与约束/尺寸绑定；不允许同实体 start/end 合并（含 conic 自闭合）。
@@ -2303,6 +2327,14 @@ export type SketchEditOpV2 =
       readonly kind: "updateEntity";
       readonly opId: string;
       readonly entityId: SketchEntityId;
+      /**
+       * v1.94 additive（可省略；省略=class 不变）：normal↔construction 显式切换。
+       * 类型与运行时一致只允许 `normal`/`construction`；`annotation`（text/image
+       * 域，S4e）/`reference`（非持久 class）/未知值由 shared parser fail-closed。
+       * `geometry` 仍必填；仅切 class 时回传当前 nominal geometry，服务端校验
+       * 几何未变后才按 class 变更处理。
+       */
+      readonly entityClass?: SketchEditableEntityClass;
       readonly geometry: SketchEntityGeometry;
     }
   | {
@@ -3047,7 +3079,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.93.0";
+  public static interfaceVersion = "1.94.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {

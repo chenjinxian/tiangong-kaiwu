@@ -17,6 +17,8 @@ import type {
   FeatureInstanceId,
   PartId,
   RegionId,
+  SketchEntityId,
+  SketchId,
   StableId,
 } from "../modeling/identity.js";
 import type { EdgeRefV2, FaceRefV2, PersistedRefScope } from "../modeling/identity-v2.js";
@@ -32,6 +34,7 @@ import {
   parseHolePositionRefsV2,
   parseLoftSectionRefsV2,
   parseRevolveAxisRefV2,
+  parseSketchEditRequestV2,
   parseSweepPathRefV2,
   type RpcV2ValidationResult,
   validateBodyInfoV2Fields,
@@ -48,6 +51,7 @@ import {
   validateParamsDeclarationFields,
   validateRevolveAxisFieldsV2,
   validateRevolveRegionRefsV2,
+  validateSketchEditRequestV2,
   validateSketchV2Fields,
   validateSweepPathRefFieldsV2,
   validateSweepProfileRegionRefsV2,
@@ -1394,5 +1398,66 @@ describe("RPC v2 fields: SweepParams profileRegionRefs/pathRefV2 (v1.90 C3 sweep
     })).toMatchObject({ ok: true });
     expect(packageRoot.validateSweepPathRefFieldsV2({ pathSketchId: "0x11" }))
       .toMatchObject({ ok: true, value: {} });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// v1.94 S4c-1 additive: updateEntity.entityClass (default off)
+// ---------------------------------------------------------------------------
+
+describe("RPC v2 fields: updateEntity.entityClass (v1.94 S4c-1 additive)", () => {
+  const sketchId = canonicalId(80) as SketchId;
+  const entityId = canonicalId(81) as SketchEntityId;
+
+  function updateRequest(op: Record<string, unknown>): Record<string, unknown> {
+    return {
+      requestVersion: 2,
+      sketchId,
+      baseRevision: 0,
+      baseDesignHash: `sha256:${"a".repeat(64)}`,
+      baseJournalSeq: 0,
+      ops: [op],
+    };
+  }
+
+  function updateOp(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      kind: "updateEntity",
+      opId: "op-update-class-1",
+      entityId,
+      geometry: { kind: "line", start: { x: 0, y: 0 }, end: { x: 10, y: 0 } },
+      ...overrides,
+    };
+  }
+
+  it("accepts normal/construction or absence and round-trips the sanitized DTO", () => {
+    for (const entityClass of ["normal", "construction"] as const) {
+      const parsed = parseSketchEditRequestV2(updateRequest(updateOp({ entityClass })));
+      expect(parsed.ops[0]).toMatchObject({ kind: "updateEntity", entityClass });
+      // The sanitized DTO survives a JSON wire round-trip unchanged.
+      expect(parseSketchEditRequestV2(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
+    }
+
+    const absent = parseSketchEditRequestV2(updateRequest(updateOp()));
+    expect(absent.ops[0]).not.toHaveProperty("entityClass");
+  });
+
+  it("rejects reference/annotation/unknown values and still requires geometry", () => {
+    for (const entityClass of ["reference", "annotation", "Normal", "", null, 2, {}]) {
+      expectCode(
+        validateSketchEditRequestV2(updateRequest(updateOp({ entityClass }))),
+        "rpc-v2/invalid-sketch-edit-op",
+      );
+    }
+
+    expectCode(
+      validateSketchEditRequestV2(updateRequest({
+        kind: "updateEntity",
+        opId: "op-update-class-1",
+        entityId,
+        entityClass: "normal",
+      })),
+      "rpc-v2/invalid-envelope",
+    );
   });
 });
