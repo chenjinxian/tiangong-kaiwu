@@ -18,6 +18,12 @@
 `LubanRpcInterface`），并按 backend 先、web 后的顺序完成配对发布；窗口内旧 1.92 web 必须
 在握手期 fail-closed，不接受混合 major。
 
+**范围**：本 runbook **只覆盖 ADR-S5 §3 的 option A**——Feature RPC 1.92.0 → **2.0.0 major**、
+旧客户端在握手期 fail-closed。**option B（CCB 登记兼容窗口 + 应用层版本门；窗口内保留 V1 wire）
+不在本 runbook 覆盖范围内**；若选择 B，必须另写 appendix/runbook（窗口日期/退出条件、旧 wire
+保留与 retired 码、应用层版本门、回滚策略）并独立获得 CCB/Release 批准。不得用本 runbook 的
+步骤、产物清单或计划内 fail-closed 窗口描述 option B。
+
 **不可违反**：
 
 1. 11 项前置（`S5-PREREQ-LEDGER-2026-12-13.md` §2）未全部 `MET` → 不进入本 runbook 的执行步骤。
@@ -56,7 +62,7 @@
 | provenance evidence | `evidence[] kind=provenance` | **MISSING** |
 | 1.92 回滚对 | 1.92 web + 1.92 backend 的不可变 tag/digest/manifest，保留可重部署 | **MISSING** |
 | Hub fresh-DB | 固定镜像/流程与 fresh Postgres 迁移证据 | **NOT PROVEN** |
-| e2e 迁移/退役 | 见 `S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`；逐 spec 批准 | **DRAFT** |
+| e2e 迁移/退役 | 见 `S5-E2E-V1-SEED-INVENTORY-2026-12-13.md`；逐 spec 批准 | **DRAFT-IN-PROGRESS** |
 
 **tag/digest 不在本草案中预填**：执行时由 Release Owner 从 registry/构建输出收集并写入
 manifest；不得手写占位 digest、伪造 SBOM/签名或复制历史 tag。
@@ -84,7 +90,7 @@ manifest；不得手写占位 digest、伪造 SBOM/签名或复制历史 tag。
 | 0 | 维护公告；冻结用户写入/外部集成；记录当前 1.92 配对 tag/digest/commit/bundleHash；确认回滚对可拉取 | 变更单、时间窗、回滚对 digest 清单 |
 | 1 | 预检 manifest/hygiene/文件字节（§5 命令） | 全部 exit 0；记录 tag/commit/digest/evidence hash |
 | 2 | 部署 backend 2.0.0（私有产物 + gates 配置）；不改 schema/不迁移数据 | `/health` 200；`/rpc/metadata` = `LubanFeatureRpcInterface-2.0.0`；solver ready（如适用） |
-| 3 | 运行 `release-manifest.mjs verify-runtime --base-url <backend>` | 清单 `contractVersion` 与运行时 2.0.0 一致 |
+| 3 | 运行 `release-manifest.mjs verify-runtime --file <release-manifest.json> --base-url <backend>` | 清单 `contractVersion` 与运行时 2.0.0 一致 |
 | 4 | **fail-closed 观察**：用旧 1.92 web 尝试打开 Part Studio/发起 RPC | 握手稳定拒绝；零模型写入；记录页面/日志/网络证据；不得把浏览器缓存或其他错误当握手证据 |
 | 5 | 部署 web 2.0.0 不可变镜像（release profile，digest-pinned） | web 镜像内 bundle 版本 2.0.0；旧 web 不再被路由 |
 | 6 | 运行 `verify-stack.ps1 -ContractGateMode Release` | 全绿；Step G 为 web=2.0.0/backend=2.0.0 |
@@ -243,8 +249,10 @@ digest、native provenance 摘要、环境、隔离 project/ports/volumes、命�
   - 经审计可删的 deprecated 写接受面/DTO 别名（**条件项**；读形状保留，无法保留则 defer；不删 legacy
     read adapter、22 个 feature type、v2 方法、`getSketch`/`listSketches`/`getFeatureTree` 读面）
 - **Change type**: **breaking**
-- **Version bump**: `LubanFeatureRpcInterface` 1.92.0 → **2.0.0**（major；或 CCB 登记窗口 + 应用层版本门，
-  二者择一，不得 minor 内删除）；`LubanRpcInterface` 1.1.0 → 删除（无版本握手可依赖）；
+- **Version bump**: `LubanFeatureRpcInterface` 1.92.0 → **2.0.0**（major）。**本 runbook 只覆盖
+  option A**；option B（CCB 登记窗口 + 应用层版本门）不由本 runbook 覆盖，须另立 appendix/runbook
+  并在 CCB 登记窗口/退出条件；两种选项不得混用，不得在 minor 内删除。
+  `LubanRpcInterface` 1.1.0 → 删除（无版本握手可依赖）；
   `v1-freeze.json`/`contract-freeze.json` 评审式 `--update` + bundle 重生成；`v1FeatureTypes` 不删
 - **Dual release**: 是。shared → backend → web 同一批；backend 先、web 后；manifest `contractVersion=2.0.0`；
   Hub/WA/native 不在本变更的逻辑范围（native 仅发布 provenance 证据）

@@ -92,7 +92,8 @@
   Midline 走 v1 commit）；`Sketch.Midline` 在禁用集
   （`sketch-v2-disabled-commands.ts:24`），capability `gated`
   （`capabilities.ts:75`）。
-- v2 已有 `midpoint` 约束 kind（`sketch-ir.ts:926-943`，目录 2-3 bindings）；
+- v2 已有 `midpoint` 约束 kind（`sketch-ir.ts:988-1005`；`midpoint` 目录行 `:996`，
+  2-3 bindings）；
   web 已有两处 v2 midpoint 写法：约束工具用 point vertex `role:'point'` +
   line entity `role:'curve'`（`sketch-elementary-constraint-v2-logic.ts:600-613`）；
   矩形用中心 point draftEntity + 两顶点（`sketch-primitive-v2-logic.ts:388-405`）。
@@ -206,10 +207,26 @@
 `external-reference`、`relation-product-hidden`、`unmapped-role`、
 `position-mismatch`、`incomplete-shared-move`、`too-many-ops`。
 
-**与 v1 的差异（必须登记）**：v1 只改选中实体/直接引用 point；v2 为保证
-共享顶点与 profile 闭合，采用 all-owner 同批更新。某些在 v1 会“只动一条边”的
-选择在 v2 会 fail-closed。这是完整性约束，不是 1:1 差异修补；不得为了对齐 v1
-而放宽（P0-06）。
+**与 v1 的差异（必须登记）**：
+
+1. **选择准入**：v1 只取 `part:'curve'` 且非 point 的实体，其余选择静默忽略
+   （point-only 最终以 `no-selection` 失败，不是显式类型拒绝）；v2 对 mixed /
+   point-only / 非曲线选择显式 fail-closed（`transform-unsupported` /
+   `transform-invalid-selection`），不做部分移动。
+2. **class 准入**：v1 不检查 `class`（construction/annotation 也会进入变换）；
+   v2 只准入 `normal`，其余拒绝（construction 待 D-S4B-04）。
+3. **kind 准入**：v1 的几何分支没有 default，不支持的 kind 被静默保持原样；
+   v2 对 conic/ellipse/ellipticalArc/bezier/polyline/rectangle/regularPolygon/
+   text/image 整批拒绝（`transform-unsupported`）。
+4. **delta 准入**：v1 接受零 delta（返回成功且几何不变）；v2 对零/近零 delta
+   稳定失败（`transform-degenerate`），禁止静默 no-op。
+5. **共享顶点完整性**：v1 只改选中实体/直接引用 point；v2 为保证共享顶点与
+   profile 闭合，采用 all-owner 同批更新；某些在 v1 会“只动一条边”的选择在 v2
+   会 fail-closed（`incomplete-shared-move` 等）。
+
+以上第 1-4 项是 **admission restrictions（准入限制）**、第 5 项是完整性约束，
+都必须在差异台账/能力账本登记；这不是 1:1 差异修补，不得为了对齐 v1 而放宽
+（P0-06）。
 
 ### 4.3 旋转/缩放（deferred，不在本切片）
 

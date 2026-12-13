@@ -163,8 +163,10 @@ feature-consume 必须知道结果。
 
 **事实**：14 kinds 中 6 个可写；ellipse/ellipticalArc/bezier/polyline 不可写；
 live 证据 SK-C08（ellipse）、SK-C09（ellipticalArc）、SK-C17（bezier）均
-`not-collected`；polyline 在现有文档中没有独立 SK 编号（open question）；
-工具均 `gated`。
+`not-collected`；polyline 在现有文档中没有独立 SK 编号（open question）。
+ellipse/ellipticalArc/bezier 工具在 `capabilities.ts` 为 `gated`
+（`sketchEllipse`/`sketchEllipseArc`/`sketchBezier`，`:76-77,93`）；polyline
+**没有独立 capability/tool**（无 `sketchPolyline`），只作为 kind/读/渲染面存在。
 
 **选项**
 

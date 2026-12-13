@@ -284,8 +284,8 @@ bundleHash/interfaceVersion/环境/命令/testIds；失败如实登记。**本�
 |---|---|---|
 | `e2e/cplane-point.spec.ts:64` | 四 updateSketch 站点之一；无 insertSketch | **M pilot**（见 §5）；不加入 111 计数 |
 | `e2e/history-tree-read.spec.ts:147` | 方法名单包含 `updateSketchConstraint`，非 V1 写 | 保留；不迁移 seed（v2 只读/诊断 spec） |
-| `e2e/sketch-v2-conic-tool.spec.ts:405` | `TRACKED_OPERATIONS` 名单包含 `updateSketchConstraint`，非 V1 写 | 保留；v2 spec |
-| `e2e/sketch-v2-create-extrude.spec.ts:506` | `TRACKED_OPERATIONS` 包含 `updateSketch`，用于断言 0 V1 写 | 保留；v2 spec |
+| `e2e/sketch-v2-conic-tool.spec.ts:401` | `WRITE_OPERATIONS` 名单包含 `updateSketchConstraint`（`:405`），非 V1 写 | 保留；v2 spec |
+| `e2e/sketch-v2-create-extrude.spec.ts:708` | `TRACKED_OPERATIONS` 包含 `updateSketch`，用于断言 0 V1 写 | 保留；v2 spec |
 | `e2e/sketch-v2-hole-variants-helpers.ts:469` | 同上（`updateSketch` 监控名单） | 保留；v2 helper |
 | `e2e/examples/live/run-live.ts`、`e2e/examples/replay/scenario-to-op.ts` | 非 spec 的 example replay 支撑文件，发送 V1 op | 归 examples/legacy replay 作业；不进入 post-S5 产品证据 |
 

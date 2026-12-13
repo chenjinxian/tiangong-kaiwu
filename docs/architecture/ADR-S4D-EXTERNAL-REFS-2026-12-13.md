@@ -27,13 +27,14 @@
   （`:4161-4169`）。
 - v2 **写面没有**任何 externalRef op：`SketchEditOpV2` 只有 entity/constraint/relation
   操作（`LubanFeatureRpcInterface.ts:2269-2328`）；编辑 binding 明确排除 external
-  （`:2102-2121`）；`createSketchV2` 只建空 externalRefs（`:3129-3132`）；
+  （`:2102-2121`）；`createSketchV2` 只建空 externalRefs（`:3131-3133`）；
   `applySketchEdit` 不接受 externalRefs（`:281`）。
 - `idMap.kind` 仅 `entity/vertex/constraint/relation`（`:2035-2039`），没有
   `externalRef`。
-- v1 `insertSketch/updateSketch.externalRefs` 是**唯一现存写路径**
-  （`LubanFeatureRpcInterface.ts:1682-1696`）；S3 已关闭产品入口，且不得作为 v2
-  回落路径。
+- 就**公共客户端契约（public client contract）**而言，v1
+  `insertSketch/updateSketch.externalRefs` 是**唯一现存写面**
+  （`LubanFeatureRpcInterface.ts:1682-1696`）；私有 backend 的持久化/落库实现不在
+  本 ADR 的审计范围。S3 已关闭产品入口，且不得作为 v2 回落路径。
 - web v1 Use 投影依赖后端重投影（`sketch-use.ts:1-16`）；PIERCE/INTERSECTED/
   SILHOUETTED 仍 `projection-unsupported`/gated。
 - 程序 AIRR §4 已提出 `create/update/deleteExternalRef`、external binding、
@@ -76,8 +77,8 @@ SketchEditOpV2 +=
     kind: "updateExternalRef",
     opId,
     externalRefId,
-    sourceRevision?: SketchRevision | VersionRef,
-    sourceConfig?: ConfigContext
+    sourceRevision: SketchRevision | VersionRef,   // 必填，全 pin
+    sourceConfig: ConfigContext                    // 必填
   }
   deleteExternalRef {
     kind: "deleteExternalRef",
@@ -97,7 +98,9 @@ SketchEditIdMapEntryV2.kind += "externalRef"
   在事务内解析/物化并写入设计。
 - `createExternalRef` 的 `sourceRevision`/`sourceConfig` 必填；`source` 必须是
   versioned `QuerySpecV2`/`PersistentRefV2`；不允许 v1/unversioned 形状。
-- `updateExternalRef` 只做**重新 pin**（sourceRevision/sourceConfig）；更换 source
+- `updateExternalRef` 只做**重新 pin**；`sourceRevision` 与 `sourceConfig` 两者均
+  **必填**，省略或只给其一即 partial pin → 稳定拒绝
+  `sketch/external-ref-source-invalid`（名称待 CCB 定稿）+ 零写；更换 source
   身份应 delete + create，避免“同一 externalRef 两套来源”。
 - `external` binding 只允许用于显式批准的约束（首批为 Pierce）；Use 不使用 binding；
   binding 指向的 `entityId` 必须是该 externalRef 已物化的实体，且 `externalRefId`
@@ -170,8 +173,9 @@ SketchEditIdMapEntryV2.kind += "externalRef"
   跨 Part Studio 必须显式 scope + ACL；首期建议只允许同 Part Studio。
 - 解析在 backend 事务内进行；客户端只提交 pin，**不得**提交解析结果、
   `resolutionState`、`entityToSource` 或派生实体几何。
-- source revision/config 变化 = 新 pin；`updateExternalRef` 必须显式给出新 pin，
-  未给出则拒绝，**不得隐式刷新到新 head**。
+- source revision/config 变化 = 新 pin；`updateExternalRef` 必须同时显式给出新的
+  `sourceRevision` 与 `sourceConfig`；省略或 partial pin（缺一）一律拒绝并零写，
+  **不得隐式刷新到新 head，也不得以 default config 补齐**。
 
 ### 4.7 事务 / undo / 安全
 
@@ -228,7 +232,7 @@ web；release manifest/provenance 可查；旧 backend 对新 op/binding 严格�
 | 期 | 内容 | 前置 | Gate | 证据 |
 |---|---|---|---|---|
 | P0 契约 | 本 ADR 接受 + CCB + 版本 train + parser 形状 | S4c 基座决定 | 无（未实现） | 无 |
-| P1 Use | createExternalRef(project/use) + 后端物化 | P0；paired backend；ACL/租约 | `..._USE=on` | E1 parser + E2 Use + E3 |
+| P1 Use | createExternalRef(project/use) + 后端物化 | P0；paired backend；ACL/租约 | `..._USE=on` | E1 parser（含 create/update 省略或 partial pin 负例）+ E2 Use + E3 |
 | P2 Pierce | external binding + pierce 求解 | P1；solver DOF 映射；live 证据（见 open question） | `..._PIERCE=on` | E2/E3 Pierce |
 | P3 Intersection | native 面×平面投影 | native ADR/ctest；SK-K17 accepted/blocked-evidence | `..._INTERSECT=on` | native + E2/E3 |
 | P4 级联删除 | 显式级联（可选） | P1；in-use 语义稳定 | 另开 CCB | E2 负例 |
@@ -241,14 +245,15 @@ web；release manifest/provenance 可查；旧 backend 对新 op/binding 严格�
 
 | 层 | 用例 | 状态 |
 |---|---|---|
-| shared 单测 | 全 pin 必填；无 head/latest；unknown key 拒绝；derivation 分期；external binding 在 Use 拒绝；`idMap.kind:"externalRef"`；客户端不得提交 projected 几何/entityToSource | 未执行（契约未写） |
+| shared 单测 | create/update 全 pin 必填（update 省略或 partial pin 拒绝）；无 head/latest；unknown key 拒绝；derivation 分期；external binding 在 Use 拒绝；`idMap.kind:"externalRef"`；客户端不得提交 projected 几何/entityToSource | 未执行（契约未写） |
 | backend StandaloneDb（私有） | create→物化；update 重 pin；stale/ambiguous/unsupported 零写；删除 in-use 拒绝；ACL/租约；undo/redo；冷重开；output/profile/region | 未执行（私有 X 项） |
 | web 单测 | gate off 零发送；不构造 projected 几何；Pierce binding 只在 P2 开放；失败零本地 head | 未执行 |
 | E2 隔离真栈 | P1 Use；P2 Pierce；负例：stale、ambiguous、unsupported、in-use、gate off | 未执行 |
 | E3 产品 e2e | Use/Pierce 入口、undo、冷开、下游特征消费 | 未执行 |
 | Intersection | native ctest + E2/E3；SK-K17 | 未执行（native 缺口） |
 
-**负路径必须覆盖**：source 非全 pin、来源删除/重建导致 stale、查询多匹配导致
+**负路径必须覆盖**：create/update source 非全 pin（update 省略 `sourceRevision`/
+`sourceConfig` 或只给其一 = partial pin）、来源删除/重建导致 stale、查询多匹配导致
 ambiguous、kind/source 不支持、删除被引用行、re-pin 后拓扑映射失败、gate off、
 无租约/无 ACL。全部要求零写。
 
