@@ -689,9 +689,10 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   未启动、无 release；W0 reviewed=5、accepted=0；能力账本 full=0；v1
   仍是产品默认写路径。**
 
-- **2026-12-14 R1-1a 1.95.0（identity/refs 单一规范命名；wire 值不变；工作树
-  未 push；CCB/ARB signed 2026-12-14（X-43；QA/Legal excluded）；私有配对与真栈
-  smoke 已完成（类别级/脱敏）；未发布/未启用）**：
+- **2026-12-14 R1-1a 1.95.0（identity/refs 单一规范命名；wire 值不变；已 push
+  公开 `main` 并发布公开预览候选 `backend-20261214-r1a`（Pre-release；
+  CCB/ARB signed 2026-12-14（X-43；QA/Legal excluded）；私有配对与真栈
+  smoke 已完成（类别级/脱敏）；非生产/未启用）**：
   `LubanFeatureRpcInterface` 从 1.94.0 bump 为 **1.95.0**（Owner 2026-12-14 批准
   D-R1A-1..11 并授权实现）。变更面：`identity-v2.ts`→canonical `identity.ts`
   （去 V2 名）、v1 拆 `unpinned-identity.ts`（`Unpinned*`）/`legacy-identity.ts`
@@ -718,10 +719,12 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   `/rpc/metadata` **1.95.0**；web 重建（构建内 1.95.0）并重建容器；`verify-stack`
   **17/18**（唯一 WARN：Hub 镜像陈旧）；`n3b-zero-write` **2 passed/30.4s**，
   真实打开文档 + `getFeatureTree`，基线后零写帧。D-R1A-7 gate 已满足；Owner
-  授权本地合并（无 push）；ARB/CCB 未签，仍非冻结/发布。AIRR
+  授权合并并已 push 公开 `main`；已发布公开预览候选 `backend-20261214-r1a`
+  （Pre-release；CCB/ARB signed 2026-12-14，X-43；QA/Legal excluded）；仍非工业
+  冻结/生产发布。AIRR
   [`AIRR-R1-1A-IDENTITY-REFS-2026-12-14.md`](./AIRR-R1-1A-IDENTITY-REFS-2026-12-14.md)；
   CCB 条目 CCB-20261214-001。Gate 不变：**G0 NO-GO、G1 formal 0/15、G2 未冻结、
-  G3 未开始、Stage 1 未启动、无 release；能力账本 full=0。**
+  G3 未开始、Stage 1 未启动、无工业 release（仅 Pre-release 候选）；能力账本 full=0。**
 
 **未决（Owner）**：`@luban-cad/shared` `package.json` 当前为 **1.0.0**，Feature RPC
 `interfaceVersion` 工作树为 **1.95.0**（R1-1a identity/refs；1.94.0 为 S4c-1 entityClass，

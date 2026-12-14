@@ -4,23 +4,27 @@
 > 本文件仍不是接口冻结、不是 QA 签字、不是证据、不是发布。**
 > 实现按 §7/§10 执行；私有 backend 配对（D-R1A-7）与真栈 smoke 已于 2026-12-14 完成
 > （类别级/脱敏，见 §7 执行结果）；Owner/CCB/ARB 已于 2026-12-14 签署（X-43 单人项目；
-> QA/Legal 不在内）；仍不得宣称契约冻结/发布（未 push/release）。
+> QA/Legal 不在内）。**2026-12-14 后续状态**：R1-1a 已 push 公开 `main`，并随公开预览候选
+> `backend-20261214-r1a` 发布（GitHub Pre-release；四镜像同 tag；无 SBOM/签名/独立 QA、
+> 无 1.92 回滚对，非生产）。仍不得宣称完整冻结/工业发布/生产可用。
 >
-> - 前置：R1-0 allowlist 门已完成并本地合并（`edb1edf83c` + 文档 `d28e29768e`），
->   `check-naming-allowlist --check` 479 files / 27,293 tokens 通过；未 push/tag/release。
+> - 前置：R1-0 allowlist 门已完成并合并（`edb1edf83c` + 文档 `d28e29768e`），
+>   `check-naming-allowlist --check` 479 files / 27,293 tokens 通过；已于 2026-12-14
+>   push；R1-0 本身无独立 tag/release。
 > - 本切片是 [ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13](ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md)
 >   R1 的第一个共享契约切片，按 [R0 计划](R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md) §4 的 R1-1 拆分为
 >   **R1-1a（本文件：identity/refs 命名与模块合并）** 与 **R1-1b（query 持久化迁移，另立 AIRR，当前 blocked）**。
 >   本 AIRR 与 R0 §4 R1-1 行的拆分编辑同批提交；**R1-1a 退出=identity/refs 命名与模块合并**；
 >   R1-1b 承接 `query-v2.ts→query.ts`、持久化迁移与引擎收敛；R1-1a 期间 `query.ts` 冻结（§4.4）。
-> - 本轮未改产品代码、未运行产品构建/测试/真栈、未 push/publish；研究为只读检索；
->   本文件随文档分支提交，不改变实现/证据状态。
+> - （起草轮次）未改产品代码、未运行产品构建/测试/真栈、未 push/publish；研究与 AIRR
+>   起草为只读检索。后续实现/配对/真栈/发布状态以 §7 与上方“2026-12-14 后续状态”为准。
 > - 公共仓边界：只写仓库相对路径与类别级私有后端事实；不含私有源码、私有路径、密钥、
 >   native 构建证据或客户数据。
 >
 > **Gate 快照（引用，不重算，不改变）**：G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、
-> Stage 1 未启动、无 release；能力账本 full=0；1.94 为工作树版本，1.92 为最新签署 train；
-> R1 切片不发布。
+> Stage 1 未启动、无工业 release；能力账本 full=0；1.95 已 push 并发布公开预览候选
+> `backend-20261214-r1a`（Pre-release，非生产）；1.92 无发布产物；上一公开预览为 1.85
+> `backend-20261129b`。R1 后续切片（1.96+）不发布。
 
 ---
 
@@ -317,6 +321,10 @@
 CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布”，不得把 bump 当签署。若 CCB
 选择暂不 bump，则本切片不得宣称契约已冻结，且 freeze 更新仅作为工作树登记。
 
+> **2026-12-14 后续**：1.93–1.95 已按 X-43 签署（QA/Legal excluded）；1.95 已 push 并随
+> 公开预览候选 `backend-20261214-r1a` 发布（Pre-release，非生产）。上述“未签/未发布”
+> 保留为起草时决策记录，不覆盖头部“2026-12-14 后续状态”。
+
 **配对顺序**：shared 合并 → 私有 backend 配对编译/测试 → viewer → web；backend 先于 web 发布；
 本轮无发布。`LubanRpcInterface` 1.1.0 外部消费者未被本切片触碰；在清单枚举前不删除/不改名。
 
@@ -428,7 +436,7 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
 | D-R1A-2 | `SketchVertexRole` 冲突：identity 版改 `SketchVertexRefRole`，顶层归 `sketch-ir` | **批准** | 保持现状则 RT-16 未闭合 |
 | D-R1A-3 | 将 canonical JSON/hash 原语下沉到 neutral 模块，直改全部 import（无 shim）；精确 move set 见 D-R1A-11 | **批准** | 否则 canonical identity 反向依赖 v1 query |
 | D-R1A-4 | wire 字面值（错误码/`"v2"`/`queryVersion`）本切片冻结，2.0 paired 再改 | **批准** | 现在改=未配对 breaking，禁止 |
-| D-R1A-5 | interfaceVersion bump 与 freeze `--update` 同批；CCB 记录 1.93–1.95 未冻结 train | **bump 1.95.0，标注未冻结** | 不 bump 则本切片冻结/发布口径存疑 |
+| D-R1A-5 | interfaceVersion bump 与 freeze `--update` 同批；CCB 记录 1.93–1.95 未冻结 train（2026-12-14 后续：1.93–1.95 已签 X-43；1.95 预览候选已发，非生产） | **bump 1.95.0，标注未冻结** | 不 bump 则本切片冻结/发布口径存疑 |
 | D-R1A-6 | naming baseline 允许“仅 wire 字面值”单文件增加，标识符净减少 | **批准** | 否则无法在保留 wire 的前提下搬迁 |
 | D-R1A-7 | 私有 backend 配对编译/契约测试为合并前置；真栈 smoke 须执行或显式“未执行” | **批准** | 无配对不合并 |
 | D-R1A-8 | R1-1a 不含 `query-v2→query`/持久化/引擎迁移；R1-1a 期间 `query.ts` 冻结（只允许本切片改名与测试修复） | **批准** | 合并/新消费者会破坏 v1 持久化读或形成新双轨 |
@@ -438,7 +446,8 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
 
 **Owner 签字**：**2026-12-14 批准 D-R1A-1..11 并授权实现**（本轮 Owner 指令）。
 **ARB/CCB**：**2026-12-14 signed by `chenjinxian`（X-43 单人项目；QA/Legal 不在内）**。
-**结论**：批准实现；D-R1A-7（私有配对/真栈）与独立评审门已完成；仍未 push/release。
+**结论**：批准实现；D-R1A-7（私有配对/真栈）与独立评审门已完成；2026-12-14 已 push 并
+发布公开预览候选 `backend-20261214-r1a`（Pre-release，非生产）；仍非工业冻结/生产发布。
 
 ---
 
