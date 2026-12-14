@@ -217,7 +217,7 @@ export type {
   SketchExternalRefKind, SketchExternalReferenceDto,
   SketchProjectionErrorCode, SketchProjectionErrorDto, SketchProjectionStatusDto,
   // Tutorial 2 v1.19
-  SketchRef, SketchPointDto, FeatureBooleanOperation, MassPropertiesDto,
+  SketchSubEntityRef, SketchPointDto, FeatureBooleanOperation, MassPropertiesDto,
   // RW2-T6 v1.4
   ChamferParams,
   // RW2-T7 v1.5

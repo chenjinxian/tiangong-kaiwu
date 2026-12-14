@@ -46,29 +46,27 @@
  *   code-unit ordering only.
  */
 
-import type {
-  ConfigContext,
-  CurveId,
-  FeatureInstanceId,
-  PersistentRef,
-  RegionId,
-  SketchEntityId,
-  SketchId,
-  SketchVertexId,
-  StableId,
-  VersionRef,
-} from "./identity.js";
 import {
   assertRefScopeCompatible,
+  type ConfigContext,
+  type CurveId,
+  type FeatureInstanceId,
   isCanonicalStableId,
   parsePersistedRefScope,
-  parsePersistentRefV2,
-  parseRegionRefV2,
+  parsePersistentRef,
+  parseRegionRef,
   type PersistedRefScope,
-  type PersistentRefV2,
-  PersistentRefV2Error,
-  type RegionRefV2,
-} from "./identity-v2.js";
+  type PersistentRef,
+  PersistentRefError,
+  type RegionId,
+  type RegionRef,
+  type SketchEntityId,
+  type SketchId,
+  type SketchVertexId,
+  type StableId,
+  type VersionRef,
+} from "./identity.js";
+import type { UnpinnedPersistentRef } from "./unpinned-identity.js";
 import {
   type Dimension,
   dimensionEquals,
@@ -253,7 +251,7 @@ function failResult<T>(diagnostics: readonly SketchDiagnostic[]): SketchContract
 }
 
 function sketchRefErrorDetail(error: unknown): Readonly<Record<string, unknown>> {
-  if (error instanceof PersistentRefV2Error || error instanceof QueryV2ContractError) {
+  if (error instanceof PersistentRefError || error instanceof QueryV2ContractError) {
     return { code: error.code, path: error.path };
   }
   if (error instanceof Error) {
@@ -583,7 +581,7 @@ export interface SketchPlaneFrame {
  * input.
  */
 export interface SketchPlaneRef {
-  readonly reference: PersistentRef;
+  readonly reference: UnpinnedPersistentRef;
   readonly resolvedFrame?: SketchPlaneFrame;
 }
 
@@ -869,7 +867,7 @@ export type SketchExternalResolutionState =
  * ADR-MAP-06, and this module never executes or rewrites it.
  */
 export type SketchExternalSource =
-  | { readonly kind: "persistentRef"; readonly ref: PersistentRef }
+  | { readonly kind: "persistentRef"; readonly ref: UnpinnedPersistentRef }
   | {
       readonly kind: "querySpec";
       readonly queryVersion: number;
@@ -1202,16 +1200,16 @@ export interface SketchExternalBindingRef {
 }
 
 /**
- * v2 external binding: a fully pinned Q-1 `PersistentRefV2`. New writes must
+ * v2 external binding: a fully pinned Q-1 `PersistentRef`. New writes must
  * use this shape; `externalRefId` is a legacy input and is rejected by the v2
  * parser (single conversion, no dual representation).
  */
 export interface SketchExternalPersistentBindingRef {
   readonly kind: "external";
-  readonly ref: PersistentRefV2;
+  readonly ref: PersistentRef;
 }
 
-/** Sketch-internal binding union. Cross-domain refs use `PersistentRefV2`. */
+/** Sketch-internal binding union. Cross-domain refs use `PersistentRef`. */
 export type SketchBindingRef =
   | SketchEntityBindingRef
   | SketchVertexBindingRef
@@ -1544,7 +1542,7 @@ const LEGAL_SKETCH_ROLE_INDEXED_KEYS: readonly string[] = Object.freeze([
 /**
  * A role is a structural matcher, never backend identity: string roles and a
  * single-key non-negative-integer object are legal. In particular
- * `PersistentRefV2` `sketchVertex` role `{handle:1}` uses the word "handle"
+ * `PersistentRef` `sketchVertex` role `{handle:1}` uses the word "handle"
  * legitimately; only a `handle` key outside a well-formed role is a kernel
  * handle. The value is validated through own data descriptors only.
  */
@@ -2676,7 +2674,7 @@ function rejectQuantityUnknownKeys(
 interface BindingRefValidationOptions {
   /**
    * v2 design params only: external bindings must carry a Q-1
-   * `PersistentRefV2`; the legacy sketch-local `externalRefId` shape and any
+   * `PersistentRef`; the legacy sketch-local `externalRefId` shape and any
    * dual representation are rejected.
    */
   readonly requireV2External?: boolean;
@@ -2814,7 +2812,7 @@ function validateBindingRef(
     }
     if (hasRef) {
       try {
-        parsePersistentRefV2(ref.ref, `${path}.ref`);
+        parsePersistentRef(ref.ref, `${path}.ref`);
       } catch (error) {
         diagnostics.push(
           diag("sketch/invalid-envelope", "external binding requires a valid v2 PersistentRef", {
@@ -4113,12 +4111,12 @@ export function validateSketchDefinition(raw: unknown): SketchContractResult<Ske
 // =============================================================================
 
 /**
- * v2 design plane: a fully pinned Q-1 `PersistentRefV2` plus the captured
- * local frame. The legacy `SketchPlaneRef.reference` (`PersistentRef` v1) is a
- * read-only migration input and is rejected by the v2 parser.
+ * v2 design plane: a fully pinned Q-1 `PersistentRef` plus the captured
+ * local frame. The legacy `SketchPlaneRef.reference` (`UnpinnedPersistentRef`,
+ * v1) is a read-only migration input and is rejected by the v2 parser.
  */
 export interface SketchPlaneRefV2 {
-  readonly ref: PersistentRefV2;
+  readonly ref: PersistentRef;
   readonly resolvedFrame: SketchPlaneFrame;
 }
 
@@ -4131,7 +4129,7 @@ export interface SketchVertexV2 extends SketchVertex {
 export type SketchExternalSourceRevision = SketchRevision | VersionRef;
 
 /** Cross-domain source of an external sketch reference (Q-1/Q-2 shapes). */
-export type SketchExternalSourceV2 = QuerySpecV2 | PersistentRefV2;
+export type SketchExternalSourceV2 = QuerySpecV2 | PersistentRef;
 
 export interface SketchExternalEntityMapV2 {
   readonly entityId: SketchEntityId;
@@ -4140,7 +4138,7 @@ export interface SketchExternalEntityMapV2 {
 
 /**
  * v2 external reference. `source` is either a `QuerySpecV2` (queryVersion:2)
- * or a `PersistentRefV2` (refVersion:2); both are fully pinned and strictly
+ * or a `PersistentRef` (refVersion:2); both are fully pinned and strictly
  * parsed. No v1/unversioned ref or query shape is accepted.
  */
 export interface SketchExternalRefV2 {
@@ -4271,9 +4269,9 @@ function parseV2PlaneRef(
     );
     return undefined;
   }
-  let ref: PersistentRefV2;
+  let ref: PersistentRef;
   try {
-    ref = parsePersistentRefV2(raw.ref, `${path}.ref`);
+    ref = parsePersistentRef(raw.ref, `${path}.ref`);
   } catch (error) {
     pushInvalidEnvelope(diagnostics, "v2 sketch plane ref must be a valid PersistentRefV2", `${path}.ref`, {
       ...sketchRefErrorDetail(error),
@@ -4317,7 +4315,7 @@ function parseV2ExternalSource(
       return parseQuerySpecV2(raw, path);
     }
     if (raw.refVersion !== undefined || raw.kind !== undefined) {
-      return parsePersistentRefV2(raw, path);
+      return parsePersistentRef(raw, path);
     }
   } catch (error) {
     pushInvalidEnvelope(
@@ -9111,11 +9109,11 @@ export function canonicalSolverNeutralConstraintOrder(
 }
 
 // =============================================================================
-// RegionRefV2 matcher (ID-first; signature only; no area/index/nearest/bbox)
+// RegionRef matcher (ID-first; signature only; no area/index/nearest/bbox)
 // =============================================================================
 
 /**
- * Resolve a `RegionRefV2` against a `SketchOutput`. Matching is exact
+ * Resolve a `RegionRef` against a `SketchOutput`. Matching is exact
  * `sketchId` + `regionId`; a present `signature` is only a consistency check.
  * There is no area/index/nearest/bbox candidate search.
  */
@@ -9123,9 +9121,9 @@ export function matchSketchOutputRegionRef(
   output: SketchOutput,
   ref: unknown,
 ): SketchContractResult<SketchOutputRegion> {
-  let parsed: RegionRefV2;
+  let parsed: RegionRef;
   try {
-    parsed = parseRegionRefV2(ref, "regionRef");
+    parsed = parseRegionRef(ref, "regionRef");
   } catch (error) {
     return failResult([
       diag("sketch/invalid-envelope", "region matcher requires a RegionRefV2", {

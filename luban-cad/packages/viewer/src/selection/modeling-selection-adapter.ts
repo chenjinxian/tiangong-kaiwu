@@ -28,8 +28,9 @@
  *
  * ## 映射产物
  *
- * - 单个选择 → canonical `identity.PersistentRef` + compiled `query.PersistentRef`
- *   （后者经 `adapters.fromIdentityPersistentRef` 转换，供 `literal` QuerySpec 使用）。
+ * - 单个选择 → v1 ID-only `unpinned-identity.UnpinnedPersistentRef` + compiled
+ *   `query.QueryPersistentRef`（后者经 `adapters.fromUnpinnedPersistentRef` 转换，
+ *   供 `literal` QuerySpec 使用）。
  * - 选择集合 → `literal` QuerySpec（顺序保留，不排序/不去重）。
  * - 既有选择种类 → `SelectionSpec`（filter/min/max/mode/ordered）与 cardinality 检查。
  * - 有序选择组、Boundary U/V、pattern seed → shared 校验器可消费的结构。
@@ -38,7 +39,7 @@
  */
 
 import {
-  assertPersistentRef,
+  assertUnpinnedPersistentRef,
   type BodyId,
   type BoundarySelectionGroups,
   cardinalityFor,
@@ -46,26 +47,24 @@ import {
   type EdgeId,
   type FaceId,
   type FeatureInstanceId,
-  fromIdentityPersistentRef,
+  fromUnpinnedPersistentRef,
   type LiteralQuerySpec,
   LossyRefError,
   type OrderedSelectionGroups,
   parsePatternSeedSelection,
-  parsePersistentRef,
+  parseQueryPersistentRef,
   parseQuerySpec,
   parseSelectionSpec,
   type PartId,
   type PatternSeedSelection,
-  type PersistentRef,
   type PropagationRule,
   QueryCardinality,
   QueryContractError,
   QueryDiagnostic,
   QueryPersistentRef,
   QueryRefScope,
-  queryScopeFromIdentityScope,
+  queryScopeFromUnpinnedRefScope,
   QuerySpec,
-  RefScope,
   RegionId,
   SelectionEntityKind,
   SelectionFilter,
@@ -74,8 +73,10 @@ import {
   SketchEntityId,
   SketchId,
   SketchVertexId,
-  SketchVertexRole,
+  SketchVertexRefRole,
   stableStringify,
+  type UnpinnedPersistentRef,
+  type UnpinnedRefScope,
   validateBoundarySelectionGroups,
   validateOrderedSelectionGroups,
   VertexId,
@@ -96,7 +97,7 @@ export const MODELING_SELECTION_DIAGNOSTIC_CODES = Object.freeze({
   unsupportedSelectionKind: "selection/unsupported-selection-kind",
   /** Existing selection kind and resolved identity kind disagree. */
   identityKindMismatch: "selection/identity-kind-mismatch",
-  /** The identity/query RefScope is incomplete or invalid (no head/default guess). */
+  /** The UnpinnedRefScope/QueryRefScope is incomplete or invalid (no head/default guess). */
   invalidScope: "selection/invalid-scope",
 } as const);
 
@@ -118,7 +119,7 @@ export type ExistingSelectionKind =
   | "sketchConstraint"
   // V2-B01 S2（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08）：v2 design-nominal 选择。
   // entity/vertex 映射到既有 shared sketchEntity/sketchVertex 身份；constraint
-  // 仍无 PersistentRef。
+  // 仍无 UnpinnedPersistentRef。
   | "sketchV2Entity"
   | "sketchV2Vertex"
   | "sketchV2Constraint";
@@ -208,7 +209,7 @@ export type ResolvedSelectionIdentity =
       readonly sketchId: string;
       readonly entityId: string;
       readonly vertexId: string;
-      readonly role?: SketchVertexRole;
+      readonly role?: SketchVertexRefRole;
     }
   | {
       readonly kind: "region";
@@ -255,9 +256,9 @@ export interface SelectionMappingFailure {
 
 export interface SelectionRefSuccess {
   readonly ok: true;
-  /** Canonical ID-only identity ref (`identity.PersistentRef`). */
-  readonly identityRef: PersistentRef;
-  /** Query-shaped compiled ref (`query.PersistentRef`) for `literal` QuerySpec. */
+  /** v1 ID-only identity ref (`unpinned-identity.UnpinnedPersistentRef`). */
+  readonly identityRef: UnpinnedPersistentRef;
+  /** Query-shaped compiled ref (`query.QueryPersistentRef`) for `literal` QuerySpec. */
   readonly queryRef: QueryPersistentRef;
 }
 
@@ -267,7 +268,7 @@ export interface LiteralSelectionQuerySuccess {
   readonly ok: true;
   readonly spec: LiteralQuerySpec;
   /** Identity refs in authored order (parallel to `spec.refs`). */
-  readonly identityRefs: readonly PersistentRef[];
+  readonly identityRefs: readonly UnpinnedPersistentRef[];
 }
 
 export type LiteralSelectionQueryResult = LiteralSelectionQuerySuccess | SelectionMappingFailure;
@@ -276,7 +277,7 @@ export interface SelectionOperandSuccess {
   readonly ok: true;
   /** One-item `literal` QuerySpec (`refs:[queryRef]`). */
   readonly spec: LiteralQuerySpec;
-  readonly identityRef: PersistentRef;
+  readonly identityRef: UnpinnedPersistentRef;
   readonly queryRef: QueryPersistentRef;
 }
 
@@ -309,7 +310,7 @@ export interface OrderedSelectionMappingSuccess {
   readonly ok: true;
   readonly groups: OrderedSelectionGroups;
   /** Identity refs in role-traversal + authored order. */
-  readonly identityRefs: readonly PersistentRef[];
+  readonly identityRefs: readonly UnpinnedPersistentRef[];
 }
 
 export type OrderedSelectionMappingResult =
@@ -320,7 +321,7 @@ export interface BoundarySelectionMappingSuccess {
   readonly ok: true;
   readonly groups: BoundarySelectionGroups;
   /** Identity refs in U then V authored order. */
-  readonly identityRefs: readonly PersistentRef[];
+  readonly identityRefs: readonly UnpinnedPersistentRef[];
 }
 
 export type BoundarySelectionMappingResult =
@@ -330,7 +331,7 @@ export type BoundarySelectionMappingResult =
 export interface PatternSeedMappingSuccess {
   readonly ok: true;
   readonly selection: PatternSeedSelection;
-  readonly identityRefs: readonly PersistentRef[];
+  readonly identityRefs: readonly UnpinnedPersistentRef[];
 }
 
 export type PatternSeedMappingResult = PatternSeedMappingSuccess | SelectionMappingFailure;
@@ -435,9 +436,9 @@ function requiredResolvedFields(
 }
 
 function identityRefFor(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   resolved: ResolvedSelectionIdentity,
-): PersistentRef {
+): UnpinnedPersistentRef {
   switch (resolved.kind) {
     case "body":
       return {
@@ -512,16 +513,17 @@ function identityRefFor(
 }
 
 /**
- * Validate the canonical identity scope once. Incomplete owner-inheritance
- * scopes (missing workspace/version/config) fail closed here: the query
- * contract requires an explicit pinned scope and forbids head/default fallback.
+ * Validate the v1 ID-only (`UnpinnedRefScope`) identity scope once. Incomplete
+ * owner-inheritance scopes (missing workspace/version/config) fail closed here:
+ * the query contract requires an explicit pinned scope and forbids
+ * head/default fallback.
  */
 function queryScopeFor(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   path = "scope",
 ): { readonly ok: true; readonly value: QueryRefScope } | SelectionMappingFailure {
   try {
-    return { ok: true, value: queryScopeFromIdentityScope(scope) };
+    return { ok: true, value: queryScopeFromUnpinnedRefScope(scope) };
   } catch (error) {
     return failureFrom([errorDiagnostic(
       error,
@@ -537,7 +539,7 @@ function queryScopeFor(
  * but invalid IDs (e.g. `"42"` or `" x"`).
  */
 export function mapResolvedSelectionToPersistentRef(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   resolved: ResolvedSelectionIdentity,
   path = "resolved",
 ): SelectionRefMappingResult {
@@ -596,8 +598,8 @@ export function mapResolvedSelectionToPersistentRef(
 
   const identityRef = identityRefFor(scope, resolved);
   try {
-    // Canonical gate: rejects numeric IDs, legacy keys, malformed scope, etc.
-    assertPersistentRef(identityRef);
+    // v1 ID-only gate: rejects numeric IDs, legacy keys, malformed scope, etc.
+    assertUnpinnedPersistentRef(identityRef);
   } catch (error) {
     return failureFrom([errorDiagnostic(
       error,
@@ -609,7 +611,7 @@ export function mapResolvedSelectionToPersistentRef(
   let queryRef: QueryPersistentRef;
   try {
     // Single documented cross-contract conversion (identity -> compiled query).
-    queryRef = fromIdentityPersistentRef(identityRef);
+    queryRef = fromUnpinnedPersistentRef(identityRef);
   } catch (error) {
     return failureFrom([errorDiagnostic(
       error,
@@ -619,7 +621,7 @@ export function mapResolvedSelectionToPersistentRef(
   }
 
   try {
-    queryRef = parsePersistentRef(queryRef, `${path}.queryRef`);
+    queryRef = parseQueryPersistentRef(queryRef, `${path}.queryRef`);
   } catch (error) {
     return failureFrom([errorDiagnostic(
       error,
@@ -659,14 +661,14 @@ function allowedResolvedKinds(
       if (selection.sketchPart === "curve") return ["sketchEntity"];
       return ["sketchEntity", "sketchVertex"];
     case "sketchConstraint":
-      // No PersistentRef/SelectionEntityKind exists for sketch constraints.
+      // No UnpinnedPersistentRef/SelectionEntityKind exists for sketch constraints.
       return [];
     case "sketchV2Entity":
       return ["sketchEntity"];
     case "sketchV2Vertex":
       return ["sketchVertex"];
     case "sketchV2Constraint":
-      // No PersistentRef exists for sketch constraints (v1 or v2): fail closed.
+      // No UnpinnedPersistentRef exists for sketch constraints (v1 or v2): fail closed.
       return [];
     default:
       return undefined;
@@ -709,7 +711,7 @@ function selectionEntityKindFor(kind: string): SelectionEntityKind | undefined {
  * nearest/area/index/legacy-handle fallback.
  */
 export function mapSelectionRef(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   input: ModelingSelectionRefInput,
   path = "selection",
 ): SelectionRefMappingResult {
@@ -832,7 +834,7 @@ export function toExistingSelectionFromSubEntity(
  * promoted to identity.
  */
 export function mapSubEntitySelectionToPersistentRef(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   input: ExistingSubEntitySelectionInput,
   path = "subEntity",
 ): SelectionRefMappingResult {
@@ -893,7 +895,7 @@ function literalSpecFor(
 }
 
 export interface LiteralSelectionQueryInput {
-  readonly scope: RefScope;
+  readonly scope: UnpinnedRefScope;
   /** Node id allocated by the authoring layer (never derived from an index). */
   readonly nodeId: string;
   /** Existing selections in authored order. */
@@ -915,7 +917,7 @@ export function literalSelectionQuery(
     );
   }
   const selections = input.selections;
-  const identityRefs: PersistentRef[] = [];
+  const identityRefs: UnpinnedPersistentRef[] = [];
   const queryRefs: QueryPersistentRef[] = [];
   const diagnostics: QueryDiagnostic[] = [];
 
@@ -1073,7 +1075,7 @@ export interface SelectionOperandInput extends ModelingSelectionRefInput {
 }
 
 function mapOperandAt(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   operand: SelectionOperandInput,
   path: string,
 ): SelectionOperandResult {
@@ -1099,7 +1101,7 @@ function mapOperandAt(
 
 /** Map one ordered operand to a single-item `literal` QuerySpec. */
 export function mapSelectionOperand(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   operand: SelectionOperandInput,
   path = "operand",
 ): SelectionOperandResult {
@@ -1108,18 +1110,18 @@ export function mapSelectionOperand(
 
 interface OperandGroup {
   readonly specs: QuerySpec[];
-  readonly identityRefs: PersistentRef[];
+  readonly identityRefs: UnpinnedPersistentRef[];
   readonly diagnostics: QueryDiagnostic[];
 }
 
 function mapOperandGroup(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   role: string,
   operands: unknown,
   path: string,
 ): OperandGroup {
   const specs: QuerySpec[] = [];
-  const identityRefs: PersistentRef[] = [];
+  const identityRefs: UnpinnedPersistentRef[] = [];
   const diagnostics: QueryDiagnostic[] = [];
 
   if (!Array.isArray(operands)) {
@@ -1154,7 +1156,7 @@ function mapOperandGroup(
  * shared validator (`query/role-loss`). Authored order is preserved.
  */
 export function mapOrderedSelectionGroups(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   groups: Readonly<Record<string, readonly SelectionOperandInput[]>>,
   options: { readonly requiredRoles?: readonly string[] } = {},
 ): OrderedSelectionMappingResult {
@@ -1173,7 +1175,7 @@ export function mapOrderedSelectionGroups(
 
   const diagnostics: QueryDiagnostic[] = [];
   const built: OrderedSelectionGroups = {};
-  const identityRefs: PersistentRef[] = [];
+  const identityRefs: UnpinnedPersistentRef[] = [];
 
   for (const [role, operands] of Object.entries(groups)) {
     if (role.length === 0) {
@@ -1202,7 +1204,7 @@ export function mapOrderedSelectionGroups(
  * or missing roles fail closed (no flatten/swap).
  */
 export function mapBoundarySelectionGroups(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   groups: Readonly<Record<"U" | "V", readonly SelectionOperandInput[]>>,
 ): BoundarySelectionMappingResult {
   if (!isRecord(groups)) {
@@ -1252,7 +1254,7 @@ export function mapBoundarySelectionGroups(
 }
 
 export interface PatternSeedMappingInput {
-  readonly scope: RefScope;
+  readonly scope: UnpinnedRefScope;
   /** Seed selections in authored order (seed first). */
   readonly seeds: readonly SelectionOperandInput[];
   readonly patternOpId?: string;
@@ -1276,7 +1278,7 @@ export function mapPatternSeedSelection(
     );
   }
   const seeds = input.seeds;
-  const identityRefs: PersistentRef[] = [];
+  const identityRefs: UnpinnedPersistentRef[] = [];
   const specs: QuerySpec[] = [];
   const diagnostics: QueryDiagnostic[] = [];
 
@@ -1376,7 +1378,7 @@ export function projectSelectionRefForDisplay(
 ): DisplaySelectionProjection {
   let parsed: QueryPersistentRef;
   try {
-    parsed = parsePersistentRef(ref, path);
+    parsed = parseQueryPersistentRef(ref, path);
   } catch (error) {
     return failureFrom([errorDiagnostic(error, "query/invalid-ref", path)]);
   }

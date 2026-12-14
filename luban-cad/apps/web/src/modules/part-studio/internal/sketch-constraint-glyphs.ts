@@ -15,7 +15,7 @@
  * - 其余（tangent/concentric/fixed/offset）：引用实体代表点平均。
  * 不可解析的约束静默跳过（显示层不得因数据缺陷崩死，也不猜测）。
  */
-import type { SketchConstraintDto, SketchDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 import type { SketchConstraintGlyphAnnotation, SketchConstraintGlyphKind } from '@luban-cad/viewer';
 import { sketchPlaneFrameFrom } from '../tools/sketch/sketch-plane.js';
 
@@ -105,7 +105,7 @@ function resolveEntity(
 }
 
 function resolveRef(
-  ref: SketchRef,
+  ref: SketchSubEntityRef,
   entities: ReadonlyMap<number, SketchEntityDto>,
   points: ReadonlyMap<number, LocalPoint>,
 ): ResolvedRef | undefined {

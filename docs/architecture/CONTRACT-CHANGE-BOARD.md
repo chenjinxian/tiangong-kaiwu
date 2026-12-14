@@ -256,6 +256,7 @@
 | CCB-20261212-002 | 单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限（v1 写入口关闭；旧 v1 文档只读；无 v2 工具禁用；V1 wire 保留到 S5） | behavioral / breaking product route（非 wire/schema） | A0/SP1（Owner 2026-12-12 指令） | Owner + ARB + CCB + web/backend（角色级） | **Approved (Owner) 2026-12-12**；Owner/ARB/CCB chenjinxian — SIGNED（X-40）；条件：V1 wire 删除另立 breaking、paired backend、旧文档只读 X-41、真栈未执行；未实现/未发布 | 2026-12-12；`ADR-FT-08-SINGLE-TRACK-V2-ONLY-2026-12-12.md` |
 | CCB-20261213-001 | `LubanFeatureRpcInterface` 1.92.0→**1.93.0**：`SketchEditSuccessV2`/`CreateSketchV2SuccessV1` 增 optional `outputState`（严格三分支判别联合：produced=正整数 `outputRevision`+布尔 `outputEligible`；failed 稳定 reason 且非 `output-disabled`；disabled 仅 `output-disabled`）；失败分支不含该字段；`v2-fields.ts` 严格 `parseSketchOutputStateV1` 并接入两个结果 parser；不新增 RPC 方法 | additive（optional field + strict validator） | P1 Architecture/Platform（S4F-06；Owner 2026-12-13 授权实现） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Proposed / owner-authorized implementation（工作树；仅 shared 契约/parser/测试）**；独立 CCB/ARB 评审待；未 commit/push/release、未产品启用；配对 backend required；bundle/OpenAPI 须 clean-tree 重生成 | 2026-12-13 Owner 授权；CCB/ARB 待 |
 | CCB-20261213-002 | `LubanFeatureRpcInterface` 1.93.0→**1.94.0**：既有 `updateEntity` op 增 optional `entityClass`（仅 `normal`/`construction` 显式互切；`reference`/`annotation`/未知值 fail-closed；`geometry` 仍必填；不新增 op/RPC 方法、不产生 idMap）；`v2-fields.ts` 的 `SKETCH_EDIT_OP_KEYS.updateEntity` 增 key 并以 createEntity 同稳定码严格解析；配对 backend gate `SKETCH_V2_ENTITY_CLASS=off` | additive（optional field + strict validator） | P1 Architecture/Platform（S4c-1；Owner 2026-12-13 授权实现） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Proposed / owner-authorized implementation（shared 契约/parser/测试 + web E1 纯规划器 + 私有配对 backend default-off 已实现/已提交；未产品启用）**；独立 CCB/ARB 评审待；未 push/release、无能力/E2 声明；配对 backend required；bundle/OpenAPI 须 clean-tree 重生成 | 2026-12-13 Owner 授权；CCB/ARB 待 |
+| CCB-20261214-001 | `LubanFeatureRpcInterface` 1.94.0→**1.95.0**：R1-1a identity/refs 单一规范命名（`identity-v2`→canonical `identity`、v1 拆 `unpinned-identity`/`legacy-identity`、query 源声明 `Query*`、RPC `SketchRef`→`SketchSubEntityRef`、RT-16 角色消歧、canonical JSON/SHA-256 中性原语）；wire 属性/kinds/error code 字符串与 `refVersion:2`/`paramsVersion`/`designHash` 逐字不变 | source rename（JSON byte-identical；TS consumer breaking） | P1 Architecture/Platform（R1-1a；Owner 2026-12-14 批准 D-R1A-1..11） | shared contract owner + 私有 backend owner（角色级）+ viewer/web owner | **Proposed / owner-authorized implementation（shared/viewer/web 工作树；CCB/ARB 未签；未 push/release；未产品启用；私有配对 backend 与真栈 smoke 已完成（类别级/脱敏））**；D-R1A-7 gate 已满足，Owner 授权本地合并；bundle/OpenAPI 须 clean-tree 重生成 | 2026-12-14 Owner 授权 D-R1A-1..11；CCB/ARB 待 |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
@@ -1227,6 +1228,59 @@
 - **Links**: [`AIRR-S4C-1-ENTITYCLASS-2026-12-13.md`](./AIRR-S4C-1-ENTITYCLASS-2026-12-13.md)、
   [`S4C-DECISION-PACKET-2026-12-13.md`](./S4C-DECISION-PACKET-2026-12-13.md)、
   [`OWNER-AUTHORIZATION-2026-12-13.md`](./OWNER-AUTHORIZATION-2026-12-13.md)、
+  [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
+
+### CCB-20261214-001 — R1-1a identity/refs 单一规范命名（Feature RPC 1.95.0）
+
+- **Status**: Proposed / owner-directed implementation（工作树；**CCB/ARB 未签**；
+  未 push/tag/release；未产品启用；私有配对与真栈 smoke 已按 D-R1A-7 完成
+  （类别级/脱敏））
+- **Requester**: P1 Architecture/Platform（R1-1a，R0/R1 单轨重构第一切片）
+- **Owner**: shared contract owner + 私有 backend owner（角色级）+ viewer/web owner
+- **Approver**: 待 CCB/ARB；Owner 2026-12-14 已批准 D-R1A-1..11 并授权实现
+- **Repos**: public shared/viewer/web；private backend 配对（本地，未 push；不写私有路径/SHA）
+- **Contract surface**: Feature RPC **1.95.0**；`identity-v2.ts`→canonical
+  `identity.ts`、v1 拆 `unpinned-identity.ts`/`legacy-identity.ts`、query 源声明
+  `QueryRefScope`/`QueryPersistentRef`/`QueryPersistentRefKind`/
+  `parseQueryPersistentRef`/`parseQueryRefScope`、RPC `SketchRef`→
+  `SketchSubEntityRef`、`SketchVertexRefRole`/RT-16 显式导出、canonical
+  JSON/SHA-256 中性原语
+- **Change type**: source-level rename（TS 源码不兼容；JSON/wire byte-identical）
+- **Version bump**: 1.94.0→**1.95.0**；包 semver 仍 1.0.0（版本语义未决）
+- **Dual release**: 未配对发布；1.94 backend 不能编译 1.95 shared 新名；
+  1.95 backend 可服务旧 JSON（wire 不变）；web/viewer 同批更新
+- **Freeze matrix update**: contract `sha256:32e8c296cb8c…`；rpc-validator
+  `sha256:4c9842684679…`；modeling **43 modules** `sha256:8128a751d937…`；
+  bundle source `01bd6ef7` clean（refresh `e639faa1`）；
+  v1 freeze 不变；naming baseline 26,707 tokens（净 −586）
+- **Compatibility**: `refVersion:2`、`paramsVersion`、`designHash`、kind/error
+  code 字符串、JSON 属性名逐字不变；`PersistentRefError.name` 与
+  `SketchSubEntityRef` 类型名为非 wire 变化；旧文档 X-41 只读路径保留
+- **Evidence**: shared build + **75 files/2611 tests PASS**；viewer build +
+  **20 files/220 tests PASS**；web build + **277 files/5087 tests PASS**；
+  web/e2e tsc PASS；6 个 freeze/naming 检查 PASS；capability ledger
+  `build`/`verify` PASS（136 rows）；feature manifest `--update`/`--check` PASS
+- **Pairing（2026-12-14，类别级）**: 私有 backend 配对分支构建 0 错误；定向
+  **502/502**；全量 **7152/7183**（5 个既有 native/kernel 失败，文件不导入改名
+  符号、与本改名无关）；未 push，不写私有路径/SHA
+- **True-stack smoke（2026-12-14）**: source-mode MS `/rpc/metadata` **1.95.0**；
+  web 重建（构建内 1.95.0）并重建容器；`verify-stack` **17/18**（唯一 WARN：
+  Hub 镜像陈旧，非 R1）；`e2e/n3b-zero-write.spec.ts` **2 passed/30.4s**，真实
+  打开文档 + `getFeatureTree`，基线后零写帧；scope/dbKey 已脱敏
+- **Lint**: 本切片 4 个新增 `sort-imports` 已修复；8 个 main 既有错误登记
+  （`opDsl.test.ts:411`、`sketch-v2-delete.test.ts:16/28`、
+  `LubanFeatureRpcInterface.test.ts:804`、`LubanFeatureRpcInterface.ts:1072`、
+  `v2-fields.ts:4375/4406`、`sketch-v2.test.ts:560`），无新增
+- **X-41 gap**: 公开仓无独立 v1 文档 fixture；真栈旧文档只读回归登记 R1-3（未执行）
+- **Rollback**: shared/viewer/web + freeze/bundle/baseline 同批 revert；
+  无数据/schema 迁移；wire 不变故无数据回滚
+- **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；无新写 RPC；
+  无 push/release
+- **Decision**: 2026-12-14 Owner 批准 D-R1A-1..11 并授权实现；CCB/ARB 独立评审待；
+  Release Owner N/A（无 release）
+- **Links**: [`AIRR-R1-1A-IDENTITY-REFS-2026-12-14.md`](./AIRR-R1-1A-IDENTITY-REFS-2026-12-14.md)、
+  [`ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md`](./ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md)、
+  [`R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md`](./R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
 
 ## 10. 与现有门禁/工具的连接

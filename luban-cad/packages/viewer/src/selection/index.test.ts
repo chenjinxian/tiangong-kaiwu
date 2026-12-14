@@ -13,8 +13,8 @@ import { describe, expect, it } from 'vitest';
 import type {
   DocumentToken,
   QueryRefScope,
-  RefScope,
   StableId,
+  UnpinnedRefScope,
 } from '@luban-cad/shared';
 // eslint-disable-next-line @itwin/no-internal-barrel-imports -- 测试目的即验证包级 barrel 导出
 import {
@@ -31,7 +31,7 @@ import {
   toExistingSelectionFromSubEntity,
 } from './index.js';
 
-const scope: RefScope = {
+const scope: UnpinnedRefScope = {
   documentRef: { documentToken: 'doc_1' as DocumentToken },
   workspaceRef: { workspaceId: 'ws_1' as StableId },
   versionRef: { kind: 'pinned', changesetId: 'cs_1' },

@@ -10,7 +10,7 @@
  *   （blockedEntities），host 诚实提示，不产生悬挂引用；后端另有拒收兜底。
  * - 不改写剩余实体坐标（事实源仍由 updateSketch 提交后重解算）。
  */
-import type { SketchEntityDto, SketchConstraintDto, SketchProjectedMarker, SketchRef } from '@luban-cad/shared';
+import type { SketchEntityDto, SketchConstraintDto, SketchProjectedMarker, SketchSubEntityRef } from '@luban-cad/shared';
 
 export interface SketchDeleteResult {
   entities: SketchEntityDto[];
@@ -23,7 +23,7 @@ export interface SketchDeleteResult {
   blockedEntities: number[];
 }
 
-function refEntityId(ref: SketchRef | undefined): number | undefined {
+function refEntityId(ref: SketchSubEntityRef | undefined): number | undefined {
   if (ref === undefined)
     return undefined;
   if (typeof ref === 'number')

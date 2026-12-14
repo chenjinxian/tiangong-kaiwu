@@ -48,17 +48,17 @@ import {
   type MateConnectorId,
   type PartId,
   type PinnedVersionRef,
-  type RefScope,
   type StableId,
   type WorkspaceKind,
   type WorkspaceRef,
 } from "./identity.js";
+import type { UnpinnedRefScope } from "./unpinned-identity.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   parseQuerySpec,
   queryHashFor,
   type QuerySpec,
-  sha256Hex,
-  stableStringify,
 } from "./query.js";
 import {
   convertQuantity,
@@ -285,7 +285,7 @@ function cloneJson<T>(value: T): T {
 }
 
 function sameCanonical(left: unknown, right: unknown): boolean {
-  return stableStringify(left) === stableStringify(right);
+  return stableStringifyJson(left) === stableStringifyJson(right);
 }
 
 function parseStringList(
@@ -682,7 +682,7 @@ export function isRelationEligible(type: MateType): boolean {
  * are explicit; a missing version/config is not "inherit" at a persistence
  * boundary and never falls back to head.
  */
-export type MateRefScope = RefScope & {
+export type MateRefScope = UnpinnedRefScope & {
   readonly documentRef: DocumentRef;
   readonly workspaceRef: WorkspaceRef;
   readonly versionRef: PinnedVersionRef;
@@ -3089,7 +3089,7 @@ export function serializeMateAssemblySnapshot(snapshot: MateAssemblySnapshot): s
   if (parsed.ok === false) {
     throw new TypeError(`Invalid mate assembly snapshot: ${parsed.error.message}`);
   }
-  return stableStringify(parsed.value);
+  return stableStringifyJson(parsed.value);
 }
 
 // =============================================================================
@@ -4126,7 +4126,7 @@ function sortedDofs(dofs: Iterable<Dof>): Dof[] {
 }
 
 function budgetHashOf(value: unknown): string {
-  return sha256Hex(stableStringify(value));
+  return sha256Hex(stableStringifyJson(value));
 }
 
 function unsupportedBudget(

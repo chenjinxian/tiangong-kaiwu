@@ -38,11 +38,9 @@ import {
   sourceTokenKey,
   verifyEvalRequest,
 } from './gs-protocol.js';
-import {
-  type ResolvedAnchorBinding,
-  sha256Hex,
-  stableStringify,
-} from './query.js';
+import { stableStringifyJson } from './canonical-json.js';
+import { sha256Hex } from './sha256.js';
+import { type ResolvedAnchorBinding } from './query.js';
 import { OUTPUT_REVISION_MAX } from './history-contract.js';
 
 // =============================================================================
@@ -67,7 +65,7 @@ const parseV1ArtifactManifest = (value: unknown) =>
 const writebackV1 = (session: unknown, manifest: unknown) =>
   applyWriteback(session, manifest, LEGACY_OPTIONS);
 
-const rawHash = (value: unknown): string => sha256Hex(stableStringify(value));
+const rawHash = (value: unknown): string => sha256Hex(stableStringifyJson(value));
 
 const scope = {
   documentId: 'doc-1',

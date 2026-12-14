@@ -14,7 +14,7 @@
  * - 剪贴板是页面会话内模块态（不持久化、不跨 reload）；跨草图粘贴按目标草图
  *   局部坐标落位（首切片不按世界系变换）。
  */
-import type { SketchConstraintDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 import type { SketchEntitySelection } from './sketch-entity-picker.js';
 
 interface SketchClipboard {
@@ -48,7 +48,7 @@ export function refPointIds(entity: SketchEntityDto): number[] {
   return [];
 }
 
-function refEntityId(ref: SketchRef): number | undefined {
+function refEntityId(ref: SketchSubEntityRef): number | undefined {
   return typeof ref === 'number' ? ref : 'entity' in ref ? ref.entity : undefined;
 }
 
@@ -201,7 +201,7 @@ export function instantiateSketchCopy(
 
   const copiedConstraints: SketchConstraintDto[] = [];
   for (const source of sourceConstraints) {
-    const refs: SketchRef[] = [];
+    const refs: SketchSubEntityRef[] = [];
     let valid = true;
     for (const ref of source.refs) {
       if (typeof ref === 'number') {

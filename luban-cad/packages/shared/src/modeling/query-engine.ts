@@ -25,6 +25,8 @@
  * The module uses only `./query.js` types/helpers, adds no dependencies and is
  * deterministic for identical inputs.
  */
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   type AdjacencyRelation,
   type AnchorBindingValidation,
@@ -38,10 +40,9 @@ import {
   type OutputRevisionId,
   parseCompiledQuery,
   parsePatternSeedSelection,
-  parsePersistentRef,
+  parseQueryPersistentRef,
   parseQuerySpec,
   type PatternSeedSelection,
-  type PersistentRef,
   type PropagationRule,
   type QueryBodyKind,
   type QueryCardinality,
@@ -52,13 +53,12 @@ import {
   type QueryGeometryKind,
   queryHashFor,
   type QueryNodeId,
+  type QueryPersistentRef,
+  type QueryRefScope,
   type QueryResolution,
   type QuerySpec,
-  type RefScope,
   reorderOrderedSelection as reorderSelectionOperands,
   type ResolvedAnchorBinding,
-  sha256Hex,
-  stableStringify,
   validateBoundarySelectionGroups,
   validateOrderedSelectionGroups,
   validateResolvedAnchorBindings,
@@ -184,13 +184,13 @@ export interface GeometryContextSnapshot {
   features: readonly GeometryFeatureRecord[];
   queryVariables: readonly GeometryQueryVariableRecord[];
   /** Document anchors already resolved by MS, pinned to this revision. */
-  anchors: readonly PersistentRef[];
+  anchors: readonly QueryPersistentRef[];
 }
 
 /** Primary snapshot + optional explicitly pinned historical snapshots. */
 export interface GeometryContext extends GeometryContextSnapshot {
   revision: OutputRevisionId;
-  scope: RefScope;
+  scope: QueryRefScope;
   snapshots?: Readonly<Record<OutputRevisionId, GeometryContextSnapshot>>;
 }
 
@@ -222,7 +222,7 @@ export interface PatternInstanceBinding {
   /** Canonical `kind:id` seed key (diagnostic association only). */
   seed: string;
   instanceName: string;
-  refs: PersistentRef[];
+  refs: QueryPersistentRef[];
 }
 
 /** Engine result; mirrors `QueryEvaluation` plus deterministic provenance. */
@@ -256,9 +256,9 @@ export interface OrderedPatternSelectionOptions {
 export interface OrderedQueryEvaluation extends QueryEvaluation {
   revision: OutputRevisionId;
   ordered: boolean;
-  groups: Record<string, PersistentRef[]>;
+  groups: Record<string, QueryPersistentRef[]>;
   domain?: QueryDomain;
-  seedRefs?: PersistentRef[];
+  seedRefs?: QueryPersistentRef[];
   seedOrder?: string[];
   instanceBindings?: PatternInstanceBinding[];
 }
@@ -281,12 +281,12 @@ interface InternalFailure {
   status: "stale" | "ambiguous" | "unsupported";
   reason: string;
   diagnostics: QueryDiagnostic[];
-  candidates?: PersistentRef[];
+  candidates?: QueryPersistentRef[];
 }
 
 interface InternalResolved {
   status: "resolved";
-  refs: PersistentRef[];
+  refs: QueryPersistentRef[];
   revision: OutputRevisionId;
   extras?: QueryExtras;
 }
@@ -391,7 +391,7 @@ function isOperationFailure(
 
 /** Discriminates a resolved anchor list from an InternalFailure. */
 function isAnchorFailure(
-  value: PersistentRef[] | InternalFailure,
+  value: QueryPersistentRef[] | InternalFailure,
 ): value is InternalFailure {
   return !Array.isArray(value);
 }
@@ -413,7 +413,7 @@ function staleFailure(
 function ambiguousFailure(
   code: string,
   message: string,
-  candidates?: PersistentRef[],
+  candidates?: QueryPersistentRef[],
   path?: string,
 ): InternalFailure {
   return {
@@ -457,7 +457,7 @@ function failureFromError(error: unknown, path: string): InternalFailure {
   return unsupportedFailure("invalidQuery", "invalidQuery", message, path);
 }
 
-function persistentIdOfRef(ref: PersistentRef): string {
+function persistentIdOfRef(ref: QueryPersistentRef): string {
   switch (ref.kind) {
     case "part":
       return ref.partId;
@@ -476,17 +476,17 @@ function persistentIdOfRef(ref: PersistentRef): string {
   }
 }
 
-function refDisplay(ref: PersistentRef): string {
+function refDisplay(ref: QueryPersistentRef): string {
   return `${ref.kind}:${persistentIdOfRef(ref)}`;
 }
 
-function refIdentityKey(ref: PersistentRef): string {
-  return stableStringify(ref);
+function refIdentityKey(ref: QueryPersistentRef): string {
+  return stableStringifyJson(ref);
 }
 
-function dedupeRefs(refs: readonly PersistentRef[]): PersistentRef[] {
+function dedupeRefs(refs: readonly QueryPersistentRef[]): QueryPersistentRef[] {
   const seen = new Set<string>();
-  const result: PersistentRef[] = [];
+  const result: QueryPersistentRef[] = [];
   for (const ref of refs) {
     const key = refIdentityKey(ref);
     if (!seen.has(key)) {
@@ -497,18 +497,18 @@ function dedupeRefs(refs: readonly PersistentRef[]): PersistentRef[] {
   return result;
 }
 
-function refDomainOf(ref: PersistentRef): "geometry" | "feature" {
+function refDomainOf(ref: QueryPersistentRef): "geometry" | "feature" {
   return GEOMETRY_REF_KIND_SET.has(ref.kind) ? "geometry" : "feature";
 }
 
-function domainForRefs(refs: readonly PersistentRef[]): QueryDomain {
+function domainForRefs(refs: readonly QueryPersistentRef[]): QueryDomain {
   if (refs.length === 0) return "empty";
   const domains = new Set(refs.map(refDomainOf));
   if (domains.size > 1) return "mixed";
   return domains.has("geometry") ? "geometry" : "feature";
 }
 
-function entityRef(entity: GeometryEntityRecord, scope: RefScope): PersistentRef {
+function entityRef(entity: GeometryEntityRecord, scope: QueryRefScope): QueryPersistentRef {
   switch (entity.kind) {
     case "body":
       return { kind: "body", scope, id: entity.id };
@@ -530,7 +530,7 @@ function entityRef(entity: GeometryEntityRecord, scope: RefScope): PersistentRef
   }
 }
 
-function featureRef(featureId: FeatureId, scope: RefScope): PersistentRef {
+function featureRef(featureId: FeatureId, scope: QueryRefScope): QueryPersistentRef {
   return { kind: "feature", scope, featureId };
 }
 
@@ -547,7 +547,7 @@ function selectionRange(options: QueryEvaluateOptions): { min: number; max: numb
 }
 
 function errorDigest(failure: InternalFailure, revision: OutputRevisionId): string {
-  return sha256Hex(stableStringify({
+  return sha256Hex(stableStringifyJson({
     engine: QUERY_ENGINE_RESOLVER_VERSION,
     revision,
     code: failure.diagnostics[0]?.code ?? "query/unknown",
@@ -558,7 +558,7 @@ function orderedDigest(revision: OutputRevisionId, groups: ReadonlyArray<{
   role: string;
   digests: readonly string[];
 }>): string {
-  return sha256Hex(stableStringify({
+  return sha256Hex(stableStringifyJson({
     engine: QUERY_ENGINE_RESOLVER_VERSION,
     ordered: true,
     revision,
@@ -722,8 +722,8 @@ export class QueryEngine {
     }
 
     const entries = Object.entries(groups as Record<string, QuerySpec[]>);
-    const resolvedGroups: Record<string, PersistentRef[]> = {};
-    const allRefs: PersistentRef[] = [];
+    const resolvedGroups: Record<string, QueryPersistentRef[]> = {};
+    const allRefs: QueryPersistentRef[] = [];
     const digestGroups: Array<{ role: string; digests: string[] }> = [];
 
     for (const [role, queries] of entries) {
@@ -842,7 +842,7 @@ export class QueryEngine {
       return this._orderedFailure(state, revision, errorDigest(state, revision));
     }
 
-    const seedRefs: PersistentRef[] = [];
+    const seedRefs: QueryPersistentRef[] = [];
     const seedDigests: string[] = [];
     for (const [index, seed] of parsedSelection.seeds.entries()) {
       const item = this.evaluate(seed, {
@@ -901,7 +901,7 @@ export class QueryEngine {
     return {
       resolution: { status: "resolved", refs: patternResult.refs, diagnostics: [] },
       cardinality: cardinalityFor(patternResult.refs.length, 0, null),
-      resolutionDigest: sha256Hex(stableStringify({
+      resolutionDigest: sha256Hex(stableStringifyJson({
         engine: QUERY_ENGINE_RESOLVER_VERSION,
         ordered: true,
         revision,
@@ -1145,7 +1145,7 @@ export class QueryEngine {
       return this._mixedRevisionFailure(input.revision, state.revision);
     }
 
-    const owners: PersistentRef[] = [];
+    const owners: QueryPersistentRef[] = [];
     for (const ref of input.refs) {
       if (ref.kind === "body") {
         owners.push(ref);
@@ -1204,7 +1204,7 @@ export class QueryEngine {
     }
 
     const allowedSources = ADJACENCY_SOURCE_KINDS[spec.relation];
-    const adjacent: PersistentRef[] = [];
+    const adjacent: QueryPersistentRef[] = [];
     for (const ref of input.refs) {
       if (allowedSources !== "any" && !allowedSources.includes(ref.kind as QueryEntityKind)) {
         return unsupportedFailure(
@@ -1319,7 +1319,7 @@ export class QueryEngine {
         "convexity is implemented only for edges",
       );
     }
-    const refs: PersistentRef[] = [];
+    const refs: QueryPersistentRef[] = [];
     for (const ref of input.refs) {
       const matches = this._findEntities("edge", persistentIdOfRef(ref), state);
       if (matches.length === 0) {
@@ -1456,7 +1456,7 @@ export class QueryEngine {
     const keys: Array<"created" | "modified"> = provenance === "all"
       ? ["created", "modified"]
       : [provenance];
-    const refs: PersistentRef[] = [];
+    const refs: QueryPersistentRef[] = [];
     for (const port of ports) {
       for (const key of keys) {
         for (const target of port[key]) {
@@ -1546,7 +1546,7 @@ export class QueryEngine {
     const source = this._eval(spec.source, sourceState);
     if (isFailure(source)) return source;
 
-    const mapped: PersistentRef[] = [];
+    const mapped: QueryPersistentRef[] = [];
     for (const ref of source.refs) {
       const key = `${ref.kind}:${persistentIdOfRef(ref)}`;
       const targets = op.mergeIdMap[key];
@@ -1567,7 +1567,7 @@ export class QueryEngine {
       if (targets.length > 1) {
         const candidates = targets
           .map((target) => this._targetCandidate(target, state))
-          .filter((candidate): candidate is PersistentRef => candidate !== undefined);
+          .filter((candidate): candidate is QueryPersistentRef => candidate !== undefined);
         return ambiguousFailure(
           "ambiguousMergeTarget",
           `Multiple merge targets for ${refDisplay(ref)}`,
@@ -1631,14 +1631,14 @@ export class QueryEngine {
   // ---------------------------------------------------------------------------
 
   private _resolveRefList(
-    input: readonly PersistentRef[],
+    input: readonly QueryPersistentRef[],
     state: EngineState,
   ): InternalResult {
-    const refs: PersistentRef[] = [];
+    const refs: QueryPersistentRef[] = [];
     for (const raw of input) {
-      let ref: PersistentRef;
+      let ref: QueryPersistentRef;
       try {
-        ref = parsePersistentRef(raw);
+        ref = parseQueryPersistentRef(raw);
       } catch (error) {
         return failureFromError(error, "refs");
       }
@@ -1649,7 +1649,7 @@ export class QueryEngine {
     return this._resolved(refs, state);
   }
 
-  private _resolveOneRef(ref: PersistentRef, state: EngineState): InternalResult {
+  private _resolveOneRef(ref: QueryPersistentRef, state: EngineState): InternalResult {
     const scope = this.context.scope;
     if (
       ref.scope.documentId !== scope.documentId
@@ -1679,14 +1679,14 @@ export class QueryEngine {
     }
 
     const entityMatches = this._matchingEntities(ref, state);
-    const featureMatches: PersistentRef[] = ref.kind === "feature" && this._featureExists(ref.featureId, state)
+    const featureMatches: QueryPersistentRef[] = ref.kind === "feature" && this._featureExists(ref.featureId, state)
       ? [ref]
       : [];
     const anchorMatches = this._matchingAnchors(ref, state);
     if (isAnchorFailure(anchorMatches)) return anchorMatches;
 
     const total = entityMatches.length + featureMatches.length + anchorMatches.length;
-    const candidates: PersistentRef[] = [
+    const candidates: QueryPersistentRef[] = [
       ...entityMatches.map((entity) => entityRef(entity, this._scopeFor(state))),
       ...featureMatches,
       ...anchorMatches,
@@ -1730,13 +1730,13 @@ export class QueryEngine {
     return this._resolved([entityRef(entities[0], this._scopeFor(state))], state);
   }
 
-  private _targetCandidate(target: GeometryTargetKey, state: EngineState): PersistentRef | undefined {
+  private _targetCandidate(target: GeometryTargetKey, state: EngineState): QueryPersistentRef | undefined {
     const entities = this._findEntities(target.kind, target.id, state);
     return entities.length === 1 ? entityRef(entities[0], this._scopeFor(state)) : undefined;
   }
 
   private _tangentRefs(
-    seedRefs: readonly PersistentRef[],
+    seedRefs: readonly QueryPersistentRef[],
     entityKind: "face" | "edge",
     continuity: Continuity,
     tolerance: number,
@@ -1757,7 +1757,7 @@ export class QueryEngine {
     const visited = new Set<string>();
     const queued = new Set<string>();
     const queue: GeometryEntityRecord[] = [];
-    const refs: PersistentRef[] = [];
+    const refs: QueryPersistentRef[] = [];
     for (const ref of seedRefs) {
       const entity = byId.get(persistentIdOfRef(ref));
       if (entity === undefined) {
@@ -1800,7 +1800,7 @@ export class QueryEngine {
   }
 
   private _loopPropagation(
-    seedRefs: readonly PersistentRef[],
+    seedRefs: readonly QueryPersistentRef[],
     rule: Extract<PropagationRule, { operator: "loop" }>,
     state: EngineState,
   ): InternalResult {
@@ -1818,7 +1818,7 @@ export class QueryEngine {
 
     const visited = new Set<string>();
     const queue: GeometryEntityRecord[] = [];
-    const refs: PersistentRef[] = [];
+    const refs: QueryPersistentRef[] = [];
     for (const ref of seedRefs) {
       const edge = byId.get(persistentIdOfRef(ref));
       if (edge === undefined) {
@@ -1877,7 +1877,7 @@ export class QueryEngine {
   }
 
   private _equalPropagation(
-    seedRefs: readonly PersistentRef[],
+    seedRefs: readonly QueryPersistentRef[],
     rule: Extract<PropagationRule, { operator: "equal" }>,
     state: EngineState,
   ): InternalResult {
@@ -1921,7 +1921,7 @@ export class QueryEngine {
   }
 
   private _parallelPropagation(
-    seedRefs: readonly PersistentRef[],
+    seedRefs: readonly QueryPersistentRef[],
     rule: Extract<PropagationRule, { operator: "parallel" }>,
     state: EngineState,
   ): InternalResult {
@@ -1964,7 +1964,7 @@ export class QueryEngine {
   }
 
   private _patternFromRefs(
-    seedRefs: readonly PersistentRef[],
+    seedRefs: readonly QueryPersistentRef[],
     state: EngineState,
     options: {
       patternOpId?: GeometryOpId;
@@ -2026,7 +2026,7 @@ export class QueryEngine {
       );
     }
     const selectedNames = options.instanceNames ?? names;
-    const refs: PersistentRef[] = options.includeSeed ? [...seedRefs] : [];
+    const refs: QueryPersistentRef[] = options.includeSeed ? [...seedRefs] : [];
     const instanceBindings: PatternInstanceBinding[] = [];
 
     for (const seedRef of seedRefs) {
@@ -2124,7 +2124,7 @@ export class QueryEngine {
     return result;
   }
 
-  private _matchingEntities(ref: PersistentRef, state: EngineState): GeometryEntityRecord[] {
+  private _matchingEntities(ref: QueryPersistentRef, state: EngineState): GeometryEntityRecord[] {
     if (!GEOMETRY_ENTITY_KINDS.includes(ref.kind as QueryEntityKind)) return [];
     const matches = this._findEntities(ref.kind, persistentIdOfRef(ref), state);
     if (ref.kind === "face" || ref.kind === "edge" || ref.kind === "vertex") {
@@ -2134,15 +2134,15 @@ export class QueryEngine {
   }
 
   private _matchingAnchors(
-    ref: PersistentRef,
+    ref: QueryPersistentRef,
     state: EngineState,
-  ): PersistentRef[] | InternalFailure {
+  ): QueryPersistentRef[] | InternalFailure {
     const key = refIdentityKey(ref);
-    const matches: PersistentRef[] = [];
+    const matches: QueryPersistentRef[] = [];
     for (const raw of state.snapshot.anchors) {
-      let anchor: PersistentRef;
+      let anchor: QueryPersistentRef;
       try {
-        anchor = parsePersistentRef(raw);
+        anchor = parseQueryPersistentRef(raw);
       } catch (error) {
         return failureFromError(error, "anchors");
       }
@@ -2164,7 +2164,7 @@ export class QueryEngine {
     return this.context.snapshots?.[revision];
   }
 
-  private _scopeFor(state: EngineState): RefScope {
+  private _scopeFor(state: EngineState): QueryRefScope {
     return { ...this.context.scope, versionId: state.revision };
   }
 
@@ -2204,7 +2204,7 @@ export class QueryEngine {
   }
 
   private _resolved(
-    refs: readonly PersistentRef[],
+    refs: readonly QueryPersistentRef[],
     state: EngineState,
     extras?: QueryExtras,
   ): InternalResolved {

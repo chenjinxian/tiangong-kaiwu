@@ -127,10 +127,10 @@ import {
   type OutputRevision,
   parseOutputRevision,
 } from './output-revision.js';
+import { stableStringifyJson } from './canonical-json.js';
 import {
   diagnostic,
   type QueryDiagnostic,
-  stableStringify,
 } from './query.js';
 
 // =============================================================================
@@ -650,7 +650,7 @@ function finalizeStatePlan(
   const changedRowIds = checked.rows
     .filter((row) => {
       const before = baseById.get(row.rowId);
-      return before === undefined || stableStringify(before) !== stableStringify(row);
+      return before === undefined || stableStringifyJson(before) !== stableStringifyJson(row);
     })
     .map((row) => row.rowId);
 
@@ -1066,7 +1066,7 @@ export function planSetHistoryRowFault(
     const changed = new Set<string>();
     if (
       target.fault === undefined ||
-      stableStringify(target.fault) !== stableStringify(fault)
+      stableStringifyJson(target.fault) !== stableStringifyJson(fault)
     ) {
       byId.set(
         target.rowId,
@@ -1279,7 +1279,7 @@ export function planSetHistoryRowPending(
     const changed = new Set<string>();
     if (
       target.pending === undefined ||
-      stableStringify(target.pending) !== stableStringify(pending)
+      stableStringifyJson(target.pending) !== stableStringifyJson(pending)
     ) {
       byId.set(
         target.rowId,

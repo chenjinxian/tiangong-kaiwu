@@ -32,7 +32,8 @@ import {
 } from './direct-edit.js';
 import { type HistoryRowInit, OrderedHistoryModel } from './feature-executor.js';
 import type { FeatureDefinition, FeatureInstance } from './feature.js';
-import type { DocumentToken, PersistentRef, RefScope, StableId } from './identity.js';
+import type { DocumentToken, StableId } from './identity.js';
+import type { UnpinnedPersistentRef, UnpinnedRefScope } from './unpinned-identity.js';
 import type { QuerySpec, SelectionInput, SelectionSpec } from './query.js';
 
 // =============================================================================
@@ -42,7 +43,7 @@ import type { QuerySpec, SelectionInput, SelectionSpec } from './query.js';
 const sid = (value: string): StableId => value as StableId;
 const documentToken = (value: string): DocumentToken => value as DocumentToken;
 
-function refScope(): RefScope {
+function refScope(): UnpinnedRefScope {
   return {
     documentRef: { documentToken: documentToken('doc-token-direct-edit') },
     workspaceRef: { workspaceId: sid('lbid_workspace_de'), workspaceKind: 'partStudio' },
@@ -51,11 +52,11 @@ function refScope(): RefScope {
   };
 }
 
-function bodyRef(bodyId = 'lbid_body_de'): PersistentRef {
+function bodyRef(bodyId = 'lbid_body_de'): UnpinnedPersistentRef {
   return { kind: 'body', scope: refScope(), bodyId: sid(bodyId) };
 }
 
-function faceRef(bodyId = 'lbid_body_de', faceId = 'lbid_face_de'): PersistentRef {
+function faceRef(bodyId = 'lbid_body_de', faceId = 'lbid_face_de'): UnpinnedPersistentRef {
   return { kind: 'face', scope: refScope(), bodyId: sid(bodyId), faceId: sid(faceId) };
 }
 

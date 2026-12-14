@@ -33,7 +33,7 @@ import type {
   PersistedExpression,
   SketchConstraintDto,
   SketchEntityDto,
-  SketchRef,
+  SketchSubEntityRef,
 } from '@luban-cad/shared';
 import i18next from 'i18next';
 import { usePartStudioStore } from '../../stores/use-part-studio-store.js';
@@ -138,7 +138,7 @@ function resolveWholeEntity(entity: SketchEntityDto, points: ReadonlyMap<number,
 /** 子实体引用（start/end/center/point/handle）→ 局部点。 */
 function resolveEntityPart(
   entity: SketchEntityDto,
-  ref: Exclude<SketchRef, number | { origin: true }>,
+  ref: Exclude<SketchSubEntityRef, number | { origin: true }>,
   points: ReadonlyMap<number, MeasuredPoint>,
 ): MeasuredItem | undefined {
   switch (ref.part) {
@@ -184,7 +184,7 @@ function resolveEntityPart(
 }
 
 function resolveMeasuredItem(
-  ref: SketchRef,
+  ref: SketchSubEntityRef,
   entities: ReadonlyMap<number, SketchEntityDto>,
   points: ReadonlyMap<number, MeasuredPoint>,
 ): MeasuredItem | undefined {
@@ -251,7 +251,7 @@ function measureDistance(a: MeasuredItem, b: MeasuredItem): number | undefined {
  */
 export function measureSketchDimension(
   kind: MeasurableDimensionKind,
-  refs: readonly SketchRef[],
+  refs: readonly SketchSubEntityRef[],
   entities: readonly SketchEntityDto[],
 ): number | undefined {
   const entityMap = new Map<number, SketchEntityDto>();
@@ -263,7 +263,7 @@ export function measureSketchDimension(
       if (p) points.set(entity.id, p);
     }
   }
-  const resolve = (ref: SketchRef | undefined): MeasuredItem | undefined =>
+  const resolve = (ref: SketchSubEntityRef | undefined): MeasuredItem | undefined =>
     ref === undefined ? undefined : resolveMeasuredItem(ref, entityMap, points);
 
   switch (kind) {

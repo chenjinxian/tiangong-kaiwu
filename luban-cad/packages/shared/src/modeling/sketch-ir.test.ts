@@ -70,14 +70,14 @@ import {
 import type {
   CurveId,
   FeatureInstanceId,
-  PersistentRef,
+  PersistedRefScope,
   RegionId,
   SketchEntityId,
   SketchId,
   SketchVertexId,
   StableId,
 } from "./identity.js";
-import type { PersistedRefScope } from "./identity-v2.js";
+import type { UnpinnedPersistentRef } from "./unpinned-identity.js";
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -96,7 +96,7 @@ const planeRef = {
   kind: "plane",
   scope: { documentRef: { documentToken: "doc-token-1" } },
   planeId: "lbid_plane_1",
-} as unknown as PersistentRef;
+} as unknown as UnpinnedPersistentRef;
 
 const outputScope = {
   documentRef: { documentToken: "doc-token-1" },

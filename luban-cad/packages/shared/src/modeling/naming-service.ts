@@ -47,40 +47,44 @@
  */
 
 import {
-  type AmbiguousResolution,
   type BodyId,
-  checkStableIdAllocation,
-  classifyLegacyRef,
   type ConfigContext,
   type DocumentRef,
   type DocumentToken,
   type FeatureInstanceId,
+  type SketchEntityId,
+  type SketchId,
+  type StableId,
+  type VersionRef,
+  type WorkspaceKind,
+  type WorkspaceRef,
+} from "./identity.js";
+import {
+  type AmbiguousResolution,
+  checkStableIdAllocation,
   type IdentityRecordState,
-  isPersistentRef,
-  type LegacyClassification,
-  type LegacyRefProvenance,
+  isUnpinnedPersistentRef,
   makeAmbiguousResolution,
   makeResolvedResolution,
   makeStaleResolution,
   makeUnsupportedResolution,
   type NamingErrorCode,
-  type PersistentRef,
-  type PersistentRefKind,
   type RefResolution,
-  type RefScope,
   type ResolutionDiagnostic,
   type ResolvedTarget,
-  type SketchEntityId,
-  type SketchId,
-  type StableId,
   type StableIdLifecycleRecord,
   type StaleResolution,
+  type UnpinnedPersistentRef,
+  type UnpinnedPersistentRefKind,
+  type UnpinnedRefScope,
   type UnsupportedRefReason,
   type UnsupportedResolution,
-  type VersionRef,
-  type WorkspaceKind,
-  type WorkspaceRef,
-} from "./identity.js";
+} from "./unpinned-identity.js";
+import {
+  classifyLegacyRef,
+  type LegacyClassification,
+  type LegacyRefProvenance,
+} from "./legacy-identity.js";
 
 // =============================================================================
 // Constants
@@ -95,7 +99,7 @@ export const NAMING_LEDGER_STATE_VERSION = 1;
 /** Preview IDs are never persisted and never usable as references. */
 const PREVIEW_ID_PREFIX = "preview";
 
-const PERSISTENT_REF_KINDS: readonly PersistentRefKind[] = Object.freeze([
+const PERSISTENT_REF_KINDS: readonly UnpinnedPersistentRefKind[] = Object.freeze([
   "body",
   "face",
   "edge",
@@ -203,7 +207,7 @@ export const NAMING_POSITIONAL_FIELDS: readonly string[] = Object.freeze([
 const EMPTY_DIAGNOSTICS: readonly ResolutionDiagnostic[] = Object.freeze([]);
 
 /** Primary ref field that carries the record `stableId` for each kind. */
-const PRIMARY_ID_FIELD: Readonly<Record<PersistentRefKind, string>> = Object.freeze({
+const PRIMARY_ID_FIELD: Readonly<Record<UnpinnedPersistentRefKind, string>> = Object.freeze({
   body: "bodyId",
   face: "faceId",
   edge: "edgeId",
@@ -230,7 +234,7 @@ const OWNER_ID_FIELDS: readonly OwnerField[] = Object.freeze([
 ]);
 
 /** Owner fields that must be present for an allocated/resolved record. */
-function requiredOwnerFields(kind: PersistentRefKind): readonly OwnerField[] {
+function requiredOwnerFields(kind: UnpinnedPersistentRefKind): readonly OwnerField[] {
   switch (kind) {
     case "region":
       return ["sketchId"];
@@ -445,7 +449,7 @@ function isValidConfigContext(value: unknown): value is ConfigContext {
 function isValidScopeForDocument(
   scope: unknown,
   documentToken: DocumentToken,
-): scope is RefScope {
+): scope is UnpinnedRefScope {
   if (!isRecordValue(scope)) return false;
   const documentRef = scope.documentRef;
   if (!isRecordValue(documentRef)) return false;
@@ -468,24 +472,24 @@ function isValidScopeForDocument(
   return true;
 }
 
-function isPersistentRefKind(value: unknown): value is PersistentRefKind {
+function isPersistentRefKind(value: unknown): value is UnpinnedPersistentRefKind {
   return typeof value === "string" && PERSISTENT_REF_KIND_LOOKUP.has(value);
 }
 
-function primaryStableIdOf(ref: PersistentRef): StableId {
+function primaryStableIdOf(ref: UnpinnedPersistentRef): StableId {
   const field = PRIMARY_ID_FIELD[ref.kind];
   const value = (ref as unknown as Record<string, unknown>)[field];
   return asStableId(typeof value === "string" ? value : "");
 }
 
-function cloneScope(scope: RefScope): RefScope {
+function cloneScope(scope: UnpinnedRefScope): UnpinnedRefScope {
   return cloneJson(scope);
 }
 
 function rewriteScopeForDocument(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   documentToken: DocumentToken,
-): RefScope {
+): UnpinnedRefScope {
   const documentRef: DocumentRef = { documentToken };
   const rewritten: {
     documentRef: DocumentRef;
@@ -598,12 +602,12 @@ export interface NamingRecordOwner {
  */
 export interface NamingRecord {
   readonly stableId: StableId;
-  readonly kind: PersistentRefKind;
+  readonly kind: UnpinnedPersistentRefKind;
   readonly state: NamingRecordState;
   readonly name: string;
   readonly recordRevision: number;
   readonly creationOrdinal: number;
-  readonly scope: RefScope;
+  readonly scope: UnpinnedRefScope;
   readonly signature?: string;
   readonly sketchRevision?: number;
   readonly paramsVersion?: number;
@@ -1186,7 +1190,7 @@ export interface NamingServiceOptions {
 /** Request-scoped allocation descriptor. `localKey` is never an identity. */
 export interface NamingIdRequest {
   readonly localKey: string;
-  readonly kind: PersistentRefKind;
+  readonly kind: UnpinnedPersistentRefKind;
   readonly name?: string;
   readonly signature?: string;
   readonly sketchId?: SketchId;
@@ -1205,13 +1209,13 @@ export interface NamingIdRequest {
 export interface NamingAllocateRequest {
   readonly requests: readonly NamingIdRequest[];
   readonly operationId?: string;
-  readonly scope?: RefScope;
+  readonly scope?: UnpinnedRefScope;
 }
 
 export interface NamingAllocatedId {
   readonly localKey: string;
   readonly stableId: StableId;
-  readonly ref: PersistentRef;
+  readonly ref: UnpinnedPersistentRef;
 }
 
 export interface NamingAllocateResult {
@@ -1220,7 +1224,7 @@ export interface NamingAllocateResult {
 }
 
 export interface NamingReferenceOptions {
-  readonly scope?: RefScope;
+  readonly scope?: UnpinnedRefScope;
   /** Pin `sketchRevision`/`paramsVersion` on a RegionRef. */
   readonly pinRevision?: boolean;
   /** Include the record signature as a matcher (default true). */
@@ -1297,7 +1301,7 @@ export interface NamingIdRemap {
 export interface NamingRemapResult extends NamingIdRemap {
   readonly service: NamingService;
   /** Rewrite one source ref to the target namespace via the explicit map. */
-  remapRef(ref: PersistentRef): PersistentRef;
+  remapRef(ref: UnpinnedPersistentRef): UnpinnedPersistentRef;
 }
 
 export interface NamingUndoResult {
@@ -1306,18 +1310,18 @@ export interface NamingUndoResult {
 }
 
 export interface NamingPreflightRequest {
-  readonly dependentRefs?: readonly PersistentRef[];
+  readonly dependentRefs?: readonly UnpinnedPersistentRef[];
   readonly newIds?: readonly NamingIdRequest[];
   readonly operationKind?: string;
   readonly baseVersionRef?: VersionRef;
-  readonly scope?: RefScope;
+  readonly scope?: UnpinnedRefScope;
   readonly context?: NamingResolveContext;
 }
 
 export interface NamingPreflightBlocker {
   readonly code: NamingErrorCode;
   readonly message: string;
-  readonly ref?: PersistentRef;
+  readonly ref?: UnpinnedPersistentRef;
   readonly localKey?: string;
   readonly candidateIds?: readonly StableId[];
 }
@@ -1479,7 +1483,7 @@ export class NamingService {
    * Build a persistent reference for an active record. The record ID is the
    * only identity; signatures/revisions are optional matcher pins.
    */
-  public reference(stableId: StableId, options: NamingReferenceOptions = {}): PersistentRef {
+  public reference(stableId: StableId, options: NamingReferenceOptions = {}): UnpinnedPersistentRef {
     const record = this.ledger.readRecord(stableId);
     if (record === undefined) {
       throw new NamingRuntimeError(
@@ -1656,7 +1660,7 @@ export class NamingService {
       );
     }
 
-    if (!isPersistentRef(ref)) {
+    if (!isUnpinnedPersistentRef(ref)) {
       return unsupported(
         "invalid-ref",
         [
@@ -1668,21 +1672,21 @@ export class NamingService {
         ],
       );
     }
-    const typedRef = ref as PersistentRef;
+    const typedRef = ref as UnpinnedPersistentRef;
 
     return this._resolveValidRef(typedRef, context);
   }
 
   /** Resolve several refs in order, preserving one result per input ref. */
   public resolveMany(
-    refs: readonly PersistentRef[],
+    refs: readonly UnpinnedPersistentRef[],
     context?: NamingResolveContext,
-  ): readonly { readonly ref: PersistentRef; readonly result: RefResolution }[] {
+  ): readonly { readonly ref: UnpinnedPersistentRef; readonly result: RefResolution }[] {
     return refs.map((ref) => ({ ref, result: this.resolve(ref, context) }));
   }
 
   private _resolveValidRef(
-    ref: PersistentRef,
+    ref: UnpinnedPersistentRef,
     context: NamingResolveContext | undefined,
   ): RefResolution {
     const stableId = primaryStableIdOf(ref);
@@ -1774,7 +1778,7 @@ export class NamingService {
     }
   }
 
-  private _ownerMismatch(record: NamingRecord, ref: PersistentRef): string | undefined {
+  private _ownerMismatch(record: NamingRecord, ref: UnpinnedPersistentRef): string | undefined {
     switch (ref.kind) {
       case "face":
       case "edge":
@@ -1824,7 +1828,7 @@ export class NamingService {
 
   private _recordScopeFailure(
     record: NamingRecord,
-    ref: PersistentRef,
+    ref: UnpinnedPersistentRef,
     context: NamingResolveContext | undefined,
   ): RefResolution | undefined {
     const expectedWorkspace =
@@ -2639,7 +2643,7 @@ export class NamingService {
       allocator: { ...currentAllocator, copySerial: remapSerial },
     });
 
-    const remapRef = (ref: PersistentRef): PersistentRef =>
+    const remapRef = (ref: UnpinnedPersistentRef): UnpinnedPersistentRef =>
       this._remapRef(ref, idMap, targetToken);
 
     return {
@@ -2844,11 +2848,11 @@ export class NamingService {
   }
 
   private _remapRef(
-    ref: PersistentRef,
+    ref: UnpinnedPersistentRef,
     idMap: ReadonlyMap<string, StableId>,
     targetToken: DocumentToken,
-  ): PersistentRef {
-    if (!isPersistentRef(ref)) {
+  ): UnpinnedPersistentRef {
+    if (!isUnpinnedPersistentRef(ref)) {
       throw new NamingRuntimeError(
         "NAME_UNSUPPORTED_REFERENCE",
         "remapRef requires a valid ID-only PersistentRef",
@@ -3081,7 +3085,7 @@ export class NamingService {
     }
 
     const resolvedRefs: {
-      readonly ref: PersistentRef;
+      readonly ref: UnpinnedPersistentRef;
       readonly result: RefResolution;
     }[] = [];
     for (const ref of request.dependentRefs ?? []) {
@@ -3252,7 +3256,7 @@ export class NamingService {
   // Internal: scope / records / refs
   // ---------------------------------------------------------------------------
 
-  private _defaultScope(): RefScope {
+  private _defaultScope(): UnpinnedRefScope {
     const scope: {
       documentRef: DocumentRef;
       workspaceRef?: WorkspaceRef;
@@ -3274,7 +3278,7 @@ export class NamingService {
     return scope;
   }
 
-  private _resolveWriteScope(scope: RefScope | undefined): RefScope {
+  private _resolveWriteScope(scope: UnpinnedRefScope | undefined): UnpinnedRefScope {
     if (scope === undefined) return this._defaultScope();
     if (!isValidScopeForDocument(scope, this._documentToken)) {
       throw new NamingRuntimeError(
@@ -3328,12 +3332,12 @@ export class NamingService {
 
   private _refForRecord(
     record: NamingRecord,
-    scope: RefScope,
+    scope: UnpinnedRefScope,
     options: { readonly includeSignature: boolean; readonly pinRevision: boolean },
-  ): PersistentRef {
+  ): UnpinnedPersistentRef {
     const stableId = record.stableId;
     const owner = record.owner;
-    let ref: PersistentRef;
+    let ref: UnpinnedPersistentRef;
     switch (record.kind) {
       case "body":
         ref = { kind: "body", scope, bodyId: stableId };
@@ -3437,7 +3441,7 @@ export class NamingService {
         );
     }
 
-    if (!isPersistentRef(ref)) {
+    if (!isUnpinnedPersistentRef(ref)) {
       throw new NamingRuntimeError(
         "NAME_RECORD_CORRUPT",
         `record "${record.stableId}" cannot produce a valid PersistentRef`,
@@ -3467,7 +3471,7 @@ export class NamingService {
 
   private _nextCreationOrdinal(
     request: NamingIdRequest,
-    scope: RefScope,
+    scope: UnpinnedRefScope,
     stableId: StableId,
     creationOrdinal: number,
     originDefault: NamingRecordOrigin,
@@ -3511,7 +3515,7 @@ export class NamingService {
    */
   private _planAllocation(
     requests: readonly NamingIdRequest[],
-    scope: RefScope,
+    scope: UnpinnedRefScope,
     options: { readonly preview: boolean; readonly defaultOrigin: NamingRecordOrigin },
   ): AllocationPlan {
     if (!Array.isArray(requests)) {
@@ -3682,7 +3686,7 @@ export class NamingService {
     const requireOwner = (
       field: OwnerField,
       id: StableId | undefined,
-      kind: PersistentRefKind,
+      kind: UnpinnedPersistentRefKind,
     ): NamingRecord => {
       if (id === undefined) {
         return fail("NAME_INVALID_ID", `owner "${field}" is required`, { field });
@@ -3803,7 +3807,7 @@ export class NamingService {
 // Local helpers used by service internals
 // =============================================================================
 
-function pinsOf(ref: PersistentRef): ExpectedPins {
+function pinsOf(ref: UnpinnedPersistentRef): ExpectedPins {
   if (ref.kind === "region") {
     return {
       ...(ref.signature === undefined ? {} : { signature: ref.signature }),
@@ -3875,7 +3879,7 @@ function compactResolutionForDigest(result: RefResolution): unknown {
 }
 
 function blockerFromResolution(
-  ref: PersistentRef,
+  ref: UnpinnedPersistentRef,
   result: Exclude<RefResolution, { status: "resolved" }>,
 ): NamingPreflightBlocker {
   const first = result.diagnostics[0];

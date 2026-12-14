@@ -10,10 +10,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   type FeatureInstanceId,
-  isPersistentRef,
-  type RefScope,
   type StableId,
 } from './identity.js';
+import {
+  isUnpinnedPersistentRef,
+  type UnpinnedRefScope,
+} from './unpinned-identity.js';
 import {
   assertOutputRefScopeForConsumption,
   effectiveHistoryRowStatus,
@@ -60,7 +62,7 @@ const fid = (value: string): FeatureInstanceId => value as FeatureInstanceId;
 const rid = (value: string): RowId => value as RowId;
 const rev = (value: number): OutputRevision => parseOutputRevision(value);
 
-function scope(overrides: Partial<RefScope> = {}): RefScope {
+function scope(overrides: Partial<UnpinnedRefScope> = {}): UnpinnedRefScope {
   return {
     documentRef: { documentToken: 'doc-token-1' as never },
     workspaceRef: { workspaceId: sid('lbid_workspace_1'), workspaceKind: 'partStudio' },
@@ -132,9 +134,9 @@ describe('OutputRef (revision-pinned logical output)', () => {
     });
     // OutputRef is not a second PersistentRef union: the revision-pinned
     // output is not itself a PersistentRef, while its FeatureRef projection is
-    // a valid canonical identity ref.
-    expect(isPersistentRef(ref)).toBe(false);
-    expect(isPersistentRef(featureRef)).toBe(true);
+    // a valid unpinned (v1 ID-only) identity ref.
+    expect(isUnpinnedPersistentRef(ref)).toBe(false);
+    expect(isUnpinnedPersistentRef(featureRef)).toBe(true);
     expect(featureRefMatchesOutputRef(featureRef, ref)).toBe(true);
 
     // The output revision/kind are not feature identity: a different revision
@@ -156,7 +158,7 @@ describe('OutputRef (revision-pinned logical output)', () => {
   });
 
   it('uses the strict scope parser: exactly one version pin and no default configId', () => {
-    const multiPinScopes: Array<RefScope['versionRef']> = [
+    const multiPinScopes: Array<UnpinnedRefScope['versionRef']> = [
       { kind: 'pinned', changesetId: 'changeset-1', namedVersionId: 'named-1' },
       { kind: 'pinned', changesetId: 'changeset-1', changesetIndex: 3 },
       { kind: 'pinned', namedVersionId: 'named-1', changesetIndex: 3 },
@@ -1010,11 +1012,11 @@ describe('row id prototype safety (P1-1)', () => {
 });
 
 describe('strict OutputRef scope (P1-2)', () => {
-  const sameDocumentScope: RefScope = { documentRef: scope().documentRef };
+  const sameDocumentScope: UnpinnedRefScope = { documentRef: scope().documentRef };
   const partialScope = {
     documentRef: scope().documentRef,
     workspaceRef: scope().workspaceRef,
-  } as RefScope;
+  } as UnpinnedRefScope;
 
   it('classifies fully inherited vs fully pinned scopes and rejects partial scopes', () => {
     expect(outputRefScopeMode(scope())).toBe('pinned');

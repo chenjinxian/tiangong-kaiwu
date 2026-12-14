@@ -37,13 +37,14 @@ import {
   parseHistoryTreeReadResultV1,
 } from './history-tree-read.js';
 import { HISTORY_PREVIEW_BASE_SCHEMA_VERSION } from './history-preview.js';
-import type { FeatureInstanceId, RefScope } from './identity.js';
 import {
+  type FeatureInstanceId,
   parseCurveId,
   parseRegionId,
   parseSketchId,
   parseSketchVertexId,
-} from './identity-v2.js';
+} from './identity.js';
+import type { UnpinnedRefScope } from './unpinned-identity.js';
 import {
   OUTPUT_REVISION_MAX,
   type OutputRevision,
@@ -93,7 +94,7 @@ const FEATURE_C = fid(`lbid_${'3'.repeat(32)}`);
 const SKETCH_A = parseSketchId(`lbid_${'a'.repeat(32)}`);
 const SKETCH_B = parseSketchId(`lbid_${'b'.repeat(32)}`);
 
-function scope(): RefScope {
+function scope(): UnpinnedRefScope {
   return { documentRef: { documentToken: 'doc-token-1' as never } };
 }
 

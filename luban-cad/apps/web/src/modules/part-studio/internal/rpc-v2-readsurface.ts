@@ -15,8 +15,8 @@
  * - v2 字段在场但非法 → 结构化稳定错误；调用方必须拒绝该 v2 读面，不得静默
  *   回退 legacy 去改指/改目标；
  * - 校验优先复用 shared `src/rpc/v2-fields.ts` 的 canonical 入口；shared 未提供
- *   单条 EdgeRefV2 校验入口，这里用同一 `validateFaceRefsV2Alignment` 的
- *   PersistentRefV2 parser 结果做「任意 kind」判定（edge kind 另行精确匹配），
+ *   单条 EdgeRef 校验入口，这里用同一 `validateFaceRefsV2Alignment` 的
+ *   PersistentRef parser 结果做「任意 kind」判定（edge kind 另行精确匹配），
  *   不复制第二套 ID/scope 语法。
  */
 
@@ -27,8 +27,8 @@ import type {
   SketchRegionDto,
 } from "@luban-cad/shared";
 import {
-  parsePersistentRefV2,
-  PersistentRefV2Error,
+  parsePersistentRef,
+  PersistentRefError,
   type RpcV2FieldErrorCode,
   validateBodyInfoV2Fields,
   validateBodyRefV2Fields,
@@ -279,7 +279,7 @@ export function readRegionIdentity(
 }
 
 // =============================================================================
-// PersistentRefV2（edge/face）
+// PersistentRef（edge/face）
 // =============================================================================
 
 export interface ParsedRefV2Kind {
@@ -291,7 +291,7 @@ type AnyRefV2Read =
   | { readonly ok: false; readonly issue: RpcV2Issue };
 
 /**
- * 用 shared `validateFaceRefsV2Alignment` 的 PersistentRefV2 parser 解析任意
+ * 用 shared `validateFaceRefsV2Alignment` 的 PersistentRef parser 解析任意
  * kind 的 v2 引用：face kind 直接通过；其它合法 kind 以 `face-refs-kind-mismatch`
  * 区分（shared parser 先完成全量结构校验，再判 kind）。
  */
@@ -299,10 +299,10 @@ function readAnyPersistentRefV2(value: unknown, path: string): AnyRefV2Read {
   // 单条 ref 直接走 shared canonical parser：诊断 path 是 ref 自身
   //（`...bodyId`），不再经过 `faceRefsV2[0]` 数组包装路径。
   try {
-    const ref = parsePersistentRefV2(value, path);
+    const ref = parsePersistentRef(value, path);
     return { ok: true, kind: ref.kind };
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       return {
         ok: false,
         issue: {
@@ -316,7 +316,7 @@ function readAnyPersistentRefV2(value: unknown, path: string): AnyRefV2Read {
   }
 }
 
-/** 合法 PersistentRefV2 的 kind；非法/缺省返回 undefined。 */
+/** 合法 PersistentRef 的 kind；非法/缺省返回 undefined。 */
 export function readPersistentRefV2Kind(value: unknown): string | undefined {
   const parsed = readAnyPersistentRefV2(value, "persistentRefV2");
   return parsed.ok ? parsed.kind : undefined;
@@ -360,7 +360,7 @@ export type FaceRefIdentityView =
   | { readonly kind: "v2"; readonly bodyId: string; readonly faceId: string }
   | InvalidView;
 
-/** 校验单个 `FaceRefV2`（`faceRefV2`/`neutralFaceRefV2`/`endFaceRefV2`）。 */
+/** 校验单个 `FaceRef`（`faceRefV2`/`neutralFaceRefV2`/`endFaceRefV2`）。 */
 export function readPersistentFaceRefIdentity(
   ref: unknown,
   path = "faceRefV2",
@@ -388,13 +388,13 @@ export function readPersistentFaceRefIdentity(
 // Feature params（只读校验；不写回、不重排）
 // =============================================================================
 
-export interface EdgeRefV2Counts {
+export interface EdgeRefCounts {
   readonly v2: number;
   readonly legacy: number;
   readonly invalid: number;
 }
 
-export interface FaceRefV2Counts {
+export interface FaceRefCounts {
   readonly v2: number;
   readonly legacy: number;
   readonly invalid: number;
@@ -411,8 +411,8 @@ export interface BodyRefV2Counts {
 export interface FeatureParamsV2Read {
   readonly hasV2: boolean;
   readonly diagnostics: readonly RpcV2Issue[];
-  readonly edgeRefs?: EdgeRefV2Counts;
-  readonly faceRefs?: FaceRefV2Counts;
+  readonly edgeRefs?: EdgeRefCounts;
+  readonly faceRefs?: FaceRefCounts;
   readonly mergeScope?: BodyRefV2Counts;
 }
 
@@ -439,8 +439,8 @@ export function readFeatureParamsV2(
     return { hasV2: false, diagnostics: [] };
 
   const diagnostics: RpcV2Issue[] = [];
-  let edgeRefs: EdgeRefV2Counts | undefined;
-  let faceRefs: FaceRefV2Counts | undefined;
+  let edgeRefs: EdgeRefCounts | undefined;
+  let faceRefs: FaceRefCounts | undefined;
   let mergeScope: BodyRefV2Counts | undefined;
 
   if (FILLET_LIKE.has(featureType) && Array.isArray(params.edges)) {

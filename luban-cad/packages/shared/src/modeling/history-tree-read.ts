@@ -122,10 +122,10 @@ import {
   synthesizeLegacyMainPort,
 } from './history-schema.js';
 import { isOpaquePersistentId } from './identity.js';
+import { stableStringifyJson } from './canonical-json.js';
 import {
   diagnostic,
   type QueryDiagnostic,
-  stableStringify,
 } from './query.js';
 
 // =============================================================================
@@ -760,7 +760,7 @@ function parseLegacyHistoryRowV1(
   }
   if (isFeatureRow) {
     const expected = synthesizeLegacyMainPort(owner);
-    if (ports.length !== 1 || stableStringify(ports[0]) !== stableStringify(expected)) {
+    if (ports.length !== 1 || stableStringifyJson(ports[0]) !== stableStringifyJson(expected)) {
       throw new HistoryTreeReadError(
         code,
         `${path}.ports`,

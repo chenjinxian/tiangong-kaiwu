@@ -47,7 +47,7 @@ import {
   type CreateSketchV2SuccessV1,
   type ManualConstraintKind,
   type Quantity,
-  type RegionRefV2,
+  type RegionRef,
   type SketchDesignV2Read,
   type SketchDimensionConstraint,
   type SketchEditBindingV2,
@@ -937,7 +937,7 @@ export async function waitSketchV2OutputReady(
  * pins (scope/sketchId/regionId/signature/sketchRevision/designHash/
  * paramsVersion 2) come from the same strict output envelope only.
  */
-export function regionRefsFromOutput(ready: SketchV2OutputReadReady): RegionRefV2[] {
+export function regionRefsFromOutput(ready: SketchV2OutputReadReady): RegionRef[] {
   if (ready.output.regions.length === 0) {
     throw new SeedEnvironmentError('seed/output-no-region', 'ready output has no stored Region');
   }
@@ -945,8 +945,8 @@ export function regionRefsFromOutput(ready: SketchV2OutputReadReady): RegionRefV
     kind: 'region',
     refVersion: 2,
     scope: ready.output.scope,
-    sketchId: ready.output.sketchId as RegionRefV2['sketchId'],
-    regionId: region.regionId as RegionRefV2['regionId'],
+    sketchId: ready.output.sketchId as RegionRef['sketchId'],
+    regionId: region.regionId as RegionRef['regionId'],
     signature: region.signature,
     sketchRevision: ready.output.sketchRevision,
     designHash: ready.output.designHash,

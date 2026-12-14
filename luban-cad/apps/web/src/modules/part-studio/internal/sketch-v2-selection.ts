@@ -3,22 +3,22 @@
  * Licensed under the MIT License.
  *
  * V2-B01 S2（AIRR-P1A-V2-DISPLAY-PICK-2026-12-08，默认 off）：v2 选择条目 ↔
- * canonical stable ID / shared `PersistentRef` 的只读组合层（纯函数）。
+ * canonical stable ID / shared `UnpinnedPersistentRef` 的只读组合层（纯函数）。
  *
  * 边界：
  * - 选择身份只来自 v2 design 的 canonical `lbid_`；不读 v1 数字 id、不使用
  *   数组下标/坐标反推。
  * - `sketchV2Entity`/`sketchV2Vertex` 经 viewer `modeling-selection-adapter`
- *   `mapSelectionRef` 投影为 shared `PersistentRef`（不自造第二套跨包引用）。
- * - `sketchV2Constraint` 没有 shared `PersistentRef`（adapter 明确 unsupported）；
+ *   `mapSelectionRef` 投影为 shared `UnpinnedPersistentRef`（不自造第二套跨包引用）。
+ * - `sketchV2Constraint` 没有 shared `UnpinnedPersistentRef`（adapter 明确 unsupported）；
  *   工具只读 stable constraint id。
  * - 本模块零写、零 RPC、零工具注册；不调用 `applyV2Edit`/`applyUpdate`。
  */
 
 import type {
-  PersistentRef,
-  RefScope,
   SketchDesignV2Read,
+  UnpinnedPersistentRef,
+  UnpinnedRefScope,
 } from '@luban-cad/shared';
 import {
   mapSelectionRef,
@@ -149,8 +149,8 @@ export interface SketchV2ToolSelection {
   readonly designHash: string;
   readonly sketchRevision: number;
   /** entity/vertex 的 canonical 跨包引用（viewer adapter 产出）。 */
-  readonly refs: readonly PersistentRef[];
-  /** constraint 没有 PersistentRef；工具直接读 stable constraint id。 */
+  readonly refs: readonly UnpinnedPersistentRef[];
+  /** constraint 没有 UnpinnedPersistentRef；工具直接读 stable constraint id。 */
   readonly constraintIds: readonly string[];
 }
 
@@ -186,17 +186,17 @@ function constraintExists(design: SketchDesignV2Read, constraintId: string): boo
 /**
  * 由当前选择权威条目构造只读工具输入：
  * - 只接受当前 design 的 v2 条目；跨 design/缺 ID/未知 kind 稳定 fail-closed；
- * - entity/vertex 经 viewer `mapSelectionRef` 产出 shared `PersistentRef`；
+ * - entity/vertex 经 viewer `mapSelectionRef` 产出 shared `UnpinnedPersistentRef`；
  * - constraint 只读 stable id。
  *
  * 本函数不注册工具、不写模型、不发 RPC。
  */
 export function readSketchV2ToolSelection(
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   selection: readonly CanvasSelection[],
   design: SketchDesignV2Read,
 ): SketchV2ToolSelectionResult {
-  const refs: PersistentRef[] = [];
+  const refs: UnpinnedPersistentRef[] = [];
   const constraintIds: string[] = [];
 
   for (const [index, entry] of selection.entries()) {

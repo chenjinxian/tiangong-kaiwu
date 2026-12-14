@@ -44,7 +44,8 @@ import {
   type VersionRef,
   type WorkspaceRef,
 } from "./identity.js";
-import { sha256Hex, stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   formatOutputRevisionWire,
   OUTPUT_REVISION_MAX,
@@ -314,7 +315,7 @@ function cloneJson<T>(value: T): T {
 
 /** Deterministic sha256 digest over canonical JSON (`sha256:<hex>`). */
 export function interopDigestOf(value: unknown): string {
-  return `sha256:${sha256Hex(stableStringify(value))}`;
+  return `sha256:${sha256Hex(stableStringifyJson(value))}`;
 }
 
 const SHA256_LOCATOR = /^sha256:[0-9a-f]+$/;
@@ -1263,7 +1264,7 @@ export class InteropJobPlane {
       );
     }
 
-    const canonical = stableStringify({
+    const canonical = stableStringifyJson({
       actor: spec.actor,
       tenant: spec.tenant,
       direction: "import",
@@ -2194,7 +2195,7 @@ export function validateMaterializedOutputs(
       }
       if (!isRecord(output.payload) || output.payload.kind !== "mesh") {
         add("ERR_MESH_PAYLOAD_LOSS", `mesh output ${output.platformId} lost its mesh payload`, output.platformId);
-      } else if (stableStringify(output.payload) !== stableStringify(source.payload)) {
+      } else if (stableStringifyJson(output.payload) !== stableStringifyJson(source.payload)) {
         add(
           "ERR_MESH_PAYLOAD_LOSS",
           `mesh output ${output.platformId} payload differs from the translation`,
@@ -3347,7 +3348,7 @@ export class OutputRevisionStore {
 
   public static keyOf(ref: InteropOutputRef): string {
     const canonical = OutputRevisionStore.canonicalRef(ref);
-    return stableStringify({
+    return stableStringifyJson({
       scope: canonical.scope,
       featureId: canonical.featureId,
       portId: canonical.portId,
@@ -3515,7 +3516,7 @@ export class ExportService {
     if (!isNonEmptyString(idempotencyKey)) {
       fail("ERR_JOB_REQUEST", "export idempotencyKey is required", "unsupported");
     }
-    const canonical = stableStringify(payload);
+    const canonical = stableStringifyJson(payload);
     const existingId = this._idempotency.get(idempotencyKey);
     if (existingId !== undefined) {
       const existing = this._jobs.get(existingId);
@@ -3622,7 +3623,7 @@ export class ExportService {
           reject("ERR_OUTPUT_NOT_VALID", record.state, `output revision ${ref.outputRevision} is ${record.state}`);
           break;
         }
-        if (stableStringify(record.snapshotContext) !== stableStringify(request.snapshotContext)) {
+        if (stableStringifyJson(record.snapshotContext) !== stableStringifyJson(request.snapshotContext)) {
           reject("ERR_STALE_SNAPSHOT_CONTEXT", "stale", "export snapshot context does not match the pinned revision");
           break;
         }

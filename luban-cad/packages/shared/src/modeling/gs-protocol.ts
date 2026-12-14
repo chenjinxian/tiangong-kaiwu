@@ -65,18 +65,18 @@
  * integration claim.
  */
 
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   computeQueryResolutionDigest,
-  parsePersistentRef,
   parseQueryDiagnostic,
+  parseQueryPersistentRef,
   parseResolvedAnchorBinding,
-  type PersistentRef,
   QueryContractError,
   type QueryDiagnostic,
+  type QueryPersistentRef,
   type ResolvedAnchorBinding,
-  sha256Hex,
   type SnapshotToken,
-  stableStringify,
 } from "./query.js";
 import {
   computeQueryResolutionDigestV2,
@@ -430,7 +430,7 @@ function expectPrefixedHash(
 
 function canonicalEquals(left: unknown, right: unknown): boolean {
   try {
-    return stableStringify(left) === stableStringify(right);
+    return stableStringifyJson(left) === stableStringifyJson(right);
   } catch {
     return false;
   }
@@ -2786,7 +2786,7 @@ function validateGsAnchorBindingsV2(
     if (
       node !== undefined &&
       node.kind === "literal" &&
-      stableStringify(binding.refs) !== stableStringify(node.refs)
+      stableStringifyJson(binding.refs) !== stableStringifyJson(node.refs)
     ) {
       fail(
         "ERR_GS_REQUEST",
@@ -2877,7 +2877,7 @@ export interface EvalRequest {
   opPlan: GsOpPlan;
   resolvedAnchorBindings: ResolvedAnchorBinding[];
   resolutionDiagnostics?: QueryDiagnostic[];
-  resolvedRefs?: PersistentRef[];
+  resolvedRefs?: QueryPersistentRef[];
   inputArtifactLocators?: string[];
   topologyIdMaps?: GsTopologyIdMap[];
   unchangedOutputs?: GsOutputArtifact[];
@@ -3137,7 +3137,7 @@ function parseEvalRequestV1Object(
       : expectArray(obj.resolvedRefs, `${path}.resolvedRefs`, "ERR_GS_REQUEST").map(
           (ref, index) =>
             wrapQueryError(
-              () => parsePersistentRef(ref, `${path}.resolvedRefs[${index}]`),
+              () => parseQueryPersistentRef(ref, `${path}.resolvedRefs[${index}]`),
               "ERR_GS_REQUEST",
               `${path}.resolvedRefs[${index}]`,
             ),

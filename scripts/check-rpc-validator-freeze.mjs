@@ -36,7 +36,7 @@
  *
  * Documented limits (v1):
  *   - Only the modules listed in the manifest are frozen. Delegated parsers
- *     (`identity-v2`, `params-envelope`, ...) remain covered by the modeling
+ *     (`identity`, `params-envelope`, ...) remain covered by the modeling
  *     exported-surface freeze and by unit tests, not by their bodies.
  *   - `--update` never runs in CI. A manifest-only edit that hides an unpaired
  *     validator change is a P0-07 violation.

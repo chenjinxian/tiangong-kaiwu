@@ -9,13 +9,11 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { type BodyId, type DocumentToken, type StableId } from "./identity.js";
 import {
-  type BodyId,
-  type DocumentToken,
-  isStrictRefScope,
-  type PersistentRef,
-  type StableId,
-} from "./identity.js";
+  isStrictUnpinnedRefScope,
+  type UnpinnedPersistentRef,
+} from "./unpinned-identity.js";
 import {
   makeOccurrencePath,
   type OccurrencePath as MateOccurrencePath,
@@ -1141,7 +1139,7 @@ describe("SelectionDomain", () => {
   });
 });
 
-describe("SelectionRef <-> RefScope/PersistentRef conversion", () => {
+describe("SelectionRef <-> UnpinnedRefScope/UnpinnedPersistentRef conversion", () => {
   it("requires a pinned version before any persistence", () => {
     expectWorkspaceError(
       () =>
@@ -1152,7 +1150,7 @@ describe("SelectionRef <-> RefScope/PersistentRef conversion", () => {
     );
   });
 
-  it("moves the workspace version pin into the RefScope and makes config explicit", () => {
+  it("moves the workspace version pin into the UnpinnedRefScope and makes config explicit", () => {
     const scope = selectionRefToRefScope(selectionBase());
     expect(scope.versionRef?.changesetId).toBe("changeset-1");
     expect(scope.workspaceRef).toEqual({
@@ -1160,7 +1158,7 @@ describe("SelectionRef <-> RefScope/PersistentRef conversion", () => {
       workspaceKind: "partStudio",
     });
     expect(scope.configContext).toEqual({ mode: "default" });
-    expect(isStrictRefScope(scope)).toBe(true);
+    expect(isStrictUnpinnedRefScope(scope)).toBe(true);
   });
 
   it("rejects conflicting workspace/scope version pins", () => {
@@ -1177,7 +1175,7 @@ describe("SelectionRef <-> RefScope/PersistentRef conversion", () => {
     expect(same.versionRef?.changesetId).toBe("changeset-1");
   });
 
-  it("maps every selectable kind to an identity PersistentRef and back", () => {
+  it("maps every selectable kind to an identity UnpinnedPersistentRef and back", () => {
     const refs: readonly SelectionRef[] = [
       selectionBase(),
       selectionBase({ kind: "face", topologyRef: { kind: "face", faceId: sid("lbid_face_1") } }),
@@ -1247,7 +1245,7 @@ describe("SelectionRef <-> RefScope/PersistentRef conversion", () => {
     }
   });
 
-  it("fails closed on a PersistentRef outside the active domain", () => {
+  it("fails closed on a UnpinnedPersistentRef outside the active domain", () => {
     const persistent = selectionRefToPersistentRef(selectionBase());
     const otherDomain = makeSelectionDomain({
       documentRef: { documentToken: docToken("doc-token-2") },
@@ -1272,7 +1270,7 @@ describe("SelectionRef <-> RefScope/PersistentRef conversion", () => {
         configContext: { mode: "default" },
       },
       planeId: sid("lbid_plane_1"),
-    } as unknown as PersistentRef;
+    } as unknown as UnpinnedPersistentRef;
     const activeDomain = makeSelectionDomain({
       documentRef,
       workspaceRef: workspaceRef(),
@@ -1335,7 +1333,7 @@ describe("Occurrence persistence fail-closed (P1-A)", () => {
       kind: "part",
       scope,
       partId: sid("lbid_part_1"),
-    } as unknown as PersistentRef;
+    } as unknown as UnpinnedPersistentRef;
     const domainB = makeSelectionDomain({
       documentRef,
       workspaceRef: assemblyWorkspaceRef(),
@@ -1362,7 +1360,7 @@ describe("Occurrence persistence fail-closed (P1-A)", () => {
         configContext: { mode: "default" },
       },
       partId: sid("lbid_part_1"),
-    } as unknown as PersistentRef;
+    } as unknown as UnpinnedPersistentRef;
     const domain = makeSelectionDomain({
       documentRef,
       workspaceRef: assemblyWorkspaceRef(),
@@ -1377,7 +1375,7 @@ describe("Occurrence persistence fail-closed (P1-A)", () => {
   });
 });
 
-describe("Strict PersistentRef -> SelectionRef boundary (P1-B)", () => {
+describe("Strict UnpinnedPersistentRef -> SelectionRef boundary (P1-B)", () => {
   const validScope = {
     documentRef,
     workspaceRef: {
@@ -1388,12 +1386,12 @@ describe("Strict PersistentRef -> SelectionRef boundary (P1-B)", () => {
     configContext: { mode: "default" },
   } as const;
 
-  function partPersistent(scope: unknown): PersistentRef {
+  function partPersistent(scope: unknown): UnpinnedPersistentRef {
     return {
       kind: "part",
       scope,
       partId: sid("lbid_part_1"),
-    } as unknown as PersistentRef;
+    } as unknown as UnpinnedPersistentRef;
   }
 
   const partStudioDomain = makeSelectionDomain({
@@ -1470,7 +1468,7 @@ describe("Strict PersistentRef -> SelectionRef boundary (P1-B)", () => {
           {
             ...partPersistent(validScope),
             cacheId: "cache-1",
-          } as unknown as PersistentRef,
+          } as unknown as UnpinnedPersistentRef,
           partStudioDomain,
         ),
       "selection/invalid-persistent-ref",

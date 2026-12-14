@@ -19,7 +19,7 @@
  * （x/y/radius 缺省）不参与分辨；arc 不参与 v1 分辨（无独立解算体）。
  */
 
-import type { SketchConstraintDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 import i18next from 'i18next';
 
 /** 约束工具种类（v1.19：Tutorial 2 需要的无值/结构关系；带值尺寸走 Dimension 工具）。 */
@@ -43,7 +43,7 @@ export type SketchPickKind = 'point' | 'line' | 'circle' | 'arc' | 'spline';
 
 /** 一次拾取：结构化 ref（落库形态）+ 种类 + 所属可见实体 id（origin 无实体）。 */
 export interface SketchPick {
-  ref: SketchRef;
+  ref: SketchSubEntityRef;
   kind: SketchPickKind;
   entityId?: number;
 }
@@ -257,7 +257,7 @@ export function resolveNearestEntityId(entities: SketchEntityDto[], hit: { u: nu
 // ---------------------------------------------------------------------------
 
 interface PickCandidate {
-  ref: SketchRef;
+  ref: SketchSubEntityRef;
   kind: SketchPickKind;
   entityId?: number;
   x?: number;
@@ -302,10 +302,10 @@ export function resolveNearestPick(
   const { points } = indexSolvedCoords(entities);
   const candidates: PickCandidate[] = [];
 
-  const addPoint = (ref: SketchRef, x: number, y: number, entityId?: number, prio = 1): void => {
+  const addPoint = (ref: SketchSubEntityRef, x: number, y: number, entityId?: number, prio = 1): void => {
     candidates.push({ ref, kind: 'point', entityId, x, y, dist: Math.hypot(hit.x - x, hit.y - y), prio });
   };
-  const addCurve = (ref: SketchRef, kind: SketchPickKind, dist: number, entityId: number): void => {
+  const addCurve = (ref: SketchSubEntityRef, kind: SketchPickKind, dist: number, entityId: number): void => {
     candidates.push({ ref, kind, entityId, dist, prio: 2 });
   };
 

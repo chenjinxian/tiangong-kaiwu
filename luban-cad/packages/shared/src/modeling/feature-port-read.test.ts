@@ -20,8 +20,9 @@ import {
   type OutputRef,
 } from './history-contract.js';
 import { HISTORY_PORT_ROLES } from './history-schema.js';
-import type { FeatureInstanceId, RefScope } from './identity.js';
+import type { FeatureInstanceId } from './identity.js';
 import { type OutputRevision, parseOutputRevision } from './output-revision.js';
+import type { UnpinnedRefScope } from './unpinned-identity.js';
 import {
   assertNonDecreasingOutputRevisionV1,
   bodyKindFromFeaturePortOutputKindV1,
@@ -54,7 +55,7 @@ import * as packageRoot from '../index.js';
 const fid = (value: string): FeatureInstanceId => value as FeatureInstanceId;
 const rev = (value: number): OutputRevision => parseOutputRevision(value);
 
-function scope(): RefScope {
+function scope(): UnpinnedRefScope {
   return { documentRef: { documentToken: 'doc-token-1' as never } };
 }
 

@@ -22,13 +22,12 @@ import {
   type NamingServiceOptions,
   type NamingServiceState,
 } from "./naming-service.js";
+import type { DocumentToken, StableId } from "./identity.js";
+import type { LegacyRefProvenance } from "./legacy-identity.js";
 import type {
-  DocumentToken,
-  LegacyRefProvenance,
-  PersistentRef,
   RefResolution,
-  StableId,
-} from "./identity.js";
+  UnpinnedPersistentRef,
+} from "./unpinned-identity.js";
 
 const sid = (value: string): StableId => value as StableId;
 const doc = (value: string): DocumentToken => value as DocumentToken;
@@ -190,7 +189,7 @@ describe("allocation, ledger records and references", () => {
       expect(kinds.has(kind as never), `missing record kind ${kind}`).toBe(true);
     }
 
-    const refs: PersistentRef[] = [
+    const refs: UnpinnedPersistentRef[] = [
       service.reference(fixture.sketchId),
       service.reference(fixture.bodyId),
       service.reference(fixture.partId),
@@ -630,7 +629,7 @@ describe("undo group and allocator high-water", () => {
   });
 });
 
-describe("RefScope pinning", () => {
+describe("UnpinnedRefScope pinning", () => {
   it("honors document/workspace/version/config pins and owner-scope inheritance", () => {
     const fixture = createBaseFixture();
     const { service, sketchId, regionId } = fixture;
@@ -641,7 +640,7 @@ describe("RefScope pinning", () => {
     const inheritedScopeRef = {
       ...ref,
       scope: { documentRef: ref.scope.documentRef },
-    } as PersistentRef;
+    } as UnpinnedPersistentRef;
     expect(expectResolved(service.resolve(inheritedScopeRef)).target.stableId).toBe(regionId);
 
     const missingScope = {
@@ -663,7 +662,7 @@ describe("RefScope pinning", () => {
         ...ref.scope,
         documentRef: { documentToken: doc("doc-token-foreign") },
       },
-    } as PersistentRef;
+    } as UnpinnedPersistentRef;
     const foreign = service.resolve(foreignDocument);
     expect(foreign.status).toBe("unsupported");
     if (foreign.status === "unsupported") {
@@ -676,7 +675,7 @@ describe("RefScope pinning", () => {
         ...ref.scope,
         workspaceRef: { workspaceId: sid("lbid_workspace_2"), workspaceKind: "partStudio" },
       },
-    } as PersistentRef;
+    } as UnpinnedPersistentRef;
     const workspaceResult = service.resolve(foreignWorkspace);
     expect(workspaceResult.status).toBe("unsupported");
     if (workspaceResult.status === "unsupported") {
@@ -689,7 +688,7 @@ describe("RefScope pinning", () => {
         ...ref.scope,
         versionRef: { kind: "pinned" as const, changesetId: "changeset-2" },
       },
-    } as PersistentRef;
+    } as UnpinnedPersistentRef;
     const versionResult = service.resolve(otherVersion);
     expect(versionResult.status).toBe("stale");
     if (versionResult.status === "stale") {
@@ -703,7 +702,7 @@ describe("RefScope pinning", () => {
         ...ref.scope,
         configContext: { mode: "named" as const, configId: "config-1" },
       },
-    } as PersistentRef;
+    } as UnpinnedPersistentRef;
     const configResult = service.resolve(otherConfig);
     expect(configResult.status).toBe("stale");
     if (configResult.status === "stale") {

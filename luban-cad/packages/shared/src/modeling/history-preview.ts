@@ -44,7 +44,7 @@
  * - **Deterministic plan digest.** `planDigest` is
  *   `sha256:` + SHA-256 hex of the canonical JSON of
  *   `{schemaVersion, base, intent, rows, order, summary}` using the
- *   dependency-free `stableStringify`/`sha256Hex` pair. Every normalized
+ *   dependency-free `stableStringifyJson`/`sha256Hex` pair. Every normalized
  *   intent is re-submittable: commit rebuilds from the *normalized* intent, so
  *   two semantically identical requests (for example a reorder group listed in
  *   a different request order, or dirty row ids in a different order) share
@@ -120,11 +120,11 @@ import {
   type OutputRevision,
   parseOutputRevision,
 } from './output-revision.js';
+import { stableStringifyJson } from './canonical-json.js';
+import { sha256Hex } from './sha256.js';
 import {
   diagnostic,
   type QueryDiagnostic,
-  sha256Hex,
-  stableStringify,
 } from './query.js';
 
 // =============================================================================
@@ -677,7 +677,7 @@ function prepareBaseRows(value: unknown, path = 'rows'): HistoryRow[] {
 
 /** `sha256:` digest of canonical rows in history order. */
 function rowsHashOf(rows: readonly HistoryRow[]): string {
-  return `sha256:${sha256Hex(stableStringify(rows))}`;
+  return `sha256:${sha256Hex(stableStringifyJson(rows))}`;
 }
 
 // =============================================================================
@@ -1090,7 +1090,7 @@ function summarizeRows(
     const before = baseById.get(row.rowId);
     if (before === undefined) {
       addedRowIds.push(row.rowId);
-    } else if (stableStringify(before) !== stableStringify(row)) {
+    } else if (stableStringifyJson(before) !== stableStringifyJson(row)) {
       changedRowIds.push(row.rowId);
     }
   }
@@ -1363,7 +1363,7 @@ function planDigestOf(parts: {
 }): string {
   let canonical: string;
   try {
-    canonical = stableStringify({
+    canonical = stableStringifyJson({
       schemaVersion: HISTORY_PREVIEW_PLAN_SCHEMA_VERSION,
       base: parts.base,
       intent: parts.intent,

@@ -71,17 +71,19 @@ import {
 } from './feature.js';
 import {
   type FeatureInstanceId,
-  type FeatureRef,
   isOpaquePersistentId,
-  isPersistentRef,
-  parseStrictRefScope,
-  type RefScope,
-  RefScopeContractError,
 } from './identity.js';
+import {
+  isUnpinnedPersistentRef,
+  parseStrictUnpinnedRefScope,
+  type UnpinnedFeatureRef,
+  type UnpinnedRefScope,
+  UnpinnedRefScopeContractError,
+} from './unpinned-identity.js';
+import { stableStringifyJson } from './canonical-json.js';
 import {
   diagnostic,
   type QueryDiagnostic,
-  stableStringify,
 } from './query.js';
 import {
   formatOutputRevisionWire,
@@ -283,7 +285,7 @@ export interface FeatureInstancePath {
  * cross-document pinning requirement explicit.
  */
 export interface OutputRef {
-  readonly scope: RefScope;
+  readonly scope: UnpinnedRefScope;
   readonly featureId: FeatureInstanceId;
   readonly portId: string;
   /** Canonical branded revision; wire strings are converted at the boundary. */
@@ -889,7 +891,7 @@ export function featurePathIdentityKey(
     }
     seen.add(featureInstanceId);
   }
-  return stableStringify(featurePath);
+  return stableStringifyJson(featurePath);
 }
 
 /**
@@ -903,7 +905,7 @@ export function featurePathIdentityKey(
  */
 export function featureInstancePathIdentityKey(path: FeatureInstancePath): string {
   const ids = featureInstancePathIdentityIds(path);
-  if (ids.length === 0) return stableStringify(ids);
+  if (ids.length === 0) return stableStringifyJson(ids);
   return featurePathIdentityKey(ids, 'instancePath.segments');
 }
 
@@ -1090,11 +1092,11 @@ const OUTPUT_REF_KEYS = [
  * ReferenceTarget boundaries; it rejects unknown/legacy keys at every level,
  * partial scopes, unpinned version refs and malformed config contexts.
  */
-function parseOutputRefScope(value: unknown, path: string): RefScope {
+function parseOutputRefScope(value: unknown, path: string): UnpinnedRefScope {
   try {
-    return parseStrictRefScope(value, path);
+    return parseStrictUnpinnedRefScope(value, path);
   } catch (error) {
-    if (error instanceof RefScopeContractError) {
+    if (error instanceof UnpinnedRefScopeContractError) {
       const code: HistoryContractErrorCode =
         error.reason === 'legacy-field' ? 'output/legacy-identity-field' : 'output/invalid-scope';
       throw new HistoryContractError(code, error.path, error.message);
@@ -1110,7 +1112,7 @@ export type OutputRefScopeMode = 'same-document' | 'pinned';
  * Classify a validated `OutputRef.scope`. Partial scopes are rejected by
  * `parseOutputRefScope`, so this only distinguishes inheritance from pinning.
  */
-export function outputRefScopeMode(scope: RefScope): OutputRefScopeMode {
+export function outputRefScopeMode(scope: UnpinnedRefScope): OutputRefScopeMode {
   return scope.workspaceRef !== undefined &&
     scope.versionRef !== undefined &&
     scope.configContext !== undefined
@@ -1132,7 +1134,7 @@ export function assertOutputRefScopeForConsumption(
   value: unknown,
   options: OutputRefScopeConsumptionOptions = {},
   path = 'scope',
-): RefScope {
+): UnpinnedRefScope {
   const scope = parseOutputRefScope(value, path);
   if (options.crossDocument === true && outputRefScopeMode(scope) !== 'pinned') {
     throw new HistoryContractError(
@@ -1187,7 +1189,7 @@ export function isOutputRef(value: unknown): value is OutputRef {
  * Project the feature/port identity of an output into the canonical
  * `identity.FeatureRef` (the frozen 14-kind `PersistentRef` union).
  */
-export function outputRefToFeatureRef(ref: OutputRef): FeatureRef {
+export function outputRefToFeatureRef(ref: OutputRef): UnpinnedFeatureRef {
   return {
     kind: 'feature',
     scope: ref.scope,
@@ -1207,8 +1209,8 @@ export interface OutputRefPin {
  * Pin a revision/output kind onto an existing feature/port identity. The
  * feature ref must already be a valid canonical identity reference.
  */
-export function outputRefFromFeatureRef(ref: FeatureRef, pin: OutputRefPin): OutputRef {
-  if (!isPersistentRef(ref) || ref.kind !== 'feature' || !isNonEmptyString(ref.portId)) {
+export function outputRefFromFeatureRef(ref: UnpinnedFeatureRef, pin: OutputRefPin): OutputRef {
+  if (!isUnpinnedPersistentRef(ref) || ref.kind !== 'feature' || !isNonEmptyString(ref.portId)) {
     throw new HistoryContractError(
       'output/invalid-ref',
       'featureRef',
@@ -1227,12 +1229,12 @@ export function outputRefFromFeatureRef(ref: FeatureRef, pin: OutputRefPin): Out
 }
 
 /** True when a feature ref names the same scope/feature/port as an output. */
-export function featureRefMatchesOutputRef(ref: FeatureRef, output: OutputRef): boolean {
+export function featureRefMatchesOutputRef(ref: UnpinnedFeatureRef, output: OutputRef): boolean {
   return (
     ref.kind === 'feature' &&
     ref.featureInstanceId === output.featureId &&
     ref.portId === output.portId &&
-    stableStringify(ref.scope) === stableStringify(output.scope)
+    stableStringifyJson(ref.scope) === stableStringifyJson(output.scope)
   );
 }
 

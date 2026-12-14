@@ -72,12 +72,12 @@ import {
   type RowId,
 } from './history-contract.js';
 import { type FeatureInstanceId, isOpaquePersistentId } from './identity.js';
+import { stableStringifyJson } from './canonical-json.js';
+import { sha256Hex } from './sha256.js';
 import {
   diagnostic,
   type QueryDiagnostic,
   type SelectionInput,
-  sha256Hex,
-  stableStringify,
 } from './query.js';
 
 // =============================================================================
@@ -384,7 +384,7 @@ function assertNoAuthoredAny(params: Record<string, ParamValue>, path: string): 
  */
 export function computeParamsDigest(params: unknown): string {
   const parsed = parseParamsRecord(params);
-  return `${PARAMS_DIGEST_PREFIX}${sha256Hex(stableStringify(parsed))}`;
+  return `${PARAMS_DIGEST_PREFIX}${sha256Hex(stableStringifyJson(parsed))}`;
 }
 
 /** Build a v2 envelope and compute its canonical digest. */

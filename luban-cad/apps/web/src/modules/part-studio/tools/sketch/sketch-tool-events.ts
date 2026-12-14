@@ -23,7 +23,7 @@ export type SketchDimensionKind = 'distance' | 'radius' | 'diameter' | 'length' 
 import type {
   DimensionSubfamily,
   PersistedExpression,
-  SketchRef,
+  SketchSubEntityRef,
 } from '@luban-cad/shared';
 
 /** Onshape 值确认框的屏幕锚点（view 坐标；标注放置点/偏移定侧点）。 */
@@ -88,7 +88,7 @@ export interface SketchDimensionV2Candidate {
 export interface SketchDimensionCandidate {
   kind: SketchDimensionKind;
   /** 求解器槽位引用（结构化 refs：点/线/弧/圆子实体）。 */
-  refs: SketchRef[];
+  refs: SketchSubEntityRef[];
   /** 用户拾取顺序的可见实体 id（origin 无实体，省略）。 */
   entityIds: number[];
   /** 标注位置屏幕锚点（Onshape 在放置位置弹出值确认框）。 */

@@ -27,11 +27,13 @@
  */
 
 import { isOpaquePersistentId } from "./identity.js";
+import { canonicalizeJsonValue, type CanonicalJsonErrorReason } from "./canonical-json.js";
 import {
   formatOutputRevisionWire,
   OUTPUT_REVISION_MAX,
   parseOutputRevisionWire,
 } from "./output-revision.js";
+import { sha256Hex } from "./sha256.js";
 
 // =============================================================================
 // Identity aliases (temporary local contract; ADR-MAP-03 identity module adapter)
@@ -41,17 +43,19 @@ import {
  * Opaque, document-scoped persistent identifier. Never an ECInstanceId, kernel
  * handle, local integer, array index or geometry-derived value.
  *
- * Adapter note: the parallel `./identity.ts` contract (ADR-MAP-03) defines
- * branded `StableId` types plus its own `PersistentRef`/`RefScope`. That module
- * was still untracked/in-flight when this contract was authored, so this file
- * keeps structural `string` aliases to remain additive and independent. When
- * the identity module stabilizes, collapse the two unions with these mappings:
- *   identity.BodyIdRef.bodyId              -> BodyPersistentRef.id
- *   identity.FaceRef/EdgeRef/VertexRef ids -> TopologyPersistentRef.id
- *   identity.RegionRef.regionId            -> RegionPersistentRef.regionId
- *   identity.FeatureRef.featureInstanceId  -> FeaturePersistentRef.featureId
- *   identity.RefScope                      -> RefScope (flattened; version and
- *                                             config made explicit/pinned)
+ * Adapter note: the identity contract (ADR-MAP-03) splits canonical pinned refs
+ * (`./identity.ts` `PersistentRef`) from the v1 ID-only read face
+ * (`./unpinned-identity.ts` `UnpinnedPersistentRef`/`UnpinnedRefScope`). This
+ * file keeps structural `string` aliases to remain additive and independent of
+ * either union. When the query union converges (R1-1b), map the v1 unpinned
+ * union with these mappings:
+ *   unpinnedIdentity.UnpinnedBodyIdRef.bodyId              -> BodyPersistentRef.id
+ *   unpinnedIdentity.UnpinnedFaceRef/EdgeRef/VertexRef ids -> TopologyPersistentRef.id
+ *   unpinnedIdentity.UnpinnedRegionRef.regionId            -> RegionPersistentRef.regionId
+ *   unpinnedIdentity.UnpinnedFeatureRef.featureInstanceId  -> FeaturePersistentRef.featureId
+ *   unpinnedIdentity.UnpinnedRefScope                      -> QueryRefScope (flattened;
+ *                                                             version and config made
+ *                                                             explicit/pinned)
  * Legacy ids (ECInstanceId, bodyKey, {nodeId,entityId}, local integers) must be
  * translated by the naming service before entering either union.
  */
@@ -74,7 +78,7 @@ export type OutputRevisionId = PersistentId;
  * effective configuration explicit (an absent active config is represented by
  * an explicit default id, never by omission).
  */
-export interface RefScope {
+export interface QueryRefScope {
   documentId: DocumentId;
   workspaceId: WorkspaceId;
   versionId: VersionId;
@@ -96,7 +100,7 @@ export interface SnapshotToken {
 /** A body persistent identity. `PartRef` is a different identity domain. */
 export interface BodyPersistentRef {
   kind: "body";
-  scope: RefScope;
+  scope: QueryRefScope;
   id: PersistentId;
 }
 
@@ -106,7 +110,7 @@ export interface BodyPersistentRef {
  */
 export interface TopologyPersistentRef {
   kind: "face" | "edge" | "vertex";
-  scope: RefScope;
+  scope: QueryRefScope;
   bodyId: PersistentId;
   id: PersistentId;
 }
@@ -114,7 +118,7 @@ export interface TopologyPersistentRef {
 /** Plane/curve/surface/mate-connector persistent identities. */
 export interface GeometryEntityPersistentRef {
   kind: "plane" | "curve" | "surface" | "mateConnector";
-  scope: RefScope;
+  scope: QueryRefScope;
   id: PersistentId;
 }
 
@@ -125,7 +129,7 @@ export interface GeometryEntityPersistentRef {
  */
 export interface RegionPersistentRef {
   kind: "region";
-  scope: RefScope;
+  scope: QueryRefScope;
   sketchId: PersistentId;
   regionId: PersistentId;
   signature?: string;
@@ -134,14 +138,14 @@ export interface RegionPersistentRef {
 
 export interface PartPersistentRef {
   kind: "part";
-  scope: RefScope;
+  scope: QueryRefScope;
   partId: PersistentId;
 }
 
 /** Feature output reference; `portId`/`outputRevision` pin a typed output. */
 export interface FeaturePersistentRef {
   kind: "feature";
-  scope: RefScope;
+  scope: QueryRefScope;
   featureId: FeatureId;
   portId?: string;
   outputRevision?: OutputRevisionId;
@@ -149,20 +153,20 @@ export interface FeaturePersistentRef {
 
 export interface SketchPersistentRef {
   kind: "sketch";
-  scope: RefScope;
+  scope: QueryRefScope;
   sketchId: PersistentId;
 }
 
 export interface SketchEntityPersistentRef {
   kind: "sketchEntity";
-  scope: RefScope;
+  scope: QueryRefScope;
   sketchId: PersistentId;
   entityId: PersistentId;
 }
 
 export interface SketchVertexPersistentRef {
   kind: "sketchVertex";
-  scope: RefScope;
+  scope: QueryRefScope;
   sketchId: PersistentId;
   /**
    * Owning sketch entity identity. The canonical `identity.SketchVertexRef`
@@ -174,7 +178,7 @@ export interface SketchVertexPersistentRef {
   role?: string;
 }
 
-export type PersistentRef =
+export type QueryPersistentRef =
   | BodyPersistentRef
   | TopologyPersistentRef
   | GeometryEntityPersistentRef
@@ -185,7 +189,7 @@ export type PersistentRef =
   | SketchEntityPersistentRef
   | SketchVertexPersistentRef;
 
-export type PersistentRefKind = PersistentRef["kind"];
+export type QueryPersistentRefKind = QueryPersistentRef["kind"];
 
 // =============================================================================
 // Query AST (ADR-MAP-06 §2.1–2.3)
@@ -398,7 +402,7 @@ export interface SubtractQuerySpec extends QueryNodeMeta {
 
 export interface LiteralQuerySpec extends QueryNodeMeta {
   kind: "literal";
-  refs: PersistentRef[];
+  refs: QueryPersistentRef[];
 }
 
 export type QuerySpec =
@@ -734,7 +738,7 @@ function expectDistinctNonEmptyStrings(value: unknown, path: string, code: Query
 
 const REF_SCOPE_KEYS = ["documentId", "workspaceId", "versionId", "configContextId"] as const;
 
-const PERSISTENT_REF_KINDS: readonly PersistentRefKind[] = [
+const PERSISTENT_REF_KINDS: readonly QueryPersistentRefKind[] = [
   "body",
   "face",
   "edge",
@@ -751,7 +755,7 @@ const PERSISTENT_REF_KINDS: readonly PersistentRefKind[] = [
   "sketchVertex",
 ];
 
-const PERSISTENT_REF_KEYS: Record<PersistentRefKind, readonly string[]> = {
+const PERSISTENT_REF_KEYS: Record<QueryPersistentRefKind, readonly string[]> = {
   body: ["kind", "scope", "id"],
   face: ["kind", "scope", "bodyId", "id"],
   edge: ["kind", "scope", "bodyId", "id"],
@@ -781,7 +785,7 @@ const FORBIDDEN_REF_KEYS = new Set([
   "subEntityId",
 ]);
 
-export function parseRefScope(value: unknown, path = "scope"): RefScope {
+export function parseQueryRefScope(value: unknown, path = "scope"): QueryRefScope {
   const obj = expectRecord(value, path);
   rejectUnknownKeys(obj, REF_SCOPE_KEYS, path);
   if (obj.versionId === undefined) {
@@ -795,7 +799,7 @@ export function parseRefScope(value: unknown, path = "scope"): RefScope {
   };
 }
 
-export function parsePersistentRef(value: unknown, path = "ref"): PersistentRef {
+export function parseQueryPersistentRef(value: unknown, path = "ref"): QueryPersistentRef {
   const obj = expectRecord(value, path);
   for (const key of Object.keys(obj)) {
     if (FORBIDDEN_REF_KEYS.has(key)) {
@@ -808,7 +812,7 @@ export function parsePersistentRef(value: unknown, path = "ref"): PersistentRef 
   }
   const kind = expectEnum(obj.kind, PERSISTENT_REF_KINDS, `${path}.kind`, "query/invalid-ref");
   rejectUnknownKeys(obj, PERSISTENT_REF_KEYS[kind], path);
-  const scope = parseRefScope(obj.scope, `${path}.scope`);
+  const scope = parseQueryRefScope(obj.scope, `${path}.scope`);
 
   switch (kind) {
     case "body":
@@ -1276,7 +1280,7 @@ export function parseQuerySpec(value: unknown, path = "root"): QuerySpec {
       return {
         ...meta,
         kind,
-        refs: refs.map((ref, index) => parsePersistentRef(ref, `${path}.refs[${index}]`)),
+        refs: refs.map((ref, index) => parseQueryPersistentRef(ref, `${path}.refs[${index}]`)),
       };
     }
   }
@@ -1290,180 +1294,27 @@ export function parseQuerySpec(value: unknown, path = "root"): QuerySpec {
  * Canonicalize a JSON-compatible value: object keys sorted, `undefined` object
  * values omitted, arrays preserved, non-finite numbers and non-JSON values
  * rejected. Never reorders arrays (ordered operands stay authored order).
+ *
+ * The canonical walk lives in the neutral `./canonical-json.js` module; this
+ * wrapper injects the v1 query failure so code/path/message are byte-identical
+ * to the original implementation.
  */
 export function canonicalizeQueryValue(value: unknown, path = "value"): unknown {
-  if (value === null) return null;
-  switch (typeof value) {
-    case "string":
-    case "boolean":
-      return value;
-    case "number":
-      if (!Number.isFinite(value)) {
-        throw new QueryContractError("query/invalid-value", path, "Non-finite number is not canonical JSON");
-      }
-      return value;
-    case "object": {
-      if (Array.isArray(value)) {
-        // Iterate by index so a sparse hole is treated as `undefined` and
-        // rejected, matching ParamsEnvelope's canonical-JSON rule.
-        const items: unknown[] = [];
-        for (let index = 0; index < value.length; index++) {
-          if (!(index in value) || value[index] === undefined) {
-            throw new QueryContractError("query/invalid-value", `${path}[${index}]`, "undefined array item is not canonical JSON");
-          }
-          items.push(canonicalizeQueryValue(value[index], `${path}[${index}]`));
-        }
-        return items;
-      }
-      if (!isPlainObject(value)) {
-        throw new QueryContractError("query/invalid-value", path, "Expected a plain JSON object");
-      }
-      // Null prototype so an own key named `__proto__` is preserved as data
-      // instead of invoking the Object.prototype setter (which would silently
-      // drop it from digests).
-      const result: Record<string, unknown> = Object.create(null);
-      for (const key of Object.keys(value).sort()) {
-        const item = value[key];
-        if (item === undefined) continue;
-        result[key] = canonicalizeQueryValue(item, `${path}.${key}`);
-      }
-      return result;
-    }
-    default:
-      throw new QueryContractError("query/invalid-value", path, `Unsupported value type ${typeof value}`);
-  }
+  return canonicalizeJsonValue(value, path, failCanonicalQueryValue);
+}
+
+function failCanonicalQueryValue(
+  _reason: CanonicalJsonErrorReason,
+  path: string,
+  message: string,
+): never {
+  throw new QueryContractError("query/invalid-value", path, message);
 }
 
 /** Stable JSON text: sorted keys, preserved arrays, no `undefined`. */
 export function stableStringify(value: unknown): string {
   return JSON.stringify(canonicalizeQueryValue(value));
 }
-
-/**
- * SHA-256 (hex) implemented in-package so the shared contract works in both
- * browser and Node without new dependencies or Node-only crypto imports.
- */
-export function sha256Hex(text: string): string {
-  const bytes = utf8Bytes(text);
-  const bitLength = bytes.length * 8;
-  const paddedLength = ((bytes.length + 9 + 63) >>> 6) << 6;
-  const data = new Uint8Array(paddedLength);
-  data.set(bytes);
-  data[bytes.length] = 0x80;
-  const view = new DataView(data.buffer);
-  view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x100000000), false);
-  view.setUint32(paddedLength - 4, bitLength >>> 0, false);
-
-  let h0 = 0x6a09e667;
-  let h1 = 0xbb67ae85;
-  let h2 = 0x3c6ef372;
-  let h3 = 0xa54ff53a;
-  let h4 = 0x510e527f;
-  let h5 = 0x9b05688c;
-  let h6 = 0x1f83d9ab;
-  let h7 = 0x5be0cd19;
-
-  const words = new Uint32Array(64);
-  for (let offset = 0; offset < data.length; offset += 64) {
-    for (let index = 0; index < 16; index++) {
-      words[index] = view.getUint32(offset + index * 4, false);
-    }
-    for (let index = 16; index < 64; index++) {
-      const previous15 = words[index - 15];
-      const previous2 = words[index - 2];
-      const sigma0 = rotr(previous15, 7) ^ rotr(previous15, 18) ^ (previous15 >>> 3);
-      const sigma1 = rotr(previous2, 17) ^ rotr(previous2, 19) ^ (previous2 >>> 10);
-      words[index] = (words[index - 16] + sigma0 + words[index - 7] + sigma1) >>> 0;
-    }
-
-    let a = h0;
-    let b = h1;
-    let c = h2;
-    let d = h3;
-    let e = h4;
-    let f = h5;
-    let g = h6;
-    let h = h7;
-
-    for (let index = 0; index < 64; index++) {
-      const sum1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-      const choose = (e & f) ^ (~e & g);
-      const temp1 = (h + sum1 + choose + SHA256_K[index] + words[index]) >>> 0;
-      const sum0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-      const majority = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (sum0 + majority) >>> 0;
-      h = g;
-      g = f;
-      f = e;
-      e = (d + temp1) >>> 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (temp1 + temp2) >>> 0;
-    }
-
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
-    h5 = (h5 + f) >>> 0;
-    h6 = (h6 + g) >>> 0;
-    h7 = (h7 + h) >>> 0;
-  }
-
-  return [h0, h1, h2, h3, h4, h5, h6, h7]
-    .map((word) => word.toString(16).padStart(8, "0"))
-    .join("");
-}
-
-function rotr(value: number, bits: number): number {
-  return ((value >>> bits) | (value << (32 - bits))) >>> 0;
-}
-
-function utf8Bytes(text: string): number[] {
-  const bytes: number[] = [];
-  for (let index = 0; index < text.length; index++) {
-    let codePoint = text.charCodeAt(index);
-    if (codePoint >= 0xd800 && codePoint <= 0xdbff) {
-      const next = index + 1 < text.length ? text.charCodeAt(index + 1) : 0;
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        codePoint = 0x10000 + ((codePoint - 0xd800) << 10) + (next - 0xdc00);
-        index++;
-      } else {
-        codePoint = 0xfffd;
-      }
-    } else if (codePoint >= 0xdc00 && codePoint <= 0xdfff) {
-      codePoint = 0xfffd;
-    }
-    if (codePoint < 0x80) {
-      bytes.push(codePoint);
-    } else if (codePoint < 0x800) {
-      bytes.push(0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f));
-    } else if (codePoint < 0x10000) {
-      bytes.push(0xe0 | (codePoint >> 12), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f));
-    } else {
-      bytes.push(
-        0xf0 | (codePoint >> 18),
-        0x80 | ((codePoint >> 12) & 0x3f),
-        0x80 | ((codePoint >> 6) & 0x3f),
-        0x80 | (codePoint & 0x3f),
-      );
-    }
-  }
-  return bytes;
-}
-
-const SHA256_K = new Uint32Array([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-]);
 
 function assertUniqueNodeIds(parsed: QuerySpec, path = "root", seen = new Set<string>()): void {
   if (seen.has(parsed.nodeId)) {
@@ -1576,7 +1427,7 @@ export function describeQuerySpec(spec: QuerySpec): QueryNodeDescription[] {
 export interface ResolvedAnchorBinding {
   queryHash: string;
   nodeId: QueryNodeId;
-  refs: PersistentRef[];
+  refs: QueryPersistentRef[];
   diagnostics: QueryDiagnostic[];
 }
 
@@ -1641,7 +1492,7 @@ export function parseResolvedAnchorBinding(value: unknown, path = "binding"): Re
   }
   const nodeId = expectNonEmptyString(obj.nodeId, `${path}.nodeId`, "query/invalid-anchor");
   const refs = expectArray(obj.refs, `${path}.refs`).map((ref, index) =>
-    parsePersistentRef(ref, `${path}.refs[${index}]`));
+    parseQueryPersistentRef(ref, `${path}.refs[${index}]`));
   const diagnostics = expectArray(obj.diagnostics, `${path}.diagnostics`).map((item, index) =>
     parseQueryDiagnostic(item, `${path}.diagnostics[${index}]`));
   return { queryHash, nodeId, refs, diagnostics };
@@ -1844,13 +1695,13 @@ export interface CompiledQuery {
   queryHash: string;
   sourceToken: SnapshotToken;
   configContextId: ConfigContextId;
-  refs: PersistentRef[];
+  refs: QueryPersistentRef[];
   resolutionDigest: string;
   resolverVersion: string;
 }
 
 export interface SelectionInput {
-  scope: RefScope;
+  scope: QueryRefScope;
   spec: SelectionSpec;
   query: QuerySpec;
   compiled?: CompiledQuery;
@@ -1860,7 +1711,7 @@ export type QueryResolutionContextDomain = "documentAnchor" | "geometryContext";
 
 export interface QueryResolutionContext {
   sourceToken: SnapshotToken;
-  scope: RefScope;
+  scope: QueryRefScope;
   historyPosition: number;
   domain: QueryResolutionContextDomain;
   geometryContextId?: string;
@@ -1868,9 +1719,9 @@ export interface QueryResolutionContext {
 }
 
 export type QueryResolution =
-  | { status: "resolved"; refs: PersistentRef[]; diagnostics: QueryDiagnostic[] }
+  | { status: "resolved"; refs: QueryPersistentRef[]; diagnostics: QueryDiagnostic[] }
   | { status: "stale"; reason: "missing" | "revision"; diagnostics: QueryDiagnostic[] }
-  | { status: "ambiguous"; reason: "multipleMatches"; diagnostics: QueryDiagnostic[]; candidates?: PersistentRef[] }
+  | { status: "ambiguous"; reason: "multipleMatches"; diagnostics: QueryDiagnostic[]; candidates?: QueryPersistentRef[] }
   | { status: "unsupported"; reason: string; diagnostics: QueryDiagnostic[] };
 
 export interface QueryCardinality {
@@ -2019,7 +1870,7 @@ export function parseCompiledQuery(value: unknown, path = "compiled"): CompiledQ
       "query/invalid-compiled-query",
     ),
     refs: expectArray(obj.refs, `${path}.refs`).map((ref, index) =>
-      parsePersistentRef(ref, `${path}.refs[${index}]`)),
+      parseQueryPersistentRef(ref, `${path}.refs[${index}]`)),
     resolutionDigest,
     resolverVersion: expectNonEmptyString(
       obj.resolverVersion,
@@ -2032,7 +1883,7 @@ export function parseCompiledQuery(value: unknown, path = "compiled"): CompiledQ
 export function parseSelectionInput(value: unknown, path = "selectionInput"): SelectionInput {
   const obj = expectRecord(value, path);
   rejectUnknownKeys(obj, ["scope", "spec", "query", "compiled"], path);
-  const scope = parseRefScope(obj.scope, `${path}.scope`);
+  const scope = parseQueryRefScope(obj.scope, `${path}.scope`);
   const spec = parseSelectionSpec(obj.spec, `${path}.spec`);
   const query = parseQuerySpec(obj.query, `${path}.query`);
   const compiled = obj.compiled === undefined ? undefined : parseCompiledQuery(obj.compiled, `${path}.compiled`);

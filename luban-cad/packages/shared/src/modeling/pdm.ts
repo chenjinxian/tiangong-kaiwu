@@ -54,7 +54,8 @@
  */
 
 import type { VersionRef } from "./identity.js";
-import { sha256Hex, stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 
 // =============================================================================
 // Contract and schema versions
@@ -331,7 +332,7 @@ export function computeChangesetChecksum(payload: ChangesetChecksumPayload): str
   if (payload.comment !== undefined) {
     body.comment = payload.comment;
   }
-  return `sha256:${sha256Hex(stableStringify(body))}`;
+  return `sha256:${sha256Hex(stableStringifyJson(body))}`;
 }
 
 interface NormalizedChangesetMetadata {
@@ -1486,7 +1487,7 @@ export function registerCheckpoint(
     (entry) => entry.checkpointId === locator.checkpointId,
   );
   if (existing !== undefined) {
-    if (stableStringify(existing) === stableStringify(locator)) {
+    if (stableStringifyJson(existing) === stableStringifyJson(locator)) {
       return succeed(history);
     }
     return fail(

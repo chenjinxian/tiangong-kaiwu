@@ -42,14 +42,13 @@ import {
   validatePropertySchema,
   validateSilhouetteArtifact,
 } from "./metadata.js";
+import type { FeatureInstanceId, StableId } from "./identity.js";
 import type {
-  EdgeRef,
-  FaceRef,
-  FeatureInstanceId,
   RefResolution,
-  RefScope,
-  StableId,
-} from "./identity.js";
+  UnpinnedEdgeRef,
+  UnpinnedFaceRef,
+  UnpinnedRefScope,
+} from "./unpinned-identity.js";
 import type { OutputRef } from "./mate.js";
 import {
   featureInstancePathIdentityKey,
@@ -79,7 +78,7 @@ function expectFailure(
   return result.error;
 }
 
-function scope(overrides: { pinned?: boolean } = {}): RefScope {
+function scope(overrides: { pinned?: boolean } = {}): UnpinnedRefScope {
   return {
     documentRef: { documentToken: "doc-meta" },
     workspaceRef: { workspaceId: "ws-part", workspaceKind: "partStudio" },
@@ -87,7 +86,7 @@ function scope(overrides: { pinned?: boolean } = {}): RefScope {
       ? {}
       : { versionRef: { kind: "pinned" as const, changesetId: "cs-1" } }),
     configContext: { mode: "default" },
-  } as unknown as RefScope;
+  } as unknown as UnpinnedRefScope;
 }
 
 function outputRef(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -138,21 +137,21 @@ const SYMMETRICAL_TOLERANCE = {
   deviation: { value: 0.05, unit: "mm" },
 };
 
-function faceRef(id = "face-1", bodyId = "body-1"): FaceRef {
+function faceRef(id = "face-1", bodyId = "body-1"): UnpinnedFaceRef {
   return {
     kind: "face",
     scope: scope(),
-    bodyId: bodyId as FaceRef["bodyId"],
-    faceId: id as FaceRef["faceId"],
+    bodyId: bodyId as UnpinnedFaceRef["bodyId"],
+    faceId: id as UnpinnedFaceRef["faceId"],
   };
 }
 
-function edgeRef(id = "edge-1", bodyId = "body-1"): EdgeRef {
+function edgeRef(id = "edge-1", bodyId = "body-1"): UnpinnedEdgeRef {
   return {
     kind: "edge",
     scope: scope(),
-    bodyId: bodyId as EdgeRef["bodyId"],
-    edgeId: id as EdgeRef["edgeId"],
+    bodyId: bodyId as UnpinnedEdgeRef["bodyId"],
+    edgeId: id as UnpinnedEdgeRef["edgeId"],
   };
 }
 

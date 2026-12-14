@@ -47,7 +47,7 @@ const GENERATED_ARTIFACT_URL = new URL(
  * (`_generated.manifestHash`, generator `feature-manifest-canonical-json/v2`).
  */
 const GENERATED_MANIFEST_HASH =
-  'sha256:9146be127a47583beb53c556a54cc1d77f3e8e7f0cc47a35800fa7c1bc8e77dc';
+  'sha256:92a22c1764cb9b7db4e599d0b06e915a2d2e408079febd1c48d1f647dc1d0f17';
 
 /** The 21 executable FeatureTypes in the checked-in artifact (test expectation). */
 const EXPECTED_TYPES = [

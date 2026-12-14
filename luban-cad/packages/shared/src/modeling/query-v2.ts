@@ -15,9 +15,9 @@
  *
  * # Q-1: one persistent reference shape
  *
- * `identity-v2.PersistentRefV2` is the only v2 persistent reference union.
+ * `identity.PersistentRef` is the only v2 persistent reference union.
  * `QuerySpecV2.literal.refs` and `ResolvedAnchorBindingV2.refs` accept exactly
- * that union. `OutputRef` does not enter the `PersistentRefV2` union (D-08 B /
+ * that union. `OutputRef` does not enter the `PersistentRef` union (D-08 B /
  * F-04); it is carried only by the explicit `outputRefs` fields
  * (`CompiledQueryV2.outputRefs` / `QueryResolutionV2`) and the
  * `ResolvedOutputAnchorBindingV2.outputRef` companion, or by the explicit
@@ -76,40 +76,40 @@
  * # Legacy
  *
  * `query.ts` stays as the v1 read/adapter shape. New writes must use this
- * module and `identity-v2.ts`. This module never emits v1 refs and never
+ * module and `identity.ts`. This module never emits v1 refs and never
  * accepts them as v2 identity.
  */
 
 import {
+  assertRefScopeCompatible,
   type ConfigContext,
   type DocumentToken,
   type EdgeId,
+  type EdgeRef,
   type FaceId,
+  type FaceRef,
   type FeatureInstanceId,
   isOpaquePersistentId,
-  type StableId,
-  type VertexId,
-} from "./identity.js";
-import {
-  assertRefScopeCompatible,
-  type EdgeRefV2,
-  type FaceRefV2,
   parseFeatureInstanceId,
   parsePersistedRefScope,
-  parsePersistentRefV2,
+  parsePersistentRef,
   parseSketchId,
   parseTopologyBinding,
   type PersistedRefScope,
-  type PersistentRefV2,
-  PersistentRefV2Error,
+  type PersistentRef,
+  PersistentRefError,
+  type StableId,
   type TopologyBinding,
-  type VertexRefV2,
-} from "./identity-v2.js";
+  type VertexId,
+  type VertexRef,
+} from "./identity.js";
 import {
   type OutputRef,
   outputRefToFeatureRef,
   parseOutputRef,
 } from "./history-contract.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   type AdjacencyRelation,
   type Continuity,
@@ -125,9 +125,7 @@ import {
   type QueryGeometryKind,
   type QuerySpecKind,
   type SelectionMode,
-  sha256Hex,
   type SnapshotToken,
-  stableStringify,
 } from "./query.js";
 import {
   checkCanRead,
@@ -440,7 +438,7 @@ function toDiagnostic(error: unknown, path: string): QueryDiagnostic {
   if (error instanceof QueryV2ContractError) {
     return diagnosticV2(error.code, error.message, error.path);
   }
-  if (error instanceof PersistentRefV2Error) {
+  if (error instanceof PersistentRefError) {
     return diagnosticV2("query/invalid-ref", error.message, error.path);
   }
   if (error instanceof QueryContractError) {
@@ -521,7 +519,7 @@ export function createQueryNodeIdAllocatorV2(
 }
 
 // =============================================================================
-// Query AST v2 (17 kinds; literal refs are PersistentRefV2)
+// Query AST v2 (17 kinds; literal refs are PersistentRef)
 // =============================================================================
 
 export type QueryAnchorKindV2 = "MS" | "output";
@@ -657,7 +655,7 @@ export interface LiteralQuerySpecV2 extends QueryNodeMetaV2 {
    * Exactly the Q-1 union. `OutputRef` does not enter it; revision-pinned
    * outputs travel only through explicit `outputRefs`/companion fields.
    */
-  readonly refs: readonly PersistentRefV2[];
+  readonly refs: readonly PersistentRef[];
 }
 
 export type QuerySpecV2Node =
@@ -851,13 +849,13 @@ function mapRefError(error: unknown, path: string): never {
  * `versionRef` and the explicit `configContext`.
  *
  * `documentRef.iModelId` and `workspaceRef.ledgerId` are storage locators, not
- * design identity (identity-v2 documents them as "storage handle only"). A
+ * design identity (identity documents them as "storage handle only"). A
  * ref that carries/omits another locator but names the same document,
  * workspace, version and config is still in the owner scope; comparing raw
- * `stableStringify(scope)` would falsely reject it.
+ * `stableStringifyJson(scope)` would falsely reject it.
  */
 function queryScopeIdentityKeyV2(scope: PersistedRefScope): string {
-  return stableStringify({
+  return stableStringifyJson({
     documentRef: { documentToken: scope.documentRef.documentToken },
     workspaceRef: {
       workspaceId: scope.workspaceRef.workspaceId,
@@ -868,9 +866,9 @@ function queryScopeIdentityKeyV2(scope: PersistedRefScope): string {
   });
 }
 
-function parseRefV2(value: unknown, path: string): PersistentRefV2 {
+function parseRefV2(value: unknown, path: string): PersistentRef {
   try {
-    return parsePersistentRefV2(value, path);
+    return parsePersistentRef(value, path);
   } catch (error) {
     mapRefError(error, path);
   }
@@ -1389,7 +1387,7 @@ function parseNodeV2Shape(value: unknown, path: string, seen: Set<string>): Quer
       const parsed = refs.map((ref, index) => parseRefV2(ref, `${path}.refs[${index}]`));
       const seenRefs = new Set<string>();
       for (const [index, ref] of parsed.entries()) {
-        const key = stableStringify(ref);
+        const key = stableStringifyJson(ref);
         if (seenRefs.has(key)) {
           fail("query/invalid-ref", `${path}.refs[${index}]`, "Duplicate literal reference");
         }
@@ -1455,7 +1453,7 @@ export function parseQuerySpecV2(value: unknown, path = "querySpecV2"): QuerySpe
 
 /** Stable JSON text for persisted/transport use. */
 export function serializeQuerySpecV2(value: unknown): string {
-  return stableStringify(parseQuerySpecV2(value));
+  return stableStringifyJson(parseQuerySpecV2(value));
 }
 
 export function deserializeQuerySpecV2(text: string, path = "querySpecV2"): QuerySpecV2 {
@@ -1529,13 +1527,13 @@ function compareStableStrings(left: string, right: string): number {
 /** Per-node subtree hash. Position/path independent; covers queryVersion+node. */
 export function querySubtreeHashV2(node: unknown): string {
   const parsed = parseQuerySpecNodeV2(node);
-  return sha256Hex(stableStringify({ queryVersion: QUERY_SPEC_VERSION_V2, query: parsed }));
+  return sha256Hex(stableStringifyJson({ queryVersion: QUERY_SPEC_VERSION_V2, query: parsed }));
 }
 
 /** Root hash. Covers queryVersion, every nodeId, kind, fields and array order. */
 export function queryHashForV2(value: unknown): string {
   const parsed = parseQuerySpecV2(value);
-  return sha256Hex(stableStringify(parsed));
+  return sha256Hex(stableStringifyJson(parsed));
 }
 
 export interface QueryNodeDescriptionV2 {
@@ -1860,13 +1858,13 @@ export function reorderQuerySpecOperandsV2(
 export interface ResolvedAnchorBindingV2 {
   readonly queryHash: string;
   readonly nodeId: QueryNodeIdV2;
-  readonly refs: readonly PersistentRefV2[];
+  readonly refs: readonly PersistentRef[];
   readonly diagnostics: readonly QueryDiagnostic[];
 }
 
 /**
  * Materialized output companion (F-04). `OutputRef` is deliberately not part of
- * `PersistentRefV2`; it travels only here (and through `ReferenceTarget`).
+ * `PersistentRef`; it travels only here (and through `ReferenceTarget`).
  */
 export interface ResolvedOutputAnchorBindingV2 {
   readonly queryHash: string;
@@ -1896,7 +1894,7 @@ export function parseResolvedAnchorBindingV2(
   );
   const seen = new Set<string>();
   for (const [index, ref] of refs.entries()) {
-    const key = stableStringify(ref);
+    const key = stableStringifyJson(ref);
     if (seen.has(key)) {
       fail("query/invalid-anchor", `${path}.refs[${index}]`, "Duplicate anchor ref");
     }
@@ -1929,7 +1927,7 @@ function normalizedAnchorBindingV2(binding: ResolvedAnchorBindingV2): ResolvedAn
   return {
     ...parsed,
     diagnostics: [...parsed.diagnostics].sort((left, right) =>
-      compareStableStrings(stableStringify(left), stableStringify(right))),
+      compareStableStrings(stableStringifyJson(left), stableStringifyJson(right))),
   };
 }
 
@@ -1940,7 +1938,7 @@ function normalizedOutputAnchorBindingV2(
   return {
     ...parsed,
     diagnostics: [...parsed.diagnostics].sort((left, right) =>
-      compareStableStrings(stableStringify(left), stableStringify(right))),
+      compareStableStrings(stableStringifyJson(left), stableStringifyJson(right))),
   };
 }
 
@@ -1978,7 +1976,7 @@ export function computeQueryResolutionDigestV2(
     const byHash = compareStableStrings(left.queryHash, right.queryHash);
     return byHash !== 0 ? byHash : compareStableStrings(left.nodeId, right.nodeId);
   });
-  return sha256Hex(stableStringify({
+  return sha256Hex(stableStringifyJson({
     queryHashes: hashes,
     resolvedAnchorBindings: normalized,
     resolvedOutputAnchorBindings: normalizedOutput,
@@ -2028,7 +2026,7 @@ function anchorBindingFailureV2(
  * scope.
  */
 function featureOutputIdentityProjectionIssueV2(
-  refs: readonly PersistentRefV2[],
+  refs: readonly PersistentRef[],
   outputRef: OutputRef,
 ): string | undefined {
   if (refs.length !== 1) {
@@ -2062,7 +2060,7 @@ function featureOutputIdentityProjectionIssueV2(
  * revision consistency remain resolver-owned (documented trust surface).
  */
 function mateConnectorOutputIdentityProjectionIssueV2(
-  refs: readonly PersistentRefV2[],
+  refs: readonly PersistentRef[],
   outputRef: OutputRef,
 ): string | undefined {
   if (refs.length !== 1 || refs[0]?.kind !== "mateConnector") {
@@ -2243,7 +2241,7 @@ export function validateResolvedAnchorBindingsV2(
     // so the ID-only ref and companion receipt cannot diverge.
     const structural = structuralByNodeId.get(binding.nodeId);
     if (structural?.kind === "literal") {
-      if (stableStringify(binding.refs) !== stableStringify(structural.refs)) {
+      if (stableStringifyJson(binding.refs) !== stableStringifyJson(structural.refs)) {
         return anchorBindingFailureV2(
           "unsupported",
           "query/invalid-anchor",
@@ -2386,7 +2384,7 @@ export function validateResolvedAnchorBindingsV2(
  * resolved target; ambiguous returns every candidate (never first).
  */
 export type AnchorMatchResolutionV2 =
-  | { readonly status: "resolved"; readonly ref: PersistentRefV2 }
+  | { readonly status: "resolved"; readonly ref: PersistentRef }
   | {
       readonly status: "stale";
       readonly reason: "missing" | "revision" | "deleted";
@@ -2395,7 +2393,7 @@ export type AnchorMatchResolutionV2 =
   | {
       readonly status: "ambiguous";
       readonly reason: "multipleMatches";
-      readonly candidates: readonly PersistentRefV2[];
+      readonly candidates: readonly PersistentRef[];
       readonly diagnostics: readonly QueryDiagnostic[];
     }
   | {
@@ -2405,8 +2403,8 @@ export type AnchorMatchResolutionV2 =
     };
 
 function isTopologyRef(
-  ref: PersistentRefV2,
-): ref is FaceRefV2 | EdgeRefV2 | VertexRefV2 {
+  ref: PersistentRef,
+): ref is FaceRef | EdgeRef | VertexRef {
   return ref.kind === "face" || ref.kind === "edge" || ref.kind === "vertex";
 }
 
@@ -2427,9 +2425,9 @@ function matchNamedAnchorRefV2Shape(
   refValue: unknown,
   candidates: unknown,
 ): AnchorMatchResolutionV2 {
-  let ref: PersistentRefV2;
+  let ref: PersistentRef;
   try {
-    ref = parsePersistentRefV2(refValue, "ref");
+    ref = parsePersistentRef(refValue, "ref");
   } catch (error) {
     return {
       status: "unsupported",
@@ -2450,10 +2448,10 @@ function matchNamedAnchorRefV2Shape(
       ],
     };
   }
-  const parsedCandidates: PersistentRefV2[] = [];
+  const parsedCandidates: PersistentRef[] = [];
   for (const [index, raw] of expectDenseArray(candidates, "candidates").entries()) {
     try {
-      parsedCandidates.push(parsePersistentRefV2(raw, `candidates[${index}]`));
+      parsedCandidates.push(parsePersistentRef(raw, `candidates[${index}]`));
     } catch (error) {
       return {
         status: "unsupported",
@@ -2462,8 +2460,8 @@ function matchNamedAnchorRefV2Shape(
       };
     }
   }
-  const key = stableStringify(ref);
-  const matches = parsedCandidates.filter((candidate) => stableStringify(candidate) === key);
+  const key = stableStringifyJson(ref);
+  const matches = parsedCandidates.filter((candidate) => stableStringifyJson(candidate) === key);
   if (matches.length === 0) {
     return {
       status: "stale",
@@ -2491,7 +2489,7 @@ function matchNamedAnchorRefV2Shape(
 export type TopologyAnchorMatchResolutionV2 =
   | {
       readonly status: "resolved";
-      readonly ref: FaceRefV2 | EdgeRefV2 | VertexRefV2;
+      readonly ref: FaceRef | EdgeRef | VertexRef;
       readonly binding: TopologyBinding;
     }
   | {
@@ -2511,7 +2509,7 @@ export type TopologyAnchorMatchResolutionV2 =
       readonly diagnostics: readonly QueryDiagnostic[];
     };
 
-function topologyKeyOf(ref: FaceRefV2 | EdgeRefV2 | VertexRefV2): {
+function topologyKeyOf(ref: FaceRef | EdgeRef | VertexRef): {
   bindingKey: FaceId | EdgeId | VertexId;
   topologyKind: "face" | "edge" | "vertex";
 } {
@@ -2545,9 +2543,9 @@ function matchTopologyAnchorRefV2Shape(
   bindings: unknown,
   expectedOutputRevision?: number,
 ): TopologyAnchorMatchResolutionV2 {
-  let ref: PersistentRefV2;
+  let ref: PersistentRef;
   try {
-    ref = parsePersistentRefV2(refValue, "ref");
+    ref = parsePersistentRef(refValue, "ref");
   } catch (error) {
     return {
       status: "unsupported",
@@ -2732,8 +2730,8 @@ function matchOutputAnchorRefV2Shape(
       };
     }
   }
-  const key = stableStringify(ref);
-  const matches = parsedCandidates.filter((candidate) => stableStringify(candidate) === key);
+  const key = stableStringifyJson(ref);
+  const matches = parsedCandidates.filter((candidate) => stableStringifyJson(candidate) === key);
   if (matches.length > 1) {
     return {
       status: "ambiguous",
@@ -2751,12 +2749,12 @@ function matchOutputAnchorRefV2Shape(
   if (matches.length === 1) {
     return { status: "resolved", outputRef: matches[0] };
   }
-  const refScopeKey = stableStringify(ref.scope);
+  const refScopeKey = stableStringifyJson(ref.scope);
   const sameFeaturePort = parsedCandidates.filter(
     (candidate) =>
       candidate.featureId === ref.featureId &&
       candidate.portId === ref.portId &&
-      stableStringify(candidate.scope) === refScopeKey,
+      stableStringifyJson(candidate.scope) === refScopeKey,
   );
   if (sameFeaturePort.some((candidate) => candidate.outputRevision !== ref.outputRevision)) {
     return {
@@ -3025,7 +3023,7 @@ export interface CompiledQueryV2 {
   readonly queryHash: string;
   readonly sourceToken: SnapshotToken;
   readonly config: ConfigContext;
-  readonly refs: readonly PersistentRefV2[];
+  readonly refs: readonly PersistentRef[];
   readonly outputRefs: readonly OutputRef[];
   readonly resolutionDigest: string;
   readonly resolverVersion: string;
@@ -3033,7 +3031,7 @@ export interface CompiledQueryV2 {
 
 /**
  * Strict `ConfigContext` parser for compiled-cache configuration. Mirrors the
- * identity/identity-v2 rule: `default` has no `configId`, `named` requires a
+ * identity rule: `default` has no `configId`, `named` requires a
  * non-empty `configId`, and `configRevision` is an optional non-empty string.
  */
 function parseConfigContextV2(value: unknown, path: string): ConfigContext {
@@ -3134,7 +3132,7 @@ export function parseCompiledQueryV2(value: unknown, path = "compiled"): Compile
   ] as const) {
     const seen = new Set<string>();
     for (const [index, item] of items.entries()) {
-      const key = stableStringify(item);
+      const key = stableStringifyJson(item);
       if (seen.has(key)) {
         fail(
           "query/invalid-compiled-query",
@@ -3188,18 +3186,18 @@ function outputRefScopeIssueV2(
   const sameDocument =
     scope.documentRef !== undefined &&
     scope.documentRef.documentToken === owner.documentRef.documentToken;
-  // Identity `RefScope` spells the workspace kind `workspaceKind`; the
-  // persisted v2 scope spells it `kind` (identity-v2).
+  // Identity `UnpinnedRefScope` spells the workspace kind `workspaceKind`; the
+  // persisted v2 scope spells it `kind` (identity).
   const sameWorkspace =
     scope.workspaceRef === undefined ||
     (scope.workspaceRef.workspaceId === owner.workspaceRef.workspaceId &&
       scope.workspaceRef.workspaceKind === owner.workspaceRef.kind);
   const sameVersion =
     scope.versionRef === undefined ||
-    stableStringify(scope.versionRef) === stableStringify(owner.versionRef);
+    stableStringifyJson(scope.versionRef) === stableStringifyJson(owner.versionRef);
   const sameConfig =
     scope.configContext === undefined ||
-    stableStringify(scope.configContext) === stableStringify(owner.configContext);
+    stableStringifyJson(scope.configContext) === stableStringifyJson(owner.configContext);
   if (!sameDocument) {
     return "OutputRef scope document does not match the query owner scope";
   }
@@ -3269,7 +3267,7 @@ export function parseSelectionInputV2(
     }
     // ADR-MAP-06 §2.3 / AIRR A9: the compiled cache records the effective
     // config it was resolved under. Any mismatch is stale, never a fallback.
-    if (stableStringify(compiled.config) !== stableStringify(scope.configContext)) {
+    if (stableStringifyJson(compiled.config) !== stableStringifyJson(scope.configContext)) {
       fail(
         "query/stale-compiled-query",
         `${path}.compiled.config`,
@@ -3311,7 +3309,7 @@ export function parseSelectionInputV2(
     ...(compiled === undefined ? {} : { compiled }),
   });
   // Canonical backstop: every nested container must already be plain/dense.
-  stableStringify(parsed);
+  stableStringifyJson(parsed);
   return parsed;
 }
 
@@ -3327,7 +3325,7 @@ export interface QueryResolutionBaseV2 {
 export type QueryResolutionV2 =
   | (QueryResolutionBaseV2 & {
       readonly status: "resolved";
-      readonly refs: readonly PersistentRefV2[];
+      readonly refs: readonly PersistentRef[];
       readonly outputRefs: readonly OutputRef[];
       readonly queryHashRoot: string;
       readonly resolutionDigest: string;
@@ -3342,7 +3340,7 @@ export type QueryResolutionV2 =
   | (QueryResolutionBaseV2 & {
       readonly status: "ambiguous";
       readonly reason: "multipleMatches";
-      readonly candidates: readonly PersistentRefV2[];
+      readonly candidates: readonly PersistentRef[];
       readonly outputCandidates?: readonly OutputRef[];
       readonly queryHashRoot?: string;
       readonly resolutionDigest?: string;

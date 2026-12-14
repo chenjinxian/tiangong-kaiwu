@@ -1,8 +1,9 @@
 # AIRR — R1-1a Identity/Refs 单一规范命名（identity/query refs consolidation）
 
-> **状态：Proposed（2026-12-14）。这是开工申请与技术方案，不是实现授权、不是接口冻结、
-> 不是 CCB/ARB/QA 签字、不是证据、不是发布。** Owner 尚未对本 AIRR 的实现范围签字；
-> 在 Owner 明确批准 §10 决策并授权实现前，**不得写 shared 产品代码**（P0-04）。
+> **状态：Owner 2026-12-14 已批准 D-R1A-1..11 并授权实现（P0-04 开工门满足）。
+> 本文件仍不是接口冻结、不是 CCB/ARB/QA 签字、不是证据、不是发布。**
+> 实现按 §7/§10 执行；私有 backend 配对（D-R1A-7）与真栈 smoke 已于 2026-12-14 完成
+> （类别级/脱敏，见 §7 执行结果）；ARB/CCB 签字仍未取得，仍不得宣称契约冻结/发布。
 >
 > - 前置：R1-0 allowlist 门已完成并本地合并（`edb1edf83c` + 文档 `d28e29768e`），
 >   `check-naming-allowlist --check` 479 files / 27,293 tokens 通过；未 push/tag/release。
@@ -50,10 +51,10 @@
 | A1 | canonical 命名 | **identity/refs 模块的导出**中不再存在 `PersistentRefV2`/`RegionRefV2`/`*RefV2` 等代际标识符；其他领域保留的 `*V2` DTO（如 `ExtrudeVertexRefV2`）不在本切片范围，仍受 allowlist 冻结；本切片只改受 identity 改名影响的 import 名；grep 证据 + naming gate |
 | A2 | wire 不变 | `refVersion:2`、`paramsVersion:1|2`、`designHash` 正则、`signature`/`sketchRevision`、`lbid_` 前缀、kind 字符串、错误码**字符串值**逐字不变；golden JSON/fixture 逐字节回归 |
 | A3 | 旧文档只读 | X-41：指定 legacy 单元/契约用例（identity legacy cases、sketch legacy tests）与 v1 文档 params 只读解码负例通过；读路径不分配、不写、不迁移；旧写入口继续 fail-closed；真栈旧文档未执行时写“未执行” |
-| A4 | 契约一致 | 五个冻结/生成物检查全绿；naming baseline 标识符计数**净减少**，无新增代际命名 |
-| A5 | 构建/测试 | shared build/typecheck/lint/unit 全绿；identity/query 契约测试（含负例）全绿 |
-| A6 | 跨仓配对 | 私有 backend `link:` 配对分支编译/契约测试通过（类别级证据，不写私有路径）；viewer/web 编译通过 |
-| A7 | 真栈 | 触碰 RPC 声明：真栈 smoke e2e 须执行；未执行时写“未执行”，不得写 PASS |
+| A4 | 契约一致 | 六个检查（modeling/contract/rpc-validator/v1/bundle/naming）全绿；naming baseline 标识符计数**净减少**，无新增代际命名 |
+| A5 | 构建/测试 | shared build/typecheck/test 全绿；lint **无新增错误**（8 个 main 既有错误登记为 X-42）；identity/query 契约测试（含负例）全绿 |
+| A6 | 跨仓配对 | **PASS（类别级）**：私有 backend `link:` 配对分支构建 0 错误；定向 502/502 测试通过；全量 7152/7183（5 个既有 native/kernel 失败，文件不导入改名符号、与本改名无关）；viewer/web 编译通过 |
+| A7 | 真栈 | **PASS（2026-12-14）**：source-mode MS `/rpc/metadata` 1.95.0；web 重建（bundle 1.95.0）并重建容器；`verify-stack` 17/18（唯一 WARN 为 Hub 镜像陈旧）；`n3b-zero-write` 2 passed（30.4s），真实打开文档 + `getFeatureTree`，基线后零写帧 |
 
 ### 1.3 非目标（明确不做）
 
@@ -257,6 +258,27 @@
 属性名与判别值不在本切片改名。例外（非 wire）：运行时 `PersistentRefError.name` 改为 `"PersistentRefError"`，
 记录为可观察运行时名字变化并由单测覆盖；RPC `SketchRef`→`SketchSubEntityRef` 为源码类型名，JSON 不变。
 
+### 4.10 实现澄清（2026-12-14，Owner 授权后；不新增决策）
+
+- **Neutral API 精确形状**：`canonical-json.ts` 导出 `CanonicalJsonErrorReason`
+  （non-finite-number/undefined-array-item/non-plain-object/unsupported-type）、
+  `CanonicalJsonError`、`CanonicalJsonFailure`、`canonicalizeJsonValue(value, path, onInvalid)`、
+  `stableStringifyJson(value, path?, onInvalid?)`；默认失败抛 `CanonicalJsonError`。
+  `query.ts` 的 `canonicalizeQueryValue`/`stableStringify` 包装传入失败回调，抛
+  `QueryContractError("query/invalid-value", path, message)`，四类 message 与现状逐字一致。
+  `sha256.ts` 公开导出 `utf8Bytes`/`sha256Hex`；barrel 的 `sha256Hex` 改从 `sha256.js` 导出。
+- **`IdentityRecordState`**：随 `StableIdLifecycleRecord`/`checkStableIdAllocation` 归
+  `unpinned-identity.ts`（AIRR §4.1 已列该组），不属 canonical。
+- **`RefScopeContractError.name`**：类标识符改 `UnpinnedRefScopeContractError`，但运行时
+  `error.name` **保持 `"RefScopeContractError"` 不变**（D-R1A-4 运行时冻结）；由测试记录。
+- **补充消费者**：identity-v2 的 10 个生产消费者为 `gs-feature-spi.ts`、
+  `history-sketch-owner-v192.ts`、`query-v2.ts`、`query-resolve.ts`、`sketch-ir.ts`、
+  `sketch-relations.ts`、`v2-fields.ts`、`LubanFeatureRpcInterface.ts`、
+  `identity-lifecycle.ts`、`modeling/index.ts`；viewer 另有测试文件使用 v1 名与
+  `SketchVertexRole`；`workspace.ts`/`adapters.ts`/viewer 测试的 identity 角色改用
+  `SketchVertexRefRole`（词表不合并）。
+- 以上为实现澄清，不改变 D-R1A-1..11、wire 值或冻结结论。
+
 ---
 
 ## 5. 跨仓影响与冻结
@@ -335,10 +357,31 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
    注释/属性名匹配逐条核对并记录；测试/e2e 同步，不得 skip/grepInvert。
 9. **X-41 只读**：identity legacy cases（identity.test.ts）、sketch legacy tests 与一个 v1 文档
    params 只读解码负例通过；若无独立公开 fixture，登记缺口并在 R1-3 补，不得宣称完整旧文档回归。
+   **已登记（2026-12-14）**：公开仓无独立 v1 文档 fixture；真栈旧文档只读回归**未执行**，
+   该缺口登记为 R1-3 项，不在本切片宣称完整旧文档回归。
 10. **跨仓**：私有 backend 配对分支编译 + 契约测试（类别级结果）。
 11. **真栈**：触碰 RPC 声明，完成前须执行真栈 smoke（打开文档、createSketch/applyFeatureOp/
     getFeatureTree 至少一条路径）；若未执行，PR 写“未执行”，不得写 PASS，且不得宣称完成。
 12. **独立评审**：未参与实现的评审子代理 + 人类包/模块 owner；子代理评审不替代签字。
+
+> **Lint 登记（2026-12-14）**：本切片引入的 4 个 `sort-imports` 错误已修复；`@luban-cad/shared`
+> lint 剩余 8 个 main 上既有错误（`opDsl.test.ts:411`、`sketch-v2-delete.test.ts:16/28`、
+> `LubanFeatureRpcInterface.test.ts:804`、`LubanFeatureRpcInterface.ts:1072`、
+> `v2-fields.ts:4375/4406`、`sketch-v2.test.ts:560`），本切片未新增；A5 的 lint 判据为
+> “无新增错误”，既有债务独立清理。
+
+> **执行结果（2026-12-14，类别级/脱敏）**
+> - 私有 backend 配对：配对分支（本地，未 push）`tsc` build 0 错误；定向 12+11 文件
+>   **502/502** 测试通过；全量 **7152/7183**，5 个既有 native/kernel 失败（N9 save guard、
+>   sweep frame、twist NAPI×2、model-ir case evidence）所在文件不导入任何改名符号，与本
+>   改名无关。未写私有路径/SHA。
+> - 真栈：source-mode MS `/health` 200；`/rpc/metadata` 命中
+>   `LubanFeatureRpcInterface-1.95.0-`；当前 web 重建（B-model/E2E hooks，构建内
+>   `interfaceVersion 1.95.0`）并重建容器；`verify-stack` **17/18**（唯一 WARN：Hub 镜像
+>   陈旧，非 R1）。`e2e/n3b-zero-write.spec.ts` **2 passed / 30.4s**：真实打开 seed 文档、
+>   两次 `getFeatureTree`，基线后 `writeFrames=1` 且零写 IPC 帧、`tree unchanged=0`；
+>   scope/dbKey 已脱敏。
+> - 未执行：artifact-mode/release 发布、旧文档真栈只读回归（R1-3 缺口）、CCB/ARB 签字。
 
 ---
 
@@ -385,7 +428,9 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
 | D-R1A-10 | adapters/reference-target 保持 v1/unpinned 语义，仅重命名方向性函数；禁止接入 canonical pinned ref | **批准** | 接入会改变 ReferenceTarget/选择转换行为 |
 | D-R1A-11 | 移动 `canonicalizeJsonValue`/`stableStringifyJson`/`utf8Bytes`/`sha256Hex`；`query.ts` 包装保持 `QueryContractError` code/path/message 逐字不变 | **批准** | 只移动 `stableStringify` 会造成 neutral→query 依赖或错误类型漂移 |
 
-**Owner 签字**：待签。**ARB/CCB**：待审。**结论**：Proposed；修改后批准 / 拒绝由 Owner 决定。
+**Owner 签字**：**2026-12-14 批准 D-R1A-1..11 并授权实现**（本轮 Owner 指令）。
+**ARB/CCB**：待审（导出 rename/interfaceVersion 需记录）。**结论**：批准实现（Owner）；
+实现完成仍受 D-R1A-7（私有配对/真栈）与独立评审门约束。
 
 ---
 

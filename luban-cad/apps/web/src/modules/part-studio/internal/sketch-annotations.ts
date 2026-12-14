@@ -19,7 +19,7 @@
  * 几何）；本实现是 driven「只显示不求解」语义的正确投影，不是伪造 live 证据。
  */
 import { Vector3d } from '@itwin/core-geometry';
-import type { SketchConstraintDto, SketchDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 import type { SketchDimensionAnnotation } from '@luban-cad/viewer';
 import { sketchPlaneFrameFrom } from '../tools/sketch/sketch-plane.js';
 
@@ -125,7 +125,7 @@ function resolveEntityRef(
 }
 
 function resolveRef(
-  ref: SketchRef,
+  ref: SketchSubEntityRef,
   entities: ReadonlyMap<number, SketchEntityDto>,
   points: ReadonlyMap<number, LocalPoint>,
 ): ResolvedItem | undefined {

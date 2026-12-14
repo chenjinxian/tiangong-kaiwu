@@ -12,7 +12,7 @@
  * 的端点/圆心位置已变化，故**移除引用该实体的约束**（与删除实体同口径），
  * 不做半吊子“保留约束但不满足”的状态；剩余约束原样提交，后端重解算兜底。
  */
-import type { SketchConstraintDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 
 export interface TrimPoint { x: number; y: number }
 
@@ -348,7 +348,7 @@ function collectIntersections(target: Geom, others: readonly Geom[]): TrimPoint[
   return out;
 }
 
-function refEntityId(ref: SketchRef | undefined): number | undefined {
+function refEntityId(ref: SketchSubEntityRef | undefined): number | undefined {
   if (ref === undefined)
     return undefined;
   if (typeof ref === 'number')

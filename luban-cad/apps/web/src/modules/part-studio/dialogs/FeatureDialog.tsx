@@ -276,7 +276,7 @@ import type {
   MirrorParams,
   PatternParams,
   PreviewResult,
-  RegionRefV2,
+  RegionRef,
   RevolveAxisRefV2,
   SketchDto,
   SweepPathRefV2,
@@ -834,7 +834,7 @@ type SketchV2AuxProbe =
 /** 新 loft 提交计划：legacy sketchIds 或 v2 sectionRefs，二者绝不同发。 */
 type LoftV2SubmitPlan =
   | { readonly kind: 'legacy' }
-  | { readonly kind: 'v2'; readonly sectionRefs: readonly RegionRefV2[] }
+  | { readonly kind: 'v2'; readonly sectionRefs: readonly RegionRef[] }
   | { readonly kind: 'blocked'; readonly issue: SketchV2OutputUiIssue }
   | { readonly kind: 'pending' };
 
@@ -846,7 +846,7 @@ type SweepV2SubmitPlan =
   | { readonly kind: 'legacy' }
   | {
     readonly kind: 'v2';
-    readonly profileRegionRefs?: readonly RegionRefV2[];
+    readonly profileRegionRefs?: readonly RegionRef[];
     readonly pathRefV2?: SweepPathRefV2;
   }
   | { readonly kind: 'blocked'; readonly issue: SketchV2OutputUiIssue }
@@ -1969,7 +1969,7 @@ export function FeatureDialog({
     : effectiveFeatureType;
   // R2-WEB-WRITE-TOPOLOGY：创建目标 refs 的 canonical 能力（唯一 helper 产出）。
   // - fillet/chamfer：本次拾取的边集；任一边缺 canonical edgeRefV2 → blocked；
-  // - shell：当前 web 面选择读面不产 canonical FaceRefV2 → 诚实 blocked；
+  // - shell：当前 web 面选择读面不产 canonical FaceRef → 诚实 blocked；
   // - extrude/revolve：mergeScope 若进入载荷，每个 BodyRef 必须 v2（bodyKey 非空）；
   // - 其余（无拓扑/体引用）：not-required。
   const createTopologyPlan = React.useMemo<RpcV2CreateTopologyPlan>(() => {
@@ -2652,7 +2652,7 @@ export function FeatureDialog({
       setSketchEntities([...view.previewEntities]);
       setSketchPlane(view.plane);
       setRegionsError(undefined);
-      // v1.90 C3：默认全选 output regions（Onshape 全区域语义）；RegionRefV2
+      // v1.90 C3：默认全选 output regions（Onshape 全区域语义）；RegionRef
       // 只在提交时按当前 output pins 生成，不用 legacy 数字下标。
       const nextPins = sketchV2SelectionPins(view);
       const previousPins = v2SelectionPinsRef.current;
@@ -3533,7 +3533,7 @@ export function FeatureDialog({
     const profileV2 = profileProbe.kind === 'v2';
     const pathV2 = pathProbe.kind === 'v2';
     if (!profileV2 && !pathV2) return { kind: 'legacy' };
-    let profileRegionRefs: readonly RegionRefV2[] | undefined;
+    let profileRegionRefs: readonly RegionRef[] | undefined;
     if (profileV2) {
       const built = sketchV2SweepProfileRegionRefsFromView(
         profileProbe.view,
@@ -4245,10 +4245,10 @@ export function FeatureDialog({
       return;
     }
     if (sketchChannel && !sketchReady) return; // 草图通道门禁（✓ 已禁用，此为防御兜底）
-    // v1.90 C3：v2 面域选择 → 精确 RegionRefV2 载荷（全部 pin 取自当前 output
+    // v1.90 C3：v2 面域选择 → 精确 RegionRef 载荷（全部 pin 取自当前 output
     // 视图的 scope/revision/designHash/signature；绝不用 legacy 数字下标）。
     // 选择为空/越界/pin 变化后清空 → 本地稳定拒绝，零 applyOp。
-    let v2RegionRefsPayload: readonly RegionRefV2[] | undefined;
+    let v2RegionRefsPayload: readonly RegionRef[] | undefined;
     let v2AxisRefPayload: RevolveAxisRefV2 | undefined;
     if (v2OutputActive && sketchV2Output !== undefined && !v2OutputBlocksSketchSubmit) {
       const builtRefs = sketchV2RegionRefsFromView(sketchV2Output, selectedRegions);
@@ -4779,7 +4779,7 @@ export function FeatureDialog({
                 // B5 起 PatternParams 也带 axis，三元上下文按 axis 收窄后该冗余键触发
                 // 过配检查，顺带对齐契约）。
                 sketchId: selectedSketchId,
-                // v1.90 C3：v2 行只发 RegionRefV2 + axisRefV2（canonical
+                // v1.90 C3：v2 行只发 RegionRef + axisRefV2（canonical
                 // sketchId/entityId；与 legacy axis/regions 恰一，绝不混发）。
                 // v1 行逐字不变：regions 多面域 + 数字 axis.sketchEntityId。
                 ...(v2OutputActive
@@ -4822,7 +4822,7 @@ export function FeatureDialog({
                 sketchId: selectedSketchId,
                 distance: parsedDistance,
                 // C3-W15：v2 面域选择不走 legacy 下标；v1.90 C3 起草图驱动布尔与
-                // extrude 共用同一 RegionRefV2 契约（同一 materializer/失败码）。
+                // extrude 共用同一 RegionRef 契约（同一 materializer/失败码）。
                 ...(v2OutputActive ? {} : { regions: [...selectedRegions] }),
                 ...(v2RegionRefsPayload !== undefined
                   ? { regionRefs: [...v2RegionRefsPayload] }
@@ -4837,7 +4837,7 @@ export function FeatureDialog({
                   // C3-W15：v2 面域选择不走 legacy 面积下标（不把 output 的
                   // signature 顺序伪造成 legacy 下标）。
                   ...(v2OutputActive ? {} : { regions: [...selectedRegions] }),
-                  // v1.90 C3：v2 行提交精确 RegionRefV2（output.scope + 全 pins；
+                  // v1.90 C3：v2 行提交精确 RegionRef（output.scope + 全 pins；
                   // 与 legacy regions/regionIndex 互斥；缺省语义不变=全选）。
                   ...(v2RegionRefsPayload !== undefined
                     ? { regionRefs: [...v2RegionRefsPayload] }
@@ -5300,7 +5300,7 @@ export function FeatureDialog({
     filletAutomaticTargetId,
     filletTargetError,
     unownedTargetChannel,
-    // v1.90 C3：v2 面域选择 → RegionRefV2 载荷（output 视图/pins 参与构造）。
+    // v1.90 C3：v2 面域选择 → RegionRef 载荷（output 视图/pins 参与构造）。
     sketchV2Output,
     v2OutputBlocksSketchSubmit,
     t,

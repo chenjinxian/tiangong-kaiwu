@@ -7,11 +7,11 @@
  * # Scope
  *
  * This module is a pure, deterministic contract/validation slice that
- * complements `identity.ts` (frozen ID-only references), `identity-v2.ts`
- * (`PersistentRefV2`, fully pinned scopes, `TopologyBinding`) and `sketch-ir.ts`
- * (`SketchDefinitionV2`, region signatures). It provides:
+ * complements `unpinned-identity.ts` (historical ID-only references),
+ * `identity.ts` (`PersistentRef`, fully pinned scopes, `TopologyBinding`) and
+ * `sketch-ir.ts` (`SketchDefinitionV2`, region signatures). It provides:
  *
- * 1. `TopologyRefV2` strict parsing and fail-closed resolution for
+ * 1. `IdentityTopologyRef` strict parsing and fail-closed resolution for
  *    body/face/edge/vertex references (workspace is validated as part of the
  *    pinned scope). Cardinality is explicit: 0 -> `stale`, 1 -> `resolved`,
  *    >1 -> `ambiguous`, unsupported kind/scope/refVersion -> `unsupported`.
@@ -50,9 +50,31 @@
 
 import {
   type BodyId,
+  type BodyIdRef,
   type ConfigContext,
   type DocumentToken,
+  type EdgeRef,
+  type FaceRef,
+  isCanonicalStableId,
   isOpaquePersistentId,
+  parseBodyId,
+  parsePersistedRefScope,
+  parsePersistentRef,
+  parseRegionRef,
+  parseStableId,
+  parseTopologyBinding,
+  type PersistedRefScope,
+  PersistentRefError,
+  type RegionRef,
+  type SketchEntityId,
+  type SketchId,
+  type StableId,
+  type TopologyBinding,
+  type TopologyBindingState,
+  type VersionRef,
+  type VertexRef,
+} from "./identity.js";
+import {
   makeAmbiguousResolution,
   makeResolvedResolution,
   makeStaleResolution,
@@ -61,32 +83,10 @@ import {
   type RefResolution,
   type ResolutionDiagnostic,
   type ResolvedTarget,
-  type SketchEntityId,
-  type SketchId,
-  type StableId,
   type StaleResolution,
   type UnsupportedResolution,
-  type VersionRef,
-} from "./identity.js";
-import {
-  type BodyIdRefV2,
-  type EdgeRefV2,
-  type FaceRefV2,
-  isCanonicalStableId,
-  parseBodyId,
-  parsePersistedRefScope,
-  parsePersistentRefV2,
-  parseRegionRefV2,
-  parseStableId,
-  parseTopologyBinding,
-  type PersistedRefScope,
-  PersistentRefV2Error,
-  type RegionRefV2,
-  type TopologyBinding,
-  type TopologyBindingState,
-  type VertexRefV2,
-} from "./identity-v2.js";
-import { stableStringify } from "./query.js";
+} from "./unpinned-identity.js";
+import { stableStringifyJson } from "./canonical-json.js";
 
 // =============================================================================
 // Errors
@@ -288,7 +288,7 @@ export const IDENTITY_LIFECYCLE_POLICY = Object.freeze({
 });
 
 // =============================================================================
-// PersistentRefV2Error -> IdentityLifecycleError
+// PersistentRefError -> IdentityLifecycleError
 // =============================================================================
 
 function fieldNameOfPath(path: string): string {
@@ -297,7 +297,7 @@ function fieldNameOfPath(path: string): string {
 }
 
 function lifecycleErrorFromPersistentRef(
-  error: PersistentRefV2Error,
+  error: PersistentRefError,
 ): IdentityLifecycleError {
   const sourceCode = error.code;
   const field = fieldNameOfPath(error.path);
@@ -385,7 +385,7 @@ function describeUnknown(value: unknown): string {
 
 function asLifecycleError(error: unknown, path: string): IdentityLifecycleError {
   if (error instanceof IdentityLifecycleError) return error;
-  if (error instanceof PersistentRefV2Error) return lifecycleErrorFromPersistentRef(error);
+  if (error instanceof PersistentRefError) return lifecycleErrorFromPersistentRef(error);
   return new IdentityLifecycleError(
     "identity-lifecycle/invalid-value",
     path,
@@ -452,35 +452,35 @@ function unsupportedFromLifecycleError(
 const EMPTY_DIAGNOSTICS: readonly ResolutionDiagnostic[] = Object.freeze([]);
 
 // =============================================================================
-// TopologyRefV2 (body/face/edge/vertex; workspace lives in the pinned scope)
+// IdentityTopologyRef (body/face/edge/vertex; workspace lives in the pinned scope)
 // =============================================================================
 
-export const TOPOLOGY_REF_V2_VERSION = 2;
+export const TOPOLOGY_REF_VERSION = 2;
 
-export const TOPOLOGY_REF_V2_KINDS = Object.freeze([
+export const TOPOLOGY_REF_KINDS = Object.freeze([
   "body",
   "face",
   "edge",
   "vertex",
 ] as const);
 
-export type TopologyRefV2Kind = (typeof TOPOLOGY_REF_V2_KINDS)[number];
+export type IdentityTopologyRefKind = (typeof TOPOLOGY_REF_KINDS)[number];
 
 /**
- * The topology subset of the Q-1 `PersistentRefV2` union. Kinds outside this
+ * The topology subset of the Q-1 `PersistentRef` union. Kinds outside this
  * set (plane/curve/surface/region/part/feature/sketch/.../workspace) are not
  * topology refs and fail closed as `unsupported(kind-unsupported)`.
  */
-export type TopologyRefV2 = BodyIdRefV2 | FaceRefV2 | EdgeRefV2 | VertexRefV2;
+export type IdentityTopologyRef = BodyIdRef | FaceRef | EdgeRef | VertexRef;
 
-const TOPOLOGY_REF_V2_KIND_LOOKUP = new Set<string>(TOPOLOGY_REF_V2_KINDS);
+const TOPOLOGY_REF_KIND_LOOKUP = new Set<string>(TOPOLOGY_REF_KINDS);
 
 /**
  * Strict topology-ref parser. Validates `refVersion:2`, the topology kind, the
  * fully pinned scope and the exact ID-only field set (via
- * `parsePersistentRefV2`) and rejects positional/legacy storage fields.
+ * `parsePersistentRef`) and rejects positional/legacy storage fields.
  */
-export function parseTopologyRefV2(value: unknown, path = "topologyRef"): TopologyRefV2 {
+export function parseIdentityTopologyRef(value: unknown, path = "topologyRef"): IdentityTopologyRef {
   const record = expectPlainRecord(value, path);
   assertNoPositionalFields(record, path);
   if (record.refVersion === undefined) {
@@ -490,7 +490,7 @@ export function parseTopologyRefV2(value: unknown, path = "topologyRef"): Topolo
       "topology references require refVersion:2",
     );
   }
-  if (record.refVersion !== TOPOLOGY_REF_V2_VERSION) {
+  if (record.refVersion !== TOPOLOGY_REF_VERSION) {
     fail(
       "identity-lifecycle/schema-version",
       `${path}.refVersion`,
@@ -500,7 +500,7 @@ export function parseTopologyRefV2(value: unknown, path = "topologyRef"): Topolo
   }
   if (
     typeof record.kind !== "string" ||
-    !TOPOLOGY_REF_V2_KIND_LOOKUP.has(record.kind)
+    !TOPOLOGY_REF_KIND_LOOKUP.has(record.kind)
   ) {
     const kindLabel =
       typeof record.kind === "string" ? record.kind : typeof record.kind;
@@ -511,15 +511,15 @@ export function parseTopologyRefV2(value: unknown, path = "topologyRef"): Topolo
     );
   }
   try {
-    return parsePersistentRefV2(value, path) as TopologyRefV2;
+    return parsePersistentRef(value, path) as IdentityTopologyRef;
   } catch (error) {
     throw asLifecycleError(error, path);
   }
 }
 
-export function isTopologyRefV2(value: unknown): value is TopologyRefV2 {
+export function isIdentityTopologyRef(value: unknown): value is IdentityTopologyRef {
   try {
-    parseTopologyRefV2(value);
+    parseIdentityTopologyRef(value);
     return true;
   } catch {
     return false;
@@ -610,7 +610,7 @@ export interface TopologyRefResolutionInput {
 
 export interface TopologyRefResolvedResolution {
   readonly status: "resolved";
-  readonly ref: TopologyRefV2;
+  readonly ref: IdentityTopologyRef;
   readonly target: ResolvedTarget;
   /** Present for face/edge/vertex; body refs have no topology binding row. */
   readonly binding?: TopologyBinding;
@@ -671,7 +671,7 @@ function topologyAmbiguous(
   };
 }
 
-function topologyIdOf(ref: TopologyRefV2): StableId {
+function topologyIdOf(ref: IdentityTopologyRef): StableId {
   switch (ref.kind) {
     case "body":
       return ref.bodyId;
@@ -767,7 +767,7 @@ function candidateFailure(error: unknown): UnsupportedResolution {
  * exactly 1 -> `resolved` only when body/kind/revision/signature agree;
  * >1 -> `ambiguous` with no selected target.
  */
-export function resolveTopologyRefV2(
+export function resolveIdentityTopologyRef(
   input: TopologyRefResolutionInput,
 ): TopologyRefResolution {
   if (!isPlainObject(input)) {
@@ -801,9 +801,9 @@ export function resolveTopologyRefV2(
     ]);
   }
 
-  let ref: TopologyRefV2;
+  let ref: IdentityTopologyRef;
   try {
-    ref = parseTopologyRefV2(input.ref, "ref");
+    ref = parseIdentityTopologyRef(input.ref, "ref");
   } catch (error) {
     return unsupportedFromLifecycleError(asLifecycleError(error, "ref"));
   }
@@ -814,7 +814,7 @@ export function resolveTopologyRefV2(
       ownerScope = parsePersistedRefScope(input.ownerScope, "ownerScope");
     } catch (error) {
       const lifecycle =
-        error instanceof PersistentRefV2Error
+        error instanceof PersistentRefError
           ? lifecycleErrorFromPersistentRef(error)
           : asLifecycleError(error, "ownerScope");
       return makeUnsupportedResolution("missing-scope", [
@@ -1839,7 +1839,7 @@ export function parseIdentityLifecycleState(
 
 /** Deterministic canonical serialization (sorted keys, no undefined values). */
 export function serializeIdentityLifecycleState(value: unknown): string {
-  return stableStringify(parseIdentityLifecycleState(value));
+  return stableStringifyJson(parseIdentityLifecycleState(value));
 }
 
 export function deserializeIdentityLifecycleState(
@@ -2630,7 +2630,7 @@ export function replayTombstones(
 }
 
 // =============================================================================
-// RegionRefV2 resolution (ID first; signature is a matcher only)
+// RegionRef resolution (ID first; signature is a matcher only)
 // =============================================================================
 
 type RegionLineageOutcome =
@@ -2641,7 +2641,7 @@ type RegionLineageOutcome =
 
 function regionTargetFromRecord(
   record: IdentityLifecycleRecord,
-  ref: RegionRefV2,
+  ref: RegionRef,
 ): ResolvedTarget {
   return {
     stableId: record.stableId,
@@ -2799,7 +2799,7 @@ function resolveRegionLineage(
 }
 
 /**
- * Resolve a `RegionRefV2` against the lifecycle snapshot.
+ * Resolve a `RegionRef` against the lifecycle snapshot.
  *
  * ID first: the signature/revision/params pins are validated only after the
  * `regionId` hit. A missing ID is `stale(missing)` even when a signature is
@@ -2822,9 +2822,9 @@ export function resolveRegionRef(
     }
   }
 
-  let parsed: RegionRefV2;
+  let parsed: RegionRef;
   try {
-    parsed = parseRegionRefV2(ref, "regionRef");
+    parsed = parseRegionRef(ref, "regionRef");
   } catch (error) {
     return unsupportedFromLifecycleError(asLifecycleError(error, "regionRef"));
   }

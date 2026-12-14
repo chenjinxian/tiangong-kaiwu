@@ -81,8 +81,8 @@ function expectCode(
 }
 
 describe("sketch relation RPC ops (1.90 additive, default off)", () => {
-  it("keeps the 1.94.0 interface train and the single applySketchEdit write method", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("keeps the 1.95.0 interface train and the single applySketchEdit write method", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
     expect(typeof LubanFeatureRpcInterface.prototype.applySketchEdit).toBe("function");
     expect(typeof LubanFeatureRpcInterface.prototype.getSketchDesign).toBe("function");
   });

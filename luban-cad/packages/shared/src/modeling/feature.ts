@@ -25,21 +25,21 @@
  *   explicit savepoint-committed disposition.
  */
 
+import { stableStringifyJson } from "./canonical-json.js";
 import {
   type FeatureId,
   type GeometryOpId,
-  parsePersistentRef,
   parseQueryDiagnostic,
+  parseQueryPersistentRef,
   parseSelectionInput,
-  type PersistentRef,
   type PropagationOperator,
   type QueryBodyKind,
   type QueryDiagnostic,
   type QueryEntityKind,
+  type QueryPersistentRef,
   type SelectionFilterKind,
   type SelectionInput,
   type SelectionMode,
-  stableStringify,
 } from "./query.js";
 import { isOpaquePersistentId } from "./identity.js";
 
@@ -300,9 +300,9 @@ export interface OpDefinition {
 export type OpStatus = "done" | "partial" | "failed";
 
 export interface OpEntityChanges {
-  created: PersistentRef[];
-  modified: PersistentRef[];
-  consumed: PersistentRef[];
+  created: QueryPersistentRef[];
+  modified: QueryPersistentRef[];
+  consumed: QueryPersistentRef[];
 }
 
 export interface ProducedPort {
@@ -346,7 +346,7 @@ export interface OpResult {
  * `modified` and `consumed` stay disjoint at the OpResult level.
  */
 export interface EntityProvenance {
-  ref: PersistentRef;
+  ref: QueryPersistentRef;
   createdByOpId?: GeometryOpId;
   modifiedByOpIds?: GeometryOpId[];
   consumedByOpId?: GeometryOpId;
@@ -1288,7 +1288,7 @@ export function parseFeatureInstance(
   // plain and dense. This keeps `parseFeatureInstance` and `projectFeatureOp`
   // from accepting a shape that only fails later during digests/serialization.
   try {
-    stableStringify(instance);
+    stableStringifyJson(instance);
   } catch (error) {
     throw new FeatureContractError(
       "feature/invalid-instance",
@@ -1411,14 +1411,14 @@ export function parseOpRegistry(value: unknown): OpDefinition[] {
 function parseOpEntityChanges(value: unknown, path = "changes"): OpEntityChanges {
   const obj = expectRecord(value, path);
   rejectUnknownKeys(obj, ["created", "modified", "consumed"], path);
-  const parseRefs = (key: "created" | "modified" | "consumed"): PersistentRef[] =>
+  const parseRefs = (key: "created" | "modified" | "consumed"): QueryPersistentRef[] =>
     expectArray(obj[key], `${path}.${key}`, "op/invalid-result").map((ref, index) =>
-      parsePersistentRef(ref, `${path}.${key}[${index}]`));
+      parseQueryPersistentRef(ref, `${path}.${key}[${index}]`));
   const created = parseRefs("created");
   const modified = parseRefs("modified");
   const consumed = parseRefs("consumed");
 
-  const buckets: Array<["created" | "modified" | "consumed", PersistentRef[]]> = [
+  const buckets: Array<["created" | "modified" | "consumed", QueryPersistentRef[]]> = [
     ["created", created],
     ["modified", modified],
     ["consumed", consumed],
@@ -1426,7 +1426,7 @@ function parseOpEntityChanges(value: unknown, path = "changes"): OpEntityChanges
   const seen = new Map<string, string>();
   for (const [bucket, refs] of buckets) {
     for (const [index, ref] of refs.entries()) {
-      const key = stableStringify(ref);
+      const key = stableStringifyJson(ref);
       const previous = seen.get(key);
       if (previous !== undefined) {
         throw new FeatureContractError(
@@ -1584,7 +1584,7 @@ export function parseEntityProvenance(value: unknown, path = "entityProvenance")
     ["ref", "createdByOpId", "modifiedByOpIds", "consumedByOpId", "splitSide", "instanceName"],
     path,
   );
-  const ref = parsePersistentRef(obj.ref, `${path}.ref`);
+  const ref = parseQueryPersistentRef(obj.ref, `${path}.ref`);
   const createdByOpId = obj.createdByOpId === undefined
     ? undefined
     : expectNonEmptyString(obj.createdByOpId, `${path}.createdByOpId`, "op/invalid-provenance");

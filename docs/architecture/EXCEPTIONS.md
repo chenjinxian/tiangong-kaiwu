@@ -50,6 +50,7 @@
 | X-39 | CCB/ARB 非 requester 独立签署（CONTRACT-CHANGE-BOARD §4；P0-04 流程） | **单人项目治理例外（2026-12-12，Owner 指令/条件批准）**：`CCB-20261212-001`（ADR-FREEZE-PACK，FT-01..07）的 CCB Approver 与 ARB 均由 Owner `chenjinxian` 签署；条件：FT-04 只冻结框架+第一闭环 Extrude、FT-03 第一闭环行投影 ports、FT-06 VS-BIS Go 为 VS-PS 门、FT-07 只先冻结边界（native v3/SolverCore 另立 ADR、Legal 许可结论待补）、FT-05 V2 RPC 另立 CCB、FT-02 NamingLedger schema/迁移另立 CCB。类型：治理/流程例外（非技术 P0 豁免，不豁免安全/许可/数据迁移红线）。 | 同一人担任 requester/approver/owner；独立复核不可得；不得据此宣称多人治理或作为其他项目先例；ADR 冻结不等于 wire/schema 冻结、实现授权、产品启用或 release。 | Owner（chenjinxian） | 一旦存在独立评审者立即失效；否则 2027-03-31（季度复核） | 仅覆盖 `CCB-20261212-001` 与 FT-01..07 架构冻结；实现前仍需各 schema/RPC/版本 CCB；不得作为多人项目自批先例；记录角色+日期；复核本表。 |
 | X-40 | CCB/ARB 非 requester 独立签署（CONTRACT-CHANGE-BOARD §4；P0-04 流程） | **单人项目治理例外（2026-12-12，Owner 指令）**：`CCB-20261212-002`（单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限）的 CCB Approver 与 ARB 均由 Owner `chenjinxian` 签署；类型：治理/流程例外（非技术 P0 豁免）。 | 同一人担任 requester/approver/owner；独立复核不可得；不得据此宣称多人治理或作为其他条目先例；本决策不是 wire/schema 冻结、不是实现完成、不是证据/发布；V1 wire 删除仍须 paired backend + breaking/major。 | Owner（chenjinxian） | 一旦存在独立评审者立即失效；否则 2027-03-31（季度复核） | 仅覆盖 `CCB-20261212-002`；有独立评审者后后续 change 必须独立签署；不得作为多人项目自批先例；记录角色+日期；复核本表。 |
 | X-41 | P0-06（schema/params 迁移） | **ACCEPTED（2026-12-12，Owner 指令）**：v2-only 产品路线下旧 v1 草图文档**只读可打开、不可编辑**；不迁移/不回填（P-18 A 保持）；v1 写入口 fail-closed（稳定码），无 v1 写兼容承诺；legacy read adapter 仅用于旧数据读取，**保留至旧文档退役/迁移 ADR；S5 不删除读路径**。 | 旧 v1 文档无法编辑；无迁移/回滚 fixture；P0-06 的“迁移+旧库 fixture+回滚”未满足。 | 平台/草图/数据 | 2027-03-31（季度复核；v2 迁移/回填立项时关闭） | 完成 v2 工具/实体/求解/输出/undo 补齐（S4）并另立迁移 ADR（含回滚/旧 fixture）后关闭；legacy read adapter 在旧文档退役/迁移 ADR 批准前不得删除；若未来真实用户数据需要迁移，必须走完整迁移门；完成前不得宣称兼容已修复、已迁移或 P0-06 合规。 |
+| X-42 | P1-06/CI gate（lint 既有债务） | **REGISTERED（2026-12-14，R1-1a 复核登记）**：`@luban-cad/shared` lint 在 main 上存在 8 个 pre-existing 错误（`opDsl.test.ts:411`、`sketch-v2-delete.test.ts:16/28`、`LubanFeatureRpcInterface.test.ts:804`、`LubanFeatureRpcInterface.ts:1072`、`v2-fields.ts:4375/4406`、`sketch-v2.test.ts:560`）；R1-1a 引入的 4 个 `sort-imports` 已修复，未新增。 | shared CI lint job 仍红；不得把“lint green”写成事实；这是 P1 债务登记，不是 P0 技术豁免。 | SP1/共享契约 owner | 2026-02-28（或 lint 清理切片合并时关闭） | 独立清理这 8 个错误（或逐项登记为有意例外）；关闭前合并门按“无新增 lint 错误”判定，并在 PR 写明既有债务。 |
 
 > 2026-12-11（单人项目治理例外）：新增 **X-35**——`CCB-20261211-001` 的
 > 2026-12-12（条件批准）：新增 **X-39**——`CCB-20261212-001` 的 Owner/ARB/CCB 条件签署；条件与范围见上；不改变 Gate/Release。
@@ -235,3 +236,8 @@ Owner:
 > 数据层旁路、自定义 aspect opaque binary 载荷、`BRepData` tag 仍可经 public TS
 > round-trip 降级、Linux/CI/发布产物/真栈负例未完成。未 commit/push/release；
 > Gate/Stage 不变。
+>
+> 2026-12-14（R1-1a 复核）：新增 **X-42**——`@luban-cad/shared` lint 的 8 个 main
+> 既有错误登记；R1-1a 引入的 4 个 `sort-imports` 已修复、无新增。该登记是 P1
+> 债务，不是 P0 技术豁免，不改变 Gate/Release；合并门按“无新增 lint 错误”判定，
+> 并在 PR 写明既有债务。

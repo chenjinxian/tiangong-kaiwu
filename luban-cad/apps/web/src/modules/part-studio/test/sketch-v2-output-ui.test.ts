@@ -32,7 +32,7 @@ import {
   sketchV2SweepProfileRegionFromStoredRefs,
   sketchV2SweepProfileRegionRefsFromView,
 } from '../internal/sketch-v2-output-ui.js';
-import type { ExtrudeVertexRefV2, HolePositionRefV2, RegionRefV2 } from '@luban-cad/shared';
+import type { ExtrudeVertexRefV2, HolePositionRefV2, RegionRef } from '@luban-cad/shared';
 import {
   cid,
   CIRCLE_REGION_IDS,
@@ -1040,7 +1040,7 @@ describe('C3 v2 stored refs echo（编辑只读回显；stale/身份矛盾 fail-
       CIRCLE_REGION_IDS[0], CIRCLE_REGION_IDS[1], RECT_REGION_ID,
     ]);
 
-    const staleRevision: RegionRefV2[] = built.sectionRefs.map((ref, index) =>
+    const staleRevision: RegionRef[] = built.sectionRefs.map((ref, index) =>
       index === 2 ? { ...ref, sketchRevision: V2_OUTPUT_B_REVISION + 1 } : ref);
     const revisionResult = sketchV2LoftSectionsFromStoredRefs(viewsById(), staleRevision);
     expect(revisionResult.kind).toBe('invalid');
@@ -1049,12 +1049,12 @@ describe('C3 v2 stored refs echo（编辑只读回显；stale/身份矛盾 fail-
       expect(revisionResult.issue.path).toContain('[2].sketchRevision');
     }
 
-    const staleRegion: RegionRefV2[] = built.sectionRefs.map((ref, index) =>
-      index === 0 ? { ...ref, regionId: cid(999) as RegionRefV2['regionId'] } : ref);
+    const staleRegion: RegionRef[] = built.sectionRefs.map((ref, index) =>
+      index === 0 ? { ...ref, regionId: cid(999) as RegionRef['regionId'] } : ref);
     const regionResult = sketchV2LoftSectionsFromStoredRefs(viewsById(), staleRegion);
     expect(regionResult.kind).toBe('invalid');
 
-    const staleSignature: RegionRefV2[] = built.sectionRefs.map((ref, index) =>
+    const staleSignature: RegionRef[] = built.sectionRefs.map((ref, index) =>
       index === 1 ? { ...ref, signature: 'sig-stale' } : ref);
     const signatureResult = sketchV2LoftSectionsFromStoredRefs(viewsById(), staleSignature);
     expect(signatureResult.kind).toBe('invalid');
@@ -1088,7 +1088,7 @@ describe('C3 v2 stored refs echo（编辑只读回显；stale/身份矛盾 fail-
 
     const wrongSketch = built.profileRegionRefs.map((ref) => ({
       ...ref,
-      sketchId: V2_OUTPUT_SKETCH_B_ID as RegionRefV2['sketchId'],
+      sketchId: V2_OUTPUT_SKETCH_B_ID as RegionRef['sketchId'],
     }));
     const wrongSketchResult = sketchV2SweepProfileRegionFromStoredRefs(viewA(), wrongSketch);
     expect(wrongSketchResult.kind).toBe('invalid');

@@ -56,7 +56,7 @@
  * must anchor real audit records in append-only platform storage.
  */
 
-import { isPersistentRef, type PersistentRef } from "./identity.js";
+import { isUnpinnedPersistentRef, type UnpinnedPersistentRef } from "./unpinned-identity.js";
 import { parseSourceToken, type SourceToken } from "./gs-protocol.js";
 import type { FeatureId } from "./query.js";
 
@@ -235,7 +235,7 @@ export interface CollaborationEvent {
   baseRevision: SourceToken;
   resultRevision: SourceToken;
   affectedFeatureIds: string[];
-  affectedEntityRefs: PersistentRef[];
+  affectedEntityRefs: UnpinnedPersistentRef[];
   lease?: {
     from: CollaborationLease;
     to: CollaborationLease;
@@ -319,7 +319,7 @@ export interface PresenceRecord {
   status: "online" | "offline";
   cursor: PresenceCursor | null;
   /** Display-only read projection of persistent refs; never model authority. */
-  selection: PersistentRef[];
+  selection: UnpinnedPersistentRef[];
   joinedAt: number;
   updatedAt: number;
 }
@@ -358,7 +358,7 @@ export interface FeatureCommentAnchor {
 export interface EntityCommentAnchor {
   kind: "entity";
   /** Identity-module persistent ref (ID-only, scoped); never a storage handle. */
-  ref: PersistentRef;
+  ref: UnpinnedPersistentRef;
 }
 
 export type CommentAnchor = FeatureCommentAnchor | EntityCommentAnchor;
@@ -502,14 +502,14 @@ export interface CommittedOperationSpec {
   executor: string;
   groupId?: string;
   affectedFeatureIds?: string[];
-  affectedEntityRefs?: PersistentRef[];
+  affectedEntityRefs?: UnpinnedPersistentRef[];
   userVisible?: boolean;
   now?: number;
 }
 
 export interface PresenceJoinSpec {
   cursor?: PresenceCursor | null;
-  selection?: PersistentRef[];
+  selection?: UnpinnedPersistentRef[];
   now?: number;
 }
 
@@ -817,7 +817,7 @@ export function validateCommentAnchor(value: unknown): CommentAnchorValidation {
         };
       }
     }
-    if (!isPersistentRef(value.ref)) {
+    if (!isUnpinnedPersistentRef(value.ref)) {
       return {
         ok: false,
         code: "invalid-anchor",
@@ -1735,7 +1735,7 @@ export class CollaborationKernel {
     groupId: string | null;
     baseRevision: SourceToken;
     affectedFeatureIds: string[];
-    affectedEntityRefs: PersistentRef[];
+    affectedEntityRefs: UnpinnedPersistentRef[];
     userVisible: boolean;
     lease?: { from: CollaborationLease; to: CollaborationLease };
   }): CollaborationEvent {
@@ -1866,7 +1866,7 @@ export class CollaborationKernel {
       affectedFeatureIds.push(...specValue.affectedFeatureIds);
     }
 
-    const affectedEntityRefs: PersistentRef[] = [];
+    const affectedEntityRefs: UnpinnedPersistentRef[] = [];
     if (specValue.affectedEntityRefs !== undefined) {
       if (!Array.isArray(specValue.affectedEntityRefs)) {
         return this.failure(
@@ -1877,7 +1877,7 @@ export class CollaborationKernel {
         );
       }
       for (const [index, ref] of specValue.affectedEntityRefs.entries()) {
-        if (!isPersistentRef(ref)) {
+        if (!isUnpinnedPersistentRef(ref)) {
           return this.failure(
             "invalid-request",
             "rejected",
@@ -2149,7 +2149,7 @@ export class CollaborationKernel {
       cursor = { x: spec.cursor.x as number, y: spec.cursor.y as number };
     }
 
-    const selection: PersistentRef[] = [];
+    const selection: UnpinnedPersistentRef[] = [];
     if (spec.selection !== undefined) {
       if (!Array.isArray(spec.selection)) {
         return this.failure(
@@ -2160,7 +2160,7 @@ export class CollaborationKernel {
         );
       }
       for (const [index, ref] of spec.selection.entries()) {
-        if (!isPersistentRef(ref)) {
+        if (!isUnpinnedPersistentRef(ref)) {
           return this.failure(
             "invalid-presence",
             "rejected",

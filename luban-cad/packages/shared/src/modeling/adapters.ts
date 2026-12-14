@@ -3,21 +3,26 @@
  * Licensed under the MIT License.
  *
  * Boundary adapters between the additive modeling contracts
- * (`identity`, `params`, `expression-v2`, `query`, `feature`).
+ * (`identity`, `unpinned-identity`, `params`, `expression-v2`, `query`,
+ * `feature`).
  *
  * Scope and intent (B-06a):
- * - There is exactly one canonical identity representation (`identity.ts`) and
- *   one canonical unit/value representation (`params.ts`) at the shared
- *   boundary. `query.ts` keeps its compiled-query ref shape; `expression-v2.ts`
- *   keeps its parser-local unit model. This module is the only place where the
- *   parallel shapes are converted, so no consumer has to guess a mapping.
+ * - Canonical identity lives in `identity.ts` (fully pinned refs and the
+ *   canonical scope primitives); the v1 ID-only read face lives in
+ *   `unpinned-identity.ts`. There is exactly one canonical unit/value
+ *   representation (`params.ts`) at the shared boundary. `query.ts` keeps its
+ *   compiled-query ref shape; `expression-v2.ts` keeps its parser-local unit
+ *   model. This module is the only place where the parallel shapes are
+ *   converted, so no consumer has to guess a mapping. The ref conversion here
+ *   targets v1 unpinned identity only; it must never emit or accept the
+ *   canonical pinned `identity.PersistentRef`.
  * - Conversions are **lossless or fail closed**. Any field that has no
  *   representation on the target side (for example a query
- *   `feature.outputRevision`, an identity `region.sketchRevision`, an identity
- *   `mateConnector.bodyId`, or the query `sketchVertex.entityId` missing) throws
- *   `LossyRefError`. Legacy storage handles (`ECInstanceId`, `bodyKey`,
- *   `nodeId`, local integers, positional indexes) are rejected before any
- *   mapping happens.
+ *   `feature.outputRevision`, an unpinned identity `region.sketchRevision`, an
+ *   unpinned identity `mateConnector.bodyId`, or the query
+ *   `sketchVertex.entityId` missing) throws `LossyRefError`. Legacy storage
+ *   handles (`ECInstanceId`, `bodyKey`, `nodeId`, local integers, positional
+ *   indexes) are rejected before any mapping happens.
  * - No RPC/backend wiring, no persistence, no ID allocation or resolution.
  *   These are pure functions; the MS naming service remains the only allocator.
  *
@@ -42,6 +47,7 @@ import * as expressionV2 from "./expression-v2.js";
 import * as identity from "./identity.js";
 import * as params from "./params.js";
 import * as query from "./query.js";
+import * as unpinnedIdentity from "./unpinned-identity.js";
 
 // =============================================================================
 // Errors
@@ -142,8 +148,8 @@ function requireNonEmptyString(value: unknown, path: string): string {
 /**
  * Opaque IDs cannot be numeric-like local ids, padded strings or
  * prototype-colliding reserved names. This delegates to the canonical
- * `identity.isOpaquePersistentId` so an adapter can never emit an identity ref
- * that `identity.isPersistentRef` would reject.
+ * `identity.isOpaquePersistentId` so an adapter can never emit an unpinned
+ * identity ref that `unpinnedIdentity.isUnpinnedPersistentRef` would reject.
  */
 function requireOpaqueId(value: unknown, path: string): string {
   const text = requireNonEmptyString(value, path);
@@ -353,12 +359,14 @@ export function queryConfigContextIdFromConfigContext(
 }
 
 /**
- * Full query scope -> identity scope. Query scopes are already explicit and
- * pinned, so the identity scope always receives a workspace, a pinned changeset
- * and an explicit configuration.
+ * Full query scope -> v1 unpinned identity scope. Query scopes are already
+ * explicit and pinned, so the unpinned identity scope always receives a
+ * workspace, a pinned changeset and an explicit configuration.
  */
-export function refScopeFromQueryScope(scope: query.RefScope): identity.RefScope {
-  const parsed = query.parseRefScope(scope, "scope");
+export function unpinnedRefScopeFromQueryScope(
+  scope: query.QueryRefScope,
+): unpinnedIdentity.UnpinnedRefScope {
+  const parsed = query.parseQueryRefScope(scope, "scope");
   return {
     documentRef: documentRefFromQueryDocumentId(parsed.documentId),
     workspaceRef: workspaceRefFromQueryWorkspaceId(parsed.workspaceId),
@@ -368,11 +376,13 @@ export function refScopeFromQueryScope(scope: query.RefScope): identity.RefScope
 }
 
 /**
- * Full identity scope -> query scope. Owner-scope inheritance (missing
- * workspace/version/config) is not representable as a query RefScope and fails
- * closed rather than guessing head/default.
+ * Full v1 unpinned identity scope -> query scope. Owner-scope inheritance
+ * (missing workspace/version/config) is not representable as a query
+ * `QueryRefScope` and fails closed rather than guessing head/default.
  */
-export function queryScopeFromIdentityScope(scope: identity.RefScope): query.RefScope {
+export function queryScopeFromUnpinnedRefScope(
+  scope: unpinnedIdentity.UnpinnedRefScope,
+): query.QueryRefScope {
   const record = asRecord(scope, "scope");
   rejectUnknownKeys(record, ["documentRef", "workspaceRef", "versionRef", "configContext"], "scope");
   if (record.workspaceRef === undefined) {
@@ -410,7 +420,7 @@ function isNonNegativeInteger(value: unknown): value is number {
  * Canonical string encoding of an identity structured vertex role:
  * `start | end | center | vertex:<n> | controlPoint:<n> | fitPoint:<n> | handle:<n>`.
  */
-export function queryRoleFromIdentityRole(role: identity.SketchVertexRole): string {
+export function queryRoleFromIdentityRole(role: identity.SketchVertexRefRole): string {
   if (role === "start" || role === "end" || role === "center") return role;
   if (!isRecord(role)) {
     throw new LossyRefError("unrepresentable-field", "unsupported sketch vertex role", {
@@ -432,7 +442,7 @@ export function queryRoleFromIdentityRole(role: identity.SketchVertexRole): stri
   return `${key}:${index}`;
 }
 
-export function identityRoleFromQueryRole(role: string): identity.SketchVertexRole {
+export function identityRoleFromQueryRole(role: string): identity.SketchVertexRefRole {
   if (role === "start" || role === "end" || role === "center") return role;
   const match = /^(vertex|controlPoint|fitPoint|handle):(0|[1-9][0-9]*)$/.exec(role);
   if (match === null) {
@@ -443,14 +453,14 @@ export function identityRoleFromQueryRole(role: string): identity.SketchVertexRo
     );
   }
   const key = match[1] as "vertex" | "controlPoint" | "fitPoint" | "handle";
-  return { [key]: Number(match[2]) } as identity.SketchVertexRole;
+  return { [key]: Number(match[2]) } as identity.SketchVertexRefRole;
 }
 
 // =============================================================================
-// PersistentRef conversion (query <-> identity, 14 kinds)
+// PersistentRef conversion (query-v1 <-> unpinned identity-v1, 14 kinds)
 // =============================================================================
 
-const IDENTITY_REF_KEYS: Readonly<Record<identity.PersistentRefKind, readonly string[]>> =
+const IDENTITY_REF_KEYS: Readonly<Record<unpinnedIdentity.UnpinnedPersistentRefKind, readonly string[]>> =
   Object.freeze({
     body: ["kind", "scope", "bodyId"],
     face: ["kind", "scope", "bodyId", "faceId"],
@@ -468,11 +478,11 @@ const IDENTITY_REF_KEYS: Readonly<Record<identity.PersistentRefKind, readonly st
     mateConnector: ["kind", "scope", "mateConnectorId", "bodyId", "ownerFeatureInstanceId"],
   });
 
-function parseQueryRef(ref: unknown): query.PersistentRef {
+function parseQueryRef(ref: unknown): query.QueryPersistentRef {
   const record = asRecord(ref, "ref");
   assertNoLegacyFieldsDeep(record, "ref");
   try {
-    return query.parsePersistentRef(record, "ref");
+    return query.parseQueryPersistentRef(record, "ref");
   } catch (error) {
     throw new LossyRefError("invalid-ref", `Invalid query persistent ref: ${errorMessage(error)}`, {
       path: "ref",
@@ -481,10 +491,10 @@ function parseQueryRef(ref: unknown): query.PersistentRef {
   }
 }
 
-function parseIdentityRef(ref: unknown): identity.PersistentRef {
+function parseIdentityRef(ref: unknown): unpinnedIdentity.UnpinnedPersistentRef {
   const record = asRecord(ref, "ref");
   assertNoLegacyFieldsDeep(record, "ref");
-  if (!identity.isPersistentRef(record)) {
+  if (!unpinnedIdentity.isUnpinnedPersistentRef(record)) {
     throw new LossyRefError(
       "invalid-ref",
       "Invalid identity persistent ref: expected an ID-only ref with a full RefScope",
@@ -497,15 +507,17 @@ function parseIdentityRef(ref: unknown): identity.PersistentRef {
 }
 
 /**
- * Query compiled ref -> canonical identity ref.
+ * Query compiled ref -> v1 unpinned identity ref.
  *
- * All 14 query kinds are mapped; any query-only field identity cannot carry
- * fails closed: `feature.outputRevision`, a missing `sketchVertex.entityId`,
- * or an unknown vertex role.
+ * All 14 query kinds are mapped; any query-only field the unpinned identity
+ * ref cannot carry fails closed: `feature.outputRevision`, a missing
+ * `sketchVertex.entityId`, or an unknown vertex role.
  */
-export function toIdentityPersistentRef(ref: query.PersistentRef): identity.PersistentRef {
+export function toUnpinnedPersistentRef(
+  ref: query.QueryPersistentRef,
+): unpinnedIdentity.UnpinnedPersistentRef {
   const parsed = parseQueryRef(ref);
-  const scope = refScopeFromQueryScope(parsed.scope);
+  const scope = unpinnedRefScopeFromQueryScope(parsed.scope);
 
   switch (parsed.kind) {
     case "body":
@@ -630,15 +642,17 @@ export function toIdentityPersistentRef(ref: query.PersistentRef): identity.Pers
 }
 
 /**
- * Canonical identity ref -> query compiled ref.
+ * v1 unpinned identity ref -> query compiled ref.
  *
- * Identity fields with no query slot fail closed:
+ * Unpinned identity fields with no query slot fail closed:
  * `region.sketchRevision`, `mateConnector.bodyId` /
  * `mateConnector.ownerFeatureInstanceId`, and any non-changeset version pin.
  */
-export function fromIdentityPersistentRef(ref: identity.PersistentRef): query.PersistentRef {
+export function fromUnpinnedPersistentRef(
+  ref: unpinnedIdentity.UnpinnedPersistentRef,
+): query.QueryPersistentRef {
   const parsed = parseIdentityRef(ref);
-  const scope = queryScopeFromIdentityScope(parsed.scope);
+  const scope = queryScopeFromUnpinnedRefScope(parsed.scope);
 
   switch (parsed.kind) {
     case "body":

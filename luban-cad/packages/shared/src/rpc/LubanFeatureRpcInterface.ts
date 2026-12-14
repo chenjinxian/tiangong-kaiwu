@@ -87,7 +87,7 @@
  * 上面的六个可选 scope 方法逐字不变——注册表不改变旧调用面。
  * v1.19（Tutorial 2 过程级复刻）：草图结构化子实体引用 + 精确样条 + 新约束种类 + 特征 operation
  * 语义 + 质量属性只读面——
- *  - `SketchRef`：数字（显式实体 id，旧形态逐字有效）或结构化子实体引用
+ *  - `SketchSubEntityRef`：数字（显式实体 id，旧形态逐字有效）或结构化子实体引用
  *    `{entity, part:"start"|"end"|"point"|"handle", index?}` / `{origin:true}`。Onshape 的线端点、
  *    圆心、样条拟合点/控制点都是**隐式子元素**，不会膨胀可见实体计数（Tutorial 2 字面 18 实体）；
  *    服务端求解前归一化为内部点实体，写回后仍落 18 实体形态。
@@ -247,7 +247,7 @@
  *    `SketchSummaryDto.paramsVersion?/sketchRevision?`、
  *    `SketchRegionDto.regionId?/signature?/sketchRevision?/paramsVersion?`；
  *  - 拓扑 v2 引用 `edgeRefV2`/`faceRefV2`/`faceRefsV2`/`neutralFaceRefV2`
- *    （canonical `EdgeRefV2`/`FaceRefV2`，ID-only + fully-pinned scope）。
+ *    （canonical `EdgeRef`/`FaceRef`，ID-only + fully-pinned scope）。
  * 旧字段逐字保留（dual-read）；缺省=旧载荷。v1.88 时点**未新增 `resolveQuerySpec`**
  * （Q-7 未批；v1.89 由 ADR-MAP-17 Q7-A 追加，见下）、
  * 不改 `LubanRpcInterface` 1.1.0 / IPC 1.1.0、不做第二套 DTO。
@@ -317,9 +317,9 @@
  *    仍受 `SKETCH_V2_FEATURE_CONSUME=off` 默认门控，CCB 需签收该扩大 scope。
  *  - **C3 regionRefs additive（default off）**：`ExtrudeParams.regionRefs`/
  *    `RevolveParams.regionRefs`/`BooleanParams.regionRefs` 可选持久面域选择（唯一
- *    `RegionRefV2` DTO，不新增第二 Region 引用形状）；每项必须全 pin
+ *    `RegionRef` DTO，不新增第二 Region 引用形状）；每项必须全 pin
  *    `scope`/`sketchId`/`regionId`/`signature`/`sketchRevision`/`designHash`/
- *    `paramsVersion:2`（`RegionRefV2.designHash` 为同一未发布列车内的 additive 可选字段）。
+ *    `paramsVersion:2`（`RegionRef.designHash` 为同一未发布列车内的 additive 可选字段）。
  *    非空、上限 256、regionId 唯一、全部 ref 同一 sketch pins；与 legacy
  *    `regions`/`regionIndex` 互斥；仅 `paramsVersion=2` 草图行合法（legacy 行携带 = 后端稳定
  *    拒收）。缺省=全部 stored regions（不改变既有 v2 默认）；legacy 下标语义逐字不变。三种
@@ -337,7 +337,7 @@
  *    `validateHolePositionRefsV2`）；后端消费仍受 `SKETCH_V2_FEATURE_CONSUME=off` 门控，
  *    CCB 需签收该扩大 scope。不新增 RPC 方法。
  *  - **C3 loft sectionRefs additive（default off）**：`LoftParams.sectionRefs` 可选
- *    **有序** v2 截面选择（≥2、≤256，唯一 `RegionRefV2` DTO；逐项全 pin
+ *    **有序** v2 截面选择（≥2、≤256，唯一 `RegionRef` DTO；逐项全 pin
  *    `scope`/`sketchId`/`regionId`/`signature`/`sketchRevision`/`designHash`/
  *    `paramsVersion:2`）。与 legacy `sketchIds` **恰一**（`sketchIds` 变为可选但不改变
  *    legacy 语义）；`(sketchId, regionId)` 唯一、全部 ref 同一 fully-pinned scope，
@@ -346,7 +346,7 @@
  *    （`parseLoftSectionRefsV2`/`validateLoftSectionFieldsV2`）；后端消费仍受
  *    `SKETCH_V2_FEATURE_CONSUME=off` 门控，CCB 需签收该扩大 scope。不新增 RPC 方法。
  *  - **C3 sweep profile/path additive（default off）**：`SweepParams.profileRegionRefs`
- *    可选**恰 1 项** `RegionRefV2`（仅 v2 轮廓草图；单闭合面域语义）；`SweepParams.pathRefV2`
+ *    可选**恰 1 项** `RegionRef`（仅 v2 轮廓草图；单闭合面域语义）；`SweepParams.pathRefV2`
  *    可选稳定路径线引用 `{sketchId, entityId}`（canonical `lbid_`；仅 v2 路径草图；与
  *    legacy `pathSketchId` 一致由后端/数据检查）。两者可同场（双 v2）或单侧（混合代际）；
  *    legacy `profileSketchId`/`pathSketchId` 语义逐字不变。严格 parser/validator 在
@@ -422,15 +422,17 @@ import {
 } from "@itwin/core-common";
 import type {
   BodyId,
+  EdgeRef,
+  FaceRef,
   FeatureInstanceId,
   PartId,
   RegionId,
+  RegionRef,
   SketchEntityId,
   SketchId,
   SketchVertexId,
   StableId,
 } from "../modeling/identity.js";
-import type { EdgeRefV2, FaceRefV2, RegionRefV2 } from "../modeling/identity-v2.js";
 import type { PersistedExpression, Quantity } from "../modeling/params.js";
 import type {
   QueryResolveRequestV2,
@@ -648,10 +650,10 @@ export interface ExtrudeParams {
    * 仅 `endBound="upToSurface"` 合法；每次求值周期由后端重新解析为世界平面（不落库），
    * 面移动/上游重建后重建即重算。非平面/非平行/多面片/失效引用诚实 status=1。 */
   endFaceRef?: LubanTopologyId;
-  /** v1.88（ADR-MAP-16）：upToSurface 目标面的 v2 身份（canonical `FaceRefV2`：
+  /** v1.88（ADR-MAP-16）：upToSurface 目标面的 v2 身份（canonical `FaceRef`：
    *  ID-only + fully-pinned scope）。与 `endFaceRef` 双读；v2 在场时服务端不得回退
    *  legacy 元组（失效 fail-closed）。仅 `endBound="upToSurface"` 合法。 */
-  endFaceRefV2?: FaceRefV2;
+  endFaceRefV2?: FaceRef;
   /** v1.60（ADR-0005 Phase 7）：upToVertex 的目标顶点（草图实体顶点/点实体）。
    * 仅 `endBound="upToVertex"` 合法；后端按该顶点世界坐标在拉伸方向上的投影
    * 动态求深度（草图改参后重建即重算）。目标顶点可在另一张草图；不支持
@@ -705,7 +707,7 @@ export interface ExtrudeParams {
    * 同口径）；重复下标按集语义去重（并集幂等）。缺省（与 regionIndex 皆不在场）=[0]=最大面域。 */
   regions?: number[];
   /** v1.90（C3 regionRefs additive，default off）：v2 草图行的持久面域选择。
-   *  - 每项是严格 `RegionRefV2`（唯一 Region 引用 DTO）：canonical `sketchId`/`regionId`、
+   *  - 每项是严格 `RegionRef`（唯一 Region 引用 DTO）：canonical `sketchId`/`regionId`、
    *    fully-pinned `scope`、`sketchRevision`/`signature`/`designHash` 全 pin、`paramsVersion:2`；
    *  - 与 legacy `regions`/`regionIndex` **互斥**（同给稳定拒收，无静默优先级）；
    *  - 非空、上限 256、regionId 唯一、全部 ref 同一 sketch/scope/revision/designHash；
@@ -713,7 +715,7 @@ export interface ExtrudeParams {
    *  - 缺省=全部 stored regions（v2 既有语义）；legacy `regions`/`regionIndex` 语义逐字不变。
    *  - 严格解析在 shared `v2-fields.ts`（`parseFeatureRegionRefsV2`/
    *    `validateExtrudeRegionRefsV2`）；后端消费受 `SKETCH_V2_FEATURE_CONSUME=off` 门控。 */
-  regionRefs?: readonly RegionRefV2[];
+  regionRefs?: readonly RegionRef[];
   /** M6-b v1.7（T3）：对称拉伸——`distance` 为总深，实体沿拉伸方向两侧各半（跨 [−d/2, +d/2]，
    * 中面=草图平面）；sketchId 模式语义与内联 profile 模式同效。缺省 false=单向拉伸（既有行为）。 */
   symmetric?: boolean;
@@ -862,11 +864,11 @@ export interface BooleanParams {
   regions?: number[];
   /** v1.90（C3 regionRefs additive，default off）：v2 草图行的持久面域选择。
    * 草图驱动布尔与 extrude/revolve 共用同一 profile materializer，语义完全一致：
-   * 严格 `RegionRefV2`（scope/sketchId/regionId/signature/sketchRevision/designHash/
+   * 严格 `RegionRef`（scope/sketchId/regionId/signature/sketchRevision/designHash/
    * paramsVersion:2 全 pin）、与 legacy `regions`/`regionIndex` 互斥、非空/上限 256/
    * regionId 唯一/同一 sketch pins；仅 `paramsVersion=2` 草图行合法；缺省=全部
    * stored regions。严格解析见 shared `validateBooleanRegionRefsV2`。 */
-  regionRefs?: readonly RegionRefV2[];
+  regionRefs?: readonly RegionRef[];
   distance: number;
   operation: "unite" | "subtract";
 }
@@ -889,7 +891,7 @@ export interface LoftParams {
    *  形状可表达；legacy 载荷仍必须携带本键）。 */
   sketchIds?: string[];
   /** v1.90（C3 loft additive，default off）：**有序** v2 截面选择。
-   *  - 每项严格 `RegionRefV2`（唯一 Region 引用 DTO）：canonical `sketchId`/`regionId`、
+   *  - 每项严格 `RegionRef`（唯一 Region 引用 DTO）：canonical `sketchId`/`regionId`、
    *    fully-pinned `scope`、`sketchRevision`/`signature`/`designHash` 全 pin、
    *    `paramsVersion:2`；
    *  - ≥2、上限 `FEATURE_REGION_REFS_MAX_V2=256`、无稀疏数组；
@@ -899,7 +901,7 @@ export interface LoftParams {
    *  - 仅 `paramsVersion=2` 草图行合法（legacy 行引用由后端稳定拒收）；
    *  - 严格解析在 shared `v2-fields.ts`（`parseLoftSectionRefsV2`/
    *    `validateLoftSectionFieldsV2`）；后端消费受 `SKETCH_V2_FEATURE_CONSUME=off` 门控。 */
-  sectionRefs?: readonly RegionRefV2[];
+  sectionRefs?: readonly RegionRef[];
   sections?: number;
   bodyType: "SOLID";
   /** v1.86（ADR-2026-12-04-loft-sweep-new-body）：特征内布尔操作，缺省 `"add"`（旧载荷逐字兼容）。
@@ -968,12 +970,12 @@ export interface SweepParamsBySketch {
   /** 路径草图元素 id（结构引用；首版 legacy 路径草图须恰为一条直线）。 */
   pathSketchId: string;
   /** v1.90（C3 sweep additive，default off）：v2 轮廓草图的单闭合面域选择。
-   *  - **恰 1 项**严格 `RegionRefV2`（全 pin + `paramsVersion:2`；单闭合面域语义）；
+   *  - **恰 1 项**严格 `RegionRef`（全 pin + `paramsVersion:2`；单闭合面域语义）；
    *  - 仅 v2 轮廓草图合法；legacy 轮廓草图携带由后端稳定拒收（legacy 无面域选择键，
    *    不存在与 legacy 字段的互斥对）；
    *  - 缺省且轮廓为 v2 行 = 后端稳定拒收（v2 sweep 不能默认最大面域）；
    *  - 严格解析在 shared `v2-fields.ts`（`validateSweepProfileRegionRefsV2`）。 */
-  profileRegionRefs?: readonly RegionRefV2[];
+  profileRegionRefs?: readonly RegionRef[];
   /** v1.90（C3 sweep additive，default off）：v2 路径草图内的稳定 line 实体引用
    *  （`{sketchId, entityId}` canonical `lbid_`）。仅 v2 路径草图合法；legacy 路径
    *  草图或 v2 行缺本键 = 后端稳定拒收。与 legacy `pathSketchId` 的一致性/代际为
@@ -1002,7 +1004,7 @@ export interface SweepParamsByPath {
   pathSketchId?: never;
   /** v1.90（C3 sweep additive，default off）：v2 轮廓草图的单闭合面域选择；
    * 语义与 `SweepParamsBySketch.profileRegionRefs` 相同，两种路径形态通用。 */
-  profileRegionRefs?: readonly RegionRefV2[];
+  profileRegionRefs?: readonly RegionRef[];
   /** 世界系路径形态不携带 sketch 路径引用（编译期禁止）。 */
   pathRefV2?: never;
   path: SweepPathSpec;
@@ -1106,10 +1108,10 @@ export interface MirrorParams {
   plane?: "XY" | "YZ" | "XZ";
   planeLine?: MirrorPlaneLine;
   faceRef?: LubanTopologyId;
-  /** v1.88（ADR-MAP-16）：镜像平面的 v2 面身份（canonical `FaceRefV2`）。与
+  /** v1.88（ADR-MAP-16）：镜像平面的 v2 面身份（canonical `FaceRef`）。与
    *  plane/planeLine/faceRef 同属「恰一」来源；`faceRefV2` 在场时不得同时给 legacy
    *  `faceRef`（服务端拒收，不静默优先级）。 */
-  faceRefV2?: FaceRefV2;
+  faceRefV2?: FaceRef;
   keepOriginal: true;
   /** v1.48（ADR-0011 切片 2c）：镜像体与上游体的布尔组合——unite（缺省，加入）/
    * subtract（移除）/ intersect（相交）。「新建」（独立体）需多体输出（ADR-0015），
@@ -1361,11 +1363,11 @@ export interface SplitPartParams {
 export interface DraftParams {
   bodyId: string;
   faces: LubanTopologyId[];
-  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。 */
-  faceRefsV2?: FaceRefV2[];
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRef`）。 */
+  faceRefsV2?: FaceRef[];
   neutralFace: LubanTopologyId;
-  /** v1.88：中性面的 v2 面身份（canonical `FaceRefV2`）；与 `neutralFace` 双读。 */
-  neutralFaceRefV2?: FaceRefV2;
+  /** v1.88：中性面的 v2 面身份（canonical `FaceRef`）；与 `neutralFace` 双读。 */
+  neutralFaceRefV2?: FaceRef;
   pullDirection: "X" | "Y" | "Z";
   angleDeg: number;
   addStep?: boolean;
@@ -1373,9 +1375,9 @@ export interface DraftParams {
 
 export interface MoveFaceParams {
   faces: LubanTopologyId[];
-  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRef`）。
    *  与 legacy `faces` 双读；v2 在场时以 v2 为准，长度不匹配/失效 fail-closed。 */
-  faceRefsV2?: FaceRefV2[];
+  faceRefsV2?: FaceRef[];
   /** 单一距离广播到全部选中面（与 distancesMm 互斥）。 */
   distanceMm?: number;
   /** v1.46：逐面距离（长度必须等于 faces；与 distanceMm 互斥；各值非零有限）。 */
@@ -1436,9 +1438,9 @@ export interface FaceExtrudeParams {
   bodyId: string;
   /** 面引用；`noOpEvidence`（源已验证零几何变化）时可为空，求值器不解析。 */
   faceRef?: LubanTopologyId;
-  /** v1.88（ADR-MAP-16）：轮廓面的 v2 身份（canonical `FaceRefV2`）。与 `faceRef`
+  /** v1.88（ADR-MAP-16）：轮廓面的 v2 身份（canonical `FaceRef`）。与 `faceRef`
    *  双读；v2 在场时以 v2 为准，失效 fail-closed。 */
-  faceRefV2?: FaceRefV2;
+  faceRefV2?: FaceRef;
   operation: "add" | "remove" | "intersect";
   endBound: Extract<ExtrudeEndBound, "blind" | "throughAll">;
   depthMm?: number;
@@ -1478,9 +1480,9 @@ export interface FilletEdgeRef {
   /** v1.65（ADR-0015 B6.1）：多目标 fillet/chamfer 的边归属 bodyKey（getBodies[].bodyKey）。
    *  单目标旧载荷省略；多目标载荷必须逐边给出，禁止按边 id 在多个 body 间猜。 */
   bodyKey?: string;
-  /** v1.88（ADR-MAP-16）：边的 v2 身份（canonical `EdgeRefV2`；ID-only + pinned scope，
+  /** v1.88（ADR-MAP-16）：边的 v2 身份（canonical `EdgeRef`；ID-only + pinned scope，
    *  bodyId 已含在其中）。与 `edge` 双读；v2 在场时以 v2 为准，失效 fail-closed。 */
-  edgeRefV2?: EdgeRefV2;
+  edgeRefV2?: EdgeRef;
 }
 
 export interface FilletParams {
@@ -1550,9 +1552,9 @@ export interface ShellParams {
    *  - `defaultDistance` 保持必填物化快照；仅 length/number/any 类型变量可用；错误零变更。 */
   defaultDistanceExpression?: string;
   faces: LubanTopologyId[];
-  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRefV2`）。
+  /** v1.88（ADR-MAP-16）：与 `faces` 等长、同序的 v2 面身份（canonical `FaceRef`）。
    *  与 legacy `faces` 双读；v2 在场时以 v2 为准，长度不匹配/失效 fail-closed。 */
-  faceRefsV2?: FaceRefV2[];
+  faceRefsV2?: FaceRef[];
   distances: number | number[];
 }
 
@@ -1589,11 +1591,11 @@ export interface RevolveParams {
   regions?: number[];
   /** v1.90（C3 regionRefs additive，default off）：v2 草图行的持久面域选择；语义与
    * `ExtrudeParams.regionRefs` 完全一致（同一严格 parser/materializer/失败码）：
-   * 严格 `RegionRefV2`（scope/sketchId/regionId/signature/sketchRevision/designHash/
+   * 严格 `RegionRef`（scope/sketchId/regionId/signature/sketchRevision/designHash/
    * paramsVersion:2 全 pin）、与 legacy `regions`/`regionIndex` 互斥、非空/上限 256/
    * regionId 唯一/同一 sketch pins；仅 `paramsVersion=2` 草图行合法；缺省=全部
    * stored regions。严格解析见 shared `validateRevolveRegionRefsV2`。 */
-  regionRefs?: readonly RegionRefV2[];
+  regionRefs?: readonly RegionRef[];
   /** Legacy 草图行（`paramsVersion` 缺失/1）的轴：草图内 line 实体数字 id。语义逐字不变。
    * v1.90 起与 `axisRefV2` 恰一；v2 草图行拒收本字段。 */
   axis?: { sketchEntityId: number };
@@ -1848,7 +1850,7 @@ export interface SketchPointDto { x: number; y: number }
  * - `point` + `index`：spline 拟合点 index（T2 = 端点拟合点 0/1）。
  * - `handle` + `index`：spline 控制点（0..3，三次贝塞尔句柄）。
  * - `origin`：草图原点（服务端归一化为隐藏锁定点，不占可见实体）。 */
-export type SketchRef =
+export type SketchSubEntityRef =
   | number
   | { entity: number; part: "start" | "end" | "center" }
   | { entity: number; part: "point"; index: number }
@@ -1973,7 +1975,7 @@ export interface SketchConstraintDto {
    *   arc+arc：线=平行 ±w/2，弧=同心径向间距 w/2）。
    */
   slotMode?: "concentric" | "ring";
-  id: number; refs: SketchRef[]; value?: number; driven?: boolean;
+  id: number; refs: SketchSubEntityRef[]; value?: number; driven?: boolean;
   /** v1.71（ADR-0020）：表达式（设计意图）；存在时后端求值并覆盖 value（求解输入）。
    * 仅可编辑尺寸种类 length/distance/radius/diameter/angle/slotWidth 允许（v1.84 增
    * slotWidth，长度类）；旧载荷无此键。 */
@@ -3079,7 +3081,7 @@ export abstract class LubanFeatureRpcInterface extends RpcInterface {
    * （T6.6 连通冒烟实证：解析退化为接口名 "features"）。同 LubanRpcInterface 惯例。
    */
   public static interfaceName = "LubanFeatureRpcInterface";
-  public static interfaceVersion = "1.94.0";
+  public static interfaceVersion = "1.95.0";
 
   /** 前端消费方入口（同 LubanRpcInterface.getClient 模式） */
   public static getClient(): LubanFeatureRpcInterface {

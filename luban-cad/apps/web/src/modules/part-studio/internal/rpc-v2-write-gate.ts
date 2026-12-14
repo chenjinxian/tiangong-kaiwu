@@ -38,8 +38,8 @@ import {
   computeParamsDigest,
   isParamsDigest,
   parseFeatureInstanceId,
-  parsePersistentRefV2,
-  PersistentRefV2Error,
+  parsePersistentRef,
+  PersistentRefError,
   validateBodyRefV2Fields,
   validateFaceRefsV2Alignment,
   validateLoftSectionFieldsV2,
@@ -48,8 +48,8 @@ import {
 } from '@luban-cad/shared';
 import type {
   BodyRef,
-  EdgeRefV2,
-  FaceRefV2,
+  EdgeRef,
+  FaceRef,
   FeatureOp,
   LubanTopologyId,
 } from '@luban-cad/shared';
@@ -160,7 +160,7 @@ function sharedIssueToWriteIssue(issue: {
  * 的唯一纯函数入口。
  *
  * 语义（fail-closed，绝不合成回退 ID）：
- * - 只接受读面已经给出的 canonical `EdgeRefV2`/`FaceRefV2` 与 `BodyInfo.bodyId`；
+ * - 只接受读面已经给出的 canonical `EdgeRef`/`FaceRef` 与 `BodyInfo.bodyId`；
  * - **不**把 legacy `{nodeId,entityId}`/`bodyKey`/ECInstanceId/index/nearest 猜成
  *   v2 id，也不生成任何新 ID；
  * - 目标集合必须整体可 canonical 化：任一 legacy-only 条目 → `ref-missing`；
@@ -294,11 +294,11 @@ export function canonicalBodyTargetRefs(
   return { ok: true, value: out };
 }
 
-/** canonical FilletEdgeRef 目标（legacy `edge` 定位句柄 + canonical `EdgeRefV2`）。 */
+/** canonical FilletEdgeRef 目标（legacy `edge` 定位句柄 + canonical `EdgeRef`）。 */
 export interface CanonicalEdgeTargetRef {
   readonly edge: LubanTopologyId;
   readonly bodyKey?: string;
-  readonly edgeRefV2: EdgeRefV2;
+  readonly edgeRefV2: EdgeRef;
 }
 
 export interface CanonicalizeEdgeTargetsOptions {
@@ -308,7 +308,7 @@ export interface CanonicalizeEdgeTargetsOptions {
 }
 
 /** document/workspace 身份键（task 口径：document token + typed workspace）。 */
-function edgeScopeKey(ref: EdgeRefV2): string {
+function edgeScopeKey(ref: EdgeRef): string {
   return [
     ref.scope.documentRef.documentToken,
     ref.scope.workspaceRef.workspaceId,
@@ -352,14 +352,14 @@ export function canonicalEdgeTargetRefs(
       firstLegacyPath ??= `${entryPath}.edgeRefV2`;
       continue;
     }
-    let parsed: EdgeRefV2;
+    let parsed: EdgeRef;
     try {
-      const ref = parsePersistentRefV2(entry.edgeRefV2, `${entryPath}.edgeRefV2`);
+      const ref = parsePersistentRef(entry.edgeRefV2, `${entryPath}.edgeRefV2`);
       if (ref.kind !== 'edge')
         return targetIssue('web-v2/ref-kind-unsupported', `${entryPath}.edgeRefV2.kind`, `expected an edge ref, received ${ref.kind}`);
       parsed = ref;
     } catch (error) {
-      if (error instanceof PersistentRefV2Error) {
+      if (error instanceof PersistentRefError) {
         return {
           ok: false,
           issue: rpcV2WriteIssue('web-v2/ref-invalid', error.path || `${entryPath}.edgeRefV2`, error.message),
@@ -439,7 +439,7 @@ export function firstWriteSeedEdgeTargets(
 }
 
 export interface CanonicalFaceTargetRefs {
-  readonly faceRefsV2: readonly FaceRefV2[];
+  readonly faceRefsV2: readonly FaceRef[];
 }
 
 /**
@@ -644,7 +644,7 @@ export function evaluateRpcV2EditGate(input: RpcV2EditGateInput): RpcV2EditGate 
     return blockedWithIssue(rpcV2WriteIssue(
       'rpc-v2/invalid-id',
       'featureInstanceId',
-      error instanceof PersistentRefV2Error ? error.message : 'invalid FeatureInstanceId',
+      error instanceof PersistentRefError ? error.message : 'invalid FeatureInstanceId',
     ));
   }
   if (refVersion !== 2) {
@@ -750,7 +750,7 @@ export function evaluateRpcV2CreateGate(input: RpcV2CreateGateInput): RpcV2Creat
 
 /**
  * 创建载荷的 v2 目标引用校验（enforce/shadow 共用）：
- * - fillet/chamfer：`edges` 必须整体是 canonical `EdgeRefV2`（legacy-only/
+ * - fillet/chamfer：`edges` 必须整体是 canonical `EdgeRef`（legacy-only/
  *   混排/缺 bodyKey 各自稳定拒收）；
  * - shell：`faces` 与 `faceRefsV2` 必须等长同序且共享单一 canonical scope；
  * - extrude/revolve：`mergeScope` 若在场则每个 BodyRef 必须是 v2（bodyKey 非空）；

@@ -17,8 +17,8 @@ import type {
   QueryPersistentRef,
   QueryRefScope,
   QuerySpec,
-  RefScope,
   StableId,
+  UnpinnedRefScope,
 } from '@luban-cad/shared';
 import {
   checkSelectionCardinality,
@@ -45,7 +45,7 @@ import {
 // Fixtures
 // =============================================================================
 
-const scope: RefScope = {
+const scope: UnpinnedRefScope = {
   documentRef: { documentToken: 'doc_1' as DocumentToken },
   workspaceRef: { workspaceId: 'ws_1' as StableId },
   versionRef: { kind: 'pinned', changesetId: 'cs_1' },
@@ -446,7 +446,7 @@ describe('fail-closed identity diagnostics', () => {
     const incomplete = {
       documentRef: { documentToken: 'doc_1' },
       workspaceRef: { workspaceId: 'ws_1' },
-    } as unknown as RefScope;
+    } as unknown as UnpinnedRefScope;
 
     const result = mapSelectionRef(incomplete, resolvedEntry(faceSelection(), faceResolved()));
     expectFailureCode(result, MODELING_SELECTION_DIAGNOSTIC_CODES.invalidScope);
@@ -821,7 +821,7 @@ describe('display-only reverse projection', () => {
 
 describe('purity and selection authority', () => {
   it('does not mutate frozen inputs and is deterministic', () => {
-    const frozenScope: RefScope = Object.freeze({
+    const frozenScope: UnpinnedRefScope = Object.freeze({
       documentRef: Object.freeze({ documentToken: 'doc_1' as DocumentToken }),
       workspaceRef: Object.freeze({ workspaceId: 'ws_1' as StableId }),
       versionRef: Object.freeze({ kind: 'pinned' as const, changesetId: 'cs_1' }),
@@ -889,7 +889,7 @@ describe('mapSelectionRef — v2 design-nominal selection kinds', () => {
   const entityId = `lbid_${'2'.repeat(32)}`;
   const vertexId = `lbid_${'3'.repeat(32)}`;
 
-  it('sketchV2Entity → shared sketchEntity PersistentRef', () => {
+  it('sketchV2Entity → shared sketchEntity UnpinnedPersistentRef', () => {
     const result = mapSelectionRef(scope, {
       selection: selectionOf('sketchV2Entity', {
         sketchId,
@@ -907,7 +907,7 @@ describe('mapSelectionRef — v2 design-nominal selection kinds', () => {
     });
   });
 
-  it('sketchV2Vertex → shared sketchVertex PersistentRef', () => {
+  it('sketchV2Vertex → shared sketchVertex UnpinnedPersistentRef', () => {
     const result = mapSelectionRef(scope, {
       selection: selectionOf('sketchV2Vertex', {
         sketchId,
@@ -938,7 +938,7 @@ describe('mapSelectionRef — v2 design-nominal selection kinds', () => {
     );
   });
 
-  it('sketchV2Constraint has no PersistentRef (unsupported, even with a resolved identity)', () => {
+  it('sketchV2Constraint has no UnpinnedPersistentRef (unsupported, even with a resolved identity)', () => {
     expectFailureCode(
       mapSelectionRef(scope, {
         selection: selectionOf('sketchV2Constraint', { sketchId }),

@@ -70,7 +70,7 @@ describe('modeling module entry points', () => {
 
   it('loads query as an entry and parses a persistent ref', async () => {
     const query = await import('./query.js');
-    const ref = query.parsePersistentRef({
+    const ref = query.parseQueryPersistentRef({
       kind: 'body',
       scope: {
         documentId: 'doc-1',

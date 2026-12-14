@@ -95,14 +95,14 @@ import {
   type ParamValue as UnifiedParamValue,
   validateParamValue,
 } from "./params.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   diagnostic,
-  parsePersistentRef,
+  parseQueryPersistentRef,
   parseQuerySpec,
   type QueryDiagnostic,
   type QuerySpec,
-  sha256Hex,
-  stableStringify,
 } from "./query.js";
 
 // =============================================================================
@@ -397,7 +397,7 @@ export function computeOpContractHash(op: unknown): string {
     failure: parsed.failure,
     kernelCapability: parsed.kernelCapability,
   };
-  return `${RECIPE_HASH_PREFIX}${sha256Hex(stableStringify(canonical))}`;
+  return `${RECIPE_HASH_PREFIX}${sha256Hex(stableStringifyJson(canonical))}`;
 }
 
 // =============================================================================
@@ -615,7 +615,7 @@ function assertStrictParamReferences(value: UnifiedParamValue, path: string): vo
       return;
     case "reference":
       try {
-        parsePersistentRef(value.value, `${path}.value`);
+        parseQueryPersistentRef(value.value, `${path}.value`);
       } catch (error) {
         fail(
           "recipe/invalid-ref",
@@ -1067,7 +1067,7 @@ function hashRecipeContent(content: ParsedRecipeContent): string {
       })),
     registryPins: content.registryPins,
   };
-  return `${RECIPE_HASH_PREFIX}${sha256Hex(stableStringify(canonical))}`;
+  return `${RECIPE_HASH_PREFIX}${sha256Hex(stableStringifyJson(canonical))}`;
 }
 
 /**
@@ -1278,7 +1278,7 @@ export interface RecipeCompileResult {
 
 /** Deterministic digest of a compiled plan (stable across map/key order). */
 export function computeRecipePlanDigest(plan: CompiledRecipePlan): string {
-  return `${RECIPE_PLAN_DIGEST_PREFIX}${sha256Hex(stableStringify(plan))}`;
+  return `${RECIPE_PLAN_DIGEST_PREFIX}${sha256Hex(stableStringifyJson(plan))}`;
 }
 
 function parseOpRegistry(registry: unknown): Map<string, OpDefinition> {

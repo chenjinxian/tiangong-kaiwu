@@ -5,10 +5,14 @@
  * Unified modeling-contract export (B-06a).
  *
  * Canonical boundary choices:
- * - `RefScope` / `PersistentRef` / `PersistentRefKind` are the identity
- *   contract (`identity.ts`). The parallel query shapes are exported with a
- *   `Query*` prefix (`QueryRefScope`, `QueryPersistentRef`,
- *   `QueryPersistentRefKind`).
+ * - `PersistedRefScope` / `PersistentRef` / `PersistentRefKind` are the
+ *   identity contract (`identity.ts`). `unpinned-identity.ts` carries the
+ *   historical ID-only v1 read surface and `legacy-identity.ts` the read-only
+ *   storage decode. Query-owned shapes keep their own `Query*` names
+ *   (`QueryRefScope`, `QueryPersistentRef`, `QueryPersistentRefKind`).
+ * - The identity-domain sketch-vertex role is `SketchVertexRefRole`; the
+ *   sketch-IR `SketchVertexRole` is a separate vocabulary and is re-exported
+ *   explicitly below (RT-16).
  * - `Dimension` / `Unit` / `Quantity` are the params contract. The
  *   parser-local expression-v2 `dimensionEquals` is exported as
  *   `expressionV2DimensionEquals`.
@@ -48,8 +52,10 @@ export type {
   PinnedVersionRef,
   VersionRef,
   ConfigContext,
-  RefScope,
-  SketchVertexRole,
+  SketchVertexRefRole,
+  PersistedWorkspaceRef,
+  PersistedRefScope,
+  InheritRefScope,
   BodyIdRef,
   FaceRef,
   EdgeRef,
@@ -60,107 +66,38 @@ export type {
   RegionRef,
   PartRef,
   FeatureRef,
-  SketchIdRef,
+  SketchRef,
   SketchEntityRef,
   SketchVertexRef,
   MateConnectorRef,
   PersistentRef,
   PersistentRefKind,
-  NamingErrorCode,
-  ResolutionDiagnostic,
-  ResolvedTarget,
-  ResolvedResolution,
-  StaleResolution,
-  AmbiguousResolution,
-  UnsupportedRefReason,
-  UnsupportedResolution,
-  RefResolution,
-  CardinalitySpec,
-  CardinalityEvaluation,
-  IdentityRecordState,
-  StableIdLifecycleRecord,
-  StableIdAllocationCheck,
-  LegacyBodyRef,
-  LegacyRegionRef,
-  LegacySketchEntityRef,
-  LegacyTopologyRef,
-  LegacyLubanTopologyIdRef,
-  LegacyFilletEdgeRef,
-  LegacyFeatureStableIdRef,
-  LegacyFeatureFederationGuidRef,
-  LegacyFeatureTreeIdRef,
-  LegacyRef,
-  LegacyRefKind,
-  VerifiedLegacyProvenanceSource,
-  LegacyProvenanceSource,
-  LegacyMappingEvidence,
-  LegacyRefProvenance,
-  LegacyUnresolvedReason,
-  LegacyClassification,
-  RefScopeErrorReason,
-} from "./identity.js";
-export {
-  FORBIDDEN_LEGACY_IDENTITY_FIELDS,
-  PERSISTENT_REF_KINDS,
-  RESERVED_IDENTITY_NAMES,
-  RefScopeContractError,
-  isOpaquePersistentId,
-  isPersistentRef,
-  isReservedIdentityName,
-  isRefScope,
-  isStrictRefScope,
-  parseStrictRefScope,
-  assertPersistentRef,
-  makeResolvedResolution,
-  makeStaleResolution,
-  makeAmbiguousResolution,
-  makeUnsupportedResolution,
-  isResolvedResolution,
-  SINGULAR_CARDINALITY,
-  evaluateCardinality,
-  checkStableIdAllocation,
-  classifyLegacyRef,
-} from "./identity.js";
-
-// =============================================================================
-// identity-v2 — hardened B1 NAMING shared slice
-// =============================================================================
-
-export type {
-  PersistentRefV2ErrorCode,
-  PersistedWorkspaceRef,
-  PersistedRefScope,
-  InheritRefScope,
-  BodyIdRefV2,
-  FaceRefV2,
-  EdgeRefV2,
-  VertexRefV2,
-  PlaneRefV2,
-  CurveRefV2,
-  SurfaceRefV2,
-  RegionRefV2,
-  PartRefV2,
-  FeatureRefV2,
-  SketchRefV2,
-  SketchEntityRefV2,
-  SketchVertexRefV2,
-  MateConnectorRefV2,
-  PersistentRefV2,
-  PersistentRefV2Kind,
-  LegacyPersistentRefV1,
+  PersistentRefErrorCode,
   TopologyKind,
   TopologyBindingState,
   TopologyBindingCandidate,
   TopologyBinding,
   TopologyBindingQuery,
   TopologyBindingResolution,
-} from "./identity-v2.js";
+  CardinalitySpec,
+  CardinalityEvaluation,
+} from "./identity.js";
 export {
+  FORBIDDEN_LEGACY_IDENTITY_FIELDS,
+  PERSISTENT_REF_KINDS,
+  RESERVED_IDENTITY_NAMES,
+  WORKSPACE_KINDS,
+  SINGULAR_CARDINALITY,
   CANONICAL_STABLE_ID_PREFIX,
   CANONICAL_STABLE_ID_PATTERN,
-  PERSISTENT_REF_V2_KINDS,
-  PersistentRefV2Error,
+  PersistentRefError,
+  isOpaquePersistentId,
+  isReservedIdentityName,
   isCanonicalStableId,
+  isPersistedRefScope,
+  isPersistentRef,
+  isTopologyBinding,
+  evaluateCardinality,
   parseStableId,
   parseDocumentToken,
   parseWorkspaceId,
@@ -179,19 +116,105 @@ export {
   parseSketchVertexId,
   parseMateConnectorId,
   parsePersistedRefScope,
-  isPersistedRefScope,
   materializeInheritScope,
   assertRefScopeCompatible,
-  parsePersistentRefV2,
-  isPersistentRefV2,
-  parseRegionRefV2,
-  serializePersistentRefV2,
-  deserializePersistentRefV2,
+  parsePersistentRef,
+  parseRegionRef,
+  serializePersistentRef,
+  deserializePersistentRef,
   parseTopologyBindingCandidate,
   parseTopologyBinding,
-  isTopologyBinding,
   resolveTopologyBinding,
-} from "./identity-v2.js";
+} from "./identity.js";
+
+// =============================================================================
+// unpinned-identity — historical ID-only v1 read surface (no silent upgrade)
+// =============================================================================
+
+export type {
+  UnpinnedRefScope,
+  UnpinnedRefScopeErrorReason,
+  UnpinnedBodyIdRef,
+  UnpinnedFaceRef,
+  UnpinnedEdgeRef,
+  UnpinnedVertexRef,
+  UnpinnedPlaneRef,
+  UnpinnedCurveRef,
+  UnpinnedSurfaceRef,
+  UnpinnedRegionRef,
+  UnpinnedPartRef,
+  UnpinnedFeatureRef,
+  UnpinnedSketchIdRef,
+  UnpinnedSketchEntityRef,
+  UnpinnedSketchVertexRef,
+  UnpinnedMateConnectorRef,
+  UnpinnedPersistentRef,
+  UnpinnedPersistentRefKind,
+  NamingErrorCode,
+  ResolutionDiagnostic,
+  ResolvedTarget,
+  ResolvedResolution,
+  StaleResolution,
+  AmbiguousResolution,
+  UnsupportedRefReason,
+  UnsupportedResolution,
+  RefResolution,
+  IdentityRecordState,
+  StableIdLifecycleRecord,
+  StableIdAllocationCheck,
+} from "./unpinned-identity.js";
+export {
+  UNPINNED_PERSISTENT_REF_KINDS,
+  UnpinnedRefScopeContractError,
+  isUnpinnedRefScope,
+  parseStrictUnpinnedRefScope,
+  isStrictUnpinnedRefScope,
+  isUnpinnedPersistentRef,
+  assertUnpinnedPersistentRef,
+  makeResolvedResolution,
+  makeStaleResolution,
+  makeAmbiguousResolution,
+  makeUnsupportedResolution,
+  isResolvedResolution,
+  checkStableIdAllocation,
+} from "./unpinned-identity.js";
+
+// =============================================================================
+// legacy-identity — read-only legacy storage decode (X-41; never writes)
+// =============================================================================
+
+export type {
+  LegacyBodyRef,
+  LegacyRegionRef,
+  LegacySketchEntityRef,
+  LegacyTopologyRef,
+  LegacyLubanTopologyIdRef,
+  LegacyFilletEdgeRef,
+  LegacyFeatureStableIdRef,
+  LegacyFeatureFederationGuidRef,
+  LegacyFeatureTreeIdRef,
+  LegacyRef,
+  LegacyRefKind,
+  LegacyPersistentRef,
+  VerifiedLegacyProvenanceSource,
+  LegacyProvenanceSource,
+  LegacyMappingEvidence,
+  LegacyRefProvenance,
+  LegacyUnresolvedReason,
+  LegacyClassification,
+} from "./legacy-identity.js";
+export { classifyLegacyRef } from "./legacy-identity.js";
+
+// =============================================================================
+// sketch-ir — explicit sketch-IR role export (RT-16)
+// =============================================================================
+//
+// `SketchVertexRole` is the sketch-IR vocabulary and is distinct from the
+// identity-domain `SketchVertexRefRole` above. The explicit re-export names
+// the same symbol as the `export * from "./sketch-ir.js"` below, so it wins
+// over the wildcard without a duplicate-export error.
+
+export type { SketchVertexRole } from "./sketch-ir.js";
 
 // =============================================================================
 // params — canonical dimension/unit/quantity/expression contract
@@ -371,7 +394,7 @@ export {
 } from "./expression-v2.js";
 
 // =============================================================================
-// query — compiled query/selection contract (aliased scope/ref names)
+// query — compiled query/selection contract (query-owned Query* ref names)
 // =============================================================================
 
 export type {
@@ -384,7 +407,7 @@ export type {
   GeometryOpId,
   QueryNodeId,
   OutputRevisionId,
-  RefScope as QueryRefScope,
+  QueryRefScope,
   SnapshotToken,
   BodyPersistentRef,
   TopologyPersistentRef,
@@ -395,8 +418,8 @@ export type {
   SketchPersistentRef,
   SketchEntityPersistentRef,
   SketchVertexPersistentRef,
-  PersistentRef as QueryPersistentRef,
-  PersistentRefKind as QueryPersistentRefKind,
+  QueryPersistentRef,
+  QueryPersistentRefKind,
   QueryEntityKind,
   QueryBodyKind,
   QueryGeometryKind,
@@ -455,14 +478,13 @@ export type {
 export {
   QueryContractError,
   diagnostic,
-  parseRefScope,
-  parsePersistentRef,
+  parseQueryRefScope,
+  parseQueryPersistentRef,
   parseEntityPredicate,
   parsePropagationRule,
   parseQuerySpec,
   canonicalizeQueryValue,
   stableStringify,
-  sha256Hex,
   assertUniqueQueryNodeIds,
   queryHashFor,
   describeQuerySpec,
@@ -484,6 +506,7 @@ export {
   cardinalityFor,
   isConsumableQueryResolution,
 } from "./query.js";
+export { sha256Hex } from "./sha256.js";
 
 // =============================================================================
 // query-v2 — Q-1/Q-2 hardened QuerySpecV2, selection v2 and anchor bindings
@@ -732,12 +755,12 @@ export {
   versionIdFromPinnedVersionRef,
   configContextFromQueryConfigContextId,
   queryConfigContextIdFromConfigContext,
-  refScopeFromQueryScope,
-  queryScopeFromIdentityScope,
+  unpinnedRefScopeFromQueryScope,
+  queryScopeFromUnpinnedRefScope,
   queryRoleFromIdentityRole,
   identityRoleFromQueryRole,
-  toIdentityPersistentRef,
-  fromIdentityPersistentRef,
+  toUnpinnedPersistentRef,
+  fromUnpinnedPersistentRef,
   toParamsQuantity,
   fromParamsQuantity,
   evaluatePersistedExpressionV2,

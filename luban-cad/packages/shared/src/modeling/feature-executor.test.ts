@@ -36,7 +36,7 @@ import type {
   ParamValue,
 } from './feature.js';
 import type {
-  PersistentRef,
+  QueryPersistentRef,
   QuerySpec,
   SelectionInput,
   SelectionSpec,
@@ -55,8 +55,8 @@ const scope = {
   configContextId: 'config-default',
 };
 
-const bodyRef = (id: string): PersistentRef => ({ kind: 'body', scope, id });
-const faceRef = (bodyId: string, id: string): PersistentRef => ({
+const bodyRef = (id: string): QueryPersistentRef => ({ kind: 'body', scope, id });
+const faceRef = (bodyId: string, id: string): QueryPersistentRef => ({
   kind: 'face',
   scope,
   bodyId,

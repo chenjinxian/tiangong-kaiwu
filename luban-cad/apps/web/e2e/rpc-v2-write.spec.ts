@@ -51,7 +51,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import {
   computeParamsDigest,
-  type EdgeRefV2,
+  type EdgeRef,
   type FeatureOp,
   type FeatureOpResult,
   type FeatureTreeEntry,
@@ -1104,7 +1104,7 @@ test.describe('RPC v2 write enforce (true stack)', () => {
     expect(envelope, 'seed write must persist one ParamsEnvelope').toBeTruthy();
     const persisted = envelopeParamsOf(envelope) as {
       radius?: number;
-      edges?: Array<{ edge?: unknown; bodyKey?: string; edgeRefV2?: EdgeRefV2 }>;
+      edges?: Array<{ edge?: unknown; bodyKey?: string; edgeRefV2?: EdgeRef }>;
     };
     const edgeRef = persisted.edges?.[0]?.edgeRefV2;
     expect(edgeRef, 'backend must persist a canonical edgeRefV2 in the same txn').toBeTruthy();

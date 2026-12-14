@@ -5,7 +5,7 @@
  * v1.90 additive C4 v1→v2 sketch migration RPC contract (Owner 2026-12-09;
  * default-off, CCB pending).
  *
- * Shared-only tests: method presence on the current 1.94.0 train (version
+ * Shared-only tests: method presence on the current 1.95.0 train (version
  * unchanged), strict HITL apply-request parsing (confirm:true, canonical
  * reportHash, known scope only, no unknown keys/accessors), verify-request
  * parsing, and the dry-run report validator (counts consistency, stable item
@@ -187,8 +187,8 @@ function reportFixture(): SketchMigrationReport {
 }
 
 describe("v1.90 C4 migration RPC contract", () => {
-  it("declares the three additive methods on the current 1.94.0 train", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("declares the three additive methods on the current 1.95.0 train", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
     for (const method of [
       "getSketchV2MigrationReport",
       "applySketchV2Migration",

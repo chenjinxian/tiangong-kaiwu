@@ -23,7 +23,7 @@
  * value；`nextDriven=false` **删除** `driven` 键（不写 false，与 shared/
  * ScenarioReplay「仅 true 才携带」口径一致）。
  */
-import type { SketchConstraintDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchSubEntityRef } from '@luban-cad/shared';
 import { EDITABLE_CONSTRAINT_KINDS } from '../../internal/sketch-dimension-value.js';
 import type { SketchPick } from './sketch-constraint-logic.js';
 
@@ -136,13 +136,13 @@ function equivalentSingleKind(a: EditableDimensionKind, b: EditableDimensionKind
 }
 
 /** 引用指向的实体 id（数字=整实体；结构化 ref=entity；origin 无实体）。 */
-function refEntityId(ref: SketchRef): number | undefined {
+function refEntityId(ref: SketchSubEntityRef): number | undefined {
   if (typeof ref === 'number') return ref;
   return 'entity' in ref ? ref.entity : undefined;
 }
 
 /** 引用归一化文本（数字 → entity:<id>；结构化 → entity:<id>:<part>[:index]）。 */
-function normalizedRef(ref: SketchRef): string {
+function normalizedRef(ref: SketchSubEntityRef): string {
   if (typeof ref === 'number') return `entity:${ref}`;
   if ('origin' in ref) return 'origin';
   const index = 'index' in ref ? `:${ref.index}` : '';
@@ -150,7 +150,7 @@ function normalizedRef(ref: SketchRef): string {
 }
 
 /** 两引用顺序无关的规范化相等（distance/angle 槽位；origin 参与比较）。 */
-function sameRefPair(a: readonly SketchRef[], b: readonly SketchRef[]): boolean {
+function sameRefPair(a: readonly SketchSubEntityRef[], b: readonly SketchSubEntityRef[]): boolean {
   const [a0, a1, b0, b1] = [a[0], a[1], b[0], b[1]];
   if (a0 === undefined || a1 === undefined || b0 === undefined || b1 === undefined) return false;
   const [na0, na1, nb0, nb1] = [normalizedRef(a0), normalizedRef(a1), normalizedRef(b0), normalizedRef(b1)];
@@ -197,7 +197,7 @@ export function withConstraintDriven(
  */
 export function findExistingDimensionConstraint(
   constraints: readonly SketchConstraintDto[],
-  completion: { kind: EditableDimensionKind; refs: readonly SketchRef[] },
+  completion: { kind: EditableDimensionKind; refs: readonly SketchSubEntityRef[] },
 ): ExistingDimensionConstraint | undefined {
   let best: ExistingDimensionConstraint | undefined;
   for (const constraint of constraints) {

@@ -53,14 +53,15 @@
  *
  * No clock, randomness, locale, network or Node-specific crypto is used.
  * `now` is an explicit server-supplied logical millisecond value; `sha256Hex`
- * and `stableStringify` come from the existing pure query contract.
+ * and `stableStringifyJson` come from the neutral canonical-JSON/SHA-256
+ * primitives.
  */
 
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   parseSnapshotToken,
-  sha256Hex,
   type SnapshotToken,
-  stableStringify,
 } from "./query.js";
 
 // =============================================================================
@@ -733,7 +734,7 @@ export interface HitlPlanInput {
 
 export function computePlanDigest(input: HitlPlanInput): string {
   return sha256Hex(
-    stableStringify({
+    stableStringifyJson({
       opId: input.opId,
       action: input.action,
       payloadHash: input.payloadHash,
@@ -745,7 +746,7 @@ export function computePlanDigest(input: HitlPlanInput): string {
 
 /** Deterministic payload digest helper (raw SHA-256 hex). */
 export function hashSecurityPayload(payload: unknown): string {
-  return sha256Hex(stableStringify(payload === undefined ? null : payload));
+  return sha256Hex(stableStringifyJson(payload === undefined ? null : payload));
 }
 
 /** Client use of a previously previewed confirmation. */
@@ -857,7 +858,7 @@ export function appendAuditEntry(
   };
   const entry: AuditRecord = {
     ...body,
-    entryHash: sha256Hex(stableStringify(body)),
+    entryHash: sha256Hex(stableStringifyJson(body)),
   };
   return deepFreeze(entry);
 }
@@ -918,7 +919,7 @@ export function verifyAuditChain(entries: unknown): AuditChainVerification {
       issues.push({ index, reason: "broken-prev-hash" });
     }
     const { entryHash, ...body } = entry;
-    if (sha256Hex(stableStringify(body)) !== entryHash) {
+    if (sha256Hex(stableStringifyJson(body)) !== entryHash) {
       issues.push({ index, reason: "entry-hash-mismatch" });
     }
     prevHash = typeof entry.entryHash === "string" ? entry.entryHash : null;
@@ -1692,7 +1693,7 @@ type AuthorizeResult =
 
 function digestOfDocument(document: MutableDocument): string {
   return sha256Hex(
-    stableStringify({
+    stableStringifyJson({
       tenantId: document.scope.tenantId,
       documentRef: document.scope.documentRef,
       workspaceRef: document.scope.workspaceRef ?? null,
@@ -1864,7 +1865,7 @@ export class SecurityKernel {
       });
     }
 
-    if (stableStringify(request.scope) !== stableStringify(document.scope)) {
+    if (stableStringifyJson(request.scope) !== stableStringifyJson(document.scope)) {
       return securityFailure("ScopeMismatch", {
         receivedScope: request.scope,
         documentScope: document.scope,

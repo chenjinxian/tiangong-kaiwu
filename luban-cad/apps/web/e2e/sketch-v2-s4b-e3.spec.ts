@@ -95,7 +95,7 @@ import { dirname, resolve } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import {
   parseSketchV2OutputReadResultV1,
-  type RegionRefV2,
+  type RegionRef,
   type SketchDesignV2Read,
   type SketchOutputStateV1,
   type SketchPoint2,
@@ -891,14 +891,14 @@ async function waitOutputUnavailable(
   throw new Error(`${label}: expected unavailable output reason ${expectedReason} (last=${last})`);
 }
 
-function fullPinRefsOf(ready: SketchV2OutputReadReady): RegionRefV2[] {
+function fullPinRefsOf(ready: SketchV2OutputReadReady): RegionRef[] {
   const refs = regionRefsFromOutput(ready);
   expect(refs.length, 'ready output must yield at least one full-pin RegionRef').toBeGreaterThanOrEqual(1);
   return refs;
 }
 
 function expectFullPinRegionRef(
-  ref: RegionRefV2,
+  ref: RegionRef,
   ready: SketchV2OutputReadReady,
   design: SketchDesignV2Read,
   label: string,
@@ -2564,7 +2564,7 @@ test.describe('S4b product E3: output ON, Transform/Midline, RegionRefV2 extrude
       let extrudeVolume = 0;
       let extrudeRegionArea = 0;
       let extrudeOutputRevision = 0;
-      let persistedExtrudeRegionRef: RegionRefV2 | undefined;
+      let persistedExtrudeRegionRef: RegionRef | undefined;
       if (!rectangleOutputRestored) {
         // A failed/rejected Midline undo path leaves the output ineligible; do
         // not fabricate or weaken. E1/U2/C1 are reported as NOT RUN below.
@@ -2653,7 +2653,7 @@ test.describe('S4b product E3: output ON, Transform/Midline, RegionRefV2 extrude
         expect(Array.isArray(persistedRefs) && persistedRefs.length === 1,
           'persisted extrude params must carry exactly one full-pin regionRefs entry').toBe(true);
         const persistedRef = (persistedRefs as Array<Record<string, unknown>>)[0]!;
-        persistedExtrudeRegionRef = persistedRef as unknown as RegionRefV2;
+        persistedExtrudeRegionRef = persistedRef as unknown as RegionRef;
         extras.persistedRegionRef = {
           kind: persistedRef.kind,
           refVersion: persistedRef.refVersion,

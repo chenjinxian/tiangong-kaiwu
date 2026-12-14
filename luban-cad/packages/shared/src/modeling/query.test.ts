@@ -6,10 +6,10 @@ import {
   computeQueryResolutionDigest,
   describeQuerySpec,
   isConsumableQueryResolution,
-  parsePersistentRef,
   parseQueryDiagnostic,
+  parseQueryPersistentRef,
+  parseQueryRefScope,
   parseQuerySpec,
-  parseRefScope,
   parseSelectionInput,
   parseSelectionSpec,
   parseSnapshotToken,
@@ -20,7 +20,6 @@ import {
   reorderOrderedSelection,
   type ResolvedAnchorBinding,
   type SelectionSpec,
-  sha256Hex,
   stableStringify,
   validateBoundarySelectionGroups,
   validateOrderedSelectionGroups,
@@ -28,6 +27,7 @@ import {
   validateResolvedAnchorBindings,
 } from './query.js';
 import { OUTPUT_REVISION_MAX } from './history-contract.js';
+import { sha256Hex } from './sha256.js';
 
 // U/V are contractual Boundary roles (ADR-MAP-06), not camelCase properties.
 /* eslint-disable @typescript-eslint/naming-convention */
@@ -495,10 +495,10 @@ describe('QuerySpec strict parsing', () => {
       { kind: 'face', scope, bodyId: 'body-1', id: 'face-1', cacheId: 'cache-9' },
     ];
     for (const ref of forbidden) {
-      expectCode(() => parsePersistentRef(ref), 'query/invalid-ref');
+      expectCode(() => parseQueryPersistentRef(ref), 'query/invalid-ref');
     }
-    expectCode(() => parsePersistentRef({ kind: 'body', scope }), 'query/invalid-ref');
-    expectCode(() => parsePersistentRef({
+    expectCode(() => parseQueryPersistentRef({ kind: 'body', scope }), 'query/invalid-ref');
+    expectCode(() => parseQueryPersistentRef({
       kind: 'face', bodyId: 'body-1', id: 'face-1',
       scope: { documentId: 'doc', workspaceId: 'ws', configContextId: 'cfg' },
     }), 'query/unpinned-ref');
@@ -507,7 +507,7 @@ describe('QuerySpec strict parsing', () => {
   it('requires a canonical decimal wire outputRevision on feature refs (F-01)', () => {
     const base = { kind: 'feature', scope, featureId: 'feature-1', portId: 'main' };
     for (const outputRevision of ['1', String(OUTPUT_REVISION_MAX)]) {
-      expect(parsePersistentRef({ ...base, outputRevision })).toMatchObject({ outputRevision });
+      expect(parseQueryPersistentRef({ ...base, outputRevision })).toMatchObject({ outputRevision });
     }
     for (const outputRevision of [
       '0', '01', '1.0', '1e3', '+1', '-1', ' 1 ', 'head', 'latest', '',
@@ -517,7 +517,7 @@ describe('QuerySpec strict parsing', () => {
       1, 3, OUTPUT_REVISION_MAX,
     ]) {
       expectCode(
-        () => parsePersistentRef({ ...base, outputRevision }),
+        () => parseQueryPersistentRef({ ...base, outputRevision }),
         'query/invalid-ref',
       );
     }
@@ -527,29 +527,29 @@ describe('QuerySpec strict parsing', () => {
     const invalidIds = ['42', '-1', '0x1f', '1e3', ' ', ' x ', '__proto__', 'constructor', 'prototype'];
 
     for (const id of invalidIds) {
-      expectCode(() => parsePersistentRef({ kind: 'body', scope, id }), 'query/invalid-ref');
+      expectCode(() => parseQueryPersistentRef({ kind: 'body', scope, id }), 'query/invalid-ref');
       expectCode(
-        () => parsePersistentRef({ kind: 'face', scope, bodyId: 'body-1', id }),
+        () => parseQueryPersistentRef({ kind: 'face', scope, bodyId: 'body-1', id }),
         'query/invalid-ref',
       );
       expectCode(
-        () => parsePersistentRef({ kind: 'feature', scope, featureId: id }),
+        () => parseQueryPersistentRef({ kind: 'feature', scope, featureId: id }),
         'query/invalid-ref',
       );
       expectCode(
-        () => parsePersistentRef({ kind: 'region', scope, sketchId: 'sketch-1', regionId: id }),
+        () => parseQueryPersistentRef({ kind: 'region', scope, sketchId: 'sketch-1', regionId: id }),
         'query/invalid-ref',
       );
       expectCode(
-        () => parseRefScope({ ...scope, documentId: id }, 'scope'),
+        () => parseQueryRefScope({ ...scope, documentId: id }, 'scope'),
         'query/invalid-ref',
       );
       expectCode(
-        () => parseRefScope({ ...scope, workspaceId: id }, 'scope'),
+        () => parseQueryRefScope({ ...scope, workspaceId: id }, 'scope'),
         'query/invalid-ref',
       );
       expectCode(
-        () => parseRefScope({ ...scope, configContextId: id }, 'scope'),
+        () => parseQueryRefScope({ ...scope, configContextId: id }, 'scope'),
         'query/invalid-ref',
       );
       expectCode(() => parseQuerySpec(q({
@@ -560,9 +560,9 @@ describe('QuerySpec strict parsing', () => {
     // Existing registry-style opaque ids remain valid, including hex-looking
     // UUIDs and prefixed/compound names.
     for (const id of ['body-1', 'lbid_body_1', '9f0f6d8e-3c22-4a4a-9f8e-2b5a0d1c7e44', 'feature_1e3']) {
-      expect(parsePersistentRef({ kind: 'body', scope, id })).toMatchObject({ id });
+      expect(parseQueryPersistentRef({ kind: 'body', scope, id })).toMatchObject({ id });
     }
-    expect(parsePersistentRef({
+    expect(parseQueryPersistentRef({
       kind: 'feature', scope, featureId: 'lbid_feature_instance_1',
     })).toMatchObject({ featureId: 'lbid_feature_instance_1' });
   });

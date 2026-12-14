@@ -16,42 +16,43 @@ import * as identity from "./identity.js";
 import * as params from "./params.js";
 import * as query from "./query.js";
 import * as modeling from "./index.js";
+import * as unpinnedIdentity from "./unpinned-identity.js";
 import {
   configContextFromQueryConfigContextId,
   DEFAULT_QUERY_CONFIG_CONTEXT_ID,
   evaluatePersistedExpressionV2,
-  fromIdentityPersistentRef,
   fromParamsQuantity,
+  fromUnpinnedPersistentRef,
   identityRoleFromQueryRole,
   LossyRefError,
   pinnedVersionRefFromVersionId,
   QuantityMappingError,
   queryConfigContextIdFromConfigContext,
   queryRoleFromIdentityRole,
-  queryScopeFromIdentityScope,
-  refScopeFromQueryScope,
-  toIdentityPersistentRef,
+  queryScopeFromUnpinnedRefScope,
   toParamsQuantity,
+  toUnpinnedPersistentRef,
+  unpinnedRefScopeFromQueryScope,
   versionIdFromPinnedVersionRef,
 } from "./adapters.js";
 
 const sid = (value: string): identity.StableId => value as identity.StableId;
 
-const queryScope: query.RefScope = {
+const queryScope: query.QueryRefScope = {
   documentId: "doc-1",
   workspaceId: "workspace-1",
   versionId: "changeset-7",
   configContextId: "config-default",
 };
 
-const identityScope: identity.RefScope = {
+const identityScope: unpinnedIdentity.UnpinnedRefScope = {
   documentRef: { documentToken: "doc-1" as identity.DocumentToken },
   workspaceRef: { workspaceId: sid("workspace-1") },
   versionRef: { kind: "pinned", changesetId: "changeset-7" },
   configContext: { mode: "named", configId: "config-default" },
 };
 
-function queryRefs(): query.PersistentRef[] {
+function queryRefs(): query.QueryPersistentRef[] {
   return [
     { kind: "body", scope: queryScope, id: "body-1" },
     { kind: "face", scope: queryScope, bodyId: "body-1", id: "face-1" },
@@ -84,7 +85,7 @@ function queryRefs(): query.PersistentRef[] {
   ];
 }
 
-function identityRefs(): identity.PersistentRef[] {
+function identityRefs(): unpinnedIdentity.UnpinnedPersistentRef[] {
   return [
     { kind: "body", scope: identityScope, bodyId: sid("body-1") },
     { kind: "face", scope: identityScope, bodyId: sid("body-1"), faceId: sid("face-1") },
@@ -155,8 +156,8 @@ function expectQuantityError(fn: () => unknown, code: QuantityMappingError["code
 
 describe("scope mapping (query <-> identity)", () => {
   it("maps every explicit scope field in both directions", () => {
-    expect(refScopeFromQueryScope(queryScope)).toEqual(identityScope);
-    expect(queryScopeFromIdentityScope(identityScope)).toEqual(queryScope);
+    expect(unpinnedRefScopeFromQueryScope(queryScope)).toEqual(identityScope);
+    expect(queryScopeFromUnpinnedRefScope(identityScope)).toEqual(queryScope);
   });
 
   it("maps the reserved default config id to an explicit default context", () => {
@@ -166,13 +167,13 @@ describe("scope mapping (query <-> identity)", () => {
       DEFAULT_QUERY_CONFIG_CONTEXT_ID,
     );
 
-    const defaultScope: identity.RefScope = {
+    const defaultScope: unpinnedIdentity.UnpinnedRefScope = {
       ...identityScope,
       configContext: { mode: "default" },
     };
-    const queryDefault = queryScopeFromIdentityScope(defaultScope);
+    const queryDefault = queryScopeFromUnpinnedRefScope(defaultScope);
     expect(queryDefault.configContextId).toBe(DEFAULT_QUERY_CONFIG_CONTEXT_ID);
-    expect(refScopeFromQueryScope(queryDefault)).toEqual(defaultScope);
+    expect(unpinnedRefScopeFromQueryScope(queryDefault)).toEqual(defaultScope);
   });
 
   it("maps a concrete versionId to a pinned changeset and back", () => {
@@ -208,7 +209,7 @@ describe("scope mapping (query <-> identity)", () => {
   it("fails closed instead of dropping scope locators query cannot carry", () => {
     expectLossy(
       () =>
-        queryScopeFromIdentityScope({
+        queryScopeFromUnpinnedRefScope({
           ...identityScope,
           documentRef: {
             ...identityScope.documentRef,
@@ -219,7 +220,7 @@ describe("scope mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        queryScopeFromIdentityScope({
+        queryScopeFromUnpinnedRefScope({
           ...identityScope,
           workspaceRef: {
             workspaceId: sid("workspace-1"),
@@ -230,7 +231,7 @@ describe("scope mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        queryScopeFromIdentityScope({
+        queryScopeFromUnpinnedRefScope({
           ...identityScope,
           workspaceRef: {
             workspaceId: sid("workspace-1"),
@@ -253,7 +254,7 @@ describe("scope mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        queryScopeFromIdentityScope({
+        queryScopeFromUnpinnedRefScope({
           documentRef: identityScope.documentRef,
           versionRef: identityScope.versionRef,
           configContext: identityScope.configContext,
@@ -262,7 +263,7 @@ describe("scope mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        queryScopeFromIdentityScope({
+        queryScopeFromUnpinnedRefScope({
           documentRef: identityScope.documentRef,
           workspaceRef: identityScope.workspaceRef,
           configContext: identityScope.configContext,
@@ -271,7 +272,7 @@ describe("scope mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        queryScopeFromIdentityScope({
+        queryScopeFromUnpinnedRefScope({
           documentRef: identityScope.documentRef,
           workspaceRef: identityScope.workspaceRef,
           versionRef: identityScope.versionRef,
@@ -292,8 +293,8 @@ describe("persistent ref mapping (query <-> identity)", () => {
     expect(new Set(refs.map((ref) => ref.kind)).size).toBe(14);
 
     for (const ref of refs) {
-      const canonical = toIdentityPersistentRef(ref);
-      expect(fromIdentityPersistentRef(canonical), `${ref.kind} round-trip`).toEqual(ref);
+      const canonical = toUnpinnedPersistentRef(ref);
+      expect(fromUnpinnedPersistentRef(canonical), `${ref.kind} round-trip`).toEqual(ref);
     }
   });
 
@@ -303,13 +304,13 @@ describe("persistent ref mapping (query <-> identity)", () => {
     expect(new Set(refs.map((ref) => ref.kind)).size).toBe(14);
 
     for (const ref of refs) {
-      const compiled = fromIdentityPersistentRef(ref);
-      expect(toIdentityPersistentRef(compiled), `${ref.kind} round-trip`).toEqual(ref);
+      const compiled = fromUnpinnedPersistentRef(ref);
+      expect(toUnpinnedPersistentRef(compiled), `${ref.kind} round-trip`).toEqual(ref);
     }
   });
 
   it("round-trips every sketch vertex role encoding", () => {
-    const roles: identity.SketchVertexRole[] = [
+    const roles: identity.SketchVertexRefRole[] = [
       "start",
       "end",
       "center",
@@ -325,19 +326,19 @@ describe("persistent ref mapping (query <-> identity)", () => {
   });
 
   it("rejects a sketchVertex without entityId (identity requires it)", () => {
-    const legacy: query.PersistentRef = {
+    const legacy: query.QueryPersistentRef = {
       kind: "sketchVertex",
       scope: queryScope,
       sketchId: "sketch-1",
       vertexId: "vertex-2",
     };
-    expectLossy(() => toIdentityPersistentRef(legacy), "missing-entity-id");
+    expectLossy(() => toUnpinnedPersistentRef(legacy), "missing-entity-id");
   });
 
   it("rejects query-only fields identity cannot represent", () => {
     expectLossy(
       () =>
-        toIdentityPersistentRef({
+        toUnpinnedPersistentRef({
           kind: "feature",
           scope: queryScope,
           featureId: "feature-1",
@@ -347,7 +348,7 @@ describe("persistent ref mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        toIdentityPersistentRef({
+        toUnpinnedPersistentRef({
           kind: "sketchVertex",
           scope: queryScope,
           sketchId: "sketch-1",
@@ -362,7 +363,7 @@ describe("persistent ref mapping (query <-> identity)", () => {
   it("rejects identity fields query cannot represent", () => {
     expectLossy(
       () =>
-        fromIdentityPersistentRef({
+        fromUnpinnedPersistentRef({
           kind: "region",
           scope: identityScope,
           sketchId: sid("sketch-1"),
@@ -373,7 +374,7 @@ describe("persistent ref mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        fromIdentityPersistentRef({
+        fromUnpinnedPersistentRef({
           kind: "region",
           scope: identityScope,
           sketchId: sid("sketch-1"),
@@ -384,7 +385,7 @@ describe("persistent ref mapping (query <-> identity)", () => {
     );
     expectLossy(
       () =>
-        fromIdentityPersistentRef({
+        fromUnpinnedPersistentRef({
           kind: "mateConnector",
           scope: identityScope,
           mateConnectorId: sid("mate-connector-1"),
@@ -397,39 +398,39 @@ describe("persistent ref mapping (query <-> identity)", () => {
   it("rejects legacy storage and positional identity fields", () => {
     expectLossy(
       () =>
-        toIdentityPersistentRef({
+        toUnpinnedPersistentRef({
           kind: "body",
           scope: queryScope,
           id: "body-1",
           bodyKey: "0x1234",
-        } as unknown as query.PersistentRef),
+        } as unknown as query.QueryPersistentRef),
       "legacy-field",
     );
     expectLossy(
       () =>
-        toIdentityPersistentRef({
+        toUnpinnedPersistentRef({
           kind: "face",
           scope: queryScope,
           bodyId: "body-1",
           id: "face-1",
           ECInstanceId: "0x42",
-        } as unknown as query.PersistentRef),
+        } as unknown as query.QueryPersistentRef),
       "legacy-field",
     );
     expectLossy(
       () =>
-        fromIdentityPersistentRef({
+        fromUnpinnedPersistentRef({
           kind: "body",
           scope: identityScope,
           bodyId: sid("body-1"),
           ECInstanceId: "0x42",
-        } as unknown as identity.PersistentRef),
+        } as unknown as unpinnedIdentity.UnpinnedPersistentRef),
       "legacy-field",
     );
     for (const id of ["5", "42", "-1", "0x1f", "1e3", " ", "__proto__", "constructor", "prototype"]) {
       expectLossy(
         () =>
-          toIdentityPersistentRef({
+          toUnpinnedPersistentRef({
             kind: "body",
             scope: queryScope,
             id,
@@ -440,19 +441,19 @@ describe("persistent ref mapping (query <-> identity)", () => {
 
     // The adapter must never emit an identity ref its own canonical identity
     // validator would reject.
-    expect(identity.isPersistentRef(toIdentityPersistentRef({
+    expect(unpinnedIdentity.isUnpinnedPersistentRef(toUnpinnedPersistentRef({
       kind: "body",
       scope: queryScope,
       id: "lbid_body_1",
     }))).toBe(true);
     expectLossy(
       () =>
-        toIdentityPersistentRef({
+        toUnpinnedPersistentRef({
           kind: "sketchEntity",
           scope: queryScope,
           sketchId: "sketch-1",
           entityId: 7,
-        } as unknown as query.PersistentRef),
+        } as unknown as query.QueryPersistentRef),
       "invalid-ref",
     );
   });
@@ -460,12 +461,12 @@ describe("persistent ref mapping (query <-> identity)", () => {
   it("rejects unknown fields instead of silently dropping them", () => {
     expectLossy(
       () =>
-        fromIdentityPersistentRef({
+        fromUnpinnedPersistentRef({
           kind: "body",
           scope: identityScope,
           bodyId: sid("body-1"),
           futureField: true,
-        } as unknown as identity.PersistentRef),
+        } as unknown as unpinnedIdentity.UnpinnedPersistentRef),
       "unknown-field",
     );
   });
@@ -722,8 +723,8 @@ describe("modeling/index unified export", () => {
     expect(modeling.expressionV2DimensionEquals).toBeTypeOf("function");
     expect(modeling.evaluateExpressionV2).toBeTypeOf("function");
     expect(modeling.parseOpDefinition).toBeTypeOf("function");
-    expect(modeling.toIdentityPersistentRef).toBeTypeOf("function");
-    expect(modeling.fromIdentityPersistentRef).toBeTypeOf("function");
+    expect(modeling.toUnpinnedPersistentRef).toBeTypeOf("function");
+    expect(modeling.fromUnpinnedPersistentRef).toBeTypeOf("function");
     expect(modeling.toParamsQuantity).toBeTypeOf("function");
     expect(modeling.evaluatePersistedExpressionV2).toBeTypeOf("function");
 

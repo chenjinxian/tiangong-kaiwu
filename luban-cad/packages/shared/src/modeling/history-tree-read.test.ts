@@ -39,14 +39,15 @@ import {
   projectLegacyFeatureTreeToHistoryTreeReadV1,
   validateHistoryTreeReadResultV1,
 } from './history-tree-read.js';
-import type { FeatureInstanceId, RefScope } from './identity.js';
+import type { FeatureInstanceId } from './identity.js';
 import { type OutputRevision, parseOutputRevision } from './output-revision.js';
+import type { UnpinnedRefScope } from './unpinned-identity.js';
 
 const fid = (value: string): FeatureInstanceId => value as FeatureInstanceId;
 const rid = (value: string): RowId => value as RowId;
 const rev = (value: number): OutputRevision => parseOutputRevision(value);
 
-function scope(): RefScope {
+function scope(): UnpinnedRefScope {
   return { documentRef: { documentToken: 'doc-token-1' as never } };
 }
 

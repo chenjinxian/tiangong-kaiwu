@@ -9,7 +9,7 @@
  * consumer must call before trusting:
  *
  * - canonical scalar IDs (`FeatureInstanceId`/`BodyId`/`PartId`/`RegionId` via
- *   the `identity-v2` parsers);
+ *   the canonical `identity` parsers);
  * - `refVersion` (only `2`) and its pairing with the v2 ID;
  * - `paramsVersion` (only `1|2`) and `paramsDigest` (canonical
  *   `sha256:<64 lowercase hex>`, only with an explicit `paramsVersion=2`);
@@ -22,32 +22,30 @@
  * types are unchanged.
  */
 
-import type {
-  BodyId,
-  FeatureInstanceId,
-  PartId,
-  RegionId,
-  SketchEntityId,
-  SketchId,
-  SketchVertexId,
-} from "../modeling/identity.js";
 import {
-  type FaceRefV2,
+  type BodyId,
+  type FaceRef,
+  type FeatureInstanceId,
   parseBodyId,
   parseFeatureInstanceId,
   parsePartId,
   parsePersistedRefScope,
-  parsePersistentRefV2,
+  parsePersistentRef,
   parseRegionId,
-  parseRegionRefV2,
+  parseRegionRef,
   parseSketchEntityId,
   parseSketchId,
   parseSketchVertexId,
   parseStableId,
+  type PartId,
   type PersistedRefScope,
-  PersistentRefV2Error,
-  type RegionRefV2,
-} from "../modeling/identity-v2.js";
+  PersistentRefError,
+  type RegionId,
+  type RegionRef,
+  type SketchEntityId,
+  type SketchId,
+  type SketchVertexId,
+} from "../modeling/identity.js";
 import {
   type PersistedExpression,
   type Quantity,
@@ -56,7 +54,7 @@ import {
   validateTolerance,
 } from "../modeling/params.js";
 import { isParamsDigest } from "../modeling/params-envelope.js";
-import { stableStringify } from "../modeling/query.js";
+import { stableStringifyJson } from "../modeling/canonical-json.js";
 import {
   isSketchDimensionToleranceApplicable,
   isSketchVertexRole,
@@ -215,7 +213,7 @@ function runValidation<T>(check: () => T): RpcV2ValidationResult<T> {
         diagnostics: [{ code: error.code, path: error.path, message: error.message }],
       };
     }
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       const refCode: RpcV2FieldErrorCode = "rpc-v2/invalid-ref";
       return {
         ok: false,
@@ -248,7 +246,7 @@ function parseId<T>(
   try {
     return parser(value, path);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       throw new RpcV2FieldError(code, error.path || path, error.message);
     }
     throw error;
@@ -951,19 +949,19 @@ export const FEATURE_REGION_REFS_MAX_V2 = 256;
  * (extrude/revolve/boolean `regionRefs`, loft `sectionRefs`, sweep
  * `profileRegionRefs`):
  *
- * - canonical `RegionRefV2` with unknown-key rejection (the `identity-v2`
+ * - canonical `RegionRef` with unknown-key rejection (the canonical `identity`
  *   parser is the only wire-shape authority);
  * - an explicit `paramsVersion:2` plus `sketchRevision`/`signature`/`designHash`
  *   pins are REQUIRED for a feature write.
  *
  * The caller owns selection-level rules (count, uniqueness, mixed scope).
  */
-function parsePinnedFeatureRegionRefV2(value: unknown, itemPath: string): RegionRefV2 {
-  let ref: RegionRefV2;
+function parsePinnedFeatureRegionRefV2(value: unknown, itemPath: string): RegionRef {
+  let ref: RegionRef;
   try {
-    ref = parseRegionRefV2(value, itemPath);
+    ref = parseRegionRef(value, itemPath);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       const code: RpcV2FieldErrorCode =
         error.code === "persistent-ref-v2/unknown-key" || error.code === "persistent-ref-v2/legacy-field"
           ? "rpc-v2/unknown-key"
@@ -1007,10 +1005,10 @@ function parsePinnedFeatureRegionRefV2(value: unknown, itemPath: string): Region
 
 /**
  * Strict parser for a FeatureOp `regionRefs` selection (v1.90 C3 extrude/
- * revolve additive). Reuses `RegionRefV2` as the only region reference DTO:
+ * revolve additive). Reuses `RegionRef` as the only region reference DTO:
  *
  * - non-empty, bounded (<= 256), no sparse arrays;
- * - every entry is a strict `RegionRefV2` (canonical IDs, fully pinned scope,
+ * - every entry is a strict `RegionRef` (canonical IDs, fully pinned scope,
  *   unknown-key rejection);
  * - `paramsVersion=2`, `sketchRevision`, `signature` and `designHash` pins are
  *   REQUIRED for a feature write (the generic ref stays optional for other
@@ -1025,7 +1023,7 @@ function parsePinnedFeatureRegionRefV2(value: unknown, itemPath: string): Region
 export function parseFeatureRegionRefsV2(
   value: unknown,
   path = "regionRefs",
-): readonly RegionRefV2[] {
+): readonly RegionRef[] {
   if (!Array.isArray(value)) {
     fail("rpc-v2/invalid-envelope", path, "regionRefs must be an array");
   }
@@ -1044,7 +1042,7 @@ export function parseFeatureRegionRefsV2(
     );
   }
 
-  const refs: RegionRefV2[] = [];
+  const refs: RegionRef[] = [];
   const regionIds = new Set<string>();
   let sketchId: string | undefined;
   let sketchRevision: number | undefined;
@@ -1109,7 +1107,7 @@ export function parseFeatureRegionRefsV2(
 }
 
 export interface FeatureRegionRefsV2Fields {
-  readonly regionRefs?: readonly RegionRefV2[];
+  readonly regionRefs?: readonly RegionRef[];
 }
 
 const LEGACY_REGION_SELECTION_KEYS = ["regions", "regionIndex"] as const;
@@ -1186,7 +1184,7 @@ export const FEATURE_LOFT_SECTION_REFS_MAX_V2 = FEATURE_REGION_REFS_MAX_V2;
  * off):
  *
  * - ordered array, no sparse entries, at least 2 and at most 256 sections;
- * - every entry is a fully-pinned strict `RegionRefV2` (canonical IDs, fully
+ * - every entry is a fully-pinned strict `RegionRef` (canonical IDs, fully
  *   pinned scope, `paramsVersion:2`, `sketchRevision`/`signature`/`designHash`
  *   pins), same single-entry authority as `regionRefs`;
  * - `(sketchId, regionId)` unique across the selection: one sketch MAY provide
@@ -1202,7 +1200,7 @@ export const FEATURE_LOFT_SECTION_REFS_MAX_V2 = FEATURE_REGION_REFS_MAX_V2;
 export function parseLoftSectionRefsV2(
   value: unknown,
   path = "sectionRefs",
-): readonly RegionRefV2[] {
+): readonly RegionRef[] {
   if (!Array.isArray(value)) {
     fail("rpc-v2/invalid-envelope", path, "sectionRefs must be an array");
   }
@@ -1221,7 +1219,7 @@ export function parseLoftSectionRefsV2(
     );
   }
 
-  const refs: RegionRefV2[] = [];
+  const refs: RegionRef[] = [];
   const identities = new Set<string>();
   let scopeKey: string | undefined;
 
@@ -1257,7 +1255,7 @@ export function parseLoftSectionRefsV2(
 }
 
 export interface LoftSectionRefsV2Fields {
-  readonly sectionRefs?: readonly RegionRefV2[];
+  readonly sectionRefs?: readonly RegionRef[];
 }
 
 /**
@@ -1300,12 +1298,12 @@ export function validateLoftSectionFieldsV2(
 // =============================================================================
 
 export interface SweepProfileRegionRefsV2Fields {
-  readonly profileRegionRefs?: readonly RegionRefV2[];
+  readonly profileRegionRefs?: readonly RegionRef[];
 }
 
 /**
  * Validate `SweepParams.profileRegionRefs` (v1.90 C3 sweep additive): exactly
- * ONE strictly pinned `RegionRefV2` (single closed profile region). The legacy
+ * ONE strictly pinned `RegionRef` (single closed profile region). The legacy
  * sweep has no region-selection key, so there is no legacy overlap pair; a
  * legacy profile sketch carrying this key is rejected by the backend data
  * check (not a wire-shape check).
@@ -1404,7 +1402,7 @@ export interface FaceRefsV2AlignmentOptions {
 }
 
 export interface FaceRefsV2Alignment {
-  readonly faceRefsV2?: readonly FaceRefV2[];
+  readonly faceRefsV2?: readonly FaceRef[];
 }
 
 /**
@@ -1413,7 +1411,7 @@ export interface FaceRefsV2Alignment {
  * locators, not design identity, so they are excluded.
  */
 function scopeIdentityKey(scope: PersistedRefScope): string {
-  return stableStringify({
+  return stableStringifyJson({
     documentRef: { documentToken: scope.documentRef.documentToken },
     workspaceRef: {
       workspaceId: scope.workspaceRef.workspaceId,
@@ -1430,7 +1428,7 @@ function scopeIdentityKey(scope: PersistedRefScope): string {
  *
  * - both arrays are index-aligned; equal length is required (order is the
  *   array index by contract);
- * - every entry is a canonical `FaceRefV2` (kind `face`, ID-only, fully pinned
+ * - every entry is a canonical `FaceRef` (kind `face`, ID-only, fully pinned
  *   scope);
  * - duplicate `(scope, bodyId, faceId)` entries are rejected;
  * - one feature cannot mix scopes; when `expectedScope` is supplied every ref
@@ -1464,14 +1462,14 @@ export function validateFaceRefsV2Alignment(
     const expectedScopeKey = options.expectedScope === undefined
       ? undefined
       : scopeIdentityKey(parsePersistedRefScope(options.expectedScope, "expectedScope"));
-    const refs: FaceRefV2[] = [];
+    const refs: FaceRef[] = [];
     const seen = new Set<string>();
     let arrayScopeKey: string | undefined;
 
     for (let index = 0; index < faceRefsV2.length; index++) {
       const refPath = `${path}.faceRefsV2[${index}]`;
       const ref = parseId(
-        parsePersistentRefV2,
+        parsePersistentRef,
         faceRefsV2[index],
         refPath,
         "rpc-v2/invalid-ref",
@@ -1498,7 +1496,7 @@ export function validateFaceRefsV2Alignment(
         );
       }
 
-      const duplicateKey = stableStringify([refScopeKey, ref.bodyId, ref.faceId]);
+      const duplicateKey = stableStringifyJson([refScopeKey, ref.bodyId, ref.faceId]);
       if (seen.has(duplicateKey)) {
         fail("rpc-v2/face-refs-duplicate", refPath, "duplicate FaceRefV2 entry");
       }

@@ -102,11 +102,11 @@ import {
   parseHistoryPreviewBaseV1,
 } from './history-preview.js';
 import { isOpaquePersistentId } from './identity.js';
+import { stableStringifyJson } from './canonical-json.js';
+import { sha256Hex } from './sha256.js';
 import {
   diagnostic,
   type QueryDiagnostic,
-  sha256Hex,
-  stableStringify,
 } from './query.js';
 
 // =============================================================================
@@ -647,7 +647,7 @@ function memberRefEquals(
   left: UndoGroupMemberRefV1,
   right: UndoGroupMemberRefV1,
 ): boolean {
-  return stableStringify(left) === stableStringify(right);
+  return stableStringifyJson(left) === stableStringifyJson(right);
 }
 
 // =============================================================================
@@ -836,7 +836,7 @@ export function computeUndoGroupDigestV1(value: unknown): string {
 }
 
 function undoGroupDigestOf(group: UndoGroupV1): string {
-  return `sha256:${sha256Hex(stableStringify(group))}`;
+  return `sha256:${sha256Hex(stableStringifyJson(group))}`;
 }
 
 // =============================================================================

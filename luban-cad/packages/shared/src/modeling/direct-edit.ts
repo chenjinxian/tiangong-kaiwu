@@ -56,14 +56,14 @@ import {
   type HistoryInputBinding,
   type HistoryRowInit,
 } from "./feature-executor.js";
-import { isPersistentRef, type PersistentRef } from "./identity.js";
+import { isUnpinnedPersistentRef, type UnpinnedPersistentRef } from "./unpinned-identity.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   diagnostic,
   parseSelectionInput,
   type QueryDiagnostic,
   type SelectionInput,
-  sha256Hex,
-  stableStringify,
 } from "./query.js";
 
 // =============================================================================
@@ -174,9 +174,9 @@ export interface DirectEditReceipt {
 }
 
 export interface DirectEditEntityChanges {
-  created: PersistentRef[];
-  modified: PersistentRef[];
-  consumed: PersistentRef[];
+  created: UnpinnedPersistentRef[];
+  modified: UnpinnedPersistentRef[];
+  consumed: UnpinnedPersistentRef[];
 }
 
 export interface DirectEditProvenance extends DirectEditEntityChanges {
@@ -230,9 +230,9 @@ export interface DirectEditRecord {
   params: Record<string, ParamValue>;
   queries: Record<string, SelectionInput>;
   /** Persistent refs the edit consumes/modifies. */
-  sourceRefs: PersistentRef[];
+  sourceRefs: UnpinnedPersistentRef[];
   /** Persistent refs the edit produces/updates. */
-  targetRefs: PersistentRef[];
+  targetRefs: UnpinnedPersistentRef[];
   /** Internal registered GeometryOp ids; never a public RPC/modeling API. */
   opIds: string[];
   provenance: DirectEditProvenance;
@@ -333,8 +333,8 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-function refKey(ref: PersistentRef): string {
-  return stableStringify(ref);
+function refKey(ref: UnpinnedPersistentRef): string {
+  return stableStringifyJson(ref);
 }
 
 function fail(
@@ -396,17 +396,17 @@ function checkUnknownKeys(
 }
 
 type RefsValidation =
-  | { ok: true; refs: PersistentRef[] }
+  | { ok: true; refs: UnpinnedPersistentRef[] }
   | { ok: false; result: DirectEditValidationResult };
 
 function readRefs(raw: unknown, path: string): RefsValidation {
   if (!Array.isArray(raw)) {
     return { ok: false, result: fail("direct-edit/invalid-ref", path, "Ref list must be an array") };
   }
-  const refs: PersistentRef[] = [];
+  const refs: UnpinnedPersistentRef[] = [];
   const seen = new Set<string>();
   for (const [index, ref] of raw.entries()) {
-    if (!isPersistentRef(ref)) {
+    if (!isUnpinnedPersistentRef(ref)) {
       return {
         ok: false,
         result: fail("direct-edit/invalid-ref", `${path}[${index}]`, "Expected an ID-only persistent reference"),
@@ -594,7 +594,7 @@ export function validateDirectEditRecord(
   }
   let params: Record<string, ParamValue>;
   try {
-    stableStringify(value.params);
+    stableStringifyJson(value.params);
     params = cloneData(value.params) as unknown as Record<string, ParamValue>;
   } catch (error) {
     return fail("direct-edit/invalid-record", "record.params", `params are not canonical JSON: ${errorMessage(error)}`);
@@ -1005,7 +1005,7 @@ export function isDestructiveDirectEditKind(
  * and process metadata are not result identity.
  */
 export function directEditResultDigest(record: DirectEditRecord): string {
-  const canonical = stableStringify({
+  const canonical = stableStringifyJson({
     contractVersion: record.contractVersion,
     featureId: record.featureId,
     interfaceId: record.interfaceId,
@@ -1082,7 +1082,7 @@ export interface DirectEditHistoryOptions {
    */
   knownToolIds?: readonly string[];
   /** Persistent refs that already exist before the first direct edit. */
-  initialRefs?: readonly PersistentRef[];
+  initialRefs?: readonly UnpinnedPersistentRef[];
   /** Defaults to true. */
   requireHitlForDestructive?: boolean;
 }
@@ -1118,7 +1118,7 @@ export interface DirectEditHistorySnapshot {
   rows: DirectEditRecord[];
   undoGroups: DirectEditUndoGroup[];
   undoDepth: number;
-  entities: Array<{ ref: PersistentRef; state: DirectEditEntityState }>;
+  entities: Array<{ ref: UnpinnedPersistentRef; state: DirectEditEntityState }>;
 }
 
 interface DirectEditUndoRecord {
@@ -1126,7 +1126,7 @@ interface DirectEditUndoRecord {
   rowId: string;
   historyPosition: number;
   beforeRows: DirectEditRecord[];
-  beforeEntities: Map<string, { ref: PersistentRef; state: DirectEditEntityState }>;
+  beforeEntities: Map<string, { ref: UnpinnedPersistentRef; state: DirectEditEntityState }>;
 }
 
 function refreshHistoryPositions(rows: DirectEditRecord[]): DirectEditRecord[] {
@@ -1149,7 +1149,7 @@ export class DirectEditHistory {
   private readonly _toolIds = new Set<string>();
   private readonly _requireHitl: boolean;
   private _rowList: DirectEditRecord[] = [];
-  private _entities = new Map<string, { ref: PersistentRef; state: DirectEditEntityState }>();
+  private _entities = new Map<string, { ref: UnpinnedPersistentRef; state: DirectEditEntityState }>();
   private _undoStack: DirectEditUndoRecord[] = [];
   private _revisionValue = 1;
 
@@ -1163,7 +1163,7 @@ export class DirectEditHistory {
       this._toolIds.add(toolId);
     }
     for (const ref of options.initialRefs ?? []) {
-      if (!isPersistentRef(ref)) {
+      if (!isUnpinnedPersistentRef(ref)) {
         throw new TypeError("initialRefs must be ID-only persistent references");
       }
       this._entities.set(refKey(ref), { ref: cloneData(ref), state: "active" });
@@ -1190,7 +1190,7 @@ export class DirectEditHistory {
     return this._rowList.map((entry) => cloneData(entry.undo));
   }
 
-  public entityState(ref: PersistentRef): DirectEditEntityState | null {
+  public entityState(ref: UnpinnedPersistentRef): DirectEditEntityState | null {
     return this._entities.get(refKey(ref))?.state ?? null;
   }
 
@@ -1309,7 +1309,7 @@ export class DirectEditHistory {
         ([key, entry]) =>
           [key, { ref: cloneData(entry.ref), state: entry.state }] as [
             string,
-            { ref: PersistentRef; state: DirectEditEntityState },
+            { ref: UnpinnedPersistentRef; state: DirectEditEntityState },
           ],
       ),
     );
@@ -1366,7 +1366,7 @@ export class DirectEditHistory {
         ([key, item]) =>
           [key, { ref: cloneData(item.ref), state: item.state }] as [
             string,
-            { ref: PersistentRef; state: DirectEditEntityState },
+            { ref: UnpinnedPersistentRef; state: DirectEditEntityState },
           ],
       ),
     );

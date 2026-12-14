@@ -45,15 +45,17 @@
  */
 
 import {
-  type EdgeRef,
-  type FaceRef,
   type FeatureInstanceId,
-  isPersistentRef,
   type PartId,
-  type RefResolution,
-  type RefScope,
-  type VertexRef,
 } from "./identity.js";
+import {
+  isUnpinnedPersistentRef,
+  type RefResolution,
+  type UnpinnedEdgeRef,
+  type UnpinnedFaceRef,
+  type UnpinnedRefScope,
+  type UnpinnedVertexRef,
+} from "./unpinned-identity.js";
 import type { OutputKind, OutputRef } from "./mate.js";
 import { featurePathIdentityKey, isOutputRevision } from "./history-contract.js";
 import {
@@ -254,14 +256,14 @@ function validatePartScope(
   partId: unknown,
   path: string,
   code: MetadataErrorCode,
-): MetadataResult<RefScope> {
+): MetadataResult<UnpinnedRefScope> {
   if (!isOpaqueId(partId)) {
     return fail("metadata/part-id-required", "A PartId must be an opaque non-numeric ID", path, {
       partId: partId ?? null,
     });
   }
   if (
-    !isPersistentRef({
+    !isUnpinnedPersistentRef({
       kind: "part",
       scope: scopeInput,
       partId,
@@ -273,7 +275,7 @@ function validatePartScope(
       path,
     );
   }
-  return succeed(scopeInput as RefScope);
+  return succeed(scopeInput as UnpinnedRefScope);
 }
 
 const OUTPUT_KINDS: readonly OutputKind[] = Object.freeze([
@@ -371,7 +373,7 @@ export function validateOutputRef(
   });
 }
 
-function scopeIsPinned(scope: RefScope): boolean {
+function scopeIsPinned(scope: UnpinnedRefScope): boolean {
   const versionRef = scope.versionRef;
   if (versionRef === undefined || versionRef.kind !== "pinned") return false;
   return (
@@ -803,7 +805,7 @@ function validateUntypedPropertyScalar(
 /** Owned records are keyed by PartId; storage/positional owner fields fail. */
 export interface PartPropertiesRecord {
   partId: PartId;
-  scope: RefScope;
+  scope: UnpinnedRefScope;
   propertySchemaVersion: string;
   name?: string;
   partNumber?: string;
@@ -1038,7 +1040,7 @@ export interface AppearanceRef {
 export interface AppearanceAssignment {
   assignmentId: string;
   partId: PartId;
-  scope: RefScope;
+  scope: UnpinnedRefScope;
   appearance: AppearanceRef;
 }
 
@@ -1207,7 +1209,7 @@ export interface PatternPropertyProjection {
 
 function validateFeatureInstancePath(
   input: unknown,
-  scope: RefScope,
+  scope: UnpinnedRefScope,
   path: string,
 ): MetadataResult<readonly FeatureInstanceId[]> {
   if (!Array.isArray(input) || input.length === 0) {
@@ -1221,7 +1223,7 @@ function validateFeatureInstancePath(
   const seen = new Set<string>();
   for (const [index, entry] of input.entries()) {
     if (
-      !isPersistentRef({
+      !isUnpinnedPersistentRef({
         kind: "feature",
         scope,
         featureInstanceId: entry,
@@ -1638,7 +1640,7 @@ export interface BomMinimumLine {
   propertySchemaVersion: string;
   outputRevision: number;
   outputRef: OutputRef;
-  scope: RefScope;
+  scope: UnpinnedRefScope;
 }
 
 export interface BomMinimumProjection {
@@ -1837,11 +1839,11 @@ export function projectBomMinimum(input: {
 // =============================================================================
 
 /** ADR-MAP-14 `TopologyRef` set, expressed with identity's ID-only refs. */
-export type PmiTopologyRef = FaceRef | EdgeRef | VertexRef;
+export type PmiTopologyRef = UnpinnedFaceRef | UnpinnedEdgeRef | UnpinnedVertexRef;
 
 export function isPmiTopologyRef(value: unknown): value is PmiTopologyRef {
   return (
-    isPersistentRef(value) &&
+    isUnpinnedPersistentRef(value) &&
     (value.kind === "face" || value.kind === "edge" || value.kind === "vertex")
   );
 }
@@ -1905,7 +1907,7 @@ export type PmiValidity = "valid" | "stale" | "orphaned";
 export interface PmiAnnotationRecord {
   annotationId: string;
   annotationVersion: number;
-  scope: RefScope;
+  scope: UnpinnedRefScope;
   sourceOutputRef: OutputRef;
   pmiType: PmiType;
   topologyRefs: readonly PmiTopologyRef[];
@@ -2131,7 +2133,7 @@ const DRAWING_DIMENSION_ANNOTATION_TYPES = new Set<DrawingAnnotationType>([
 ]);
 
 export interface DrawingSourcePin {
-  scope: RefScope;
+  scope: UnpinnedRefScope;
   outputRef: OutputRef;
 }
 
@@ -2154,7 +2156,7 @@ export interface DrawingAnnotation {
 
 export interface DrawingDefinition {
   drawingId: string;
-  scope: RefScope;
+  scope: UnpinnedRefScope;
   name: string;
   schemaVersion: typeof DRAWING_SCHEMA_VERSION;
   views: readonly DrawingView[];
@@ -2482,7 +2484,7 @@ export const TOPOLOGY_FLAG_KINDS: readonly TopologyFlagKind[] = Object.freeze([
 
 export interface TopologyEdgeLineage {
   sourceOutputRef: OutputRef;
-  edgeRef: EdgeRef;
+  edgeRef: UnpinnedEdgeRef;
   createdByOpId?: string;
 }
 
@@ -2677,7 +2679,7 @@ function validateTopologyFlagRecord(
       `${path}.lineage.sourceOutputRef`,
     );
   }
-  if (!isPersistentRef(input.lineage.edgeRef) || input.lineage.edgeRef.kind !== "edge") {
+  if (!isUnpinnedPersistentRef(input.lineage.edgeRef) || input.lineage.edgeRef.kind !== "edge") {
     return fail(
       "artifact/invalid-topology-flag",
       "Topology flags require an ID-only EdgeRef",
@@ -3140,7 +3142,7 @@ export type ExactGeometrySourceKind =
 export interface ExactGeometrySource {
   kind: ExactGeometrySourceKind;
   sourceOutputRef: OutputRef;
-  sourceScope: RefScope;
+  sourceScope: UnpinnedRefScope;
   geometryRevision: number;
   renderArtifactUsed: false;
 }

@@ -36,9 +36,10 @@
  *   syntax by `parseHistoryPortIdV1`) and feature tree rows are validated by
  *   `parseHistoryTreeRowV1`, so 1.91 feature/plane/variable row semantics are
  *   the same code path, not a copy.
- * - Identity brands and strict per-kind parsers are reused from
- *   `identity.ts` / `identity-v2.ts` (`SketchId`, `RegionId`, `CurveId`,
- *   `SketchVertexId`, `RefScope`). The wire format cannot distinguish owner
+ * - Identity brands and strict per-kind parsers are reused from `identity.ts`
+ *   (`SketchId`, `RegionId`, `CurveId`, `SketchVertexId`); the v1 unpinned
+ *   scope shape is `unpinned-identity.ts` (`UnpinnedRefScope`). The wire
+ *   format cannot distinguish owner
  *   kinds, so every owner is explicit by field (`sketchId` vs
  *   `featureInstanceId`) and by port `ownerKind`.
  * - `SketchOutputRevision` is the independent per-sketch output-generation
@@ -153,20 +154,20 @@ import {
 import {
   type CurveId,
   isOpaquePersistentId,
-  parseStrictRefScope,
-  type RefScope,
-  RefScopeContractError,
+  parseCurveId,
+  parseRegionId,
+  parseSketchId,
+  parseSketchVertexId,
+  PersistentRefError,
   type RegionId,
   type SketchId,
   type SketchVertexId,
 } from './identity.js';
 import {
-  parseCurveId,
-  parseRegionId,
-  parseSketchId,
-  parseSketchVertexId,
-  PersistentRefV2Error,
-} from './identity-v2.js';
+  parseStrictUnpinnedRefScope,
+  type UnpinnedRefScope,
+  UnpinnedRefScopeContractError,
+} from './unpinned-identity.js';
 import {
   HistoryPreviewError,
   parseHistoryPreviewBaseV1,
@@ -188,10 +189,10 @@ import {
   OUTPUT_REVISION_MAX,
   type OutputRevision,
 } from './output-revision.js';
+import { stableStringifyJson } from './canonical-json.js';
 import {
   diagnostic,
   type QueryDiagnostic,
-  stableStringify,
 } from './query.js';
 
 // =============================================================================
@@ -425,7 +426,7 @@ export interface HistorySketchTreeReadResultEnvelopeV192 {
  * copied into the tree (AIRR D-SK-2).
  */
 export interface SketchOutputRefV1 {
-  readonly scope: RefScope;
+  readonly scope: UnpinnedRefScope;
   readonly sketchId: SketchId;
   readonly portId: string;
   /**
@@ -737,7 +738,7 @@ function expectSketchIdValue(value: unknown, path: string): SketchId {
   try {
     return parseSketchId(value, path);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       throw new HistorySketchOwnerContractError(
         'history/sketch-invalid-id',
         error.path,
@@ -752,7 +753,7 @@ function expectRegionIdValue(value: unknown, path: string): RegionId {
   try {
     return parseRegionId(value, path);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       throw new HistorySketchOwnerContractError(
         'history/sketch-invalid-source-region-ref',
         error.path,
@@ -767,7 +768,7 @@ function expectCurveIdValue(value: unknown, path: string): CurveId {
   try {
     return parseCurveId(value, path);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       throw new HistorySketchOwnerContractError(
         'history/sketch-invalid-source-item-ref',
         error.path,
@@ -782,7 +783,7 @@ function expectSketchVertexIdValue(value: unknown, path: string): SketchVertexId
   try {
     return parseSketchVertexId(value, path);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       throw new HistorySketchOwnerContractError(
         'history/sketch-invalid-source-item-ref',
         error.path,
@@ -793,11 +794,11 @@ function expectSketchVertexIdValue(value: unknown, path: string): SketchVertexId
   }
 }
 
-function expectSketchScope(value: unknown, path: string): RefScope {
+function expectSketchScope(value: unknown, path: string): UnpinnedRefScope {
   try {
-    return parseStrictRefScope(value, path);
+    return parseStrictUnpinnedRefScope(value, path);
   } catch (error) {
-    if (error instanceof RefScopeContractError) {
+    if (error instanceof UnpinnedRefScopeContractError) {
       const code: HistoryContractErrorCode =
         error.reason === 'legacy-field'
           ? 'output/legacy-identity-field'
@@ -2157,7 +2158,7 @@ function parseLegacyHistoryRowV192(
   }
   if (isFeatureRow) {
     const expected = synthesizeLegacyMainPort(owner);
-    if (ports.length !== 1 || stableStringify(ports[0]) !== stableStringify(expected)) {
+    if (ports.length !== 1 || stableStringifyJson(ports[0]) !== stableStringifyJson(expected)) {
       throw new HistorySketchOwnerContractError(
         code,
         `${path}.ports`,

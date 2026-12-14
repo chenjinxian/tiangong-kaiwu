@@ -44,14 +44,14 @@
  * diagnostic only, not a runtime fail-closed key (ADR-MAP-20 §6.1(5)).
  *
  * The SHA-256 implementation is the existing browser-safe `sha256Hex` from
- * `query.ts`; this module never imports `node:crypto`.
+ * `sha256.ts`; this module never imports `node:crypto`.
  *
  * ADR: docs/architecture/ADR-MAP-20-feature-manifest-2026-12-07.md
  * AIRR: docs/architecture/AIRR-P1A-FEATURE-PLATFORM-2026-12-08.md (S5-01)
  * Evidence: docs/architecture/S5-01-FEATURE-MANIFEST-RUNTIME-EVIDENCE-2026-12-09.md
  */
 
-import { sha256Hex } from './query.js';
+import { sha256Hex } from './sha256.js';
 
 // =============================================================================
 // Version / vocabulary

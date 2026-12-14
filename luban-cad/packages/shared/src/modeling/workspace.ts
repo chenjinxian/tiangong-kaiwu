@@ -66,7 +66,6 @@
  */
 
 import {
-  assertPersistentRef,
   type BodyId,
   type ConfigContext,
   type CurveId,
@@ -76,17 +75,14 @@ import {
   type FaceId,
   type FeatureInstanceId,
   isOpaquePersistentId,
-  isStrictRefScope,
   type MateConnectorId,
   type PartId,
-  type PersistentRef,
   type PlaneId,
-  type RefScope,
   type RegionId,
   type SketchEntityId,
   type SketchId,
   type SketchVertexId,
-  type SketchVertexRole,
+  type SketchVertexRefRole,
   type StableId,
   type SurfaceId,
   type VersionRef,
@@ -95,14 +91,20 @@ import {
   type WorkspaceRef,
 } from "./identity.js";
 import {
+  assertUnpinnedPersistentRef,
+  isStrictUnpinnedRefScope,
+  type UnpinnedPersistentRef,
+  type UnpinnedRefScope,
+} from "./unpinned-identity.js";
+import {
   type OccurrencePath as MateOccurrencePath,
   type OccurrenceId,
 } from "./mate.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   parseSelectionFilter,
   type SelectionFilter,
-  sha256Hex,
-  stableStringify,
 } from "./query.js";
 import { parseStrictPersistentRef } from "./reference-target.js";
 
@@ -422,7 +424,7 @@ function expectJsonRecord(
 ): Readonly<Record<string, unknown>> {
   const record = expectRecord(value, path, code);
   try {
-    stableStringify(record);
+    stableStringifyJson(record);
   } catch (error) {
     throw new WorkspaceContractError(
       code,
@@ -1626,7 +1628,7 @@ export interface SelectionVertexRef {
   readonly kind: "vertex";
   readonly vertexId: VertexId;
   /** Non-persistent display/session hint; never written to a PersistentRef. */
-  readonly role?: SketchVertexRole;
+  readonly role?: SketchVertexRefRole;
   /** Non-persistent host-edge hint; never written to a PersistentRef. */
   readonly edgeId?: EdgeId;
 }
@@ -1650,7 +1652,7 @@ export interface SelectionSketchRef {
    * For `sketchVertex` it is persisted in the frozen `identity.SketchVertexRef`
    * shape as a validation hint. `sketchEntity` selections must not carry it.
    */
-  readonly role?: SketchVertexRole;
+  readonly role?: SketchVertexRefRole;
 }
 
 /** Scope-free region identity; the SelectionRef supplies document/workspace. */
@@ -1747,7 +1749,7 @@ const SELECTION_IDENTITY_FIELDS = [
   "mateConnectorId",
 ] as const;
 
-function isSketchVertexRole(value: unknown): value is SketchVertexRole {
+function isSketchVertexRole(value: unknown): value is SketchVertexRefRole {
   if (value === "start" || value === "end" || value === "center") return true;
   if (!isRecord(value)) return false;
   const keys = Object.keys(value);
@@ -1757,7 +1759,7 @@ function isSketchVertexRole(value: unknown): value is SketchVertexRole {
   return typeof value[key] === "number" && Number.isInteger(value[key]) && value[key] >= 0;
 }
 
-function parseSketchRole(value: unknown, path: string): SketchVertexRole {
+function parseSketchRole(value: unknown, path: string): SketchVertexRefRole {
   if (!isSketchVertexRole(value)) {
     throw new WorkspaceContractError("selection/invalid-ref", path, "Unsupported sketch vertex role");
   }
@@ -2068,7 +2070,7 @@ export function isSelectionRef(value: unknown): value is SelectionRef {
 
 /** Canonical JSON text for transport/storage. */
 export function serializeSelectionRef(ref: SelectionRef): string {
-  return stableStringify(parseSelectionRef(ref));
+  return stableStringifyJson(parseSelectionRef(ref));
 }
 
 export function deserializeSelectionRef(text: string): SelectionRef {
@@ -2150,7 +2152,7 @@ export function makeSelectionDomain(input: SelectionDomainInput): SelectionDomai
       ? undefined
       : parseConfigContext(input.configContext, "domain.configContext");
   const domainKey = sha256Hex(
-    stableStringify({
+    stableStringifyJson({
       schemaVersion: TYPED_WORKSPACE_SCHEMA_VERSION,
       documentToken: documentRef.documentToken,
       workspace: {
@@ -2181,11 +2183,11 @@ function normalizedConfig(context: ConfigContext | undefined): ConfigContext {
 
 function versionsEqual(left: VersionRef | undefined, right: VersionRef | undefined): boolean {
   if (left === undefined || right === undefined) return left === right;
-  return stableStringify(left) === stableStringify(right);
+  return stableStringifyJson(left) === stableStringifyJson(right);
 }
 
 function configsEqual(left: ConfigContext | undefined, right: ConfigContext | undefined): boolean {
-  return stableStringify(normalizedConfig(left)) === stableStringify(normalizedConfig(right));
+  return stableStringifyJson(normalizedConfig(left)) === stableStringifyJson(normalizedConfig(right));
 }
 
 /**
@@ -2210,7 +2212,7 @@ export function checkSelectionRefDomain(
   if (!versionsEqual(parsed.workspaceRef.versionRef, domain.workspaceRef.versionRef)) {
     mismatched.push("workspaceRef.versionRef");
   }
-  if (stableStringify(parsed.occurrencePath) !== stableStringify(domain.occurrencePath)) {
+  if (stableStringifyJson(parsed.occurrencePath) !== stableStringifyJson(domain.occurrencePath)) {
     mismatched.push("occurrencePath");
   }
   if (!configsEqual(parsed.configContext, domain.configContext)) mismatched.push("configContext");
@@ -2248,7 +2250,7 @@ export interface SelectionScopeOptions {
 export function selectionRefToRefScope(
   ref: SelectionRef,
   options: SelectionScopeOptions = {},
-): RefScope {
+): UnpinnedRefScope {
   const parsed = parseSelectionRef(ref);
   // `RefScope`/`PersistentRef` has no occurrence slot. Persisting a selection
   // that lives at a non-root occurrence would silently relocate it to the
@@ -2296,13 +2298,13 @@ export function selectionRefToRefScope(
     );
   }
   const configContext = scopeConfig ?? refConfig ?? { mode: "default" };
-  const scope: RefScope = {
+  const scope: UnpinnedRefScope = {
     documentRef: parsed.documentRef,
     workspaceRef: toIdentityWorkspaceRef(parsed.workspaceRef),
     versionRef,
     configContext,
   };
-  if (!isStrictRefScope(scope)) {
+  if (!isStrictUnpinnedRefScope(scope)) {
     throw new WorkspaceContractError(
       "workspace/invalid-workspace-ref",
       "scope",
@@ -2319,10 +2321,10 @@ export function selectionRefToRefScope(
 export function selectionRefToPersistentRef(
   ref: SelectionRef,
   options: SelectionScopeOptions = {},
-): PersistentRef {
+): UnpinnedPersistentRef {
   const parsed = parseSelectionRef(ref);
   const scope = selectionRefToRefScope(parsed, options);
-  let persistent: PersistentRef;
+  let persistent: UnpinnedPersistentRef;
   switch (parsed.kind) {
     case "body": {
       const bodyId = parsed.bodyKey ?? (parsed.topologyRef?.kind === "body" ? parsed.topologyRef.bodyId : undefined);
@@ -2423,12 +2425,12 @@ export function selectionRefToPersistentRef(
       };
       break;
   }
-  assertPersistentRef(persistent);
+  assertUnpinnedPersistentRef(persistent);
   return persistent;
 }
 
 function scopeMatchesDomain(
-  persistent: PersistentRef,
+  persistent: UnpinnedPersistentRef,
   domain: SelectionDomain,
 ): SelectionDomainCheck {
   const scope = persistent.scope;
@@ -2477,7 +2479,7 @@ function scopeMatchesDomain(
  * and non-strict scopes, and maps every failure to
  * `selection/invalid-persistent-ref`.
  */
-function parsePersistentRefForSelection(value: unknown): PersistentRef {
+function parsePersistentRefForSelection(value: unknown): UnpinnedPersistentRef {
   try {
     return parseStrictPersistentRef(value, "persistentRef");
   } catch (error) {
@@ -2503,7 +2505,7 @@ function parsePersistentRefForSelection(value: unknown): PersistentRef {
  * instead of relocating the target.
  */
 export function persistentRefToSelectionRef(
-  persistent: PersistentRef,
+  persistent: UnpinnedPersistentRef,
   domain: SelectionDomain,
 ): SelectionRef {
   const parsedPersistent = parsePersistentRefForSelection(persistent);

@@ -22,7 +22,7 @@
  * 端点以「裁剪端分离为内联点 + 孤儿点按引用清理」处理。三条以上曲线共点、
  * 整圆/样条/投影几何暂不支持——工具提示 unsupported 且不写数据。
  */
-import type { SketchConstraintDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 
 interface LocalPoint { x: number; y: number }
 
@@ -158,7 +158,7 @@ function endpointKey(lineId: number, part: EndpointPart): string {
 }
 
 /** 结构化端点引用（只有线端点参与圆角；数字 point 引用/圆心等返回 undefined）。 */
-function refKey(ref: SketchRef): string | undefined {
+function refKey(ref: SketchSubEntityRef): string | undefined {
   if (typeof ref === 'number' || 'origin' in ref)
     return undefined;
   if (!('entity' in ref) || (ref.part !== 'start' && ref.part !== 'end'))
@@ -367,7 +367,7 @@ export function computeFilletGeometry(
   };
 }
 
-function sameEndpointRef(ref: SketchRef, lineId: number, part: EndpointPart): boolean {
+function sameEndpointRef(ref: SketchSubEntityRef, lineId: number, part: EndpointPart): boolean {
   return typeof ref !== 'number' && 'entity' in ref && ref.entity === lineId && ref.part === part;
 }
 

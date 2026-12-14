@@ -54,9 +54,9 @@
  */
 
 import {
-  parsePersistentRefV2,
-  type PersistentRefV2,
-} from "./identity-v2.js";
+  parsePersistentRef,
+  type PersistentRef,
+} from "./identity.js";
 import {
   type ParamsEnvelope,
   parseParamsEnvelope,
@@ -1078,9 +1078,9 @@ function parseLine(
   };
 }
 
-function parseReference(value: unknown, path: string): PersistentRefV2 {
+function parseReference(value: unknown, path: string): PersistentRef {
   try {
-    return parsePersistentRefV2(value, path);
+    return parsePersistentRef(value, path);
   } catch (error) {
     throw new GsFeatureSpiError(
       "gs-feature/invalid-reference",
@@ -1105,7 +1105,7 @@ function parseToleranceValue(value: unknown, path: string): Tolerance {
 function parseVariablePoint(
   value: unknown,
   path: string,
-): { at: PersistentRefV2; radius: number } {
+): { at: PersistentRef; radius: number } {
   const record = expectRecord(value, path);
   rejectUnknownKeys(record, ["at", "radius"], path);
   return {
@@ -1117,7 +1117,7 @@ function parseVariablePoint(
 function parseGuide(
   value: unknown,
   path: string,
-): { ref: PersistentRefV2; continuity?: string } {
+): { ref: PersistentRef; continuity?: string } {
   const record = expectRecord(value, path);
   rejectUnknownKeys(record, ["ref", "continuity"], path);
   return {

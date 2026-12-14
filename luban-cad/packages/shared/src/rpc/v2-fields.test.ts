@@ -14,14 +14,16 @@ import { describe, expect, it } from "vitest";
 import type {
   BodyId,
   DocumentToken,
+  EdgeRef,
+  FaceRef,
   FeatureInstanceId,
   PartId,
+  PersistedRefScope,
   RegionId,
   SketchEntityId,
   SketchId,
   StableId,
 } from "../modeling/identity.js";
-import type { EdgeRefV2, FaceRefV2, PersistedRefScope } from "../modeling/identity-v2.js";
 import { buildParamsEnvelope } from "../modeling/params-envelope.js";
 // eslint-disable-next-line @itwin/no-internal-barrel-imports -- 测试目的即验证包级导出面暴露校验入口
 import * as packageRoot from "../index.js";
@@ -74,7 +76,7 @@ const scope: PersistedRefScope = {
   configContext: { mode: "default" },
 };
 
-const faceRef = (seed = 5): FaceRefV2 => ({
+const faceRef = (seed = 5): FaceRef => ({
   kind: "face",
   refVersion: 2,
   scope,
@@ -82,7 +84,7 @@ const faceRef = (seed = 5): FaceRefV2 => ({
   faceId: canonicalId(seed) as StableId,
 });
 
-const edgeRef: EdgeRefV2 = {
+const edgeRef: EdgeRef = {
   kind: "edge",
   refVersion: 2,
   scope,
@@ -316,7 +318,7 @@ describe("RPC v2 fields: faceRefsV2 alignment", () => {
       ...scope,
       documentRef: { documentToken: "doc-token-other" as DocumentToken },
     };
-    const other: FaceRefV2 = { ...faceRef(6), scope: otherScope };
+    const other: FaceRef = { ...faceRef(6), scope: otherScope };
     expectCode(
       validateFaceRefsV2Alignment([legacyTopology, legacyTopology], [faceRef(5), other]),
       "rpc-v2/face-refs-scope-mismatch",

@@ -78,7 +78,7 @@ import type {
   // B-model P2.2 v1.18
   PartStudioInfo,
   // Tutorial 2 v1.19
-  SketchRef,
+  SketchSubEntityRef,
   MassPropertiesDto,
   HoleParams,
   HoleVertexRef,
@@ -105,13 +105,13 @@ import type {
 import {
   isCanonicalStableId,
   parseFeatureInstanceId,
-  parsePersistentRefV2,
-  PersistentRefV2Error,
-  type EdgeRefV2,
-  type FaceRefV2,
+  parsePersistentRef,
+  PersistentRefError,
+  type EdgeRef,
+  type FaceRef,
   type PersistedRefScope,
-  type RegionRefV2,
-} from "../modeling/identity-v2.js";
+  type RegionRef,
+} from "../modeling/identity.js";
 import {
   buildParamsEnvelope,
   parseParamsEnvelope,
@@ -136,7 +136,7 @@ import type {
 describe("LubanFeatureRpcInterface", () => {
   it("接口名与版本固定（干净标识符：云端 RPC URL 按 - 与 / 切分，名字含 / - 无法寻址）", () => {
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("提供 getClient 静态入口（同 LubanRpcInterface 模式）", () => {
@@ -158,7 +158,7 @@ describe("M3-a v1.1 类型契约", () => {
     expect(params.radius).toBe(2);
     expect(params.propagateSmooth).toBe(true);
     expect(params.edges).toEqual([{ edge: { nodeId: 1, entityId: 2 } }]);
-    expectTypeOf<FilletEdgeRef>().toEqualTypeOf<{ edge: LubanTopologyId; bodyKey?: string; edgeRefV2?: EdgeRefV2 }>();
+    expectTypeOf<FilletEdgeRef>().toEqualTypeOf<{ edge: LubanTopologyId; bodyKey?: string; edgeRefV2?: EdgeRef }>();
     expectTypeOf<FilletParams>().toEqualTypeOf<{
       radius: number; radiusExpression?: string; propagateSmooth: boolean; edges: FilletEdgeRef[];
     }>();
@@ -345,7 +345,7 @@ describe("RW2-T7 v1.5 shell 契约", () => {
       defaultDistance: number;
       defaultDistanceExpression?: string;
       faces: LubanTopologyId[];
-      faceRefsV2?: FaceRefV2[];
+      faceRefsV2?: FaceRef[];
       distances: number | number[];
     }>();
     // 值域钉：负距离（内缩）与 0（穿孔）均为合法形态（与 chamfer 正值域刻意不同）
@@ -451,7 +451,7 @@ describe("M6-b v1.7 契约（revolve 特征——T2 旋转通道）", () => {
       regionIndex?: number;
       regions?: number[];
       /** v1.90 C3 regionRefs additive：v2 草图行的持久面域选择。 */
-      regionRefs?: readonly RegionRefV2[];
+      regionRefs?: readonly RegionRef[];
       /** v1.90 C3 revolve additive：与 `axisRefV2` 恰一；legacy 语义逐字不变。 */
       axis?: { sketchEntityId: number };
       axisRefV2?: RevolveAxisRefV2;
@@ -488,7 +488,7 @@ describe("M6-b v1.7 契约（revolve 特征——T2 旋转通道）", () => {
     expect(JSON.parse(JSON.stringify(v2))).toEqual(v2);
   });
 
-  it("v1.90 C3：ExtrudeParams/RevolveParams.regionRefs 为 RegionRefV2 持久选择（additive；JSON 往返）", () => {
+  it("v1.90 C3：ExtrudeParams/RevolveParams.regionRefs 为 RegionRef 持久选择（additive；JSON 往返）", () => {
     const sketchId = "lbid_0000000000000000000000000000000a" as SketchId;
     const regionId = "lbid_0000000000000000000000000000000b" as RegionId;
     const scope: PersistedRefScope = {
@@ -497,7 +497,7 @@ describe("M6-b v1.7 契约（revolve 特征——T2 旋转通道）", () => {
       versionRef: { kind: "pinned", changesetId: "cs-region-refs" },
       configContext: { mode: "default" },
     };
-    const regionRef: RegionRefV2 = {
+    const regionRef: RegionRef = {
       kind: "region",
       refVersion: 2,
       scope,
@@ -522,8 +522,8 @@ describe("M6-b v1.7 契约（revolve 特征——T2 旋转通道）", () => {
     };
     expect(extrude.regionRefs).toEqual([regionRef]);
     expect(revolve.regionRefs).toEqual([regionRef]);
-    expectTypeOf<ExtrudeParams["regionRefs"]>().toEqualTypeOf<readonly RegionRefV2[] | undefined>();
-    expectTypeOf<RevolveParams["regionRefs"]>().toEqualTypeOf<readonly RegionRefV2[] | undefined>();
+    expectTypeOf<ExtrudeParams["regionRefs"]>().toEqualTypeOf<readonly RegionRef[] | undefined>();
+    expectTypeOf<RevolveParams["regionRefs"]>().toEqualTypeOf<readonly RegionRef[] | undefined>();
     // Legacy 载荷不含该键，逐字不变。
     const legacy: ExtrudeParams = { profile: [], distance: 5, sketchId: "0x1", regions: [0] };
     expect(legacy.regionRefs).toBeUndefined();
@@ -554,7 +554,7 @@ describe("B2 v1.11 契约（loft 多截面放样——LoftParams）", () => {
       /** v1.90 C3：可选化只是为了让 sectionRefs 恰一可表达；legacy 仍必须携带。 */
       sketchIds?: string[];
       /** v1.90 C3 loft additive：有序 v2 截面选择（与 sketchIds 恰一）。 */
-      sectionRefs?: readonly RegionRefV2[];
+      sectionRefs?: readonly RegionRef[];
       sections?: number;
       bodyType: "SOLID";
       operation?: "new" | "add" | "remove";
@@ -567,7 +567,7 @@ describe("B2 v1.11 契约（loft 多截面放样——LoftParams）", () => {
 
   it("v1.90 C3 loft additive：sectionRefs 有序截面（与 sketchIds 恰一）可构造且往返", () => {
     const sketchId = "lbid_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" as SketchId;
-    const regionRef = (seed: number): RegionRefV2 => ({
+    const regionRef = (seed: number): RegionRef => ({
       kind: "region",
       refVersion: 2,
       scope: {
@@ -589,7 +589,7 @@ describe("B2 v1.11 契约（loft 多截面放样——LoftParams）", () => {
     };
     expect(params.sectionRefs).toHaveLength(2);
     expect(params.sketchIds).toBeUndefined();
-    expectTypeOf<LoftParams["sectionRefs"]>().toEqualTypeOf<readonly RegionRefV2[] | undefined>();
+    expectTypeOf<LoftParams["sectionRefs"]>().toEqualTypeOf<readonly RegionRef[] | undefined>();
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
   });
   it("v1.86：operation 三值可构造；缺省=add（旧载荷兼容，键可省略）；loft 无 mergeScope/newBody 字段", () => {
@@ -629,15 +629,15 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
     // v1.87 Task 2.3：类型级 XOR——旧 `pathSketchId` 形态或新世界系 `path` 形态恰一。
     expectTypeOf<SweepParams>().toEqualTypeOf<SweepParamsBySketch | SweepParamsByPath>();
     expectTypeOf<SweepParams>().toEqualTypeOf<
-      | { profileSketchId: string; pathSketchId: string; profileRegionRefs?: readonly RegionRefV2[]; pathRefV2?: SweepPathRefV2; path?: never; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
-      | { profileSketchId: string; pathSketchId?: never; profileRegionRefs?: readonly RegionRefV2[]; pathRefV2?: never; path: SweepPathSpec; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
+      | { profileSketchId: string; pathSketchId: string; profileRegionRefs?: readonly RegionRef[]; pathRefV2?: SweepPathRefV2; path?: never; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
+      | { profileSketchId: string; pathSketchId?: never; profileRegionRefs?: readonly RegionRef[]; pathRefV2?: never; path: SweepPathSpec; bodyType: "SOLID"; operation?: "new" | "add" | "remove"; isFrenet?: boolean }
     >();
     // JSON 序列化往返保持（RPC 载荷形态）
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
   });
 
   it("v1.90 C3 sweep additive：profileRegionRefs + pathRefV2 可构造且往返", () => {
-    const profileRegionRef: RegionRefV2 = {
+    const profileRegionRef: RegionRef = {
       kind: "region",
       refVersion: 2,
       scope: {
@@ -663,7 +663,7 @@ describe("B3 v1.12 契约（sweep 轮廓沿路径——SweepParams）", () => {
     };
     expect(params.profileRegionRefs).toHaveLength(1);
     expect(params.pathRefV2).toEqual(pathRefV2);
-    expectTypeOf<SweepParams["profileRegionRefs"]>().toEqualTypeOf<readonly RegionRefV2[] | undefined>();
+    expectTypeOf<SweepParams["profileRegionRefs"]>().toEqualTypeOf<readonly RegionRef[] | undefined>();
     expectTypeOf<SweepParams["pathRefV2"]>().toEqualTypeOf<SweepPathRefV2 | undefined>();
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
   });
@@ -837,7 +837,7 @@ describe("B4 v1.13 契约（mirror 平面镜像——MirrorParams）", () => {
       plane?: "XY" | "YZ" | "XZ";
       planeLine?: MirrorPlaneLine;
       faceRef?: LubanTopologyId;
-      faceRefV2?: FaceRefV2;
+      faceRefV2?: FaceRef;
       keepOriginal: true;
       operation?: "unite" | "subtract" | "intersect";
     }>();
@@ -945,7 +945,7 @@ describe("B5 v1.14 契约（pattern PART 级阵列——PatternParams）", () =>
     // 旧载荷无新键：序列化不出现（旧 backend 逐字兼容）
     const legacy: PatternParams = { kind: "linear", count: 2, spacing: 5, axis: "Y" };
     expect("spacingExpression" in JSON.parse(JSON.stringify(legacy))).toBe(false);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("insertFeature/updateParams op 携带 pattern params 可构造（FeatureParams 联合扩展回归锁）", () => {
@@ -1036,7 +1036,7 @@ describe("B6 M-A3.1 v1.15 契约（NEW-body / body 读面 / 显式目标）", ()
     expectTypeOf<FeatureTreeEntry["properties"]>().toEqualTypeOf<Record<string, unknown> | undefined>();
     expect(JSON.parse(JSON.stringify(legacy))).toEqual(legacy);
     expect(JSON.parse(JSON.stringify(projected))).toEqual(projected);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("v1.70 重命名 RPC：renameFeature/renameBody 方法 + 可选 partStudioId + RenameResult/FeatureTreeEntry.name", () => {
@@ -1074,7 +1074,7 @@ describe("B6 M-A3.1 v1.15 契约（NEW-body / body 读面 / 显式目标）", ()
     expect(JSON.parse(JSON.stringify(legacy))).toEqual(legacy);
     // 版本不因本字段变化（M-A3.1 已升 1.15，M-A3.2 不二次升版；B-model v1.17 为 scope 参数升版，
     // P2.2 v1.18 为注册表升版）。
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("insertFeature 与 deleteFeature 的 targetBodyId 同锚（FeatureOp 类型面可达；无私有扩展需求）", () => {
@@ -1096,7 +1096,7 @@ describe("M7 v1.10 契约（boolean 草图驱动——BooleanParams）", () => {
       regionIndex?: number;
       regions?: number[];
       /** v1.90 C3 regionRefs additive：v2 草图行的持久面域选择（与 extrude 同语义）。 */
-      regionRefs?: readonly RegionRefV2[];
+      regionRefs?: readonly RegionRef[];
       distance: number;
       operation: "unite" | "subtract";
     }>();
@@ -1250,7 +1250,7 @@ describe("B-model P1 spike v1.17 契约（可选 Part Studio scope 参数）", (
   });
 
   it("版本 1.30.0（revolve 多面域；cPlane 基准面 + SketchPlaneDto.sourceFeatureId；hole 沉头孔；面域有序环 + fillet 预览几何；v1.17 可选 scope 参数保持旧调用兼容）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -1314,13 +1314,13 @@ describe("B-model P2.2 v1.18 契约（Part Studio 注册表 RPC）", () => {
     expectTypeOf<LubanFeatureRpcInterface["applyFeatureOp"]>().toBeCallableWith("conn-1", { kind: "undo" }, "sess-1");
     expectTypeOf<LubanFeatureRpcInterface["applyFeatureOp"]>().toBeCallableWith("conn-1", { kind: "undo" }, "sess-1", "ps-1");
     expectTypeOf<LubanFeatureRpcInterface["getBodies"]>().toBeCallableWith("conn-1", "ps-1");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
 describe("Tutorial 2 v1.19 契约（结构化子实体 + spline + 新约束 + operation + 质量属性）", () => {
-  it("SketchRef：数字（旧形态）/start-end/point/handle/origin", () => {
-    const refs: SketchRef[] = [
+  it("SketchSubEntityRef：数字（旧形态）/start-end/point/handle/origin", () => {
+    const refs: SketchSubEntityRef[] = [
       1,
       { entity: 2, part: "start" },
       { entity: 3, part: "point", index: 0 },
@@ -1328,7 +1328,7 @@ describe("Tutorial 2 v1.19 契约（结构化子实体 + spline + 新约束 + op
       { origin: true },
     ];
     expect(JSON.parse(JSON.stringify(refs))).toEqual(refs);
-    expectTypeOf<SketchRef>().toEqualTypeOf<
+    expectTypeOf<SketchSubEntityRef>().toEqualTypeOf<
       number
       | { entity: number; part: "start" | "end" | "center" }
       | { entity: number; part: "point"; index: number }
@@ -1367,7 +1367,7 @@ describe("Tutorial 2 v1.19 契约（结构化子实体 + spline + 新约束 + op
       { kind: "coincident", id: 46, refs: [{ entity: 18, part: "point", index: 1 }, { entity: 14, part: "start" }] },
     ];
     expect(constraints).toHaveLength(6);
-    expectTypeOf<SketchConstraintDto["refs"]>().toEqualTypeOf<SketchRef[]>();
+    expectTypeOf<SketchConstraintDto["refs"]>().toEqualTypeOf<SketchSubEntityRef[]>();
   });
 
   it("Extrude/Revolve operation + mergeScope（同一特征内 ADD/REMOVE）", () => {
@@ -1580,7 +1580,7 @@ describe("v1.30 契约（revolve 多面域）", () => {
   });
 
   it("版本 1.30.0（revolve regions 多面域；旧 regionIndex 简写保留一版）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -1759,7 +1759,7 @@ describe("v1.42 契约（moveFace 面偏移）", () => {
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
     expectTypeOf<MoveFaceParams>().toEqualTypeOf<{
       faces: LubanTopologyId[];
-      faceRefsV2?: FaceRefV2[];
+      faceRefsV2?: FaceRef[];
       distanceMm?: number;
       distancesMm?: number[];
     }>();
@@ -1830,8 +1830,8 @@ describe("v1.64 契约（faceExtrude startOffset + draft；ADR-0016 切片 A1）
     expect(split.splitByLine?.keepSide).toBe("left");
   });
 
-  it("接口版本 1.94.0（当前列车 S4c-1 entityClass additive；1.93.0 为上一未签列车，1.92.0 为上一已签列车）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("接口版本 1.95.0（当前列车 S4c-1 entityClass additive；1.93.0 为上一未签列车，1.92.0 为上一已签列车）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -1859,8 +1859,8 @@ describe("v1.72 契约（ADR-0020 S3：VariableDto.type?/description?）", () =>
     expect(JSON.parse(JSON.stringify(op))).toEqual(op);
   });
 
-  it("接口版本 1.94.0（当前列车 S4c-1 entityClass additive；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("接口版本 1.95.0（当前列车 S4c-1 entityClass additive；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -1969,7 +1969,7 @@ describe("v1.71 契约（ADR-0020：SketchConstraintDto.expression + VariableDto
     type GetVariablesFn = LubanFeatureRpcInterface["getVariables"];
     expectTypeOf<Parameters<GetVariablesFn>[1]>().toEqualTypeOf<string | undefined>();
     expectTypeOf<ReturnType<GetVariablesFn>>().toEqualTypeOf<Promise<VariableDto[]>>();
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -2086,8 +2086,8 @@ describe("v1.74 契约（ADR-0020 S4c：其他特征数值字段表达式）", (
       expect(JSON.parse(JSON.stringify(op))).toEqual(op);
   });
 
-  it("接口版本 1.94.0（当前列车 S4c-1 entityClass additive；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("接口版本 1.95.0（当前列车 S4c-1 entityClass additive；S12 圆周阵列角度表达式在 1.89.0 及之前）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -2220,8 +2220,8 @@ describe("v1.78 契约（ADR-0020 S8：HoleParams 沉头/锥口字段表达式�
     expect(JSON.parse(JSON.stringify(update))).toEqual(update);
   });
 
-  it("接口版本 1.94.0（当前列车 S4c-1 entityClass additive；1.89.0 曾为 ADR-0020 S12 additive bump）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("接口版本 1.95.0（当前列车 S4c-1 entityClass additive；1.89.0 曾为 ADR-0020 S12 additive bump）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -2240,7 +2240,7 @@ describe("v1.79 契约（ADR-0020 S9：阵列第二方向间距表达式）", ()
     // 旧载荷（v1.62 第二方向无表达式键）：序列化不出现新键。
     const legacy: PatternSecondDirection = { count: 2, spacing: 10, axis: "Y" };
     expect(Object.keys(JSON.parse(JSON.stringify(legacy)))).toEqual(["count", "spacing", "axis"]);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("两层同名键区分：顶层 spacingExpression（第一方向）与 secondDirection.spacingExpression（第二方向）可共存", () => {
@@ -2325,7 +2325,7 @@ describe("v1.80 契约（ADR-0020 S12：圆周阵列总角度表达式）", () =
     // 旧载荷（v1.79 及更早圆周阵列无新键）：序列化不出现新键。
     const legacy: PatternParams = { kind: "circular", count: 4, angle: 360, axis: "Z" };
     expect("angleExpression" in JSON.parse(JSON.stringify(legacy))).toBe(false);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("FeaturePatternParams.angleExpression：与 PART 阵列同口径；随 insertFeature/updateParams op 往返", () => {
@@ -2381,7 +2381,7 @@ describe("v1.81 契约（ADR-0022 S1：草图对称约束）", () => {
     expect(constraint.kind).toBe("symmetric");
     expect(constraint.value).toBeUndefined();
     expect(JSON.parse(JSON.stringify(constraint))).toEqual(constraint);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -2417,7 +2417,7 @@ describe("v1.84 契约（ADR-0022 §2.12 / ADR-0023 §2.4：ring 中线 line/arc
     };
     expect(slot.refs).toHaveLength(6);
     expect(JSON.parse(JSON.stringify(slot))).toEqual(slot);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -2437,7 +2437,7 @@ describe("v1.82 契约（ADR-0021 AX-01：独立拔模特征）", () => {
     expect(JSON.parse(JSON.stringify(params))).toEqual(params);
     const insert: FeatureOp = { kind: "insertFeature", featureType: "draft", params };
     expect(JSON.parse(JSON.stringify(insert))).toEqual(insert);
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });
 
@@ -2573,16 +2573,16 @@ describe("v1.88 契约（ADR-MAP-16 DRAFT：Feature RPC additive v2 fields）", 
     versionRef: { kind: "pinned", changesetId: "cs-1" },
     configContext: { mode: "default" },
   };
-  const faceRefV2: FaceRefV2 = {
+  const faceRefV2: FaceRef = {
     kind: "face", refVersion: 2, scope, bodyId: BODY_ID, faceId: FACE_ID,
   };
-  const edgeRefV2: EdgeRefV2 = {
+  const edgeRefV2: EdgeRef = {
     kind: "edge", refVersion: 2, scope, bodyId: BODY_ID, edgeId: EDGE_ID,
   };
   const legacyTopology: LubanTopologyId = { nodeId: 1, entityId: 2 };
 
-  it("interfaceVersion 1.94.0；1.93 backend 不能服务 1.94 web，1.94 backend 可服务 1.93 web（非精确匹配）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("interfaceVersion 1.95.0；1.94 backend 不能服务 1.95 web，1.95 backend 可服务 1.94 web（非精确匹配；R1-1a 源码 rename，JSON 不变）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
     // 旧 legacy RPC / IPC 契约版本不在本切片内变动。
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
 
@@ -2595,6 +2595,10 @@ describe("v1.88 契约（ADR-MAP-16 DRAFT：Feature RPC additive v2 fields）", 
     // 后者必须由 backend 接线时的应用层显式版本能力门/等值 pin 处理（R2 门）。
     expect(RpcInterface.isVersionCompatible("1.93.0", "1.94.0")).toBe(false);
     expect(RpcInterface.isVersionCompatible("1.94.0", "1.93.0")).toBe(true);
+    // R1-1a：1.95 为源码级 identity/refs rename（JSON 不变），握手仍按 minor
+    // 版本；配对 backend 必须升级到 1.95 才能消费新 shared 名。
+    expect(RpcInterface.isVersionCompatible("1.94.0", "1.95.0")).toBe(false);
+    expect(RpcInterface.isVersionCompatible("1.95.0", "1.94.0")).toBe(true);
     // 历史语义保持：1.92 backend 不能服务 1.93 web、1.93 backend 可服务 1.92 web；
     // 1.91 backend 不能服务 1.92 web、1.92 backend 可服务 1.91 web；
     // 1.90 backend 不能服务 1.91 web、1.91 backend 可服务 1.90 web；
@@ -2638,7 +2642,7 @@ describe("v1.88 契约（ADR-MAP-16 DRAFT：Feature RPC additive v2 fields）", 
   it("FeatureTreeEntry v2 identity/params digest 通过 canonical 严格解析器（负例 fail-closed）", () => {
     expect(isCanonicalStableId(FEATURE_INSTANCE_ID)).toBe(true);
     expect(parseFeatureInstanceId(FEATURE_INSTANCE_ID)).toBe(FEATURE_INSTANCE_ID);
-    expect(() => parseFeatureInstanceId("f1")).toThrow(PersistentRefV2Error);
+    expect(() => parseFeatureInstanceId("f1")).toThrow(PersistentRefError);
 
     const envelope = buildParamsEnvelope({ distance: 5, profile: [] });
     expect(parseParamsEnvelope({
@@ -2726,9 +2730,9 @@ describe("v1.88 契约（ADR-MAP-16 DRAFT：Feature RPC additive v2 fields）", 
     }
   });
 
-  it("拓扑 v2 refs：FilletEdgeRef/Shell/MoveFace/Draft/Mirror/Extrude/FaceExtrude 均可携带 canonical FaceRefV2/EdgeRefV2", () => {
-    expect(parsePersistentRefV2(faceRefV2)).toEqual(faceRefV2);
-    expect(parsePersistentRefV2(edgeRefV2)).toEqual(edgeRefV2);
+  it("拓扑 v2 refs：FilletEdgeRef/Shell/MoveFace/Draft/Mirror/Extrude/FaceExtrude 均可携带 canonical FaceRef/EdgeRef", () => {
+    expect(parsePersistentRef(faceRefV2)).toEqual(faceRefV2);
+    expect(parsePersistentRef(edgeRefV2)).toEqual(edgeRefV2);
 
     const fillet: FilletParams = {
       radius: 2, propagateSmooth: true,
@@ -2765,12 +2769,12 @@ describe("v1.88 契约（ADR-MAP-16 DRAFT：Feature RPC additive v2 fields）", 
   it("v2 topology refs 负例：缺 refVersion/scope 或混入 legacy bodyKey 均 fail-closed", () => {
     const missingVersion = { ...edgeRefV2 } as Record<string, unknown>;
     delete missingVersion.refVersion;
-    expect(() => parsePersistentRefV2(missingVersion)).toThrow(PersistentRefV2Error);
-    expect(() => parsePersistentRefV2({ ...edgeRefV2, bodyKey: "0x15" })).toThrow(PersistentRefV2Error);
-    expect(() => parsePersistentRefV2({
+    expect(() => parsePersistentRef(missingVersion)).toThrow(PersistentRefError);
+    expect(() => parsePersistentRef({ ...edgeRefV2, bodyKey: "0x15" })).toThrow(PersistentRefError);
+    expect(() => parsePersistentRef({
       ...faceRefV2,
       scope: { documentRef: { documentToken: "doc-only" } },
-    })).toThrow(PersistentRefV2Error);
+    })).toThrow(PersistentRefError);
   });
 });
 
@@ -2822,7 +2826,7 @@ describe("v1.91/v1.92 AF-2 历史树契约（getHistoryTree additive 只读 unio
     expectTypeOf<HistoryTreeReadResultV1["legacyRows"]>().toEqualTypeOf<readonly LegacyHistoryRowV1[]>();
   });
 
-  it("版本 1.94.0（当前列车 S4c-1 entityClass additive；AF-2 1.92 sketch owner 导出为已签列车）", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("版本 1.95.0（当前列车 R1-1a identity/refs；S4c-1 entityClass 在 1.94.0；AF-2 1.92 sketch owner 导出为已签列车）", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 });

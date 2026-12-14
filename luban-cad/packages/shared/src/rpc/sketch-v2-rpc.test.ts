@@ -199,9 +199,9 @@ function expectCode(
 // ---------------------------------------------------------------------------
 
 describe("v1.90 sketch v2 RPC surface (1.89 slice + 1.90 SK-C13 additive)", () => {
-  it("bumps the Feature RPC interfaceVersion to 1.94.0", () => {
+  it("bumps the Feature RPC interfaceVersion to 1.95.0", () => {
     expect(LubanFeatureRpcInterface.interfaceName).toBe("LubanFeatureRpcInterface");
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
   });
 
   it("adds exactly getSketchDesign/applySketchEdit on the prototype", () => {
@@ -1538,8 +1538,8 @@ function readyOutputResult(overrides: Record<string, unknown> = {}): Record<stri
 }
 
 describe("getSketchV2Output read result (strict v1.90 C3 additive)", () => {
-  it("declares the read-only method on the 1.94.0 train", () => {
-    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.94.0");
+  it("declares the read-only method on the 1.95.0 train", () => {
+    expect(LubanFeatureRpcInterface.interfaceVersion).toBe("1.95.0");
     expect(typeof LubanFeatureRpcInterface.prototype.getSketchV2Output).toBe("function");
   });
 

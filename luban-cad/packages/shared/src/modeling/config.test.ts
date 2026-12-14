@@ -21,7 +21,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createQuantity, type Quantity } from "./params.js";
-import { stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
 import {
   applyConfigRules,
   type ConfigBaseTree,
@@ -522,14 +522,14 @@ describe("version pin and ConfigContext", () => {
     const unconfigured = makeContext(null);
     expect(unconfigured.kind).toBe("unconfigured");
     const base = baseTree();
-    const baseSnapshot = stableStringify(base);
+    const baseSnapshot = stableStringifyJson(base);
     const applied = expectOk(
       applyConfigRules({ definition: null, context: unconfigured, base }),
     );
     expect(applied.appliedRules).toBe(0);
     expect(applied.configDefinitionVersion).toBeNull();
     expect(applied.baseUnchanged).toBe(true);
-    expect(stableStringify(base)).toBe(baseSnapshot);
+    expect(stableStringifyJson(base)).toBe(baseSnapshot);
     expect(applied.effective.suppression["feature-chamfer"]).toBe(false);
     expectQuantity(applied.effective.params["feature-extrude"].depth, 5, "mm");
   });
@@ -604,7 +604,7 @@ describe("configuration overlay on one base tree", () => {
     const contextA = ctxA(definition);
     const contextB = ctxB(definition);
     const base = baseTree();
-    const baseSnapshot = stableStringify(base);
+    const baseSnapshot = stableStringifyJson(base);
 
     const appliedA = expectOk(applyConfigRules({ definition, context: contextA, base }));
     const appliedB = expectOk(applyConfigRules({ definition, context: contextB, base }));
@@ -618,7 +618,7 @@ describe("configuration overlay on one base tree", () => {
     expect(appliedA.effective.partProperties["part-1"].number).toBe("PN-S");
     expect(appliedB.effective.partProperties["part-1"].number).toBe("PN-L");
 
-    expect(stableStringify(base)).toBe(baseSnapshot);
+    expect(stableStringifyJson(base)).toBe(baseSnapshot);
     expect(appliedA.baseUnchanged).toBe(true);
     expect(appliedB.baseUnchanged).toBe(true);
     expect(appliedA.resolvedConfigDigest).not.toBe(appliedB.resolvedConfigDigest);
@@ -654,7 +654,7 @@ describe("configuration overlay on one base tree", () => {
     const reordered = expectOk(
       applyConfigRules({ definition: reversed, context, base: baseTree() }),
     );
-    expect(stableStringify(normal.effective)).toBe(stableStringify(reordered.effective));
+    expect(stableStringifyJson(normal.effective)).toBe(stableStringifyJson(reordered.effective));
   });
 
   it("fails closed for expression value sources instead of falling back to base", () => {
@@ -728,7 +728,7 @@ describe("config-aware cache keys and isolation", () => {
 
     expect(keyA.key).toBe(keyARepeat.key);
     expect(keyA.key).not.toBe(keyB.key);
-    expect(keyA.components.configVersion).toBe(stableStringify(V1));
+    expect(keyA.components.configVersion).toBe(stableStringifyJson(V1));
     expect(keyA.components.configDefinitionVersion).toBe("cdv-1");
     expect(typeof keyA.components.selectedValuesDigest).toBe("string");
     expect(keyA.components.resolvedConfigDigest.startsWith("sha256:")).toBe(true);
@@ -907,7 +907,7 @@ describe("command/eval receipt threading", () => {
       }),
     );
     const digest = expectOk(configContextDigest(context, definition));
-    expect(stableStringify(envelopeResult.envelope.config)).toBe(stableStringify(context));
+    expect(stableStringifyJson(envelopeResult.envelope.config)).toBe(stableStringifyJson(context));
     expect(envelopeResult.envelope.resolvedConfigDigest).toBe(digest.digest);
     expect(envelopeResult.envelope.payloadHash.startsWith("sha256:")).toBe(true);
 
@@ -1475,7 +1475,7 @@ describe("overlay cleanup", () => {
     const definition = definitionV1();
     const context = ctxA(definition);
     const base = baseTree();
-    const baseSnapshot = stableStringify(base);
+    const baseSnapshot = stableStringifyJson(base);
     const previousDigest = expectOk(configContextDigest(context, definition)).digest;
 
     const plan = expectOk(
@@ -1500,7 +1500,7 @@ describe("overlay cleanup", () => {
 
     // The original definition is untouched; the base tree is not part of the plan.
     expect(definition.rules.some((rule) => rule.ruleId === "r-suppress")).toBe(true);
-    expect(stableStringify(base)).toBe(baseSnapshot);
+    expect(stableStringifyJson(base)).toBe(baseSnapshot);
 
     const applied = expectOk(
       applyConfigRules({

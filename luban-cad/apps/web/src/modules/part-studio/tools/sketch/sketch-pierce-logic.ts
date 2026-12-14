@@ -15,7 +15,7 @@
  *   `HIT_CURVE_PX`（与 Use 覆盖层同一命中半径）。样条/椭圆等 `other` 曲线
  *   不采样、不近似（点击它们得到通用「一些图元无法使用。」提示）。
  */
-import type { SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 import { resolveNearestPick } from './sketch-constraint-logic.js';
 import type { SketchPick } from './sketch-constraint-logic.js';
 import { curveDistance, HIT_CURVE_PX } from '../../internal/sketch-entity-picker.js';
@@ -48,7 +48,7 @@ export function acceptPiercePointPick(
   return { ok: true, entityId: ref };
 }
 
-function isOriginRef(ref: SketchRef): boolean {
+function isOriginRef(ref: SketchSubEntityRef): boolean {
   return typeof ref === 'object' && ref !== null
     && (ref as { origin?: unknown }).origin === true;
 }

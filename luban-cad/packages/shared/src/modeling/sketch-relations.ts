@@ -23,7 +23,7 @@
  * execute an EditTxn, register RPC, materialize entities in a backend, touch
  * BIS/iModel, wire web/viewer or enable a capability. `same design -> same
  * plan`; all generated keys are batch-local logical keys (`generatedKey`), not
- * `StableId`s and not `PersistentRefV2`s. Only server-side Naming mints stable
+ * `StableId`s and not `PersistentRef`s. Only server-side Naming mints stable
  * IDs later.
  *
  * # Relation shape (v2 design)
@@ -83,8 +83,13 @@
  * **not** claimed here.
  */
 
-import type { SketchEntityId, SketchVertexId, StableId } from "./identity.js";
-import { isCanonicalStableId, type PersistentRefV2 } from "./identity-v2.js";
+import {
+  isCanonicalStableId,
+  type PersistentRef,
+  type SketchEntityId,
+  type SketchVertexId,
+  type StableId,
+} from "./identity.js";
 import type {
   ArcEntityGeometry,
   CircleEntityGeometry,
@@ -216,7 +221,7 @@ export interface SketchRelationSketchLineRefV1 {
 
 export interface SketchRelationExternalLineRefV1 {
   readonly kind: "external";
-  readonly ref: PersistentRefV2;
+  readonly ref: PersistentRef;
 }
 
 export type SketchMirrorLineRefV1 =
@@ -310,7 +315,7 @@ declare const sketchRelationIdBrand: unique symbol;
 
 /**
  * Relation identity: a canonical `lbid_` `StableId` allocated by the MS naming
- * service. It is not a `PersistentRefV2` and never encodes kind/order/geometry.
+ * service. It is not a `PersistentRef` and never encodes kind/order/geometry.
  */
 export type SketchRelationId = StableId & {
   readonly [sketchRelationIdBrand]: "SketchRelationId";
@@ -319,7 +324,7 @@ export type SketchRelationId = StableId & {
 /**
  * One ledger record. `index` is allocated once and never reordered; `instanceKey`
  * is the persistent logical key `relationId + ":" + index` (not a `StableId`,
- * not a `PersistentRefV2`). Generated `entityIds`/`vertexIds`/`constraintIds`
+ * not a `PersistentRef`). Generated `entityIds`/`vertexIds`/`constraintIds`
  * are the only generated identities; a record owns them exclusively.
  */
 export interface SketchRelationInstanceRecordV1 {

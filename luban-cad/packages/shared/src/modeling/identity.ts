@@ -2,36 +2,50 @@
  * Copyright (c) LubanCAD. All rights reserved.
  * Licensed under the MIT License.
  *
- * Persistent identity and reference contract (ADR-MAP-03 / ADR-MAP-06).
+ * Canonical persistent identity and reference contract (ADR-MAP-03 / ADR-MAP-06).
  *
  * # Authority boundary
  *
- * - The Modeling Server (MS) naming service is the **sole** allocator and
- *   resolver of persistent IDs. No shared/web/viewer code may mint, guess or
- *   re-target a persistent ID.
- * - The Geometry Service (GS) is a pure evaluator. It may return entity
- *   provenance and per-output topology id-maps, but it never allocates IDs and
- *   never resolves or rewrites references. MS consumes that evidence inside the
- *   write transaction.
- * - This module only declares serializable contracts plus pure validation /
- *   classification helpers. Nothing here allocates, persists or resolves an ID.
+ * This module is a pure contract/validation surface. It never allocates,
+ * resolves, migrates or persists an ID. The Modeling Server naming service
+ * remains the sole allocator/writer; Geometry Service topology id-maps remain
+ * derived candidates. Nothing here is RPC/backend/BIS wiring.
  *
- * # Invariants
+ * # Canonical identity
  *
- * - Every `PersistentRef` is an opaque ID (or a small ID tuple) plus `RefScope`.
- *   IDs are names, never positions: area ranks, array indexes, kernel handles,
- *   `ECInstanceId`, `bodyKey` and legacy `{nodeId, entityId}` are not identity.
- * - Forbidden legacy identity fields are rejected at runtime by
- *   `isPersistentRef` / `assertPersistentRef`; a legacy shape only exists through
- *   the explicitly named `Legacy*` types.
- * - Resolution has four states: `resolved`, `stale`, `ambiguous`, `unsupported`.
- *   Failure variants structurally omit `target`; there is no nearest/largest/
- *   first fallback and no head fallback.
- * - Legacy migration is fail-closed. It is allowed only when verified
- *   provenance proves the reference was captured against the current identity
- *   set without a destructive edit. "Current unique ID" is never identity
- *   evidence (redteam N-1 / Q-1).
+ * This is the single canonical identity module. It combines the
+ * generation-neutral ID primitives (shared by every identity boundary), the
+ * fully-pinned persisted scope, the canonical 14-kind ID-only `PersistentRef`
+ * and the topology binding bridge:
+ *
+ * - `refVersion:2` is mandatory; v1 payloads are never silently upgraded.
+ * - `scope` is a `PersistedRefScope`: document + canonical workspace kind +
+ *   exactly one version pin + explicit config context. A document-only scope is
+ *   an input-inheritance shape (`InheritRefScope`), not a persisted shape.
+ * - IDs are canonical B0 `lbid_` + 128-bit lowercase hex values. The per-kind
+ *   parsers (`parseBodyId`, `parseFeatureInstanceId`, ...) share the same
+ *   kind-free opaque rule: the ID never encodes its kind.
+ *
+ * The historical ID-only v1 union is `unpinned-identity.UnpinnedPersistentRef`;
+ * legacy stored shapes are read-only in `legacy-identity.ts`.
+ *
+ * # Topology (D-B0-04 / Q-1)
+ *
+ * `FaceRef`/`EdgeRef`/`VertexRef` are the ID-only topology identities.
+ * Their `faceId/edgeId/vertexId` values are `TopologyBinding.bindingKey`.
+ * `TopologyBinding` bridges a binding key to a kernel `persistentId` within a
+ * body and output revision. `TopologyBindingCandidate` is a kernel/GS candidate
+ * only: it is deliberately not a `PersistentRef` and must never be persisted
+ * as identity. There is no second `TopologyRef` identity shape.
+ *
+ * # Legacy
+ *
+ * `bodyKey`, `LubanTopologyId {nodeId,entityId}`, `FeatureTreeEntry.id/stableId`
+ * and the v1 region shape (no `refVersion`) are explicit legacy inputs handled
+ * by `legacy-identity.classifyLegacyRef`. They are rejected here by
+ * field/kind checks; there is no ECInstanceId/area/index/nearest fallback.
  */
+import { stableStringifyJson } from "./canonical-json.js";
 
 // =============================================================================
 // Opaque IDs
@@ -69,7 +83,7 @@ export type FeatureInstanceId = StableId;
 export type MateConnectorId = StableId;
 
 // =============================================================================
-// RefScope
+// Scope primitives
 // =============================================================================
 
 /**
@@ -86,7 +100,7 @@ export interface DocumentRef {
 /**
  * Typed workspace kinds. `imported`/`derived` are additive (T1-Y): they are
  * source-backed tab kinds, not a second identity. Legacy persisted refs carry
- * an optional `workspaceKind`; new typed refs should use the canonical `kind`
+ * an optional `workspaceKind`; new typed refs use the canonical `kind`
  * spelling via the workspace contract adapter.
  */
 export type WorkspaceKind =
@@ -127,27 +141,18 @@ export interface ConfigContext {
   readonly configRevision?: string;
 }
 
+// =============================================================================
+// Sketch vertex reference role (identity domain)
+// =============================================================================
+
 /**
- * Scope shared by every persistent reference.
+ * Binding role for a sketch vertex. The `SketchVertexId` is the identity.
  *
- * `workspaceRef`, `versionRef` and `configContext` may be omitted only for
- * owner-scope inheritance within the same document/session. Cross-document
- * persistence requires an explicit, pinned scope; absent scope is resolved as
- * `unsupported(missing-scope)` by MS, never as head.
+ * This is the identity-domain vocabulary. The top-level `SketchVertexRole` in
+ * `sketch-ir.ts` is a separate sketch-IR vocabulary and is intentionally not
+ * merged with this one.
  */
-export interface RefScope {
-  readonly documentRef: DocumentRef;
-  readonly workspaceRef?: WorkspaceRef;
-  readonly versionRef?: VersionRef;
-  readonly configContext?: ConfigContext;
-}
-
-// =============================================================================
-// Persistent references (ID-only)
-// =============================================================================
-
-/** Binding role for a sketch vertex. The `SketchVertexId` is the identity. */
-export type SketchVertexRole =
+export type SketchVertexRefRole =
   | "start"
   | "end"
   | "center"
@@ -156,162 +161,14 @@ export type SketchVertexRole =
   | { readonly fitPoint: number }
   | { readonly handle: number };
 
-export interface BodyIdRef {
-  readonly kind: "body";
-  readonly scope: RefScope;
-  readonly bodyId: BodyId;
-}
-
-/** Face identity is `(bodyId, faceId)`; neither component is positional. */
-export interface FaceRef {
-  readonly kind: "face";
-  readonly scope: RefScope;
-  readonly bodyId: BodyId;
-  readonly faceId: FaceId;
-}
-
-export interface EdgeRef {
-  readonly kind: "edge";
-  readonly scope: RefScope;
-  readonly bodyId: BodyId;
-  readonly edgeId: EdgeId;
-}
-
-export interface VertexRef {
-  readonly kind: "vertex";
-  readonly scope: RefScope;
-  readonly bodyId: BodyId;
-  readonly vertexId: VertexId;
-}
-
-export interface PlaneRef {
-  readonly kind: "plane";
-  readonly scope: RefScope;
-  readonly planeId: PlaneId;
-}
-
-export interface CurveRef {
-  readonly kind: "curve";
-  readonly scope: RefScope;
-  readonly curveId: CurveId;
-}
-
-export interface SurfaceRef {
-  readonly kind: "surface";
-  readonly scope: RefScope;
-  readonly surfaceId: SurfaceId;
-}
-
-/**
- * Sketch region (v1 read-only shape). `regionId` is the identity; `signature`
- * is only a matcher used to validate an ID hit and must never drive a candidate
- * search. Revision fields are validation pins: a mismatch resolves to
- * `stale(revision)`.
- *
- * B1 note: this shape has no `refVersion` and no fully-pinned scope guarantee.
- * New writes must use `identity-v2.RegionRefV2` (refVersion:2 + explicit
- * `paramsVersion`); this v1 shape is only a migration/read alias.
- */
-export interface RegionRef {
-  readonly kind: "region";
-  readonly scope: RefScope;
-  readonly sketchId: SketchId;
-  readonly regionId: RegionId;
-  readonly sketchRevision?: number;
-  readonly paramsVersion?: number;
-  readonly signature?: string;
-}
-
-/** Part identity is distinct from body identity and from `LegacyBodyRef`. */
-export interface PartRef {
-  readonly kind: "part";
-  readonly scope: RefScope;
-  readonly partId: PartId;
-}
-
-/**
- * Stable feature-instance identity. Never a tree `id`, `ECInstanceId` or
- * `FederationGuid` fallback; those are legacy storage handles.
- */
-export interface FeatureRef {
-  readonly kind: "feature";
-  readonly scope: RefScope;
-  readonly featureInstanceId: FeatureInstanceId;
-  readonly portId?: string;
-}
-
-export interface SketchIdRef {
-  readonly kind: "sketch";
-  readonly scope: RefScope;
-  readonly sketchId: SketchId;
-}
-
-export interface SketchEntityRef {
-  readonly kind: "sketchEntity";
-  readonly scope: RefScope;
-  readonly sketchId: SketchId;
-  /** Opaque `SketchEntityId`; a numeric legacy local id is rejected. */
-  readonly entityId: SketchEntityId;
-}
-
-/**
- * Sketch sub-entity (endpoint, center, corner, control/fit point, ...).
- * `role` is a non-identity structural binding; `vertexId` is authoritative.
- */
-export interface SketchVertexRef {
-  readonly kind: "sketchVertex";
-  readonly scope: RefScope;
-  readonly sketchId: SketchId;
-  readonly entityId: SketchEntityId;
-  readonly vertexId: SketchVertexId;
-  readonly role?: SketchVertexRole;
-}
-
-/**
- * First-class mate-connector output. Identity is the opaque connector ID plus
- * its owner lineage; the optional body/owner fields are ID-only lineage, never
- * query text or kernel handles.
- */
-export interface MateConnectorRef {
-  readonly kind: "mateConnector";
-  readonly scope: RefScope;
-  readonly mateConnectorId: MateConnectorId;
-  readonly bodyId?: BodyId;
-  readonly ownerFeatureInstanceId?: FeatureInstanceId;
-}
-
-/**
- * The frozen v1 ID-only reference union. A `LegacyBodyRef` or any `{ bodyKey }`
- * shape is intentionally not assignable here.
- *
- * B1 note: v1 refs remain readable/migration inputs only. New writes must use
- * `identity-v2.PersistentRefV2` (`refVersion:2` + fully pinned scope). The two
- * unions are structurally adjacent but the v2 parser never upgrades v1 payloads.
- */
-export type PersistentRef =
-  | BodyIdRef
-  | FaceRef
-  | EdgeRef
-  | VertexRef
-  | PlaneRef
-  | CurveRef
-  | SurfaceRef
-  | RegionRef
-  | PartRef
-  | FeatureRef
-  | SketchIdRef
-  | SketchEntityRef
-  | SketchVertexRef
-  | MateConnectorRef;
-
 // =============================================================================
-// Runtime validation
+// Forbidden legacy fields and the opaque-ID rule
 // =============================================================================
 
 /**
  * Field names that encode legacy storage / positional identity. They are
- * rejected anywhere at the top level of a `PersistentRef`. Additional variants
- * are rejected by suffix checks in `findForbiddenLegacyField`.
+ * rejected anywhere at the top level of a canonical `PersistentRef`.
+ * Additional variants are rejected by suffix checks.
  */
 export const FORBIDDEN_LEGACY_IDENTITY_FIELDS: readonly string[] = Object.freeze([
   "ECInstanceId",
@@ -339,79 +196,6 @@ export const FORBIDDEN_LEGACY_IDENTITY_FIELDS: readonly string[] = Object.freeze
   "entity",
   "part",
 ]);
-
-const FORBIDDEN_FIELD_LOOKUP = new Set(
-  FORBIDDEN_LEGACY_IDENTITY_FIELDS.map((field) => field.toLowerCase()),
-);
-
-export const PERSISTENT_REF_KINDS = [
-  "body",
-  "face",
-  "edge",
-  "vertex",
-  "plane",
-  "curve",
-  "surface",
-  "region",
-  "part",
-  "feature",
-  "sketch",
-  "sketchEntity",
-  "sketchVertex",
-  "mateConnector",
-] as const;
-
-export type PersistentRefKind = (typeof PERSISTENT_REF_KINDS)[number];
-
-const PERSISTENT_REF_KIND_LOOKUP = new Set<string>(PERSISTENT_REF_KINDS);
-
-const WORKSPACE_KINDS: readonly WorkspaceKind[] = Object.freeze([
-  "partStudio",
-  "variableStudio",
-  "assembly",
-  "drawing",
-  "imported",
-  "derived",
-]);
-
-const REQUIRED_OPAQUE_ID_FIELDS: Readonly<Record<PersistentRefKind, readonly string[]>> =
-  Object.freeze({
-    body: ["bodyId"],
-    face: ["bodyId", "faceId"],
-    edge: ["bodyId", "edgeId"],
-    vertex: ["bodyId", "vertexId"],
-    plane: ["planeId"],
-    curve: ["curveId"],
-    surface: ["surfaceId"],
-    region: ["sketchId", "regionId"],
-    part: ["partId"],
-    feature: ["featureInstanceId"],
-    sketch: ["sketchId"],
-    sketchEntity: ["sketchId", "entityId"],
-    sketchVertex: ["sketchId", "entityId", "vertexId"],
-    mateConnector: ["mateConnectorId"],
-  });
-
-interface RefValidationSuccess {
-  readonly ok: true;
-  readonly ref: PersistentRef;
-}
-
-interface RefValidationFailure {
-  readonly ok: false;
-  readonly reason: string;
-  readonly field?: string;
-}
-
-type RefValidation = RefValidationSuccess | RefValidationFailure;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
-}
 
 /**
  * Names that collide with `Object.prototype` if used as own keys of a plain
@@ -441,8 +225,8 @@ const NUMERIC_LIKE_ID_PATTERN = /^[+-]?(?:0[xX][0-9a-fA-F]+|(?:\d+(?:\.\d*)?|\.\
 
 /**
  * The one opaque persistent-ID rule shared by every identity boundary
- * (`identity`, `query`, `feature`, `adapters`, `history-contract`,
- * `reference-target`).
+ * (`identity`, `unpinned-identity`, `legacy-identity`, `query`, `feature`,
+ * `adapters`, `history-contract`, `reference-target`).
  *
  * An opaque ID is a non-empty string that is already trimmed, is not a
  * numeric-like local id (decimal, hex or exponent), and is not a
@@ -459,664 +243,8 @@ export function isOpaquePersistentId(value: unknown): value is string {
   );
 }
 
-function isOpaqueId(value: unknown): value is string {
-  return isOpaquePersistentId(value);
-}
-
-function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0;
-}
-
-function findForbiddenLegacyField(value: Record<string, unknown>): string | undefined {
-  for (const key of Object.keys(value)) {
-    const lower = key.toLowerCase();
-    if (
-      FORBIDDEN_FIELD_LOOKUP.has(lower) ||
-      lower.includes("ecinstance") ||
-      lower.endsWith("bodykey") ||
-      lower.endsWith("nodeid") ||
-      lower.endsWith("index") ||
-      lower.endsWith("ordinal")
-    ) {
-      return key;
-    }
-  }
-  return undefined;
-}
-
-function findNumericIdField(value: Record<string, unknown>): string | undefined {
-  for (const [key, fieldValue] of Object.entries(value)) {
-    if (typeof fieldValue === "number" && key.toLowerCase().endsWith("id")) {
-      return key;
-    }
-  }
-  return undefined;
-}
-
-function isPinnedVersionRef(value: unknown): value is VersionRef {
-  if (!isRecord(value) || value.kind !== "pinned") return false;
-  if (value.changesetId !== undefined && !isNonEmptyString(value.changesetId)) return false;
-  if (value.namedVersionId !== undefined && !isNonEmptyString(value.namedVersionId)) return false;
-  if (value.changesetIndex !== undefined && !isNonNegativeInteger(value.changesetIndex)) return false;
-
-  return (
-    isNonEmptyString(value.changesetId) ||
-    isNonEmptyString(value.namedVersionId) ||
-    isNonNegativeInteger(value.changesetIndex)
-  );
-}
-
-function isConfigContext(value: unknown): value is ConfigContext {
-  if (!isRecord(value)) return false;
-  if (value.configRevision !== undefined && !isNonEmptyString(value.configRevision)) return false;
-  if (value.mode === "default") return true;
-  if (value.mode === "named") return isNonEmptyString(value.configId);
-  return false;
-}
-
-/**
- * Exact-one version pin for new strict boundaries. `changesetId`,
- * `namedVersionId` and `changesetIndex` are alternative spellings of the same
- * pin, so carrying more than one is ambiguous even when the values agree.
- * The historical permissive `isPinnedVersionRef` above stays unchanged for
- * already-persisted documents.
- */
-function isStrictPinnedVersionRef(value: unknown): value is VersionRef {
-  if (!isRecord(value) || value.kind !== "pinned") return false;
-  if (value.changesetId !== undefined && !isNonEmptyString(value.changesetId)) return false;
-  if (value.namedVersionId !== undefined && !isNonEmptyString(value.namedVersionId)) return false;
-  if (value.changesetIndex !== undefined && !isNonNegativeInteger(value.changesetIndex)) return false;
-
-  const pinCount =
-    (value.changesetId === undefined ? 0 : 1) +
-    (value.namedVersionId === undefined ? 0 : 1) +
-    (value.changesetIndex === undefined ? 0 : 1);
-  return pinCount === 1;
-}
-
-/**
- * Strict configuration context: `default` must not smuggle a `configId`
- * (that would be a named context with an ambiguous mode), and `named` still
- * requires a config id.
- */
-function isStrictConfigContext(value: unknown): value is ConfigContext {
-  if (!isConfigContext(value)) return false;
-  if (value.mode === "default" && value.configId !== undefined) return false;
-  return true;
-}
-
-/**
- * Pure validator for the shared `RefScope` contract (exported for companion
- * contracts).
- *
- * This historical validator stays field-oriented and permissive about unknown
- * nested keys so already-persisted documents keep loading. New boundaries
- * (`OutputRef`, `ReferenceTarget`) must use `parseStrictRefScope` instead.
- */
-export function isRefScope(value: unknown): value is RefScope {
-  if (!isRecord(value)) return false;
-
-  const documentRef = value.documentRef;
-  if (!isRecord(documentRef) || !isOpaqueId(documentRef.documentToken)) return false;
-  if (documentRef.iModelId !== undefined && !isNonEmptyString(documentRef.iModelId)) return false;
-
-  const workspaceRef = value.workspaceRef;
-  if (workspaceRef !== undefined) {
-    if (!isRecord(workspaceRef) || !isOpaqueId(workspaceRef.workspaceId)) return false;
-    if (
-      workspaceRef.workspaceKind !== undefined &&
-      !WORKSPACE_KINDS.includes(workspaceRef.workspaceKind as WorkspaceKind)
-    ) {
-      return false;
-    }
-  }
-
-  if (value.versionRef !== undefined && !isPinnedVersionRef(value.versionRef)) return false;
-  if (value.configContext !== undefined && !isConfigContext(value.configContext)) return false;
-
-  return true;
-}
-
 // =============================================================================
-// Strict RefScope parser (OutputRef / ReferenceTarget boundary)
-// =============================================================================
-
-export type RefScopeErrorReason =
-  | "invalid-scope"
-  | "unknown-key"
-  | "legacy-field";
-
-/**
- * Structured failure from the strict scope parser. `reason` lets boundary
- * contracts map the failure onto their own error vocabulary without
- * re-inspecting the payload.
- */
-export class RefScopeContractError extends Error {
-  public constructor(
-    public readonly reason: RefScopeErrorReason,
-    public readonly path: string,
-    message?: string,
-  ) {
-    super(message ?? `${reason} at ${path}`);
-    this.name = "RefScopeContractError";
-  }
-}
-
-const STRICT_SCOPE_KEYS = ["documentRef", "workspaceRef", "versionRef", "configContext"] as const;
-const STRICT_DOCUMENT_REF_KEYS = ["documentToken", "iModelId"] as const;
-const STRICT_WORKSPACE_REF_KEYS = ["workspaceId", "workspaceKind", "ledgerId"] as const;
-const STRICT_VERSION_REF_KEYS = ["kind", "changesetId", "changesetIndex", "namedVersionId"] as const;
-const STRICT_CONFIG_CONTEXT_KEYS = ["mode", "configId", "configRevision"] as const;
-
-function isForbiddenLegacyFieldName(key: string): boolean {
-  const lower = key.toLowerCase();
-  return (
-    FORBIDDEN_FIELD_LOOKUP.has(lower) ||
-    lower.includes("ecinstance") ||
-    lower.endsWith("bodykey") ||
-    lower.endsWith("nodeid") ||
-    lower.endsWith("index") ||
-    lower.endsWith("ordinal")
-  );
-}
-
-/**
- * Copy only own enumerable data properties into a null-prototype record.
- *
- * A scope parser must not read inherited values: a polluted `Object.prototype`
- * could otherwise supply `workspaceRef`/`versionRef`/`configContext` and turn a
- * document-inherited OutputRef scope into a fake "fully pinned" scope whose
- * values then enter a digest. Own accessors are rejected instead of invoked.
- */
-function expectStrictScopeRecord(value: unknown, path: string): Record<string, unknown> {
-  if (!isRecord(value)) {
-    throw new RefScopeContractError("invalid-scope", path, "Expected a plain scope object");
-  }
-  if (value === Object.prototype) {
-    throw new RefScopeContractError("invalid-scope", path, "Expected a plain scope object");
-  }
-  const prototype = Object.getPrototypeOf(value);
-  if (prototype !== Object.prototype && prototype !== null) {
-    throw new RefScopeContractError("invalid-scope", path, "Expected a plain scope object");
-  }
-  const normalized: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-  for (const key of Object.keys(value)) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (descriptor === undefined || !("value" in descriptor)) {
-      throw new RefScopeContractError(
-        "invalid-scope",
-        `${path}.${key}`,
-        "Scope fields must be own enumerable data properties",
-      );
-    }
-    normalized[key] = descriptor.value;
-  }
-  return normalized;
-}
-
-function rejectStrictScopeKeys(
-  record: Record<string, unknown>,
-  allowed: readonly string[],
-  path: string,
-): void {
-  const allowedSet = new Set(allowed);
-  for (const key of Object.keys(record)) {
-    if (allowedSet.has(key)) continue;
-    if (isForbiddenLegacyFieldName(key)) {
-      throw new RefScopeContractError(
-        "legacy-field",
-        `${path}.${key}`,
-        `Legacy storage/positional identity field "${key}" is not allowed in a persistent scope`,
-      );
-    }
-    throw new RefScopeContractError(
-      "unknown-key",
-      `${path}.${key}`,
-      `Unknown scope field "${key}"`,
-    );
-  }
-}
-
-/**
- * Strict, recursive `RefScope` parser for new reference boundaries.
- *
- * Legal shapes are exact:
- * - **same-document inheritance**: `documentRef` only;
- * - **fully pinned**: `documentRef` + `workspaceRef` + `versionRef` + explicit
- *   `configContext` (the default config must be explicit).
- *
- * Partial scopes are ambiguous and rejected. Unknown keys and legacy
- * storage/positional handles (`bodyKey`, `ECInstanceId`, `nodeId`, positional
- * indexes, ...) are rejected at every nested level. Unlike `isRefScope`, this
- * parser never silently ignores extra fields; it never mutates the input.
- */
-export function parseStrictRefScope(value: unknown, path = "scope"): RefScope {
-  const obj = expectStrictScopeRecord(value, path);
-  rejectStrictScopeKeys(obj, STRICT_SCOPE_KEYS, path);
-
-  const documentRef = expectStrictScopeRecord(obj.documentRef, `${path}.documentRef`);
-  rejectStrictScopeKeys(documentRef, STRICT_DOCUMENT_REF_KEYS, `${path}.documentRef`);
-  if (!isOpaqueId(documentRef.documentToken)) {
-    throw new RefScopeContractError(
-      "invalid-scope",
-      `${path}.documentRef.documentToken`,
-      "documentToken must be a non-empty opaque ID",
-    );
-  }
-  if (documentRef.iModelId !== undefined && !isNonEmptyString(documentRef.iModelId)) {
-    throw new RefScopeContractError(
-      "invalid-scope",
-      `${path}.documentRef.iModelId`,
-      "iModelId must be a non-empty storage locator string when present",
-    );
-  }
-
-  let workspaceRef: Record<string, unknown> | undefined;
-  if (obj.workspaceRef !== undefined) {
-    workspaceRef = expectStrictScopeRecord(obj.workspaceRef, `${path}.workspaceRef`);
-    rejectStrictScopeKeys(workspaceRef, STRICT_WORKSPACE_REF_KEYS, `${path}.workspaceRef`);
-    if (!isOpaqueId(workspaceRef.workspaceId)) {
-      throw new RefScopeContractError(
-        "invalid-scope",
-        `${path}.workspaceRef.workspaceId`,
-        "workspaceId must be a non-empty opaque ID",
-      );
-    }
-    if (
-      workspaceRef.workspaceKind !== undefined &&
-      !WORKSPACE_KINDS.includes(workspaceRef.workspaceKind as WorkspaceKind)
-    ) {
-      throw new RefScopeContractError(
-        "invalid-scope",
-        `${path}.workspaceRef.workspaceKind`,
-        "workspaceKind must be one of the typed workspace kinds",
-      );
-    }
-    if (workspaceRef.ledgerId !== undefined && !isNonEmptyString(workspaceRef.ledgerId)) {
-      throw new RefScopeContractError(
-        "invalid-scope",
-        `${path}.workspaceRef.ledgerId`,
-        "ledgerId must be a non-empty storage locator string when present",
-      );
-    }
-  }
-
-  let versionRef: Record<string, unknown> | undefined;
-  if (obj.versionRef !== undefined) {
-    versionRef = expectStrictScopeRecord(obj.versionRef, `${path}.versionRef`);
-    rejectStrictScopeKeys(versionRef, STRICT_VERSION_REF_KEYS, `${path}.versionRef`);
-    if (!isStrictPinnedVersionRef(versionRef)) {
-      throw new RefScopeContractError(
-        "invalid-scope",
-        `${path}.versionRef`,
-        "versionRef must pin exactly one of changesetId/namedVersionId/changesetIndex; head and multi-pin versions are forbidden",
-      );
-    }
-  }
-
-  let configContext: Record<string, unknown> | undefined;
-  if (obj.configContext !== undefined) {
-    configContext = expectStrictScopeRecord(obj.configContext, `${path}.configContext`);
-    rejectStrictScopeKeys(configContext, STRICT_CONFIG_CONTEXT_KEYS, `${path}.configContext`);
-    if (!isStrictConfigContext(configContext)) {
-      throw new RefScopeContractError(
-        "invalid-scope",
-        `${path}.configContext`,
-        "configContext must be default (without configId) or named (with configId)",
-      );
-    }
-  }
-
-  const parts = [workspaceRef, versionRef, configContext];
-  const provided = parts.filter((part) => part !== undefined).length;
-  if (provided !== 0 && provided !== parts.length) {
-    throw new RefScopeContractError(
-      "invalid-scope",
-      path,
-      "Scope must be either fully inherited (same document) or fully pinned; partial scopes are ambiguous",
-    );
-  }
-
-  return {
-    documentRef: {
-      documentToken: documentRef.documentToken as DocumentToken,
-      ...(documentRef.iModelId === undefined
-        ? {}
-        : { iModelId: documentRef.iModelId as string }),
-    },
-    ...(workspaceRef === undefined
-      ? {}
-      : {
-          workspaceRef: {
-            workspaceId: workspaceRef.workspaceId as StableId,
-            ...(workspaceRef.workspaceKind === undefined
-              ? {}
-              : { workspaceKind: workspaceRef.workspaceKind as WorkspaceKind }),
-            ...(workspaceRef.ledgerId === undefined
-              ? {}
-              : { ledgerId: workspaceRef.ledgerId as string }),
-          },
-        }),
-    ...(versionRef === undefined
-      ? {}
-      : {
-          versionRef: {
-            kind: "pinned" as const,
-            ...(versionRef.changesetId === undefined
-              ? {}
-              : { changesetId: versionRef.changesetId as string }),
-            ...(versionRef.changesetIndex === undefined
-              ? {}
-              : { changesetIndex: versionRef.changesetIndex as number }),
-            ...(versionRef.namedVersionId === undefined
-              ? {}
-              : { namedVersionId: versionRef.namedVersionId as string }),
-          },
-        }),
-    ...(configContext === undefined
-      ? {}
-      : {
-          configContext: {
-            mode: configContext.mode as ConfigContext["mode"],
-            ...(configContext.configId === undefined
-              ? {}
-              : { configId: configContext.configId as string }),
-            ...(configContext.configRevision === undefined
-              ? {}
-              : { configRevision: configContext.configRevision as string }),
-          },
-        }),
-  };
-}
-
-/** Guard for `parseStrictRefScope`; never throws. */
-export function isStrictRefScope(value: unknown): value is RefScope {
-  try {
-    parseStrictRefScope(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function isSketchVertexRole(value: unknown): value is SketchVertexRole {
-  if (value === "start" || value === "end" || value === "center") return true;
-  if (!isRecord(value)) return false;
-
-  const keys = Object.keys(value);
-  if (keys.length !== 1) return false;
-  const [key] = keys;
-  if (!["vertex", "controlPoint", "fitPoint", "handle"].includes(key)) return false;
-  return isNonNegativeInteger(value[key]);
-}
-
-function fail(reason: string, field?: string): RefValidationFailure {
-  return field === undefined ? { ok: false, reason } : { ok: false, reason, field };
-}
-
-function validateKindFields(
-  kind: PersistentRefKind,
-  value: Record<string, unknown>,
-): RefValidationFailure | undefined {
-  for (const field of REQUIRED_OPAQUE_ID_FIELDS[kind]) {
-    if (!isOpaqueId(value[field])) {
-      return fail(
-        `"${field}" must be a non-empty opaque ID; numeric local IDs and storage handles are not identity`,
-        field,
-      );
-    }
-  }
-
-  switch (kind) {
-    case "region":
-      if (value.sketchRevision !== undefined && !isNonNegativeInteger(value.sketchRevision)) {
-        return fail('"sketchRevision" must be a non-negative integer', "sketchRevision");
-      }
-      if (value.paramsVersion !== undefined && !isNonNegativeInteger(value.paramsVersion)) {
-        return fail('"paramsVersion" must be a non-negative integer', "paramsVersion");
-      }
-      if (value.signature !== undefined && !isNonEmptyString(value.signature)) {
-        return fail('"signature" must be a non-empty matcher string', "signature");
-      }
-      return undefined;
-
-    case "feature":
-      if (value.portId !== undefined && !isNonEmptyString(value.portId)) {
-        return fail('"portId" must be a non-empty string', "portId");
-      }
-      return undefined;
-
-    case "sketchVertex":
-      if (value.role !== undefined && !isSketchVertexRole(value.role)) {
-        return fail('"role" must be a supported sketch-vertex role', "role");
-      }
-      return undefined;
-
-    case "mateConnector":
-      for (const field of ["bodyId", "ownerFeatureInstanceId"]) {
-        if (value[field] !== undefined && !isOpaqueId(value[field])) {
-          return fail(`"${field}" must be an opaque ID when present`, field);
-        }
-      }
-      return undefined;
-
-    default:
-      return undefined;
-  }
-}
-
-function validatePersistentRef(value: unknown): RefValidation {
-  if (!isRecord(value)) return fail("expected an object");
-
-  const forbidden = findForbiddenLegacyField(value);
-  if (forbidden !== undefined) {
-    return fail(
-      `forbidden legacy identity field "${forbidden}"; use an opaque ID and RefScope (legacy refs are separate types)`,
-      forbidden,
-    );
-  }
-
-  const numericId = findNumericIdField(value);
-  if (numericId !== undefined) {
-    return fail(`numeric ID field "${numericId}" is not a persistent identity`, numericId);
-  }
-
-  if (typeof value.kind !== "string" || !PERSISTENT_REF_KIND_LOOKUP.has(value.kind)) {
-    const kindLabel = typeof value.kind === "string" ? value.kind : typeof value.kind;
-    return fail(`unsupported persistent reference kind "${kindLabel}"`, "kind");
-  }
-  const kind = value.kind as PersistentRefKind;
-
-  if (!isRefScope(value.scope)) {
-    return fail(
-      "scope must be a RefScope with documentToken and (when present) pinned version/config",
-      "scope",
-    );
-  }
-
-  const kindFailure = validateKindFields(kind, value);
-  if (kindFailure !== undefined) return kindFailure;
-
-  return { ok: true, ref: value as unknown as PersistentRef };
-}
-
-/**
- * True only for a structurally valid, ID-only `PersistentRef`. Rejects
- * `ECInstanceId`, `bodyKey`, `nodeId`, local numeric ids, `id`, `index`,
- * `area`/`ordinal` fields, numeric ID values, non-pinned versions and
- * non-opaque IDs.
- */
-export function isPersistentRef(value: unknown): value is PersistentRef {
-  return validatePersistentRef(value).ok;
-}
-
-/** Throws a `TypeError` when `value` is not a valid `PersistentRef`. */
-export function assertPersistentRef(value: unknown): asserts value is PersistentRef {
-  const validation = validatePersistentRef(value);
-  if (!validation.ok) {
-    const failure = validation as RefValidationFailure;
-    const location = failure.field === undefined ? "" : ` at "${failure.field}"`;
-    throw new TypeError(`Invalid PersistentRef: ${failure.reason}${location}`);
-  }
-}
-
-// =============================================================================
-// Resolution contract (four states, fail-closed)
-// =============================================================================
-
-export type NamingErrorCode =
-  | "NAME_STALE_MISSING"
-  | "NAME_STALE_DELETED"
-  | "NAME_STALE_REVISION"
-  | "NAME_AMBIGUOUS_SIGNATURE"
-  | "NAME_AMBIGUOUS_LINEAGE"
-  | "NAME_AMBIGUOUS_MULTIPLE"
-  | "NAME_UNSUPPORTED_REFERENCE"
-  | "NAME_INVALID_ID"
-  | "NAME_UNSUPPORTED_POSITIONAL"
-  | "NAME_UNSUPPORTED_VERTEX"
-  | "NAME_UNSUPPORTED_KIND"
-  | "NAME_UNSUPPORTED_SCHEMA"
-  | "NAME_LEGACY_UNRESOLVED"
-  | "NAME_MISSING_SCOPE"
-  | "NAME_HEAD_FALLBACK_DENIED"
-  | "NAME_DUPLICATE_ID"
-  | "NAME_LINEAGE_CYCLE"
-  | "NAME_RECORD_CORRUPT"
-  | "NAME_PREFLIGHT_FAILED"
-  | "NAME_PLAN_STALE"
-  | "NAME_ALLOCATION_CONFLICT"
-  | "NAME_WORKSPACE_DELETED"
-  | "NAME_IMPORT_MAPPING_AMBIGUOUS";
-
-export interface ResolutionDiagnostic {
-  readonly code: NamingErrorCode;
-  readonly message: string;
-  readonly details?: Readonly<Record<string, unknown>>;
-}
-
-/**
- * The single resolved object. `stableId` is the design identity;
- * `storageKey` is an MS-internal handle (for example an ECInstanceId) and must
- * never be written back into a persistent reference.
- */
-export interface ResolvedTarget {
-  readonly stableId: StableId;
-  readonly kind: PersistentRefKind;
-  readonly scope: RefScope;
-  readonly storageKey?: string;
-  readonly revision?: number;
-  readonly signature?: string;
-}
-
-export interface ResolvedResolution {
-  readonly status: "resolved";
-  readonly target: ResolvedTarget;
-  /** True when a tombstone/lineage path converged on exactly one target. */
-  readonly viaLineage?: boolean;
-  readonly diagnostics: readonly ResolutionDiagnostic[];
-}
-
-export interface StaleResolution {
-  readonly status: "stale";
-  readonly reason: "missing" | "revision" | "deleted";
-  readonly diagnostics: readonly ResolutionDiagnostic[];
-}
-
-export interface AmbiguousResolution {
-  readonly status: "ambiguous";
-  readonly reason: "multiple-candidates" | "signature-collision" | "lineage";
-  /** Diagnostic only; callers must not pick or re-target any candidate. */
-  readonly candidateIds: readonly StableId[];
-  readonly diagnostics: readonly ResolutionDiagnostic[];
-}
-
-export type UnsupportedRefReason =
-  | "reference-required"
-  | "invalid-id"
-  | "invalid-ref"
-  | "positional-reference"
-  | "vertex-unsupported"
-  | "kind-unsupported"
-  | "schema-version"
-  | "legacy-unresolved"
-  | "missing-scope"
-  | "head-fallback-denied";
-
-export interface UnsupportedResolution {
-  readonly status: "unsupported";
-  readonly reason: UnsupportedRefReason;
-  readonly diagnostics: readonly ResolutionDiagnostic[];
-}
-
-/**
- * Four-state resolution result.
- *
- * Cardinality contract:
- * - 0 targets => `stale(missing|deleted)` (a named ref is never retargeted);
- * - exactly 1 target => `resolved`;
- * - more than 1 candidate => `ambiguous`;
- * - unsupported kind/vertex/schema/legacy => `unsupported`.
- *
- * Failure variants have no `target` field by construction, so a stale or
- * ambiguous result cannot leak a silently re-targeted entity.
- */
-export type RefResolution =
-  | ResolvedResolution
-  | StaleResolution
-  | AmbiguousResolution
-  | UnsupportedResolution;
-
-const EMPTY_DIAGNOSTICS: readonly ResolutionDiagnostic[] = Object.freeze([]);
-
-export function makeResolvedResolution(
-  target: ResolvedTarget,
-  options: {
-    readonly viaLineage?: boolean;
-    readonly diagnostics?: readonly ResolutionDiagnostic[];
-  } = {},
-): ResolvedResolution {
-  const base: ResolvedResolution = {
-    status: "resolved",
-    target,
-    diagnostics: options.diagnostics ?? EMPTY_DIAGNOSTICS,
-  };
-  return options.viaLineage === true ? { ...base, viaLineage: true } : base;
-}
-
-export function makeStaleResolution(
-  reason: StaleResolution["reason"],
-  diagnostics: readonly ResolutionDiagnostic[] = EMPTY_DIAGNOSTICS,
-): StaleResolution {
-  return { status: "stale", reason, diagnostics };
-}
-
-export function makeAmbiguousResolution(
-  reason: AmbiguousResolution["reason"],
-  candidateIds: readonly StableId[],
-  diagnostics: readonly ResolutionDiagnostic[] = EMPTY_DIAGNOSTICS,
-): AmbiguousResolution {
-  const unique = [...new Set(candidateIds)];
-  if (unique.length < 2) {
-    throw new TypeError("an ambiguous resolution requires at least two distinct candidate IDs");
-  }
-  return { status: "ambiguous", reason, candidateIds: unique, diagnostics };
-}
-
-export function makeUnsupportedResolution(
-  reason: UnsupportedRefReason,
-  diagnostics: readonly ResolutionDiagnostic[] = EMPTY_DIAGNOSTICS,
-): UnsupportedResolution {
-  return { status: "unsupported", reason, diagnostics };
-}
-
-/** True only for a resolved result; never treated as a target accessor. */
-export function isResolvedResolution(result: RefResolution): result is ResolvedResolution {
-  return result.status === "resolved";
-}
-
-// =============================================================================
-// Cardinality
+// Cardinality (singular references)
 // =============================================================================
 
 export interface CardinalitySpec {
@@ -1163,554 +291,1531 @@ export function evaluateCardinality(
 }
 
 // =============================================================================
-// No ID reuse
+// Errors
 // =============================================================================
 
-/**
- * Identity record lifecycle state (B0 D-B0-05 additive `retiredUndo`).
- *
- * `retiredUndo` preserves the high-water mark for an ID that was allocated and
- * then withdrawn by an undo compensation. It behaves like a tombstone for
- * resolution and is never reusable.
- */
-export type IdentityRecordState =
-  | "active"
-  | "tombstoned"
-  | "legacyUnresolved"
-  | "retiredUndo";
+export type PersistentRefErrorCode =
+  | "persistent-ref-v2/invalid-value"
+  | "persistent-ref-v2/invalid-id"
+  | "persistent-ref-v2/invalid-scope"
+  | "persistent-ref-v2/missing-scope"
+  | "persistent-ref-v2/legacy-workspace-kind"
+  | "persistent-ref-v2/unknown-key"
+  | "persistent-ref-v2/legacy-field"
+  | "persistent-ref-v2/missing-ref-version"
+  | "persistent-ref-v2/unsupported-ref-version"
+  | "persistent-ref-v2/unsupported-kind"
+  | "persistent-ref-v2/invalid-ref"
+  | "persistent-ref-v2/invalid-json"
+  | "persistent-ref-v2/cross-document"
+  | "persistent-ref-v2/cross-workspace"
+  | "persistent-ref-v2/invalid-topology-binding"
+  | "persistent-ref-v2/invalid-topology-candidate";
 
-export interface StableIdLifecycleRecord {
-  readonly stableId: StableId;
-  readonly state: IdentityRecordState;
-}
-
-export type StableIdAllocationCheck =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly code: "invalid-id"; readonly stableId: StableId }
-  | {
-      readonly ok: false;
-      readonly code: "id-reuse";
-      readonly stableId: StableId;
-      readonly existingState: IdentityRecordState;
-    };
-
-/**
- * Contract check before MS allocates a fresh ID. An ID that appears in the
- * ledger in any state (active, tombstoned, legacyUnresolved, retiredUndo) is
- * never reusable. This is a pure invariant helper; allocation remains MS-only.
- */
-export function checkStableIdAllocation(
-  candidate: StableId,
-  records: readonly StableIdLifecycleRecord[],
-): StableIdAllocationCheck {
-  if (!isOpaqueId(candidate)) {
-    return { ok: false, code: "invalid-id", stableId: candidate };
+/** Structured, locale-neutral failure for the canonical identity boundary. */
+export class PersistentRefError extends Error {
+  public constructor(
+    public readonly code: PersistentRefErrorCode,
+    public readonly path: string,
+    message?: string,
+  ) {
+    super(message ?? `${code} at ${path}`);
+    this.name = "PersistentRefError";
   }
-  const existing = records.find((record) => record.stableId === candidate);
-  if (existing !== undefined) {
-    return {
-      ok: false,
-      code: "id-reuse",
-      stableId: candidate,
-      existingState: existing.state,
-    };
+}
+
+// =============================================================================
+// Primitive checks
+// =============================================================================
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!isRecord(value)) return false;
+  // `Object.prototype` itself has a null prototype; treat it as "not a record
+  // instance" so it cannot be passed as a payload.
+  if (value === Object.prototype) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+export function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+export function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
+function fail(
+  code: PersistentRefErrorCode,
+  path: string,
+  message: string,
+): never {
+  throw new PersistentRefError(code, path, message);
+}
+
+// =============================================================================
+// Canonical stable IDs and per-kind parsers
+// =============================================================================
+
+/** B0 stable ID prefix. IDs are opaque and never encode kind/order/geometry. */
+export const CANONICAL_STABLE_ID_PREFIX = "lbid_";
+
+/**
+ * B0 §3.1 canonical stable ID: `lbid_` + 128-bit random lowercase hex.
+ * Allocation remains MS-only; this is a format rule, not a generator.
+ */
+export const CANONICAL_STABLE_ID_PATTERN = /^lbid_[0-9a-f]{32}$/;
+
+export function isCanonicalStableId(value: unknown): value is StableId {
+  return typeof value === "string" && CANONICAL_STABLE_ID_PATTERN.test(value);
+}
+
+/**
+ * Strict parser for new-write stable IDs. Unlike the permissive historical
+ * `isOpaquePersistentId` (kept for already-persisted documents), this parser
+ * enforces the B0 canonical format. Numeric/local/storage handles fail closed.
+ */
+export function parseStableId(value: unknown, path = "stableId"): StableId {
+  if (!isCanonicalStableId(value)) {
+    fail(
+      "persistent-ref-v2/invalid-id",
+      path,
+      "expected a canonical stable ID: lbid_ + 32 lowercase hex characters",
+    );
   }
-  return { ok: true };
+  return value;
+}
+
+/**
+ * Document namespace token. B0 allows a random GUID/128-bit opaque token; it is
+ * not an `lbid_` stable ID and only identifies the document namespace.
+ */
+export function parseDocumentToken(
+  value: unknown,
+  path = "documentRef.documentToken",
+): DocumentToken {
+  if (!isOpaquePersistentId(value)) {
+    fail(
+      "persistent-ref-v2/invalid-id",
+      path,
+      "documentToken must be a non-empty opaque string, not a numeric/local handle",
+    );
+  }
+  return value as DocumentToken;
+}
+
+/**
+ * Workspace namespace ID. B0 treats it as opaque: existing scope UUIDs and
+ * legacy `ps-N` labels are allowed and are never parsed for semantics.
+ */
+export function parseWorkspaceId(value: unknown, path = "workspaceRef.workspaceId"): StableId {
+  if (!isOpaquePersistentId(value)) {
+    fail(
+      "persistent-ref-v2/invalid-id",
+      path,
+      "workspaceId must be a non-empty opaque string",
+    );
+  }
+  return value as StableId;
+}
+
+function parseKindId(value: unknown, path: string, kind: string): StableId {
+  if (!isCanonicalStableId(value)) {
+    fail(
+      "persistent-ref-v2/invalid-id",
+      path,
+      `${kind} must be a canonical stable ID: lbid_ + 32 lowercase hex characters`,
+    );
+  }
+  return value;
+}
+
+export function parseBodyId(value: unknown, path = "bodyId"): BodyId {
+  return parseKindId(value, path, "BodyId");
+}
+export function parsePartId(value: unknown, path = "partId"): PartId {
+  return parseKindId(value, path, "PartId");
+}
+export function parseFeatureInstanceId(
+  value: unknown,
+  path = "featureInstanceId",
+): FeatureInstanceId {
+  return parseKindId(value, path, "FeatureInstanceId");
+}
+export function parseFaceId(value: unknown, path = "faceId"): FaceId {
+  return parseKindId(value, path, "FaceId");
+}
+export function parseEdgeId(value: unknown, path = "edgeId"): EdgeId {
+  return parseKindId(value, path, "EdgeId");
+}
+export function parseVertexId(value: unknown, path = "vertexId"): VertexId {
+  return parseKindId(value, path, "VertexId");
+}
+export function parsePlaneId(value: unknown, path = "planeId"): PlaneId {
+  return parseKindId(value, path, "PlaneId");
+}
+export function parseCurveId(value: unknown, path = "curveId"): CurveId {
+  return parseKindId(value, path, "CurveId");
+}
+export function parseSurfaceId(value: unknown, path = "surfaceId"): SurfaceId {
+  return parseKindId(value, path, "SurfaceId");
+}
+export function parseRegionId(value: unknown, path = "regionId"): RegionId {
+  return parseKindId(value, path, "RegionId");
+}
+export function parseSketchId(value: unknown, path = "sketchId"): SketchId {
+  return parseKindId(value, path, "SketchId");
+}
+export function parseSketchEntityId(
+  value: unknown,
+  path = "entityId",
+): SketchEntityId {
+  return parseKindId(value, path, "SketchEntityId");
+}
+export function parseSketchVertexId(
+  value: unknown,
+  path = "vertexId",
+): SketchVertexId {
+  return parseKindId(value, path, "SketchVertexId");
+}
+export function parseMateConnectorId(
+  value: unknown,
+  path = "mateConnectorId",
+): MateConnectorId {
+  return parseKindId(value, path, "MateConnectorId");
 }
 
 // =============================================================================
-// Legacy references (explicitly separated; never part of PersistentRef)
+// Persisted scope (fully pinned; no document-only persistence)
 // =============================================================================
 
 /**
- * Legacy BIS body handle. `bodyKey` is an ECInstanceId and is read-only legacy.
- * Never assignable to `PersistentRef`; migrate through `classifyLegacyRef` or
- * require reselection.
+ * Canonical typed workspace reference for persisted scopes. `kind` is the only
+ * spelling accepted here; legacy `workspaceKind` is read-only and rejected.
  */
-export interface LegacyBodyRef {
-  readonly kind: "legacyBody";
-  readonly bodyKey: string;
-}
-
-/** Legacy area-rank region reference. Never an identity. */
-export interface LegacyRegionRef {
-  readonly kind: "legacyRegion";
-  readonly sketchId: string;
-  readonly regionIndex: number;
-  readonly sketchRevision?: number;
-}
-
-/** Legacy per-sketch local integer id (`max(id)+1`, reusable after deletion). */
-export interface LegacySketchEntityRef {
-  readonly kind: "legacySketchEntity";
-  readonly sketchId: string;
-  readonly localId: number;
-}
-
-/** Legacy bare `{nodeId, entityId}` topology handle with its storage body handle. */
-export interface LegacyTopologyRef {
-  readonly kind: "legacyTopology";
-  readonly bodyKey: string;
-  readonly nodeId: number;
-  readonly entityId: number;
+export interface PersistedWorkspaceRef {
+  readonly workspaceId: StableId;
+  readonly kind: WorkspaceKind;
+  /** Storage handle only (e.g. BIS ledger element id). Never identity. */
+  readonly ledgerId?: string;
+  readonly workspaceKind?: undefined;
 }
 
 /**
- * Legacy bare `LubanTopologyId {nodeId, entityId}` exactly as the RPC carries
- * it. It has no body scope, so it can never be mapped; the caller must first
- * recover a `bodyKey` and reselect.
- */
-export interface LegacyLubanTopologyIdRef {
-  readonly kind: "legacyLubanTopologyId";
-  readonly nodeId: number;
-  readonly entityId: number;
-}
-
-/** Legacy `FilletEdgeRef` handle (`bodyKey` + bare topology tuple). */
-export interface LegacyFilletEdgeRef {
-  readonly kind: "legacyFilletEdge";
-  readonly bodyKey: string;
-  readonly nodeId: number;
-  readonly entityId: number;
-}
-
-/**
- * Legacy explicit `LubanCAD.Feature.stableId` (1.0.3). It is a migration
- * source only: it must map uniquely to a `FeatureInstanceId` record.
- */
-export interface LegacyFeatureStableIdRef {
-  readonly kind: "legacyFeatureStableId";
-  readonly featureElementKey: string;
-  readonly stableId: string;
-}
-
-/**
- * Legacy 1.0.2 feature with no explicit stableId, only a BIS FederationGuid.
- * Migration requires unique provenance plus a non-destructive edit proof.
- */
-export interface LegacyFeatureFederationGuidRef {
-  readonly kind: "legacyFeatureFederationGuid";
-  readonly featureElementKey: string;
-  readonly federationGuid: string;
-}
-
-/**
- * Legacy `FeatureTreeEntry.id` (tree row id). It is never identity evidence;
- * classification always fails closed even when provenance is supplied.
- */
-export interface LegacyFeatureTreeIdRef {
-  readonly kind: "legacyFeatureTreeId";
-  readonly featureTreeId: string;
-}
-
-/**
- * Every legacy identity shape. These are explicit read-only migration inputs;
- * none is assignable to `PersistentRef` and none is a new-write identity.
- */
-export type LegacyRef =
-  | LegacyBodyRef
-  | LegacyRegionRef
-  | LegacySketchEntityRef
-  | LegacyTopologyRef
-  | LegacyLubanTopologyIdRef
-  | LegacyFilletEdgeRef
-  | LegacyFeatureStableIdRef
-  | LegacyFeatureFederationGuidRef
-  | LegacyFeatureTreeIdRef;
-
-export type LegacyRefKind = LegacyRef["kind"];
-
-/**
- * Provenance sources that may testify about identity continuity.
+ * Fully-pinned persisted reference scope (B0 §2.2 / Q-1).
  *
- * - `oplog`, `history-snapshot`, `naming-ledger`: verified evidence.
- * - `current-inventory`: explicitly **not** identity evidence. It only proves
- *   that a key is unique in the current state, which cannot distinguish a
- *   deleted-and-recreated local ID or a reordered area index.
- * - `none`: no evidence; fail-closed.
+ * A persisted ref must materialize document + workspace + version + config.
+ * `InheritRefScope` is only an explicit input DTO; it must be expanded before
+ * any write.
  */
-export type VerifiedLegacyProvenanceSource = "oplog" | "history-snapshot" | "naming-ledger";
-
-export type LegacyProvenanceSource =
-  | VerifiedLegacyProvenanceSource
-  | "current-inventory"
-  | "none";
-
-export interface LegacyMappingEvidence {
-  readonly stableId: StableId;
-  readonly unique: boolean;
-  /**
-   * `provenance` when the mapping was derived from immutable history;
-   * `current-inventory` when it was guessed from today's unique key. The
-   * latter is rejected.
-   */
-  readonly basis: "provenance" | "current-inventory";
-  readonly signature?: string;
-  readonly evidenceHash?: string;
+export interface PersistedRefScope {
+  readonly documentRef: DocumentRef;
+  readonly workspaceRef: PersistedWorkspaceRef;
+  readonly versionRef: VersionRef;
+  readonly configContext: ConfigContext;
 }
 
 /**
- * Provenance supplied by MS (and, at most, evidence maps produced by GS).
- * `destructiveEditSinceReference` must be explicitly `false` to migrate;
- * `undefined` is not proof and fails closed.
+ * Explicit owner-scope inheritance input. It deliberately carries a marker so
+ * omission cannot be mistaken for inheritance. It is expanded by
+ * `materializeInheritScope` inside the write/preflight path; it is never
+ * persisted.
  */
-export interface LegacyRefProvenance {
-  readonly source: LegacyProvenanceSource;
-  /** Revision at which the legacy reference was authored. */
-  readonly referenceRevision?: number;
-  /** Revision against which migration is being evaluated. */
-  readonly currentRevision?: number;
-  /** Must be explicitly false (verified no destructive edit) to migrate. */
-  readonly destructiveEditSinceReference?: boolean;
-  readonly mapping?: LegacyMappingEvidence;
-  readonly evidenceHash?: string;
+export interface InheritRefScope {
+  readonly inherit: "owner-scope";
+  readonly documentRef: DocumentRef;
 }
 
-export type LegacyUnresolvedReason =
-  | "invalid-legacy-ref"
-  | "unsupported-legacy-kind"
-  | "missing-provenance"
-  | "unverified-provenance"
-  | "current-unique-id-not-identity"
-  | "missing-revision-evidence"
-  | "destructive-edit"
-  | "missing-non-destructive-proof"
-  | "revision-evidence-mismatch"
-  | "revision-changed-for-positional-reference"
-  | "missing-mapping"
-  | "ambiguous-mapping"
-  | "non-provenance-mapping"
-  | "feature-tree-id-not-identity"
-  | "missing-legacy-body-key";
-
-export type LegacyClassification =
-  | {
-      readonly status: "migrated";
-      readonly legacyKind: LegacyRefKind;
-      readonly stableId: StableId;
-      readonly provenanceSource: VerifiedLegacyProvenanceSource;
-      readonly evidenceHash?: string;
-    }
-  | {
-      readonly status: "legacy-unresolved";
-      readonly reason: LegacyUnresolvedReason;
-      readonly legacyKind?: LegacyRefKind;
-      readonly diagnostics: readonly ResolutionDiagnostic[];
-    };
-
-const VERIFIED_LEGACY_SOURCES: readonly VerifiedLegacyProvenanceSource[] = Object.freeze([
-  "oplog",
-  "history-snapshot",
-  "naming-ledger",
+export const WORKSPACE_KINDS: readonly WorkspaceKind[] = Object.freeze([
+  "partStudio",
+  "variableStudio",
+  "assembly",
+  "drawing",
+  "imported",
+  "derived",
 ]);
 
-function isVerifiedLegacySource(value: unknown): value is VerifiedLegacyProvenanceSource {
-  return VERIFIED_LEGACY_SOURCES.includes(value as VerifiedLegacyProvenanceSource);
-}
+const SCOPE_KEYS = ["documentRef", "workspaceRef", "versionRef", "configContext"] as const;
+const DOCUMENT_REF_KEYS = ["documentToken", "iModelId"] as const;
+const WORKSPACE_REF_KEYS = ["workspaceId", "kind", "ledgerId"] as const;
+const VERSION_REF_KEYS = ["kind", "changesetId", "changesetIndex", "namedVersionId"] as const;
+const CONFIG_CONTEXT_KEYS = ["mode", "configId", "configRevision"] as const;
+const INHERIT_SCOPE_KEYS = ["inherit", "documentRef"] as const;
 
-function parseLegacyRef(value: unknown): LegacyRef | undefined {
-  if (!isRecord(value) || typeof value.kind !== "string") return undefined;
+const LEGACY_FIELD_LOOKUP = new Set(
+  FORBIDDEN_LEGACY_IDENTITY_FIELDS.map((field) => field.toLowerCase()),
+);
 
-  switch (value.kind) {
-    case "legacyBody":
-      return isNonEmptyString(value.bodyKey)
-        ? { kind: "legacyBody", bodyKey: value.bodyKey }
-        : undefined;
+/**
+ * Fields that are legacy/positional in a v2 ref even when they are not in the
+ * global v1 list (`entityId` is legitimate only on sketch entity/vertex refs,
+ * `stableId` is the legacy feature spelling, ...).
+ */
+const EXTRA_FORBIDDEN_FIELDS = new Set([
+  "stableid",
+  "entityid",
+  "federationguid",
+  "persistentid",
+]);
 
-    case "legacyRegion": {
-      if (!isNonEmptyString(value.sketchId) || !isNonNegativeInteger(value.regionIndex)) {
-        return undefined;
-      }
-      const sketchRevision = value.sketchRevision;
-      if (sketchRevision === undefined) {
-        return {
-          kind: "legacyRegion",
-          sketchId: value.sketchId,
-          regionIndex: value.regionIndex,
-        };
-      }
-      if (!isNonNegativeInteger(sketchRevision)) {
-        return undefined;
-      }
-      return {
-        kind: "legacyRegion",
-        sketchId: value.sketchId,
-        regionIndex: value.regionIndex,
-        sketchRevision,
-      };
-    }
-
-    case "legacySketchEntity":
-      return isNonEmptyString(value.sketchId) && isNonNegativeInteger(value.localId)
-        ? { kind: "legacySketchEntity", sketchId: value.sketchId, localId: value.localId }
-        : undefined;
-
-    case "legacyTopology":
-      return isNonEmptyString(value.bodyKey) &&
-        isNonNegativeInteger(value.nodeId) &&
-        isNonNegativeInteger(value.entityId)
-        ? {
-            kind: "legacyTopology",
-            bodyKey: value.bodyKey,
-            nodeId: value.nodeId,
-            entityId: value.entityId,
-          }
-        : undefined;
-
-    case "legacyLubanTopologyId":
-      return isNonNegativeInteger(value.nodeId) && isNonNegativeInteger(value.entityId)
-        ? {
-            kind: "legacyLubanTopologyId",
-            nodeId: value.nodeId,
-            entityId: value.entityId,
-          }
-        : undefined;
-
-    case "legacyFilletEdge":
-      return isNonEmptyString(value.bodyKey) &&
-        isNonNegativeInteger(value.nodeId) &&
-        isNonNegativeInteger(value.entityId)
-        ? {
-            kind: "legacyFilletEdge",
-            bodyKey: value.bodyKey,
-            nodeId: value.nodeId,
-            entityId: value.entityId,
-          }
-        : undefined;
-
-    case "legacyFeatureStableId":
-      return isNonEmptyString(value.featureElementKey) && isNonEmptyString(value.stableId)
-        ? {
-            kind: "legacyFeatureStableId",
-            featureElementKey: value.featureElementKey,
-            stableId: value.stableId,
-          }
-        : undefined;
-
-    case "legacyFeatureFederationGuid":
-      return isNonEmptyString(value.featureElementKey) && isNonEmptyString(value.federationGuid)
-        ? {
-            kind: "legacyFeatureFederationGuid",
-            featureElementKey: value.featureElementKey,
-            federationGuid: value.federationGuid,
-          }
-        : undefined;
-
-    case "legacyFeatureTreeId":
-      return isNonEmptyString(value.featureTreeId)
-        ? { kind: "legacyFeatureTreeId", featureTreeId: value.featureTreeId }
-        : undefined;
-
-    default:
-      return undefined;
-  }
-}
-
-function isKnownLegacyKind(value: Record<string, unknown>): value is { kind: LegacyRefKind } {
+function isForbiddenFieldName(key: string): boolean {
+  const lower = key.toLowerCase();
   return (
-    value.kind === "legacyBody" ||
-    value.kind === "legacyRegion" ||
-    value.kind === "legacySketchEntity" ||
-    value.kind === "legacyTopology" ||
-    value.kind === "legacyLubanTopologyId" ||
-    value.kind === "legacyFilletEdge" ||
-    value.kind === "legacyFeatureStableId" ||
-    value.kind === "legacyFeatureFederationGuid" ||
-    value.kind === "legacyFeatureTreeId"
+    LEGACY_FIELD_LOOKUP.has(lower) ||
+    EXTRA_FORBIDDEN_FIELDS.has(lower) ||
+    lower.includes("ecinstance") ||
+    lower.endsWith("bodykey") ||
+    lower.endsWith("nodeid") ||
+    lower.endsWith("index") ||
+    lower.endsWith("ordinal")
   );
 }
 
-function unresolvedLegacy(
-  reason: LegacyUnresolvedReason,
-  message: string,
-  legacyKind?: LegacyRefKind,
-): LegacyClassification {
-  const result: {
-    status: "legacy-unresolved";
-    reason: LegacyUnresolvedReason;
-    legacyKind?: LegacyRefKind;
-    diagnostics: readonly ResolutionDiagnostic[];
-  } = {
-    status: "legacy-unresolved",
-    reason,
-    diagnostics: [
-      {
-        code: "NAME_LEGACY_UNRESOLVED",
-        message,
-        details: { reason, ...(legacyKind === undefined ? {} : { legacyKind }) },
-      },
-    ],
-  };
-  if (legacyKind !== undefined) result.legacyKind = legacyKind;
-  return result;
+function rejectUnknownKeys(
+  record: Record<string, unknown>,
+  allowed: readonly string[],
+  path: string,
+  extraForbidden: readonly string[] = [],
+): void {
+  const allowedSet = new Set(allowed);
+  const extraSet = new Set(extraForbidden.map((field) => field.toLowerCase()));
+  for (const key of Object.keys(record)) {
+    if (allowedSet.has(key)) continue;
+    const lower = key.toLowerCase();
+    if (extraSet.has(lower) || isForbiddenFieldName(key)) {
+      fail(
+        "persistent-ref-v2/legacy-field",
+        `${path}.${key}`,
+        `legacy storage/positional identity field "${key}" is not allowed in a v2 persistent reference`,
+      );
+    }
+    fail(
+      "persistent-ref-v2/unknown-key",
+      `${path}.${key}`,
+      `unknown v2 persistent reference field "${key}"`,
+    );
+  }
 }
 
 /**
- * Pure, fail-closed classifier for legacy references (redteam N-1 / Q-1).
- *
- * Migration is allowed only when **all** of the following hold:
- * 1. the legacy ref parses;
- * 2. provenance comes from `oplog`, `history-snapshot` or `naming-ledger`
- *    (`current-inventory` / `none` / unknown are rejected);
- * 3. `destructiveEditSinceReference === false` (explicit proof, not absence);
- * 4. both reference and current revisions are present;
- * 5. for positional legacy refs (`legacyRegion` area rank) the reference and
- *    current revisions are identical, so an area reorder cannot slip through;
- * 6. a mapping exists, is unique, and was derived from provenance (not from
- *    today's unique key).
- *
- * `classifyLegacyRef` never allocates, writes or resolves. On any doubt it
- * returns `legacy-unresolved`; callers must require reselection.
+ * Copy only the own enumerable **data** properties of a plain object into a
+ * null-prototype record. Every v2 parser reads fields through this
+ * normalization, so an inherited (`Object.prototype`) or accessor property can
+ * never satisfy a required field, widen the unknown-key scan or shadow an own
+ * value. Values are copied without invoking getters; accessor properties fail
+ * closed as non-data fields.
  */
-export function classifyLegacyRef(
-  ref: unknown,
-  provenance?: LegacyRefProvenance | null,
-): LegacyClassification {
-  if (!isRecord(ref) || !isKnownLegacyKind(ref)) {
-    if (isRecord(ref) && typeof ref.kind === "string") {
-      return unresolvedLegacy(
-        "unsupported-legacy-kind",
-        `unsupported legacy reference kind "${ref.kind}"`,
+function expectRecord(value: unknown, path: string, code: PersistentRefErrorCode): Record<string, unknown> {
+  if (!isPlainObject(value)) {
+    fail(code, path, "expected a plain object");
+  }
+  const normalized: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const key of Object.keys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor === undefined || !("value" in descriptor)) {
+      fail(
+        code,
+        `${path}.${key}`,
+        "persistent reference fields must be own enumerable data properties",
       );
     }
-    return unresolvedLegacy(
-      "invalid-legacy-ref",
-      "legacy reference is malformed; reselect is required",
+    normalized[key] = descriptor.value;
+  }
+  return normalized;
+}
+
+/**
+ * Build a null-prototype copy of a locally constructed record. Every value
+ * returned across the v2 boundary is built this way:
+ *
+ * - absent optional fields (`role`, `signature`, `iModelId`, ...) can never be
+ *   read through a polluted `Object.prototype` after the parse;
+ * - callers never receive a parser input object (`role`, scope) by reference,
+ *   so mutating the input after validation cannot change the result;
+ * - the canonical wire text is unchanged because serialization walks own keys.
+ */
+function ownRecord<T extends object>(entries: T): T {
+  return Object.assign(Object.create(null) as T, entries);
+}
+
+function parseDocumentRef(value: unknown, path: string): DocumentRef {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-scope");
+  rejectUnknownKeys(record, DOCUMENT_REF_KEYS, path);
+  if (record.documentToken === undefined) {
+    fail("persistent-ref-v2/missing-scope", `${path}.documentToken`, "documentToken is required");
+  }
+  const documentToken = parseDocumentToken(record.documentToken, `${path}.documentToken`);
+  if (record.iModelId !== undefined && !isNonEmptyString(record.iModelId)) {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.iModelId`,
+      "iModelId must be a non-empty storage locator string when present",
+    );
+  }
+  return ownRecord<DocumentRef>({
+    documentToken,
+    ...(record.iModelId === undefined ? {} : { iModelId: record.iModelId as string }),
+  });
+}
+
+function parseVersionRef(value: unknown, path: string): VersionRef {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-scope");
+  rejectUnknownKeys(record, VERSION_REF_KEYS, path);
+  if (record.kind !== "pinned") {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.kind`,
+      'versionRef.kind must be "pinned"; head/latest are forbidden',
+    );
+  }
+  if (record.changesetId !== undefined && !isNonEmptyString(record.changesetId)) {
+    fail("persistent-ref-v2/invalid-scope", `${path}.changesetId`, "changesetId must be a non-empty string");
+  }
+  if (record.changesetIndex !== undefined && !isNonNegativeInteger(record.changesetIndex)) {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.changesetIndex`,
+      "changesetIndex must be a non-negative integer",
+    );
+  }
+  if (record.namedVersionId !== undefined && !isNonEmptyString(record.namedVersionId)) {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.namedVersionId`,
+      "namedVersionId must be a non-empty string",
+    );
+  }
+  const pinCount =
+    (record.changesetId === undefined ? 0 : 1) +
+    (record.changesetIndex === undefined ? 0 : 1) +
+    (record.namedVersionId === undefined ? 0 : 1);
+  if (pinCount !== 1) {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      path,
+      "versionRef must pin exactly one of changesetId/changesetIndex/namedVersionId",
+    );
+  }
+  return ownRecord<VersionRef>({
+    kind: "pinned",
+    ...(record.changesetId === undefined ? {} : { changesetId: record.changesetId as string }),
+    ...(record.changesetIndex === undefined
+      ? {}
+      : { changesetIndex: record.changesetIndex as number }),
+    ...(record.namedVersionId === undefined
+      ? {}
+      : { namedVersionId: record.namedVersionId as string }),
+  });
+}
+
+function parseConfigContext(value: unknown, path: string): ConfigContext {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-scope");
+  rejectUnknownKeys(record, CONFIG_CONTEXT_KEYS, path);
+  if (record.configRevision !== undefined && !isNonEmptyString(record.configRevision)) {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.configRevision`,
+      "configRevision must be a non-empty string when present",
+    );
+  }
+  if (record.mode === "default") {
+    if (record.configId !== undefined) {
+      fail(
+        "persistent-ref-v2/invalid-scope",
+        `${path}.configId`,
+        "a default config context must not carry configId",
+      );
+    }
+    return ownRecord<ConfigContext>({
+      mode: "default",
+      ...(record.configRevision === undefined
+        ? {}
+        : { configRevision: record.configRevision as string }),
+    });
+  }
+  if (record.mode === "named") {
+    if (!isNonEmptyString(record.configId)) {
+      fail(
+        "persistent-ref-v2/invalid-scope",
+        `${path}.configId`,
+        "a named config context requires a non-empty configId",
+      );
+    }
+    return ownRecord<ConfigContext>({
+      mode: "named",
+      configId: record.configId,
+      ...(record.configRevision === undefined
+        ? {}
+        : { configRevision: record.configRevision as string }),
+    });
+  }
+  fail(
+    "persistent-ref-v2/invalid-scope",
+    `${path}.mode`,
+    'configContext.mode must be "default" or "named"',
+  );
+}
+
+/**
+ * Strict parser for a fully-pinned persisted scope. A document-only or partial
+ * scope fails closed; `parseStrictUnpinnedRefScope` remains the permissive
+ * input/inheritance parser for older boundaries.
+ */
+export function parsePersistedRefScope(value: unknown, path = "scope"): PersistedRefScope {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-scope");
+  rejectUnknownKeys(record, SCOPE_KEYS, path);
+
+  const missing = SCOPE_KEYS.filter((key) => record[key] === undefined);
+  if (missing.length > 0) {
+    fail(
+      "persistent-ref-v2/missing-scope",
+      path,
+      `persisted references require a fully pinned scope; missing ${missing.join(", ")}`,
     );
   }
 
-  const legacyKind = ref.kind;
-  const parsed = parseLegacyRef(ref);
-  if (parsed === undefined) {
-    return unresolvedLegacy(
-      "invalid-legacy-ref",
-      `malformed ${legacyKind} legacy reference; reselect is required`,
-      legacyKind,
+  const workspaceRecord = expectRecord(
+    record.workspaceRef,
+    `${path}.workspaceRef`,
+    "persistent-ref-v2/invalid-scope",
+  );
+  if (workspaceRecord.workspaceKind !== undefined) {
+    fail(
+      "persistent-ref-v2/legacy-workspace-kind",
+      `${path}.workspaceRef.workspaceKind`,
+      "legacy workspaceKind is read-only; persisted v2 scopes use canonical kind",
     );
   }
-
-  // These legacy shapes are never identity evidence, even with provenance:
-  // a tree row id is a UI position and a bare topology tuple has no body
-  // scope. Reject before the generic provenance path so callers cannot
-  // accidentally "upgrade" them.
-  if (parsed.kind === "legacyFeatureTreeId") {
-    return unresolvedLegacy(
-      "feature-tree-id-not-identity",
-      "FeatureTreeEntry.id is a tree row id, never identity evidence; reselect is required",
-      legacyKind,
+  rejectUnknownKeys(workspaceRecord, WORKSPACE_REF_KEYS, `${path}.workspaceRef`);
+  if (workspaceRecord.workspaceId === undefined) {
+    fail(
+      "persistent-ref-v2/missing-scope",
+      `${path}.workspaceRef.workspaceId`,
+      "workspaceId is required",
     );
   }
-  if (parsed.kind === "legacyLubanTopologyId") {
-    return unresolvedLegacy(
-      "missing-legacy-body-key",
-      "a bare {nodeId,entityId} topology handle has no body scope; reselect is required",
-      legacyKind,
-    );
-  }
-
-  if (provenance === undefined || provenance === null || !isRecord(provenance)) {
-    return unresolvedLegacy(
-      "missing-provenance",
-      "no provenance was supplied; legacy migration fails closed",
-      legacyKind,
-    );
-  }
-
-  if (provenance.source === "current-inventory") {
-    return unresolvedLegacy(
-      "current-unique-id-not-identity",
-      "current-inventory uniqueness is not identity evidence; reselect is required",
-      legacyKind,
-    );
-  }
-
-  if (!isVerifiedLegacySource(provenance.source)) {
-    return unresolvedLegacy(
-      "unverified-provenance",
-      `provenance source "${String(provenance.source)}" is not verified history`,
-      legacyKind,
-    );
-  }
-
-  if (provenance.destructiveEditSinceReference === true) {
-    return unresolvedLegacy(
-      "destructive-edit",
-      "a destructive edit occurred since the legacy reference was captured",
-      legacyKind,
-    );
-  }
-  if (provenance.destructiveEditSinceReference !== false) {
-    return unresolvedLegacy(
-      "missing-non-destructive-proof",
-      "provenance must explicitly certify destructiveEditSinceReference=false",
-      legacyKind,
-    );
-  }
-
+  const workspaceId = parseWorkspaceId(workspaceRecord.workspaceId, `${path}.workspaceRef.workspaceId`);
   if (
-    !isNonNegativeInteger(provenance.referenceRevision) ||
-    !isNonNegativeInteger(provenance.currentRevision)
+    typeof workspaceRecord.kind !== "string" ||
+    !WORKSPACE_KINDS.includes(workspaceRecord.kind as WorkspaceKind)
   ) {
-    return unresolvedLegacy(
-      "missing-revision-evidence",
-      "referenceRevision and currentRevision must both be recorded",
-      legacyKind,
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.workspaceRef.kind`,
+      "workspaceRef.kind must be one of the typed workspace kinds",
+    );
+  }
+  if (workspaceRecord.ledgerId !== undefined && !isNonEmptyString(workspaceRecord.ledgerId)) {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.workspaceRef.ledgerId`,
+      "ledgerId must be a non-empty storage locator string when present",
     );
   }
 
-  // A positional legacy key (area-descending region rank) is only meaningful at
-  // the exact revision where it was captured. Any revision change may flip the
-  // area order even without an explicit destructive flag.
-  if (parsed.kind === "legacyRegion") {
+  return ownRecord<PersistedRefScope>({
+    documentRef: parseDocumentRef(record.documentRef, `${path}.documentRef`),
+    workspaceRef: ownRecord<PersistedWorkspaceRef>({
+      workspaceId,
+      kind: workspaceRecord.kind as WorkspaceKind,
+      ...(workspaceRecord.ledgerId === undefined
+        ? {}
+        : { ledgerId: workspaceRecord.ledgerId as string }),
+    }),
+    versionRef: parseVersionRef(record.versionRef, `${path}.versionRef`),
+    configContext: parseConfigContext(record.configContext, `${path}.configContext`),
+  });
+}
+
+export function isPersistedRefScope(value: unknown): value is PersistedRefScope {
+  try {
+    parsePersistedRefScope(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function parseInheritRefScope(value: unknown, path: string): InheritRefScope {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-scope");
+  rejectUnknownKeys(record, INHERIT_SCOPE_KEYS, path);
+  if (record.inherit === undefined) {
+    fail(
+      "persistent-ref-v2/missing-scope",
+      `${path}.inherit`,
+      'explicit owner inheritance requires inherit: "owner-scope"',
+    );
+  }
+  if (record.inherit !== "owner-scope") {
+    fail(
+      "persistent-ref-v2/invalid-scope",
+      `${path}.inherit`,
+      'inherit must be "owner-scope"; there is no head fallback',
+    );
+  }
+  if (record.documentRef === undefined) {
+    fail("persistent-ref-v2/missing-scope", `${path}.documentRef`, "documentRef is required");
+  }
+  return ownRecord<InheritRefScope>({
+    inherit: "owner-scope",
+    documentRef: parseDocumentRef(record.documentRef, `${path}.documentRef`),
+  });
+}
+
+/**
+ * Expand an explicit owner-scope inheritance input against the fully-pinned
+ * owner scope. Cross-document inheritance fails closed; there is no head
+ * fallback and no implicit same-token assumption.
+ */
+export function materializeInheritScope(
+  inherit: unknown,
+  ownerScope: unknown,
+  path = "scope",
+): PersistedRefScope {
+  const inheritScope = parseInheritRefScope(inherit, path);
+  const owner = parsePersistedRefScope(ownerScope, "ownerScope");
+  if (inheritScope.documentRef.documentToken !== owner.documentRef.documentToken) {
+    fail(
+      "persistent-ref-v2/cross-document",
+      `${path}.documentRef.documentToken`,
+      "owner-scope inheritance is only valid inside the same document",
+    );
+  }
+  return owner;
+}
+
+/**
+ * B1 same-document/current-workspace guard. Copy/fork/import create a new
+ * document token and new IDs; a source-document ref must never be reused under
+ * the copied document.
+ */
+export function assertRefScopeCompatible(
+  refScope: unknown,
+  ownerScope: unknown,
+  path = "scope",
+): void {
+  const ref = parsePersistedRefScope(refScope, path);
+  const owner = parsePersistedRefScope(ownerScope, "ownerScope");
+  if (ref.documentRef.documentToken !== owner.documentRef.documentToken) {
+    fail(
+      "persistent-ref-v2/cross-document",
+      `${path}.documentRef.documentToken`,
+      "persistent references cannot cross a document boundary; copy/fork/import must regenerate IDs",
+    );
+  }
+  if (ref.workspaceRef.workspaceId !== owner.workspaceRef.workspaceId) {
+    fail(
+      "persistent-ref-v2/cross-workspace",
+      `${path}.workspaceRef.workspaceId`,
+      "B1 persistent references are same-document, current-workspace only",
+    );
+  }
+  if (ref.workspaceRef.kind !== owner.workspaceRef.kind) {
+    fail(
+      "persistent-ref-v2/cross-workspace",
+      `${path}.workspaceRef.kind`,
+      "persistent references cannot cross a typed workspace boundary; workspace kind must match",
+    );
+  }
+}
+
+// =============================================================================
+// PersistentRef (Q-1 unique 14-kind ID-only union)
+// =============================================================================
+
+interface RefEnvelope {
+  readonly refVersion: 2;
+  readonly scope: PersistedRefScope;
+}
+
+export interface BodyIdRef extends RefEnvelope {
+  readonly kind: "body";
+  readonly bodyId: BodyId;
+}
+
+export interface FaceRef extends RefEnvelope {
+  readonly kind: "face";
+  readonly bodyId: BodyId;
+  readonly faceId: FaceId;
+}
+
+export interface EdgeRef extends RefEnvelope {
+  readonly kind: "edge";
+  readonly bodyId: BodyId;
+  readonly edgeId: EdgeId;
+}
+
+export interface VertexRef extends RefEnvelope {
+  readonly kind: "vertex";
+  readonly bodyId: BodyId;
+  readonly vertexId: VertexId;
+}
+
+export interface PlaneRef extends RefEnvelope {
+  readonly kind: "plane";
+  readonly planeId: PlaneId;
+}
+
+export interface CurveRef extends RefEnvelope {
+  readonly kind: "curve";
+  readonly curveId: CurveId;
+}
+
+export interface SurfaceRef extends RefEnvelope {
+  readonly kind: "surface";
+  readonly surfaceId: SurfaceId;
+}
+
+/**
+ * Region identity is `regionId`. `signature` is only a matcher after an ID hit,
+ * never a candidate-search key. `paramsVersion` is required so the exported
+ * type matches the new-write strict parser (G-10); v1 read compatibility stays
+ * on `unpinned-identity.UnpinnedRegionRef` where `paramsVersion` remains optional.
+ *
+ * v1.90 C3 region selection (unpublished 1.90.0 train): the optional
+ * `designHash` is the canonical `sha256:<64 lowercase hex>` design-head pin a
+ * FeatureOp `regionRefs` entry may carry. It never participates in candidate
+ * search (ID-first stays `sketchId` + `regionId`); it is a consistency pin the
+ * feature consumer checks against the strict design head. Existing v1.90
+ * region refs remain valid without it.
+ */
+export interface RegionRef extends RefEnvelope {
+  readonly kind: "region";
+  readonly sketchId: SketchId;
+  readonly regionId: RegionId;
+  readonly signature?: string;
+  readonly sketchRevision?: number;
+  /** Canonical design-head pin (`sha256:<64 lowercase hex>`) when present. */
+  readonly designHash?: string;
+  readonly paramsVersion: 1 | 2;
+}
+
+export interface PartRef extends RefEnvelope {
+  readonly kind: "part";
+  readonly partId: PartId;
+}
+
+export interface FeatureRef extends RefEnvelope {
+  readonly kind: "feature";
+  /** Final FeatureInstanceId; never FeatureTreeEntry.id/stableId. */
+  readonly featureInstanceId: FeatureInstanceId;
+  readonly portId?: string;
+}
+
+export interface SketchRef extends RefEnvelope {
+  readonly kind: "sketch";
+  readonly sketchId: SketchId;
+}
+
+export interface SketchEntityRef extends RefEnvelope {
+  readonly kind: "sketchEntity";
+  readonly sketchId: SketchId;
+  readonly entityId: SketchEntityId;
+}
+
+export interface SketchVertexRef extends RefEnvelope {
+  readonly kind: "sketchVertex";
+  readonly sketchId: SketchId;
+  readonly entityId: SketchEntityId;
+  readonly vertexId: SketchVertexId;
+  /** Non-identity structural binding matcher; `vertexId` is authoritative. */
+  readonly role?: SketchVertexRefRole;
+}
+
+/**
+ * ID-only mate connector identity. The rich output/query lineage remains the
+ * QUERY `MateConnectorAnchor` companion; it must never be persisted here.
+ */
+export interface MateConnectorRef extends RefEnvelope {
+  readonly kind: "mateConnector";
+  readonly mateConnectorId: MateConnectorId;
+  readonly bodyId?: BodyId;
+  readonly ownerFeatureInstanceId?: FeatureInstanceId;
+}
+
+/**
+ * The only canonical persistent reference union (Q-1). `OutputRef` does not enter this
+ * union; it is carried only by explicit `outputRefs` fields and the
+ * `ResolvedOutputAnchorBindingV2.outputRef` companion (no second union).
+ */
+export type PersistentRef =
+  | BodyIdRef
+  | FaceRef
+  | EdgeRef
+  | VertexRef
+  | PlaneRef
+  | CurveRef
+  | SurfaceRef
+  | RegionRef
+  | PartRef
+  | FeatureRef
+  | SketchRef
+  | SketchEntityRef
+  | SketchVertexRef
+  | MateConnectorRef;
+
+export const PERSISTENT_REF_KINDS = Object.freeze([
+  "body",
+  "face",
+  "edge",
+  "vertex",
+  "plane",
+  "curve",
+  "surface",
+  "region",
+  "part",
+  "feature",
+  "sketch",
+  "sketchEntity",
+  "sketchVertex",
+  "mateConnector",
+] as const);
+
+export type PersistentRefKind = (typeof PERSISTENT_REF_KINDS)[number];
+
+const PERSISTENT_REF_KIND_LOOKUP = new Set<string>(PERSISTENT_REF_KINDS);
+
+const REF_KEYS: Readonly<Record<PersistentRefKind, readonly string[]>> = Object.freeze({
+  body: ["kind", "refVersion", "scope", "bodyId"],
+  face: ["kind", "refVersion", "scope", "bodyId", "faceId"],
+  edge: ["kind", "refVersion", "scope", "bodyId", "edgeId"],
+  vertex: ["kind", "refVersion", "scope", "bodyId", "vertexId"],
+  plane: ["kind", "refVersion", "scope", "planeId"],
+  curve: ["kind", "refVersion", "scope", "curveId"],
+  surface: ["kind", "refVersion", "scope", "surfaceId"],
+  region: ["kind", "refVersion", "scope", "sketchId", "regionId", "signature", "sketchRevision", "designHash", "paramsVersion"],
+  part: ["kind", "refVersion", "scope", "partId"],
+  feature: ["kind", "refVersion", "scope", "featureInstanceId", "portId"],
+  sketch: ["kind", "refVersion", "scope", "sketchId"],
+  sketchEntity: ["kind", "refVersion", "scope", "sketchId", "entityId"],
+  sketchVertex: ["kind", "refVersion", "scope", "sketchId", "entityId", "vertexId", "role"],
+  mateConnector: ["kind", "refVersion", "scope", "mateConnectorId", "bodyId", "ownerFeatureInstanceId"],
+});
+
+function requireRefId(
+  record: Record<string, unknown>,
+  field: string,
+  path: string,
+  parser: (value: unknown, path: string) => StableId = parseStableId,
+): StableId {
+  if (record[field] === undefined) {
+    fail("persistent-ref-v2/invalid-ref", `${path}.${field}`, `"${field}" is required`);
+  }
+  return parser(record[field], `${path}.${field}`);
+}
+
+const SKETCH_VERTEX_POINT_ROLES = Object.freeze([
+  "vertex",
+  "controlPoint",
+  "fitPoint",
+  "handle",
+] as const);
+
+/** Canonical design hash pin (`sha256:<64 lowercase hex>`). */
+const REGION_DESIGN_HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
+
+/**
+ * Parse a sketch-vertex role and return a own-data copy. A plain object role
+ * is validated through its own data descriptor only, then copied into a
+ * null-prototype record so neither the caller's object nor a polluted
+ * `Object.prototype` survives across the boundary.
+ */
+function parseSketchVertexRefRole(value: unknown, path: string): SketchVertexRefRole {
+  if (value === "start" || value === "end" || value === "center") {
+    return value;
+  }
+  if (isPlainObject(value)) {
+    const keys = Object.keys(value);
+    if (keys.length === 1) {
+      const [key] = keys;
+      if ((SKETCH_VERTEX_POINT_ROLES as readonly string[]).includes(key)) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (
+          descriptor !== undefined &&
+          "value" in descriptor &&
+          isNonNegativeInteger(descriptor.value)
+        ) {
+          const role: Record<string, number> = Object.create(null) as Record<string, number>;
+          role[key] = descriptor.value;
+          return role as unknown as SketchVertexRefRole;
+        }
+      }
+    }
+  }
+  fail(
+    "persistent-ref-v2/invalid-ref",
+    path,
+    "role must be a supported sketch-vertex role",
+  );
+}
+
+/**
+ * Strict canonical parser.
+ *
+ * Differences from the permissive v1 `isUnpinnedPersistentRef`:
+ * - requires `refVersion:2` (never silently upgrades a v1 payload);
+ * - requires a fully pinned `PersistedRefScope`;
+ * - enforces the exact field set per kind and rejects all legacy storage or
+ *   positional handles (`bodyKey`, `ECInstanceId`, `nodeId`, `stableId`, area,
+ *   index, nearest, ...);
+ * - requires canonical stable IDs and RegionRef `paramsVersion` 1|2.
+ */
+export function parsePersistentRef(value: unknown, path = "persistentRef"): PersistentRef {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-value");
+
+  if (record.refVersion === undefined) {
+    fail(
+      "persistent-ref-v2/missing-ref-version",
+      `${path}.refVersion`,
+      "v2 persistent references require refVersion:2",
+    );
+  }
+  if (record.refVersion !== 2) {
+    fail(
+      "persistent-ref-v2/unsupported-ref-version",
+      `${path}.refVersion`,
+      "unsupported refVersion; only 2 is accepted",
+    );
+  }
+
+  if (typeof record.kind !== "string" || !PERSISTENT_REF_KIND_LOOKUP.has(record.kind)) {
+    fail(
+      "persistent-ref-v2/unsupported-kind",
+      `${path}.kind`,
+      `unsupported v2 persistent reference kind "${
+        typeof record.kind === "string" ? record.kind : typeof record.kind
+      }"`,
+    );
+  }
+  const kind = record.kind as PersistentRefKind;
+  rejectUnknownKeys(record, REF_KEYS[kind], path);
+
+  if (record.scope === undefined) {
+    fail(
+      "persistent-ref-v2/missing-scope",
+      `${path}.scope`,
+      "v2 persistent references require a fully pinned scope",
+    );
+  }
+  const scope = parsePersistedRefScope(record.scope, `${path}.scope`);
+
+  switch (kind) {
+    case "body":
+      return ownRecord<BodyIdRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        bodyId: requireRefId(record, "bodyId", path),
+      });
+
+    case "face": {
+      const bodyId = requireRefId(record, "bodyId", path);
+      const faceId = requireRefId(record, "faceId", path);
+      return ownRecord<FaceRef>({ kind, refVersion: 2, scope, bodyId, faceId });
+    }
+
+    case "edge": {
+      const bodyId = requireRefId(record, "bodyId", path);
+      const edgeId = requireRefId(record, "edgeId", path);
+      return ownRecord<EdgeRef>({ kind, refVersion: 2, scope, bodyId, edgeId });
+    }
+
+    case "vertex": {
+      const bodyId = requireRefId(record, "bodyId", path);
+      const vertexId = requireRefId(record, "vertexId", path);
+      return ownRecord<VertexRef>({ kind, refVersion: 2, scope, bodyId, vertexId });
+    }
+
+    case "plane":
+      return ownRecord<PlaneRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        planeId: requireRefId(record, "planeId", path),
+      });
+
+    case "curve":
+      return ownRecord<CurveRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        curveId: requireRefId(record, "curveId", path),
+      });
+
+    case "surface":
+      return ownRecord<SurfaceRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        surfaceId: requireRefId(record, "surfaceId", path),
+      });
+
+    case "region": {
+      const sketchId = requireRefId(record, "sketchId", path);
+      const regionId = requireRefId(record, "regionId", path);
+      if (record.paramsVersion === undefined) {
+        fail(
+          "persistent-ref-v2/invalid-ref",
+          `${path}.paramsVersion`,
+          "RegionRef requires an explicit paramsVersion of 1 or 2 for new writes",
+        );
+      }
+      if (record.paramsVersion !== 1 && record.paramsVersion !== 2) {
+        fail(
+          "persistent-ref-v2/invalid-ref",
+          `${path}.paramsVersion`,
+          "RegionRef paramsVersion must be 1 or 2",
+        );
+      }
+      let sketchRevision: number | undefined;
+      if (record.sketchRevision !== undefined) {
+        if (!isNonNegativeInteger(record.sketchRevision)) {
+          fail(
+            "persistent-ref-v2/invalid-ref",
+            `${path}.sketchRevision`,
+            "sketchRevision must be a non-negative integer",
+          );
+        }
+        sketchRevision = record.sketchRevision;
+      }
+      let signature: string | undefined;
+      if (record.signature !== undefined) {
+        if (!isNonEmptyString(record.signature)) {
+          fail(
+            "persistent-ref-v2/invalid-ref",
+            `${path}.signature`,
+            "signature must be a non-empty matcher string",
+          );
+        }
+        signature = record.signature;
+      }
+      let designHash: string | undefined;
+      if (record.designHash !== undefined) {
+        if (typeof record.designHash !== "string" || !REGION_DESIGN_HASH_PATTERN.test(record.designHash)) {
+          fail(
+            "persistent-ref-v2/invalid-ref",
+            `${path}.designHash`,
+            "designHash must be sha256:<64 lowercase hex>",
+          );
+        }
+        designHash = record.designHash;
+      }
+      return ownRecord<RegionRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        sketchId,
+        regionId,
+        paramsVersion: record.paramsVersion,
+        ...(sketchRevision === undefined ? {} : { sketchRevision }),
+        ...(signature === undefined ? {} : { signature }),
+        ...(designHash === undefined ? {} : { designHash }),
+      });
+    }
+
+    case "part":
+      return ownRecord<PartRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        partId: requireRefId(record, "partId", path),
+      });
+
+    case "feature": {
+      const featureInstanceId = requireRefId(record, "featureInstanceId", path);
+      if (record.portId !== undefined && !isNonEmptyString(record.portId)) {
+        fail(
+          "persistent-ref-v2/invalid-ref",
+          `${path}.portId`,
+          "portId must be a non-empty string when present",
+        );
+      }
+      return ownRecord<FeatureRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        featureInstanceId,
+        ...(record.portId === undefined ? {} : { portId: record.portId as string }),
+      });
+    }
+
+    case "sketch":
+      return ownRecord<SketchRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        sketchId: requireRefId(record, "sketchId", path),
+      });
+
+    case "sketchEntity": {
+      const sketchId = requireRefId(record, "sketchId", path);
+      const entityId = requireRefId(record, "entityId", path);
+      return ownRecord<SketchEntityRef>({ kind, refVersion: 2, scope, sketchId, entityId });
+    }
+
+    case "sketchVertex": {
+      const sketchId = requireRefId(record, "sketchId", path);
+      const entityId = requireRefId(record, "entityId", path);
+      const vertexId = requireRefId(record, "vertexId", path);
+      let role: SketchVertexRefRole | undefined;
+      if (record.role !== undefined) {
+        role = parseSketchVertexRefRole(record.role, `${path}.role`);
+      }
+      return ownRecord<SketchVertexRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        sketchId,
+        entityId,
+        vertexId,
+        ...(role === undefined ? {} : { role }),
+      });
+    }
+
+    case "mateConnector": {
+      const mateConnectorId = requireRefId(record, "mateConnectorId", path);
+      const bodyId =
+        record.bodyId === undefined
+          ? undefined
+          : (requireRefId(record, "bodyId", path));
+      const ownerFeatureInstanceId =
+        record.ownerFeatureInstanceId === undefined
+          ? undefined
+          : (requireRefId(record, "ownerFeatureInstanceId", path));
+      return ownRecord<MateConnectorRef>({
+        kind,
+        refVersion: 2,
+        scope,
+        mateConnectorId,
+        ...(bodyId === undefined ? {} : { bodyId }),
+        ...(ownerFeatureInstanceId === undefined ? {} : { ownerFeatureInstanceId }),
+      });
+    }
+  }
+}
+
+export function isPersistentRef(value: unknown): value is PersistentRef {
+  try {
+    parsePersistentRef(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Strict parser for a region-specific v2 ref. */
+export function parseRegionRef(value: unknown, path = "regionRef"): RegionRef {
+  const ref = parsePersistentRef(value, path);
+  if (ref.kind !== "region") {
+    fail(
+      "persistent-ref-v2/invalid-ref",
+      `${path}.kind`,
+      "expected a region persistent reference",
+    );
+  }
+  return ref;
+}
+
+/** Canonical deterministic JSON for transport/storage. */
+export function serializePersistentRef(ref: unknown): string {
+  return stableStringifyJson(parsePersistentRef(ref));
+}
+
+export function deserializePersistentRef(text: string, path = "persistentRef"): PersistentRef {
+  if (typeof text !== "string") {
+    fail("persistent-ref-v2/invalid-json", path, "expected serialized JSON text");
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    fail("persistent-ref-v2/invalid-json", path, "serialized persistent reference is not valid JSON");
+  }
+  return parsePersistentRef(value, path);
+}
+
+// =============================================================================
+// Topology binding (bindingKey is identity; persistentId is a candidate)
+// =============================================================================
+
+export type TopologyKind = "face" | "edge" | "vertex";
+
+export type TopologyBindingState = "active" | "tombstoned";
+
+/**
+ * Kernel/GS provenance candidate. It is deliberately **not** a persistent
+ * identity and has no `kind:"topology"` variant in `PersistentRef`. A binding
+ * is created only inside the MS write transaction; id-maps remain derived.
+ */
+export interface TopologyBindingCandidate {
+  readonly bodyId: BodyId;
+  readonly topologyKind: TopologyKind;
+  readonly persistentId: string;
+  readonly outputRevision: number;
+  readonly signature?: string;
+}
+
+/**
+ * Persistent bridge for an ID-only face/edge/vertex reference (B0 §2.7).
+ * `bindingKey` is the shared `FaceId`/`EdgeId`/`VertexId`; `persistentId` is
+ * opaque kernel provenance at `outputRevision`. Timestamps and storage codes
+ * stay in the private BIS schema and are not part of this resolution contract.
+ */
+export interface TopologyBinding {
+  readonly bindingKey: StableId;
+  readonly bodyStableId: BodyId;
+  readonly topologyKind: TopologyKind;
+  readonly persistentId: string;
+  readonly outputRevision: number;
+  readonly signature?: string;
+  readonly bindingState: TopologyBindingState;
+}
+
+export interface TopologyBindingQuery {
+  readonly bindingKey: StableId;
+  readonly topologyKind: TopologyKind;
+  readonly bodyId: BodyId;
+  readonly expectedOutputRevision?: number;
+  readonly signature?: string;
+}
+
+/**
+ * Fail-closed topology resolution. Failure variants have no `binding` field by
+ * construction: 0 bindings, >1 bindings, tombstones, body/kind/revision or
+ * signature mismatches never leak a guessed target.
+ */
+export type TopologyBindingResolution =
+  | { readonly status: "resolved"; readonly binding: TopologyBinding }
+  | { readonly status: "stale"; readonly reason: "missing" | "deleted" | "revision" }
+  | {
+      readonly status: "ambiguous";
+      readonly reason: "multiple-candidates";
+      readonly bindingKeys: readonly StableId[];
+    }
+  | { readonly status: "unsupported"; readonly reason: "kind-unsupported" };
+
+const TOPOLOGY_KINDS: readonly TopologyKind[] = Object.freeze(["face", "edge", "vertex"]);
+const BINDING_STATES: readonly TopologyBindingState[] = Object.freeze([
+  "active",
+  "tombstoned",
+]);
+const TOPOLOGY_BINDING_KEYS = [
+  "bindingKey",
+  "bodyStableId",
+  "topologyKind",
+  "persistentId",
+  "outputRevision",
+  "signature",
+  "bindingState",
+] as const;
+const TOPOLOGY_CANDIDATE_KEYS = [
+  "bodyId",
+  "topologyKind",
+  "persistentId",
+  "outputRevision",
+  "signature",
+] as const;
+
+function parseTopologyKind(value: unknown, path: string): TopologyKind {
+  if (typeof value !== "string" || !TOPOLOGY_KINDS.includes(value as TopologyKind)) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      path,
+      "topologyKind must be face, edge or vertex",
+    );
+  }
+  return value as TopologyKind;
+}
+
+function parsePersistentId(value: unknown, path: string): string {
+  if (!isOpaquePersistentId(value)) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      path,
+      "persistentId must be a non-empty opaque kernel candidate string",
+    );
+  }
+  return value;
+}
+
+function parseOutputRevision(value: unknown, path: string): number {
+  if (!isPositiveInteger(value)) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      path,
+      "outputRevision must be a positive integer",
+    );
+  }
+  return value;
+}
+
+function parseOptionalSignature(value: unknown, path: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (!isNonEmptyString(value)) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      path,
+      "signature must be a non-empty matcher string when present",
+    );
+  }
+  return value;
+}
+
+export function parseTopologyBindingCandidate(
+  value: unknown,
+  path = "topologyBindingCandidate",
+): TopologyBindingCandidate {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-topology-candidate");
+  rejectUnknownKeys(record, TOPOLOGY_CANDIDATE_KEYS, path);
+  if (record.bodyId === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-candidate",
+      `${path}.bodyId`,
+      "bodyId is required",
+    );
+  }
+  if (record.persistentId === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-candidate",
+      `${path}.persistentId`,
+      "persistentId is required",
+    );
+  }
+  if (record.outputRevision === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-candidate",
+      `${path}.outputRevision`,
+      "outputRevision is required",
+    );
+  }
+  const bodyId = parseBodyId(record.bodyId, `${path}.bodyId`);
+  const topologyKind = parseTopologyKind(record.topologyKind, `${path}.topologyKind`);
+  const persistentId = parsePersistentId(record.persistentId, `${path}.persistentId`);
+  const outputRevision = parseOutputRevision(record.outputRevision, `${path}.outputRevision`);
+  const signature = parseOptionalSignature(record.signature, `${path}.signature`);
+  return ownRecord<TopologyBindingCandidate>({
+    bodyId,
+    topologyKind,
+    persistentId,
+    outputRevision,
+    ...(signature === undefined ? {} : { signature }),
+  });
+}
+
+export function parseTopologyBinding(value: unknown, path = "topologyBinding"): TopologyBinding {
+  const record = expectRecord(value, path, "persistent-ref-v2/invalid-topology-binding");
+  rejectUnknownKeys(record, TOPOLOGY_BINDING_KEYS, path);
+  if (record.bindingKey === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      `${path}.bindingKey`,
+      "bindingKey is required",
+    );
+  }
+  if (record.bodyStableId === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      `${path}.bodyStableId`,
+      "bodyStableId is required",
+    );
+  }
+  if (record.persistentId === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      `${path}.persistentId`,
+      "persistentId is required",
+    );
+  }
+  if (record.outputRevision === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      `${path}.outputRevision`,
+      "outputRevision is required",
+    );
+  }
+  if (record.bindingState === undefined) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      `${path}.bindingState`,
+      "bindingState is required",
+    );
+  }
+  if (
+    typeof record.bindingState !== "string" ||
+    !BINDING_STATES.includes(record.bindingState as TopologyBindingState)
+  ) {
+    fail(
+      "persistent-ref-v2/invalid-topology-binding",
+      `${path}.bindingState`,
+      "bindingState must be active or tombstoned",
+    );
+  }
+  const bindingKey = parseStableId(record.bindingKey, `${path}.bindingKey`);
+  const bodyStableId = parseBodyId(record.bodyStableId, `${path}.bodyStableId`);
+  const topologyKind = parseTopologyKind(record.topologyKind, `${path}.topologyKind`);
+  const persistentId = parsePersistentId(record.persistentId, `${path}.persistentId`);
+  const outputRevision = parseOutputRevision(record.outputRevision, `${path}.outputRevision`);
+  const signature = parseOptionalSignature(record.signature, `${path}.signature`);
+  return ownRecord<TopologyBinding>({
+    bindingKey,
+    bodyStableId,
+    topologyKind,
+    persistentId,
+    outputRevision,
+    ...(signature === undefined ? {} : { signature }),
+    bindingState: record.bindingState as TopologyBindingState,
+  });
+}
+
+export function isTopologyBinding(value: unknown): value is TopologyBinding {
+  try {
+    parseTopologyBinding(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Snapshot the binding vector without ever consulting the prototype chain.
+ *
+ * `Array.prototype.map` / `value[index]` use `HasProperty`/`Get`, which walk
+ * `Array.prototype` and `Object.prototype`; a sparse hole could therefore
+ * resolve through a polluted `Object.prototype[0]`. This reader requires a
+ * plain dense array and reads every index from its own enumerable data
+ * descriptor, so holes, inherited indices and accessors fail closed with a
+ * stable error instead of being invoked or accepted.
+ *
+ * A faithful `Proxy` of an array is indistinguishable from an array in
+ * JavaScript without Node-only helpers; hostile proxies are still contained:
+ * traps that throw are normalized to the same structured failure and `get`
+ * traps are never consulted (only own descriptors are read).
+ */
+function snapshotTopologyBindings(value: unknown, path: string): TopologyBinding[] {
+  const code: PersistentRefErrorCode = "persistent-ref-v2/invalid-topology-binding";
+  try {
+    if (!Array.isArray(value)) {
+      fail(code, path, "bindings must be a dense plain array");
+    }
+    if (Object.getPrototypeOf(value as object) !== Array.prototype) {
+      fail(
+        code,
+        path,
+        "bindings must be a plain array; array subclasses and cross-realm arrays are not accepted",
+      );
+    }
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value as object, "length");
     if (
-      parsed.sketchRevision !== undefined &&
-      parsed.sketchRevision !== provenance.referenceRevision
+      lengthDescriptor === undefined ||
+      !("value" in lengthDescriptor) ||
+      typeof lengthDescriptor.value !== "number" ||
+      !Number.isSafeInteger(lengthDescriptor.value) ||
+      lengthDescriptor.value < 0
     ) {
-      return unresolvedLegacy(
-        "revision-evidence-mismatch",
-        "the region reference revision does not match the provenance revision",
-        legacyKind,
-      );
+      fail(code, path, "bindings must expose a plain own length");
     }
-    if (provenance.referenceRevision !== provenance.currentRevision) {
-      return unresolvedLegacy(
-        "revision-changed-for-positional-reference",
-        "region area index cannot migrate across revisions; reselect is required",
-        legacyKind,
-      );
+    const parsed: TopologyBinding[] = [];
+    for (let index = 0; index < lengthDescriptor.value; index++) {
+      const entryPath = `${path}[${index}]`;
+      if (!Object.hasOwn(value as object, index)) {
+        fail(
+          code,
+          entryPath,
+          "binding entries must be own dense array data; holes and inherited indices are not allowed",
+        );
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(value as object, index);
+      if (
+        descriptor === undefined ||
+        !("value" in descriptor) ||
+        !descriptor.enumerable
+      ) {
+        fail(
+          code,
+          entryPath,
+          "binding entries must be own enumerable data properties; accessors are not allowed",
+        );
+      }
+      parsed.push(parseTopologyBinding(descriptor.value, entryPath));
     }
+    return parsed;
+  } catch (error) {
+    if (error instanceof PersistentRefError) throw error;
+    // A hostile Proxy can throw arbitrary errors from reflective traps; keep
+    // the failure fail-closed and stable for callers.
+    fail(code, path, "bindings must be a dense plain array of own data entries");
+  }
+}
+
+/**
+ * ID-first topology binding resolution (B0 §2.7 / Q-1 §3.4.1).
+ *
+ * The binding key is the only lookup key. `persistentId` is never used to find
+ * a candidate; it is validated only after the key hit. Cardinality is explicit:
+ * 0 -> stale(missing), 1 -> resolved or a typed failure, >1 -> ambiguous.
+ */
+export function resolveTopologyBinding(
+  query: unknown,
+  bindings: unknown,
+): TopologyBindingResolution {
+  const record = expectRecord(query, "query", "persistent-ref-v2/invalid-topology-binding");
+  rejectUnknownKeys(
+    record,
+    ["bindingKey", "topologyKind", "bodyId", "expectedOutputRevision", "signature"],
+    "query",
+  );
+  const bindingKey = parseStableId(record.bindingKey, "query.bindingKey");
+  const topologyKind = parseTopologyKind(record.topologyKind, "query.topologyKind");
+  const bodyId = parseBodyId(record.bodyId, "query.bodyId");
+  const expectedOutputRevision =
+    record.expectedOutputRevision === undefined
+      ? undefined
+      : parseOutputRevision(record.expectedOutputRevision, "query.expectedOutputRevision");
+  const signature = parseOptionalSignature(record.signature, "query.signature");
+
+  const parsedBindings = snapshotTopologyBindings(bindings, "bindings");
+
+  const matches = parsedBindings.filter((entry) => entry.bindingKey === bindingKey);
+  if (matches.length === 0) {
+    return ownRecord<TopologyBindingResolution>({ status: "stale", reason: "missing" });
+  }
+  if (matches.length > 1) {
+    return ownRecord<TopologyBindingResolution>({
+      status: "ambiguous",
+      reason: "multiple-candidates",
+      bindingKeys: matches.map((entry) => entry.bindingKey),
+    });
   }
 
-  const mapping = provenance.mapping;
-  if (mapping === undefined || mapping === null || !isRecord(mapping)) {
-    return unresolvedLegacy(
-      "missing-mapping",
-      "no provenance-derived stable ID mapping was supplied",
-      legacyKind,
-    );
+  const binding = matches[0];
+  if (binding.bindingState === "tombstoned") {
+    return ownRecord<TopologyBindingResolution>({ status: "stale", reason: "deleted" });
   }
-  if (mapping.unique !== true || !isOpaqueId(mapping.stableId)) {
-    return unresolvedLegacy(
-      "ambiguous-mapping",
-      "the legacy key does not map to exactly one opaque stable ID",
-      legacyKind,
-    );
+  if (binding.topologyKind !== topologyKind) {
+    return ownRecord<TopologyBindingResolution>({
+      status: "unsupported",
+      reason: "kind-unsupported",
+    });
   }
-  if (mapping.basis !== "provenance") {
-    return unresolvedLegacy(
-      "non-provenance-mapping",
-      "the mapping is not provenance-derived; current unique IDs are not identity",
-      legacyKind,
-    );
+  if (binding.bodyStableId !== bodyId) {
+    return ownRecord<TopologyBindingResolution>({ status: "stale", reason: "revision" });
   }
-
-  const evidenceHash =
-    provenance.evidenceHash !== undefined ? provenance.evidenceHash : mapping.evidenceHash;
-  return {
-    status: "migrated",
-    legacyKind,
-    stableId: mapping.stableId,
-    provenanceSource: provenance.source,
-    ...(evidenceHash === undefined ? {} : { evidenceHash }),
-  };
+  if (
+    expectedOutputRevision !== undefined &&
+    binding.outputRevision !== expectedOutputRevision
+  ) {
+    return ownRecord<TopologyBindingResolution>({ status: "stale", reason: "revision" });
+  }
+  if (signature !== undefined && binding.signature !== signature) {
+    return ownRecord<TopologyBindingResolution>({ status: "stale", reason: "revision" });
+  }
+  return ownRecord<TopologyBindingResolution>({ status: "resolved", binding });
 }

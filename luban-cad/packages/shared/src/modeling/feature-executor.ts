@@ -75,13 +75,13 @@ import {
   parseOpResult,
   type ProducedPort,
 } from "./feature.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   diagnostic,
-  type PersistentRef,
   type QueryDiagnostic,
+  type QueryPersistentRef,
   type SelectionInput,
-  sha256Hex,
-  stableStringify,
 } from "./query.js";
 import { isRowId } from "./history-contract.js";
 
@@ -251,8 +251,8 @@ function definitionKey(interfaceId: string, version: FeatureVersionPin): string 
   return `${interfaceId}@${version.paramsVersion}@${version.definitionVersion}`;
 }
 
-function refKey(ref: PersistentRef): string {
-  return stableStringify(ref);
+function refKey(ref: QueryPersistentRef): string {
+  return stableStringifyJson(ref);
 }
 
 // =============================================================================
@@ -1353,9 +1353,9 @@ export interface SyntheticProducedPort {
 
 export interface SyntheticOpRawResult {
   status?: OpStatus;
-  created?: PersistentRef[];
-  modified?: PersistentRef[];
-  consumed?: PersistentRef[];
+  created?: QueryPersistentRef[];
+  modified?: QueryPersistentRef[];
+  consumed?: QueryPersistentRef[];
   producedPorts?: SyntheticProducedPort[];
   receipts?: OpReceipt[];
   diagnostics?: QueryDiagnostic[];
@@ -1910,7 +1910,7 @@ export class OrderedHistoryEvaluator {
             ? {}
             : cloneData(candidate.args);
         try {
-          stableStringify(args);
+          stableStringifyJson(args);
         } catch (error) {
           return {
             ok: false,
@@ -1949,7 +1949,7 @@ export class OrderedHistoryEvaluator {
       configContextId,
       rows: planRows,
     });
-    const planDigest = `plan-v1:${sha256Hex(stableStringify(plan))}`;
+    const planDigest = `plan-v1:${sha256Hex(stableStringifyJson(plan))}`;
     return { ok: true, plan, planDigest, dirty };
   }
 
@@ -2071,7 +2071,7 @@ export class OrderedHistoryEvaluator {
       : firstFault?.code ?? partialFault?.code ?? blockedFault?.code ?? "executor/fault";
     const diagnostics = faults.flatMap((fault) => fault.diagnostics);
     const resultDigest = `result-v1:${sha256Hex(
-      stableStringify({
+      stableStringifyJson({
         resultVersion: FEATURE_EXECUTOR_RESULT_VERSION,
         planDigest,
         rows,
@@ -2246,7 +2246,7 @@ export class OrderedHistoryEvaluator {
       }
 
       const inputDigest = sha256Hex(
-        stableStringify({
+        stableStringifyJson({
           opId: plannedOp.opId,
           opType: plannedOp.opType,
           opVersion: plannedOp.opVersion,
@@ -2345,7 +2345,7 @@ export class OrderedHistoryEvaluator {
       };
       let outputDigest: string;
       try {
-        outputDigest = sha256Hex(stableStringify(candidateForDigest));
+        outputDigest = sha256Hex(stableStringifyJson(candidateForDigest));
       } catch (error) {
         return faultRow("faulted", "executor/invalid-op-result", [
           diagnostic("executor/invalid-op-result", errorMessage(error), plannedOp.opId),
@@ -2601,7 +2601,7 @@ export class OrderedHistoryEvaluator {
       const content = contents.get(spec.portId);
       const count = rawCounts.get(spec.portId);
       const contentHash = sha256Hex(
-        stableStringify({
+        stableStringifyJson({
           featureId: planRow.featureId,
           portId: spec.portId,
           kind: spec.kind,
@@ -2642,7 +2642,7 @@ export class OrderedHistoryEvaluator {
         return revision === undefined ? { ...port } : { ...port, outputRevision: revision };
       });
       const outputDigest = sha256Hex(
-        stableStringify({
+        stableStringifyJson({
           geometryOpId: result.provenance.geometryOpId,
           opType: result.provenance.opType,
           opVersion: result.provenance.opVersion,
@@ -2891,7 +2891,7 @@ export class OrderedHistoryEvaluator {
 
 function buildEntityProvenance(results: readonly OpResult[]): EntityProvenance[] {
   interface Accumulator {
-    ref: PersistentRef;
+    ref: QueryPersistentRef;
     createdByOpId?: string;
     modifiedByOpIds: string[];
     consumedByOpId?: string;

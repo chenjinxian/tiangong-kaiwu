@@ -47,7 +47,7 @@ import {
   type ExtrudeVertexRefV2,
   type HolePositionRefV2,
   type PersistedRefScope,
-  type RegionRefV2,
+  type RegionRef,
   type RevolveAxisRefV2,
   type SketchDesignV2Read,
   type SketchEntityDto,
@@ -1103,7 +1103,7 @@ export function sketchV2DesignIssue(
 // =============================================================================
 
 export type SketchV2RegionRefsBuildResult =
-  | { readonly kind: 'ready'; readonly regionRefs: readonly RegionRefV2[] }
+  | { readonly kind: 'ready'; readonly regionRefs: readonly RegionRef[] }
   | { readonly kind: 'invalid'; readonly issue: SketchV2OutputUiIssue };
 
 function regionSelectionIssue(path: string, message: string): SketchV2RegionRefsBuildResult {
@@ -1117,14 +1117,14 @@ function regionSelectionIssue(path: string, message: string): SketchV2RegionRefs
   };
 }
 
-/** 单一 output 区域 + 同一 output 视图 pins → full-pin `RegionRefV2`。 */
-function regionRefFromView(view: SketchV2OutputView, region: SketchV2OutputRegionView): RegionRefV2 {
+/** 单一 output 区域 + 同一 output 视图 pins → full-pin `RegionRef`。 */
+function regionRefFromView(view: SketchV2OutputView, region: SketchV2OutputRegionView): RegionRef {
   return {
     kind: 'region',
     refVersion: 2,
     scope: view.scope,
-    sketchId: view.sketchId as RegionRefV2['sketchId'],
-    regionId: region.regionId as RegionRefV2['regionId'],
+    sketchId: view.sketchId as RegionRef['sketchId'],
+    regionId: region.regionId as RegionRef['regionId'],
     signature: region.signature,
     sketchRevision: view.sketchRevision,
     designHash: view.designHash,
@@ -1165,7 +1165,7 @@ export function sketchV2RegionRefsFromView(
   if (picked.length === 0) {
     return regionSelectionIssue('selectedRegions', 'the v2 region selection resolved to no stored region');
   }
-  const regionRefs: RegionRefV2[] = picked.map((region) => regionRefFromView(view, region));
+  const regionRefs: RegionRef[] = picked.map((region) => regionRefFromView(view, region));
   return { kind: 'ready', regionRefs };
 }
 
@@ -1584,7 +1584,7 @@ export interface SketchV2LoftSectionSelection {
 }
 
 export type SketchV2LoftSectionRefsBuildResult =
-  | { readonly kind: 'ready'; readonly sectionRefs: readonly RegionRefV2[] }
+  | { readonly kind: 'ready'; readonly sectionRefs: readonly RegionRef[] }
   | { readonly kind: 'invalid'; readonly issue: SketchV2OutputUiIssue };
 
 function loftSectionSelectionIssue(path: string, message: string): SketchV2LoftSectionRefsBuildResult {
@@ -1632,7 +1632,7 @@ export function sketchV2LoftSectionRefsFromViews(
   if (sections.length === 0) {
     return loftSectionSelectionIssue(path, 'select at least 2 ordered v2 loft sections');
   }
-  const refs: RegionRefV2[] = [];
+  const refs: RegionRef[] = [];
   const identities = new Set<string>();
   for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
     const section = sections[sectionIndex]!;
@@ -1698,7 +1698,7 @@ export function sketchV2LoftSectionRefsFromViews(
 // =============================================================================
 
 export type SketchV2SweepProfileRegionRefsBuildResult =
-  | { readonly kind: 'ready'; readonly profileRegionRefs: readonly RegionRefV2[] }
+  | { readonly kind: 'ready'; readonly profileRegionRefs: readonly RegionRef[] }
   | { readonly kind: 'invalid'; readonly issue: SketchV2OutputUiIssue };
 
 function sweepProfileSelectionIssue(path: string, message: string): SketchV2SweepProfileRegionRefsBuildResult {
@@ -1717,7 +1717,7 @@ function sweepProfileSelectionIssue(path: string, message: string): SketchV2Swee
  *
  * - v2 轮廓不再默认最大面域：未选/越界/未知下标 → 本地稳定拒绝
  *   `web-sketch-v2-output/sweep-profile-selection-invalid`；
- * - 单一 full-pin `RegionRefV2`，形状以 shared `parseFeatureRegionRefsV2`
+ * - 单一 full-pin `RegionRef`，形状以 shared `parseFeatureRegionRefsV2`
  *   校验（全 pin/同 scope/唯一）；legacy `profileSketchId` 由调用方按同一
  *   草图行携带（共享 validator 要求）。
  */
@@ -1877,7 +1877,7 @@ export function sketchV2LoftSectionsFromStoredRefs(
   refs: unknown,
   path = 'sectionRefs',
 ): SketchV2StoredLoftSectionsMatchResult {
-  let parsed: readonly RegionRefV2[];
+  let parsed: readonly RegionRef[];
   try {
     parsed = parseLoftSectionRefsV2(refs, path);
   } catch (error) {
@@ -1952,7 +1952,7 @@ export function sketchV2SweepProfileRegionFromStoredRefs(
   refs: unknown,
   path = 'profileRegionRefs',
 ): SketchV2StoredSweepProfileMatchResult {
-  let parsed: readonly RegionRefV2[];
+  let parsed: readonly RegionRef[];
   try {
     parsed = parseFeatureRegionRefsV2(refs, path);
   } catch (error) {

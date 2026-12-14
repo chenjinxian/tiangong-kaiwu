@@ -19,7 +19,7 @@
  * - `QuerySpecV2` / `QueryResolutionV2` / `ResolvedAnchorBindingV2` /
  *   `ResolvedOutputAnchorBindingV2` / `QueryDiagnostic` from `query-v2.ts` and
  *   `query.ts`;
- * - `PersistedRefScope` from `identity-v2.ts`;
+ * - `PersistedRefScope` from `identity.ts`;
  * - `ConfigContext` / `DocumentRef` / `VersionRef` from `identity.ts`;
  * - `SnapshotToken` from `query.ts` (the `gs-protocol.ts` `SourceToken` shape).
  *
@@ -59,20 +59,22 @@
  * `namedVersionId`/`changesetIndex` fail closed as `query/unsupported-version-pin`.
  */
 
-import type { ConfigContext, DocumentRef, VersionRef } from "./identity.js";
 import {
+  type ConfigContext,
+  type DocumentRef,
   parsePersistedRefScope,
   type PersistedRefScope,
   type PersistedWorkspaceRef,
-  PersistentRefV2Error,
-} from "./identity-v2.js";
+  PersistentRefError,
+  type VersionRef,
+} from "./identity.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import {
   diagnostic,
   parseQueryDiagnostic,
   type QueryDiagnostic,
-  sha256Hex,
   type SnapshotToken,
-  stableStringify,
 } from "./query.js";
 import {
   parseQueryResolutionV2,
@@ -385,7 +387,7 @@ function isHeadLike(value: string): boolean {
 }
 
 function canonicalEquals(left: unknown, right: unknown): boolean {
-  return stableStringify(left) === stableStringify(right);
+  return stableStringifyJson(left) === stableStringifyJson(right);
 }
 
 function compareStableStrings(left: string, right: string): number {
@@ -473,7 +475,7 @@ function parsePersistedScopeStrict(
   try {
     scope = parsePersistedRefScope(value, path);
   } catch (error) {
-    if (error instanceof PersistentRefV2Error) {
+    if (error instanceof PersistentRefError) {
       if (error.code === "persistent-ref-v2/missing-scope") {
         fail(options.missingScopeCode, error.path, error.message);
       }
@@ -1937,7 +1939,7 @@ function sortedDiagnostics(
   diagnostics: readonly QueryDiagnostic[],
 ): QueryDiagnostic[] {
   return [...diagnostics].sort((left, right) =>
-    compareStableStrings(stableStringify(left), stableStringify(right)));
+    compareStableStrings(stableStringifyJson(left), stableStringifyJson(right)));
 }
 
 function canonicalResolution(resolution: QueryResolutionV2): QueryResolutionV2 {
@@ -1978,7 +1980,7 @@ function compareBindings(
  * substitute for `resolutionDigest` and never enters a persistent design row.
  */
 export function queryResolveRequestHashV2(value: unknown): string {
-  return sha256Hex(stableStringify(parseQueryResolveRequestV2(value)));
+  return sha256Hex(stableStringifyJson(parseQueryResolveRequestV2(value)));
 }
 
 /**
@@ -1989,7 +1991,7 @@ export function queryResolveRequestHashV2(value: unknown): string {
 export function queryResolveResponseHashV2(value: unknown): string {
   const response = parseQueryResolveResponseV2(value);
   if (response.status === "blocked") {
-    return sha256Hex(stableStringify({
+    return sha256Hex(stableStringifyJson({
       ...response,
       diagnostics: sortedDiagnostics(response.diagnostics),
     }));
@@ -2005,7 +2007,7 @@ export function queryResolveResponseHashV2(value: unknown): string {
           .map(canonicalOutputAnchorBinding)
           .sort(compareBindings)
       : undefined;
-  return sha256Hex(stableStringify({
+  return sha256Hex(stableStringifyJson({
     ...response,
     resolution: canonicalResolution(response.resolution),
     ...(anchorBindings === undefined ? {} : { anchorBindings }),

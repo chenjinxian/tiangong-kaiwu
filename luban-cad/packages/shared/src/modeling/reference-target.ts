@@ -5,15 +5,17 @@
  * Explicit `ReferenceTarget` boundary and read-only output-ref adapters
  * (D-08 B / F-04 implementation slice, T1-O).
  *
- * # Why a tagged wrapper, not a wider PersistentRef
+ * # Why a tagged wrapper, not a wider UnpinnedPersistentRef
  *
- * D-08 B keeps `identity.PersistentRef` as the frozen 14-kind entity/feature
- * union. A revision-pinned logical output (`history-contract.OutputRef`) is a
- * companion type, not a second entity identity, and `OutputRef` is deliberately
- * **not** inserted into that union. APIs that must accept either an entity ref
- * or an output ref use the explicit tagged union below. No identity type is
- * copied: the wrapped values are exactly `identity.PersistentRef` and
- * `history-contract.OutputRef`.
+ * D-08 B keeps the v1 ID-only `UnpinnedPersistentRef`
+ * (`./unpinned-identity.js`) as the frozen 14-kind entity/feature union at this
+ * boundary. The canonical fully pinned `identity.PersistentRef` is a different
+ * union and is never substituted here. A revision-pinned logical output
+ * (`history-contract.OutputRef`) is a companion type, not a second entity
+ * identity, and `OutputRef` is deliberately **not** inserted into that union.
+ * APIs that must accept either an entity ref or an output ref use the explicit
+ * tagged union below. No identity type is copied: the wrapped values are
+ * exactly `UnpinnedPersistentRef` and `history-contract.OutputRef`.
  *
  * # Adapters (read-only, boundary-only)
  *
@@ -47,23 +49,26 @@
  * at this boundary. This implementation is still not a freeze/Gate claim and
  * does not change RPC fields.
  *
- * Scope parsing always uses `identity.parseStrictRefScope`: unknown/legacy
- * nested fields, partial scopes and unpinned versions fail closed at every
- * boundary. The historical `isRefScope`/`isPersistentRef` permissiveness is
- * intentionally unchanged for already-persisted documents.
+ * Scope parsing always uses `unpinnedIdentity.parseStrictUnpinnedRefScope`:
+ * unknown/legacy nested fields, partial scopes and unpinned versions fail
+ * closed at every boundary. The historical `isUnpinnedRefScope` /
+ * `isUnpinnedPersistentRef` permissiveness is intentionally unchanged for
+ * already-persisted documents.
  */
 
 import {
   type FeatureInstanceId,
   FORBIDDEN_LEGACY_IDENTITY_FIELDS,
   isOpaquePersistentId,
-  parseStrictRefScope,
-  PERSISTENT_REF_KINDS,
-  type PersistentRef,
-  type PersistentRefKind,
-  type RefScope,
-  RefScopeContractError,
 } from './identity.js';
+import {
+  parseStrictUnpinnedRefScope,
+  UNPINNED_PERSISTENT_REF_KINDS,
+  type UnpinnedPersistentRef,
+  type UnpinnedPersistentRefKind,
+  type UnpinnedRefScope,
+  UnpinnedRefScopeContractError,
+} from './unpinned-identity.js';
 import {
   type FeatureInstanceOrigin,
   type FeatureInstancePath,
@@ -90,14 +95,14 @@ import {
 import {
   diagnostic,
   type FeaturePersistentRef,
-  parsePersistentRef as parseQueryPersistentRef,
+  parseQueryPersistentRef,
   QueryContractError,
   type QueryDiagnostic,
 } from './query.js';
 import {
   LossyRefError,
-  queryScopeFromIdentityScope,
-  refScopeFromQueryScope,
+  queryScopeFromUnpinnedRefScope,
+  unpinnedRefScopeFromQueryScope,
 } from './adapters.js';
 
 // =============================================================================
@@ -352,7 +357,7 @@ function referenceError(error: unknown, path: string): ReferenceTargetError {
               : 'reference-target/invalid-ref';
     return new ReferenceTargetError(code, error.path, error.message, { causeCode: error.code });
   }
-  if (error instanceof RefScopeContractError) {
+  if (error instanceof UnpinnedRefScopeContractError) {
     return new ReferenceTargetError(
       error.reason === 'legacy-field'
         ? 'reference-target/legacy-identity-field'
@@ -392,15 +397,15 @@ function parseCanonicalOutputRef(value: unknown, path: string): OutputRef {
   }
 }
 
-function scopeFromUnknown(value: unknown, path: string): RefScope {
+function scopeFromUnknown(value: unknown, path: string): UnpinnedRefScope {
   try {
-    return parseStrictRefScope(value, path);
+    return parseStrictUnpinnedRefScope(value, path);
   } catch (error) {
     throw referenceError(error, path);
   }
 }
 
-function requirePinnedScope(scope: RefScope, path: string): RefScope {
+function requirePinnedScope(scope: UnpinnedRefScope, path: string): UnpinnedRefScope {
   if (outputRefScopeMode(scope) !== 'pinned') {
     throw new ReferenceTargetError(
       'reference-target/unpinned-scope',
@@ -412,15 +417,15 @@ function requirePinnedScope(scope: RefScope, path: string): RefScope {
 }
 
 // =============================================================================
-// Strict PersistentRef parser (ReferenceTarget boundary only)
+// Strict UnpinnedPersistentRef parser (ReferenceTarget boundary only)
 // =============================================================================
 
 /**
- * Exact top-level key set for each of the frozen 14 `PersistentRef` kinds.
- * Unknown keys are never passed through: a spread copy would preserve storage
- * handles (`cacheId`, `subEntityId`, ...) that are not identity.
+ * Exact top-level key set for each of the frozen 14 `UnpinnedPersistentRef`
+ * kinds. Unknown keys are never passed through: a spread copy would preserve
+ * storage handles (`cacheId`, `subEntityId`, ...) that are not identity.
  */
-const STRICT_PERSISTENT_REF_KEYS: Readonly<Record<PersistentRefKind, readonly string[]>> =
+const STRICT_PERSISTENT_REF_KEYS: Readonly<Record<UnpinnedPersistentRefKind, readonly string[]>> =
   Object.freeze({
     body: ['kind', 'scope', 'bodyId'],
     face: ['kind', 'scope', 'bodyId', 'faceId'],
@@ -438,7 +443,7 @@ const STRICT_PERSISTENT_REF_KEYS: Readonly<Record<PersistentRefKind, readonly st
     mateConnector: ['kind', 'scope', 'mateConnectorId', 'bodyId', 'ownerFeatureInstanceId'],
   });
 
-const STRICT_PERSISTENT_REF_KIND_LOOKUP = new Set<string>(PERSISTENT_REF_KINDS);
+const STRICT_PERSISTENT_REF_KIND_LOOKUP = new Set<string>(UNPINNED_PERSISTENT_REF_KINDS);
 
 function requireOpaqueRefField(
   obj: Record<string, unknown>,
@@ -457,20 +462,23 @@ function requireOpaqueRefField(
 }
 
 /**
- * Strictly parse a canonical identity `PersistentRef` for the ReferenceTarget
+ * Strictly parse a v1 ID-only `UnpinnedPersistentRef` for the ReferenceTarget
  * boundary.
  *
- * Unlike the historical `isPersistentRef` guard (which stays permissive for
- * already-persisted documents), this parser:
+ * Unlike the historical `isUnpinnedPersistentRef` guard (which stays permissive
+ * for already-persisted documents), this parser:
  * - reads own enumerable data properties only (an inherited `kind`/`scope`/ID
  *   or an own accessor fails closed instead of being read);
  * - accepts only the exact key set of the declared kind;
  * - rejects `cacheId`/`subEntityId`/`legacy` and prototype-colliding names;
- * - parses `scope` with `parseStrictRefScope`;
+ * - parses `scope` with `parseStrictUnpinnedRefScope`;
  * - rebuilds the ref from validated fields instead of spreading the input, and
  *   returns null-prototype records (including a deep-copied scope).
  */
-export function parseStrictPersistentRef(value: unknown, path = 'persistentRef'): PersistentRef {
+export function parseStrictPersistentRef(
+  value: unknown,
+  path = 'persistentRef',
+): UnpinnedPersistentRef {
   // Own-data normalization happens first: inherited `kind`/`scope`/IDs and own
   // accessors must never satisfy a field or be copied into the result.
   const obj = expectRecord(value, path);
@@ -482,14 +490,14 @@ export function parseStrictPersistentRef(value: unknown, path = 'persistentRef')
       'A persistentRef target requires one of the 14 canonical identity kinds, not an OutputRef/legacy shape',
     );
   }
-  const kind = kindValue as PersistentRefKind;
+  const kind = kindValue as UnpinnedPersistentRefKind;
   rejectUnknownKeys(obj, STRICT_PERSISTENT_REF_KEYS[kind], path);
 
   const scope = ownDataCopy(
     scopeFromUnknown(obj.scope, `${path}.scope`),
     `${path}.scope`,
     'reference-target/invalid-scope',
-  ) as RefScope;
+  ) as UnpinnedRefScope;
   const result = Object.create(null) as Record<string, unknown>;
   result.kind = kind;
   result.scope = scope;
@@ -602,7 +610,7 @@ export function parseStrictPersistentRef(value: unknown, path = 'persistentRef')
       break;
   }
 
-  return result as unknown as PersistentRef;
+  return result as unknown as UnpinnedPersistentRef;
 }
 
 // =============================================================================
@@ -614,10 +622,13 @@ export const REFERENCE_TARGET_KINDS = Object.freeze(['persistentRef', 'outputRef
 
 export type ReferenceTargetKind = (typeof REFERENCE_TARGET_KINDS)[number];
 
-/** An entity/feature identity reference (frozen 14-kind `PersistentRef`). */
+/**
+ * An entity/feature identity reference (frozen 14-kind v1 ID-only
+ * `UnpinnedPersistentRef`).
+ */
 export interface PersistentRefTarget {
   readonly targetKind: 'persistentRef';
-  readonly ref: PersistentRef;
+  readonly ref: UnpinnedPersistentRef;
 }
 
 /** A revision-pinned logical output reference (canonical `OutputRef`). */
@@ -628,8 +639,9 @@ export interface OutputRefTarget {
 
 /**
  * Explicit either-or boundary. Never flatten this into a bare union of two
- * structural shapes: `PersistentRef` and `OutputRef` are distinguishable only
- * by this tag, and a bare ref of one kind must not be accepted as the other.
+ * structural shapes: `UnpinnedPersistentRef` and `OutputRef` are
+ * distinguishable only by this tag, and a bare ref of one kind must not be
+ * accepted as the other.
  */
 export type ReferenceTarget = PersistentRefTarget | OutputRefTarget;
 
@@ -720,8 +732,10 @@ export function assertReferenceTarget(value: unknown): asserts value is Referenc
   parseReferenceTarget(value);
 }
 
-/** Wrap a canonical identity ref into the tagged union after validation. */
-export function referenceTargetFromPersistentRef(ref: PersistentRef): PersistentRefTarget {
+/** Wrap a v1 unpinned identity ref into the tagged union after validation. */
+export function referenceTargetFromPersistentRef(
+  ref: UnpinnedPersistentRef,
+): PersistentRefTarget {
   return parseReferenceTarget({ targetKind: 'persistentRef', ref }) as PersistentRefTarget;
 }
 
@@ -1380,10 +1394,10 @@ export function canonicalOutputRefFromQueryFeatureRef(
       'A query output ref requires an explicit outputRevision pin',
     );
   }
-  let scope: RefScope;
+  let scope: UnpinnedRefScope;
   try {
     scope = requirePinnedScope(
-      refScopeFromQueryScope(parsed.scope),
+      unpinnedRefScopeFromQueryScope(parsed.scope),
       `${path}.scope`,
     );
   } catch (error) {
@@ -1438,7 +1452,7 @@ export function queryFeatureRefFromCanonicalOutputRef(
   requirePinnedScope(parsed.scope, `${path}.scope`);
   let queryScope;
   try {
-    queryScope = queryScopeFromIdentityScope(parsed.scope);
+    queryScope = queryScopeFromUnpinnedRefScope(parsed.scope);
   } catch (error) {
     throw referenceError(error, `${path}.scope`);
   }

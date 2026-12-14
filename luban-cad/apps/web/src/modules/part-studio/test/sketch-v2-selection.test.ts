@@ -9,9 +9,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   parseSketchDesignReadResultV2,
   type DocumentToken,
-  type RefScope,
   type SketchDesignV2Read,
   type StableId,
+  type UnpinnedRefScope,
 } from '@luban-cad/shared';
 import {
   bodyIdsFromCanvasSelection,
@@ -39,7 +39,7 @@ const fitVertex0 = cid(12);
 const fitVertex1 = cid(13);
 const designHash = `sha256:${'c'.repeat(64)}`;
 
-const scope: RefScope = {
+const scope: UnpinnedRefScope = {
   documentRef: { documentToken: 'doc_1' as DocumentToken },
   workspaceRef: { workspaceId: 'ws_1' as StableId },
   versionRef: { kind: 'pinned', changesetId: 'cs_1' },

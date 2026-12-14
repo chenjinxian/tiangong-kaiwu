@@ -4,19 +4,18 @@
  *
  * T1-O tests: explicit ReferenceTarget (D-08 B) and read-only adapters that
  * converge mate/metadata/GS/Interop/query output shapes onto the canonical
- * `history-contract.OutputRef` / `identity.PersistentRef` boundary.
+ * `history-contract.OutputRef` / `unpinned-identity.UnpinnedPersistentRef` boundary.
  *
  * Pure unit tests only; no RPC, backend, BIS, kernel, clock or randomness.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
+import type { FeatureInstanceId, StableId } from './identity.js';
 import {
-  type FeatureInstanceId,
-  isPersistentRef,
-  type PersistentRef,
-  type RefScope,
-  type StableId,
-} from './identity.js';
+  isUnpinnedPersistentRef,
+  type UnpinnedPersistentRef,
+  type UnpinnedRefScope,
+} from './unpinned-identity.js';
 import {
   type FeatureInstancePath,
   OUTPUT_REVISION_MAX,
@@ -29,7 +28,7 @@ import {
 import type { GsOutputRef } from './gs-protocol.js';
 import type { InteropOutputRef, InteropRefScope } from './interop.js';
 import type { OutputRef as MateOutputRef } from './mate.js';
-import type { FeaturePersistentRef, RefScope as QueryRefScope } from './query.js';
+import type { FeaturePersistentRef, QueryRefScope } from './query.js';
 import {
   canonicalOutputRefFromGsOutputRef,
   canonicalOutputRefFromInteropOutputRef,
@@ -52,7 +51,7 @@ const sid = (value: string): StableId => value as StableId;
 const fid = (value: string): FeatureInstanceId => value as FeatureInstanceId;
 const rev = (value: number): OutputRevision => parseOutputRevision(value);
 
-function scope(overrides: Partial<RefScope> = {}): RefScope {
+function scope(overrides: Partial<UnpinnedRefScope> = {}): UnpinnedRefScope {
   return {
     documentRef: { documentToken: 'doc-token-1' as never },
     workspaceRef: { workspaceId: sid('lbid_workspace_1'), workspaceKind: 'partStudio' },
@@ -62,11 +61,11 @@ function scope(overrides: Partial<RefScope> = {}): RefScope {
   };
 }
 
-function sameDocumentScope(): RefScope {
+function sameDocumentScope(): UnpinnedRefScope {
   return { documentRef: { documentToken: 'doc-token-1' as never } };
 }
 
-function featureRef(): PersistentRef {
+function featureRef(): UnpinnedPersistentRef {
   return {
     kind: 'feature',
     scope: scope(),
@@ -105,8 +104,8 @@ function errorCode(fn: () => unknown): string {
   return 'no-error';
 }
 
-describe('ReferenceTarget (explicit tagged union over PersistentRef | OutputRef)', () => {
-  it('wraps the canonical PersistentRef and OutputRef without copying identity shapes', () => {
+describe('ReferenceTarget (explicit tagged union over UnpinnedPersistentRef | OutputRef)', () => {
+  it('wraps the ID-only UnpinnedPersistentRef and OutputRef without copying identity shapes', () => {
     const persistent = parseReferenceTarget({ targetKind: 'persistentRef', ref: featureRef() });
     expect(persistent).toEqual({ targetKind: 'persistentRef', ref: featureRef() });
 
@@ -117,7 +116,7 @@ describe('ReferenceTarget (explicit tagged union over PersistentRef | OutputRef)
     expect(isReferenceTarget(output)).toBe(true);
   });
 
-  it('rejects a bare OutputRef or PersistentRef as the other side of the union', () => {
+  it('rejects a bare OutputRef or UnpinnedPersistentRef as the other side of the union', () => {
     // Bare refs are not ReferenceTargets at all.
     expect(validateReferenceTarget(outputRef()).ok).toBe(false);
     expect(validateReferenceTarget(featureRef()).ok).toBe(false);
@@ -145,7 +144,7 @@ describe('ReferenceTarget (explicit tagged union over PersistentRef | OutputRef)
       .toBe('reference-target/invalid-ref');
   });
 
-  it('strictly parses PersistentRef top-level keys instead of passing unknown fields through', () => {
+  it('strictly parses UnpinnedPersistentRef top-level keys instead of passing unknown fields through', () => {
     const unknown = validateReferenceTarget({
       targetKind: 'persistentRef',
       ref: { ...featureRef(), mystery: true },
@@ -179,7 +178,7 @@ describe('ReferenceTarget (explicit tagged union over PersistentRef | OutputRef)
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
 
     // A ref shape using the mate/GS "output" discriminator is not a
-    // PersistentRef, even with a `persistentRef` target tag.
+    // UnpinnedPersistentRef, even with a `persistentRef` target tag.
     const disguised = validateReferenceTarget({
       targetKind: 'persistentRef',
       ref: {
@@ -210,12 +209,12 @@ describe('ReferenceTarget (explicit tagged union over PersistentRef | OutputRef)
     });
   });
 
-  it('applies the strict scope parser at the PersistentRef boundary', () => {
+  it('applies the strict scope parser at the UnpinnedPersistentRef boundary', () => {
     const laxScope = { ...scope(), extra: true };
     const laxRef = { ...featureRef(), scope: laxScope };
 
     // Compatibility proof: the historical validator still accepts this shape.
-    expect(isPersistentRef(laxRef)).toBe(true);
+    expect(isUnpinnedPersistentRef(laxRef)).toBe(true);
 
     expect(validateReferenceTarget({ targetKind: 'persistentRef', ref: laxRef }).code)
       .toBe('reference-target/invalid-scope');

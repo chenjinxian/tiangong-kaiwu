@@ -63,7 +63,8 @@ import {
   type SourceToken,
   sourceTokenKey,
 } from "./gs-protocol.js";
-import { sha256Hex, stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 
 // =============================================================================
 // Contract version and token aliases
@@ -515,7 +516,7 @@ function okResult(
 
 function safeStableStringify(value: unknown): string | null {
   try {
-    return stableStringify(value);
+    return stableStringifyJson(value);
   } catch {
     return null;
   }
@@ -893,7 +894,7 @@ function envelopeFingerprint(
   envelope: CommandEnvelope,
   payloadHash: string,
 ): string {
-  return stableStringify({
+  return stableStringifyJson({
     opId: envelope.opId,
     idempotencyKey: envelope.idempotencyKey,
     payloadHash,
@@ -2006,7 +2007,7 @@ export function forwardRevert(
     scopedKey = idempotencyScopeKey(journal, session, spec.idempotencyKey);
     const prior = journal.idempotency.get(scopedKey);
     if (prior !== undefined) {
-      const fingerprint = stableStringify({
+      const fingerprint = stableStringifyJson({
         opId: spec.opId,
         idempotencyKey: spec.idempotencyKey,
         payloadHash,
@@ -2122,7 +2123,7 @@ export function forwardRevert(
   });
 
   if (scopedKey !== null && spec.idempotencyKey !== undefined) {
-    const fingerprint = stableStringify({
+    const fingerprint = stableStringifyJson({
       opId: spec.opId,
       idempotencyKey: spec.idempotencyKey,
       payloadHash,
@@ -2207,7 +2208,7 @@ export function submitAgentBatch(
   let fingerprint = "";
   if (spec.idempotencyKey !== undefined) {
     scopedKey = idempotencyScopeKey(journal, session, spec.idempotencyKey);
-    fingerprint = stableStringify({
+    fingerprint = stableStringifyJson({
       batchOpId: spec.batchOpId,
       idempotencyKey: spec.idempotencyKey,
       payloadHash: digest,
@@ -2566,7 +2567,7 @@ export function handoffWriteLease(
   let fingerprint = "";
   if (spec.idempotencyKey !== undefined) {
     scopedKey = idempotencyScopeKey(journal, session, spec.idempotencyKey);
-    fingerprint = stableStringify({
+    fingerprint = stableStringifyJson({
       opId: spec.opId,
       idempotencyKey: spec.idempotencyKey,
       payloadHash,

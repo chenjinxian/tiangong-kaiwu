@@ -64,7 +64,7 @@ import {
   parseSketchDesignReadResultV2,
   parseSketchV2OutputReadResultV1,
   type FeatureOp,
-  type RegionRefV2,
+  type RegionRef,
   type SketchDesignV2Read,
   type SketchV2OutputReadReady,
   type SketchV2OutputReadResultV1,
@@ -238,7 +238,7 @@ function readyOutputOf(probe: OutputProbe): SketchV2OutputReadReady {
  * `sketch-v2-output-ui.ts`): output scope + canonical sketch identity + Region
  * identity/signature + design-head revision/hash + paramsVersion 2.
  */
-function outputRegionRefOf(ready: SketchV2OutputReadReady): RegionRefV2 {
+function outputRegionRefOf(ready: SketchV2OutputReadReady): RegionRef {
   const region = ready.output.regions[0];
   if (region === undefined) throw new Error('ready output has no Region to select');
   return {
@@ -291,7 +291,7 @@ function redactSensitiveEvidence(text: string): string {
 /** Direct insertFeature extrude op with an explicit persisted RegionRefV2 selection. */
 function extrudeWithRegionRefsOp(
   sketchElementId: string,
-  regionRefs: readonly RegionRefV2[],
+  regionRefs: readonly RegionRef[],
   extraParams: Record<string, unknown> = {},
 ): FeatureOp {
   return {
@@ -1082,11 +1082,11 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     if (seedRevision === undefined || seedDesignHash === undefined || seedSignature === undefined) {
       throw new Error('ready output did not yield a fully pinned seed RegionRef');
     }
-    const mutateRef = (overrides: Partial<RegionRefV2>): RegionRefV2 => ({ ...seedRegionRef, ...overrides });
+    const mutateRef = (overrides: Partial<RegionRef>): RegionRef => ({ ...seedRegionRef, ...overrides });
     const otherWorkspaceScope = {
       ...seedRegionRef.scope,
       workspaceRef: { ...seedRegionRef.scope.workspaceRef, workspaceId: `${ctx.scopeId}-other` },
-    } as unknown as RegionRefV2['scope'];
+    } as unknown as RegionRef['scope'];
     const regionRefRejects: Array<{ cell: string; error: string }> = [];
     const recordReject = (cell: string, error: string): void => {
       // Evidence keeps the stable message only; token/scope fields are redacted.
@@ -1118,7 +1118,7 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     recordReject('region-ref-unknown-regionId', (await expectDirectRejectZeroWrite(
       page, ctx, lease, token, 'S4F-05 regionRef unknown regionId',
       extrudeWithRegionRefsOp(sketchElementId!, [
-        mutateRef({ regionId: flipFirstHex(seedRegionId, 'lbid_') as RegionRefV2['regionId'] }),
+        mutateRef({ regionId: flipFirstHex(seedRegionId, 'lbid_') as RegionRef['regionId'] }),
       ]),
       ['sketch/output-unavailable', 'regionId', 'does not exist'],
     )).error);
@@ -1126,7 +1126,7 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     recordReject('region-ref-foreign-sketchId', (await expectDirectRejectZeroWrite(
       page, ctx, lease, token, 'S4F-05 regionRef foreign sketchId',
       extrudeWithRegionRefsOp(sketchElementId!, [
-        mutateRef({ sketchId: flipFirstHex(seedSketchId, 'lbid_') as RegionRefV2['sketchId'] }),
+        mutateRef({ sketchId: flipFirstHex(seedSketchId, 'lbid_') as RegionRef['sketchId'] }),
       ]),
       ['sketch/output-unavailable', 'targets sketch'],
     )).error);
@@ -1142,7 +1142,7 @@ test.describe('V2 sketch create -> draw -> constrain -> output -> extrude (real 
     delete missingRevisionRef.sketchRevision;
     recordReject('region-refs-missing-pin', (await expectDirectRejectZeroWrite(
       page, ctx, lease, token, 'S4F-08 regionRefs missing pin',
-      extrudeWithRegionRefsOp(sketchElementId!, [missingRevisionRef as unknown as RegionRefV2]),
+      extrudeWithRegionRefsOp(sketchElementId!, [missingRevisionRef as unknown as RegionRef]),
       ['rpc-v2/region-refs-pin-incomplete'],
     )).error);
 

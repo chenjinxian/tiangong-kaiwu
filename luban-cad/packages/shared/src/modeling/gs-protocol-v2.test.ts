@@ -32,7 +32,8 @@ import {
   type ResolvedOutputAnchorBindingV2,
   validateResolvedAnchorBindingsV2,
 } from './query-v2.js';
-import { sha256Hex, stableStringify } from './query.js';
+import { stableStringifyJson } from './canonical-json.js';
+import { sha256Hex } from './sha256.js';
 
 // =============================================================================
 // Deterministic fixtures
@@ -40,7 +41,7 @@ import { sha256Hex, stableStringify } from './query.js';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-const rawHash = (value: unknown): string => sha256Hex(stableStringify(value));
+const rawHash = (value: unknown): string => sha256Hex(stableStringifyJson(value));
 
 const lbid = (seed: number): string => `lbid_${seed.toString(16).padStart(32, '0')}`;
 const qnd = (seed: number): string => `qnd_${seed.toString(16).padStart(32, '0')}`;

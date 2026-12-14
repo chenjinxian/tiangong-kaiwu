@@ -44,7 +44,8 @@ import {
   serializeQuerySpecV2,
   validateResolvedAnchorBindingsV2,
 } from "./query-v2.js";
-import { sha256Hex, stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 import type {
   BodyId,
   DocumentToken,
@@ -821,7 +822,7 @@ describe("Q-2 anchor bindings and resolution digest", () => {
     if (!validation.ok) return;
 
     const nodes = describeQuerySpecV2(root);
-    const expected = sha256Hex(stableStringify({
+    const expected = sha256Hex(stableStringifyJson({
       queryHashes: nodes.map((node) => node.queryHash).sort(),
       resolvedAnchorBindings: [{
         queryHash: binding.queryHash,

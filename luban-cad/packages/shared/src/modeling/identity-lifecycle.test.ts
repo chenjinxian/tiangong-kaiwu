@@ -14,14 +14,12 @@
 import { describe, expect, it } from "vitest";
 import type {
   DocumentToken,
-  RefResolution,
+  PersistedRefScope,
   SketchId,
   StableId,
-} from "./identity.js";
-import type {
-  PersistedRefScope,
   TopologyBinding,
-} from "./identity-v2.js";
+} from "./identity.js";
+import type { RefResolution } from "./unpinned-identity.js";
 import {
   checkIdentityLifecycle,
   deleteIdentity,
@@ -31,18 +29,18 @@ import {
   type IdentityLifecycleRecord,
   type IdentityLifecycleState,
   type IdentityLineageEdge,
+  type IdentityTopologyRefKind,
   isExplicitRegionLineage,
-  isTopologyRefV2,
+  isIdentityTopologyRef,
   mergeRegions,
   parseIdentityLifecycleState,
-  parseTopologyRefV2,
+  parseIdentityTopologyRef,
   replayTombstones,
+  resolveIdentityTopologyRef,
   resolveRegionRef,
-  resolveTopologyRefV2,
   serializeIdentityLifecycleState,
   splitRegion,
   type TopologyRefResolution,
-  type TopologyRefV2Kind,
 } from "./identity-lifecycle.js";
 
 // =============================================================================
@@ -78,7 +76,7 @@ function scope(overrides: Partial<PersistedRefScope> = {}): PersistedRefScope {
 }
 
 function topologyRef(
-  kind: TopologyRefV2Kind,
+  kind: IdentityTopologyRefKind,
   id: StableId,
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -222,17 +220,17 @@ function baseRegionState(): IdentityLifecycleState {
 }
 
 // =============================================================================
-// TopologyRefV2: scope/kind/refVersion and cardinality
+// IdentityTopologyRef: scope/kind/refVersion and cardinality
 // =============================================================================
 
-describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
+describe("IdentityTopologyRef resolution: scope/kind/refVersion and 0/1/>1", () => {
   const FACE_ID = stableId("face-a");
   const EDGE_ID = stableId("edge-a");
   const VERTEX_ID = stableId("vertex-a");
 
   it("resolves exactly one active face/edge/vertex/body candidate", () => {
     const face = expectTopologyResolved(
-      resolveTopologyRefV2({
+      resolveIdentityTopologyRef({
         ref: topologyRef("face", FACE_ID),
         bindings: [
           binding({ bindingKey: FACE_ID, topologyKind: "face" }),
@@ -248,7 +246,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(face.binding?.bindingKey).toBe(FACE_ID);
 
     const edge = expectTopologyResolved(
-      resolveTopologyRefV2({
+      resolveIdentityTopologyRef({
         ref: topologyRef("edge", EDGE_ID),
         bindings: [
           binding({ bindingKey: EDGE_ID, topologyKind: "edge" }),
@@ -259,7 +257,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(edge.target.kind).toBe("edge");
 
     const vertex = expectTopologyResolved(
-      resolveTopologyRefV2({
+      resolveIdentityTopologyRef({
         ref: topologyRef("vertex", VERTEX_ID),
         bindings: [
           binding({ bindingKey: VERTEX_ID, topologyKind: "vertex" }),
@@ -270,7 +268,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(vertex.target.kind).toBe("vertex");
 
     const body = expectTopologyResolved(
-      resolveTopologyRefV2({
+      resolveIdentityTopologyRef({
         ref: topologyRef("body", BODY_ID),
         bodies: [{ bodyId: BODY_ID, bindingState: "active", outputRevision: 7 }],
         ownerScope: scope(),
@@ -284,7 +282,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
 
   it("reports stale for zero candidates without a signature/area/position fallback", () => {
     const missingId = stableId("face-missing");
-    const result = resolveTopologyRefV2({
+    const result = resolveIdentityTopologyRef({
       ref: topologyRef("face", missingId),
       // A different key with a matching signature must never be selected.
       bindings: [
@@ -298,7 +296,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(result.reason).toBe("missing");
     expectNoTarget(result);
 
-    const bodyResult = resolveTopologyRefV2({
+    const bodyResult = resolveIdentityTopologyRef({
       ref: topologyRef("body", BODY_ID),
       bodies: [],
       ownerScope: scope(),
@@ -308,7 +306,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
   });
 
   it("reports ambiguous for more than one candidate and selects none", () => {
-    const result = resolveTopologyRefV2({
+    const result = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [
         binding({ bindingKey: FACE_ID }),
@@ -323,7 +321,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(result.candidateIds).toEqual([FACE_ID]);
     expectNoTarget(result);
 
-    const bodyResult = resolveTopologyRefV2({
+    const bodyResult = resolveIdentityTopologyRef({
       ref: topologyRef("body", BODY_ID),
       bodies: [
         { bodyId: BODY_ID, bindingState: "active" },
@@ -336,7 +334,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
   });
 
   it("maps unsupported kind, refVersion and positional fields to unsupported", () => {
-    const plane = resolveTopologyRefV2({
+    const plane = resolveIdentityTopologyRef({
       ref: {
         kind: "plane",
         refVersion: 2,
@@ -350,7 +348,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(plane.reason).toBe("kind-unsupported");
     expectNoTarget(plane);
 
-    const region = resolveTopologyRefV2({
+    const region = resolveIdentityTopologyRef({
       ref: {
         kind: "region",
         refVersion: 2,
@@ -364,7 +362,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(region.status).toBe("unsupported");
     expect((region as { reason: string }).reason).toBe("kind-unsupported");
 
-    const oldVersion = resolveTopologyRefV2({
+    const oldVersion = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID, { refVersion: 1 }),
       bindings: [binding({ bindingKey: FACE_ID })],
     });
@@ -373,7 +371,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(oldVersion.reason).toBe("schema-version");
 
     for (const field of ["area", "index", "position", "nearest", "centroid"]) {
-      const positional = resolveTopologyRefV2({
+      const positional = resolveIdentityTopologyRef({
         ref: topologyRef("face", FACE_ID, { [field]: 1 }),
         bindings: [binding({ bindingKey: FACE_ID })],
         ownerScope: scope(),
@@ -386,7 +384,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
   });
 
   it("rejects document-only and cross-scope references without head fallback", () => {
-    const documentOnly = resolveTopologyRefV2({
+    const documentOnly = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID, {
         scope: { documentRef: { documentToken: DOCUMENT_TOKEN } },
       }),
@@ -397,7 +395,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (documentOnly.status !== "unsupported") throw new Error("unreachable");
     expect(documentOnly.reason).toBe("missing-scope");
 
-    const crossDocument = resolveTopologyRefV2({
+    const crossDocument = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID, {
         scope: scope({ documentRef: { documentToken: DOCUMENT_TOKEN_2 } }),
       }),
@@ -408,7 +406,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (crossDocument.status !== "unsupported") throw new Error("unreachable");
     expect(crossDocument.reason).toBe("missing-scope");
 
-    const crossWorkspace = resolveTopologyRefV2({
+    const crossWorkspace = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID, {
         scope: scope({
           workspaceRef: { workspaceId: WORKSPACE_ID_2, kind: "partStudio" },
@@ -421,7 +419,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (crossWorkspace.status !== "unsupported") throw new Error("unreachable");
     expect(crossWorkspace.reason).toBe("missing-scope");
 
-    const crossVersion = resolveTopologyRefV2({
+    const crossVersion = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID, {
         scope: scope({ versionRef: { kind: "pinned", changesetId: "changeset-2" } }),
       }),
@@ -435,7 +433,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
   });
 
   it("fails closed on tombstones, body/kind/revision and signature mismatches", () => {
-    const deleted = resolveTopologyRefV2({
+    const deleted = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [binding({ bindingKey: FACE_ID, bindingState: "tombstoned" })],
       ownerScope: scope(),
@@ -444,7 +442,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (deleted.status !== "stale") throw new Error("unreachable");
     expect(deleted.reason).toBe("deleted");
 
-    const bodyMismatch = resolveTopologyRefV2({
+    const bodyMismatch = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [
         binding({ bindingKey: FACE_ID, bodyStableId: stableId("body-2") }),
@@ -455,7 +453,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (bodyMismatch.status !== "stale") throw new Error("unreachable");
     expect(bodyMismatch.reason).toBe("revision");
 
-    const kindMismatch = resolveTopologyRefV2({
+    const kindMismatch = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [binding({ bindingKey: FACE_ID, topologyKind: "edge" })],
       ownerScope: scope(),
@@ -464,7 +462,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (kindMismatch.status !== "unsupported") throw new Error("unreachable");
     expect(kindMismatch.reason).toBe("kind-unsupported");
 
-    const revisionMismatch = resolveTopologyRefV2({
+    const revisionMismatch = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [binding({ bindingKey: FACE_ID, outputRevision: 3 })],
       ownerScope: scope(),
@@ -474,7 +472,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     if (revisionMismatch.status !== "stale") throw new Error("unreachable");
     expect(revisionMismatch.reason).toBe("revision");
 
-    const signatureMismatch = resolveTopologyRefV2({
+    const signatureMismatch = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [binding({ bindingKey: FACE_ID, signature: "signature-a" })],
       ownerScope: scope(),
@@ -485,14 +483,14 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
   });
 
   it("parses strictly and is deterministic (including candidate order)", () => {
-    expect(isTopologyRefV2(topologyRef("face", FACE_ID))).toBe(true);
-    expect(isTopologyRefV2(topologyRef("face", FACE_ID, { refVersion: 1 }))).toBe(false);
-    expect(() => parseTopologyRefV2(topologyRef("face", FACE_ID, { area: 1 }))).toThrow(
+    expect(isIdentityTopologyRef(topologyRef("face", FACE_ID))).toBe(true);
+    expect(isIdentityTopologyRef(topologyRef("face", FACE_ID, { refVersion: 1 }))).toBe(false);
+    expect(() => parseIdentityTopologyRef(topologyRef("face", FACE_ID, { area: 1 }))).toThrow(
       IdentityLifecycleError,
     );
     expect(
       expectTopologyResolved(
-        resolveTopologyRefV2({
+        resolveIdentityTopologyRef({
           ref: topologyRef("face", FACE_ID),
           bindings: [binding({ bindingKey: FACE_ID })],
           ownerScope: scope(),
@@ -504,12 +502,12 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
       binding({ bindingKey: FACE_ID }),
       binding({ bindingKey: FACE_ID, outputRevision: 4 }),
     ];
-    const first = resolveTopologyRefV2({
+    const first = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings,
       ownerScope: scope(),
     });
-    const second = resolveTopologyRefV2({
+    const second = resolveIdentityTopologyRef({
       ref: topologyRef("face", FACE_ID),
       bindings: [...bindings].reverse(),
       ownerScope: scope(),
@@ -517,7 +515,7 @@ describe("TopologyRefV2 resolution: scope/kind/refVersion and 0/1/>1", () => {
     expect(JSON.stringify(first)).toBe(JSON.stringify(second));
     expect(JSON.stringify(first)).toBe(
       JSON.stringify(
-        resolveTopologyRefV2({
+        resolveIdentityTopologyRef({
           ref: topologyRef("face", FACE_ID),
           bindings,
           ownerScope: scope(),
@@ -801,7 +799,7 @@ describe("region lifecycle: delete retires, split/merge use explicit lineage", (
 // RegionRef resolution: ID first, no signature/positional fallback
 // =============================================================================
 
-describe("RegionRefV2 resolution: ID first, signature is a matcher only", () => {
+describe("RegionRef resolution: ID first, signature is a matcher only", () => {
   it("never searches by signature: an unknown regionId stays stale(missing)", () => {
     const state = baseRegionState();
     const unknown = stableId("region-missing");

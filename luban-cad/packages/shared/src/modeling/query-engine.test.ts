@@ -11,9 +11,9 @@ import {
 } from './query-engine.js';
 import {
   type CompiledQuery,
-  type PersistentRef,
   type QueryEntityKind,
   queryHashFor,
+  type QueryPersistentRef,
   type QueryResolution,
   type QuerySpec,
   type ResolvedAnchorBinding,
@@ -44,25 +44,25 @@ function scoped(revision: string) {
 // Persistent ref builders
 // ---------------------------------------------------------------------------
 
-const bodyRef = (id: string, revision = R2): PersistentRef =>
+const bodyRef = (id: string, revision = R2): QueryPersistentRef =>
   ({ kind: 'body', scope: scoped(revision), id });
 
-const faceRef = (id: string, bodyId = 'body-base', revision = R2): PersistentRef =>
+const faceRef = (id: string, bodyId = 'body-base', revision = R2): QueryPersistentRef =>
   ({ kind: 'face', scope: scoped(revision), bodyId, id });
 
-const edgeRef = (id: string, bodyId = 'body-base', revision = R2): PersistentRef =>
+const edgeRef = (id: string, bodyId = 'body-base', revision = R2): QueryPersistentRef =>
   ({ kind: 'edge', scope: scoped(revision), bodyId, id });
 
-const vertexRef = (id: string, bodyId = 'body-base', revision = R2): PersistentRef =>
+const vertexRef = (id: string, bodyId = 'body-base', revision = R2): QueryPersistentRef =>
   ({ kind: 'vertex', scope: scoped(revision), bodyId, id });
 
-const planeRef = (id: string, revision = R2): PersistentRef =>
+const planeRef = (id: string, revision = R2): QueryPersistentRef =>
   ({ kind: 'plane', scope: scoped(revision), id });
 
-const curveRef = (id: string, revision = R2): PersistentRef =>
+const curveRef = (id: string, revision = R2): QueryPersistentRef =>
   ({ kind: 'curve', scope: scoped(revision), id });
 
-const featureRef = (featureId: string, revision = R2): PersistentRef =>
+const featureRef = (featureId: string, revision = R2): QueryPersistentRef =>
   ({ kind: 'feature', scope: scoped(revision), featureId });
 
 // ---------------------------------------------------------------------------
@@ -104,7 +104,7 @@ const q = (value: Record<string, unknown>): QuerySpec => value as unknown as Que
 
 const literal = (
   nodeId: string,
-  refs: readonly PersistentRef[],
+  refs: readonly QueryPersistentRef[],
   extra: Record<string, unknown> = {},
 ): QuerySpec => q({ version: 1, nodeId, kind: 'literal', refs: [...refs], ...extra });
 
@@ -316,7 +316,7 @@ function makeContext(overrides: Partial<GeometryContext> = {}): GeometryContext 
 // Result helpers
 // ---------------------------------------------------------------------------
 
-function idOf(ref: PersistentRef): string {
+function idOf(ref: QueryPersistentRef): string {
   switch (ref.kind) {
     case 'part':
       return ref.partId;
@@ -335,11 +335,11 @@ function idOf(ref: PersistentRef): string {
   }
 }
 
-function idsOf(rows: readonly PersistentRef[]): string[] {
+function idsOf(rows: readonly QueryPersistentRef[]): string[] {
   return rows.map(idOf);
 }
 
-function resolvedRefs(evaluation: QueryEngineEvaluation): PersistentRef[] {
+function resolvedRefs(evaluation: QueryEngineEvaluation): QueryPersistentRef[] {
   if (evaluation.resolution.status !== 'resolved') {
     throw new Error(
       `Expected resolved, got ${evaluation.resolution.status}: ${JSON.stringify(evaluation.resolution.diagnostics)}`,
@@ -348,7 +348,7 @@ function resolvedRefs(evaluation: QueryEngineEvaluation): PersistentRef[] {
   return evaluation.resolution.refs;
 }
 
-function candidateRefs(evaluation: QueryEngineEvaluation): PersistentRef[] {
+function candidateRefs(evaluation: QueryEngineEvaluation): QueryPersistentRef[] {
   return evaluation.resolution.status === 'ambiguous'
     ? evaluation.resolution.candidates ?? []
     : [];
@@ -376,7 +376,7 @@ function expectFailure(
   expect(diagnosticCodes(evaluation)).toContain(code);
 }
 
-function resolvedOrderedRefs(evaluation: OrderedQueryEvaluation): PersistentRef[] {
+function resolvedOrderedRefs(evaluation: OrderedQueryEvaluation): QueryPersistentRef[] {
   if (evaluation.resolution.status !== 'resolved') {
     throw new Error(
       `Expected resolved, got ${evaluation.resolution.status}: ${JSON.stringify(evaluation.resolution.diagnostics)}`,

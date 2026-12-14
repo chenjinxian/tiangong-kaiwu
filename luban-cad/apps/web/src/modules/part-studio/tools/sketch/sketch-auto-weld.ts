@@ -21,13 +21,13 @@
  * - 既有重合关系已覆盖同一对 ref 时跳过（幂等，防重复行改变 18/48 字面计数）。
  */
 
-import type { SketchConstraintDto, SketchEntityDto, SketchRef } from '@luban-cad/shared';
+import type { SketchConstraintDto, SketchEntityDto, SketchSubEntityRef } from '@luban-cad/shared';
 
 /** 自动焊接容差（草图 mm 单位；见文件头边界）。 */
 export const AUTO_WELD_TOL = 1.0;
 
 interface EndpointCandidate {
-  ref: SketchRef;
+  ref: SketchSubEntityRef;
   x: number;
   y: number;
 }
@@ -94,7 +94,7 @@ function pointCandidates(entities: SketchEntityDto[]): EndpointCandidate[] {
 }
 
 /** ref 对键（顺序无关；用于幂等去重）。 */
-function pairKey(a: SketchRef, b: SketchRef): string {
+function pairKey(a: SketchSubEntityRef, b: SketchSubEntityRef): string {
   const [k1, k2] = [JSON.stringify(a), JSON.stringify(b)].sort();
   return `${k1}|${k2}`;
 }

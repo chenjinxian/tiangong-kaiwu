@@ -48,7 +48,9 @@ import {
   validatePersistedExpression,
   validateQuantity,
 } from "./params.js";
-import { sha256Hex, stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { stableStringify } from "./query.js";
+import { sha256Hex } from "./sha256.js";
 import type { PinnedVersionRef } from "./identity.js";
 
 /**
@@ -253,7 +255,7 @@ function cloneValue<T>(value: T): T {
 }
 
 function digestOf(value: unknown): string {
-  return `sha256:${sha256Hex(stableStringify(value))}`;
+  return `sha256:${sha256Hex(stableStringifyJson(value))}`;
 }
 
 // =============================================================================
@@ -350,7 +352,7 @@ export function validateConfigVersionRef(input: unknown): ConfigResult<ConfigVer
 export function configVersionKey(input: unknown): ConfigResult<string> {
   const checked = validateConfigVersionRef(input);
   if (checked.ok === false) return checked;
-  return succeed(stableStringify(checked.value));
+  return succeed(stableStringifyJson(checked.value));
 }
 
 function validateWorkspaceRef(input: unknown, path: string): ConfigResult<ConfigWorkspaceRef> {
@@ -373,7 +375,7 @@ function validateWorkspaceRef(input: unknown, path: string): ConfigResult<Config
 }
 
 function sameVersionRef(left: ConfigVersionRef, right: ConfigVersionRef): boolean {
-  return stableStringify(left) === stableStringify(right);
+  return stableStringifyJson(left) === stableStringifyJson(right);
 }
 
 // =============================================================================
@@ -2214,7 +2216,7 @@ export function applyConfigRules(input: {
   );
   if (digest.ok === false) return digest;
 
-  const baseSnapshot = stableStringify(base.value);
+  const baseSnapshot = stableStringifyJson(base.value);
   const effective: ConfigEffectiveTree = cloneValue(base.value);
 
   let appliedRules = 0;
@@ -2249,7 +2251,7 @@ export function applyConfigRules(input: {
   return succeed({
     effective,
     base: base.value,
-    baseUnchanged: stableStringify(base.value) === baseSnapshot,
+    baseUnchanged: stableStringifyJson(base.value) === baseSnapshot,
     resolvedConfigDigest: digest.value.digest,
     configDefinitionVersion:
       bound.value.context.kind === "configured"
@@ -2382,7 +2384,7 @@ export function resolveConfigVisibility(input: {
     }
   }
 
-  const key = `cfgvis:${sha256Hex(stableStringify({
+  const key = `cfgvis:${sha256Hex(stableStringifyJson({
     projectionSchemaVersion: CONFIG_PROJECTION_SCHEMA_VERSION,
     resolvedConfigDigest: digest.value.digest,
     properties,
@@ -2446,8 +2448,8 @@ export function resolveConfigInputPropagations(input: {
     .sort((left, right) => left.propagationId.localeCompare(right.propagationId));
   for (const propagation of propagations) {
     if (
-      stableStringify(propagation.sourceWorkspaceRef) !==
-      stableStringify(definition.workspaceRef)
+      stableStringifyJson(propagation.sourceWorkspaceRef) !==
+      stableStringifyJson(definition.workspaceRef)
     ) {
       return fail(
         "invalidPropagation",
@@ -2675,7 +2677,7 @@ export function configCacheKey(input: ConfigCacheKeyInput = {}): ConfigResult<Co
     solver: cloneValue(solver.value),
     tolerances: cloneValue(tolerances.value),
     seed: cloneValue(seed.value),
-    configVersion: stableStringify(versionRef.value),
+    configVersion: stableStringifyJson(versionRef.value),
     configDefinitionVersion:
       bound.value.context.kind === "configured"
         ? bound.value.context.instance.configDefinitionVersion
@@ -2684,7 +2686,7 @@ export function configCacheKey(input: ConfigCacheKeyInput = {}): ConfigResult<Co
     resolvedConfigDigest: digest.value.digest,
   };
   return succeed({
-    key: `cfgcache:${sha256Hex(stableStringify(components))}`,
+    key: `cfgcache:${sha256Hex(stableStringifyJson(components))}`,
     components,
   });
 }
@@ -3342,7 +3344,7 @@ export function projectConfigTree(input: {
         applied.value.effective.suppression[feature.featureId] === true,
     )
     .map((feature) => feature.featureId);
-  const key = `cfgtree:${sha256Hex(stableStringify({
+  const key = `cfgtree:${sha256Hex(stableStringifyJson({
     projectionSchemaVersion: CONFIG_PROJECTION_SCHEMA_VERSION,
     workspaceRef: workspaceRef.value,
     versionRef: versionRef.value,
@@ -3495,7 +3497,7 @@ export function projectConfigBom(input: {
       configDefinitionVersion: applied.value.configDefinitionVersion,
     });
   }
-  const key = `cfgbom:${sha256Hex(stableStringify({
+  const key = `cfgbom:${sha256Hex(stableStringifyJson({
     projectionSchemaVersion: CONFIG_PROJECTION_SCHEMA_VERSION,
     resolvedConfigDigest: digest,
     parts: items.map((item) => ({
@@ -3636,7 +3638,7 @@ function validateOverlayTargets(
         kind: raw.kind ?? null,
       });
     }
-    const targetKey = stableStringify(target);
+    const targetKey = stableStringifyJson(target);
     if (seen.has(targetKey)) {
       return fail("duplicateOverlayTarget", `targets[${index}] duplicates a target`);
     }

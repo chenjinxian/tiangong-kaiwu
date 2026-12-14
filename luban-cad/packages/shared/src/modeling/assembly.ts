@@ -61,11 +61,13 @@ import {
 } from "./config.js";
 import {
   type BodyId,
-  isPersistentRef as identityIsPersistentRef,
   type PartId,
-  type RefScope,
   type StableId,
 } from "./identity.js";
+import {
+  isUnpinnedPersistentRef,
+  type UnpinnedRefScope,
+} from "./unpinned-identity.js";
 import {
   type AssemblyIdentityAllocator,
   IDENTITY_TRANSFORM,
@@ -102,7 +104,8 @@ import {
   validatePartPropertySchemaVersion,
 } from "./metadata.js";
 import { isOutputRevision } from "./history-contract.js";
-import { sha256Hex, stableStringify } from "./query.js";
+import { stableStringifyJson } from "./canonical-json.js";
+import { sha256Hex } from "./sha256.js";
 
 // =============================================================================
 // Result and error contract
@@ -634,7 +637,7 @@ function parseOccurrenceDefinition(
   }
   let pathInput: unknown;
   if (raw.path !== undefined && raw.occurrencePath !== undefined) {
-    if (stableStringify(raw.path) !== stableStringify(raw.occurrencePath)) {
+    if (stableStringifyJson(raw.path) !== stableStringifyJson(raw.occurrencePath)) {
       return failure(
         "assembly/invalid-occurrence",
         `${path}.path and ${path}.occurrencePath disagree`,
@@ -700,7 +703,7 @@ function parseOccurrenceDefinition(
 
   let placementInput: unknown;
   if (raw.localPlacement !== undefined && raw.initialPlacement !== undefined) {
-    if (stableStringify(raw.localPlacement) !== stableStringify(raw.initialPlacement)) {
+    if (stableStringifyJson(raw.localPlacement) !== stableStringifyJson(raw.initialPlacement)) {
       return failure(
         "assembly/invalid-occurrence",
         `${path}.localPlacement and ${path}.initialPlacement disagree`,
@@ -1233,7 +1236,7 @@ function validateMateOccurrenceBinding(
         { details: { mateId: mate.mateId, bodyId: endpoint.connector.bodyId } },
       );
     }
-    if (stableStringify(endpoint.connector.scope) !== stableStringify(node.source.sourceScope)) {
+    if (stableStringifyJson(endpoint.connector.scope) !== stableStringifyJson(node.source.sourceScope)) {
       return failure(
         "assembly/invalid-mate",
         `mate ${mate.mateId} connector scope does not match the endpoint occurrence source pin`,
@@ -1256,7 +1259,7 @@ interface AssemblyKeyMaterial {
 }
 
 function assemblyReadModelKey(material: AssemblyKeyMaterial): string {
-  return `assembly-read:${sha256Hex(stableStringify({
+  return `assembly-read:${sha256Hex(stableStringifyJson({
     schemaVersion: ASSEMBLY_READ_MODEL_SCHEMA_VERSION,
     assemblyId: material.assemblyId,
     scope: material.scope,
@@ -1562,7 +1565,7 @@ export interface AssemblyBomLine {
   readonly propertySchemaVersion: string;
   readonly outputRevision: number;
   readonly outputRef: OutputRef;
-  readonly scope: RefScope;
+  readonly scope: UnpinnedRefScope;
   readonly derivedFrom: {
     readonly sourcePartId: PartId;
     readonly sourceRevision: string;
@@ -1632,7 +1635,7 @@ interface BomKeyMaterial {
 }
 
 function bomKeyFor(material: BomKeyMaterial): string {
-  return `assembly-bom:${sha256Hex(stableStringify({
+  return `assembly-bom:${sha256Hex(stableStringifyJson({
     schemaVersion: ASSEMBLY_BOM_SCHEMA_VERSION,
     status: material.status,
     assemblyId: material.assemblyId,
@@ -1860,7 +1863,7 @@ function collectOccurrenceBomGroups(
       });
       return;
     }
-    if (stableStringify(existing.sourceScope) !== stableStringify(node.source.sourceScope)) {
+    if (stableStringifyJson(existing.sourceScope) !== stableStringifyJson(node.source.sourceScope)) {
       blockers.push({
         code: "conflicting-source-revisions",
         partId,
@@ -1872,7 +1875,7 @@ function collectOccurrenceBomGroups(
     if (node.source.kind === "derived") {
       if (
         existing.derivedFrom === null ||
-        stableStringify(existing.derivedFrom) !== stableStringify(node.source.derivedFrom)
+        stableStringifyJson(existing.derivedFrom) !== stableStringifyJson(node.source.derivedFrom)
       ) {
         blockers.push({
           code: "conflicting-derived-lineage",
@@ -2075,7 +2078,7 @@ export function buildAssemblyBom(input: unknown): AssemblyResult<AssemblyBomRead
       });
       continue;
     }
-    if (stableStringify(source.part.scope) !== stableStringify(group.sourceScope)) {
+    if (stableStringifyJson(source.part.scope) !== stableStringifyJson(group.sourceScope)) {
       blockers.push({
         code: "source-revision-mismatch",
         partId: partId as PartId,
@@ -2373,7 +2376,7 @@ function parseBomLine(raw: unknown, path: string): AssemblyResult<AssemblyBomLin
     return failure("assembly/bom-invalid-input", `${path}.scope must be a RefScope`, `${path}.scope`);
   }
   // Reuse the identity contract's part-ref validation for the scope shape.
-  if (!identityIsPersistentRef({ kind: "part", scope: raw.scope, partId })) {
+  if (!isUnpinnedPersistentRef({ kind: "part", scope: raw.scope, partId })) {
     return failure(
       "assembly/bom-invalid-input",
       `${path}.scope must be a valid RefScope for the line PartId`,
@@ -2450,7 +2453,7 @@ function parseBomLine(raw: unknown, path: string): AssemblyResult<AssemblyBomLin
     propertySchemaVersion: schemaVersion.value,
     outputRevision: raw.outputRevision,
     outputRef: outputRef.value,
-    scope: raw.scope as unknown as RefScope,
+    scope: raw.scope as unknown as UnpinnedRefScope,
     derivedFrom,
     occurrencePaths,
   });

@@ -45,16 +45,16 @@ import {
   validateSketchOutput,
   validateSketchSolveResult,
 } from "./sketch-ir.js";
-import type { RegionRefV2 } from "./identity-v2.js";
 import type { WritePlan } from "./version-gate.js";
 import type {
   ConfigContext,
   FeatureInstanceId,
-  PersistentRef,
+  RegionRef,
   SketchEntityId,
   SketchId,
   SketchVertexId,
 } from "./identity.js";
+import type { UnpinnedPersistentRef } from "./unpinned-identity.js";
 import type { QuerySpecV2 } from "./query-v2.js";
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ const endVertexId = cid("4") as SketchVertexId;
 const constraintId = cid("5") as SketchConstraintId;
 const featureInstanceId = cid("6") as FeatureInstanceId;
 const planeId = cid("7");
-const regionId = cid("8") as RegionRefV2["regionId"];
+const regionId = cid("8") as RegionRef["regionId"];
 const externalSketchEntityId = cid("9") as SketchEntityId;
 
 const defaultConfig: ConfigContext = { mode: "default" };
@@ -96,7 +96,7 @@ function v2PlaneRef(): unknown {
   };
 }
 
-function v2RegionRef(signature?: string, revision = 1): RegionRefV2 {
+function v2RegionRef(signature?: string, revision = 1): RegionRef {
   return {
     refVersion: 2,
     kind: "region",
@@ -111,7 +111,7 @@ function v2RegionRef(signature?: string, revision = 1): RegionRefV2 {
     paramsVersion: 2,
     sketchRevision: revision,
     ...(signature === undefined ? {} : { signature }),
-  } as unknown as RegionRefV2;
+  } as unknown as RegionRef;
 }
 
 const lineEntity: SketchEntity = {
@@ -334,7 +334,7 @@ describe("SketchDefinitionV2 schema", () => {
       kind: "plane",
       scope: { documentRef: { documentToken: "doc-token-1" } },
       planeId: "3",
-    } as unknown as PersistentRef;
+    } as unknown as UnpinnedPersistentRef;
     const candidates = [
       v2Definition({ plane: { ref: legacyPlane, resolvedFrame: planeFrame } }),
       v2Definition({ plane: { ref: { ...(v2PlaneRef() as object), scope: undefined }, resolvedFrame: planeFrame } }),
@@ -1070,10 +1070,10 @@ describe("shared vertex identity (D-2026-12-08-04)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Constraint/dimension references: v2 PersistentRefV2 / QuerySpecV2 only
+// Constraint/dimension references: v2 PersistentRef / QuerySpecV2 only
 // ---------------------------------------------------------------------------
 
-function externalPlaneRef(): PersistentRefV2Fixture {
+function externalPlaneRef(): PersistentRefFixture {
   return {
     refVersion: 2,
     kind: "plane",
@@ -1087,7 +1087,7 @@ function externalPlaneRef(): PersistentRefV2Fixture {
   };
 }
 
-interface PersistentRefV2Fixture {
+interface PersistentRefFixture {
   readonly refVersion: 2;
   readonly kind: "plane";
   readonly scope: Record<string, unknown>;
@@ -1107,7 +1107,7 @@ function variableQuery(): QuerySpecV2 {
 }
 
 describe("external references and bindings", () => {
-  it("accepts v2 PersistentRefV2 and QuerySpecV2 sources", () => {
+  it("accepts v2 PersistentRef and QuerySpecV2 sources", () => {
     const persistent = unwrap(
       parseSketchDefinitionV2(
         v2Definition({
@@ -1178,7 +1178,7 @@ describe("external references and bindings", () => {
     }
   });
 
-  it("requires external constraint bindings to carry PersistentRefV2, not externalRefId", () => {
+  it("requires external constraint bindings to carry PersistentRef, not externalRefId", () => {
     const externalBinding = {
       id: cid("e"),
       kind: "tangent",
@@ -1525,7 +1525,7 @@ describe("SketchSolveResult v2 envelope", () => {
 });
 
 // ---------------------------------------------------------------------------
-// RegionRefV2 matcher: ID-first, signature only, no area/index/nearest fallback
+// RegionRef matcher: ID-first, signature only, no area/index/nearest fallback
 // ---------------------------------------------------------------------------
 
 function outputRegionFixture(): {
@@ -1576,7 +1576,7 @@ function outputRegionFixture(): {
   return { output, signature };
 }
 
-describe("RegionRefV2 matcher", () => {
+describe("RegionRef matcher", () => {
   it("matches by exact sketchId + regionId and verifies the signature", () => {
     const { output, signature } = outputRegionFixture();
     const region = unwrap(
@@ -2779,7 +2779,7 @@ describe("B1-SKETCH-FIX2 normalized legacy keys and role.handle", () => {
     }
   });
 
-  it("accepts PersistentRefV2 sketchVertex role {handle:1} but rejects bare handles", () => {
+  it("accepts PersistentRef sketchVertex role {handle:1} but rejects bare handles", () => {
     const binding = {
       id: cid("e"),
       kind: "tangent",
