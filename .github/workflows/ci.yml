@@ -1,7 +1,8 @@
 # 公开仓最小 CI（2026-11-01，任务 5；G1 J1.2/J1.3a 扩展）
 #
 # 覆盖：itwinjs-core 必要依赖构建 → luban-cad workspace 基座构建 → 契约冻结门
-# （RPC / modeling / RPC validator / C0 v1 / contract bundle）→ 离线治理门
+# （RPC / modeling / RPC validator / C0 v1 / contract bundle / P0-11 naming
+# allowlist）→ 离线治理门
 # （capability ledger 生成物新鲜度、S5-06 feature-platform 交叉一致性；只读
 # 校验提交产物，CI 绝不运行 --update 或生成器）→
 # release hygiene（镜像 pin/构建脚本/契约/manifest/默认密钥，ci 模式）→
@@ -143,6 +144,8 @@ jobs:
         # and unconditional tool registrations. Read-only; --update is a
         # reviewed local action and must never run in CI.
         run: node scripts/check-v1-freeze.mjs
+      - name: P0-11 naming allowlist (AST/JSON/paths only-decrease)
+        run: node scripts/check-naming-allowlist.mjs --check
 
       - name: Contract bundle (T1-A)
         # Recomputes shared semver, Feature/legacy RPC versions + hashes, IPC
@@ -170,6 +173,7 @@ jobs:
           node --test scripts/check-modeling-freeze.test.mjs
           node --test scripts/check-rpc-validator-freeze.test.mjs
           node --test scripts/check-v1-freeze.test.mjs
+          node --test scripts/check-naming-allowlist.test.mjs
           node --test scripts/check-contract-bundle.test.mjs
           node --test scripts/feature-platform-consistency/verify.test.mjs
           node --test scripts/release-manifest.test.mjs

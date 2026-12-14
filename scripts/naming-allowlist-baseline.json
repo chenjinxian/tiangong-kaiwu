@@ -1,0 +1,2884 @@
+{
+  "schemaVersion": 2,
+  "rule": "P0-11 R0 allowlist: per-generation counts frozen; refactors may only decrease them.",
+  "token": "V1/V2/V3/V192 AST identifiers/strings, product JSON, file names and directory segments",
+  "files": 479,
+  "total": 27293,
+  "counts": {
+    "luban-cad/apps/web/e2e/autosave-version.spec.ts": {
+      "V1": 3,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/chamfer-expression.spec.ts": {
+      "V1": 3,
+      "V2": 12,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/draft-ui.spec.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/examples/registry.schema.json": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/examples/replay/scenario-to-op.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/feature-expression-fields.spec.ts": {
+      "V1": 3,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/feature-expression-ui.spec.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/feature-pattern-expression-fields.spec.ts": {
+      "V1": 2,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/helpers.ts": {
+      "V1": 2,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/history-tree-read.spec.ts": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/hole-expression-fields.spec.ts": {
+      "V1": 2,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/mirror-face-ui.spec.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/move-face-ui.spec.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/part-rename.spec.ts": {
+      "V1": 0,
+      "V2": 13,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/pattern-angle-expression.spec.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/pattern-second-spacing-expression.spec.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/pattern-spacing-expression.spec.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/rpc-v2-write.spec.ts": {
+      "V1": 0,
+      "V2": 52,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-expression-ui.spec.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-expressions.spec.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-face-plane.spec.ts": {
+      "V1": 0,
+      "V2": 30,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-conic-tool.spec.ts": {
+      "V1": 3,
+      "V2": 55,
+      "V3": 1,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-create-extrude.spec.ts": {
+      "V1": 4,
+      "V2": 55,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-delete.spec.ts": {
+      "V1": 2,
+      "V2": 58,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-expression-driven.spec.ts": {
+      "V1": 2,
+      "V2": 51,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-feature-gaps.spec.ts": {
+      "V1": 2,
+      "V2": 49,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-hole-variants-helpers.ts": {
+      "V1": 2,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-hole-variants.spec.ts": {
+      "V1": 0,
+      "V2": 20,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-hole.spec.ts": {
+      "V1": 2,
+      "V2": 70,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-mirror-relation-edit.spec.ts": {
+      "V1": 2,
+      "V2": 81,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-mirror-relation.spec.ts": {
+      "V1": 2,
+      "V2": 34,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-pattern-relation-manage-circular.spec.ts": {
+      "V1": 2,
+      "V2": 98,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-pattern-relation-manage.spec.ts": {
+      "V1": 2,
+      "V2": 108,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-pattern-relation.spec.ts": {
+      "V1": 2,
+      "V2": 54,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-rpc.spec.ts": {
+      "V1": 4,
+      "V2": 62,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-s4b-e3.spec.ts": {
+      "V1": 6,
+      "V2": 100,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-s4b-planners.spec.ts": {
+      "V1": 0,
+      "V2": 65,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-s4b-product.spec.ts": {
+      "V1": 0,
+      "V2": 73,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-seed-helpers.ts": {
+      "V1": 14,
+      "V2": 108,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-seed-helpers.unit.test.ts": {
+      "V1": 0,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/sketch-v2-sweep-uptovertex.spec.ts": {
+      "V1": 2,
+      "V2": 90,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/variables-ui.spec.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/e2e/visual.spec.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.rpc-v2-write.config.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.s5-batch1.config.ts": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.s5-seed-pilot.config.ts": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-conic-tool.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-create-extrude.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-delete.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-expression-driven.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-feature-gaps.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-hole-variants.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-hole.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-mirror-relation-edit.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-mirror-relation.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-pattern-relation-manage-circular.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-pattern-relation-manage.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-pattern-relation.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-s4b-e3.config.ts": {
+      "V1": 0,
+      "V2": 11,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-s4b-product.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-s4b.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2-sweep-uptovertex.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/playwright.sketch-v2.config.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/clients/imodels/test/ImodelsClient.test.ts": {
+      "V1": 1,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/common/i18n/locales/en/part-studio.json": {
+      "V1": 2,
+      "V2": 130,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/common/i18n/locales/zh-CN/part-studio.json": {
+      "V1": 3,
+      "V2": 132,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/common/i18n/test/i18n.test.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/PartStudioPage.tsx": {
+      "V1": 0,
+      "V2": 12,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/canvas/CanvasContextMenu.tsx": {
+      "V1": 0,
+      "V2": 14,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/DocumentMenuBar.tsx": {
+      "V1": 0,
+      "V2": 17,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/ExpressionNumberField.tsx": {
+      "V1": 0,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/PartStudioCanvas.tsx": {
+      "V1": 8,
+      "V2": 519,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/PartStudioSidebar.tsx": {
+      "V1": 4,
+      "V2": 66,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/PartStudioTopBar.tsx": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchDimensionDialog.tsx": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchPatternGizmo.tsx": {
+      "V1": 17,
+      "V2": 169,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchUseOverlay.tsx": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchV2DesignReadout.css": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchV2DesignReadout.tsx": {
+      "V1": 0,
+      "V2": 47,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchV2DimensionEditor.tsx": {
+      "V1": 0,
+      "V2": 31,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchV2EntityPicker.tsx": {
+      "V1": 0,
+      "V2": 44,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/components/SketchValuePopup.tsx": {
+      "V1": 0,
+      "V2": 41,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/CPlaneDialog.tsx": {
+      "V1": 0,
+      "V2": 51,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/DraftDialog.tsx": {
+      "V1": 0,
+      "V2": 69,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/FeatureDialog.tsx": {
+      "V1": 0,
+      "V2": 982,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/FeaturePatternDialog.tsx": {
+      "V1": 0,
+      "V2": 46,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/HoleDialog.tsx": {
+      "V1": 0,
+      "V2": 248,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/MoveFaceDialog.tsx": {
+      "V1": 0,
+      "V2": 63,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/ShellDialog.tsx": {
+      "V1": 0,
+      "V2": 75,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/SketchDialog.tsx": {
+      "V1": 8,
+      "V2": 87,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/SketchV2MigrationDialog.css": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/SketchV2MigrationDialog.tsx": {
+      "V1": 0,
+      "V2": 89,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/SplitPartDialog.tsx": {
+      "V1": 0,
+      "V2": 57,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/TransformDialog.tsx": {
+      "V1": 0,
+      "V2": 57,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/dialogs/V2WriteDeclarationHint.tsx": {
+      "V1": 0,
+      "V2": 22,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useDisplaySettings.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useFeatureSystem.ts": {
+      "V1": 12,
+      "V2": 47,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useFeatureTree.ts": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useHistoryTreeRead.ts": {
+      "V1": 8,
+      "V2": 2,
+      "V3": 0,
+      "V192": 7
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useOnshapeSelection.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useSketchSystem.ts": {
+      "V1": 4,
+      "V2": 271,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useSketchV2ConstraintGlyphs.ts": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useSketchV2Decorations.ts": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/hooks/useSketchV2Dimensions.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/body-display.ts": {
+      "V1": 0,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/feature-expression-field.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/modeling-feature-flags.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/modeling-field-contract.ts": {
+      "V1": 2,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/profile-picker.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/rpc-v2-readsurface.ts": {
+      "V1": 0,
+      "V2": 134,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/rpc-v2-write-gate.ts": {
+      "V1": 0,
+      "V2": 340,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/selection-authority.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-conic-rho-dimension.ts": {
+      "V1": 0,
+      "V2": 23,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-paste-target.ts": {
+      "V1": 0,
+      "V2": 11,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-canvas-pick.ts": {
+      "V1": 0,
+      "V2": 86,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-chamfer-plan.ts": {
+      "V1": 0,
+      "V2": 34,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-clipboard-plan.ts": {
+      "V1": 0,
+      "V2": 158,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-clipboard-store.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-constraint-glyphs.ts": {
+      "V1": 0,
+      "V2": 21,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-constraint-pick.ts": {
+      "V1": 0,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-corner-geometry.ts": {
+      "V1": 0,
+      "V2": 44,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-create.ts": {
+      "V1": 12,
+      "V2": 53,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-delete-drag.ts": {
+      "V1": 0,
+      "V2": 187,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-delete.ts": {
+      "V1": 13,
+      "V2": 103,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-design-pinned-paste.ts": {
+      "V1": 0,
+      "V2": 128,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-dimension-edit.ts": {
+      "V1": 0,
+      "V2": 63,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-dimension-expression.ts": {
+      "V1": 0,
+      "V2": 40,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-dimension-pick.ts": {
+      "V1": 0,
+      "V2": 28,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-dimensions.ts": {
+      "V1": 0,
+      "V2": 39,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-disabled-commands.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-display.ts": {
+      "V1": 0,
+      "V2": 56,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-document-readonly.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-driven-dimension.ts": {
+      "V1": 0,
+      "V2": 49,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-edit-entry.ts": {
+      "V1": 0,
+      "V2": 34,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-edit-plan.ts": {
+      "V1": 0,
+      "V2": 33,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-edit-tools.ts": {
+      "V1": 0,
+      "V2": 344,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-editor.ts": {
+      "V1": 5,
+      "V2": 166,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-entity-class-plan.ts": {
+      "V1": 0,
+      "V2": 68,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-fillet-plan.ts": {
+      "V1": 0,
+      "V2": 35,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-glyph-pick.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-inactive-display.ts": {
+      "V1": 0,
+      "V2": 14,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-midline-plan.ts": {
+      "V1": 0,
+      "V2": 64,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-migration-ui.ts": {
+      "V1": 0,
+      "V2": 47,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-normal.ts": {
+      "V1": 0,
+      "V2": 12,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-offset-plan.ts": {
+      "V1": 0,
+      "V2": 70,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-output-ui.ts": {
+      "V1": 4,
+      "V2": 302,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-pick.ts": {
+      "V1": 0,
+      "V2": 14,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-readout-status.ts": {
+      "V1": 0,
+      "V2": 19,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-readsurface.ts": {
+      "V1": 0,
+      "V2": 56,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-relation-commit.ts": {
+      "V1": 0,
+      "V2": 21,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-relation-target.ts": {
+      "V1": 10,
+      "V2": 139,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-relation-visibility.ts": {
+      "V1": 5,
+      "V2": 27,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-selection.ts": {
+      "V1": 0,
+      "V2": 72,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-slot-plan.ts": {
+      "V1": 0,
+      "V2": 68,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/sketch-v2-transform-plan.ts": {
+      "V1": 0,
+      "V2": 108,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/internal/viewcube-mode.ts": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/ribbon/Ribbon.tsx": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/CPlaneDialog.test.tsx": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/CanvasContextMenu.v2-relations.test.tsx": {
+      "V1": 0,
+      "V2": 12,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/CreateNamedVersionDialog.test.tsx": {
+      "V1": 3,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/DocumentMenuBar.test.tsx": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/DraftDialog.test.tsx": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/ExpressionNumberField.v2-optin.test.tsx": {
+      "V1": 0,
+      "V2": 12,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/FeatureDialog.test.tsx": {
+      "V1": 7,
+      "V2": 653,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/FeaturePatternDialog.test.tsx": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/FeatureTree.test.tsx": {
+      "V1": 13,
+      "V2": 71,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/FilletEdgePickTool.test.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/HistoryTreeReadDiagnostics.test.tsx": {
+      "V1": 10,
+      "V2": 0,
+      "V3": 0,
+      "V192": 11
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/HoleDialog.test.tsx": {
+      "V1": 0,
+      "V2": 176,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/ModelingFeatureFlags.SecondDialog.test.tsx": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/ModelingFeatureFlags.test.tsx": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/MoveFaceDialog.test.tsx": {
+      "V1": 0,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/OnshapeSelectTool.test.ts": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.test.tsx": {
+      "V1": 15,
+      "V2": 93,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.v2-delete-drag.test.tsx": {
+      "V1": 0,
+      "V2": 55,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.v2-driven-solved.test.tsx": {
+      "V1": 1,
+      "V2": 45,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.v2-glyph-pick.test.tsx": {
+      "V1": 0,
+      "V2": 37,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.v2-inactive-display.test.tsx": {
+      "V1": 0,
+      "V2": 19,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.v2-relation-visibility.test.tsx": {
+      "V1": 0,
+      "V2": 85,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioCanvas.v2-show-expressions.test.tsx": {
+      "V1": 0,
+      "V2": 34,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioDock.test.tsx": {
+      "V1": 6,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioPage.test.tsx": {
+      "V1": 6,
+      "V2": 14,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/PartStudioSidebar.test.tsx": {
+      "V1": 27,
+      "V2": 137,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/ShellDialog.test.tsx": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchConicTool.test.ts": {
+      "V1": 0,
+      "V2": 90,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchCreateTool.test.ts": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchDialog.test.tsx": {
+      "V1": 86,
+      "V2": 270,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchDimensionEditor.test.tsx": {
+      "V1": 2,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchExpressionAutocomplete.test.tsx": {
+      "V1": 1,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchFitSplineTool.test.ts": {
+      "V1": 0,
+      "V2": 36,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchMirrorTool.edit.test.ts": {
+      "V1": 0,
+      "V2": 72,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchNormalConstraintTool.test.ts": {
+      "V1": 0,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchPatternGizmo.transform.test.tsx": {
+      "V1": 0,
+      "V2": 44,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchPierceTool.test.ts": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchV2DesignReadout.test.tsx": {
+      "V1": 0,
+      "V2": 26,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchV2DimensionEditor.test.tsx": {
+      "V1": 0,
+      "V2": 40,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchV2EntityPicker.test.tsx": {
+      "V1": 0,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchV2MigrationDialog.test.tsx": {
+      "V1": 0,
+      "V2": 51,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchValuePopup.test.tsx": {
+      "V1": 2,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SketchValuePopup.v2.test.tsx": {
+      "V1": 1,
+      "V2": 28,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/SplitPartDialog.test.tsx": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/TransformDialog.test.tsx": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/VariablesDialog.test.tsx": {
+      "V1": 2,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/body-display.test.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/capabilities.test.ts": {
+      "V1": 0,
+      "V2": 6,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/expression-error-localization-ui.test.tsx": {
+      "V1": 3,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/expression-error-message.test.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/face-delete-policy.test.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/modeling-field-v2-optin.test.ts": {
+      "V1": 0,
+      "V2": 38,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/part-studio-structure.test.tsx": {
+      "V1": 1,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/profile-picker.test.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/rpc-v2-readsurface-ui.test.tsx": {
+      "V1": 5,
+      "V2": 61,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/rpc-v2-readsurface.test.ts": {
+      "V1": 0,
+      "V2": 172,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/rpc-v2-target-refs.test.ts": {
+      "V1": 0,
+      "V2": 143,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/rpc-v2-write-gate.test.ts": {
+      "V1": 0,
+      "V2": 201,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/rpc-v2-write-mode.dialogs.test.tsx": {
+      "V1": 0,
+      "V2": 82,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/selection-authority.test.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-arc-polygon-v2.test.ts": {
+      "V1": 37,
+      "V2": 153,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-conic-logic.test.ts": {
+      "V1": 0,
+      "V2": 48,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-conic-rho-dimension.test.ts": {
+      "V1": 0,
+      "V2": 11,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-dimension-expression.test.ts": {
+      "V1": 3,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-elementary-constraints-v2.test.ts": {
+      "V1": 35,
+      "V2": 108,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-fit-spline-logic.test.ts": {
+      "V1": 0,
+      "V2": 24,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-k10-fixtures.ts": {
+      "V1": 0,
+      "V2": 6,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-line-v2.test.ts": {
+      "V1": 5,
+      "V2": 92,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-midline-v2.test.ts": {
+      "V1": 0,
+      "V2": 84,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-mirror-relation-edit-v2.test.ts": {
+      "V1": 9,
+      "V2": 64,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-mirror-relation-v2.test.ts": {
+      "V1": 6,
+      "V2": 67,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-normal-constraint-logic.test.ts": {
+      "V1": 0,
+      "V2": 27,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-pattern-relation-v2-manage.test.ts": {
+      "V1": 4,
+      "V2": 48,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-pattern-relation-v2.test.ts": {
+      "V1": 15,
+      "V2": 105,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-primitives-v2.test.ts": {
+      "V1": 13,
+      "V2": 122,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-spline-v2.test.ts": {
+      "V1": 8,
+      "V2": 87,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-transform-v2-logic.test.ts": {
+      "V1": 0,
+      "V2": 100,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-canvas-pick.test.ts": {
+      "V1": 0,
+      "V2": 53,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-chamfer-plan.test.ts": {
+      "V1": 0,
+      "V2": 74,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-clipboard-plan.test.ts": {
+      "V1": 0,
+      "V2": 158,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-constraint-glyphs.test.ts": {
+      "V1": 0,
+      "V2": 25,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-corner-geometry.test.ts": {
+      "V1": 0,
+      "V2": 14,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-create.test.ts": {
+      "V1": 5,
+      "V2": 43,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-delete-drag.test.ts": {
+      "V1": 3,
+      "V2": 108,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-delete.test.ts": {
+      "V1": 0,
+      "V2": 78,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-design-pinned-paste.test.ts": {
+      "V1": 1,
+      "V2": 107,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimension-edit.test.ts": {
+      "V1": 0,
+      "V2": 66,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimension-expression.test.ts": {
+      "V1": 0,
+      "V2": 40,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimension-fixtures.ts": {
+      "V1": 1,
+      "V2": 29,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimension-logic.test.ts": {
+      "V1": 4,
+      "V2": 109,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimension-pick.test.ts": {
+      "V1": 0,
+      "V2": 19,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimension-tool.test.ts": {
+      "V1": 3,
+      "V2": 27,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-dimensions.test.ts": {
+      "V1": 1,
+      "V2": 90,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-display.test.ts": {
+      "V1": 0,
+      "V2": 34,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-document-readonly.test.ts": {
+      "V1": 0,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-driven-dimension.test.ts": {
+      "V1": 0,
+      "V2": 61,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-edit-plan.test.ts": {
+      "V1": 0,
+      "V2": 73,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-edit-tools.test.ts": {
+      "V1": 3,
+      "V2": 166,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-editor.test.ts": {
+      "V1": 0,
+      "V2": 88,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-entity-class-plan.test.ts": {
+      "V1": 3,
+      "V2": 106,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-fillet-plan.test.ts": {
+      "V1": 0,
+      "V2": 74,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-glyph-pick.test.ts": {
+      "V1": 0,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-inactive-display.test.ts": {
+      "V1": 0,
+      "V2": 28,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-midline-plan.test.ts": {
+      "V1": 0,
+      "V2": 65,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-migration-ui.test.ts": {
+      "V1": 0,
+      "V2": 64,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-offset-plan.test.ts": {
+      "V1": 0,
+      "V2": 88,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-output-fixtures.ts": {
+      "V1": 1,
+      "V2": 105,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-output-ui.test.ts": {
+      "V1": 1,
+      "V2": 356,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-pick.test.ts": {
+      "V1": 0,
+      "V2": 24,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-readsurface.test.ts": {
+      "V1": 0,
+      "V2": 60,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-relation-commit.test.ts": {
+      "V1": 0,
+      "V2": 38,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-relation-target.test.ts": {
+      "V1": 0,
+      "V2": 65,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-relation-visibility.test.ts": {
+      "V1": 2,
+      "V2": 81,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-selection.test.ts": {
+      "V1": 0,
+      "V2": 74,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-slot-plan.test.ts": {
+      "V1": 0,
+      "V2": 105,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/sketch-v2-transform-plan.test.ts": {
+      "V1": 7,
+      "V2": 157,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/subentity-delete.test.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/use-part-studio-store.test.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useDisplaySettings.test.tsx": {
+      "V1": 1,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useFeatureSystem.test.ts": {
+      "V1": 18,
+      "V2": 75,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useHistoryTreeRead.test.ts": {
+      "V1": 18,
+      "V2": 0,
+      "V3": 0,
+      "V192": 14
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useNamedVersionActions.test.tsx": {
+      "V1": 8,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useNamedVersions.test.tsx": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useOnshapeSelection.test.tsx": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/usePartStudioVariables.test.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useSketchSystem.sketch-v2-editor.test.ts": {
+      "V1": 1,
+      "V2": 98,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useSketchSystem.sketch-v2.test.ts": {
+      "V1": 3,
+      "V2": 114,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/useSketchSystem.test.ts": {
+      "V1": 0,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/variables.test.ts": {
+      "V1": 29,
+      "V2": 16,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/test/version-readonly.test.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/modeling/FilletEdgePickTool.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/modeling/OnshapeSelectTool.ts": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchAddConstraintTool.ts": {
+      "V1": 0,
+      "V2": 96,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchChamferTool.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchConicTool.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchCreateTool.ts": {
+      "V1": 2,
+      "V2": 161,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchDimensionTool.ts": {
+      "V1": 0,
+      "V2": 99,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchExtendTool.ts": {
+      "V1": 0,
+      "V2": 90,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchFilletTool.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchMirrorTool.ts": {
+      "V1": 0,
+      "V2": 200,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchNormalConstraintTool.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchOffsetTool.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchPierceTool.ts": {
+      "V1": 0,
+      "V2": 8,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchPointTool.ts": {
+      "V1": 1,
+      "V2": 20,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchSlotTool.ts": {
+      "V1": 0,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchSplitTool.ts": {
+      "V1": 0,
+      "V2": 67,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchTangentArcTool.ts": {
+      "V1": 2,
+      "V2": 44,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/SketchTrimTool.ts": {
+      "V1": 0,
+      "V2": 56,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-arc-polygon-v2-logic.ts": {
+      "V1": 0,
+      "V2": 81,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-conic-logic.ts": {
+      "V1": 0,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-dimension-v2-logic.ts": {
+      "V1": 5,
+      "V2": 260,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-elementary-constraint-v2-logic.ts": {
+      "V1": 5,
+      "V2": 124,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-fit-spline-logic.ts": {
+      "V1": 0,
+      "V2": 33,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-line-v2-logic.ts": {
+      "V1": 2,
+      "V2": 71,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-midline-v2-logic.ts": {
+      "V1": 0,
+      "V2": 31,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-mirror-relation-v2-logic.ts": {
+      "V1": 17,
+      "V2": 48,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-normal-constraint-logic.ts": {
+      "V1": 0,
+      "V2": 33,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-pattern-relation-v2-logic.ts": {
+      "V1": 37,
+      "V2": 88,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-primitive-v2-logic.ts": {
+      "V1": 1,
+      "V2": 66,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-relations-v2-mode.ts": {
+      "V1": 0,
+      "V2": 12,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-spline-v2-logic.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-tool-events.ts": {
+      "V1": 0,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-transform-v2-logic.ts": {
+      "V1": 0,
+      "V2": 93,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-v2-edit-tool-support.ts": {
+      "V1": 0,
+      "V2": 54,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-v2-plane-frame.ts": {
+      "V1": 0,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tools/sketch/sketch-v2-write-logic.ts": {
+      "V1": 11,
+      "V2": 126,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tree/FeatureTree.tsx": {
+      "V1": 0,
+      "V2": 55,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/tree/TreeRow.tsx": {
+      "V1": 0,
+      "V2": 16,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/apps/web/src/modules/part-studio/types.ts": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/generated/feature-manifest.json": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/index.ts": {
+      "V1": 23,
+      "V2": 119,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/adapters.test.ts": {
+      "V1": 2,
+      "V2": 43,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/adapters.ts": {
+      "V1": 0,
+      "V2": 39,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/af2-conformance.test.ts": {
+      "V1": 81,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/agent.test.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/assembly.test.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/collaboration.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/config.test.ts": {
+      "V1": 83,
+      "V2": 15,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/direct-edit.test.ts": {
+      "V1": 4,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/direct-edit.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/expression-v2.test.ts": {
+      "V1": 5,
+      "V2": 94,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/expression-v2.ts": {
+      "V1": 20,
+      "V2": 256,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-definition-v1.test.ts": {
+      "V1": 45,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-definition-v1.ts": {
+      "V1": 49,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-executor.test.ts": {
+      "V1": 6,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-executor.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-manifest-runtime.test.ts": {
+      "V1": 7,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-manifest-runtime.ts": {
+      "V1": 106,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-params-schema.test.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-params-schema.ts": {
+      "V1": 15,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-port-read.test.ts": {
+      "V1": 118,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature-port-read.ts": {
+      "V1": 96,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/feature.test.ts": {
+      "V1": 2,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/gs-feature-spi.test.ts": {
+      "V1": 0,
+      "V2": 17,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/gs-feature-spi.ts": {
+      "V1": 0,
+      "V2": 7,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/gs-protocol-v2.test.ts": {
+      "V1": 15,
+      "V2": 96,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/gs-protocol.test.ts": {
+      "V1": 37,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/gs-protocol.ts": {
+      "V1": 26,
+      "V2": 144,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-edit.ts": {
+      "V1": 17,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-ports.test.ts": {
+      "V1": 89,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-ports.ts": {
+      "V1": 45,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-preview.test.ts": {
+      "V1": 7,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-preview.ts": {
+      "V1": 74,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-schema.test.ts": {
+      "V1": 43,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-schema.ts": {
+      "V1": 48,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-sketch-owner-v192.test.ts": {
+      "V1": 44,
+      "V2": 1,
+      "V3": 0,
+      "V192": 157
+    },
+    "luban-cad/packages/shared/src/modeling/history-sketch-owner-v192.ts": {
+      "V1": 50,
+      "V2": 6,
+      "V3": 0,
+      "V192": 173
+    },
+    "luban-cad/packages/shared/src/modeling/history-state.ts": {
+      "V1": 19,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-tree-read.test.ts": {
+      "V1": 71,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-tree-read.ts": {
+      "V1": 73,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-undo-group.test.ts": {
+      "V1": 62,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/history-undo-group.ts": {
+      "V1": 94,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/identity-lifecycle.test.ts": {
+      "V1": 0,
+      "V2": 34,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/identity-lifecycle.ts": {
+      "V1": 0,
+      "V2": 51,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/identity-v2.test.ts": {
+      "V1": 0,
+      "V2": 251,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/identity-v2.ts": {
+      "V1": 1,
+      "V2": 179,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/identity.test.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/index.ts": {
+      "V1": 20,
+      "V2": 187,
+      "V3": 0,
+      "V192": 27
+    },
+    "luban-cad/packages/shared/src/modeling/interop.test.ts": {
+      "V1": 29,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/interop.ts": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/mate.ts": {
+      "V1": 3,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/naming-service.test.ts": {
+      "V1": 31,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/naming-service.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/param-eval.test.ts": {
+      "V1": 0,
+      "V2": 6,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/param-eval.ts": {
+      "V1": 0,
+      "V2": 9,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/params.test.ts": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/pdm.test.ts": {
+      "V1": 21,
+      "V2": 28,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/pdm.ts": {
+      "V1": 4,
+      "V2": 5,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/query-engine.test.ts": {
+      "V1": 8,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/query-resolve.test.ts": {
+      "V1": 0,
+      "V2": 134,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/query-resolve.ts": {
+      "V1": 0,
+      "V2": 176,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/query-v2.test.ts": {
+      "V1": 2,
+      "V2": 278,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/query-v2.ts": {
+      "V1": 0,
+      "V2": 590,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/query.test.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/recipe.test.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/recipe.ts": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/reference-target.test.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/sketch-dimension-expression.ts": {
+      "V1": 0,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/sketch-ir.test.ts": {
+      "V1": 6,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/sketch-ir.ts": {
+      "V1": 11,
+      "V2": 86,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/sketch-relations.test.ts": {
+      "V1": 14,
+      "V2": 64,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/sketch-relations.ts": {
+      "V1": 129,
+      "V2": 32,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/sketch-v2.test.ts": {
+      "V1": 23,
+      "V2": 295,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/version-gate.test.ts": {
+      "V1": 51,
+      "V2": 53,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/modeling/version-gate.ts": {
+      "V1": 12,
+      "V2": 28,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/opDsl.test.ts": {
+      "V1": 7,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.test.ts": {
+      "V1": 21,
+      "V2": 120,
+      "V3": 0,
+      "V192": 4
+    },
+    "luban-cad/packages/shared/src/rpc/LubanFeatureRpcInterface.ts": {
+      "V1": 31,
+      "V2": 142,
+      "V3": 0,
+      "V192": 2
+    },
+    "luban-cad/packages/shared/src/rpc/query-resolve-rpc.test.ts": {
+      "V1": 0,
+      "V2": 58,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/sketch-v2-delete.test.ts": {
+      "V1": 62,
+      "V2": 75,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/sketch-v2-migration-rpc.test.ts": {
+      "V1": 1,
+      "V2": 54,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/sketch-v2-relations-rpc.test.ts": {
+      "V1": 0,
+      "V2": 65,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/sketch-v2-rpc.test.ts": {
+      "V1": 29,
+      "V2": 340,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/v2-fields.test.ts": {
+      "V1": 53,
+      "V2": 480,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/rpc/v2-fields.ts": {
+      "V1": 47,
+      "V2": 722,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/sketch/fit-spline-a1-conformance.ts": {
+      "V1": 3,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/sketch/fit-spline-a1.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/sketch/fit-spline-a2-conformance.ts": {
+      "V1": 3,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/sketch/fit-spline-a2.test.ts": {
+      "V1": 2,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/sketch/fit-spline-a2.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/shared/src/webhooks/types.ts": {
+      "V1": 44,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/viewer/src/host/web-initializer.ts": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/viewer/src/selection/modeling-selection-adapter.test.ts": {
+      "V1": 0,
+      "V2": 11,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/packages/viewer/src/selection/modeling-selection-adapter.ts": {
+      "V1": 0,
+      "V2": 11,
+      "V3": 0,
+      "V192": 0
+    },
+    "luban-cad/scripts/onshape-parity/parity-scenario.schema.json": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/bench/lib/manifest.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/bench/lib/report.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/bench/lib/report.test.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/bench/prepare.mjs": {
+      "V1": 6,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-contract-bundle.test.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-contract-freeze.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-contract-freeze.test.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-modeling-freeze.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-modeling-freeze.test.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-rpc-validator-freeze.mjs": {
+      "V1": 1,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-rpc-validator-freeze.test.mjs": {
+      "V1": 1,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-v1-freeze.mjs": {
+      "V1": 44,
+      "V2": 44,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/check-v1-freeze.test.mjs": {
+      "V1": 18,
+      "V2": 16,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/contract-bundle-core.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/dr/pitr-core.test.mjs": {
+      "V1": 5,
+      "V2": 4,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/dr/pitr-drill.mjs": {
+      "V1": 16,
+      "V2": 11,
+      "V3": 17,
+      "V192": 0
+    },
+    "scripts/e2e-rpc-v2-write.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-conic-tool.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-create-extrude.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-delete.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-expression-driven.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-feature-gaps.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-hole-variants.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-hole.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-mirror-relation-edit.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-mirror-relation.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-pattern-relation-manage-circular.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-pattern-relation-manage.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-pattern-relation.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-s4b-e3.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-s4b-product.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-s4b.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2-sweep-uptovertex.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/e2e-sketch-v2.ps1": {
+      "V1": 0,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/feature-manifest/core.mjs": {
+      "V1": 3,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/feature-manifest/feature-manifest.test.mjs": {
+      "V1": 6,
+      "V2": 15,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/feature-manifest/golden-vectors.json": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/generate-feature-manifest.mjs": {
+      "V1": 0,
+      "V2": 3,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/integrity/integrity-scan.test.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/evaluator-service.mjs": {
+      "V1": 3,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/interop-service.mjs": {
+      "V1": 3,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/mate-service.mjs": {
+      "V1": 4,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/migration-service.mjs": {
+      "V1": 5,
+      "V2": 2,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/naming-service.mjs": {
+      "V1": 1,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/refs-service.mjs": {
+      "V1": 4,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/lib/sketch-domain.mjs": {
+      "V1": 5,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-config.mjs": {
+      "V1": 37,
+      "V2": 19,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-contract.mjs": {
+      "V1": 75,
+      "V2": 11,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-identity.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-interop.mjs": {
+      "V1": 27,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-mate.mjs": {
+      "V1": 2,
+      "V2": 6,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-migration.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-query.mjs": {
+      "V1": 10,
+      "V2": 10,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-refs.mjs": {
+      "V1": 14,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-sketch.mjs": {
+      "V1": 3,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/map-harness/run-snapshot.mjs": {
+      "V1": 2,
+      "V2": 0,
+      "V3": 0,
+      "V192": 0
+    },
+    "scripts/release-manifest.test.mjs": {
+      "V1": 4,
+      "V2": 1,
+      "V3": 0,
+      "V192": 0
+    }
+  },
+  "updateReason": "R1-0 narrowed AST closure: type-level PropertySignature/type-alias Kind/Version wire context; lowercase v3 context-scoped"
+}

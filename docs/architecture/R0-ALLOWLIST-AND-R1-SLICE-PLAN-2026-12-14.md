@@ -14,8 +14,9 @@ Owner 通过选项确认：**按推荐决策进入 R0/R1**——definition-first
 
 ## 2. Allowlist 规则（P0-11 过渡）
 
-1. **冻结现状**：当前树所有 `V1/V2/V192` 标识符（类型、模块、文件、开关、错误码、测试 ID）
-   在 R0 allowlist 中冻结；**只减不增**。新代码/新文件不得新增代际命名。
+1. **冻结现状**：目标规则是当前树所有 `V1/V2/V192` 标识符（类型、模块、文件、开关、错误码、
+   测试 ID）只减不增。**R1-0 的实际冻结面已按 Owner 2026-12-14 收窄为 AST/JSON/路径名；
+   config/YAML/shell/HTML/CSS/env 等内容延后 R1-5**（见 §5.1）。新代码/新文件不得新增代际命名。
 2. **允许的数字版本**：`interfaceVersion`、`paramsVersion`、`schemaVersion`、`requestVersion`、
    发布 tag/artifact 版本、官方 iTwin `*-v2.json` 外部规格；历史文档中的代际叙述不改写。
 3. **清退**：R1–R3 按切片删除/改名；每个切片必须减少计数，不能“先新建 V3”。
@@ -34,8 +35,8 @@ Owner 通过选项确认：**按推荐决策进入 R0/R1**——definition-first
 | web 本地 V2 导出 | 654 | 本地 export 声明 |
 | web 双代分支 | ~166 | `kind ===/!== 'v2'` 等 |
 | e2e V2 标识符 | 20 文件 / 502 匹配 | 迁移/退役时逐 spec 登记 |
-| scripts/configs | 20 V2/V1 脚本、17 V2 Playwright config、184 V2 环境/配置名 | 部署/测试一次性改名 |
-| 真实 V3 | 0 | 52 个匹配均为 SVG path 数据 |
+| scripts/configs | 20 V2/V1 脚本、20 V2 Playwright config、184 V2 环境/配置名 | 部署/测试一次性改名 |
+| 产品代际 V3 | 0 | 统计为收窄前审计；当前 R1-0 baseline V3=18（17 个 pitr version 变量 + 1 个 e2e 测试字符串），config 内容延后 R1-5 |
 
 > 统计口径与完整清单见 [架构评审登记册](ARCHITECTURE-REVIEW-REGISTER-2026-12-13.md) 的 NAMING 评审；
 > allowlist 的逐文件清单在 R1 各切片执行时生成并审查，不在公开仓写入私有路径/源码。
@@ -79,7 +80,7 @@ F1 33 = 16 已映射 + 17 未建模接口（其中 5 个非 FeatureOp、1 个排
 
 | 切片 | 内容 | 主要文件（shared） | 依赖 | 退出/证据 |
 |---|---|---|---|---|
-| **R1-0** | allowlist 冻结、逐文件清单、naming lint 设计 | 本文件 + `scripts/` | Owner 确认 | 清单评审；不新增代际命名；lint 只报告不阻断 |
+| **R1-0** | allowlist 冻结、逐文件清单、naming lint | 本文件 + `scripts/` | Owner 确认 | **已实现（本分支，待独立复核）**：`check-naming-allowlist.mjs` + baseline（479 files/27,293 tokens，按 V1/V2/V3/V192 分代冻结）+ 9 项 test + CI 阻断；只减不增 |
 | **R1-1** | identity/refs 底座：`identity-v2.ts→identity.ts`（旧→legacy-identity）、`query-v2.ts→query.ts`、一个 `PersistentRef`/`RegionRef` union；碰撞名 `Unpinned*` | `modeling/identity*.ts`、`query*.ts` | R1-0 | build/test；refs 契约；无 V2 标识符（新代码）；backend/web 同批迁移 |
 | **R1-2** | history/command/read 底座：一个 `HistoryRow`（owner union + sketch output）、`InputEdge`/`OutputPort`、一个 `FeatureCommand`/receipt/undo；合并 `HistoryRowV192`/`HistoryPortV1`/`command` 重复 | `history-*.ts`、`command.ts`、`feature-executor.ts` | R1-1 | preview=commit planDigest；undo/零写契约测试；reference executor 移出 production |
 | **R1-3** | Sketch 语义：RegionRef ID+signature/live+pinned、plane/face ref + imprint、vertex-centric design + semantic designHash、solve input/result/view + preview、idempotency/undo | `sketch-ir.ts`、`v2-fields.ts`（拆分）、`identity*` | R1-1/R1-2 | 草图编辑→下游重算 e2e；旧文档只读回归；零写负例 |
@@ -99,6 +100,66 @@ F1 33 = 16 已映射 + 17 未建模接口（其中 5 个非 FeatureOp、1 个排
 | 旧文档只读（X-41） | 必须保留 | R1-3/R1-5 回归矩阵；只读解码器，不迁移/不写 |
 | 1.92 回滚对/2.0 发布 | 未建立 | R1 切片不发布；R5 发布门另行取得 |
 | 真栈/QA | R1 切片按需 E2/E3 | 未执行写“未执行”；独立 QA 不代签 |
+
+## 5.1 R1-0 执行记录（2026-12-14；范围收窄后）
+
+> **Owner 决策 2026-12-14：收窄 R1-0。** 独立复核连续发现启发式 YAML 多行/flow 边界无法正确判定，
+> 根因是缺少真正 YAML parser；因此 R1-0 只冻结 AST/JSON/文件名/目录段，YAML/shell/HTML/CSS/env
+> 的**内容**扫描延后到 R1-5（需经 AIRR/依赖评审引入 YAML parser）。这是**已登记的覆盖缺口**，
+> 不是完整 config freeze，也不得据此宣称全部命名已冻结。独立复核对收窄后范围的重审尚未完成；
+> 本分支未合并、未提交、未 push。
+
+- **路径面**：整个仓库的每个文件路径目录段/文件名计入（包括新顶层 `V2/`、
+  `luban-cad/packages/*/src/V2.ts`、只含 lockfile 的 `V2-lockonly/`）。排除规则：
+  - 任意层级的 vendored/依赖/构建名：`itwinjs-core`、`.claude`、`.superpowers`、`dist`、
+    editor `lib`、`node_modules`、`coverage`、`test-results`、`.git`；
+  - **仅顶层**的历史/构建目录：`docs`、`build`、`out`、`dist-backend`、`bench-out`。
+  因此 `apps/web/src/docs/V2.ts`、`src/build/V2.ts`、`src/out/V2.ts` 这类源码目录仍计入。
+  路径计数不依赖文件内容，lockfile/generated/own-file 所在目录仍被冻结。**内容扫描覆盖全仓
+  TS/JS-family code + JSON**（同一排除集之外），不再受旧 roots 列表限制；排除文件使用精确
+  相对路径，不按 basename。`--root` 仅用于测试/受控子集。
+- **TS/TSX/JS/JSX**：workspace TypeScript AST 统计 Identifier/PrivateIdentifier/模板表达式文本
+  （含 `${}` 前后文本、tagged template、**type-level TemplateLiteralTypeNode**）任意位置；
+  字符串统计精确小写 `v1/v2/v192`、
+  `rpc-v2/`/`persistent-ref-v2/` 错误码，以及任何无空白字符串中的 generation atom（dotted/kebab/
+  lowercase，如 `V2.5Helper`/`sketch-V2`/`v2.5`）；带空格 prose 不计。小写 camel
+  `v2H19`/`v3H19` 计入；裸 `v2`/`v3`/`v2ray`/`dev2` 不计。小写 v3 只在 AST 判别位置
+  （kind/version 字面量类型、属性/类字段/JSX prop/表达式容器、as const/包装、switch/case、比较）
+  计入；运行时/type-level 模板文本同样按所在上下文判定。type-level wire context 包括
+  PropertySignature（interface/object type 的 `kind`/`version` 等）和 `Kind`/`Version` 等
+  type alias 判别联合；普通 type alias/非 wire property 的 `'v3'` 不计。普通 TS 测试 ID
+  `'v3'` 不计。注释、JSX 文本、SVG path 字符串不计数。
+- **TS/TSX/JS/JSX**：workspace TypeScript AST 统计 Identifier/PrivateIdentifier/模板表达式文本
+  （含 `${}` 前后文本、tagged template、**type-level TemplateLiteralTypeNode**）任意位置；
+  字符串统计精确小写 `v1/v2/v192`、
+  `rpc-v2/`/`persistent-ref-v2/` 错误码，以及任何无空白字符串中的 generation atom（dotted/kebab/
+  lowercase，如 `V2.5Helper`/`sketch-V2`/`v2.5`）；带空格 prose 不计。小写 camel
+  `v2H19`/`v3H19` 计入；裸 `v2`/`v3`/`v2ray`/`dev2` 不计。小写 v3 只在 AST 判别位置
+  （kind/version 字面量类型、属性/类字段/JSX prop/表达式容器、as const/包装、switch/case、比较）
+  计入；普通 TS 测试 ID `'v3'` 不计。注释、JSX 文本、SVG path 字符串不计数。
+- **产品 JSON**：fixture/corpus/.auth、tsconfig*、CHANGELOG、lockfile 除外；扫描对象 key/value、
+  数组元素、顶层字符串，嵌套 wire 上下文继承；key 名（含空格的 key）按 identifier 计数；
+  `kind/version(s)/mode(s)/type(s)` 判别 key 的 `"v3"` 计入。JSON value 仍按无空白字符串/prose
+  策略（`"v3"` 在非 wire key 下不计）。
+- **明确延后（R1-5）**：**所有非 TS/JS-family 代码、非 JSON 内容**不扫描（YAML/shell/HTML/CSS/
+  PowerShell/`.conf`/`.template`/Markdown/TOML/XML/env/Dockerfile 以及 `.vue`/`.svelte`/`.mdx`
+  等其他源码格式；其路径名仍计）。因此 config 内容或 Vue/Svelte/MDX 组件里的 `V2`/`v3` 等在本
+  切片不冻结；R1-5 必须用受评审 parser 补齐并重生成 baseline。R1-0 的 `covered` 仅指
+  TS/JS AST + JSON + 路径面，不得写成完整命名 freeze。
+- `--check`（默认）拒绝新文件或分代计数增加；`--update` 默认拒绝任何增加，只有显式
+  `--allow-increase <reason>` 才写新 baseline 并记录 `updateReason`。baseline 无时间戳、键按码点
+  排序，重复生成逐字节一致。文件重命名后若仍保留代际 token，会按新文件被拒绝；R1 切片应清退或走
+  带 reason 的评审更新（无隐式 rename 豁免）。
+- baseline：`scripts/naming-allowlist-baseline.json`（schema 2；479 files / 27,293 tokens，
+  2026-12-14 收窄后当前树；updateReason 记录：type-level PropertySignature/type-alias
+  Kind/Version wire context；lowercase v3 context-scoped）。V3 共 18 个：17 个
+  `pitr-drill.mjs` 的 `bodyV3`/`versionV3`/`v3Record`，另 1 个 e2e 测试字符串；不是产品代际
+  命名，一并冻结，禁止新增。
+- 单元测试：`scripts/check-naming-allowlist.test.mjs`（9/9，覆盖 AST/JSON/文件名/目录/非代码内容延后/
+  排除目录/缺失根/分代 V2→V3/baseline 元数据/增加拒绝/确定性/CLI）；CI 已加入 `--check` 与 test。
+- 不含 docs 历史文档；数值 `interfaceVersion`/`paramsVersion` 等不匹配；本规则是 R0 过渡门，不是 P0 例外。
+- **阻断依据**：P0-11（`docs/DEVELOPMENT-RULES.md` v1.2）+ Owner 2026-12-14 确认按推荐进入 R0/R1；
+  ARB/CCB 未签，本门不替代接口冻结或发布门。独立复核通过前不得合并。
 
 ## 6. 不宣称
 
