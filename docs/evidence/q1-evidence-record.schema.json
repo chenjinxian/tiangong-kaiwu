@@ -1,0 +1,451 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "q1-evidence-record.schema.json",
+  "title": "Q1 evidence record (public redacted view, proposed)",
+  "status": "proposed",
+  "description": "DRAFT / proposed. 未生效；非 CI 校验对象；不表示任何证据已登记。Public redacted record for E0-E4 evidence: E0-E3 definitions follow docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md (L18-23; template excludes E4 per L7); E4 definition follows docs/architecture/AIRR-CATALOG-CROSS-2026-12-12.md:88. Rules: docs/evidence/Q1-EVIDENCE-REGISTRATION-RULES-2026-12-14.md. additionalProperties:false; private repo paths, native build evidence, secrets and customer data are forbidden in the public view (template L225-238).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidenceId",
+    "level",
+    "taskId",
+    "claim",
+    "repo",
+    "package",
+    "commitSha",
+    "worktreeDirty",
+    "interfaceVersion",
+    "environment",
+    "commands",
+    "testIds",
+    "redTestIds",
+    "artifacts",
+    "result",
+    "timestamp",
+    "runner",
+    "signer",
+    "publicPrivate",
+    "publicSummary",
+    "recordedAt",
+    "recordedByRole",
+    "recordHash",
+    "prevRecordHash",
+    "limitations",
+    "reproduce"
+  ],
+  "properties": {
+    "evidenceId": {
+      "type": "string",
+      "pattern": "^E[0-4]-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$",
+      "description": "全局唯一；格式 E<level>-<YYYY-MM-DD>-<NNNN>（模板 L45、L200）。一旦登记不得复用/改写；更正用新 ID + supersedes（模板 L201）。当前未签发任何 evidenceId。"
+    },
+    "level": {
+      "type": "string",
+      "enum": ["E0", "E1", "E2", "E3", "E4"],
+      "description": "E0-E3 定义见模板 L18-23；E4 定义见 AIRR-CATALOG-CROSS-2026-12-12.md:88（模板 L7 不含 E4）。"
+    },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "任务 ID（如 Q-006 / R1-2 / X-009）；写任务 ID，不写人名。"
+    },
+    "capabilityId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "CAPABILITY-LEDGER / C-C0 / C-002 行 ID；无对应行写 not-yet-in-ledger（模板 L48）。"
+    },
+    "claim": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "最小可证伪断言（一句，模板 L49）。"
+    },
+    "repo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "公共仓相对名，或私有仓角色名（模板 L50；不写私有路径）。"
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "包/模块（公共仓相对名；模板 L50）。"
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "被测源码完整 40 位 commit（模板 L51）。"
+    },
+    "worktreeDirty": {
+      "type": "boolean",
+      "description": "true/false；dirty 时附 dirtyEntries，且不得作为 supported 证据（模板 L52）。"
+    },
+    "dirtyEntries": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "worktreeDirty=true 时的 dirty 条目（相对路径）。"
+    },
+    "bundleHash": {
+      "type": "string",
+      "pattern": "^(sha256:[0-9a-f]{64}|n/a)$",
+      "description": "docs/contracts/contract-bundle.json SHA-256（E1/E2/E3 必填；模板 L53）。"
+    },
+    "bundleSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "dirty", "rpcInterfaceVersion"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|n/a)$" },
+        "dirty": { "anyOf": [{ "type": "boolean" }, { "const": "n/a" }] },
+        "rpcInterfaceVersion": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "description": "contract-bundle source.commit/dirty/RPC interfaceVersion（模板 L53、L110-113）。"
+    },
+    "freezeHashes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contractFreeze", "modelingFreeze", "rpcValidatorFreeze"],
+      "properties": {
+        "contractFreeze": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|n/a)$" },
+        "modelingFreeze": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|n/a)$" },
+        "rpcValidatorFreeze": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|n/a)$" }
+      },
+      "description": "contract-freeze.json / modeling-contract-freeze.json / rpc-validator-freeze.json 的 SHA-256（适用的；E1/E2/E3 必填；模板 L54）。"
+    },
+    "interfaceVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "RPC/IPC/schema 版本（如 1.95.0 / LUBAN_IPC_INTERFACE_VERSION）；不适用写 n/a（模板 L55）。"
+    },
+    "nativeAddonDigest": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "native 相关必填：sha256:<64-hex> + interfaceVersion/opCount + 握手结果；非 native 写 not-applicable（模板 L56）。"
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "arch", "runtime"],
+      "properties": {
+        "os": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "arch": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "runtime": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageDigests": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+@sha256:[0-9a-f]{64}$" },
+          "description": "镜像 digest（适用的；不使用 latest 漂移镜像）。"
+        },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "description": "OS/架构/运行时/浏览器/镜像 digest（模板 L57）。"
+    },
+    "composeProject": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "隔离 compose project 名；不得是主栈 tiangong-kaiwu（模板 L58、L220）。"
+    },
+    "ports": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "description": "实际使用端口；须与 docs/PORTS.md/隔离登记一致（模板 L59）。"
+    },
+    "volumes": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+      "description": "独立数据卷；不共享主栈卷/user/briefcase（模板 L60）。"
+    },
+    "seed": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "固定 seed 标识（模板 L60）。"
+    },
+    "workers": {
+      "type": "integer",
+      "const": 1,
+      "description": "E2/E3 必须为 1（模板 L61）。"
+    },
+    "retries": {
+      "type": "integer",
+      "const": 0,
+      "description": "Playwright E2/E3 retries=0（模板 L61、L131）。"
+    },
+    "fullyParallel": {
+      "type": "boolean",
+      "const": false,
+      "description": "Playwright E2/E3 fullyParallel=false（模板 L61、L132）。"
+    },
+    "artifactMode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "artifactCommit": { "type": "string", "pattern": "^([0-9a-f]{40}|n/a)$" },
+        "artifactDigest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64}|n/a)$" },
+        "provenance": { "type": "string", "minLength": 1, "maxLength": 300 }
+      },
+      "description": "editor/backend/native/web 变更时的产物模式、产物 commit/digest/provenance（模板 L62）。"
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "maxLength": 2000 },
+      "description": "实际执行命令逐字（多命令按顺序）；未执行不得写为已执行（模板 L63）。"
+    },
+    "testIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+      "description": "spec/测试用例 ID（如 e2e/xxx.spec.ts::T1；模板 L64）。"
+    },
+    "redTestIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+      "description": "失败/跳过/阻塞测试 ID；无则显式 [\"none\"]；不得留空（模板 L65）。"
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "path"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": ["log", "screenshot", "trace", "report", "manifest", "fixture", "other"],
+            "description": "公共仓只写类别（模板 L66、L225-238）。"
+          },
+          "path": {
+            "$ref": "#/$defs/relativePath",
+            "description": "公共仓只写相对路径/类别；不得绝对路径、盘符、..、私有路径（模板 L66、L225-238）。"
+          }
+        }
+      },
+      "description": "公共脱敏证据路径（类别 + 相对路径）；原始文件放私有受控区并以 privateRef 引用（模板 L66、L205-206）。"
+    },
+    "logs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/relativePath" },
+      "description": "日志路径（公共仓只写类别/相对路径；模板 L66）。"
+    },
+    "screenshots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/relativePath" },
+      "description": "截图路径（公共仓只写类别/相对路径；模板 L66）。"
+    },
+    "trace": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/relativePath" },
+      "description": "trace 路径（公共仓只写类别/相对路径；模板 L66）。"
+    },
+    "expected": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "期望行为/几何断言（数值、容差、单位、质心/体积/拓扑计数；模板 L89）。"
+    },
+    "actual": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "实际行为/几何断言（模板 L89）。"
+    },
+    "result": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "BLOCKED", "RED", "NOT-RUN"],
+      "description": "模板 L67 定义 PASS/FAIL/BLOCKED；RED 用于红测试登记（模板 L29-30）；NOT-RUN 表示未执行（不得当作 PASS）。不得写“基本通过”。"
+    },
+    "timestamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" }
+      },
+      "description": "开始/结束时间（ISO 8601，含时区；模板 L68）。"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "登记时间（ISO 8601，含时区）。"
+    },
+    "runner": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "独立 runner 角色（角色+ID；不写人名；模板 L69）。"
+    },
+    "signer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "QA/Q1 签收角色（不写人名；未签写 not-signed；不得代签；模板 L69）。"
+    },
+    "recordedByRole": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "记录者角色（如 q1 / independent-runner / implementer / release-owner）；不写人名。"
+    },
+    "isolation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "隔离栈说明：独立 project/端口/卷/seed/Azurite endpoint（模板 L70）。"
+    },
+    "networkPolicy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "是否访问外网/真实 Hub/Onshape；不得用 mock 冒充（模板 L71）。"
+    },
+    "publicPrivate": {
+      "type": "string",
+      "enum": ["public-redacted", "private-controlled"],
+      "description": "公共脱敏/私有受控；附脱敏说明（模板 L72）。"
+    },
+    "redaction": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "脱敏方法（用户/租户/路径/密钥）；未脱敏不得入公共仓（模板 L91-92）。"
+    },
+    "dataFixture": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "旧库/迁移 fixture ID、schema 版本、校验和；无迁移写 none（模板 L84）。"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "iModel schema/BIS/params schema 版本（模板 L85）。"
+    },
+    "defaultFlags": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "明确 default off/on；不得用“已实现”代替“已启用”（模板 L87）。"
+    },
+    "limitations": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "本证据不能证明什么；已知红/阻塞/未覆盖（模板 L73）。"
+    },
+    "reproduce": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "复现步骤/seed/时间窗；不得依赖未固定产物（模板 L74）。"
+    },
+    "signature": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "签收方式/时间/哈希链；不得代签（模板 L92）。"
+    },
+    "publicSummary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "公共脱敏摘要；不得含私有路径、密钥、native 构建证据或客户数据（模板 L31-32、L225-238）。"
+    },
+    "privateRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "pointer"],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "private-log",
+            "private-trace",
+            "private-screenshot",
+            "private-report",
+            "private-native-evidence",
+            "private-repo-artifact",
+            "private-fixture",
+            "other"
+          ],
+          "description": "受控区引用类别级。"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "description": "受控区不透明引用 ID；不是 URL、绝对路径、token 或账号（参照 onshape-evidence-record.schema.json:90-94）。"
+        }
+      },
+      "description": "私有受控区引用（类别 + 不透明 pointer）；不写私有路径/源码（模板 L33、L83、L236-237）。"
+    },
+    "supersedes": {
+      "type": "string",
+      "pattern": "^E[0-4]-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$",
+      "description": "被更正/取代的旧 evidenceId；旧记录保留（模板 L82、L201）。"
+    },
+    "recordHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "记录规范化 JSON（剔除 recordHash/prevRecordHash 后）的 SHA-256；规范化规则见 Q1-EVIDENCE-REGISTRATION-RULES-2026-12-14.md §4（proposed）。"
+    },
+    "prevRecordHash": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      ],
+      "description": "上一条已登记记录的 recordHash；首条为 null（模板 L202；proposed 规则见规则文档 §4）。"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "level": { "enum": ["E1", "E2", "E3"] } },
+        "required": ["level"]
+      },
+      "then": {
+        "required": ["bundleHash", "freezeHashes"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "level": { "enum": ["E2", "E3"] } },
+        "required": ["level"]
+      },
+      "then": {
+        "required": [
+          "composeProject",
+          "ports",
+          "volumes",
+          "seed",
+          "workers",
+          "retries",
+          "fullyParallel",
+          "isolation",
+          "networkPolicy"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "evidenceId": {
+      "type": "string",
+      "pattern": "^E[0-4]-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^(?![A-Za-z]:)(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+    }
+  }
+}
