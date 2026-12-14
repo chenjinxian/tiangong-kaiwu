@@ -8,8 +8,11 @@
 > 前一个公开预览是 `backend-20261129b`（契约 1.85.0）。本候选的回滚目标即该版本。
 
 - 日期：2026-12-14
+- 发布状态：**已发布为 GitHub Pre-release**；tag `backend-20261214-r1a` 指向本记录
+  提交 `0843d80f9f042f636156572ac66198c0522a9915`；三个资产均 `uploaded`
+  （`.tgz` digest 与下方 sha256 一致）。
 - 公开源：`main`（代码基线 `bd47069aeaab141d0705cddc6fdaf434546b224b3`；
-  本发布记录提交后打 tag `backend-20261214-r1a`）
+  本发布记录提交 `0843d80f9f…` 为 tag 目标）
 - Feature RPC 契约：`1.95.0`（source sha256 `07eaaec230ad223c…`）
 - GitHub Release：<https://github.com/chenjinxian/tiangong-kaiwu/releases/tag/backend-20261214-r1a>
 - Release 资产：
@@ -62,15 +65,19 @@
 2. **产物模式真栈握手**：`fetch-backend.ps1 -LocalArtifact <tgz>` 解压到
    `dist-backend`（契约一致 1.95.0）；`start-ms-host.ps1 -Detach` 后
    `GET /health` 200；`GET /rpc/metadata` 含 `LubanFeatureRpcInterface-1.95.0`；
-   日志 native 横幅 `5.15.5 explicit-delivery dev build`。
+   日志 native 横幅 `using dev build from …`；provenance 记
+  native=5.15.5 / source=explicit-delivery / devBuild=true。
 3. **verify-stack**：16/17 项通过、退出码 0。唯一 WARN 是 Step F「hub dist 挂载
-   检查」——hub 未以 compose 容器运行，跳过挂载/陈旧比较；Step A 直探
-   `:5400/health` 200。Step B 完成登录→iTwin→iModel→baseline 初始化→清理；
-   Step C WS 101/401；Step G web/MS 契约同为 1.95.0。
-4. **发布 web 镜像 UI smoke**（`PLAYWRIGHT_BASE_URL=http://localhost:5301`）：
-   `e2e/documents.spec.ts -g "筛选切换"` **2 passed**（auth setup + 真实种子数据/
-   筛选切换，1.6 min）。发布镜像 E2E hooks 关闭，因此依赖 `__lubanE2EApp` 的
-   零写/编辑 spec 未对本镜像执行。
+   检查」——hub 实际以 release compose 项目容器运行且 `:5400/health` 200，但本仓根
+   `docker compose ps -q imodelhub` 为空，故跳过挂载/陈旧比较。Step B 完成
+   登录→iTwin→iModel→baseline 初始化→清理；Step C WS 101/401；Step G web/MS
+   契约同为 1.95.0。原始记录见
+   `docs/evidence/RELEASE-BACKEND-20261214-R1A-TRUE-STACK-2026-12-14.md`。
+4. **发布 web 镜像 UI smoke**（工作目录 `luban-cad/apps/web`，
+   `PLAYWRIGHT_BASE_URL=http://localhost:5301`）：
+   `npx playwright test e2e/documents.spec.ts -g "筛选切换"` **2 passed**
+   （auth setup + 真实种子数据/筛选切换，1.6 min；`.last-run.json` status=passed）。
+   发布镜像 E2E hooks 关闭，因此依赖 `__lubanE2EApp` 的零写/编辑 spec 未对本镜像执行。
 5. **1.95 契约源码栈既有证据**（非本产物）：X-41 旧文档只读行为证明
    （`docs/architecture/AIRR-R1-1A-IDENTITY-REFS-2026-12-14.md` §7 与
    `docs/architecture/INTERFACE-FREEZE-MATRIX.md` 1.95 行）；
@@ -105,6 +112,7 @@ powershell -File scripts/verify-stack.ps1
 ## 回滚
 
 - 产物/镜像：`powershell -File scripts/fetch-backend.ps1 -Tag backend-20261129b`
-  （1.85.0；四个镜像同 tag 可用）。
+  （1.85.0；四个镜像同 tag 可用）。**必须从 GHCR 拉取**：本机构建 web 时已把本地
+  `luban-web-public:backend-20261129b` tag 重指到新镜像，不能依赖该本地 tag 回滚。
 - 源码：按 PR/提交 revert 回 `bd47069aea` 之前；R1-1a 为单一逻辑提交链。
 - 1.92 回滚对不存在，不能以 1.92 作为回滚基线。
