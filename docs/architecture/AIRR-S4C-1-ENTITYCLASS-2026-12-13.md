@@ -12,7 +12,7 @@
 > 未注册/修改工具、未改能力账本、无能力/E2 声明。
 
 - 日期：2026-12-13
-- Owner：chenjinxian（授权实现，非 CCB/ARB 签字）
+- Owner：chenjinxian（2026-12-14 CCB/ARB 签署，X-43 单人项目；QA/Legal 不在内）
 - 关联需求：S4c-1 构造切换（`AIRR-S4-V2-PARITY-PROGRAM-2026-12-12.md` §3；`AIRR-FT08-S4A-WEB-SKETCH-PLANNERS-2026-12-12.md` D-S4A-01）
 - 预计影响仓：`luban-cad/packages/shared`（已实现 1.94）；私有 `luban-backend`（配对 default-off 已实现，提交 `e940b5d`）；`luban-cad/apps/web`（E1 纯规划器已实现，default-off/未接线；工具/产品接线未实现）
 - 是否需要 ADR：**否**——既有 `updateEntity` op 的 additive optional 字段，不新增
@@ -204,7 +204,7 @@
 - ADR：不需要（additive optional 字段，无新方法/schema/native/迁移）。
 - Owner 签字：chenjinxian — 2026-12-13 **授权实现（shared 契约 + web E1 纯规划器；
   default-off/未接线）**。
-- CCB/ARB：`CCB-20261213-002` **受理/未签**；独立 CCB/ARB 评审待。
+- CCB/ARB：`CCB-20261213-002` **signed 2026-12-14**（X-43 单人项目；QA/Legal 不在内）。
 - 结论：**Owner 授权下实现 shared 契约切片与 web E1 纯规划器；不是接口冻结/发布/
   能力升级/E2 证据**。
 

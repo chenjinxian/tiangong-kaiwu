@@ -1,9 +1,10 @@
 # AIRR — R1-1a Identity/Refs 单一规范命名（identity/query refs consolidation）
 
 > **状态：Owner 2026-12-14 已批准 D-R1A-1..11 并授权实现（P0-04 开工门满足）。
-> 本文件仍不是接口冻结、不是 CCB/ARB/QA 签字、不是证据、不是发布。**
+> 本文件仍不是接口冻结、不是 QA 签字、不是证据、不是发布。**
 > 实现按 §7/§10 执行；私有 backend 配对（D-R1A-7）与真栈 smoke 已于 2026-12-14 完成
-> （类别级/脱敏，见 §7 执行结果）；ARB/CCB 签字仍未取得，仍不得宣称契约冻结/发布。
+> （类别级/脱敏，见 §7 执行结果）；Owner/CCB/ARB 已于 2026-12-14 签署（X-43 单人项目；
+> QA/Legal 不在内）；仍不得宣称契约冻结/发布（未 push/release）。
 >
 > - 前置：R1-0 allowlist 门已完成并本地合并（`edb1edf83c` + 文档 `d28e29768e`），
 >   `check-naming-allowlist --check` 479 files / 27,293 tokens 通过；未 push/tag/release。
@@ -381,7 +382,8 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
 >   陈旧，非 R1）。`e2e/n3b-zero-write.spec.ts` **2 passed / 30.4s**：真实打开 seed 文档、
 >   两次 `getFeatureTree`，基线后 `writeFrames=1` 且零写 IPC 帧、`tree unchanged=0`；
 >   scope/dbKey 已脱敏。
-> - 未执行：artifact-mode/release 发布、旧文档真栈只读回归（R1-3 缺口）、CCB/ARB 签字。
+> - 未执行：artifact-mode/release 发布、旧文档真栈只读回归（R1-3 缺口）。
+> - 签字：Owner/CCB/ARB `chenjinxian` 2026-12-14 签署（X-43 单人项目；QA/Legal 不在内）。
 
 ---
 
@@ -429,8 +431,8 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
 | D-R1A-11 | 移动 `canonicalizeJsonValue`/`stableStringifyJson`/`utf8Bytes`/`sha256Hex`；`query.ts` 包装保持 `QueryContractError` code/path/message 逐字不变 | **批准** | 只移动 `stableStringify` 会造成 neutral→query 依赖或错误类型漂移 |
 
 **Owner 签字**：**2026-12-14 批准 D-R1A-1..11 并授权实现**（本轮 Owner 指令）。
-**ARB/CCB**：待审（导出 rename/interfaceVersion 需记录）。**结论**：批准实现（Owner）；
-实现完成仍受 D-R1A-7（私有配对/真栈）与独立评审门约束。
+**ARB/CCB**：**2026-12-14 signed by `chenjinxian`（X-43 单人项目；QA/Legal 不在内）**。
+**结论**：批准实现；D-R1A-7（私有配对/真栈）与独立评审门已完成；仍未 push/release。
 
 ---
 
