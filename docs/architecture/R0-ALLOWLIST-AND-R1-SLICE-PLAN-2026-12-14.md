@@ -106,8 +106,9 @@ F1 33 = 16 已映射 + 17 未建模接口（其中 5 个非 FeatureOp、1 个排
 > **Owner 决策 2026-12-14：收窄 R1-0。** 独立复核连续发现启发式 YAML 多行/flow 边界无法正确判定，
 > 根因是缺少真正 YAML parser；因此 R1-0 只冻结 AST/JSON/文件名/目录段，YAML/shell/HTML/CSS/env
 > 的**内容**扫描延后到 R1-5（需经 AIRR/依赖评审引入 YAML parser）。这是**已登记的覆盖缺口**，
-> 不是完整 config freeze，也不得据此宣称全部命名已冻结。独立复核对收窄后范围的重审尚未完成；
-> 本分支未合并、未提交、未 push。
+> 不是完整 config freeze，也不得据此宣称全部命名已冻结。独立复核已于 2026-12-14 对收窄范围
+> 返回 PASS（技术复核，不替代 Owner/ARB/CCB/QA 签字）；R1-0 已 squash merge 到本地 main
+> `edb1edf83c`，未 push/tag/release。
 
 - **路径面**：整个仓库的每个文件路径目录段/文件名计入（包括新顶层 `V2/`、
   `luban-cad/packages/*/src/V2.ts`、只含 lockfile 的 `V2-lockonly/`）。排除规则：
