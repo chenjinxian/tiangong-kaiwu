@@ -103,7 +103,7 @@
 | `claim` | 是（L49） | string（1–500） | required | 一句可证伪断言 |
 | `repo` / `package` | 是（L50） | string ×2 | required | 公共仓相对名；私有仓只写角色名 |
 | `commitSha` | 是（L51） | `^[0-9a-f]{40}$` | required | 完整 40 位 commit |
-| `worktreeDirty` / `dirtyEntries` | 是（L52） | boolean / string[] | required（`worktreeDirty`） | dirty 时附 `dirtyEntries`；dirty 不得作为 supported 证据 |
+| `worktreeDirty` / `dirtyEntries` | 是（L52） | boolean / string[] | `worktreeDirty` required；`dirtyEntries` optional | dirty 时附 `dirtyEntries`；dirty 不得作为 supported 证据 |
 | `bundleHash` / `bundleSource` | E1/E2/E3 是（L53） | string / object | 条件（if level∈E1–E3） | `docs/contracts/contract-bundle.json` SHA-256 + source commit/dirty/RPC 版本 |
 | `freezeHashes` | E1/E2/E3 是（L54） | object（3 键） | 条件 | contract/modeling/rpcValidator freeze SHA-256 |
 | `interfaceVersion` | 是（L55） | string | required | 不适用写 `n/a` |
@@ -122,7 +122,7 @@
 | `recordedByRole` | 本 schema 公共字段 | string（`^[A-Za-z0-9._-]+$`） | required | 记录者**角色**（如 `q1`/`independent-runner`）；不写人名 |
 | `runner` / `signer` | 是（L69） | string（角色，不写人名） | required | 独立 runner 与 QA 签收角色；未签写 `not-signed`（不得伪造签字） |
 | `isolation` / `networkPolicy` | E2/E3 是（L70–71） | string ×2 | 条件（if level∈E2/E3） | 隔离栈说明；不得用 mock 冒充 |
-| `publicPrivate` / `redaction` | 是（L72） | enum `public-redacted`/`private-controlled`；string | required（`publicPrivate`） | 脱敏说明；未脱敏不得入公共仓 |
+| `publicPrivate` / `redaction` | 是（L72） | enum `public-redacted`/`private-controlled`；string | `publicPrivate` required；`redaction` optional | 脱敏说明；未脱敏不得入公共仓 |
 | `dataFixture` / `schemaVersion` / `defaultFlags` / `expected` / `actual` / `kernelHandshake` / `uiArtifacts` / `signature` | 条件/扩展（L82–92） | schema 中保留同名属性 | optional | 按模板条件使用 |
 | `limitations` | 是（L73） | string（1–2000） | required | 本证据不能证明什么；已知红/阻塞/未覆盖 |
 | `reproduce` | 是（L74） | string | required | 复现步骤/seed/时间窗 |
@@ -137,6 +137,8 @@
 > **拟收紧项（proposed，非已生效）**：模板 L66 将 `logs`/`screenshots`/`trace` 列对所有级别必填；
 > 本 schema 当前把它们保留为可选数组，公共路径/类别统一由必填的 `artifacts` 承载（每项含 `category` + 相对路径）。
 > 是否在采纳时恢复为根级必填，待评审确认；不改变模板原文。
+> 另：`runner`/`signer` 采用**角色化**（不写人名），与公共仓规则一致；模板 L69 的「角色+姓名/ID」
+> 在本 schema 收紧为角色字符串（不写人名）。
 >
 > **E4 边界**：模板 `:7` 明确「E4（工业/发布）不在本模板范围」；本 schema 的 `level` 枚举含 E4 仅为
 > 与 `AIRR-CATALOG-CROSS-2026-12-12.md:84-88` 的 E0–E4 定义（及 PAR-005 `entrySchema.evidenceLevel`

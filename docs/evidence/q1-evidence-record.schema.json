@@ -258,6 +258,42 @@
       "maxLength": 2000,
       "description": "实际行为/几何断言（模板 L89）。"
     },
+    "kernelHandshake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["interfaceVersion", "opCount", "exactMatch"],
+      "properties": {
+        "interfaceVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "opCount": { "type": "integer", "minimum": 0 },
+        "exactMatch": { "type": "boolean" },
+        "failureCode": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "description": "native 握手扩展字段（可选）：interfaceVersion/opCount/exact match/失败码（模板 L90）。"
+    },
+    "uiArtifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["browser", "viewport"],
+      "properties": {
+        "screenshots": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relativePath" }
+        },
+        "videos": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relativePath" }
+        },
+        "trace": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relativePath" }
+        },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "viewport": { "type": "string", "pattern": "^[0-9]{2,5}x[0-9]{2,5}$" },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "description": "E3 UI 扩展字段（可选）：截图/视频/trace/浏览器版本/视口（模板 L91）；公共仓只写类别/相对路径。"
+    },
     "result": {
       "type": "string",
       "enum": ["PASS", "FAIL", "BLOCKED", "RED", "NOT-RUN"],
@@ -294,6 +330,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._-]+$",
       "description": "记录者角色（如 q1 / independent-runner / implementer / release-owner）；不写人名。"
     },
     "isolation": {
@@ -413,7 +450,7 @@
         "required": ["level"]
       },
       "then": {
-        "required": ["bundleHash", "freezeHashes"]
+        "required": ["bundleHash", "bundleSource", "freezeHashes"]
       }
     },
     {

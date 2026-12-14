@@ -201,6 +201,21 @@ corepack pnpm@10 exec playwright test <spec> --workers=1 --retries=0
 8. **无独立 QA 签收**（`A0-SLOT-HANDOVER-INDEX-2026-12-14.md:140`；`RELEASE-BACKEND-…r1a…:91`）。
 9. **Owner 授权**：RUNBOOK L35–36 要求 Owner 明确授权 E2/E3 子集或归入 G1/G2 工作；当前未见本批授权记录。
 
+### 6.1 关闭/重开判据（角色/动作；不写日期）
+
+> 对齐 registry Q-005 `phase1Status:"listed-blocked"`（`:7018`）：以下只定义**关闭/重开条件**，不写日期、
+> 不写排期承诺、不代表当前已关闭。关闭仅表示对应门/项按证据达成，不改变能力状态/Gate。
+
+| 判据项 | 关闭条件（角色/动作） | 重开/保持阻塞条件 |
+|---|---|---|
+| CI 门（§4 G1/G2/G3） | Q1 交付门规格；CI 写者/Release owner 接线只读校验；QA/Q1 复核通过 | 未接线、校验失败、被移除或绕过（如只加 skip/放宽断言）→ 保持阻塞或重开 |
+| 隔离真栈 e2e 执行（§3） | Owner/模块 owner 授权并指定独立 runner/资源；Q1/独立 runner 按 §3 在隔离栈执行；QA/Q1 签收 `PASS` | FAIL/BLOCKED、`redTestIds` 未登记、非隔离/fresh DB 缺失、artifact-mode 不符 → 保持阻塞或重开 |
+| 独立 runner 签收 | QA/Q1 对独立执行结果签收；实现 Owner 不自证 | 无独立签收、签收撤回或证据失实 → 重开 |
+| Q-001/Q-006 前置 | Owner/模块 owner 采纳测试策略、登记证据规则（当前均为草案/proposed） | 规则未采纳/变更、证据台账/校验失效 → 重开评估 |
+| 发布产物 / evidence | Release owner（+SP3/SP2）提供 release artifact-mode 产物、provenance 与 `evidence[]`；Release 模式门通过 | 产物/回滚对/provenance 缺失、manifest 校验失败 → 保持阻塞 |
+| 证据失效 | 修复/环境/契约变化后以**新 evidenceId** 重跑；旧记录保留（append-only） | 真栈红、契约不兼容、签收撤回 → 重开并重新登记 |
+| 状态边界 | 关闭按证据记录、角色签收执行；不写日期/人名 | 任何“supported/full”或 Gate/Release 变化均不得由本项关闭推导 |
+
 ---
 
 ## 7. 未执行清单（如实）
