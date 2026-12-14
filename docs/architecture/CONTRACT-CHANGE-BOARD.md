@@ -1275,7 +1275,9 @@
   （`opDsl.test.ts:411`、`sketch-v2-delete.test.ts:16/28`、
   `LubanFeatureRpcInterface.test.ts:804`、`LubanFeatureRpcInterface.ts:1072`、
   `v2-fields.ts:4375/4406`、`sketch-v2.test.ts:560`），无新增
-- **X-41 gap**: 公开仓无独立 v1 文档 fixture；真栈旧文档只读回归登记 R1-3（未执行）
+- **X-41**: 旧文档只读**行为已验证**（2026-12-14，真实 1.95 栈；v1 横幅/legacy 解码/
+  零写帧/零 changeset；一次性临时 fixture）；检查入 `.bim` fixture 缺口登记 R1-3，
+  不宣称可复现闭环
 - **Rollback**: shared/viewer/web + freeze/bundle/baseline 同批 revert；
   无数据/schema 迁移；wire 不变故无数据回滚
 - **Security/license/HITL**: 无许可/内核边界变化；无不可逆操作；无新写 RPC；

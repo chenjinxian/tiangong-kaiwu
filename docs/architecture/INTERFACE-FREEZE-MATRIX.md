@@ -710,8 +710,9 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   2611 tests PASS**；viewer build + **20 files/220 tests PASS**；web build +
   **277 files/5087 tests PASS**；web/e2e tsc PASS；capability ledger 136 rows
   `build`/`verify` PASS；feature manifest `--update`/`--check` PASS；lint 4 个
-  新增错误已修、8 个 main 既有错误登记（无新增）；X-41 公开 v1 fixture 缺口
-  登记 R1-3。**私有 backend 配对（类别级）**：配对分支构建 0 错误；定向
+  新增错误已修、8 个 main 既有错误登记（无新增）；**X-41 旧文档只读行为已在真实
+  1.95 栈验证**（v1 横幅/legacy 解码/零写帧/零 changeset；一次性临时 fixture，
+  检查入 `.bim` fixture 缺口登记 R1-3）。**私有 backend 配对（类别级）**：配对分支构建 0 错误；定向
   **502/502**；全量 **7152/7183**（5 个既有 native/kernel 失败，与本改名无关）；
   未 push、未写私有路径/SHA。**真栈 smoke（2026-12-14）**：source-mode MS
   `/rpc/metadata` **1.95.0**；web 重建（构建内 1.95.0）并重建容器；`verify-stack`

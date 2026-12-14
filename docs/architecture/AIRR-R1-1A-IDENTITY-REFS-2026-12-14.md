@@ -358,8 +358,13 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
    注释/属性名匹配逐条核对并记录；测试/e2e 同步，不得 skip/grepInvert。
 9. **X-41 只读**：identity legacy cases（identity.test.ts）、sketch legacy tests 与一个 v1 文档
    params 只读解码负例通过；若无独立公开 fixture，登记缺口并在 R1-3 补，不得宣称完整旧文档回归。
-   **已登记（2026-12-14）**：公开仓无独立 v1 文档 fixture；真栈旧文档只读回归**未执行**，
-   该缺口登记为 R1-3 项，不在本切片宣称完整旧文档回归。
+   **行为验证（2026-12-14，一次性临时 v1 StandaloneDb fixture，已脱敏）**：旧 v1 Part Studio
+   经真实 5301/MS 1.95 打开；v1 只读横幅；tree 草图/拉伸为 legacy；`getFeatureTree` 无
+   v2 字段；`getSketch` 返回 legacy DTO；`getSketchDesign` 不可用；**零**
+   applyFeatureOp/save/push/undo 帧、Hub changesets **0**；编辑/undo/redo 禁用。
+   **检查入夹具缺口仍在**：公开仓现有 `.bim` 均无 Sketch；需私有 fixture generator 生成
+   `legacy-sketch-v1` `.bim` + `legacy-document-readonly.spec.ts`；登记 R1-3，
+   不宣称可复现闭环。
 10. **跨仓**：私有 backend 配对分支编译 + 契约测试（类别级结果）。
 11. **真栈**：触碰 RPC 声明，完成前须执行真栈 smoke（打开文档、createSketch/applyFeatureOp/
     getFeatureTree 至少一条路径）；若未执行，PR 写“未执行”，不得写 PASS，且不得宣称完成。
@@ -382,7 +387,8 @@ CCB 必须在记录中明确“1.93–1.95 工作树 train 未冻结/未发布�
 >   陈旧，非 R1）。`e2e/n3b-zero-write.spec.ts` **2 passed / 30.4s**：真实打开 seed 文档、
 >   两次 `getFeatureTree`，基线后 `writeFrames=1` 且零写 IPC 帧、`tree unchanged=0`；
 >   scope/dbKey 已脱敏。
-> - 未执行：artifact-mode/release 发布、旧文档真栈只读回归（R1-3 缺口）。
+> - 未执行：artifact-mode/release 发布；X-41 旧文档只读**行为已在本日验证**，检查入
+>   `.bim` fixture 仍缺（R1-3）。
 > - 签字：Owner/CCB/ARB `chenjinxian` 2026-12-14 签署（X-43 单人项目；QA/Legal 不在内）。
 
 ---
