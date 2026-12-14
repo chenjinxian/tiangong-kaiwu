@@ -702,8 +702,9 @@ T1-A 新增 bundle 门禁（只记录版本/哈希，不 bump 版本、不改产
   error code 字符串、JSON 属性名逐字不变；`PersistentRefError.name` 与
   `SketchRef` 类型名为非 wire 变化。冻结面：contract freeze 1.95.0
   `sha256:32e8c296cb8c…`；rpc-validator `sha256:4c9842684679…`；modeling
-  **43 modules** `sha256:8128a751d937…`；v1 freeze 不变；bundle `--mode ci` OK
-  （source `01bd6ef7` clean；bundle refresh 已提交 `e639faa1`）；naming baseline
+  **43 modules** `sha256:427a321887f4…`（复核修复后导入序刷新，导出面未变）；v1 freeze
+  不变；bundle 从 clean main（`cd96b93f`）重生成（source 见 `contract-bundle.json`）；
+  naming baseline
   **27,293→26,707 tokens**（V2 −584、V1 −2）。证据：shared build + **75 files/
   2611 tests PASS**；viewer build + **20 files/220 tests PASS**；web build +
   **277 files/5087 tests PASS**；web/e2e tsc PASS；capability ledger 136 rows

@@ -1250,8 +1250,9 @@
 - **Dual release**: 未配对发布；1.94 backend 不能编译 1.95 shared 新名；
   1.95 backend 可服务旧 JSON（wire 不变）；web/viewer 同批更新
 - **Freeze matrix update**: contract `sha256:32e8c296cb8c…`；rpc-validator
-  `sha256:4c9842684679…`；modeling **43 modules** `sha256:8128a751d937…`；
-  bundle source `01bd6ef7` clean（refresh `e639faa1`）；
+  `sha256:4c9842684679…`；modeling **43 modules** `sha256:427a321887f4…`
+  （复核修复后导入序刷新，导出面未变）；bundle 从 clean main（`cd96b93f`）重生成
+  （source 见 `contract-bundle.json`）；
   v1 freeze 不变；naming baseline 26,707 tokens（净 −586）
 - **Compatibility**: `refVersion:2`、`paramsVersion`、`designHash`、kind/error
   code 字符串、JSON 属性名逐字不变；`PersistentRefError.name` 与
