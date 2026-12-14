@@ -124,6 +124,10 @@
 | [architecture/A0-LGL-005-COMMERCIAL-FALLBACK-AND-PROCUREMENT-PATH-2026-12-14.md](./architecture/A0-LGL-005-COMMERCIAL-FALLBACK-AND-PROCUREMENT-PATH-2026-12-14.md) | **LGL-005 商业兜底与采购路径登记（登记；未询价/未选型/未承诺）**：ACIS InterOp/HOOPS/OCCT/D-Cubed/ODA/Ansatz 候选、触发条件、预算科目占位；无价格、不承诺采购 |
 | [architecture/A0-LGL-006-COMPLIANCE-EVIDENCE-RELEASE-GATE-REVIEW-2026-12-14.md](./architecture/A0-LGL-006-COMPLIANCE-EVIDENCE-RELEASE-GATE-REVIEW-2026-12-14.md) | **LGL-006 合规证据/发布门/复审机制登记（登记；Legal/QA 未签；release 仍 blocked）**：现存门证明边界、发布等级 L0–L4 草案（`proposed`）、发布候选扫描清单、复审 triggers |
 | [architecture/R1-DECISION-STATUS-REGISTER-2026-12-14.md](./architecture/R1-DECISION-STATUS-REGISTER-2026-12-14.md) | **A-C0 R1 决策状态登记（全部待决；非批准/非签字/非冻结）**：R1-2/R1-3/R1-4 的 26 条 D-R12/D-R13/D-R14；1.96/1.97 仅提案；CCB-20261214-002/003/004 为 Proposed |
+| [architecture/Q1-QN-004-TELEMETRY-ANALYTICS-SPEC-AND-PRIVACY-PLAN-2026-12-14.md](./architecture/Q1-QN-004-TELEMETRY-ANALYTICS-SPEC-AND-PRIVACY-PLAN-2026-12-14.md) | **QN-004 遥测/分析 schema 与隐私计划（E0 规格草案；registry `listed`；未实现/未证据/未批准）**：事件白名单/禁止清单/default-off、隐私评审清单（未执行）、opt-out/采样/看板规格（`TBD`）；服务端后端待定；非证据/非发布 |
+| [architecture/Q1-QN-008-NFR-REGISTER-AND-QUALITY-GATE-2026-12-14.md](./architecture/Q1-QN-008-NFR-REGISTER-AND-QUALITY-GATE-2026-12-14.md) | **QN-008 NFR 登记表与质量门定义 v0（E0 登记；`listed`；未测）**：28 行 NFR 全 `TBD`/`TBD-BM`/`not-evidenced`；门定义/状态词/红测试引用（15 行 open）/看板规格；只出 Gate 建议包，非 Gate 结论 |
+| [architecture/Q1-DEFERRED-SEC-008-REGISTER-2026-12-14.md](./architecture/Q1-DEFERRED-SEC-008-REGISTER-2026-12-14.md) | **SEC-008 备份/恢复/DR 延期登记（仅登记；deferred-by-P17）**：P-17=B/P-18=A 依据、验收现状（全部无证据）、旧 operations 资产非证据定位；不排产/不计完成度；非批准/非发布 |
+| [architecture/Q1-SLOT-HANDOVER-INDEX-2026-12-14.md](./architecture/Q1-SLOT-HANDOVER-INDEX-2026-12-14.md) | **Q1 槽位 18 任务交接总表（E0/E1 登记；认领/开工授权待 Owner）**：18/18 taskId→交付物/阻塞/证据映射、R1 独立证据计划挂靠、未闭合清单；非证据执行/非签收/非发布 |
 
 ## 4. 能力、证据与质量
 
@@ -159,6 +163,21 @@
 | [evidence/A0-SEC-004-SECRET-SCAN-2026-12-14.md](./evidence/A0-SEC-004-SECRET-SCAN-2026-12-14.md) | **SEC-004 密钥扫描证据（E1；限定范围）**：公开工作树只读扫描（ripgrep + release hygiene ci），范围内无高危命中、1 项待复核 + waiver 债务；未扫描私有仓/secret store/CI secrets/镜像/git 历史，非全平台结论/非 QA |
 | [parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md](./parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md) | **PAR-001 矩阵基线与行处置登记（E0；登记；非证据/非 `supported`）**：C0 147/147 + C002 48/48 = 195 行 disposition/owner/证据目标（JSON 见 `a0-par-001-row-disposition-register-2026-12-14.json`）；120 项标“需完整 AIRR”；未改生成物 |
 | [parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md](./parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md) | **PAR-005 能力账本变更控制规则（E0/E1；规则登记；账本仍 `full=0`）**：evidenceId 规则/升级降级/override/verify 边界；append-only 空台账（JSON）；evidenceId 未机器强制 |
+| [evidence/Q1-TEST-STRATEGY-2026-12-14.md](./evidence/Q1-TEST-STRATEGY-2026-12-14.md) | **Q-001 测试策略草案（E0；`listed`；未采纳/未签收/未执行）**：E0–E4 分层、反 jsdom/mock/StandaloneDb 规则、CI/按需门现状、红测试与独立性规则；非证据 |
+| [evidence/Q1-EVIDENCE-REGISTRATION-RULES-2026-12-14.md](./evidence/Q1-EVIDENCE-REGISTRATION-RULES-2026-12-14.md) | **Q-006 证据登记规则草案（proposed；`disposition`；未生效）**：三套 ID 口径边界、append-only/`recordHash` 链、公共私有边界；校验器 V1–V5 待实现；非证据执行 |
+| [evidence/q1-evidence-record.schema.json](./evidence/q1-evidence-record.schema.json) | **Q-006 证据记录 Schema 草案（`status:"proposed"`）**：draft 2020-12、`additionalProperties:false`、必填/条件字段；未被 CI 校验 |
+| [evidence/q1-evidence-ledger.json](./evidence/q1-evidence-ledger.json) | **Q-006 append-only 空台账骨架（`status:"proposed"`；`entries:[]`）**：未登记任何 evidenceId/证据 |
+| [evidence/Q1-TRUE-STACK-CI-GATE-PLAN-2026-12-14.md](./evidence/Q1-TRUE-STACK-CI-GATE-PLAN-2026-12-14.md) | **Q-005 真栈 e2e/CI 门计划（E0；`listed-blocked`；未接线/未执行）**：CI/按需门清单、隔离 runner 规格、G1–G5 提案；独立 runner/真栈资源未排期；非执行证据 |
+| [evidence/Q1-CROSS-REPO-E2E-ORCHESTRATION-PLAN-2026-12-14.md](./evidence/Q1-CROSS-REPO-E2E-ORCHESTRATION-PLAN-2026-12-14.md) | **Q-007 跨仓 e2e 编排计划（E0；`listed-blocked`；未执行）**：S1–S4 编排、配对顺序、场景/seed/负例映射；不写排期承诺；非证据 |
+| [evidence/Q1-X-009-EVIDENCE-CI-GATE-REGISTER-2026-12-14.md](./evidence/Q1-X-009-EVIDENCE-CI-GATE-REGISTER-2026-12-14.md) | **X-009 证据/真栈/CI 门登记册（E0；`listed-blocked`；非签收）**：现状基线、CI 门覆盖/不覆盖、证据状态（0 evidenceId/全未签收）、known-red 只读转录、关闭判据 |
+| [evidence/Q1-R1-INDEPENDENT-EVIDENCE-PLAN-2026-12-14.md](./evidence/Q1-R1-INDEPENDENT-EVIDENCE-PLAN-2026-12-14.md) | **R1-2/R1-3/R1-4 独立证据计划（E0；无独立 taskId，挂靠 Q-001/Q-006、支持 X-009）**：零写/StandaloneDb/X-41/负例/签收要素；全部为计划、未执行 |
+| [parity/Q1-PAR-002-C0-ROW-EVIDENCE-2026-12-14.md](./parity/Q1-PAR-002-C0-ROW-EVIDENCE-2026-12-14.md)；[parity/q1-par-002-c0-row-evidence-register-2026-12-14.json](./parity/q1-par-002-c0-row-evidence-register-2026-12-14.json) | **PAR-002 C-C0 147 行逐行证据登记（E0；`listed`；非证据/非 supported/full）**：147/147 `not-evidenced`、0 evidenceId、0/141 覆盖、120 AIRR 缺口；JSON 同名登记；未改生成物 |
+| [parity/Q1-PAR-003-C002-ROW-EVIDENCE-2026-12-14.md](./parity/Q1-PAR-003-C002-ROW-EVIDENCE-2026-12-14.md)；[parity/q1-par-003-c002-row-evidence-register-2026-12-14.json](./parity/q1-par-003-c002-row-evidence-register-2026-12-14.json) | **PAR-003 C-002 48 行处置与证据登记（E0；`listed`；非证据）**：41/3/4 disposition、41/41 `not-evidenced`、7/7 Owner 记录 pending、10 Mate/4 Relations 逐类；未改生成物 |
+| [parity/Q1-PAR-004-F-2-01-BLOCKED-EVIDENCE-2026-12-14.md](./parity/Q1-PAR-004-F-2-01-BLOCKED-EVIDENCE-2026-12-14.md)；[parity/q1-par-004-f-2-01-blocked-evidence-2026-12-14.json](./parity/q1-par-004-f-2-01-blocked-evidence-2026-12-14.json) | **PAR-004 F-2-01 blocked-evidence 草案（E0；`listed-blocked`；not-collected/未签收）**：范围/期限/责任人/不宣称 aligned、schemaGap、升级路径；Owner 书面签收与 live 采集均未发生；非 live 证据 |
+| [parity/Q1-PAR-006-PARITY-AUDIT-2026-12-14.md](./parity/Q1-PAR-006-PARITY-AUDIT-2026-12-14.md)；[parity/q1-par-006-parity-audit-2026-12-14.json](./parity/q1-par-006-parity-audit-2026-12-14.json) | **PAR-006 全量 parity 只读审计（E0；`listed`；非 release/full）**：147+48=195、0/195 证据覆盖、D-01..D-15 全未关闭、R-01..R-11 pending；不改账本 |
+| [parity/Q1-Q-002-2D-SOLVER-CORPUS-PLAN-2026-12-14.md](./parity/Q1-Q-002-2D-SOLVER-CORPUS-PLAN-2026-12-14.md)；[parity/solver-corpus/2d/corpus-manifest.draft.json](./parity/solver-corpus/2d/corpus-manifest.draft.json) | **Q-002 2D solver 语料/基准计划（E0；`listed-blocked`；not-collected）**：语料域/caseId/版本/断言冻结规则；骨架 JSON `cases:[]`/`executed:false`；SolverCore 不存在、NS-003/004 未实现；不填数值 |
+| [parity/Q1-Q-003-3D-SOLVER-CORPUS-PLAN-2026-12-14.md](./parity/Q1-Q-003-3D-SOLVER-CORPUS-PLAN-2026-12-14.md)；[parity/solver-corpus/3d/corpus-manifest.draft.json](./parity/solver-corpus/3d/corpus-manifest.draft.json) | **Q-003 3D solver 语料/基准计划（E0；`listed-blocked`；not-collected）**：10 Mate + 4 Relations 逐类计划；骨架 JSON 为空；NS-005/006 未实现；语义未冻结 |
+| [parity/Q1-Q-004-KERNEL-CONFORMANCE-HARNESS-DESIGN-2026-12-14.md](./parity/Q1-Q-004-KERNEL-CONFORMANCE-HARNESS-DESIGN-2026-12-14.md)；[parity/kernel-conformance-harness.contract.draft.json](./parity/kernel-conformance-harness.contract.draft.json) | **Q-004 内核一致性 harness 设计（E0；`listed-blocked`；not-run）**：边界/记录字段/I-K1..I-K8（全 `not-run`）；契约 draft `executed:false`；N-C1/N-201..204 未交付；非证据 |
 
 ## 5. 研究、规格与参考
 
@@ -182,6 +201,9 @@
 | [RELEASE-backend-20261129b.md](./RELEASE-backend-20261129b.md) | 上一公开预览（1.85.0；本候选回滚目标） |
 | [operations/A0-SEC-004-SECRET-AND-CONFIG-HYGIENE-2026-12-14.md](./operations/A0-SEC-004-SECRET-AND-CONFIG-HYGIENE-2026-12-14.md) | **SEC-004 密钥/配置卫生（E0/E1；登记；非生产就绪声明）**：配置变量 schema（敏感级/默认策略/来源/生产限制）、日志脱敏 gap、扫描范围；release 路径无明文默认以 release 门证据为准 |
 | [operations/A0-SEC-004-SECRET-ROTATION-RUNBOOK-2026-12-14.md](./operations/A0-SEC-004-SECRET-ROTATION-RUNBOOK-2026-12-14.md) | **SEC-004 密钥轮换 runbook 草案（E0；未演练/未执行）**：类别级密钥清单、生命周期、轮换触发与相对周期、双写→切换→吊销→验证→回滚；非批准政策 |
+| [operations/Q1-PF-001-BENCH-REGISTER-AND-RUN-PROTOCOL-2026-12-14.md](./operations/Q1-PF-001-BENCH-REGISTER-AND-RUN-PROTOCOL-2026-12-14.md) | **PF-001 基准机/语料登记与运行协议模板（E0；`listed-blocked`；未实测）**：36 BM（10+8+11+4+3）、分位法统一、`validateReport` 现状、门槛校准流程（`proposed`）；全 `TBD-BM`/`not-registered`，无性能数值 |
+| [operations/Q1-PF-005-UI-TREE-INTERACTION-BENCHMARK-PLAN-2026-12-14.md](./operations/Q1-PF-005-UI-TREE-INTERACTION-BENCHMARK-PLAN-2026-12-14.md) | **PF-005 UI/树/交互 benchmark 计划（E0；`listed-blocked`；未实测）**：BM-U01..U04 候选（待 Owner/ARB 确认）、既有探针差异、E3 trace/PerformanceObserver 协议、jsdom 不算规则；`TBD-BM`，非 4/4 |
+| [operations/Q1-PF-006-RELIABILITY-REGRESSION-GATE-CALIBRATION-2026-12-14.md](./operations/Q1-PF-006-RELIABILITY-REGRESSION-GATE-CALIBRATION-2026-12-14.md) | **PF-006 可靠性与回归门校准模板（E0；`listed-blocked`；未实测）**：36 PT 占位 `BLOCKED`、BM-R01..R03 候选、门校准状态机、known-red 引用（15 open）；无候选值/批准，不伪造数字 |
 
 ## 7. 历史与清理
 
