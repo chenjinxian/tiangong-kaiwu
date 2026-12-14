@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "0.1",
+  "generatedFrom": "docs/architecture/GEOMETRY-QUERY-TOOLS.md",
+  "purpose": "AI 查询建模后几何信息的运行时工具契约",
+  "note": "FsDoc q*/ev* 只是参考语义，不能直接查询 LubanCAD 模型；AI 应调用这里的运行时工具。",
+  "tools": [
+    {
+      "name": "list_bodies",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.getBodies",
+      "input": { "iModelKey": "string", "partStudioId": "string?" },
+      "output": "BodyInfo[]",
+      "fields": ["bodyKey", "name?", "active", "sourceFeatureId?", "authored?"],
+      "fsdocAnalogues": ["qAllModifiableSolidBodies", "qBodyType"]
+    },
+    {
+      "name": "get_mass_properties",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.getMassProperties",
+      "input": { "iModelKey": "string", "partStudioId": "string?" },
+      "output": "MassPropertiesDto[]",
+      "fields": ["bodyKey", "volume", "centroid", "surfaceArea?"],
+      "fsdocAnalogues": ["evMassProperties", "evApproximateMassProperties"]
+    },
+    {
+      "name": "get_feature_tree",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.getFeatureTree",
+      "input": { "iModelKey": "string", "partStudioId": "string?" },
+      "output": "FeatureTreeEntry[]",
+      "fsdocAnalogues": []
+    },
+    {
+      "name": "list_sketches",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.listSketches",
+      "input": { "iModelKey": "string", "partStudioId": "string?" },
+      "output": "SketchSummaryDto[]",
+      "fsdocAnalogues": ["skSolve"]
+    },
+    {
+      "name": "get_sketch",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.getSketch",
+      "input": { "iModelKey": "string", "sketchId": "string", "partStudioId": "string?" },
+      "output": "SketchDto | undefined",
+      "fsdocAnalogues": ["skSolve"]
+    },
+    {
+      "name": "get_variables",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.getVariables",
+      "input": { "iModelKey": "string", "partStudioId": "string?" },
+      "output": "VariableDto[]",
+      "fsdocAnalogues": ["getVariable", "queryVariable"]
+    },
+    {
+      "name": "resolve_face_ref",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.resolveFaceRef",
+      "input": { "iModelKey": "string", "elementId": "string", "subEntityId": "number" },
+      "output": "{ ok, ref?, error? }",
+      "fsdocAnalogues": ["qGeometry"]
+    },
+    {
+      "name": "resolve_edge_ref",
+      "status": "available",
+      "backend": "LubanFeatureRpcInterface.resolveEdgeRef",
+      "input": { "iModelKey": "string", "elementId": "string", "subEntityId": "number" },
+      "output": "{ ok, ref?, error? }",
+      "fsdocAnalogues": ["qGeometry"]
+    },
+    {
+      "name": "get_body_bounds",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.getBodyBounds",
+      "input": { "iModelKey": "string", "partStudioId": "string?", "bodyKey": "string?" },
+      "output": "Array<{ bodyKey, min, max, center, size }>",
+      "fsdocAnalogues": ["evBox3d", "box3d"]
+    },
+    {
+      "name": "get_topology_summary",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.getTopologySummary",
+      "input": { "iModelKey": "string", "partStudioId": "string?", "bodyKey": "string?" },
+      "output": "Array<{ bodyKey, faces, edges, vertices, surfaceTypes }>",
+      "fsdocAnalogues": ["qGeometry", "qEntityType"]
+    },
+    {
+      "name": "query_entities",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.queryEntities",
+      "input": {
+        "iModelKey": "string",
+        "partStudioId": "string?",
+        "filter": {
+          "entityType": "face|edge|vertex|body?",
+          "bodyType": "solid|sheet|wire|point?",
+          "surfaceType": "plane|cylinder|cone|sphere|torus|bspline?",
+          "sourceFeatureId": "string?",
+          "adjacentTo": "string?"
+        }
+      },
+      "output": "Array<{ topologyId, entityType, bodyKey, surfaceType?, area?, length? }>",
+      "fsdocAnalogues": ["qCreatedBy", "qBodyType", "qGeometry", "qAdjacent", "qNthElement"]
+    },
+    {
+      "name": "get_face_info",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.getFaceInfo",
+      "input": { "iModelKey": "string", "topologyId": "string" },
+      "output": "{ topologyId, bodyKey, surfaceType, area, normal?, radius?, adjacentEdges }",
+      "fsdocAnalogues": ["evFaceTangentPlane", "evFaceNormalAtPoint"]
+    },
+    {
+      "name": "get_edge_info",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.getEdgeInfo",
+      "input": { "iModelKey": "string", "topologyId": "string" },
+      "output": "{ topologyId, bodyKey, curveType, length, start, end, adjacentFaces }",
+      "fsdocAnalogues": ["evEdgeTangentLine", "evLength"]
+    },
+    {
+      "name": "measure_distance",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.measureDistance",
+      "input": { "iModelKey": "string", "a": "TopologyRef", "b": "TopologyRef" },
+      "output": "{ distance, closestPointA, closestPointB }",
+      "fsdocAnalogues": ["evDistance"]
+    },
+    {
+      "name": "check_interference",
+      "status": "missing",
+      "backend": null,
+      "proposedBackend": "GeometryQueryService.checkInterference",
+      "input": { "iModelKey": "string", "groupA": "string[]", "groupB": "string[]" },
+      "output": "{ intersects, minDistance, pairs[] }",
+      "fsdocAnalogues": ["evDistance"]
+    }
+  ]
+}

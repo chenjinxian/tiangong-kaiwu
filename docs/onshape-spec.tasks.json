@@ -1,0 +1,664 @@
+{
+  "schemaVersion": "1.0",
+  "project": "Onshape-Part-Studio-Interface-Spec",
+  "plan": "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC-PLAN.md",
+  "planHash": "55975e826f705241527bf71804d7a2df90a18327c8610a63b47a0ab459c06bf6",
+  "updated": "2026-12-07",
+  "note": "只记录标准接口文档的编写任务；不记录本地实现状态、代码、测试或契约类别。",
+  "statusValues": [
+    "pending",
+    "in_progress",
+    "done",
+    "blocked"
+  ],
+  "tasks": [
+    {
+      "id": "P0.0",
+      "title": "官网 Part Studio 原文采集",
+      "status": "done",
+      "dependsOn": [],
+      "outputs": [
+        "docs/reference/onshape/_toc/",
+        "docs/reference/onshape/_raw/",
+        "docs/reference/onshape/MANIFEST.json",
+        "_local-dev/onshape-spec/fetch-docs.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/fetch-docs.cjs --check",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "158 页面，0 error / 0 redirect"
+    },
+    {
+      "id": "P0.1",
+      "title": "清单、去重、分类",
+      "status": "done",
+      "dependsOn": [
+        "P0.0"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INVENTORY.md",
+        "docs/architecture/onshape-part-studio-interfaces.json",
+        "docs/architecture/onshape-spec.tasks.json",
+        "_local-dev/onshape-spec/build-inventory.cjs",
+        "_local-dev/onshape-spec/check-inventory.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-inventory.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "158 页面 / 150 语义接口；变体映射完整"
+    },
+    {
+      "id": "P0.2",
+      "title": "通用模型",
+      "status": "done",
+      "dependsOn": [
+        "P0.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "单位/对话框/选择/引用/表达式/容差/状态/撤销定稿"
+        }
+      ],
+      "evidence": "规范 §2.5"
+    },
+    {
+      "id": "P0.3",
+      "title": "样板条款与评审",
+      "status": "done",
+      "dependsOn": [
+        "P0.2"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "点/重合/拉伸目标条款通过评审"
+        }
+      ],
+      "evidence": "规范 §3.1–§3.3"
+    },
+    {
+      "id": "P1.1",
+      "title": "S1 实体",
+      "status": "done",
+      "dependsOn": [
+        "P0.3"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "5 实体目标接口"
+        }
+      ]
+    },
+    {
+      "id": "P1.2",
+      "title": "S1 约束",
+      "status": "done",
+      "dependsOn": [
+        "P1.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "15 手动约束 + 自动约束"
+        }
+      ]
+    },
+    {
+      "id": "P2.1",
+      "title": "S2 草图工具（上）",
+      "status": "done",
+      "dependsOn": [
+        "P1.2"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "矩形/椭圆/圆锥/多边形/Bezier/文本/..."
+        }
+      ]
+    },
+    {
+      "id": "P2.2",
+      "title": "S2 草图工具（下）",
+      "status": "done",
+      "dependsOn": [
+        "P2.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "修剪/延伸/偏移/槽/镜像/阵列/Use/..."
+        }
+      ]
+    },
+    {
+      "id": "P3.1",
+      "title": "F1 轮廓类特征",
+      "status": "done",
+      "dependsOn": [
+        "P2.2"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "Extrude/Revolve/Sweep/Loft/Thicken/Enclose"
+        }
+      ]
+    },
+    {
+      "id": "P3.2",
+      "title": "F1 修饰类特征",
+      "status": "done",
+      "dependsOn": [
+        "P3.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "Fillet/Face Blend/Chamfer/Draft/Shell/Hole/..."
+        }
+      ]
+    },
+    {
+      "id": "P3.3",
+      "title": "F1 组合/阵列/基准",
+      "status": "done",
+      "dependsOn": [
+        "P3.2"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "Pattern/Mirror/Boolean/Split/Transform/..."
+        }
+      ]
+    },
+    {
+      "id": "P4.1",
+      "title": "F2 曲面与曲线",
+      "status": "done",
+      "dependsOn": [
+        "P3.3"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "18 个曲面/曲线工具"
+        }
+      ]
+    },
+    {
+      "id": "P5.1",
+      "title": "F3 钣金与框架",
+      "status": "done",
+      "dependsOn": [
+        "P4.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "22 个钣金/框架工具"
+        }
+      ]
+    },
+    {
+      "id": "P6.1",
+      "title": "X MBD/表格/材料/元数据",
+      "status": "done",
+      "dependsOn": [
+        "P5.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "metadata/concept/out-of-scope"
+        }
+      ]
+    },
+    {
+      "id": "P7.1",
+      "title": "覆盖检查脚本",
+      "status": "done",
+      "dependsOn": [
+        "P6.1"
+      ],
+      "outputs": [
+        "_local-dev/onshape-spec/check-all.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "158 页面 / 150 接口 / 122 非 concept 全覆盖"
+    },
+    {
+      "id": "P8.1",
+      "title": "条款覆盖评审",
+      "status": "done",
+      "dependsOn": [
+        "P7.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md",
+        "docs/architecture/ONSHAPE-SPEC-REVIEW.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "122 非 concept 接口均有条款"
+        }
+      ],
+      "evidence": "v0.4-draft；check-all 通过"
+    },
+    {
+      "id": "P8.2",
+      "title": "live-required 证据与 v1.0 冻结",
+      "status": "done",
+      "dependsOn": [
+        "P8.1"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md",
+        "docs/architecture/ONSHAPE-SPEC-REVIEW.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "v1.0 冻结（含 5 项 needs-review 已知问题）"
+        }
+      ],
+      "evidence": "19 个核心特征 live 默认值；5 项冲突登记 3.12.23；v1.0 冻结"
+    },
+    {
+      "id": "P8.3",
+      "title": "字段对齐 FsDoc definition map",
+      "status": "done",
+      "dependsOn": [
+        "P8.2"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "review",
+          "expect": "24 个 op* 接口字段逐项对齐 definition map，附字段对齐表"
+        }
+      ],
+      "evidence": "v1.5；§2.6 命名规则；24 个 op* 条款含「字段对齐」表；check-all 通过"
+    },
+    {
+      "id": "P8.4",
+      "title": "S1/S2 sk* 字段对齐",
+      "status": "done",
+      "dependsOn": [
+        "P8.3"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.6；13 个 sk* 条款含「字段对齐」表；字段对齐检查覆盖 37 个接口"
+    },
+    {
+      "id": "P8.5",
+      "title": "全局命名审计",
+      "status": "done",
+      "dependsOn": [
+        "P8.4"
+      ],
+      "outputs": [
+        "_local-dev/onshape-spec/check-names.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.8；38 个 sk*/op* 有同名函数；58 个 *Target 无同名函数；CPlaneTarget → opPlane"
+    },
+    {
+      "id": "P8.6",
+      "title": "3.10 直接编辑/引用工具正式条款",
+      "status": "done",
+      "dependsOn": [
+        "P8.5"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.9；§3.10.7–3.10.14；47 个接口字段对齐；附录 I.2 清空"
+    },
+    {
+      "id": "P8.7",
+      "title": "清单覆盖审计与补齐",
+      "status": "done",
+      "dependsOn": [
+        "P8.6"
+      ],
+      "outputs": [
+        "_local-dev/onshape-spec/check-coverage.cjs",
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.10；107 条款 + 15 约束表 = 122；补齐 6 条摘要工具条款；修 5 处 ID 不一致"
+    },
+    {
+      "id": "P8.8",
+      "title": "FsDoc 全量索引与分类",
+      "status": "done",
+      "dependsOn": [
+        "P8.7"
+      ],
+      "outputs": [
+        "docs/reference/onshape/functions.json",
+        "docs/reference/onshape/FSDOC-FUNCTION-INDEX.md"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/build-function-index.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.11；838 个唯一函数；1,107 签名；121 重载；feature/op/sk/sheetMetal/frame/helper 分类"
+    },
+    {
+      "id": "P8.9",
+      "title": "建模函数子集与 AI 查询",
+      "status": "done",
+      "dependsOn": [
+        "P8.8"
+      ],
+      "outputs": [
+        "docs/reference/onshape/FSDOC-MODELING-SUBSET.md",
+        "docs/reference/onshape/FSDOC-MODELING-SUBSET.json",
+        "_local-dev/onshape-spec/query-functions.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/query-functions.cjs --subset --search fillet --limit 3",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.13；124 个函数（feature 54 + op 55 + sk 15）；CLI 支持名字/关键词/层级/前缀查询"
+    },
+    {
+      "id": "P8.10",
+      "title": "几何查询/求值子集与运行时契约",
+      "status": "done",
+      "dependsOn": [
+        "P8.9"
+      ],
+      "outputs": [
+        "docs/reference/onshape/FSDOC-QUERY-SUBSET.md",
+        "docs/architecture/GEOMETRY-QUERY-TOOLS.md",
+        "docs/architecture/geometry-query-tools.json"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/query-functions.cjs --query --search mass --limit 3",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.14；q 94 + ev 44 = 138；8 个可用 RPC 工具、7 个缺口"
+    },
+    {
+      "id": "P8.11",
+      "title": "op 层接口细化文档",
+      "status": "done",
+      "dependsOn": [
+        "P8.10"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-OP-LAYER-SPEC.md",
+        "_local-dev/onshape-spec/build-op-layer-doc.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/build-op-layer-doc.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.15；55 个 op* 函数；19+15+14+7 分组；签名/参数/必填/返回/来源"
+    },
+    {
+      "id": "P8.12",
+      "title": "sk 层接口细化文档",
+      "status": "done",
+      "dependsOn": [
+        "P8.11"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-SK-LAYER-SPEC.md",
+        "_local-dev/onshape-spec/build-sk-layer-doc.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/build-sk-layer-doc.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.16；15 个 sk* 函数；13 实体 + 2 约束/求解；签名/参数/必填/返回/规范映射"
+    },
+    {
+      "id": "P8.13",
+      "title": "feature/helper/other 层细化",
+      "status": "done",
+      "dependsOn": [
+        "P8.12"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-FEATURE-LAYER-SPEC.md",
+        "docs/architecture/FSDOC-HELPER-LAYER-SPEC.md",
+        "docs/architecture/FSDOC-OTHER-LAYER-SPEC.md",
+        "_local-dev/onshape-spec/build-fsdoc-layer-doc.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.17；54 + 409 + 305；与 op/sk 合计 838 全覆盖；check-all 8 子检查"
+    },
+    {
+      "id": "P8.14",
+      "title": "UI 按钮 → 函数 → 参数映射",
+      "status": "done",
+      "dependsOn": [
+        "P8.13"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-UI-FUNCTION-MAP.md",
+        "docs/architecture/ui-function-map.json",
+        "_local-dev/onshape-spec/build-ui-function-map.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.18；122 个 UI 接口；feature/op/target 参数回退；check-all 9 子检查"
+    },
+    {
+      "id": "P8.15",
+      "title": "逐 UI 功能详解",
+      "status": "done",
+      "dependsOn": [
+        "P8.14"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-UI-DETAIL.md",
+        "_local-dev/onshape-spec/build-ui-detail-doc.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.19；122 节；feature/op/target 参数；live/规范 UI 设置；截图占位；check-all 10 子检查"
+    },
+    {
+      "id": "P8.16",
+      "title": "feature 级 Target 改名",
+      "status": "done",
+      "dependsOn": [
+        "P8.15"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md",
+        "_local-dev/onshape-spec/feature-target-renames.json"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.20；40 个 Target 改名；剩余 23 个无同名函数；check-all 10 子检查"
+    },
+    {
+      "id": "P8.17",
+      "title": "其余 op/sk 字段对齐",
+      "status": "done",
+      "dependsOn": [
+        "P8.16"
+      ],
+      "outputs": [
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md",
+        "_local-dev/onshape-spec/build-op-sk-alignment.cjs"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/build-op-sk-alignment.cjs --check",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "v1.21；附录 I.5；20 op + 2 sk；op/sk 70/70 逐字段对齐"
+    },
+    {
+      "id": "P8.18",
+      "title": "feature definition REST 证据补齐",
+      "status": "done",
+      "dependsOn": [
+        "P8.13"
+      ],
+      "outputs": [
+        "docs/reference/onshape/feature-rest-definitions.json",
+        "_local-dev/onshape-spec/build-feature-rest-definitions.cjs",
+        "docs/architecture/ONSHAPE-FEATURE-LAYER-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-rest-definitions.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "71 个 featureType / 162 个 features.json；54 个 feature 覆盖 39（FsDoc 8 + REST 31），15 个缺证"
+    },
+    {
+      "id": "P8.19",
+      "title": "钣金/框架 UI 截图与 Modify Joint K Factor 裁决",
+      "status": "done",
+      "dependsOn": [
+        "P8.15"
+      ],
+      "outputs": [
+        "docs/reference/onshape/live-evidence/",
+        "docs/architecture/ONSHAPE-UI-DETAIL.md",
+        "docs/architecture/ONSHAPE-PART-STUDIO-INTERFACE-SPEC.md"
+      ],
+      "acceptance": [
+        {
+          "type": "command",
+          "run": "node _local-dev/onshape-spec/check-all.cjs",
+          "expect": "exit 0"
+        }
+      ],
+      "evidence": "新增 21 张截图（总数 73）；5 项冲突全部 resolved；K Factor -1000–1.00"
+    }
+  ]
+}

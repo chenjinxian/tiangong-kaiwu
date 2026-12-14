@@ -1,0 +1,1676 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-11-30T07:18:14.978Z",
+  "source": "Onshape official Part Studio/Sketch pages (P0.0)",
+  "pageCount": 158,
+  "semanticInterfaceCount": 150,
+  "kindCounts": {
+    "concept": 28,
+    "feature": 72,
+    "reference": 1,
+    "metadata": 3,
+    "entity": 7,
+    "sketch-tool": 23,
+    "constraint": 16
+  },
+  "interfaces": [
+    {
+      "id": "Home/dialogs",
+      "title": "dialogs.htm",
+      "pages": [
+        "/Content/Home/dialogs.htm"
+      ],
+      "kind": "concept",
+      "domain": "Home",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Home/dialogs.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Home/icon_glossary",
+      "title": "icon_glossary.htm",
+      "pages": [
+        "/Content/Home/icon_glossary.htm"
+      ],
+      "kind": "concept",
+      "domain": "Home",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Home/icon_glossary.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Home/numeric_fields",
+      "title": "numeric_fields.htm",
+      "pages": [
+        "/Content/Home/numeric_fields.htm"
+      ],
+      "kind": "concept",
+      "domain": "Home",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Home/numeric_fields.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Home/tolerance_options",
+      "title": "tolerance_options.htm",
+      "pages": [
+        "/Content/Home/tolerance_options.htm"
+      ],
+      "kind": "concept",
+      "domain": "Home",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Home/tolerance_options.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/3d_fit_spline",
+      "title": "3D Fit Spline",
+      "pages": [
+        "/Content/PartStudio/3d_fit_spline.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/3d_fit_spline.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/add_custom_features",
+      "title": "Add Custom Features",
+      "pages": [
+        "/Content/PartStudio/add_custom_features.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/add_custom_features.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/body_draft",
+      "title": "Body Draft",
+      "pages": [
+        "/Content/PartStudio/body_draft.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/body_draft.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/boolean",
+      "title": "Boolean",
+      "pages": [
+        "/Content/PartStudio/boolean.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/boolean.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/boundary_surface",
+      "title": "Boundary Surface",
+      "pages": [
+        "/Content/PartStudio/boundary_surface.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/boundary_surface.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/bridging_curve",
+      "title": "Bridging Curve",
+      "pages": [
+        "/Content/PartStudio/bridging_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/bridging_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/chamfer",
+      "title": "Chamfer",
+      "pages": [
+        "/Content/PartStudio/chamfer.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/chamfer.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/composite_curve",
+      "title": "Composite Curve",
+      "pages": [
+        "/Content/PartStudio/composite_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/composite_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/composite_part",
+      "title": "Composite Part",
+      "pages": [
+        "/Content/PartStudio/composite_part.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/composite_part.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/configurations",
+      "title": "Configurations",
+      "pages": [
+        "/Content/PartStudio/configurations.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/configurations.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/configured_properties",
+      "title": "Configured Properties",
+      "pages": [
+        "/Content/PartStudio/configured_properties.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/configured_properties.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/constrained_surface",
+      "title": "Constrained Surface",
+      "pages": [
+        "/Content/PartStudio/constrained_surface.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/constrained_surface.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/curve_pattern",
+      "title": "Curve Pattern",
+      "pages": [
+        "/Content/PartStudio/curve_pattern.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/curve_pattern.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/custom_tables",
+      "title": "Custom Tables",
+      "pages": [
+        "/Content/PartStudio/custom_tables.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/custom_tables.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/customizing_appearances",
+      "title": "Customizing Appearance",
+      "pages": [
+        "/Content/PartStudio/customizing_appearances.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/customizing_appearances.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/customizing_part_materials",
+      "title": "Customizing Part Materials",
+      "pages": [
+        "/Content/PartStudio/customizing_part_materials.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/customizing_part_materials.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/cut_list",
+      "title": "Cut List",
+      "pages": [
+        "/Content/PartStudio/cut_list.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/cut_list.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/decal",
+      "title": "Decal",
+      "pages": [
+        "/Content/PartStudio/decal.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/decal.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/delete_face",
+      "title": "Delete Face",
+      "pages": [
+        "/Content/PartStudio/delete_face.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/delete_face.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/delete_part",
+      "title": "Delete Part",
+      "pages": [
+        "/Content/PartStudio/delete_part.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/delete_part.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/derived",
+      "title": "Derived",
+      "pages": [
+        "/Content/PartStudio/derived.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/derived.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/draft",
+      "title": "Draft",
+      "pages": [
+        "/Content/PartStudio/draft.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/draft.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/edit_curve",
+      "title": "Edit Curve",
+      "pages": [
+        "/Content/PartStudio/edit_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/edit_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/enclose",
+      "title": "Enclose",
+      "pages": [
+        "/Content/PartStudio/enclose.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/enclose.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/end_cap",
+      "title": "End cap",
+      "pages": [
+        "/Content/PartStudio/end_cap.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/end_cap.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/external_thread",
+      "title": "External Thread",
+      "pages": [
+        "/Content/PartStudio/external_thread.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/external_thread.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/extrude",
+      "title": "Extrude",
+      "pages": [
+        "/Content/PartStudio/extrude.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/extrude.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/face_blend",
+      "title": "Face Blend",
+      "pages": [
+        "/Content/PartStudio/face_blend.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/face_blend.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/feature_basics",
+      "title": "Feature Basics",
+      "pages": [
+        "/Content/PartStudio/feature_basics.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/feature_basics.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/feature_tools",
+      "title": "Feature Tools",
+      "pages": [
+        "/Content/PartStudio/feature_tools.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/feature_tools.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/features_and_parts_lists",
+      "title": "Features and Parts Lists",
+      "pages": [
+        "/Content/PartStudio/features_and_parts_lists.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/features_and_parts_lists.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/fill",
+      "title": "Fill",
+      "pages": [
+        "/Content/PartStudio/fill.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/fill.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/fillet",
+      "title": "Fillet",
+      "pages": [
+        "/Content/PartStudio/fillet.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/fillet.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/finish_flex_pcb_model",
+      "title": "Finish Flex PCB Model",
+      "pages": [
+        "/Content/PartStudio/finish_flex_pcb_model.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/finish_flex_pcb_model.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/finish_sheet_metal_model",
+      "title": "Finish Sheet Metal Model",
+      "pages": [
+        "/Content/PartStudio/finish_sheet_metal_model.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/finish_sheet_metal_model.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/flex_pcb_model",
+      "title": "Flex PCB Model",
+      "pages": [
+        "/Content/PartStudio/flex_pcb_model.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/flex_pcb_model.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/frame",
+      "title": "Frame",
+      "pages": [
+        "/Content/PartStudio/frame.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/frame.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/frame_trim",
+      "title": "Frame Trim",
+      "pages": [
+        "/Content/PartStudio/frame_trim.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/frame_trim.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/gusset",
+      "title": "Gusset",
+      "pages": [
+        "/Content/PartStudio/gusset.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/gusset.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/helix",
+      "title": "Helix",
+      "pages": [
+        "/Content/PartStudio/helix.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/helix.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/hole",
+      "title": "Hole",
+      "pages": [
+        "/Content/PartStudio/hole.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/hole.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/hole_table",
+      "title": "Hole Table",
+      "pages": [
+        "/Content/PartStudio/hole_table.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/hole_table.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/input_propagation",
+      "title": "Input propagation",
+      "pages": [
+        "/Content/PartStudio/input_propagation.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/input_propagation.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/inspection_table",
+      "title": "Inspection table",
+      "pages": [
+        "/Content/PartStudio/inspection_table.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/inspection_table.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/intersection_curve",
+      "title": "Intersection Curve",
+      "pages": [
+        "/Content/PartStudio/intersection_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/intersection_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/isocline",
+      "title": "Isocline",
+      "pages": [
+        "/Content/PartStudio/isocline.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/isocline.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/isoparametric_curve",
+      "title": "Isoparametric Curve",
+      "pages": [
+        "/Content/PartStudio/isoparametric_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/isoparametric_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/loft",
+      "title": "Loft",
+      "pages": [
+        "/Content/PartStudio/loft.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/loft.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/managing_configurations",
+      "title": "Managing Configurations",
+      "pages": [
+        "/Content/PartStudio/managing_configurations.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/managing_configurations.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/mate_connector",
+      "title": "Mate Connector",
+      "pages": [
+        "/Content/PartStudio/mate_connector.htm"
+      ],
+      "kind": "reference",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/mate_connector.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/mirror",
+      "title": "Mirror",
+      "pages": [
+        "/Content/PartStudio/mirror.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/mirror.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/mixed_modeling",
+      "title": "Mixed Modeling",
+      "pages": [
+        "/Content/PartStudio/mixed_modeling.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/mixed_modeling.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/model_based_definition",
+      "title": "Model-Based Definition (MBD)",
+      "pages": [
+        "/Content/PartStudio/model_based_definition.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/model_based_definition.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/modify_fillet",
+      "title": "Modify Fillet",
+      "pages": [
+        "/Content/PartStudio/modify_fillet.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/modify_fillet.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/move_boundary",
+      "title": "Move Boundary",
+      "pages": [
+        "/Content/PartStudio/move_boundary.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/move_boundary.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/move_face",
+      "title": "Move Face",
+      "pages": [
+        "/Content/PartStudio/move_face.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/move_face.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/mutual_trim",
+      "title": "Mutual Trim",
+      "pages": [
+        "/Content/PartStudio/mutual_trim.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/mutual_trim.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/offset_curve",
+      "title": "Offset Curve",
+      "pages": [
+        "/Content/PartStudio/offset_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/offset_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/offset_surface",
+      "title": "Offset Surface",
+      "pages": [
+        "/Content/PartStudio/offset_surface.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/offset_surface.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/part_studio_and_assembly_configurations",
+      "title": "Part Studio and Assembly Configurations",
+      "pages": [
+        "/Content/PartStudio/part_studio_and_assembly_configurations.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/part_studio_and_assembly_configurations.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/part_studios",
+      "title": "Part Studios",
+      "pages": [
+        "/Content/PartStudio/part_studios.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/part_studios.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/pattern",
+      "title": "Circular Pattern",
+      "pages": [
+        "/Content/PartStudio/circular_pattern.htm",
+        "/Content/PartStudio/linear_pattern.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/circular_pattern.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/plane",
+      "title": "Plane",
+      "pages": [
+        "/Content/PartStudio/plane.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/plane.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/projected_curve",
+      "title": "Projected Curve",
+      "pages": [
+        "/Content/PartStudio/projected_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/projected_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/query_variable",
+      "title": "Query Variable",
+      "pages": [
+        "/Content/PartStudio/query_variable.htm"
+      ],
+      "kind": "metadata",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/query_variable.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/replace_face",
+      "title": "Replace Face",
+      "pages": [
+        "/Content/PartStudio/replace_face.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/replace_face.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/revolve",
+      "title": "Revolve",
+      "pages": [
+        "/Content/PartStudio/revolve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/revolve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/rib",
+      "title": "Rib",
+      "pages": [
+        "/Content/PartStudio/rib.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/rib.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/routing_curve",
+      "title": "Routing Curve",
+      "pages": [
+        "/Content/PartStudio/routing_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/routing_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/ruled_surface",
+      "title": "Ruled Surface",
+      "pages": [
+        "/Content/PartStudio/ruled_surface.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/ruled_surface.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_bend",
+      "title": "Sheet Metal Bend",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_bend.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_bend.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_bend_relief",
+      "title": "Sheet Metal Bend Relief",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_bend_relief.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_bend_relief.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_corner",
+      "title": "Sheet Metal Corner",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_corner.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_corner.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_corner_break",
+      "title": "Sheet Metal Corner Break",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_corner_break.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_corner_break.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_flange",
+      "title": "Sheet Metal Flange",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_flange.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_flange.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_form",
+      "title": "Sheet Metal Form",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_form.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_form.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_hem",
+      "title": "Sheet Metal Hem",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_hem.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_hem.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_jog",
+      "title": "Sheet Metal Jog",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_jog.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_jog.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_joint",
+      "title": "Sheet Metal Modify Joint",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_joint.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_joint.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_loft",
+      "title": "Sheet Metal Loft",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_loft.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_loft.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_make_joint",
+      "title": "Sheet Metal Make Joint",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_make_joint.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_make_joint.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_model",
+      "title": "Sheet Metal Model",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_model.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_model.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_tab",
+      "title": "Sheet Metal Tab",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_tab.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_tab.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sheet_metal_table",
+      "title": "Sheet Metal Table and Flat View",
+      "pages": [
+        "/Content/PartStudio/sheet_metal_table.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sheet_metal_table.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/shell",
+      "title": "Shell",
+      "pages": [
+        "/Content/PartStudio/shell.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/shell.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/split",
+      "title": "Split",
+      "pages": [
+        "/Content/PartStudio/split.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/split.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/surface_modeling",
+      "title": "Surface Modeling",
+      "pages": [
+        "/Content/PartStudio/surface_modeling.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/surface_modeling.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/sweep",
+      "title": "Sweep",
+      "pages": [
+        "/Content/PartStudio/sweep.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/sweep.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/tag",
+      "title": "Tag",
+      "pages": [
+        "/Content/PartStudio/tag.htm"
+      ],
+      "kind": "metadata",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/tag.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/thicken",
+      "title": "Thicken",
+      "pages": [
+        "/Content/PartStudio/thicken.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/thicken.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/transform",
+      "title": "Transform",
+      "pages": [
+        "/Content/PartStudio/transform.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/transform.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/trim_curve",
+      "title": "Trim Curve",
+      "pages": [
+        "/Content/PartStudio/trim_curve.htm"
+      ],
+      "kind": "feature",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/trim_curve.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/variable",
+      "title": "Variable",
+      "pages": [
+        "/Content/PartStudio/variable.htm"
+      ],
+      "kind": "metadata",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/variable.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/variable_table",
+      "title": "Variable Table (Part Studio)",
+      "pages": [
+        "/Content/PartStudio/variable_table.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/variable_table.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "PartStudio/visibility_conditions",
+      "title": "Visibility Conditions",
+      "pages": [
+        "/Content/PartStudio/visibility_conditions.htm"
+      ],
+      "kind": "concept",
+      "domain": "PartStudio",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/PartStudio/visibility_conditions.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/arc",
+      "title": "3 Point Arc",
+      "pages": [
+        "/Content/Sketch/3_point_arc.htm",
+        "/Content/Sketch/arc_tangent.htm",
+        "/Content/Sketch/center_point_arc.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/3_point_arc.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/automatic_inferencing",
+      "title": "Automatic Inferencing",
+      "pages": [
+        "/Content/Sketch/automatic_inferencing.htm"
+      ],
+      "kind": "concept",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/automatic_inferencing.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/bezier",
+      "title": "Bezier",
+      "pages": [
+        "/Content/Sketch/bezier.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/bezier.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/circle",
+      "title": "3 Point Circle",
+      "pages": [
+        "/Content/Sketch/3_point_circle.htm",
+        "/Content/Sketch/center_point_circle.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/3_point_circle.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/coincident",
+      "title": "Coincident",
+      "pages": [
+        "/Content/Sketch/coincident.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/coincident.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/concentric",
+      "title": "Concentric",
+      "pages": [
+        "/Content/Sketch/concentric.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/concentric.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/conic",
+      "title": "Conic",
+      "pages": [
+        "/Content/Sketch/conic.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/conic.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/construction",
+      "title": "Construction",
+      "pages": [
+        "/Content/Sketch/construction.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/construction.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/curvature",
+      "title": "Curvature",
+      "pages": [
+        "/Content/Sketch/curvature.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/curvature.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/dimension",
+      "title": "Dimension",
+      "pages": [
+        "/Content/Sketch/dimension.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/dimension.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/ellipse",
+      "title": "Ellipse",
+      "pages": [
+        "/Content/Sketch/ellipse.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/ellipse.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/elliptical-arc",
+      "title": "Elliptical Arc",
+      "pages": [
+        "/Content/Sketch/elliptical_arc.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/elliptical_arc.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/equal",
+      "title": "Equal",
+      "pages": [
+        "/Content/Sketch/equal.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/equal.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/extend",
+      "title": "Extend",
+      "pages": [
+        "/Content/Sketch/extend.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/extend.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/fix",
+      "title": "Fix",
+      "pages": [
+        "/Content/Sketch/fix.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/fix.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/flow",
+      "title": "Flow",
+      "pages": [
+        "/Content/Sketch/flow.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/flow.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/horizontal",
+      "title": "Horizontal",
+      "pages": [
+        "/Content/Sketch/horizontal.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/horizontal.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/insert_dwg_or_dxf",
+      "title": "Insert DXF or DWG",
+      "pages": [
+        "/Content/Sketch/insert_dwg_or_dxf.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/insert_dwg_or_dxf.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/insert_image",
+      "title": "Insert Image",
+      "pages": [
+        "/Content/Sketch/insert_image.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/insert_image.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/intersection",
+      "title": "Intersection",
+      "pages": [
+        "/Content/Sketch/intersection.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/intersection.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/line",
+      "title": "Line",
+      "pages": [
+        "/Content/Sketch/line.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/line.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/midpoint",
+      "title": "Midpoint",
+      "pages": [
+        "/Content/Sketch/midpoint.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/midpoint.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/midpoint_line",
+      "title": "Midpoint Line",
+      "pages": [
+        "/Content/Sketch/midpoint_line.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/midpoint_line.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/normal",
+      "title": "Normal",
+      "pages": [
+        "/Content/Sketch/normal.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/normal.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/offset",
+      "title": "Offset",
+      "pages": [
+        "/Content/Sketch/offset.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/offset.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/parallel",
+      "title": "Parallel",
+      "pages": [
+        "/Content/Sketch/parallel.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/parallel.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/pattern",
+      "title": "Circular Sketch Pattern",
+      "pages": [
+        "/Content/Sketch/sketch_circular_pattern.htm",
+        "/Content/Sketch/sketch_linear_pattern.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_circular_pattern.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/perpendicular",
+      "title": "Perpendicular",
+      "pages": [
+        "/Content/Sketch/perpendicular.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/perpendicular.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/pierce",
+      "title": "Pierce",
+      "pages": [
+        "/Content/Sketch/pierce.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/pierce.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/point",
+      "title": "Point",
+      "pages": [
+        "/Content/Sketch/point.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/point.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/polygon",
+      "title": "Circumscribed Polygon",
+      "pages": [
+        "/Content/Sketch/circumscribed_polygon.htm",
+        "/Content/Sketch/inscribed_polygon.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/circumscribed_polygon.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/rectangle",
+      "title": "Aligned Rectangle",
+      "pages": [
+        "/Content/Sketch/aligned_rectangle.htm",
+        "/Content/Sketch/center_point_rectangle.htm",
+        "/Content/Sketch/corner_rectangle.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/aligned_rectangle.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_basics",
+      "title": "Sketch Basics",
+      "pages": [
+        "/Content/Sketch/sketch_basics.htm"
+      ],
+      "kind": "concept",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_basics.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_chamfer",
+      "title": "Sketch Chamfer",
+      "pages": [
+        "/Content/Sketch/sketch_chamfer.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_chamfer.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_fillet",
+      "title": "Sketch Fillet",
+      "pages": [
+        "/Content/Sketch/sketch_fillet.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_fillet.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_mirror",
+      "title": "Sketch Mirror",
+      "pages": [
+        "/Content/Sketch/sketch_mirror.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_mirror.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_split",
+      "title": "Sketch Split",
+      "pages": [
+        "/Content/Sketch/sketch_split.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_split.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_tools",
+      "title": "Sketch Tools",
+      "pages": [
+        "/Content/Sketch/sketch_tools.htm"
+      ],
+      "kind": "concept",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_tools.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/sketch_transform",
+      "title": "Transform Sketch",
+      "pages": [
+        "/Content/Sketch/sketch_transform.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/sketch_transform.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/slot",
+      "title": "Slot",
+      "pages": [
+        "/Content/Sketch/slot.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/slot.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/spline",
+      "title": "Spline",
+      "pages": [
+        "/Content/Sketch/spline.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/spline.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/spline_control_point",
+      "title": "Spline Control Point",
+      "pages": [
+        "/Content/Sketch/spline_control_point.htm"
+      ],
+      "kind": "entity",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/spline_control_point.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/symmetric",
+      "title": "Symmetric",
+      "pages": [
+        "/Content/Sketch/symmetric.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/symmetric.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/tangent",
+      "title": "Tangent",
+      "pages": [
+        "/Content/Sketch/tangent.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/tangent.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/text",
+      "title": "Text",
+      "pages": [
+        "/Content/Sketch/text.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/text.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/trim",
+      "title": "Trim",
+      "pages": [
+        "/Content/Sketch/trim.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/trim.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/troubleshooting_sketch_geometry",
+      "title": "Troubleshooting Sketch Geometry",
+      "pages": [
+        "/Content/Sketch/troubleshooting_sketch_geometry.htm"
+      ],
+      "kind": "concept",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/troubleshooting_sketch_geometry.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/use",
+      "title": "Use",
+      "pages": [
+        "/Content/Sketch/use.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/use.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/vertical",
+      "title": "Vertical",
+      "pages": [
+        "/Content/Sketch/vertical.htm"
+      ],
+      "kind": "constraint",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/vertical.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/working_with_constraints",
+      "title": "Working with Constraints",
+      "pages": [
+        "/Content/Sketch/working_with_constraints.htm"
+      ],
+      "kind": "concept",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/working_with_constraints.htm",
+      "confidence": "doc-explicit"
+    },
+    {
+      "id": "Sketch/wrap",
+      "title": "Wrap",
+      "pages": [
+        "/Content/Sketch/wrap.htm"
+      ],
+      "kind": "sketch-tool",
+      "domain": "Sketch",
+      "onshapeUrl": "https://cad.onshape.com/help/Content/Sketch/wrap.htm",
+      "confidence": "doc-explicit"
+    }
+  ]
+}
