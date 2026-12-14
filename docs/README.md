@@ -50,6 +50,12 @@
 | [architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md](./architecture/FEATURE-TREE-ARCHITECTURE-2026-12-12.md) | 特征树闭环：VS-C0/SK/EX/TR/PS/AI/QA 与验收 |
 | [superpowers/specs/phase1-task-registry.json](./superpowers/specs/phase1-task-registry.json) | 机器可读任务登记册（canonical 46/330/19；M15 为叠加层） |
 | [superpowers/specs/phase1-decisions.json](./superpowers/specs/phase1-decisions.json) | 决策/待办门登记 |
+| [architecture/A0-SLOT-HANDOVER-INDEX-2026-12-14.md](./architecture/A0-SLOT-HANDOVER-INDEX-2026-12-14.md) | **A0 槽位 25 任务交接总表（登记）**：taskId→交付物/阻塞/证据映射（25/25）、7 brief 覆盖、按角色后续动作；认领/开工授权待 Owner；非冻结/非发布/非法律意见 |
+| [architecture/A0-STF-001-ROLE-PROFILES-2026-12-14.md](./architecture/A0-STF-001-ROLE-PROFILES-2026-12-14.md) | **STF-001 提案（E0；registry `listed`）**：19/19 槽角色画像 + P-SUP-01..09 补充包设计；待 Owner 确认，非批准/非排期/非人事任命 |
+| [architecture/A0-STF-002-KPI-CAPACITY-MODEL-2026-12-14.md](./architecture/A0-STF-002-KPI-CAPACITY-MODEL-2026-12-14.md) | **STF-002 提案（E0；`listed`）**：19+9 KPI 表、容量场景（S19/S21/S8/S4）、瓶颈表与重算规则；待 Owner 确认，非工期/非预算承诺 |
+| [architecture/A0-STF-003-COST-LICENSE-BUDGET-2026-12-14.md](./architecture/A0-STF-003-COST-LICENSE-BUDGET-2026-12-14.md) | **STF-003 提案（E0；`listed`）**：预算科目/计费口径/许可预算单列/采购触发；全部未询价/未批准，无金额/供应商价格 |
+| [architecture/A0-STF-004-DEPENDENCY-SCHEDULE-PROCUREMENT-2026-12-14.md](./architecture/A0-STF-004-DEPENDENCY-SCHEDULE-PROCUREMENT-2026-12-14.md) | **STF-004 提案（E0；`listed`）**：LB-0..LB-5 依赖波次、资源负载、采购/许可里程碑；L0–L21 唯一执行顺序（W 仅标签）；不承诺日期 |
+| [architecture/A0-DEFERRED-SECURITY-REGISTER-2026-12-14.md](./architecture/A0-DEFERRED-SECURITY-REGISTER-2026-12-14.md) | **SEC-006/007/009 延期登记（仅登记；deferred-by-P17）**：不排产、不计完成度；不改变 Gate |
 
 ## 3. 架构、契约与决策
 
@@ -104,6 +110,20 @@
 | [architecture/ADR-SOLVERCORE-2026-12-12.md](./architecture/ADR-SOLVERCORE-2026-12-12.md) | SolverCore 模块边界/接口/后端/许可 |
 | [architecture/SOLVERCORE-INTERFACE-FREEZE-PROPOSAL-2026-12-12.md](./architecture/SOLVERCORE-INTERFACE-FREEZE-PROPOSAL-2026-12-12.md) | NS-001..012 接口冻结提案（未冻结） |
 | [architecture/AIRR-EVALUATOR-2026-12-12.md](./architecture/AIRR-EVALUATOR-2026-12-12.md) | Evaluator v2/多输出/undo 设计 |
+| [architecture/A0-CONTRACT-VERSION-TRAIN-REGISTER-2026-12-14.md](./architecture/A0-CONTRACT-VERSION-TRAIN-REGISTER-2026-12-14.md) | **X-001 版本列车/冻结/配对状态登记（登记；非冻结/非发布）**：1.85→1.95 列车表（CCB 签字事实与 freezeStatus 分列）、D-192=C 双状态、1.92 回滚对不存在；列车定义为治理提议 |
+| [architecture/A0-NATIVE-INTERFACE-DELIVERY-MATRIX-2026-12-14.md](./architecture/A0-NATIVE-INTERFACE-DELIVERY-MATRIX-2026-12-14.md) | **X-002 Native 接口交付矩阵（登记；接口未冻结）**：116 exports/39 ops/`interfaceVersion 2` 基线、编译期+运行时握手、稳定错误码、交付/provenance 要求；provenance pin 未闭合、X-07 仍 open |
+| [architecture/A0-HUB-REST-CONTRACT-ALIGNMENT-2026-12-14.md](./architecture/A0-HUB-REST-CONTRACT-ALIGNMENT-2026-12-14.md) | **X-003 Hub REST 契约对齐矩阵（登记；API 未冻结）**：6 份官方 Hub 规格 + 1 份自生成 RPC 规格、3 个官方 client 封装、本地 Hub 基线；逐端点差异未执行（A0+H1） |
+| [architecture/A0-MCP-SCHEMA-G1-STUB-FRAMEWORK-2026-12-14.md](./architecture/A0-MCP-SCHEMA-G1-STUB-FRAMEWORK-2026-12-14.md) | **X-007 MCP schema G1 stub 框架（仅 G1 框架；未生成/未冻结/未启用）**：工具身份/唯一 manifest 引用/HITL/零写/审计；shadow manifest `frozen 0/21`；G2 前置（C-001+C-009+21/21）未达成 |
+| [architecture/A0-SOLVERCORE-X-006-FREEZE-STATUS-REGISTER-2026-12-14.md](./architecture/A0-SOLVERCORE-X-006-FREEZE-STATUS-REGISTER-2026-12-14.md) | **X-006 SolverCore 冻结状态登记（登记；非冻结/非实现）**：X-006a 接口 v0 / X-006b 后端交付冻结两段；SolverCore 不存在、接口未冻结；NS-009 未闭合 |
+| [architecture/A0-PAIRED-RELEASE-MATRIX-PLAN-2026-12-14.md](./architecture/A0-PAIRED-RELEASE-MATRIX-PLAN-2026-12-14.md) | **X-008 发布配对矩阵计划（只出计划；非发布）**：shared→backend→web、native→backend、Hub/WA/BFF 配对；manifest/SBOM/签名/独立 QA/Legal 缺口与 1.92 回滚对不存在 |
+| [architecture/A0-ONSHAPE-REGISTRY-X-010A-POLICY-2026-12-14.md](./architecture/A0-ONSHAPE-REGISTRY-X-010A-POLICY-2026-12-14.md) | **X-010a Onshape registry schema/身份策略 v0（登记；行内容未冻结/未和解）**：interfaceId 规则、字段矩阵、evidenceStatus 冻结禁令、NR-001..010 框架；X-010b 待 C-001 |
+| [architecture/A0-ACIS-LICENSE-MODULE-DISPOSITION-REGISTER-2026-12-14.md](./architecture/A0-ACIS-LICENSE-MODULE-DISPOSITION-REGISTER-2026-12-14.md) | **X-005/LGL-001 ACIS 许可/模块处置 Register v0.1（工程侧登记；Legal 未确认；非授权/非法律意见）**：Modeler+Polyhedra 授权基础、使用类别（工程口径）、逐模块处置、门禁与稳定码、版本化规则 |
+| [architecture/A0-UNAUTHORIZED-CAPABILITY-DISPOSITION-MATRIX-2026-12-14.md](./architecture/A0-UNAUTHORIZED-CAPABILITY-DISPOSITION-MATRIX-2026-12-14.md) | **LGL-002 未授权能力逐项处置矩阵 v0.1（工程侧登记；Legal 未确认）**：全部条目“拒绝（未获书面结论）”；不接线、不进 conformance、结论版本化 |
+| [architecture/A0-LGL-003-NODS-DISPOSITION-AND-RELEASE-REJECT-2026-12-14.md](./architecture/A0-LGL-003-NODS-DISPOSITION-AND-RELEASE-REJECT-2026-12-14.md) | **LGL-003 NODS 处置登记（仅登记；Legal 未确认）**：3 处原文引用、候选 `prohibited-until-legal`、release/packaging 硬拒绝目标规则；NODS 定义待提供、自动硬拒绝未接线 |
+| [architecture/A0-LGL-004-GPL-ONPREM-POSTURE-2026-12-14.md](./architecture/A0-LGL-004-GPL-ONPREM-POSTURE-2026-12-14.md) | **LGL-004 GPL/LGPL/on-prem 姿态登记（工程侧姿态；Legal 未确认；非许可结论）**：分发形态×后端×链接方式×义务矩阵；libslvs 仅纯云 SaaS、on-prem/客户端红线；D10 不豁免 P0-09 |
+| [architecture/A0-LGL-005-COMMERCIAL-FALLBACK-AND-PROCUREMENT-PATH-2026-12-14.md](./architecture/A0-LGL-005-COMMERCIAL-FALLBACK-AND-PROCUREMENT-PATH-2026-12-14.md) | **LGL-005 商业兜底与采购路径登记（登记；未询价/未选型/未承诺）**：ACIS InterOp/HOOPS/OCCT/D-Cubed/ODA/Ansatz 候选、触发条件、预算科目占位；无价格、不承诺采购 |
+| [architecture/A0-LGL-006-COMPLIANCE-EVIDENCE-RELEASE-GATE-REVIEW-2026-12-14.md](./architecture/A0-LGL-006-COMPLIANCE-EVIDENCE-RELEASE-GATE-REVIEW-2026-12-14.md) | **LGL-006 合规证据/发布门/复审机制登记（登记；Legal/QA 未签；release 仍 blocked）**：现存门证明边界、发布等级 L0–L4 草案（`proposed`）、发布候选扫描清单、复审 triggers |
+| [architecture/R1-DECISION-STATUS-REGISTER-2026-12-14.md](./architecture/R1-DECISION-STATUS-REGISTER-2026-12-14.md) | **A-C0 R1 决策状态登记（全部待决；非批准/非签字/非冻结）**：R1-2/R1-3/R1-4 的 26 条 D-R12/D-R13/D-R14；1.96/1.97 仅提案；CCB-20261214-002/003/004 为 Proposed |
 
 ## 4. 能力、证据与质量
 
@@ -135,6 +155,10 @@
 | [evidence/VERSION-UNIFICATION-2026-12-13.md](./evidence/VERSION-UNIFICATION-2026-12-13.md) | **1.94 版本统一执行记录（本地；† 本机执行）**：私有 backend local main fast-forward + build + reason matrix 19/19；公开 shared→editor→viewer→web 生产构建通过；shared 1.94.0；运行镜像/Hub/native/ACIS 未对齐；未推送/未发布 |
 | [evidence/KNOWN-ISSUES-2026-12-13.md](./evidence/KNOWN-ISSUES-2026-12-13.md) | 已知问题登记（2026-12-13）：纯 Bottom 视图客户端面拾取回退可能解析平行顶面（Edge 预热缺失）；test-only 用 dev 观测面 + resolveFaceRef 规避；SP6 owner，**OPEN，产品未修** |
 | [evidence/S5-SEED-PILOT-E2E-2026-12-13.md](./evidence/S5-SEED-PILOT-E2E-2026-12-13.md) | **S5 v2 seed e2e pilot（test-only，单次绿色）**：`sketch-face-plane.spec.ts` 迁移（`0dcf747c42` 共 6 个测试资产：helper/单测/spec/config/runner/tsconfig）；2 passed/1.1m，pilot 61.3s；plate 4 线/7 约束/400 mm²/体积 1999.9999999999998，face frame z=5/+Z、1 圆/2 约束/体积 2056.5468 vs 2056.549；full-pin refs deep-equal、冷重开保持、transport 0 V1 草图写；**仅 1/111 spec，非隔离栈/fresh DB、candidate gates operator 声明、单次运行/无独立 QA，不解除 S5 BLOCKED** |
+| [evidence/A0-ITWIN-FORK-SYNC-AND-REBUILD-REGISTER-2026-12-14.md](./evidence/A0-ITWIN-FORK-SYNC-AND-REBUILD-REGISTER-2026-12-14.md) | **X-004 iTwin fork 同步/重建登记（E0/E1；登记）**：2026-09-22/23/26、10-03 同步台账 + 2026-12-13 本机构建行；构建顺序/editor 收编/lockfile 规则；历史引用非本批复测，viewer `dist` 专项未执行 |
+| [evidence/A0-SEC-004-SECRET-SCAN-2026-12-14.md](./evidence/A0-SEC-004-SECRET-SCAN-2026-12-14.md) | **SEC-004 密钥扫描证据（E1；限定范围）**：公开工作树只读扫描（ripgrep + release hygiene ci），范围内无高危命中、1 项待复核 + waiver 债务；未扫描私有仓/secret store/CI secrets/镜像/git 历史，非全平台结论/非 QA |
+| [parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md](./parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md) | **PAR-001 矩阵基线与行处置登记（E0；登记；非证据/非 `supported`）**：C0 147/147 + C002 48/48 = 195 行 disposition/owner/证据目标（JSON 见 `a0-par-001-row-disposition-register-2026-12-14.json`）；120 项标“需完整 AIRR”；未改生成物 |
+| [parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md](./parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md) | **PAR-005 能力账本变更控制规则（E0/E1；规则登记；账本仍 `full=0`）**：evidenceId 规则/升级降级/override/verify 边界；append-only 空台账（JSON）；evidenceId 未机器强制 |
 
 ## 5. 研究、规格与参考
 
@@ -156,6 +180,8 @@
 | [operations/](./operations/) | 备份/恢复、DR、PITR、完整性、发布边缘 |
 | [RELEASE-backend-20261214-r1a.md](./RELEASE-backend-20261214-r1a.md) | 最新公开预览候选（1.95.0 R1-1a；Pre-release；无 SBOM/签名/独立 QA，非生产） |
 | [RELEASE-backend-20261129b.md](./RELEASE-backend-20261129b.md) | 上一公开预览（1.85.0；本候选回滚目标） |
+| [operations/A0-SEC-004-SECRET-AND-CONFIG-HYGIENE-2026-12-14.md](./operations/A0-SEC-004-SECRET-AND-CONFIG-HYGIENE-2026-12-14.md) | **SEC-004 密钥/配置卫生（E0/E1；登记；非生产就绪声明）**：配置变量 schema（敏感级/默认策略/来源/生产限制）、日志脱敏 gap、扫描范围；release 路径无明文默认以 release 门证据为准 |
+| [operations/A0-SEC-004-SECRET-ROTATION-RUNBOOK-2026-12-14.md](./operations/A0-SEC-004-SECRET-ROTATION-RUNBOOK-2026-12-14.md) | **SEC-004 密钥轮换 runbook 草案（E0；未演练/未执行）**：类别级密钥清单、生命周期、轮换触发与相对周期、双写→切换→吊销→验证→回滚；非批准政策 |
 
 ## 7. 历史与清理
 
