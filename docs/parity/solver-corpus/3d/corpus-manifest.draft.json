@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "solver-corpus-manifest/draft",
+  "taskId": "Q-003",
+  "status": "skeleton",
+  "corpusStatus": "not-collected",
+  "phase1Status": "listed-blocked",
+  "corpusVersion": null,
+  "executed": false,
+  "benchmark": {
+    "status": "not-collected",
+    "values": null
+  },
+  "cases": [],
+  "notes": "Q-003 3D solver 语料/基准骨架（draft/skeleton/not-collected）。registry 验收：corpus；3D 语料/基准；版本化（phase1-task-registry.json L6968）；notes：阻塞：NS-005/006 未实现；无实测；10 Mate/4 Relations 语料未建（L6973）。当前 0 条已采集、未执行、无数值门槛；10 Mate（Fastened、Revolute、Slider、Planar、Cylindrical、Pin Slot、Ball、Parallel、Tangent、Width）与 4 Relations（Gear、Rack and Pinion、Screw、Linear）语义来源为未冻结草案；断言待 CCB/ARB 冻结后填写。非证据、非冻结、非签收。"
+}
