@@ -4,6 +4,8 @@
 >
 > **当前阶段**：任务理清 + 目标架构（Proposed）。**Owner 2026-12-12 已决单轨收敛：SketchDesign v2-only 产品路线 + RPC 1.92 下限（ADR-FT-08 / CCB-20261212-002 / X-40 / X-41；旧 v1 草图文档只读、不迁移；无 v2 写路径的工具在补齐前禁用；V1 wire 删除另立 S5 breaking/major；实现按 S1–S6；S3 web 路由已合入（cfda415e/c5752d54/8bbb1c7a），静态门通过、真栈 e2e 未执行）。** **7 个 ADR/冻结包已条件批准（Owner/ARB/CCB signed by chenjinxian under X-39；CCB-20261212-001 Conditional Approved；冻结矩阵 §2.4 architecture conditional；interface/schema 未冻结）；VS-0 spec 已建、typecheck/list/lint 通过，但 true-stack 预检 BLOCKED（契约/MS 产物/Hub fresh-DB/native digest）；M15 无 E2/E3 证据；v1 wire 仍在但产品写路径 fail-closed（S5 BLOCKED），契约源码 1.94.0（2.0 WIP 分支未合并）；S4 补齐计划/S5 退役 ADR 已建（Proposed）；Owner 已批准部分 AIRR/ADR 文档方向，但无独立 CCB/ARB/G2 冻结、无发布（CCB-20261212-002 为单人签署的产品路线记录）；Gate 不变。** 团队派工见 `architecture/PROJECT-TEAM-ASSIGNMENT-2026-12-12.md`。**2026-12-13 第四轮 Owner 指令：架构统一/单一命名/直接重构优先；见 [ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13](./architecture/ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md) 与 [FEATURE-AUDIT-AND-TEAM-PLAN-2026-12-13](./architecture/FEATURE-AUDIT-AND-TEAM-PLAN-2026-12-13.md)。**
 >
+> **2026-12-14 状态**：R1-1a/1.95.0 已合入公开 `main` 并发布公开预览候选 `backend-20261214-r1a`（GitHub **Pre-release**；四镜像同 tag；无 SBOM/签名/独立 QA、无 1.92 回滚对，不得用于生产；见 [RELEASE-backend-20261214-r1a.md](./RELEASE-backend-20261214-r1a.md)）。团队统一以 `main` 为代码基线；能力账本 full=0，S4c/S4d/S4f/S5 未闭合。
+>
 > **2026-12-12 清理**：保留当前规则/架构/派工/当前 AIRR 卷与目录/当前 ADR/能力矩阵/研究/运维/证据模板；清理约 551 篇历史 ADR、旧 AIRR、旧状态/审计/证据、superpowers 计划稿和旧 release notes（另 3 个旧 JSON）。删除记录见 [HISTORY.md](./HISTORY.md)。
 
 ---
@@ -147,7 +149,8 @@
 | [ITWINJS_CORE_MODIFICATIONS.md](./ITWINJS_CORE_MODIFICATIONS.md) | fork/native 修改台账 |
 | [WEBHOOK_CONFIG.md](./WEBHOOK_CONFIG.md) | Webhook 配置 |
 | [operations/](./operations/) | 备份/恢复、DR、PITR、完整性、发布边缘 |
-| [RELEASE-backend-20261129b.md](./RELEASE-backend-20261129b.md) | 保留的最新预览发布说明 |
+| [RELEASE-backend-20261214-r1a.md](./RELEASE-backend-20261214-r1a.md) | 最新公开预览候选（1.95.0 R1-1a；Pre-release；无 SBOM/签名/独立 QA，非生产） |
+| [RELEASE-backend-20261129b.md](./RELEASE-backend-20261129b.md) | 上一公开预览（1.85.0；本候选回滚目标） |
 
 ## 7. 历史与清理
 
