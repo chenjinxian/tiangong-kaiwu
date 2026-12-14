@@ -137,7 +137,7 @@ gate `G2/G5（未开始）`（L2660-2682，L2673-2674，notes L2676“NS-008=3D 
 | DOF | 逐 mate 局部相对自由集、组合后全局 DOF 语义、欠约束/过约束语义（不写数值，语义见 ADR-MAP-12 L120-135） | ADR-MAP-12 L120-135、L174-177、L198-200 |
 | offset | 带长度/角度量纲的 offset；单位错误拒绝 | ADR-MAP-12 L100、L146-148 |
 | limits | `limitsState` 开关；inactive/atMin/atMax/violated 报告；不得静默 clamp；min>max/未知 DOF 拒绝 | ADR-MAP-12 L101-107、L146-148 |
-| grounded | grounded 集合与 grounded 修正；grounded 与 mate 组合 | 提案 L105-106、L111-113；ADR-MAP-12 L165 |
+| grounded | grounded 集合与 grounded 修正；grounded 与 mate 组合 | 提案 L105-106、L111-113；ADR-MAP-12 L69（每个求解岛须有 grounded occurrence 或显式参考系）、L163（IR `occurrences[]` 的 grounded 注释） |
 | connector | occurrence-qualified MateConnectorRef；Tangent 用几何 Query；Width 用 role-labelled auxiliary refs；无 head fallback | ADR-MAP-12 L104-119、L140-145 |
 | 收敛 | 收敛/迭代/残差诊断字段与失败语义（无数值门槛） | 提案 L111-113、L289-291；ADR-MAP-12 L173-177 |
 | 多解 | 多解/欠定分支诊断与确定性重放（相同确定性键） | 提案 L254-255、L257-265；ADR-MAP-12 L194-197 |

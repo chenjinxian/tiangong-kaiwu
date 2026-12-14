@@ -99,18 +99,18 @@ solver 语料/清单/schema；无实测；无 benchmark 数值；数值门槛 op
 
 ---
 
-## 5. 规模梯度（只引 H-04；数值门槛未定（AP-11））
+## 5. 规模梯度（H-04 同源引用；数值门槛未定（AP-11））
 
 `docs/architecture/AIRR-SKETCH-BLOCKER-RESOLUTION-2026-12-12.md` L77（H-04）记录的最小语料与
 测量方法为逐字：“小：20 实体/30 约束；中：100 实体/200 约束；region 边界 ≤200/≤2000 点；
 iters/时间/内存/DOF”，并明确“**数值门槛不伪造**”“**数值门槛 — OWNER/CCB DECISION REQUIRED
 （AP-11）**”（L77、L103）。“修订后 AIRR §11”（`docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md`
-L842-853）同样将各项数值标注“数值 TBD”，由 P-16/NS-007 与 CCB 定。
+L842-853，为 H-04 同一来源的修订后 AIRR 引用）同样将各项数值标注“数值 TBD”，由 P-16/NS-007 与 CCB 定。
 
 - 上述梯度仅作为**最小语料规模/测量方法**的引用；**不是** benchmark 门槛，也**不是**已采集规模。
 - **数值门槛未定（AP-11）**；在 Owner/CCB 裁决前，本文与配套 JSON **不得**填写任何性能/收敛/
   资源数值或通过标准。
-- 性能/规模指标的报告格式见提案 L238-251 与 §7 L287-289，仅为提议。
+- 性能/规模指标的报告格式见提案 §7（L287-291：NS-007/NS-008 语料类别；L294：benchmark 门槛/指标由 P-16/CCB 定）与 `docs/architecture/ADR-SOLVERCORE-2026-12-12.md` L251（性能行：规模/迭代/时间/内存/确定性；门槛由 P-16/CCB 定），仅为提议。
 
 ---
 

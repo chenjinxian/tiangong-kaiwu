@@ -6,7 +6,7 @@
   "evidenceLevel": "E0",
   "status": "Q1 工程侧交付（E0）；C-002 48 行逐行处置与证据登记；非证据/非签收/非发布",
   "sources": {
-    "lineCountMethod": "LF 字节数（与 wc -l 一致）",
+    "lineCountMethod": "LF 字节数（与 wc -l 一致；C0/C002 JSON 无尾换行）",
     "sha256Method": "sha256 of file bytes（LF/CRLF 原样）",
     "par001Json": {
       "path": "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json",

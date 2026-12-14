@@ -252,12 +252,23 @@
     "evidenceIdRows": 0,
     "notEvidencedRows": 195,
     "notEvidencedBreakdown": {
-      "c0Rows": 147,
+      "c0CoveredRows": 141,
+      "c0DispositionOnlyRows": 6,
       "c002CoveredRows": 41,
       "c002DispositionOnlyRows": 7
     },
-    "evidenceTargetApplicableRows": 188,
-    "dispositionOnlyRows": 7,
+    "evidenceTargetRequiredRows": 182,
+    "evidenceTargetRequiredBreakdown": {
+      "c0CoveredRows": 141,
+      "c002CoveredRows": 41
+    },
+    "dispositionOnlyRows": 13,
+    "dispositionOnlyBreakdown": {
+      "c0Rows": 6,
+      "c0Detail": "excluded 4 + deferred 1 + out-of-scope 1",
+      "c002Rows": 7,
+      "c002Detail": "excluded 3 + out-of-scope 4"
+    },
     "evidenceCoverageRatio": "0/195（0.0%）",
     "e2e3ParityEvidence": 0,
     "osLiveRecords": 0,
@@ -265,7 +276,7 @@
     "ledgerEvidenceCountedAsParityRowEvidence": false,
     "productSliceE2E3Counted": 0,
     "productSliceNote": "docs/evidence/ 的 S4B/S4F/S5 等为产品切片/真栈执行记录，自述非 Onshape live/1:1、非独立 QA、无 evidenceId、无逐行 C0/C002 映射（S4B-PRODUCT-E3-2026-12-13.md:3-6；S4B-PRODUCT-E2-2026-12-13.md:3-4；S4F-TRUE-STACK-E2-RPC-2026-12-12.md:3-8；S5-BATCH1-E2E-2026-12-13.md:3-4），不计入 0/195 覆盖率，不得用于行证据或能力升级。",
-    "note": "全量 195 行均无 evidenceId；拆分：C0 147 + C002 covered 41 = 188 为需证据目标但 not-evidenced；C002 7 行为 disposition-only（excluded 3 + out-of-scope 4；非 gap、不适用证据目标），计入 195 的“无 evidenceId”总数并单列。covered/gap 0/catalog-only 不是证据或完成度。"
+    "note": "全量 195 行均无 evidenceId；拆分：需证据目标 182 = C0 covered 141 + C002 covered 41（均 not-evidenced）；disposition-only 13 = C0 6（excluded 4 + deferred 1 + out-of-scope 1）+ C002 7（excluded 3 + out-of-scope 4；非 gap、不适用证据目标）；13 行计入 195 的“无 evidenceId”总数并单列。covered/gap 0/catalog-only 不是证据或完成度。"
   },
   "noUnsupportedClaimScan": {
     "scanDate": "2026-12-14",
@@ -750,7 +761,7 @@
     {
       "acceptancePoint": "证据覆盖",
       "section": "§3（coverage）",
-      "result": "覆盖率 0/195（0.0%）；evidenceIdRows 0；notEvidencedRows 195；E2/E3 parity 0；OS-LIVE 0；产品切片 E2/E3 不计入"
+      "result": "覆盖率 0/195（0.0%）；evidenceIdRows 0；notEvidencedRows 195（需证据目标 182 + disposition-only 13）；E2/E3 parity 0；OS-LIVE 0；产品切片 E2/E3 不计入"
     },
     {
       "acceptancePoint": "无 unsupported 声明",

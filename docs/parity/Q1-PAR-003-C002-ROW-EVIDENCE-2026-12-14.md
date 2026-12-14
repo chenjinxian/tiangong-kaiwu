@@ -69,9 +69,10 @@
   （`docs/evidence/S4B-PRODUCT-E3-2026-12-13.md:3-7`、`docs/evidence/S4B-PRODUCT-E2-2026-12-13.md:3-8`、
   `docs/evidence/S5-BATCH1-E2E-2026-12-13.md:3-5`）明示不是 Onshape live/1:1、不是独立 QA、不是发布，
   无 evidenceId、不映射 C-002 行，不得计入覆盖率。
-- 依赖侧无逐行证据闭环：registry notes 记录包级收窄 B-C6→B-003、B-150..B-157 且“未执行/未采集”
-  （`phase1-task-registry.json:8959,8965`）；B-003/B-150..B-157/NS-005/006/008/X-003 的运行结果、
-  E1/E2/E3 证据在树内不存在。
+- 依赖侧无逐行证据闭环：registry dependencies 记 `PAR-001、P-14、B-003、B-150..B-157、NS-005/006/008、X-003`
+  （`phase1-task-registry.json:8959`；其中 P-14 源文件不在当前树，仅为依赖引用、不可在当前树核对）；notes
+  记录包级收窄 B-C6→B-003、B-150..B-157 且“未执行/未采集”（`:8965`）；B-003/B-150..B-157/NS-005/006/008/X-003
+  的运行结果、E1/E2/E3 证据在树内不存在。
 - 证据独立性规则：由 Q1 或独立 runner 执行/复核，实现者不得自证
   （`docs/dispatch/2026-12-14/SLOT-Q1.md:40-48`；`docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:24-26,213-221`）；
   本次 Q1 未执行任何测试/构建/真栈。

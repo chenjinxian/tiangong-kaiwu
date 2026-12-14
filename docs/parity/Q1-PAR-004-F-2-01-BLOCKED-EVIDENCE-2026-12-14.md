@@ -65,7 +65,7 @@
 
 | # | 缺口 | 事实（文件:行） |
 |---:|---|---|
-| 1 | 无 blocked-evidence 专用的 范围/期限/责任人/不宣称 aligned 字段 | schema 仅有 `summary`（L95-99）与 `notes`（L126-129）；无 scope/deadline/responsibleRole/claimsNotMade 字段；`additionalProperties:false`（L7）不允许附加自定义字段 |
+| 1 | 无 blocked-evidence 专用字段（无范围/期限/责任人/不宣称 aligned 专用字段；可承载说明的自由文本仅有 `summary`/`notes`） | schema 可承载说明的自由文本仅有 `summary`（L95-99）与 `notes`（L126-129）；无 scope/deadline/responsibleRole/claimsNotMade 字段；`additionalProperties:false`（L7）不允许附加自定义字段 |
 | 2 | `status:"blocked-evidence"` 仍受 required 采集元数据约束 | required 含 `evidenceId/rowId/status/types/capturedAt/capturedBy/environment/privateArtifactRef/summary`（L8-18）；blocked-evidence 只追加 `blockedReason`（L162-169），不豁免 `capturedAt`/`privateArtifactRef`；对 `not-collected` 的 blocked-evidence 若按现 schema 提交将需要填写不存在的采集元数据，存在造假风险 |
 | 3 | 标识正则与 enum | `evidenceId` `^OS-LIVE-[A-Za-z0-9-]+-[0-9]{2}$`（L20-23）；`rowId` 可表 `F-2-01`（L24-27）；`status` enum 含 `blocked-evidence`（L28-37）；`blockedReason` enum permission/rate-limit/session/mobile-only/doc-missing/other（L118-121）；blocked-evidence 强制 blockedReason（L162-169） |
 

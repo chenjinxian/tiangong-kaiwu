@@ -29,7 +29,7 @@
 | `docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md` | §1.3 L131-148；§8.4 L491-500；PR-02 L714；OD-14 L744 | `509a57a8fd522bbc31f7a8e5181fff39c33dacd20464d54cc525f4e6cb6cac34` |
 | `docs/architecture/AIRR-EXTRUDE-BLOCKER-RESOLUTION-2026-12-12.md` | BLK-02 L45；PR-02 L62；未采集 L98；不宣称 L110-111 | `aa64eef641c241f83d5f3a5a8079848e6fb1210ee2f91a2c9e5bc5a6a50fa7a1` |
 | `docs/superpowers/specs/phase1-decisions.json` | gateSnapshot L6-26；D-NOFINE-01 L102-132；D-R0-EX-01 L513-540；D-LEDGER-01 L827-857 | `5ef1454066b26a0a7d4aaba142e7423aee81d536614d1d6d3f0a6580f3ba450c` |
-| `docs/superpowers/specs/phase1-task-registry.json` | 330 行；PAR-004 L8973-8995；PAR-006 L9021-9043；C-001 L5012-5034；C-002 L5036-5053 | `55458176d26efb87b103c5a870abf73cc5d235c9134f47b533864539f4ea94b6` |
+| `docs/superpowers/specs/phase1-task-registry.json` | 330 任务行；PAR-004 L8973-8995；PAR-006 L9021-9043；C-001 L5012-5034；C-002 L5036-5053 | `55458176d26efb87b103c5a870abf73cc5d235c9134f47b533864539f4ea94b6` |
 | `docs/parity/onshape-evidence-record.schema.json` | evidenceId 正则 L20-23；status enum L28-37；blockedReason L118-121；blocked-evidence required L162-169 | `7ead1c22c05d60c1e6e37aee27253d37623064cfe5ee8b72aa9800e58e315e74` |
 
 **其他只读引用（未计文件哈希）**：`docs/parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md:15-31,75-87,119-126`；`docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md:45-58,118-141`；`docs/parity/STATUS-DEFINITIONS.md:20-39`；`docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:14-37,43-75`；`docs/HISTORY.md:74`；`docs/parity/README.md:23-24`；`docs/architecture/A0-SLOT-HANDOVER-INDEX-2026-12-14.md:143,163`；`docs/evidence/S4-S5-GATE-MATRIX-2026-12-12.md`；`docs/evidence/S4B-PRODUCT-E2-2026-12-13.md:3-4`；`docs/evidence/S4B-PRODUCT-E3-2026-12-13.md:3-6`；`docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md:3-8`；`docs/evidence/S5-BATCH1-E2E-2026-12-13.md:3-4`；`scripts/parity/lib/capability-ledger.mjs:17`；`scripts/parity/build-onshape-w0b-checklist.mjs:16-20,48-49`。
@@ -59,7 +59,7 @@
 
 ### 2.1 哈希复算（ID 清单）
 
-| 项 | 期望值（PAR-001 §4.1，L119-126） | Q1 复算 | 结果 |
+| 项 | 期望值（PAR-001 §4 第 1 条，L119-126） | Q1 复算 | 结果 |
 |---|---|---|---|
 | C0 ID 清单 SHA-256（字典序，`\n` 连接） | `83c3311877d615f169f2d040b6f1f46f42a3193fe7cec02f8ee9e406b5044bbc` | 同左 | 一致 |
 | C002 ID 清单 SHA-256 | `ed09a4686a75b4f9f1141a76c6f5467befa55571e5808e0a31d8e96f5fb1fe40` | 同左 | 一致 |
@@ -76,9 +76,9 @@
 | 总行数 | **195** | C0 147 + C002 48 |
 | 有 `evidenceId` 的行 | **0** | C0/C002 行无 `evidenceId` 字段；PAR-001 登记无 `evidenceId`；账本 136 行无 `evidenceId` 字段 |
 | 证据覆盖率 | **0/195（0.0%）** | 0 ÷ 195 |
-| `not-evidenced` 行 | **195** | 全量 195 行均无 `evidenceId`；拆分：C0 **147** + C002 covered **41** = **188** 为需证据目标但 `not-evidenced`；C002 **7** 行为 `disposition-only`（excluded 3 + out-of-scope 4；非 gap、不适用证据目标），计入 195 的“无 evidenceId”总数、单列说明 |
+| `not-evidenced` 行 | **195** | 全量 195 行均无 `evidenceId`；拆分：需证据目标 **182** = C0 covered **141** + C002 covered **41**（均 `not-evidenced`）；`disposition-only` **13** = C0 **6**（excluded 4 + deferred 1 + out-of-scope 1）+ C002 **7**（excluded 3 + out-of-scope 4；非 gap、不适用证据目标）；13 行计入 195 的“无 evidenceId”总数、单列说明 |
 | E2/E3 parity 证据 | **0** | 无独立 runner 的逐行 parity E2/E3 记录；`AIRR-VOLUME-INDEX-2026-12-12.md:58` 记“已执行 E0–E4 证据 0” |
-| `OS-LIVE-*` 证据记录 | **0** | 当前树无符合 `onshape-evidence-record.schema.json` 的 `OS-LIVE-*` 记录文件；仅 registry L8984 验收原文、schema 正则（L22/L124）与旧 ADR pointer 提及 |
+| `OS-LIVE-*` 证据记录 | **0** | 当前树无符合 `onshape-evidence-record.schema.json` 的 `OS-LIVE-*` 记录文件；例如 registry L8984 验收原文、schema 正则（L22/L124）与旧 ADR pointer 提及 |
 | 账本 `evidence` 非空行 | 24/136 | `evidence` 为私有/测试指针数组，不是行级 `evidenceId`；账本 136 与 195 非 1:1（PAR-005 §4 #1/#6），**不得**计为 parity 行证据 |
 | 产品切片 E2/E3 文档计入 parity 覆盖 | **0** | 见下 |
 
@@ -86,7 +86,7 @@
 
 - `S4B-PRODUCT-E3-2026-12-13.md:3-6` 自述“**不是 Onshape live/1:1、不是 artifact-mode、不是隔离栈/fresh DB、不是独立 QA、不是发布**”；
 - `S4B-PRODUCT-E2-2026-12-13.md:3-4` 自述“不是 E3、不是 Onshape live/1:1、不是 artifact-mode、不是独立 QA、不是发布”；
-- `S4F-TRUE-STACK-E2-RPC-2026-12-12.md:3-8` 自述“release artifact-mode、人类 QA 未完成；不是产品启用、不是能力 supported/full、不是发布”；
+- `S4F-TRUE-STACK-E2-RPC-2026-12-12.md:3-8` 自述“release artifact-mode、人类 QA 未完成；……不是产品启用、不是能力 supported/full、不是发布”（删节号处省略“不是 S4f 完成、”）；
 - `S5-BATCH1-E2E-2026-12-13.md:3-4` 自述“不是 S5 完成、不是 V1 wire 删除、不是全部 spec 迁移、不是独立 QA、不是发布”。
 
 这些文档**无 `evidenceId`**、**无逐行 C0/C002 行映射**、**自述非独立 QA**，因此不计入 0/195 覆盖率，也不能用作任何 C0/C002 行的证据或能力升级依据（`STATUS-DEFINITIONS.md:20-39`；`EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:14-37,200-207`）。
@@ -128,7 +128,7 @@
 
 ## 5. 差异清单（D-01..D-15）
 
-> D-01..D-09 逐条引用 `A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md` §4（L117-127）；D-10..D-15 为本次审计补充。`status` 使用既定状态词（`pending-decision` 待决策/确认；`not-evidenced` 未取证；`not-collected` 未采集；`disposition` 说明性/已按既有处置）。**全部差异未关闭**。
+> D-01..D-09 逐条引用 `A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md` §4（L117-127）；D-10..D-15 为本次审计补充。`status` 使用既定状态词（`pending-decision` 待决策/确认；`not-evidenced` 未取证；`not-collected` 未采集；`disposition` 说明性/已按既有处置）。**`disposition` ≠ 已关闭**（仅为口径说明，不表示差异已解决）；**全部差异未关闭**。
 
 | ID | 差异（摘要） | 事实与证据（文件:行） | 状态 | 责任角色 | 关闭判据 |
 |---|---|---|---|---|---|
@@ -205,7 +205,7 @@
 | 验收点 | 本文对应 | 结论 |
 |---|---|---|
 | 报告含 147+48 计数 | §2（147+48=195；含 registry/non-registry、scope、AIRR 120/27、6+7、账本 136、overrides/overlay） | 已提供并逐项复算一致 |
-| 证据覆盖 | §3（0/195；E2/E3 parity 0；OS-LIVE 0；产品切片不计入说明） | 覆盖率 0/195（0.0%）；无证据行；产品切片 E2/E3 不计入 |
+| 证据覆盖 | §3（0/195；需证据目标 182 + disposition-only 13；E2/E3 parity 0；OS-LIVE 0；产品切片不计入说明） | 覆盖率 0/195（0.0%）；182/13 均无 evidenceId；产品切片 E2/E3 不计入 |
 | 无 unsupported 声明 | §4（方法/结果/局限；9 文件扫描；C0/C002 `supported` 0 次；账本/overrides 命中均为 `unsupported*` 子串；PAR-001 为否定文字） | 所扫描文件中未发现 `supported`/`full` 状态值或肯定断言；不宣称穷尽 |
 | 差异可追溯 | §5（D-01..D-15；逐条事实/证据文件:行/状态/责任角色/关闭判据；D-01..D-09 引 PAR-005 §4） | 15 条差异均已列并附文件:行；全部未关闭 |
 | Owner 确认/整改项 | §6（R-01..R-11；角色+判据；无日期/人名） | 已列角色与关闭判据；全部 pending/待确认（未代签） |

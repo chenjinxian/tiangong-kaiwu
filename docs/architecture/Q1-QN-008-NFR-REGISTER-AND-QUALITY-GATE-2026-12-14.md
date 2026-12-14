@@ -38,7 +38,7 @@
 | 脱敏/日志 gap | R-SEC-004-02 产品日志脱敏未实现/未验证；`redactSecrets` 仅 benchmark 报告 | `docs/operations/A0-SEC-004-SECRET-AND-CONFIG-HYGIENE-2026-12-14.md:130-152`（`:141`）、`:184` |
 | 数据分类 | 模型/身份/日志分类与保护；日志缺统一 requestId/redact、需 PII 策略与保留期 | `docs/research/lubancad-architecture-assessment/09-INDUSTRIAL-TARGET-ARCHITECTURE.md:234-249` |
 | 公私边界 | 公共仓只写脱敏/类别/相对路径；原始证据在受控区 | `docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:225-237` |
-| 状态词/口径 | `covered`/`gap 0`/`catalog-only`/`approx` 不是 `supported`/`full` | `docs/parity/README.md:43`；`docs/parity/STATUS-DEFINITIONS.md:20-29` |
+| 状态词/口径 | `covered`/`gap 0`/`catalog-only`/`approx` 不是 `supported`/`full` | `docs/parity/README.md:43`；`docs/parity/STATUS-DEFINITIONS.md:20-50`（`approx` 在 `:48-50`） |
 
 **当前结论（事实）**：当前树无 NFR 登记表、无质量门定义文档、无红测试统一登记、无质量看板规格；QN-001..007 全部为 `listed` 规划候选（未实现）；性能数值全部 `TBD-BM`，**不得由 QN-008 填数**。
 
@@ -106,10 +106,11 @@
 | `not-evidenced` / `not-collected` | 未执行或未采集 | 不得读作通过 |
 | `PASS` | 仅当实际执行 + 满足验收 + 独立 runner/Q1 签收 | 本文件无任何 PASS 声明 |
 | `FAIL` | 实际执行但断言失败 | 必附 `redTestIds`、错误码/日志 |
-| `BLOCKED` / `blocked-evidence` | 依赖/环境/定义阻塞，无法执行 | 必附阻塞原因；不得用 skip 变绿 |
+| `BLOCKED` / `blocked-evidence` | 依赖/环境/定义阻塞，无法执行 | 必附阻塞原因与 `redTestIds`；不得用 skip 变绿 |
 | `RED` | 红测试未关闭（`redTestIds` 非空） | 显式登记；不得隐藏（`EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:29-30`、`:65`、`:204`） |
+| `NOT-RUN` | 未执行（未运行） | 必填 `redTestIds`（无则显式 `none`）；不得当作 PASS（`q1-evidence-record.schema.json:297-299`） |
 
-- `result` 字段只用 `PASS`/`FAIL`/`BLOCKED`（`EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:67`）；`RED` 由 `redTestIds` 表达；`TBD-BM` 不是结果，只是门槛未定。
+- `result` 采用 Q-006 记录的枚举 `PASS`/`FAIL`/`BLOCKED`/`RED`/`NOT-RUN`（`docs/evidence/q1-evidence-record.schema.json:297-299`；`Q1-EVIDENCE-REGISTRATION-RULES-2026-12-14.md:119`；模板 `:67` 定义 `PASS`/`FAIL`/`BLOCKED`，`RED` 用于红测试登记 `:29-30`）；`RED`/`BLOCKED` 必须带 `redTestIds`（无则显式 `["none"]`，模板 `:65`）；`NOT-RUN` 表示未执行，不得当作 PASS；`TBD-BM` 不是结果，只是门槛未定。
 - 本文件只定义状态词，不产生任何 PASS/FAIL 记录。
 
 ### 2.3 只出 Gate 建议包，不作 Gate 结论
@@ -204,7 +205,7 @@
 - P-12/P-16 源文件不在当前树，门槛/性能数值未在当前树可核对；
 - Q-006 证据台账未建立（`:7042`、`:7045`）；
 - X-009 `listed-blocked`（独立 runner/真栈未排期：`:6874`、`:6877`）；
-- 无任何已执行/签收的 E0–E4 证据；无红测试统一登记工具。
+- 无已登记/签收的 evidenceId（台账 `entries:[]`）；既有执行记录未按模板登记/签收；无红测试统一登记工具。
 
 **重开条件**：
 1. 证据台账/登记规则建立（Q-006）并可被看板读取。

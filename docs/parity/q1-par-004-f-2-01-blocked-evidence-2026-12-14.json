@@ -92,7 +92,7 @@
     "gaps": [
       {
         "gap": "缺少 blocked-evidence 专用的 范围/期限/责任人/不宣称 aligned 字段",
-        "detail": "schema 只有 summary（L95-99）与 notes（L126-129）；无 scope/deadline/responsibleRole/claimsNotMade 专用字段；且 additionalProperties:false（L7）不允许附加自定义字段。",
+        "detail": "无 blocked-evidence 专用字段（无范围/期限/责任人/不宣称 aligned 专用字段）；可承载说明的自由文本仅有 summary（L95-99）/notes（L126-129）；且 additionalProperties:false（L7）不允许附加自定义字段。",
         "ref": "docs/parity/onshape-evidence-record.schema.json:7,95-99,126-129"
       },
       {

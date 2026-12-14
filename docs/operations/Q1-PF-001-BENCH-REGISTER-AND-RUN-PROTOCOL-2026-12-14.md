@@ -94,7 +94,7 @@
 | BM-R01..R03 | PF-006 可靠性与回归门校准 | 3 | 标题给出区间；范围待确认（候选见 `Q1-PF-006-RELIABILITY-REGRESSION-GATE-CALIBRATION-2026-12-14.md`） | `not-registered` / `TBD-BM` |
 | **合计** | — | **36** | **10 + 8 + 11 + 4 + 3 = 36** | 全 `not-registered` / `TBD-BM` |
 
-来源：PF-002 `phase1-task-registry.json:8782,8792`（10/10）；PF-003 `:8806,8816`（8/8）；PF-004 `:8830,8840`（11/11）；PF-005 `:8854,8864`（4/4）；PF-006 `:8878,8888`（3/3）；PF-001 notes `:8773`（36 BM/36 PT 全 `TBD-BM`）。
+来源：PF-002 `phase1-task-registry.json:8782,8792`（10 项；验收原文 10/10）；PF-003 `:8806,8816`（8 项；验收原文 8/8）；PF-004 `:8830,8840`（11 项；验收原文 11/11）；PF-005 `:8854,8864`（4 项；验收原文 4/4）；PF-006 `:8878,8888`（3 项；验收原文 3/3）；PF-001 notes `:8773`（36 BM/36 PT 全 `TBD-BM`）。
 
 > **36 PT 定义**：当前树**不存在**逐项 ID/定义（无 PT-01..PT-36 的文本来源）。**不得假定 36 PT 与 36 BM 一一映射**；PT 登记模板见 PF-006 文档，状态为“待 Owner/ARB 确认”。
 
@@ -163,7 +163,7 @@
 | 资源命名与 HITL | 仅 `bench-` / `bench-cold-open-*` 前缀可删；`--yes` 确认 | `args.mjs:253-263`、`:265-269`；`COLD-OPEN-BENCHMARK.md:298-299` |
 | 新进程 | 每个样本一个全新 Node 进程；cold 模式另用全新本地 briefcase 缓存（不清 OS 页缓存/DNS/网络缓存） | `COLD-OPEN-BENCHMARK.md:24-28`、`:64-70`；`scripts/bench/run.mjs:1-13` |
 | 正确性门 | 6 条：运行前后 Hub head/target 与 manifest 一致；每个样本 ends at target；head 不变；每样本 `ok:true`；无 fatal blocker | `COLD-OPEN-BENCHMARK.md:74-85` |
-| 阻断码 | `NATIVE_RUNTIME_UNAVAILABLE`、`AUTH_CREDENTIALS_MISSING`、`HUB_*`、`BASELINE_*`、`NATIVE_PREPARE_FAILED`、`PREPARE_TIME_BUDGET_EXCEEDED`、`CHECKPOINT_ARM_UNAVAILABLE`、`BASELINE_CHECKPOINT_MISSING`、`NATIVE_TARGET_MISMATCH`、`FIXTURE_TARGET_MISMATCH`、`RUN_TIME_BUDGET_EXCEEDED`、`SAMPLE_TIMEOUT`/`SAMPLE_NO_RESULT`、`REPORT_INVALID` | `COLD-OPEN-BENCHMARK.md:320-337` |
+| 阻断码（摘录；完整见 `:320-337`） | `NATIVE_RUNTIME_UNAVAILABLE`、`NATIVE_HOST_START_FAILED`（`:325`）、`AUTH_CREDENTIALS_MISSING`、`HUB_*`、`BASELINE_*`、`NATIVE_PREPARE_FAILED`、`PREPARE_TIME_BUDGET_EXCEEDED`、`CHECKPOINT_ARM_UNAVAILABLE`、`BASELINE_CHECKPOINT_MISSING`、`NATIVE_TARGET_MISMATCH`、`FIXTURE_TARGET_MISMATCH`、`RUN_TIME_BUDGET_EXCEEDED`、`SAMPLE_TIMEOUT`/`SAMPLE_NO_RESULT`、`REPORT_INVALID` | `COLD-OPEN-BENCHMARK.md:320-337` |
 | 报告 schema | `report.json` schema `bench.cold-open.report.v1`；另出 `report.md`；报告不含口令/令牌/API key/SAS 签名 | `COLD-OPEN-BENCHMARK.md:30-31`、`:301-318`；`scripts/bench/lib/report.mjs:14`、`:207-232` |
 | 判定 | 报告 verdict 仅 `pass` / `fail` / `blocked`；`pass` 要求 `correctness.pass` 且无 blockers | `report.mjs:16`、`:44-108`、`:190-192` |
 | 模板证据字段 | E2/E3 需 `evidenceId/commitSha/bundleHash/freezeHashes/interfaceVersion/nativeAddonDigest/environment/composeProject/ports/volumes/seed/workers/commands/testIds/redTestIds/logs/trace/runner/signer/result/...` | `docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:41-74` |

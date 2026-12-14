@@ -122,7 +122,7 @@ TBD-BM ──(真实运行 + Q1 签收)──▶ proposed（候选值提案） �
 2. **相对退化阈值另行批准**：绝对目标与相对退化阈值是两条独立审批，不随之一并生效（`phase1-task-registry.json:8888`）。
 3. **RED/BLOCKED 显式**：失败/跳过/阻塞必须登记 `redTestIds` 与原因；不得隐藏或用 skip 变绿（`EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:29-30`、`:65`、`:204`）。
 4. **版本化**：任何门槛/候选修订 append-only，旧版本保留；不得就地改数。
-5. **不伪造**：`phase1-task-registry.json:8893`“不伪造”；`COLD-OPEN-BENCHMARK.md:361-362`、`:441`“no fake latency emitted”同类纪律。
+5. **不伪造**：`phase1-task-registry.json:8893`“不伪造”；`COLD-OPEN-BENCHMARK.md:441`“no fake latency emitted”同类纪律（`:361-362` 为另一句“reported unsupported rather than fabricated”）。
 
 ### 3.2 当前状态
 

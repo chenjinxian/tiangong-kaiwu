@@ -63,7 +63,7 @@
 | 阈值常量 | 文件内硬编码 `SCROLL_P95_MS_MAX`、`EDITOR_FIRST_FRAME_MS_MAX`（数值不复述；**非 Owner 批准的 BM 阈值**） | `perf.spec.ts:46-49` |
 | 分位法 | 排序后 `ceil(p/100*n)-1` 序位法 | `perf.spec.ts:82-87` |
 | 证据目录 | 写仓外 `.superpowers/sdd/.../perf-samples/run-<时间戳>/`（可用 `PERF_EVIDENCE_DIR` 改向）；**证据目录不入库** | `perf.spec.ts:31-35`、`:55-80` |
-| 缺口 | 未使用 Playwright trace；未使用 `PerformanceObserver`（仅 rAF）；不覆盖树交互/长任务/视口帧时间；阈值未按 PF-001/PF-006 校准；**旧文件通过 ≠ PF-005 通过** | 本表对照 `:1-36`、`:408-438` |
+| 缺口 | 未使用 Playwright trace；未使用 `PerformanceObserver`，计时以 rAF 为主（`perf.spec.ts:150,157` 另用 `performance.getEntriesByType('navigation'/'resource')`）；不覆盖树交互/长任务/视口帧时间；阈值未按 PF-001/PF-006 校准；**旧文件通过 ≠ PF-005 通过** | 本表对照 `:1-36`、`:150-157`、`:408-438` |
 
 ### 2.2 `luban-cad/apps/web/e2e/multibody-perf.spec.ts`（opt-in）
 
