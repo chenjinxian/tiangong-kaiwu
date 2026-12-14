@@ -1,0 +1,193 @@
+{
+  "schemaVersion": "q1-par-004-blocked-evidence/1",
+  "generatedAt": "2026-12-14",
+  "taskId": "PAR-004",
+  "slot": "Q1",
+  "evidenceLevel": "Live 参考证据（非产品 E2）；本次交付为 E0 工程侧草案（0 条 live 证据）",
+  "status": "Q1 工程侧登记（E0；blocked-evidence 草案；未获 Owner 书面签收；非 live 证据）",
+  "rowRef": {
+    "taskId": "PAR-004",
+    "w0bId": "F-2-01",
+    "c0RowId": "PartStudio/extrude",
+    "registryLine": 8973,
+    "registryLines": "8973-8995",
+    "currentState": "not-collected",
+    "phase1Status": "listed-blocked",
+    "registryAcceptance": "`OS-LIVE-F-2-01-*` 证据或书面 blocked-evidence（范围/期限/责任人/不宣称 aligned）；不伪造；公开仓只写 pointer",
+    "registryEvidenceLevel": "Live 参考证据（非产品 E2）",
+    "registryDependencies": "PAR-001、W0-B 队列、AIRR-Extrude PR-02、Legal/live 访问",
+    "registryNotes": "未采集（`not-collected`）；live 访问/合规限制",
+    "c0Row": {
+      "scope": "covered",
+      "evidenceStatus": "live-required",
+      "evidenceRef": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md:99；docs/parity/c0-capability-traceability-matrix.json（row id PartStudio/extrude）"
+    },
+    "ledgerRefs": [
+      {
+        "id": "feature.extrude",
+        "status": "partial",
+        "evidence": []
+      },
+      {
+        "id": "ui.extrude",
+        "status": "partial",
+        "evidence": []
+      }
+    ],
+    "note": "`covered` 是规划覆盖，不是证据；`evidenceStatus=live-required` 不是 live 证据；账本 `partial` + `evidence: []`。"
+  },
+  "blockedEvidenceDraft": {
+    "draftStatus": "draft-pending-owner-signoff",
+    "scope": "F-2-01 Extrude live 采集范围（按 W0-B F-2-01 FOCUS 文本：创建类型/结果操作/六端条件（Blind/UpToNext/UpToFace/UpToPart/UpToVertex/ThroughAll）/第二方向/薄壁/拔模/merge scope/target body/预览/失败/树/body）",
+    "scopeSource": "scripts/parity/build-onshape-w0b-checklist.mjs:48-49（F-2-01 FOCUS 文本）；W0 队列原件不在当前树（docs/HISTORY.md:74），不得引用已删除路径作为存在工件",
+    "scopeCategories": [
+      "创建类型",
+      "结果操作",
+      "六端条件（Blind/UpToNext/UpToFace/UpToPart/UpToVertex/ThroughAll）",
+      "第二方向",
+      "薄壁",
+      "拔模",
+      "merge scope",
+      "target body",
+      "预览/失败/树/body"
+    ],
+    "deadline": "未定（待 Owner 确认；不写具体日期）",
+    "responsibleRoles": [
+      {
+        "role": "Owner",
+        "responsibility": "书面签收 blocked-evidence（写明范围、不宣称 1:1/aligned、最迟关闭时点、责任人）；当前 pending（尚未取得书面签收）"
+      },
+      {
+        "role": "QA/Q1",
+        "responsibility": "登记与复核；不代替 Owner 签字"
+      },
+      {
+        "role": "live 访问合规角色（Legal/受控负责人）",
+        "responsibility": "live 访问/合规限制的书面结论（如适用）；当前未取得书面结论"
+      }
+    ],
+    "claimsNotMade": [
+      "不宣称 1:1",
+      "不宣称 aligned",
+      "不宣称 supported/full",
+      "blocked-evidence 签收本身不是 live 证据",
+      "不宣称 F-2-01 live 已采集/已 reviewed/已 accepted",
+      "不宣称 feature.extrude / ui.extrude 已完成或已升级（仍 partial、evidence []）"
+    ],
+    "blockedReasonCandidates": [
+      "permission",
+      "other"
+    ],
+    "blockedReasonRule": "按 docs/parity/onshape-evidence-record.schema.json:118-121 enum（permission / rate-limit / session / mobile-only / doc-missing / other）；registry notes 记 live 访问/合规限制（phase1-task-registry.json:8989），对应 permission 候选；最终 enum 值由 Owner 书面结论确定；本草案不选最终值、不提交为 schema 记录",
+    "registrationTargets": [
+      "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md §12.1 PR-02（当前 `not-collected`；未满足）",
+      "本 Q1 登记：docs/parity/q1-par-004-f-2-01-blocked-evidence-2026-12-14.json 与同批 MD",
+      "W0 队列登记：原件不在当前树（docs/HISTORY.md:74），不引用已删除路径，不把已删除过程稿当存在工件"
+    ],
+    "publicPointerRule": "公开仓只写 pointer/类别级；原始截图/DOM/几何 oracle 留私有证据区；不写私有路径/账号/密钥",
+    "futureLiveEvidenceIdPattern": "OS-LIVE-F-2-01-NN（schema 正则 ^OS-LIVE-[A-Za-z0-9-]+-[0-9]{2}$，见 onshape-evidence-record.schema.json:20-23；未来采集才可登记，当前无）"
+  },
+  "schemaGap": {
+    "schemaFile": "docs/parity/onshape-evidence-record.schema.json",
+    "gaps": [
+      {
+        "gap": "缺少 blocked-evidence 专用的 范围/期限/责任人/不宣称 aligned 字段",
+        "detail": "schema 只有 summary（L95-99）与 notes（L126-129）；无 scope/deadline/responsibleRole/claimsNotMade 专用字段；且 additionalProperties:false（L7）不允许附加自定义字段。",
+        "ref": "docs/parity/onshape-evidence-record.schema.json:7,95-99,126-129"
+      },
+      {
+        "gap": "status=blocked-evidence 仍受 required 采集元数据约束",
+        "detail": "required 列出 evidenceId/rowId/status/types/capturedAt/capturedBy/environment/privateArtifactRef/summary（L8-18）；allOf 对 blocked-evidence 只追加 blockedReason（L162-169），不豁免 capturedAt/privateArtifactRef；对 not-collected 的 blocked-evidence，按现有 schema 提交将需要填写不存在的采集时间与私有产物引用，存在造假风险。",
+        "ref": "docs/parity/onshape-evidence-record.schema.json:8-18,162-169"
+      },
+      {
+        "gap": "evidenceId / rowId / blockedReason 约束",
+        "detail": "evidenceId 正则 ^OS-LIVE-[A-Za-z0-9-]+-[0-9]{2}$（L20-23）；rowId 正则含 F-[0-9]+(-[0-9]{2})?（L24-27）可表 F-2-01；status enum 含 blocked-evidence（L28-37）；blocked-evidence 强制 blockedReason enum（L118-121, L162-169）。",
+        "ref": "docs/parity/onshape-evidence-record.schema.json:20-37,118-121,162-169"
+      }
+    ],
+    "recommendation": "后续由 schema owner/CCB 决定是否新增 blocked-evidence 专用可选字段并澄清 required；本任务不修改 schema，不提交任何 OS-LIVE 记录。",
+    "notChanged": "本任务未修改 docs/parity/onshape-evidence-record.schema.json"
+  },
+  "sources": [
+    {
+      "path": "docs/superpowers/specs/phase1-task-registry.json",
+      "lines": "8973-8995",
+      "fact": "PAR-004 定义：title/acceptance（L8984）/evidenceLevel（L8985）/phase1Status listed-blocked（L8986）/dependencies（L8983）/notes 未采集 not-collected 与 live 访问/合规限制（L8989）。"
+    },
+    {
+      "path": "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md",
+      "lines": "131-148",
+      "fact": "§1.3 live 证据单一裁决：F-2-01 当前 not-collected；批准前完成 live 采集或 Owner 书面签收 blocked-evidence（明确范围、不得宣称 1:1/aligned、最迟关闭时点与责任人，并在 PR-02 登记）；当前两项均未满足，PR-02 未关闭；Owner 2026-12-12 文档批准不关闭 PR-02。"
+    },
+    {
+      "path": "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md",
+      "lines": "491-500",
+      "fact": "§8.4 发布门：live 证据不在本门另设第二套口径，以 §1.3 单一裁决为准。"
+    },
+    {
+      "path": "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md",
+      "lines": "509-510,680-681,714,744",
+      "fact": "§9 Onshape live 证据未采集、PR-02 未满足、无 blocked-evidence 签收（L509-510）；§11 不宣称 F-2-01 live 已采集或 Owner 已签收 blocked-evidence（L680-681）；§12.1 PR-02 当前 not-collected 未满足、建议裁决方 Owner + QA、最迟关闭时点 AIRR 批准前（L714）；§12.2 OD-14（L744）。"
+    },
+    {
+      "path": "docs/architecture/AIRR-EXTRUDE-BLOCKER-RESOLUTION-2026-12-12.md",
+      "lines": "45,62,98,110-111",
+      "fact": "BLK-02 单一裁决（L45）；PR-02 当前 not-collected、未满足（L62）；未采集 F-2-01 live 证据（L98）；不宣称 F-2-01 live 已采集或 blocked-evidence 已签收（L110-111）。"
+    },
+    {
+      "path": "docs/superpowers/specs/phase1-decisions.json",
+      "lines": "513-540",
+      "fact": "D-R0-EX-01：PENDING_EVIDENCE（L537）；选 B — Owner 书面签收 blocked-evidence，须写明范围、不宣称 1:1/aligned、最迟关闭时点、责任人，在 PR-02/W0-B 登记（L516）；0 条 live 证据、签收本身不是 live 证据（L521）；PAR-004 仍 not-collected、feature.extrude/ui.extrude 仍 partial、无 1:1/aligned 宣称（L520）；pendingGates 含 Owner+QA 书面签收 pending、W0 队列/PAR-004 登记 pending（L524-529）。"
+    },
+    {
+      "path": "docs/parity/onshape-evidence-record.schema.json",
+      "lines": "7,8-18,20-37,95-99,118-121,126-129,162-169",
+      "fact": "additionalProperties:false（L7）；required 含 capturedAt/capturedBy/environment/privateArtifactRef 等（L8-18）；evidenceId/rowId 正则与 status enum（L20-37）；summary/notes（L95-99,126-129）；blockedReason enum（L118-121）；blocked-evidence 强制 blockedReason（L162-169）。"
+    },
+    {
+      "path": "docs/HISTORY.md",
+      "lines": "74",
+      "fact": "W0 过程稿（含 ONSHAPE-1TO1-W0-QUEUE-2026-12-08.md 等）已清理；不得作为当前树内存在工件引用。"
+    },
+    {
+      "path": "scripts/parity/build-onshape-w0b-checklist.mjs",
+      "lines": "16-20,48-49",
+      "fact": "L16-20 读取/输出路径指向不在树的 phase1-parity-matrix.json 与 checklist 文件；L48-49 保留 F-2-01 FOCUS 文本（Extrude：创建类型/结果操作/六端条件（Blind/UpToNext/UpToFace/UpToPart/UpToVertex/ThroughAll）、第二方向、薄壁、拔模、merge scope、target body、预览/失败/树/body）。"
+    },
+    {
+      "path": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md",
+      "lines": "99",
+      "fact": "PartStudio/extrude：scope covered；evidenceStatus live-required；无 evidenceId。"
+    },
+    {
+      "path": "docs/parity/c0-capability-traceability-matrix.json",
+      "lines": "row PartStudio/extrude；summary",
+      "fact": "row 字段 id/family/domain/name/scope/tasks/acceptance/evidenceStatus/note；PartStudio/extrude evidenceStatus=live-required；summary total 147。"
+    },
+    {
+      "path": "docs/parity/capability-ledger.json",
+      "lines": "rows feature.extrude / ui.extrude",
+      "fact": "feature.extrude：status partial、evidence []；ui.extrude：status partial、evidence []。"
+    },
+    {
+      "path": "docs/parity/README.md",
+      "lines": "23-24",
+      "fact": "旧 W0 会话队列/runbook/worksheet/results/gap-capture/session-plan 已于 2026-12-12 清理（见 docs/HISTORY.md）。"
+    },
+    {
+      "path": "docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md",
+      "lines": "34-37,200-207",
+      "fact": "append-only 与模板非证据规则；evidenceId 建议格式 E<level>-<YYYY-MM-DD>-<NNNN>（与 OS-LIVE 记录不同）；本登记不提交 schema 记录。"
+    }
+  ],
+  "claimsNotMade": [
+    "不宣称 Owner 已书面签收 blocked-evidence；不宣称 Legal 已批准或 live 合规结论已取得。",
+    "不宣称 F-2-01 live 已采集/已 reviewed/已 accepted；不宣称存在 OS-LIVE-F-2-01-* 证据记录。",
+    "不宣称 1:1 / aligned / supported / full；blocked-evidence 签收本身不是 live 证据。",
+    "不宣称 PR-02 已关闭、AIRR-EXTRUDE 已可批准/已实现、Extrude 参数族 supported/full；feature.extrude/ui.extrude 仍 partial；账本 full=0。",
+    "不宣称 W0 队列文件存在；不引用已删除路径作为存在工件。",
+    "不宣称 Gate/Stage/Release 变化：G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动、无 release。",
+    "本文件不是证据记录、不是 Owner 签收、不是接口冻结、不是发布；未运行 live 采集/测试/构建/真栈；未运行 git。"
+  ]
+}
