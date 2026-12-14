@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "a0-capability-ledger-change-log/1",
+  "createdAt": "2026-12-14",
+  "status": "A0 工程侧交付（E0）；append-only 空骨架；非证据/非批准",
+  "taskId": "PAR-005",
+  "description": "能力账本状态变更台账（append-only）。本文件当前为空骨架；不表示已存在受控变更。条目 schema 与填写规则见 docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md §3。",
+  "entrySchema": {
+    "entryId": "string（不可变、唯一，建议 CL-<yyyyMMdd>-<NN>）",
+    "capabilityId": "string（capability-ledger.json 的 row.id）",
+    "evidenceId": "string（EV-<capabilityId>-<NN>；同一条目必须可回溯到证据文件/命令）",
+    "from": "full|partial|gated|blocked-license|blocked-kernel|blocked-design|excluded|planned",
+    "to": "full|partial|gated|blocked-license|blocked-kernel|blocked-design|excluded|planned",
+    "evidenceLevel": "E0|E1|E2|E3|E4",
+    "artifact": {
+      "pathOrCommand": "string（相对路径或可复现命令）",
+      "sha256": "string（证据文件 SHA-256；命令类证据写输出摘要哈希或报告路径）"
+    },
+    "runner": "string（独立 QA/runner 角色，不写人名）",
+    "runAt": "YYYY-MM-DD",
+    "approvedByRole": "string（批准角色，不写人名）",
+    "refs": {
+      "taskId": "string",
+      "ccb": "string（可空）",
+      "adr": "string（可空）"
+    },
+    "reason": "string（为什么升级/降级）",
+    "rollback": "string（回滚方式）"
+  },
+  "entries": []
+}

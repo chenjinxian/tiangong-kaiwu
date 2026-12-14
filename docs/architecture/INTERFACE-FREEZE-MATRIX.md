@@ -76,6 +76,19 @@
 > breaking/major 删除门（S5）、VS-BIS/VS-PS 门。interface/schema 仍未冻结；
 > 1.92 仍按保守口径不宣称已冻结/已发布。
 
+### 2.5 A0 登记：R1 决策状态（非冻结，2026-12-14）
+
+> **本节是 A0 状态登记，不是版本行、不是冻结行、不是批准。** R1-2/R1-3/R1-4 的 26 条决策
+> （D-R12-1..8、D-R13-1..8、D-R14-1..10）**全部待决**；`1.96.0`/`1.97.0` 仅为 AIRR 提案，
+> **无对应矩阵版本行、非冻结、未实施**；本矩阵 `LubanFeatureRpcInterface` 当前仍为 **1.95.0**（§2）。
+> 逐条状态、签字依据与版本提案见 [`R1-DECISION-STATUS-REGISTER-2026-12-14.md`](./R1-DECISION-STATUS-REGISTER-2026-12-14.md)。
+
+| 切片 | 提案版本（未实施/未进矩阵/未冻结） | 决策状态 | CCB 条目（Proposed，A0 建议号） |
+|---|---|---|---|
+| R1-2 History/Command/Read 底座 | `1.96.0`（AIRR-R1-2 §5.2 建议；工作树） | 待决（8/8） | `CCB-20261214-002` |
+| R1-3 草图语义 | `1.97.0`（AIRR-R1-3 §5.3 建议；工作树） | 待决（8/8） | `CCB-20261214-003` |
+| R1-4 FeatureDefinition 单一源 | 不单独 bump（随当时 train：1.96.0 或 1.97.0） | 待决（10/10） | `CCB-20261214-004` |
+
 ## 3. 已知公开契约风险
 
 1. ~~`opDsl.ts` 的 `FEATURE_TYPES` 缺 `booleanBodies`~~ **已关闭（2026-11-07）**：`FEATURE_TYPES` 已与 `LubanFeatureType` 全量对齐，`opDsl.test.ts` 的编译期穷举对象 + DSL 往返测试防再次漏同步。

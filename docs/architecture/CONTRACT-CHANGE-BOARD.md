@@ -257,6 +257,9 @@
 | CCB-20261213-001 | `LubanFeatureRpcInterface` 1.92.0→**1.93.0**：`SketchEditSuccessV2`/`CreateSketchV2SuccessV1` 增 optional `outputState`（严格三分支判别联合：produced=正整数 `outputRevision`+布尔 `outputEligible`；failed 稳定 reason 且非 `output-disabled`；disabled 仅 `output-disabled`）；失败分支不含该字段；`v2-fields.ts` 严格 `parseSketchOutputStateV1` 并接入两个结果 parser；不新增 RPC 方法 | additive（optional field + strict validator） | P1 Architecture/Platform（S4F-06；Owner 2026-12-13 授权实现） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）**；工作树仅 shared 契约/parser/测试；未 push/release、未产品启用；配对 backend 与 clean-tree bundle/OpenAPI 见后续 | 2026-12-13 Owner 授权；2026-12-14 CCB/ARB 签署（X-43） |
 | CCB-20261213-002 | `LubanFeatureRpcInterface` 1.93.0→**1.94.0**：既有 `updateEntity` op 增 optional `entityClass`（仅 `normal`/`construction` 显式互切；`reference`/`annotation`/未知值 fail-closed；`geometry` 仍必填；不新增 op/RPC 方法、不产生 idMap）；`v2-fields.ts` 的 `SKETCH_EDIT_OP_KEYS.updateEntity` 增 key 并以 createEntity 同稳定码严格解析；配对 backend gate `SKETCH_V2_ENTITY_CLASS=off` | additive（optional field + strict validator） | P1 Architecture/Platform（S4c-1；Owner 2026-12-13 授权实现） | shared contract owner + 私有 backend owner（角色级）+ web owner | **Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）**；shared 契约/parser/测试 + web E1 + 私有配对 backend default-off 已实现/已提交；未 push/release、未产品启用、无能力/E2 声明；bundle/OpenAPI 见后续 | 2026-12-13 Owner 授权；2026-12-14 CCB/ARB 签署（X-43） |
 | CCB-20261214-001 | `LubanFeatureRpcInterface` 1.94.0→**1.95.0**：R1-1a identity/refs 单一规范命名（`identity-v2`→canonical `identity`、v1 拆 `unpinned-identity`/`legacy-identity`、query 源声明 `Query*`、RPC `SketchRef`→`SketchSubEntityRef`、RT-16 角色消歧、canonical JSON/SHA-256 中性原语）；wire 属性/kinds/error code 字符串与 `refVersion:2`/`paramsVersion`/`designHash` 逐字不变 | source rename（JSON byte-identical；TS consumer breaking） | P1 Architecture/Platform（R1-1a；Owner 2026-12-14 批准 D-R1A-1..11） | shared contract owner + 私有 backend owner（角色级）+ viewer/web owner | **Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）**；shared/viewer/web 已本地合并；私有配对 backend 与真栈 smoke 已完成（类别级/脱敏）；未 push/release、未产品启用；bundle/OpenAPI 已 clean-tree 重生成 | 2026-12-14 Owner 授权 D-R1A-1..11；CCB/ARB 签署（X-43） |
+| CCB-20261214-002（A0 建议号） | R1-2 history/command/read 底座：单一 `HistoryRow`/`InputEdge`/`OutputPort`/`FeatureCommand`/`Journal`/`UndoGroup` canonical 合并，`getHistoryTree` 返回类型变化，旧读 `Legacy*`；**提案** Feature RPC 1.96.0（工作树；未实施/未冻结） | source rename + behavioral（TS consumer breaking；wire 字符串不变） | SP1/契约（R1 提案）/A0 登记 | shared contract owner + 私有 backend owner（角色级）+ web owner | **Proposed**；Approver 未签（待 Owner/ARB/CCB）；Decision 未决策；Dual release 未配对；Freeze matrix update 无（仅登记）；Evidence 未执行 | —（未决策；编号为 A0 登记建议号，待 Owner/CCB 确认；Proposed 不是批准） |
+| CCB-20261214-003（A0 建议号） | R1-3 草图语义：RegionRef 显式 `pin`、语义 designHash allowlist、`plane`/`face` ref + create `planeRef`/`imprint`、`SketchSolveInput`/`SketchSolveView`、`previewSketchEdit` default-off、`v2-fields.ts` 拆分、拟登记 X-44（未登记）；**提案** Feature RPC 1.97.0（工作树；未实施/未冻结） | additive（optional fields/新 DTO variant）+ source rename（TS consumer breaking；wire 值不变） | SP1/契约（R1 提案）/A0 登记 | shared contract owner + 私有 backend owner（角色级）+ web/viewer owner | **Proposed**；Approver 未签（待 Owner/ARB/CCB）；Decision 未决策；Dual release 未配对；Freeze matrix update 无（仅登记）；Evidence 未执行 | —（未决策；编号为 A0 登记建议号，待 Owner/CCB 确认；Proposed 不是批准） |
+| CCB-20261214-004（A0 建议号） | R1-4 FeatureDefinition 单一源：definition-first `source.json`（17 definitions + 21 variants + 22 aliases）、删除 `feature-definition-v1.ts`、manifest artifact 形状/hash 有意变化、`provenance` 保留；**不单独 bump**（随 1.96/1.97 train；未实施/未冻结） | source/生成链重构（TS consumer breaking；RPC wire 不变） | SP1/契约（R1 提案）/A0 登记 | shared contract owner + 私有 backend owner（角色级）+ web owner | **Proposed**；Approver 未签（待 Owner/ARB/CCB）；Decision 未决策；Dual release 未配对；Freeze matrix update 无（仅登记）；Evidence 未执行 | —（未决策；编号为 A0 登记建议号，待 Owner/CCB 确认；Proposed 不是批准） |
 
 - 本任务（P1-D9）只建立入口与模板，**不提交任何契约变更**；2026-11-28
   P1 Phase 4 Task 3 按 §6 模板新增 **CCB-20261128-001（Proposed）**，不是批准。
@@ -1289,6 +1292,125 @@
   [`ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md`](./ADR-SINGLE-TRACK-ARCHITECTURE-2026-12-13.md)、
   [`R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md`](./R0-ALLOWLIST-AND-R1-SLICE-PLAN-2026-12-14.md)、
   [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md)
+
+- **Decision update（A0，2026-12-14，仅事实登记；不改写原条目/签字）**: 本条目 Status/Decision
+  文本记于本日较早时点（“已本地合并；未 push/tag/release”）；同日发布记录
+  [`docs/RELEASE-backend-20261214-r1a.md`](../RELEASE-backend-20261214-r1a.md)（:11-17、:87-100）
+  记载该候选已发布为 GitHub Pre-release `backend-20261214-r1a`（**非生产**；无 SBOM、无产物签名、
+  无已验签 attestation / 无 release-evidence 级 attestation（web 镜像仅有 BuildKit 内建 provenance attestation，未签名、未验签）、无 release-manifest；无独立 QA 签收；**1.92 回滚对不存在**，回滚基线为 1.85
+  `backend-20261129b`）。[`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) §2 行亦记录
+  同一发布事实。本条只登记时点差异与发布事实，**不改变原批准范围、签字或 Status 语义**；
+  原条目文本不改写。
+
+### CCB-20261214-002 — R1-2 History/Command/Read 底座 canonical 合并（Proposed；Feature RPC 1.96.0 提案）
+
+> 编号为 A0 登记建议号，待 Owner/CCB 确认；**Proposed 不是批准**；不代替 Owner/ARB/CCB 签字。
+
+- **Status**: Proposed（未签；未决策；未实现；未冻结；未发布）
+- **Requester**: SP1/契约（R1 提案）/A0 登记
+- **Owner**: shared contract owner + 私有 backend owner（角色级）+ web owner
+- **Approver**: 未签（待 Owner/ARB/CCB；Approver 须与 Requester 不同；X-43 不覆盖本条）
+- **Repos**: public / private-backend（仓外；不写私有路径/证据）/ web
+- **Contract surface**: shared 导出面与 `getHistoryTree` 返回类型的单一 canonical 命名合并：
+  一个 `HistoryRow`/`InputEdge`/`OutputPort`/`FeatureCommand`/`Journal`/`UndoGroup`；
+  `HistoryRowV192`/`HistoryPortV192`/`SketchOutputRefV1` 仅作被合并现状；旧读 `Legacy*` 只读；
+  **提案** `LubanFeatureRpcInterface.interfaceVersion` 1.95.0 → **1.96.0（工作树；未实施、
+  未进矩阵、未冻结）**；不新增/删除 RPC 方法，无 params/schema/REST/IPC 变更
+  （[`AIRR-R1-2`](./AIRR-R1-2-HISTORY-COMMAND-READ-2026-12-14.md) §5.1）
+- **Change type**: source rename + behavioral（TS consumer breaking；wire 字符串不变；
+  Agent batch `partial` 退役属 breaking）
+- **Version bump**: 提案 Feature RPC 1.95.0 → 1.96.0（工作树；**未实施**）；package semver 1.0.0
+  不变；`LubanRpcInterface` 1.1.0、`LUBAN_IPC_INTERFACE_VERSION` 1.1.0、params/iModel schema 不变
+- **Dual release**: 未配对（拟 shared → 私有 backend → web 同批；未执行）
+- **Freeze matrix update**: 无（仅登记）；未运行 `--update`；未修改 `contract-freeze.json`/
+  `contract-bundle.json`/任何 hash；拟随实现 PR 同批并先 bump 版本（未发生）
+- **Compatibility**: 旧 `/1`/`/2` 读面只读解码；`getFeatureTree` 逐字不变；TS 消费者需同批改名
+  （未实现、未验证）；批准前不得宣称兼容证据
+- **Evidence**: 未执行（本条仅为登记；AIRR 自述无 PASS、无测试计数、无构建/真栈证据，
+  [`AIRR-R1-2`](./AIRR-R1-2-HISTORY-COMMAND-READ-2026-12-14.md) §11）
+- **Rollback**: 未实现，批准前无实现可回滚；实现后按 [`AIRR-R1-2`](./AIRR-R1-2-HISTORY-COMMAND-READ-2026-12-14.md)
+  §8 同批回退版本/导出/freeze/bundle
+- **Security/license/HITL**: 本登记不涉及许可/内核边界变化；AIRR 自述无 ACIS/TrueForm/libslvs/
+  native 变化；无不可逆操作（未实现）
+- **Decision**: 未决策；无签字；Proposed 不是批准；编号待 Owner/CCB 确认
+- **Links**: [`AIRR-R1-2-HISTORY-COMMAND-READ-2026-12-14.md`](./AIRR-R1-2-HISTORY-COMMAND-READ-2026-12-14.md)、
+  [`R1-DECISION-STATUS-REGISTER-2026-12-14.md`](./R1-DECISION-STATUS-REGISTER-2026-12-14.md)、
+  [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) §2.5
+
+### CCB-20261214-003 — R1-3 草图语义（RegionRef pin/face-ref/solve/preview，Proposed；Feature RPC 1.97.0 提案）
+
+> 编号为 A0 登记建议号，待 Owner/CCB 确认；**Proposed 不是批准**；不代替 Owner/ARB/CCB 签字。
+
+- **Status**: Proposed（未签；未决策；未实现；未冻结；未发布）
+- **Requester**: SP1/契约（R1 提案）/A0 登记
+- **Owner**: shared contract owner + 私有 backend owner（角色级）+ web/viewer owner
+- **Approver**: 未签（待 Owner/ARB/CCB；Approver 须与 Requester 不同；X-43 不覆盖本条）
+- **Repos**: public / private-backend（仓外；不写私有路径/证据）/ web / viewer（面拾取映射）
+- **Contract surface**: RegionRef 显式 `pin`（`live`/`pinned`；旧 payload 缺省 legacy-pinned）；
+  语义 designHash allowlist + dual-verify；`SketchPlaneRefV2.ref` 允许 `plane`/`face`；
+  `createSketchV2` additive `planeRef`/`imprint`；`SolverNeutralSketchIR`→`SketchSolveInput`
+  （wire 不变）；`SketchSolveView`；`previewSketchEdit`（default off）；`v2-fields.ts` 拆分；
+  **提案** `LubanFeatureRpcInterface.interfaceVersion` 1.96.0 → **1.97.0（工作树；未实施、
+  未进矩阵、未冻结）**；旧 payload 只读兼容面拟登记 X-44（**当前未登记**）
+  （[`AIRR-R1-3`](./AIRR-R1-3-SKETCH-SEMANTICS-2026-12-14.md) §5.1、§8）
+- **Change type**: additive（optional fields/新 DTO variant）+ source rename（TS consumer breaking；
+  wire 值不变）
+- **Version bump**: 提案 Feature RPC 1.96.0 → 1.97.0（工作树；**未实施**）；package semver 1.0.0
+  不变；`LubanRpcInterface` 1.1.0、`LUBAN_IPC_INTERFACE_VERSION` 1.1.0 不变；`paramsVersion`
+  保持 1|2，`schemaVersion` 由 R1-2 `FeatureCommand` 承载
+- **Dual release**: 未配对（拟 shared → 私有 backend → viewer（如需）→ web 同一 train 原子切换；未执行）
+- **Freeze matrix update**: 无（仅登记）；未运行 `--update`；未修改任何 freeze/bundle/hash；
+  拟随实现 PR 同批（未发生）
+- **Compatibility**: 旧 payload 缺 `pin` 按 pinned 只读与旧 hash dual-verify 依赖 X-44
+  （**未登记，未批准前只能 strict-only**）；新 backend + 旧 1.95 web 不支持；无默认双读/双写窗
+- **Evidence**: 未执行（本条仅为登记；AIRR 自述无 PASS、无测试计数、无构建/真栈证据，
+  [`AIRR-R1-3`](./AIRR-R1-3-SKETCH-SEMANTICS-2026-12-14.md) §11）
+- **Rollback**: 未实现，批准前无实现可回滚；实现后按 [`AIRR-R1-3`](./AIRR-R1-3-SKETCH-SEMANTICS-2026-12-14.md)
+  §8 整体 revert 并同批回退 freeze/bundle/OpenAPI/naming baseline；回滚须在新行产生前完成
+- **Security/license/HITL**: 本登记不涉及许可/内核边界变化；AIRR 自述无 ACIS/TrueForm/libslvs/
+  native 变化；X-44 未登记不生效；实现后 HITL/preview 语义按 AIRR 执行（未实现）
+- **Decision**: 未决策；无签字；Proposed 不是批准；编号待 Owner/CCB 确认
+- **Links**: [`AIRR-R1-3-SKETCH-SEMANTICS-2026-12-14.md`](./AIRR-R1-3-SKETCH-SEMANTICS-2026-12-14.md)、
+  [`R1-DECISION-STATUS-REGISTER-2026-12-14.md`](./R1-DECISION-STATUS-REGISTER-2026-12-14.md)、
+  [`EXCEPTIONS.md`](./EXCEPTIONS.md)（X-44 未登记）、
+  [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) §2.5
+
+### CCB-20261214-004 — R1-4 FeatureDefinition 单一源（Proposed；不单独 bump，随 1.96/1.97 train）
+
+> 编号为 A0 登记建议号，待 Owner/CCB 确认；**Proposed 不是批准**；不代替 Owner/ARB/CCB 签字。
+
+- **Status**: Proposed（未签；未决策；未实现；未冻结；未发布）
+- **Requester**: SP1/契约（R1 提案）/A0 登记
+- **Owner**: shared contract owner + 私有 backend owner（角色级）+ web owner
+- **Approver**: 未签（待 Owner/ARB/CCB；Approver 须与 Requester 不同；X-43 不覆盖本条）
+- **Repos**: public / private-backend（仓外；不写私有路径/证据）/ web（R1-4 无运行时改动）
+- **Contract surface**: definition-first 唯一 `source.json`（17 definitions + 21 variants +
+  22 aliases）；canonical `FeatureDefinition`/aliases/generated registry；删除
+  `feature-definition-v1.ts`；`opDsl`/GS SPI/manifest runtime/params validator 改读生成物；
+  `FeatureFormModel` deprecated read-only；`FeatureVersionPin={definitionVersion,variantId,
+  paramsSchemaVersion}`；`FeatureParamsSchema.kind:"union"`（exactly-one）；manifest artifact
+  形状/hash 有意变化；**RPC 方法/wire 形状不变**；**不单独 bump**（随 1.96.0 或 1.97.0 train；
+  未实施、未进矩阵、未冻结）（[`AIRR-R1-4`](./AIRR-R1-4-FEATURE-DEFINITION-2026-12-14.md) §5.1、§5.2）
+- **Change type**: source/生成链重构（TS consumer breaking；RPC wire 不变；manifest artifact
+  形状/hash 有意变化）
+- **Version bump**: 无独立 `interfaceVersion` bump（提案随 train）；package semver 1.0.0 不变；
+  `LubanRpcInterface` 1.1.0、`LUBAN_IPC_INTERFACE_VERSION` 1.1.0、`FeatureOp`/`FeatureParams`
+  wire 不变；`manifestVersion` 0.1.0→0.2.0 与 golden hash 属提案（未实施）
+- **Dual release**: 未配对（拟 shared 生成链 → 私有 backend 配对编译 → web 编译（不切产品）；未执行）
+- **Freeze matrix update**: 无（仅登记）；未运行 `--update`；未修改 `contract-freeze.json`/
+  `contract-bundle.json`/golden/任何 hash；拟随实现 PR 同批（未发生）
+- **Compatibility**: 22 legacy `FeatureType` alias wire 保留至 2.0 paired；不新增 V1/V2/V3 命名；
+  旧数据/旧客户端行为待实现后验证（未实现、未验证）
+- **Evidence**: 未执行（本条仅为登记；AIRR 自述无 PASS、无测试计数、无生成物，
+  [`AIRR-R1-4`](./AIRR-R1-4-FEATURE-DEFINITION-2026-12-14.md) §11）
+- **Rollback**: 未实现，批准前无实现可回滚；实现后按 [`AIRR-R1-4`](./AIRR-R1-4-FEATURE-DEFINITION-2026-12-14.md)
+  §8 同批回退 source/生成物/freeze/bundle/golden
+- **Security/license/HITL**: 本登记不涉及许可/内核边界变化；AIRR 自述无 ACIS/TrueForm/libslvs/
+  native 变化；`provenance`（trust/recipe/signature/revocation）保留为待批决策 D-R14-9
+- **Decision**: 未决策；无签字；Proposed 不是批准；编号待 Owner/CCB 确认
+- **Links**: [`AIRR-R1-4-FEATURE-DEFINITION-2026-12-14.md`](./AIRR-R1-4-FEATURE-DEFINITION-2026-12-14.md)、
+  [`R1-DECISION-STATUS-REGISTER-2026-12-14.md`](./R1-DECISION-STATUS-REGISTER-2026-12-14.md)、
+  [`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) §2.5
 
 ## 10. 与现有门禁/工具的连接
 

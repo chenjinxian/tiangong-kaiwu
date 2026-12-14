@@ -15,6 +15,8 @@
 | 内核边界 | [`KERNEL-BOUNDARIES.md`](./KERNEL-BOUNDARIES.md) | ACIS 许可/能力/边界结论（脱敏） |
 | 公共示例目录 | `public-catalog.input.json`、`feature-depth-matrix.md`、`public-catalog-downgrade-20261119.md` | 示例/参数分支状态；approx 必须显式标注 |
 | 旧 Phase 1 矩阵/backlog | `phase1-parity-matrix.json`、`phase1-execution-backlog.json`、`PHASE-1-EXECUTION-BACKLOG-2026-12-08.md` | 历史输入；被 2026-12-12 的 330 行任务登记册取代 |
+| A0 PAR-001 矩阵基线与行处置 | [`A0-PAR-001-MATRIX-BASELINE-2026-12-14.md`](./A0-PAR-001-MATRIX-BASELINE-2026-12-14.md) / [`a0-par-001-row-disposition-register-2026-12-14.json`](./a0-par-001-row-disposition-register-2026-12-14.json) | 195 行（C0 147 + C002 48）disposition/owner/证据目标登记；**新增，未改变生成物**；规划登记，非证据、不升级 `supported` |
+| A0 PAR-005 账本变更控制 | [`A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md`](./A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md) / [`a0-par-005-ledger-change-log.json`](./a0-par-005-ledger-change-log.json) | evidenceId/升级降级/override 规则与 append-only 空台账；**新增，未改变生成物**；规则未机器强制，账本仍 `full=0` |
 
 ## 2. 历史文档
 
