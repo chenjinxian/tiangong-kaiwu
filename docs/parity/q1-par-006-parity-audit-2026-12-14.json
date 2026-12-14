@@ -1,0 +1,787 @@
+{
+  "schemaVersion": "q1-par-006-parity-audit/1",
+  "generatedAt": "2026-12-14",
+  "taskId": "PAR-006",
+  "slot": "Q1",
+  "status": "Q1 工程侧交付（E0）；只读审计报告；非证据/非签收/非 release",
+  "evidenceLevel": "E0",
+  "scope": {
+    "auditDate": "2026-12-14",
+    "readOnly": true,
+    "executed": [],
+    "notRun": [
+      "构建",
+      "单元/契约/e2e 测试",
+      "StandaloneDb",
+      "真栈",
+      "live 采集",
+      "矩阵/账本/overlay 生成器",
+      "git 操作"
+    ],
+    "method": "只读读取基线文件并用 node 逐文件复算计数、ID 哈希与词频；未修改任何源矩阵、账本、overrides、overlay、schema、PAR-001 登记 JSON 或生成器。",
+    "basisFiles": [
+      {
+        "path": "docs/parity/c0-capability-traceability-matrix.json",
+        "lines": "summary/rows",
+        "fact": "generatedAt 2026-12-11T16:19:23.126Z；summary total 147 / registryRows 126 / covered 141 / gap 0 / excluded 4 / deferred 1 / outOfScope 1；rows 147",
+        "sha256": "c9358d0d17e1531bd3eda60d0609004f608c036a72a761b9ace328ca3a5e5d83"
+      },
+      {
+        "path": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md",
+        "lines": "99,131,165-166,194-196",
+        "fact": "196 行；PartStudio/extrude L99；非 covered 行 L131/165-166/194-196",
+        "sha256": "4f71f5828efef2a4228277e9dfda1d6f45cadfda60b44d41b3efe671efd06d71"
+      },
+      {
+        "path": "docs/parity/c002-assembly-capability-matrix.json",
+        "lines": "summary/rows",
+        "fact": "generatedAt 2026-12-11T15:24:46.510Z；summary total 48 / covered 41 / gap 0 / excluded 3 / outOfScope 4；rows 48",
+        "sha256": "dd3d584f483fddaaf80ef6a706a7d733e5f341707f9f5ab82ac0980a2dba1cf0"
+      },
+      {
+        "path": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md",
+        "lines": "46-48,55-64,73-77,81-84",
+        "fact": "88 行；excluded L46-48；10 Mate L55-64；Relations L73-77；out-of-scope L81-84",
+        "sha256": "23a73ed21e202a33434bfab4b0fef92f24cf95bc8128f755162048489fe102d1"
+      },
+      {
+        "path": "docs/parity/capability-ledger.json",
+        "lines": "generatedAt/counts/rows",
+        "fact": "136 行；generatedAt 2026-11-19；counts.total 136；byStatus 见 counts.ledger.byStatus",
+        "sha256": "a0493253b671608aeded79e266bd9609e9d28f4887d8a2b3bb18d718266130ef"
+      },
+      {
+        "path": "docs/parity/capability-overrides.json",
+        "lines": "overrides",
+        "fact": "schemaVersion 1；overrides 25 条",
+        "sha256": "11d70a2a0be624ff1b03296b8aca436f02cd0eab83c6ecdf99869766ecdabcba"
+      },
+      {
+        "path": "docs/parity/feature-manifest-overlay.json",
+        "lines": "types/reviewStatus",
+        "fact": "types 21 类型；reviewStatus shadow-draft；frozen 0/21",
+        "sha256": "15ff47be32658fa2c2cca178c59858424c624aaec72e35796838cb131a17e223"
+      },
+      {
+        "path": "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json",
+        "lines": "schemaVersion/counts/sources/rows",
+        "fact": "schemaVersion a0-par-001-row-disposition/1；195 行；counts/sources/idsSha256",
+        "sha256": "2d8d846a6e7534fa5fe2b7745ed85374b3ec4f871d066b6fe2ccc8f868cb3404"
+      },
+      {
+        "path": "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md",
+        "lines": "17-31,89-105,117-127,129-146",
+        "fact": "§1 基线 L17-31；§2.5 verify 覆盖 L89-105；§4 差异 9 条 L117-127；§5 修正建议 L129-146",
+        "sha256": "c7f961618d15f5a75bb680c6a94461099ea509459a893c526461141480247468"
+      },
+      {
+        "path": "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md",
+        "lines": "131-148,491-500,509-510,680-681,714,744",
+        "fact": "§1.3 L131-148；§8.4 L491-500；§9 L509-510；§11 L680-681；PR-02 L714；OD-14 L744",
+        "sha256": "509a57a8fd522bbc31f7a8e5181fff39c33dacd20464d54cc525f4e6cb6cac34"
+      },
+      {
+        "path": "docs/architecture/AIRR-EXTRUDE-BLOCKER-RESOLUTION-2026-12-12.md",
+        "lines": "45,62,98,110-111",
+        "fact": "BLK-02 L45；PR-02 L62；未采集 L98；不宣称 L110-111",
+        "sha256": "aa64eef641c241f83d5f3a5a8079848e6fb1210ee2f91a2c9e5bc5a6a50fa7a1"
+      },
+      {
+        "path": "docs/superpowers/specs/phase1-decisions.json",
+        "lines": "6-26,102-132,513-540,827-857",
+        "fact": "gateSnapshot L6-26；D-NOFINE-01 L102-132；D-R0-EX-01 L513-540；D-LEDGER-01 L827-857",
+        "sha256": "5ef1454066b26a0a7d4aaba142e7423aee81d536614d1d6d3f0a6580f3ba450c"
+      },
+      {
+        "path": "docs/superpowers/specs/phase1-task-registry.json",
+        "lines": "5012-5034,5036-5053,8973-8995,9021-9043",
+        "fact": "330 行；C-001 L5012-5034；C-002 L5036-5053；PAR-004 L8973-8995；PAR-006 L9021-9043",
+        "sha256": "55458176d26efb87b103c5a870abf73cc5d235c9134f47b533864539f4ea94b6"
+      },
+      {
+        "path": "docs/parity/onshape-evidence-record.schema.json",
+        "lines": "8-18,20-37,118-121,162-169",
+        "fact": "evidenceId 正则 L20-23；status enum L28-37；blockedReason L118-121；blocked-evidence required L162-169",
+        "sha256": "7ead1c22c05d60c1e6e37aee27253d37623064cfe5ee8b72aa9800e58e315e74"
+      }
+    ],
+    "otherReadRefs": [
+      "docs/parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md:15-31,75-87,119-126",
+      "docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md:5-21,23-27,45-58,118-141",
+      "docs/parity/STATUS-DEFINITIONS.md:20-39",
+      "docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md:14-37,43-75,200-207",
+      "docs/HISTORY.md:74",
+      "docs/parity/README.md:23-24",
+      "docs/architecture/A0-SLOT-HANDOVER-INDEX-2026-12-14.md:143,163",
+      "docs/evidence/S4-S5-GATE-MATRIX-2026-12-12.md",
+      "docs/evidence/S4B-PRODUCT-E2-2026-12-13.md:3-4",
+      "docs/evidence/S4B-PRODUCT-E3-2026-12-13.md:3-6",
+      "docs/evidence/S4F-TRUE-STACK-E2-RPC-2026-12-12.md:3-8",
+      "docs/evidence/S5-BATCH1-E2E-2026-12-13.md:3-4",
+      "scripts/parity/lib/capability-ledger.mjs:17",
+      "scripts/parity/build-onshape-w0b-checklist.mjs:16-20,48-49"
+    ],
+    "sha256Note": "文件内容 SHA-256 为 2026-12-14 Q1 只读复算快照，仅用于审计追溯，不是 freeze/签名。"
+  },
+  "counts": {
+    "c0": {
+      "total": 147,
+      "registryRows": 126,
+      "nonRegistryRows": 21,
+      "scope": {
+        "covered": 141,
+        "gap": 0,
+        "excluded": 4,
+        "deferred": 1,
+        "outOfScope": 1
+      },
+      "nonCoveredRows": 6,
+      "evidenceStatus": {
+        "doc-explicit": 102,
+        "doc-implied": 16,
+        "needs-review": 7,
+        "planned": 18,
+        "live-required": 1,
+        "deferred": 1,
+        "excluded": 1,
+        "out-of-scope": 1
+      },
+      "airr": {
+        "catalogOnly": 120,
+        "catalogOnlyCovered": 114,
+        "catalogOnlyDisposition": 6,
+        "detailed": 27
+      },
+      "evidenceIdRows": 0
+    },
+    "c002": {
+      "total": 48,
+      "scope": {
+        "covered": 41,
+        "gap": 0,
+        "excluded": 3,
+        "outOfScope": 4
+      },
+      "nonCoveredRows": 7,
+      "evidenceStatusField": false,
+      "rowFieldCount": 11,
+      "airrStatus": "not-tracked（C002 无 AIRR 卷；不计入 120/27）",
+      "evidenceIdRows": 0
+    },
+    "combined": {
+      "totalRows": 195,
+      "uniqueMatrixRowIds": 195,
+      "distinctRowIds": 193,
+      "crossMatrixSharedRowIds": [
+        "ASM-BOM",
+        "ASM-INTERFERENCE"
+      ],
+      "nonCoveredRows": 13,
+      "evidenceIdRows": 0
+    },
+    "airr": {
+      "volumes": 11,
+      "catalogOnly": 120,
+      "catalogOnlyCovered": 114,
+      "disposition": 6,
+      "detailed": 27,
+      "executedEvidenceE0E4": 0
+    },
+    "par001": {
+      "rows": 195,
+      "emptyOwners": 0,
+      "emptyEvidenceTargets": 0,
+      "scopeValues": {
+        "covered": 182,
+        "excluded": 7,
+        "deferred": 1,
+        "out-of-scope": 5
+      }
+    },
+    "ledger": {
+      "total": 136,
+      "full": 0,
+      "byStatus": {
+        "partial": 81,
+        "gated": 50,
+        "blocked-kernel": 2,
+        "blocked-design": 1,
+        "blocked-license": 1,
+        "planned": 1
+      },
+      "evidenceNonEmpty": 24,
+      "evidenceIdRows": 0,
+      "lastUpdatedNonEmpty": 25,
+      "owners": {
+        "parity-program": 136
+      },
+      "generatedAt": "2026-11-19",
+      "generatedAtConstantSource": "scripts/parity/lib/capability-ledger.mjs:17",
+      "overrides": 25,
+      "overridesStatus": {
+        "partial": 18,
+        "gated": 2,
+        "blocked-kernel": 2,
+        "blocked-license": 1,
+        "blocked-design": 1,
+        "planned": 1
+      },
+      "overlayTypes": 21,
+      "overlayFrozen": 0,
+      "overlayReviewStatus": "shadow-draft"
+    },
+    "par004": {
+      "taskId": "PAR-004",
+      "state": "not-collected",
+      "phase1Status": "listed-blocked",
+      "osLiveRecords": 0,
+      "ownerBlockedEvidenceSignoff": "pending"
+    }
+  },
+  "hashes": {
+    "c0IdsSha256": "83c3311877d615f169f2d040b6f1f46f42a3193fe7cec02f8ee9e406b5044bbc",
+    "c002IdsSha256": "ed09a4686a75b4f9f1141a76c6f5467befa55571e5808e0a31d8e96f5fb1fe40",
+    "combinedIdsSha256": "5a14fddedeaffd5fa2a1c580499422ceaed545e424a9fd8bd5397f3f655a6b0f",
+    "expectedRef": "docs/parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md:119-126；a0-par-001-row-disposition-register-2026-12-14.json sources.*.idsSha256 / sources.combinedIdsSha256",
+    "method": "node 读取 C0/C002 JSON 的 rows[].id，字典序排序、\\n 连接后 SHA-256；合并清单为 'C0\\n' + C0 IDs + '\\nC002\\n' + C002 IDs。",
+    "result": "三项 Q1 复算与 PAR-001 登记逐字一致。",
+    "limitation": "只证明行 ID 清单未漂移，不证明行内容或证据。"
+  },
+  "coverage": {
+    "totalRows": 195,
+    "evidenceIdRows": 0,
+    "notEvidencedRows": 195,
+    "notEvidencedBreakdown": {
+      "c0CoveredRows": 141,
+      "c0DispositionOnlyRows": 6,
+      "c002CoveredRows": 41,
+      "c002DispositionOnlyRows": 7
+    },
+    "evidenceTargetRequiredRows": 182,
+    "evidenceTargetRequiredBreakdown": {
+      "c0CoveredRows": 141,
+      "c002CoveredRows": 41
+    },
+    "dispositionOnlyRows": 13,
+    "dispositionOnlyBreakdown": {
+      "c0Rows": 6,
+      "c0Detail": "excluded 4 + deferred 1 + out-of-scope 1",
+      "c002Rows": 7,
+      "c002Detail": "excluded 3 + out-of-scope 4"
+    },
+    "evidenceCoverageRatio": "0/195（0.0%）",
+    "e2e3ParityEvidence": 0,
+    "osLiveRecords": 0,
+    "ledgerEvidenceNonEmptyRows": 24,
+    "ledgerEvidenceCountedAsParityRowEvidence": false,
+    "productSliceE2E3Counted": 0,
+    "productSliceNote": "docs/evidence/ 的 S4B/S4F/S5 等为产品切片/真栈执行记录，自述非 Onshape live/1:1、非独立 QA、无 evidenceId、无逐行 C0/C002 映射（S4B-PRODUCT-E3-2026-12-13.md:3-6；S4B-PRODUCT-E2-2026-12-13.md:3-4；S4F-TRUE-STACK-E2-RPC-2026-12-12.md:3-8；S5-BATCH1-E2E-2026-12-13.md:3-4），不计入 0/195 覆盖率，不得用于行证据或能力升级。",
+    "note": "全量 195 行均无 evidenceId；拆分：需证据目标 182 = C0 covered 141 + C002 covered 41（均 not-evidenced）；disposition-only 13 = C0 6（excluded 4 + deferred 1 + out-of-scope 1）+ C002 7（excluded 3 + out-of-scope 4；非 gap、不适用证据目标）；13 行计入 195 的“无 evidenceId”总数并单列。covered/gap 0/catalog-only 不是证据或完成度。"
+  },
+  "noUnsupportedClaimScan": {
+    "scanDate": "2026-12-14",
+    "token": "supported",
+    "files": [
+      "docs/parity/c0-capability-traceability-matrix.json",
+      "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md",
+      "docs/parity/c002-assembly-capability-matrix.json",
+      "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md",
+      "docs/parity/capability-ledger.json",
+      "docs/parity/CAPABILITY-LEDGER.md",
+      "docs/parity/capability-overrides.json",
+      "docs/parity/feature-manifest-overlay.json",
+      "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json"
+    ],
+    "method": "只读文本扫描（node 逐文件计数 + 上下文分类，2026-12-14）；统计小写 token `supported` 出现次数并区分 `unsupported*` 子串与否定/口径文字；同时枚举 C0/C002/PAR-001/账本/overrides 的状态字段取值。仅扫描上述 9 个文件；未扫描私有仓、已删除文件、commit/PR 文本。",
+    "hits": [
+      {
+        "file": "docs/parity/c0-capability-traceability-matrix.json",
+        "supportedCount": 0,
+        "classification": "no-hit",
+        "context": "无命中"
+      },
+      {
+        "file": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md",
+        "supportedCount": 0,
+        "classification": "no-hit",
+        "context": "无命中"
+      },
+      {
+        "file": "docs/parity/c002-assembly-capability-matrix.json",
+        "supportedCount": 0,
+        "classification": "no-hit",
+        "context": "无命中"
+      },
+      {
+        "file": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md",
+        "supportedCount": 0,
+        "classification": "no-hit",
+        "context": "无命中"
+      },
+      {
+        "file": "docs/parity/capability-ledger.json",
+        "supportedCount": 10,
+        "classification": "unsupported-substring-only",
+        "context": "全部为 unsupported / projection-unsupported / unsupportedChain 子串（L920、L946、L954、L958、L969、L1013、L1021、L1025、L2147、L2263）"
+      },
+      {
+        "file": "docs/parity/CAPABILITY-LEDGER.md",
+        "supportedCount": 10,
+        "classification": "unsupported-substring-only",
+        "context": "全部为同类 unsupported* 子串（6 行：L62=1、L63=3、L64=1、L66=3、L127=1、L132=1）"
+      },
+      {
+        "file": "docs/parity/capability-overrides.json",
+        "supportedCount": 10,
+        "classification": "unsupported-substring-only",
+        "context": "全部为同类 unsupported* 子串（L241、L296、L340、L372、L392、L399、L403、L410、L417、L421）"
+      },
+      {
+        "file": "docs/parity/feature-manifest-overlay.json",
+        "supportedCount": 0,
+        "classification": "no-hit",
+        "context": "无命中"
+      },
+      {
+        "file": "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json",
+        "supportedCount": 35,
+        "classification": "negation-or-wording-only",
+        "context": "35 次均为否定/口径文字：status 字段 1 次（L4，非证据/非 supported/非批准）+ C002 行 note 34 次（C002 规划覆盖；不是证据/supported）；无行状态值"
+      }
+    ],
+    "statusValuesObserved": {
+      "c0Scope": {
+        "covered": 141,
+        "excluded": 4,
+        "deferred": 1,
+        "out-of-scope": 1
+      },
+      "c0EvidenceStatus": {
+        "doc-explicit": 102,
+        "doc-implied": 16,
+        "needs-review": 7,
+        "planned": 18,
+        "live-required": 1,
+        "deferred": 1,
+        "excluded": 1,
+        "out-of-scope": 1
+      },
+      "c002Scope": {
+        "covered": 41,
+        "excluded": 3,
+        "out-of-scope": 4
+      },
+      "par001AirrStatus": {
+        "detailed": 27,
+        "catalog-only-需完整 AIRR": 120,
+        "not-tracked": 48
+      },
+      "ledgerStatus": {
+        "partial": 81,
+        "gated": 50,
+        "blocked-kernel": 2,
+        "blocked-design": 1,
+        "blocked-license": 1,
+        "planned": 1
+      },
+      "overridesStatus": {
+        "partial": 18,
+        "gated": 2,
+        "blocked-kernel": 2,
+        "blocked-license": 1,
+        "blocked-design": 1,
+        "planned": 1
+      },
+      "completionStatusValuesFound": 0,
+      "fullStatusRowsInLedger": 0,
+      "fullTokenContexts": "账本/overrides 中词 `full` 仅出现在 missing 的“未按七维 full 门审计（W0 基线）”与否定句“入口可用不等于 full parity”等文字（账本 JSON 67 次、MD 65 行；overrides 2 条）；账本 JSON 中 \"full\" 作为状态值出现 0 次（counts.byStatus 无 full）。"
+    },
+    "result": "在所扫描的 9 个文件中未发现把矩阵行或能力行声明为 supported 或 full 的状态值或肯定断言：C0/C002 JSON 与 MD、overlay 中 `supported` 0 次；账本 JSON/MD 与 overrides 的 `supported` 命中全部为 unsupported/projection-unsupported/unsupportedChain 子串；PAR-001 登记 JSON 的 35 次 `supported` 均为否定/口径文字（status L4 与 C002 行 note）。",
+    "limitations": "不宣称穷尽：仅覆盖上述 9 个文件与 2026-12-14 快照；未扫描其余 docs/ 文本、docs/evidence/、私有仓、已删 W0 文件、提交信息/PR 描述；词频扫描不能证明语义上不存在其他形式的过度宣称；未做全部段落的逐句人工审阅；结果不替代独立 QA 逐行证据审查。"
+  },
+  "discrepancies": [
+    {
+      "id": "D-01",
+      "source": "PAR-005 §4 #1（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:119）",
+      "summary": "账本 136 vs C0 147：计数单位不同，非 1:1；缺矩阵-账本 crosswalk。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:119",
+        "docs/parity/c0-capability-traceability-matrix.json",
+        "docs/parity/capability-ledger.json"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "C1/Q1",
+      "closureCriteria": "给出 C0 147 → 账本 136 的映射表或明确“不映射”结论；不得手改账本。"
+    },
+    {
+      "id": "D-02",
+      "source": "PAR-005 §4 #2（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:120）",
+      "summary": "账本 136 vs C002 48：账本无 assembly family；装配能力未入账。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:120",
+        "docs/parity/c002-assembly-capability-matrix.json",
+        "docs/parity/capability-ledger.json"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "CCB/A0/C1",
+      "closureCriteria": "CCB/A0/C1 决策 assembly 是否入账并留记录；未入账差异保持显式。"
+    },
+    {
+      "id": "D-03",
+      "source": "PAR-005 §4 #3（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:121）",
+      "summary": "旧快照 127 vs 当前 136：净增 +9 行发生在快照之后，树内无逐行变更台账可解释。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:121",
+        "docs/superpowers/specs/phase1-decisions.json:12"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "A0/C1",
+      "closureCriteria": "旧快照更正注记（127 为 2026-11-19 旧快照、当前 136）+ 变更可追溯条目；不改写历史决策正文。"
+    },
+    {
+      "id": "D-04",
+      "source": "PAR-005 §4 #4（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:122）",
+      "summary": "126（C0 registry）vs 127（旧快照）是不同工件，不可互相替代（说明性，非缺陷）。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:122",
+        "docs/parity/c0-capability-traceability-matrix.json"
+      ],
+      "status": "disposition",
+      "ownerRole": "A0/C1",
+      "closureCriteria": "保持口径说明：不得把 126 当账本行数或互相替代。"
+    },
+    {
+      "id": "D-05",
+      "source": "PAR-005 §4 #5（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:123）",
+      "summary": "D-LEDGER-01 45 建议行仅部分并表（账本仅比 127 多 9 行；决策 status PENDING_CCB）。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:123",
+        "docs/superpowers/specs/phase1-decisions.json:827-857"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "CCB/A0/C1",
+      "closureCriteria": "逐项 capabilityId 清单与落点（已并入 +9 / 未并入余量）；D-LEDGER-01 PENDING_CCB 处理结果有记录。"
+    },
+    {
+      "id": "D-06",
+      "source": "PAR-005 §4 #6（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:124）",
+      "summary": "evidence 24/136、lastUpdated 25/136、owner 全 parity-program（粒度不足；无 evidenceId）。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:124",
+        "docs/parity/capability-ledger.json"
+      ],
+      "status": "not-evidenced",
+      "ownerRole": "C1（账本 owner）/Q1",
+      "closureCriteria": "补证据指针与 evidenceId；owner 拆分为主槽/包；重生成并 verify。"
+    },
+    {
+      "id": "D-07",
+      "source": "PAR-005 §4 #7（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:125）",
+      "summary": "generatedAt 常量 2026-11-19，非真实重生成时间。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:125",
+        "scripts/parity/lib/capability-ledger.mjs:17"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "C1（生成器 owner）",
+      "closureCriteria": "生成器改为真实时间或明确常量口径并在 verify 校验；不得手改已提交日期。"
+    },
+    {
+      "id": "D-08",
+      "source": "PAR-005 §4 #8（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:126）",
+      "summary": "overlay 21 类型 / frozen 0/21 / shadow-draft，非账本状态源（说明性）。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:126",
+        "docs/parity/feature-manifest-overlay.json"
+      ],
+      "status": "disposition",
+      "ownerRole": "CCB/Manifest Owner",
+      "closureCriteria": "保持说明：overlay 不作账本状态源；freeze 另走 CCB/ADR 门。"
+    },
+    {
+      "id": "D-09",
+      "source": "PAR-005 §4 #9（A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:127）",
+      "summary": "账本 full=0 vs 矩阵 covered=141/41：两套状态词不同（说明性）。",
+      "evidenceRef": [
+        "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md:127",
+        "docs/parity/STATUS-DEFINITIONS.md:20-29"
+      ],
+      "status": "disposition",
+      "ownerRole": "Q1/A0",
+      "closureCriteria": "保持说明：covered 不是能力状态；full=0 不变；不得用 covered 论证完成度。"
+    },
+    {
+      "id": "D-10",
+      "source": "Q1 补充（Q1 复算）",
+      "summary": "C0 scope excluded 4 vs evidenceStatus excluded 1 口径差：3 个 excluded 行的 evidenceStatus 为 doc-implied/doc-explicit。",
+      "evidenceRef": [
+        "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md:131",
+        "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md:165-166",
+        "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md:195",
+        "docs/parity/c0-capability-traceability-matrix.json",
+        "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json"
+      ],
+      "status": "disposition",
+      "ownerRole": "C1（矩阵生成器 owner）/A0",
+      "closureCriteria": "在矩阵口径/生成器说明中明确 scope 与 evidenceStatus 为不同轴；如需改字段须经官方生成器重建并更新 PAR-001 基线；不手改矩阵。"
+    },
+    {
+      "id": "D-11",
+      "source": "Q1 补充（PAR-001/PAR-005 衔接）",
+      "summary": "C002 7 行（excluded 3 + out-of-scope 4）Owner 记录 pending；matrix note 仅引 D14/D2；registry C-002 pending-decision。",
+      "evidenceRef": [
+        "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:46-48",
+        "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:81-84",
+        "docs/superpowers/specs/phase1-task-registry.json:5036-5053",
+        "docs/superpowers/specs/phase1-decisions.json:102-132"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "Owner/CCB",
+      "closureCriteria": "取得逐行书面确认/批准记录并落到 decisions/registry；未取得前保持 pending，不得写成已确认。"
+    },
+    {
+      "id": "D-12",
+      "source": "Q1 补充（W0 队列文件缺失）",
+      "summary": "W0 队列文件缺失：原件不在当前树（HISTORY.md:74 已清理），脚本/README 仍指向已删路径；PAR-004 仅引 FOCUS 文本、AIRR、D-R0-EX-01、registry。",
+      "evidenceRef": [
+        "docs/HISTORY.md:74",
+        "scripts/parity/build-onshape-w0b-checklist.mjs:16-20",
+        "scripts/parity/build-onshape-w0b-checklist.mjs:48-49",
+        "docs/parity/README.md:23-24"
+      ],
+      "status": "disposition",
+      "ownerRole": "A0/C1（索引与脚本维护）",
+      "closureCriteria": "不恢复/不引用已删过程稿为存在工件；PAR-004/PR-02 登记以现行工件替代；如需修复 README/脚本失效引用另立任务走变更。"
+    },
+    {
+      "id": "D-13",
+      "source": "Q1 补充（C-001 未和解）",
+      "summary": "C-001 未和解：126/122/153 差集与 NR-001..010 处置未完成。",
+      "evidenceRef": [
+        "docs/superpowers/specs/phase1-task-registry.json:5012-5034",
+        "docs/architecture/A0-SLOT-HANDOVER-INDEX-2026-12-14.md:143"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "C1（A0 协同）",
+      "closureCriteria": "C-001 验收满足：126/122/153 差集表可复核、NR-001..010 有处置、行 owner/证据目标明确、不写 supported。"
+    },
+    {
+      "id": "D-14",
+      "source": "Q1 补充（registry unreconciled）",
+      "summary": "registry 126 行仍 unreconciled（X-010b 行内容冻结前置）。",
+      "evidenceRef": [
+        "docs/superpowers/specs/phase1-task-registry.json:5028",
+        "docs/architecture/A0-SLOT-HANDOVER-INDEX-2026-12-14.md:143",
+        "docs/parity/c0-capability-traceability-matrix.json"
+      ],
+      "status": "pending-decision",
+      "ownerRole": "C1/A0",
+      "closureCriteria": "C-001 和解完成并留下 reconciled 记录；X-010b 前置解除有书面记录。"
+    },
+    {
+      "id": "D-15",
+      "source": "Q1 补充（PAR-004）",
+      "summary": "PAR-004 F-2-01 not-collected：D-R0-EX-01 PENDING_EVIDENCE；PR-02 未满足；Owner 书面签收 pending；0 条 OS-LIVE 记录。",
+      "evidenceRef": [
+        "docs/superpowers/specs/phase1-task-registry.json:8973-8995",
+        "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md:139-148",
+        "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md:714",
+        "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md:744",
+        "docs/architecture/AIRR-EXTRUDE-BLOCKER-RESOLUTION-2026-12-12.md:45",
+        "docs/architecture/AIRR-EXTRUDE-BLOCKER-RESOLUTION-2026-12-12.md:62",
+        "docs/superpowers/specs/phase1-decisions.json:513-540",
+        "docs/parity/Q1-PAR-004-F-2-01-BLOCKED-EVIDENCE-2026-12-14.md"
+      ],
+      "status": "not-collected",
+      "ownerRole": "Owner + QA",
+      "closureCriteria": "Owner 书面签收 blocked-evidence（范围/不宣称 1:1/aligned/最迟关闭时点/责任人）或完成 F-2-01 live 采集并登记 OS-LIVE-F-2-01-NN 记录；PR-02 关闭；当前两项均未满足。"
+    }
+  ],
+  "rectification": [
+    {
+      "id": "R-01",
+      "item": "Owner/CCB 对 C0 6 个 Disposition（PartStudio/add_custom_features、PartStudio/flex_pcb_model、PartStudio/finish_flex_pcb_model、DRAWING、FEATURESCRIPT、PDM-RELEASE）与 C002 7 行（excluded 3 + out-of-scope 4）的书面确认",
+      "relatedDiscrepancies": [
+        "D-11"
+      ],
+      "ownerRole": "Owner/CCB",
+      "closureCriteria": "逐项书面确认/批准记录可追溯；更新 decisions/registry 状态；未取得前保持 pending。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-02",
+      "item": "Owner + QA 对 PAR-004 blocked-evidence 的书面签收，或完成 F-2-01 live 采集并登记",
+      "relatedDiscrepancies": [
+        "D-15"
+      ],
+      "ownerRole": "Owner + QA",
+      "closureCriteria": "书面签收写明范围/不宣称 1:1/aligned/最迟关闭时点/责任人，或 live 记录 OS-LIVE-F-2-01-NN 按 schema 登记；PR-02 关闭。",
+      "status": "not-collected"
+    },
+    {
+      "id": "R-03",
+      "item": "C1/Q1 矩阵-账本 crosswalk（136/147；assembly 是否入账）",
+      "relatedDiscrepancies": [
+        "D-01",
+        "D-02",
+        "D-06"
+      ],
+      "ownerRole": "C1/Q1（assembly 入账另需 CCB/A0/C1 决策）",
+      "closureCriteria": "给出映射表或明确“不映射”；assembly 入账决策有记录；不手改账本。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-04",
+      "item": "CCB/A0 对 D-LEDGER-01 45 建议行落点对账",
+      "relatedDiscrepancies": [
+        "D-03",
+        "D-05"
+      ],
+      "ownerRole": "CCB/A0/C1",
+      "closureCriteria": "逐项 capabilityId 清单与落点（已并入 +9 / 未并入余量）；D-LEDGER-01 PENDING_CCB 处理结果有记录。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-05",
+      "item": "C1 对 126/122/153 C-001 和解与 registry unreconciled 解除",
+      "relatedDiscrepancies": [
+        "D-13",
+        "D-14"
+      ],
+      "ownerRole": "C1（A0 协同）",
+      "closureCriteria": "差集表可复核 + NR-001..010 处置 + 行 owner/证据目标明确 + reconciled 记录；不写 supported。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-06",
+      "item": "生成器/verify 强制 evidenceId（覆盖账本与 overrides 变更；规则见 PAR-005 §2.1/§5.4）",
+      "relatedDiscrepancies": [
+        "D-06"
+      ],
+      "ownerRole": "C1（生成器/verify owner）",
+      "closureCriteria": "schema/生成器/verify 变更与回归；每次状态变更可追溯 evidenceId/runner/批准角色；否则不得声称规则已强制。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-07",
+      "item": "generatedAt 常量真实化",
+      "relatedDiscrepancies": [
+        "D-07"
+      ],
+      "ownerRole": "C1（生成器 owner）",
+      "closureCriteria": "GENERATED_AT（scripts/parity/lib/capability-ledger.mjs:17）改为真实构建时间或在 verify 明示常量口径；不得手改已提交账本日期。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-08",
+      "item": "账本 owner 粒度拆分（136 行均 parity-program → 主槽/包）",
+      "relatedDiscrepancies": [
+        "D-06"
+      ],
+      "ownerRole": "C1/A0",
+      "closureCriteria": "账本 owner 按主槽/包重生成并 verify；与 PAR-001 登记口径一致；不写人名。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-09",
+      "item": "旧快照 127→136 更正注记",
+      "relatedDiscrepancies": [
+        "D-03",
+        "D-04"
+      ],
+      "ownerRole": "A0",
+      "closureCriteria": "在 phase1-decisions.json gateSnapshot 或后续 decision 注明“127 为 2026-11-19 旧快照，当前 136”；不改写历史决策正文。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-10",
+      "item": "AIRR 11 卷逐项批准（CCB/ARB 受理/签署；Owner 文档/方向批准不替代）",
+      "relatedDiscrepancies": [
+        "D-01",
+        "D-06"
+      ],
+      "ownerRole": "CCB/ARB（Owner 文档批准已存在）",
+      "closureCriteria": "11 卷/120 项逐项 AIRR 正式批准与 CCB/ARB 记录；当前 Draft/Proposed、已执行证据 0（AIRR-VOLUME-INDEX-2026-12-12.md:5-21,133-141）。",
+      "status": "pending-decision"
+    },
+    {
+      "id": "R-11",
+      "item": "C0 scope vs evidenceStatus 口径差说明（不手改矩阵）",
+      "relatedDiscrepancies": [
+        "D-10"
+      ],
+      "ownerRole": "C1（矩阵生成器 owner）",
+      "closureCriteria": "在矩阵口径/生成器说明中明确两轴区别；若改字段走官方生成器重建并更新 PAR-001 基线。",
+      "status": "pending-decision"
+    }
+  ],
+  "gateSnapshot": {
+    "source": "docs/superpowers/specs/phase1-decisions.json:6-26",
+    "verbatim": {
+      "G0": "NO-GO",
+      "G1": "formal 0/15",
+      "G2": "未冻结",
+      "G3": "未开始",
+      "Stage1": "未启动",
+      "capabilityLedger": "127 行 / full=0",
+      "release": "无",
+      "W0": "reviewed=5 / accepted=0",
+      "defaultWritePath": "v2-target（当前代码 v1，S3 合入后切换）",
+      "newCapabilities": "default off",
+      "S0": "CONDITIONAL（仅有限子集）",
+      "S1-S4": "NO-GO",
+      "SolverCore": "不存在",
+      "玄机几何内核": "未立项/M0",
+      "Legal": "未闭合",
+      "PERF": "全 TBD-BM",
+      "PAR": "未执行",
+      "P-17": "B",
+      "P-18": "A"
+    },
+    "currentLedger": "136 行 / full=0",
+    "note": "gateSnapshot.capabilityLedger 的 127 行为旧快照（见 D-03）；当前账本 136 行、full=0。能力账本 full 判定 ①–⑦ 无一行满足（STATUS-DEFINITIONS.md:20-29）。本报告不是 release 记录、不是发布证据、不是 Gate/Stage 变更。另引 AIRR-VOLUME-INDEX-2026-12-12.md:23-27 一致口径（G0 NO-GO、G1 formal 0/15、G2 未冻结、G3 未开始、Stage 1 未启动、full=0、无 release；shared 1.92 视为未冻结）。"
+  },
+  "claimsNotMade": [
+    "不宣称全量 parity 已达成、已 release、任何能力 full/supported；full=0 不变。",
+    "不宣称任何 C0/C002 行已验证/已实现/已有证据；covered、gap 0、catalog-only、approx 不是证据或完成度。",
+    "不宣称产品切片 E2/E3 文档是 parity 行证据或计入覆盖率。",
+    "不宣称 Owner/CCB/ARB/Legal/QA 已签字、已确认或已批准本报告的差异/整改项；不代签、不写人名/日期。",
+    "不宣称 pending/not-evidenced/not-collected 差异已关闭；D-01..D-15 全部未关闭。",
+    "不宣称 evidenceId 规则已机器强制、账本 generatedAt 已真实化、旧快照已更正或 AIRR 11 卷已逐项批准。",
+    "不宣称审计穷尽全部文本（仅 9 文件、2026-12-14 只读快照与词频扫描；见 noUnsupportedClaimScan.limitations）。",
+    "未运行测试/构建/StandaloneDb/真栈/生成器/live 采集；未修改源矩阵、账本、overrides、overlay、schema、PAR-001 登记 JSON 或生成器；未运行 git。",
+    "本报告不是证据记录、不是签收、不是接口冻结、不是发布。"
+  ],
+  "acceptanceMapping": [
+    {
+      "acceptancePoint": "报告含 147+48 计数",
+      "section": "§2（counts）",
+      "result": "已提供 147+48=195 及逐项复算一致的计数表"
+    },
+    {
+      "acceptancePoint": "证据覆盖",
+      "section": "§3（coverage）",
+      "result": "覆盖率 0/195（0.0%）；evidenceIdRows 0；notEvidencedRows 195（需证据目标 182 + disposition-only 13）；E2/E3 parity 0；OS-LIVE 0；产品切片 E2/E3 不计入"
+    },
+    {
+      "acceptancePoint": "无 unsupported 声明",
+      "section": "§4（noUnsupportedClaimScan）",
+      "result": "所扫描 9 文件中未发现 supported/full 状态值或肯定断言；账本/overrides 命中均为 unsupported* 子串；不宣称穷尽"
+    },
+    {
+      "acceptancePoint": "差异可追溯",
+      "section": "§5（discrepancies D-01..D-15）",
+      "result": "15 条差异均附事实/evidenceRef/status/ownerRole/closureCriteria；全部未关闭"
+    },
+    {
+      "acceptancePoint": "Owner 确认/整改项",
+      "section": "§6（rectification R-01..R-11）",
+      "result": "已列角色与关闭判据；全部 pending/待确认（未代签、无日期/人名）"
+    },
+    {
+      "acceptancePoint": "不宣称 release/full",
+      "section": "§7、§8（gateSnapshot/claimsNotMade）",
+      "result": "引 gateSnapshot；full=0、无 release、Gate 快照引用；非发布/非签收"
+    }
+  ]
+}

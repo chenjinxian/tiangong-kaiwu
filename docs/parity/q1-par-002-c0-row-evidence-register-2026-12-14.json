@@ -1,0 +1,4717 @@
+{
+  "schemaVersion": "q1-par-002-row-evidence/1",
+  "generatedAt": "2026-12-14",
+  "taskId": "PAR-002",
+  "slot": "Q1",
+  "evidenceLevel": "E0",
+  "status": "Q1 工程侧交付（E0）；C-C0 147 行逐行证据登记；非证据/非签收/非发布",
+  "sources": {
+    "lineCountMethod": "LF 字节数（与 wc -l 一致；C0/C002 JSON 无尾换行）",
+    "sha256Method": "sha256 of file bytes（LF/CRLF 原样）",
+    "par001Json": {
+      "path": "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json",
+      "sha256": "2d8d846a6e7534fa5fe2b7745ed85374b3ec4f871d066b6fe2ccc8f868cb3404",
+      "lines": 4504,
+      "schemaVersion": "a0-par-001-row-disposition/1",
+      "generatedAt": "2026-12-14",
+      "rowCount": 195,
+      "c0Rows": 147,
+      "c0IdsSha256": "83c3311877d615f169f2d040b6f1f46f42a3193fe7cec02f8ee9e406b5044bbc"
+    },
+    "par001Md": {
+      "path": "docs/parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md",
+      "sha256": "524e5604d2cfc5fe75280a773e55b0572b332b8e1bddb083a92f6c6b86a24670",
+      "lines": 157
+    },
+    "c0Json": {
+      "path": "docs/parity/c0-capability-traceability-matrix.json",
+      "sha256": "c9358d0d17e1531bd3eda60d0609004f608c036a72a761b9ace328ca3a5e5d83",
+      "lines": 4009,
+      "schemaVersion": 1,
+      "generatedAt": "2026-12-11T16:19:23.126Z",
+      "rowCount": 147,
+      "idsSha256": "83c3311877d615f169f2d040b6f1f46f42a3193fe7cec02f8ee9e406b5044bbc"
+    },
+    "c0Md": {
+      "path": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md",
+      "sha256": "4f71f5828efef2a4228277e9dfda1d6f45cadfda60b44d41b3efe671efd06d71",
+      "lines": 196
+    },
+    "airrVolumeIndex": {
+      "path": "docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md",
+      "sha256": "bb1e9c0b769f8080c95cac5f5b48b525b427f55cc9935e919e43d06de9ac5c60",
+      "lines": 259
+    },
+    "referenced": {
+      "par005Md": {
+        "path": "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md",
+        "sha256": "c7f961618d15f5a75bb680c6a94461099ea509459a893c526461141480247468",
+        "lines": 166
+      },
+      "capabilityLedgerJson": {
+        "path": "docs/parity/capability-ledger.json",
+        "sha256": "a0493253b671608aeded79e266bd9609e9d28f4887d8a2b3bb18d718266130ef",
+        "lines": 2615
+      },
+      "statusDefinitions": {
+        "path": "docs/parity/STATUS-DEFINITIONS.md",
+        "sha256": "87d354303996005ac24ca90654fe91e534a71a014c261983b721dc20a170dec9",
+        "lines": 113
+      },
+      "evidenceRecordSchema": {
+        "path": "docs/parity/onshape-evidence-record.schema.json",
+        "sha256": "7ead1c22c05d60c1e6e37aee27253d37623064cfe5ee8b72aa9800e58e315e74",
+        "lines": 180
+      }
+    }
+  },
+  "counts": {
+    "totalRows": 147,
+    "registryRows": 126,
+    "nonRegistryRows": 21,
+    "disposition": {
+      "covered": 141,
+      "excluded": 4,
+      "deferred": 1,
+      "out-of-scope": 1,
+      "gap": 0
+    },
+    "catalogOnly": 120,
+    "catalogOnlyBreakdown": {
+      "covered": 114,
+      "disposition": 6
+    },
+    "detailed": 27,
+    "airrGapRequired": 120,
+    "airrGapBreakdown": {
+      "covered-catalog-only": 114,
+      "disposition": 6
+    },
+    "evidenceIdRows": 0,
+    "notEvidencedRows": 147,
+    "notEvidencedCoveredRows": 141,
+    "dispositionOnlyRows": 6,
+    "evidenceRefsTotal": 0,
+    "coveredEvidenceCoverage": {
+      "coveredRowsWithEvidence": 0,
+      "coveredRows": 141,
+      "ratio": "0/141 (0.0%)"
+    }
+  },
+  "countDefinitions": {
+    "notEvidencedRows": "147 = evidenceState 为 not-evidenced 的 141 个 covered 行 + evidenceState 为 disposition-only 的 6 个非 covered 行；含义为 147 行均无 evidenceId/无证据（未执行）。",
+    "notEvidencedCoveredRows": "evidenceState=not-evidenced 的 covered 行数 = 141（141/141 均未证据）。",
+    "dispositionOnlyRows": "6 行非 covered（excluded 4 + deferred 1 + out-of-scope 1）：只有处置与 AIRR 缺口登记，不进入 covered 证据覆盖率，不计为 gap。",
+    "evidenceIdRows": "有非空 evidenceId 的行数 = 0；本登记不生成/不伪造任何 evidenceId。",
+    "airrGapRequired": "airrStatus=\"catalog-only-需完整 AIRR\" 的行数 = 120 = 114 covered + 6 disposition。",
+    "detailed": "airrStatus=\"detailed\" 的行数 = 27（S1 23 + Sketch/rectangle + PartStudio/extrude + FT-READ + FT-EDIT）。"
+  },
+  "rows": [
+    {
+      "rowId": "Sketch/point",
+      "family": "S1",
+      "name": "点 (Point)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/line",
+      "family": "S1",
+      "name": "线 (Line)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/circle",
+      "family": "S1",
+      "name": "圆 (Circle)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/arc",
+      "family": "S1",
+      "name": "弧 (Arc)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/spline",
+      "family": "S1",
+      "name": "样条 (Spline)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/coincident",
+      "family": "S1",
+      "name": "重合 (Coincident)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "Sketch/concentric",
+      "family": "S1",
+      "name": "同心 (Concentric)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/curvature",
+      "family": "S1",
+      "name": "曲率 (Curvature)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/equal",
+      "family": "S1",
+      "name": "相等 (Equal)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/fix",
+      "family": "S1",
+      "name": "固定 (Fix)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/flow",
+      "family": "S1",
+      "name": "流连续 (Flow)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/horizontal",
+      "family": "S1",
+      "name": "水平 (Horizontal)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/midpoint",
+      "family": "S1",
+      "name": "中点 (Midpoint)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/normal",
+      "family": "S1",
+      "name": "法向 (Normal)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/parallel",
+      "family": "S1",
+      "name": "平行 (Parallel)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/perpendicular",
+      "family": "S1",
+      "name": "垂直 (Perpendicular)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/pierce",
+      "family": "S1",
+      "name": "穿透 (Pierce)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/symmetric",
+      "family": "S1",
+      "name": "对称 (Symmetric)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/tangent",
+      "family": "S1",
+      "name": "相切 (Tangent)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/vertical",
+      "family": "S1",
+      "name": "竖直 (Vertical)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/dimension",
+      "family": "S1",
+      "name": "尺寸 (Dimension)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/automatic_inferencing",
+      "family": "S1",
+      "name": "自动推断约束 (Automatic Inferencing)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "Sketch/quadrant",
+      "family": "S1",
+      "name": "象限 (Quadrant)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "Sketch/rectangle",
+      "family": "S2",
+      "name": "矩形 (Rectangle)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-SKETCH-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/ellipse",
+      "family": "S2",
+      "name": "椭圆 (Ellipse)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/elliptical-arc",
+      "family": "S2",
+      "name": "椭圆弧 (Elliptical Arc)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/conic",
+      "family": "S2",
+      "name": "圆锥曲线 (Conic)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/polygon",
+      "family": "S2",
+      "name": "多边形 (Polygon)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/bezier",
+      "family": "S2",
+      "name": "Bezier",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/text",
+      "family": "S2",
+      "name": "文本 (Text)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/midpoint-line",
+      "family": "S2",
+      "name": "中点线 (Midpoint Line)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/spline_control_point",
+      "family": "S2",
+      "name": "样条控制点 (Spline Point)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/construction",
+      "family": "S2",
+      "name": "构造几何 (Construction)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/trim",
+      "family": "S2",
+      "name": "修剪 (Trim)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/extend",
+      "family": "S2",
+      "name": "延伸 (Extend)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/sketch-split",
+      "family": "S2",
+      "name": "草图分割 (Sketch Split)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/offset",
+      "family": "S2",
+      "name": "偏移 (Offset)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/slot",
+      "family": "S2",
+      "name": "槽 (Slot)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "Sketch/sketch_fillet",
+      "family": "S2",
+      "name": "草图圆角 (Sketch Fillet)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "Sketch/sketch_chamfer",
+      "family": "S2",
+      "name": "草图倒角 (Sketch Chamfer)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "Sketch/mirror",
+      "family": "S2",
+      "name": "草图镜像 (Sketch Mirror)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/pattern_linear",
+      "family": "S2",
+      "name": "线性草图阵列 (Sketch Linear Pattern)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/pattern_circular",
+      "family": "S2",
+      "name": "圆周草图阵列 (Sketch Circular Pattern)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/transform",
+      "family": "S2",
+      "name": "变换草图 (Transform Sketch)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/use",
+      "family": "S2",
+      "name": "Use",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/intersection",
+      "family": "S2",
+      "name": "交线 (Intersection)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/insert_dwg_or_dxf",
+      "family": "S2",
+      "name": "插入 DXF/DWG (Insert DXF or DWG)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "Sketch/insert_image",
+      "family": "S2",
+      "name": "插入图片 (Insert Image)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C4",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "Sketch/wrap",
+      "family": "S2",
+      "name": "包覆 (Wrap)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C1a",
+        "C-C3",
+        "N-C3",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SKETCH-S2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：S2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；N-C3 HLC（wrap）；B-C5/C-C3。"
+    },
+    {
+      "rowId": "PartStudio/extrude",
+      "family": "F1",
+      "name": "拉伸 (Extrude)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-EXTRUDE-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=live-required"
+    },
+    {
+      "rowId": "PartStudio/revolve",
+      "family": "F1",
+      "name": "旋转 (Revolve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sweep",
+      "family": "F1",
+      "name": "扫掠 (Sweep)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/loft",
+      "family": "F1",
+      "name": "放样 (Loft)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/thicken",
+      "family": "F1",
+      "name": "加厚 (Thicken)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/enclose",
+      "family": "F1",
+      "name": "封闭 (Enclose)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；B-145（B-C2）/C-C4。"
+    },
+    {
+      "rowId": "PartStudio/fillet",
+      "family": "F1",
+      "name": "圆角 (Fillet)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/hole",
+      "family": "F1",
+      "name": "孔 (Hole)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/chamfer",
+      "family": "F1",
+      "name": "倒角 (Chamfer)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/shell",
+      "family": "F1",
+      "name": "抽壳 (Shell)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/draft",
+      "family": "F1",
+      "name": "拔模 (Draft)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/body_draft",
+      "family": "F1",
+      "name": "整体拔模 (Body Draft)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；B-148（B-C3）/C-C4。"
+    },
+    {
+      "rowId": "PartStudio/rib",
+      "family": "F1",
+      "name": "加强筋 (Rib)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/face_blend",
+      "family": "F1",
+      "name": "面过渡 (Face Blend)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/external_thread",
+      "family": "F1",
+      "name": "外螺纹 (External Thread)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；B-149（B-C3；N-136 blocked-license）/C-C4；Legal 前 fail-closed。"
+    },
+    {
+      "rowId": "PartStudio/pattern",
+      "family": "F1",
+      "name": "阵列 (Pattern)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/mirror",
+      "family": "F1",
+      "name": "镜像 (Mirror)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/boolean",
+      "family": "F1",
+      "name": "布尔 (Boolean)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/split",
+      "family": "F1",
+      "name": "分割 (Split)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/transform",
+      "family": "F1",
+      "name": "变换 (Transform)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/decal",
+      "family": "F1",
+      "name": "贴图 (Decal)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C9",
+      "owners": [
+        "B-C9",
+        "C-C1",
+        "C-C7"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied；B-C9/C-C7（材质/外观；D12 iTwin WebGL）。"
+    },
+    {
+      "rowId": "PartStudio/delete_part",
+      "family": "F1",
+      "name": "删除零件 (Delete Part)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C8",
+      "owners": [
+        "B-C8",
+        "C-C1",
+        "C-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied；B-C8/C-C6（body 编辑）。"
+    },
+    {
+      "rowId": "PartStudio/modify_fillet",
+      "family": "F1",
+      "name": "修改圆角 (Modify Fillet)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "PartStudio/delete_face",
+      "family": "F1",
+      "name": "删除面 (Delete Face)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "PartStudio/move_face",
+      "family": "F1",
+      "name": "移动面 (Move Face)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "PartStudio/move_boundary",
+      "family": "F1",
+      "name": "移动边界 (Move Boundary)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "PartStudio/replace_face",
+      "family": "F1",
+      "name": "替换面 (Replace Face)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C3",
+      "owners": [
+        "B-C3",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied"
+    },
+    {
+      "rowId": "PartStudio/plane",
+      "family": "F1",
+      "name": "基准面 (Plane)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；B-146（B-C2；无内核 op）/C-C4。"
+    },
+    {
+      "rowId": "PartStudio/helix",
+      "family": "F1",
+      "name": "螺旋 (Helix)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied；B-147（B-C2；N-130 曲线）/C-C4。"
+    },
+    {
+      "rowId": "PartStudio/mate_connector",
+      "family": "F1",
+      "name": "Mate Connector",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied；Part Studio 输出；B-C10/C-C8。"
+    },
+    {
+      "rowId": "PartStudio/derived",
+      "family": "F1",
+      "name": "派生 (Derived)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C8"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied；B-125（B-C5）/C-C8（派生/在上下文）。"
+    },
+    {
+      "rowId": "PartStudio/composite_part",
+      "family": "F1",
+      "name": "复合零件 (Composite Part)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C8"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-FEATURES-F1-C-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F1-C AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-implied；B-124（B-C5）/C-C8（复合件）。"
+    },
+    {
+      "rowId": "PartStudio/add_custom_features",
+      "family": "F1",
+      "name": "添加自定义特征 (Add Custom Features)",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "B-C2",
+      "owners": [
+        "B-C2",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "disposition",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（Disposition）",
+        "pathOrCommand": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md；docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md §2（Disposition）"
+      },
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only Disposition；不排期；重开条件见卷内；matrix evidenceStatus=doc-implied；FeatureScript 排除（D11 #6）。"
+    },
+    {
+      "rowId": "PartStudio/boundary_surface",
+      "family": "F2",
+      "name": "边界曲面 (Boundary Surface)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/fill",
+      "family": "F2",
+      "name": "填充曲面 (Fill)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/offset_surface",
+      "family": "F2",
+      "name": "偏移曲面 (Offset Surface)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C3"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/constrained_surface",
+      "family": "F2",
+      "name": "约束曲面 (Constrained Surface)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/ruled_surface",
+      "family": "F2",
+      "name": "直纹面 (Ruled Surface)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/mutual_trim",
+      "family": "F2",
+      "name": "互剪 (Mutual Trim)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/curve_pattern",
+      "family": "F2",
+      "name": "曲线阵列 (Curve Pattern)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/3d_fit_spline",
+      "family": "F2",
+      "name": "3D 拟合样条 (3D Fit Spline)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/bridging_curve",
+      "family": "F2",
+      "name": "桥接曲线 (Bridging Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/composite_curve",
+      "family": "F2",
+      "name": "复合曲线 (Composite Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/edit_curve",
+      "family": "F2",
+      "name": "编辑曲线 (Edit Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/intersection_curve",
+      "family": "F2",
+      "name": "交线 (Intersection Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/isocline",
+      "family": "F2",
+      "name": "等倾线 (Isocline)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/isoparametric_curve",
+      "family": "F2",
+      "name": "等参曲线 (Isoparametric Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/offset_curve",
+      "family": "F2",
+      "name": "偏移曲线 (Offset Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/projected_curve",
+      "family": "F2",
+      "name": "投影曲线 (Projected Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/routing_curve",
+      "family": "F2",
+      "name": "布线曲线 (Routing Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/trim_curve",
+      "family": "F2",
+      "name": "修剪曲线 (Trim Curve)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SURFACE-F2-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F2-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_model",
+      "family": "F3",
+      "name": "钣金模型 (Sheet Metal Model)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_bend",
+      "family": "F3",
+      "name": "钣金折弯 (Sheet Metal Bend)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_bend_relief",
+      "family": "F3",
+      "name": "折弯释放 (Sheet Metal Bend Relief)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_corner",
+      "family": "F3",
+      "name": "钣金角 (Sheet Metal Corner)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_corner_break",
+      "family": "F3",
+      "name": "角断裂 (Sheet Metal Corner Break)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_flange",
+      "family": "F3",
+      "name": "法兰 (Sheet Metal Flange)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_form",
+      "family": "F3",
+      "name": "成形 (Sheet Metal Form)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_hem",
+      "family": "F3",
+      "name": "折边 (Sheet Metal Hem)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_jog",
+      "family": "F3",
+      "name": "错折 (Sheet Metal Jog)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_joint",
+      "family": "F3",
+      "name": "修改接缝 (Sheet Metal Modify Joint)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=needs-review"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_loft",
+      "family": "F3",
+      "name": "钣金放样 (Sheet Metal Loft)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_make_joint",
+      "family": "F3",
+      "name": "创建接缝 (Sheet Metal Make Joint)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_tab",
+      "family": "F3",
+      "name": "钣金标签 (Sheet Metal Tab)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/sheet_metal_table",
+      "family": "F3",
+      "name": "钣金表/展开图 (Sheet Metal Table and Flat View)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/finish_sheet_metal_model",
+      "family": "F3",
+      "name": "结束钣金 (Finish Sheet Metal Model)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/flex_pcb_model",
+      "family": "F3",
+      "name": "Flex PCB 模型 (Flex PCB Model)",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "disposition",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（Disposition）",
+        "pathOrCommand": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md；docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md §2（Disposition）"
+      },
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only Disposition；不排期；重开条件见卷内；matrix evidenceStatus=doc-explicit；D13：排除本期；后续单独立项。"
+    },
+    {
+      "rowId": "PartStudio/finish_flex_pcb_model",
+      "family": "F3",
+      "name": "结束 Flex PCB (Finish Flex PCB Model)",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "disposition",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（Disposition）",
+        "pathOrCommand": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md；docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md §2（Disposition）"
+      },
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only Disposition；不排期；重开条件见卷内；matrix evidenceStatus=doc-explicit；D13：排除本期；后续单独立项。"
+    },
+    {
+      "rowId": "PartStudio/frame",
+      "family": "F3",
+      "name": "框架 (Frame)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/frame_trim",
+      "family": "F3",
+      "name": "框架修剪 (Frame Trim)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/gusset",
+      "family": "F3",
+      "name": "角撑 (Gusset)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/end_cap",
+      "family": "F3",
+      "name": "端盖 (End Cap)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/cut_list",
+      "family": "F3",
+      "name": "切割清单 (Cut List)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4",
+        "N-C2"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-SHEET-F3-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：F3-B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/variable",
+      "family": "X",
+      "name": "变量 (Variable)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/query_variable",
+      "family": "X",
+      "name": "查询变量 (Query Variable)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C4",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit"
+    },
+    {
+      "rowId": "PartStudio/tag",
+      "family": "X",
+      "name": "标签 (Tag)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C1",
+      "owners": [
+        "B-C1",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；元数据；B-C1/C-C4。"
+    },
+    {
+      "rowId": "PartStudio/variable_table",
+      "family": "X",
+      "name": "变量表 (Variable Table)",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C5",
+      "owners": [
+        "B-C5",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=doc-explicit；变量表 UI；B-C5/C-C4。"
+    },
+    {
+      "rowId": "FT-READ",
+      "family": "TREE",
+      "name": "FeatureTree/history tree 读取与状态（9 类/5 态、ports、typed rows）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C1a",
+      "owners": [
+        "B-C1a",
+        "C-C1a",
+        "C-C2a",
+        "N-C1"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-FEATURE-TREE-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-FEATURE-TREE-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "FT-EDIT",
+      "family": "TREE",
+      "name": "特征树编辑（reorder/rollback/suppress/rename/delete/copy-paste/group/folder/dependency repair）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C1a",
+      "owners": [
+        "B-C1a",
+        "C-C1a",
+        "C-C2a"
+      ],
+      "airrStatus": "detailed",
+      "airrGapRequired": false,
+      "airrGapClass": null,
+      "airrDraftRef": "docs/architecture/AIRR-FEATURE-TREE-VERTICAL-SLICE-2026-12-11.md",
+      "evidenceTarget": {
+        "level": "E0/E1（AIRR 草案；未执行）",
+        "pathOrCommand": "docs/architecture/AIRR-FEATURE-TREE-VERTICAL-SLICE-2026-12-11.md（草案；不是批准/证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "detailed：已有 AIRR 草案，非批准/非证据；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "EDIT-FEATURE",
+      "family": "EDIT",
+      "name": "编辑特征/重定义/参数编辑/依赖修复",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C8",
+      "owners": [
+        "B-C8",
+        "C-C1a",
+        "C-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "EDIT-BODY",
+      "family": "EDIT",
+      "name": "delete/copy/move body",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C8",
+      "owners": [
+        "B-C8",
+        "C-C1a",
+        "C-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "VIEW-STATE",
+      "family": "EDIT",
+      "name": "hide/show/isolate/section",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C8",
+      "owners": [
+        "B-C8",
+        "C-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "SELECT-MEASURE",
+      "family": "EDIT",
+      "name": "selection/query/measure（含质量属性）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C8",
+      "owners": [
+        "B-C8",
+        "C-C6",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "CONFIG-PS",
+      "family": "CONFIG",
+      "name": "Part Studio configurations/配置表/切换",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "CONFIG-ASM",
+      "family": "CONFIG",
+      "name": "Assembly configurations",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "MATERIAL-APPEARANCE",
+      "family": "RENDER",
+      "name": "Material/Appearance（body/face 材质、外观库）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C9",
+      "owners": [
+        "B-C9",
+        "C-C1",
+        "C-C7"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned；D12：iTwin WebGL。"
+    },
+    {
+      "rowId": "RENDER-ITWIN",
+      "family": "RENDER",
+      "name": "Render（iTwin WebGL 视口渲染/截图）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "C-C7",
+      "owners": [
+        "C-C7"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-A-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_A AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned；D12：不做离线/DanQing。"
+    },
+    {
+      "rowId": "INCONTEXT",
+      "family": "CONTEXT",
+      "name": "In-context/Derived/Composite",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "MBD-DIM",
+      "family": "MBD",
+      "name": "MBD 尺寸标注",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "MBD-TOL",
+      "family": "MBD",
+      "name": "MBD 公差",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "MBD-ANNOT",
+      "family": "MBD",
+      "name": "MBD 注释/符号",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C4",
+      "owners": [
+        "B-C4",
+        "C-C1",
+        "C-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "ASM-INSTANCE",
+      "family": "ASM",
+      "name": "装配实例/occurrence/变换",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned；详细 Assembly registry 见 C-002。"
+    },
+    {
+      "rowId": "ASM-MATE",
+      "family": "ASM",
+      "name": "Mate/relations（10 类 + coupling）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned；SolverCore 3D。"
+    },
+    {
+      "rowId": "ASM-BOM",
+      "family": "ASM",
+      "name": "BOM",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "ASM-INTERFERENCE",
+      "family": "ASM",
+      "name": "干涉/间隙",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C5",
+        "N-C4"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "covered-catalog-only",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（当前）→E4（目标）",
+        "pathOrCommand": "docs/architecture/AIRR-VOLUME-CROSS-B-2026-12-12.md（AIRR 草案；需完整 AIRR 与实现后真栈证据）"
+      },
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only：CROSS_B AIRR 草案，开工前需完整 AIRR；matrix evidenceStatus=planned"
+    },
+    {
+      "rowId": "DRAWING",
+      "family": "OTHER",
+      "name": "Drawing/工程图",
+      "scope": "deferred",
+      "disposition": "deferred",
+      "primaryOwner": "PAR-C1",
+      "owners": [
+        "PAR-C1"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "disposition",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（Disposition）",
+        "pathOrCommand": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md；docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md §2（Disposition）"
+      },
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only Disposition；不排期；重开条件见卷内；matrix evidenceStatus=deferred；暂缓（D2/D11 #7）。"
+    },
+    {
+      "rowId": "FEATURESCRIPT",
+      "family": "OTHER",
+      "name": "FeatureScript 自定义特征",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "PAR-C1",
+      "owners": [
+        "PAR-C1"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "disposition",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（Disposition）",
+        "pathOrCommand": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md；docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md §2（Disposition）"
+      },
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only Disposition；不排期；重开条件见卷内；matrix evidenceStatus=excluded；排除（D11 #6）。"
+    },
+    {
+      "rowId": "PDM-RELEASE",
+      "family": "OTHER",
+      "name": "PDM/Release",
+      "scope": "out-of-scope",
+      "disposition": "out-of-scope",
+      "primaryOwner": "PAR-C1",
+      "owners": [
+        "PAR-C1"
+      ],
+      "airrStatus": "catalog-only-需完整 AIRR",
+      "airrGapRequired": true,
+      "airrGapClass": "disposition",
+      "airrDraftRef": null,
+      "evidenceTarget": {
+        "level": "E0（Disposition）",
+        "pathOrCommand": "docs/parity/C0-CAPABILITY-TRACEABILITY-MATRIX.md；docs/architecture/AIRR-VOLUME-INDEX-2026-12-12.md §2（Disposition）"
+      },
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（仅文档/规划登记；未执行）",
+      "evidenceRefs": [],
+      "ledgerCrossRef": {
+        "status": "not-mapped",
+        "note": "136 vs 147 非 1:1；账本无 assembly family；无 C0→账本 crosswalk；见 A0-PAR-005 §4 #1/#6"
+      },
+      "note": "catalog-only Disposition；不排期；重开条件见卷内；matrix evidenceStatus=out-of-scope；不在本期（D2）。"
+    }
+  ],
+  "selfCheck": {
+    "rowCount": 147,
+    "sourceRowCount": 147,
+    "rowIdSetEqualSource": true,
+    "rowIdSetSha256": "83c3311877d615f169f2d040b6f1f46f42a3193fe7cec02f8ee9e406b5044bbc",
+    "evidenceIdAllNull": true,
+    "evidenceRefsAllEmpty": true,
+    "noRowDeclaresSupportedOrFull": true,
+    "countsConsistentWithRows": true
+  }
+}

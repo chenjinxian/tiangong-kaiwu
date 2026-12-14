@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "solver-corpus-manifest/draft",
+  "taskId": "Q-002",
+  "status": "skeleton",
+  "corpusStatus": "not-collected",
+  "phase1Status": "listed-blocked",
+  "corpusVersion": null,
+  "executed": false,
+  "benchmark": {
+    "status": "not-collected",
+    "values": null
+  },
+  "cases": [],
+  "notes": "Q-002 2D solver 语料/基准骨架（draft/skeleton/not-collected）。registry 验收：corpus；2D 语料/基准；版本化（phase1-task-registry.json L6944）；notes：阻塞：NS-003/004 未实现、SolverCore 不存在；无实测；不得填 benchmark 数值（L6949）。当前 0 条已采集、未执行、无任何 benchmark 数值或门槛；断言待 CCB/ARB 冻结后填写。非证据、非冻结、非签收。"
+}

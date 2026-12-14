@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "kernel-conformance-harness.contract/draft",
+  "taskId": "Q-004",
+  "phase1Status": "listed-blocked",
+  "status": "draft",
+  "executed": false,
+  "evidenceLevel": "E0/E1",
+  "evidenceRecordTemplate": "docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md",
+  "opBaseline": {
+    "interfaceVersion": 2,
+    "opCount": 39,
+    "scope": "PSBRep kernel native checked-in source baseline; not SolverCore baseline; not execution evidence",
+    "source": "docs/architecture/A0-NATIVE-INTERFACE-DELIVERY-MATRIX-2026-12-14.md L39-49"
+  },
+  "domains": [
+    "SAT",
+    "OBJ",
+    "FACTS"
+  ],
+  "domainsNote": "域名称见 phase1-task-registry.json N-202 L2373；公开树未定义具体域清单，域成员/边界待 N-C1/N-201..204 与 CCB/ARB 定义。",
+  "nativeBoundary": {
+    "realNativeAddonOnly": true,
+    "exactMatchHandshakeRequired": true,
+    "digestRequired": true,
+    "forbiddenSubstitutesForNative": [
+      "mock",
+      "StandaloneDb",
+      "jsdom",
+      "synthetic-reference",
+      "map-harness"
+    ],
+    "handshakeFailureBehavior": "fail-closed; zero native op; record BLOCKED/FAIL",
+    "unknownOrUnauthorizedOpBehavior": "fail-closed; zero native op",
+    "source": "docs/superpowers/specs/phase1-task-registry.json L6997; docs/evidence/EVIDENCE-RECORD-TEMPLATE-2026-12-12.md L23; scripts/map-harness/README.md L55-60; docs/parity/KERNEL-BOUNDARIES.md L9-13, L45-52"
+  },
+  "runnerPolicy": {
+    "independentRunnerRequired": true,
+    "implementerSelfEvidenceProhibited": true,
+    "e1CannotReplaceE2": true,
+    "signerRole": "QA/Q1"
+  },
+  "invariants": [
+    {
+      "id": "I-K1",
+      "statement": "只调真实 native addon；首次调用前完成 exact-match 握手并记录 addon digest",
+      "check": "核对加载的 addon 为真实产物、握手导出返回接口版本/opCount 与基线精确匹配、记录 nativeAddonDigest 与 kernelHandshake",
+      "negative": "握手缺失/版本或 opCount 不匹配/导出抛错 → 零 native 调用，记 BLOCKED/FAIL（不得 PASS）",
+      "level": "E1+E2",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K2",
+      "statement": "未知/未授权 op 与能力一律 fail-closed 且零 native op",
+      "check": "请求未知 op id/未知能力/未授权 ACIS 能力时检查稳定错误码与 native 调用计数为零",
+      "negative": "未知 op、未知能力、blocked-license/blocked-kernel 负例；拒绝且零 native",
+      "level": "E1+E2",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K3",
+      "statement": "只有 USE/已查清域与 op 计入统计",
+      "check": "对每个域/op 记录 License/Disposition 与是否已查清；未查清/blocked 不计入",
+      "negative": "blocked/未查清项不得被计为覆盖或通过",
+      "level": "E1",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K4",
+      "statement": "每域/每 op 独立证据，组级 PASS 不替代逐项",
+      "check": "每域（N-202）/每 op（N-203）各自 evidenceId 与最小断言，可独立复核",
+      "negative": "仅给组级汇总或 smoke 而无逐域/逐 op 证据 → 拒收",
+      "level": "E1+E2",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K5",
+      "statement": "容差/oracle 未定不得填数值",
+      "check": "检查结果记录中容差/oracle 字段为未定/空直至 Owner/CCB 裁决（P-02 OD#6）；不得填未经批准的数值",
+      "negative": "无 oracle 覆盖/未定容差时填数值或判 PASS → 无效记录",
+      "level": "E0/E1",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K6",
+      "statement": "实现者不自证：E2/E3 由 Q1 或独立 runner 执行，QA/Q1 签收",
+      "check": "校验 runner 非实现 Owner、signer 为 QA/Q1；记录签收链",
+      "negative": "仅有实现者本地日志/截图 → 不构成 E2/E3 证据",
+      "level": "E2/E3",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K7",
+      "statement": "E1 不得替代 E2；mock/StandaloneDb/jsdom/合成参考/map-harness 不得证明 native",
+      "check": "检查 native 结论仅引用真实 addon 的 E2 证据，且不引用合成参考/StandaloneDb/jsdom/mock 结论",
+      "negative": "以 E1/StandaloneDb/jsdom/mock/map-harness/合成参考冒充 native 证据 → 拒收",
+      "level": "E1+E2",
+      "status": "not-run"
+    },
+    {
+      "id": "I-K8",
+      "statement": "结果只记事实、红即红、append-only；不得伪造 digest/handshake/commit/签名",
+      "check": "检查 result 仅 PASS/FAIL/BLOCKED、redTestIds 非空登记、supersedes 更正、digest/commit 与执行时点一致",
+      "negative": "预填 PASS、伪造 digest/handshake/evidenceId、事后补写 commit、隐藏红测试 → 无效记录",
+      "level": "E0/E1",
+      "status": "not-run"
+    }
+  ],
+  "results": [],
+  "notes": "Q-004 内核一致性 harness 草案契约（draft/not-run）。registry 验收：harness；DS oracle/分域一致性可跑基线（phase1-task-registry.json L6992）；notes：阻塞：N-C1/N-201..204 未交付；不得用 mock/StandaloneDb 证明 native（L6997）。harness 尚未建立、不可运行、未执行；无任何 benchmark/容差/通过计数；非证据、非冻结、非签收。"
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "q1-evidence-ledger/1",
+  "createdAt": "2026-12-14",
+  "status": "proposed",
+  "taskId": "Q-006",
+  "description": "Q1 证据登记台账（append-only 空骨架）。proposed：未生效、未被 CI 校验；entries 为空表示尚未登记任何证据/evidenceId；本文件不是证据、不是验收记录、不是 PASS/FAIL 结论。规则见 docs/evidence/Q1-EVIDENCE-REGISTRATION-RULES-2026-12-14.md；条目字段见 q1-evidence-record.schema.json。",
+  "entrySchema": {
+    "$ref": "q1-evidence-record.schema.json",
+    "summary": "每条 entry 必须符合 q1-evidence-record.schema.json（draft 2020-12，additionalProperties:false）。evidenceId 全局唯一且不复用；recordHash/prevRecordHash 形成 append-only 链；更正用新 evidenceId + supersedes 追加，不改写旧条目；公共仓只写类别/相对路径。",
+    "hashAlgorithm": "SHA-256 over canonical JSON of the record excluding recordHash and prevRecordHash -> sha256:<64 lowercase hex>; canonicalization per rules document section 4 (proposed; not machine-enforced).",
+    "appendOnly": true
+  },
+  "entries": [],
+  "notes": [
+    "台账未登记任何证据；未签发任何 evidenceId；entries 为空。",
+    "未机器强制：当前无校验脚本或 CI 门检查本文件或 q1-evidence-record.schema.json（scripts/、.github/ 未接线）。",
+    "status=proposed：规则与骨架未被批准/采纳/生效；不是证据执行，不代表 Q-006 完成。",
+    "任何后续追加只允许在 entries 末尾 append；禁止删除或改写既有条目；首条 prevRecordHash 为 null。"
+  ]
+}

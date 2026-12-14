@@ -1,0 +1,1396 @@
+{
+  "schemaVersion": "q1-par-003-row-evidence/1",
+  "generatedAt": "2026-12-14",
+  "taskId": "PAR-003",
+  "slot": "Q1",
+  "evidenceLevel": "E0",
+  "status": "Q1 工程侧交付（E0）；C-002 48 行逐行处置与证据登记；非证据/非签收/非发布",
+  "sources": {
+    "lineCountMethod": "LF 字节数（与 wc -l 一致；C0/C002 JSON 无尾换行）",
+    "sha256Method": "sha256 of file bytes（LF/CRLF 原样）",
+    "par001Json": {
+      "path": "docs/parity/a0-par-001-row-disposition-register-2026-12-14.json",
+      "sha256": "2d8d846a6e7534fa5fe2b7745ed85374b3ec4f871d066b6fe2ccc8f868cb3404",
+      "lines": 4504,
+      "schemaVersion": "a0-par-001-row-disposition/1",
+      "generatedAt": "2026-12-14",
+      "rowCount": 195,
+      "c002Rows": 48,
+      "c002IdsSha256": "ed09a4686a75b4f9f1141a76c6f5467befa55571e5808e0a31d8e96f5fb1fe40"
+    },
+    "par001Md": {
+      "path": "docs/parity/A0-PAR-001-MATRIX-BASELINE-2026-12-14.md",
+      "sha256": "524e5604d2cfc5fe75280a773e55b0572b332b8e1bddb083a92f6c6b86a24670",
+      "lines": 157
+    },
+    "c002Json": {
+      "path": "docs/parity/c002-assembly-capability-matrix.json",
+      "sha256": "dd3d584f483fddaaf80ef6a706a7d733e5f341707f9f5ab82ac0980a2dba1cf0",
+      "lines": 1000,
+      "schemaVersion": 1,
+      "generatedAt": "2026-12-11T15:24:46.510Z",
+      "rowCount": 48,
+      "idsSha256": "ed09a4686a75b4f9f1141a76c6f5467befa55571e5808e0a31d8e96f5fb1fe40"
+    },
+    "c002Md": {
+      "path": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md",
+      "sha256": "23a73ed21e202a33434bfab4b0fef92f24cf95bc8128f755162048489fe102d1",
+      "lines": 88
+    },
+    "registry": {
+      "path": "docs/superpowers/specs/phase1-task-registry.json",
+      "sha256": "55458176d26efb87b103c5a870abf73cc5d235c9134f47b533864539f4ea94b6",
+      "lines": 9141,
+      "lineRefs": {
+        "C002": "5036-5052",
+        "PAR003": "8949-8971"
+      }
+    },
+    "decisions": {
+      "path": "docs/superpowers/specs/phase1-decisions.json",
+      "sha256": "5ef1454066b26a0a7d4aaba142e7423aee81d536614d1d6d3f0a6580f3ba450c",
+      "lines": 922,
+      "lineRefs": {
+        "D-NOFINE-01": "102-132"
+      }
+    },
+    "referenced": {
+      "par005Md": {
+        "path": "docs/parity/A0-PAR-005-LEDGER-CHANGE-CONTROL-2026-12-14.md",
+        "sha256": "c7f961618d15f5a75bb680c6a94461099ea509459a893c526461141480247468",
+        "lines": 166
+      },
+      "capabilityLedgerJson": {
+        "path": "docs/parity/capability-ledger.json",
+        "sha256": "a0493253b671608aeded79e266bd9609e9d28f4887d8a2b3bb18d718266130ef",
+        "lines": 2615
+      },
+      "statusDefinitions": {
+        "path": "docs/parity/STATUS-DEFINITIONS.md",
+        "sha256": "87d354303996005ac24ca90654fe91e534a71a014c261983b721dc20a170dec9",
+        "lines": 113
+      }
+    }
+  },
+  "counts": {
+    "totalRows": 48,
+    "disposition": {
+      "covered": 41,
+      "excluded": 3,
+      "out-of-scope": 4,
+      "gap": 0
+    },
+    "covered": 41,
+    "excluded": 3,
+    "outOfScope": 4,
+    "gap": 0,
+    "evidenceIdRows": 0,
+    "notEvidencedRows": 41,
+    "dispositionOnlyRows": 7,
+    "evidenceRefsTotal": 0,
+    "coveredEvidenceCoverage": {
+      "coveredRowsWithEvidence": 0,
+      "coveredRows": 41,
+      "ratio": "0/41 (0.0%)"
+    },
+    "exclusionCodes": {
+      "excluded:standard-content": 3,
+      "out-of-scope:simulation": 4
+    },
+    "mateRows": 10,
+    "relationKinds": 4,
+    "relationRows": 5,
+    "generalRelationRows": 1,
+    "ownerRecordPending": 7,
+    "ownerRecordSatisfied": 0
+  },
+  "countDefinitions": {
+    "notEvidencedRows": "evidenceState=not-evidenced 的 covered 行数 = 41（41/41 均无 evidenceId/无证据）。",
+    "dispositionOnlyRows": "7 行非 covered（excluded 3 + out-of-scope 4）：只有处置登记，不进入 covered 证据覆盖率，不计为 gap。",
+    "ownerRecordPending": "ownerRecord.status=pending-owner-record 的非 covered 行数 = 7；当前树内无 Owner/CCB 书面确认记录。",
+    "relationKinds": "4 个 Relation 类（Gear / Rack and Pinion / Screw / Linear）；另 1 行通用 ASM-RELATIONS；relationRows=5。",
+    "mateRows": "section 2.5 的 10 行 Mate。"
+  },
+  "rows": [
+    {
+      "rowId": "ASM-STRUCT",
+      "section": "2.1",
+      "name": "Assemblies（Assembly tab/结构/子装配/实例自由度/右键操作）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-INSERT",
+      "section": "2.1",
+      "name": "Insert Parts and Assemblies（插入零件/整 PS/子装配/配置/版本）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-LINK",
+      "section": "2.1",
+      "name": "Linking Documents（跨文档版本链接）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "依赖 X-003 Hub API。"
+    },
+    {
+      "rowId": "ASM-UPDATEREF",
+      "section": "2.1",
+      "name": "Updating References（更新/回退/选择性更新/图钉）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "依赖 X-003 Hub API。"
+    },
+    {
+      "rowId": "ASM-INSTANCES",
+      "section": "2.1",
+      "name": "Instances List（fix/suppress/动态抑制/质心/质量/过滤）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-STD-CONTENT",
+      "section": "2.2",
+      "name": "Standard Content（标准件库/自动选型/插入）",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "excluded:standard-content",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D14",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:46（matrix note 引 D14）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D14：排除本期；后续单独立项。"
+    },
+    {
+      "rowId": "ASM-STD-LIB",
+      "section": "2.2",
+      "name": "Onshape Standard Content Library（ANSI/DIN/ISO/NAS/PEM/SAE）",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "excluded:standard-content",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D14",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:47（matrix note 引 D14）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D14：排除本期。"
+    },
+    {
+      "rowId": "ASM-STD-CUSTOM",
+      "section": "2.2",
+      "name": "Custom Standard Content Libraries（企业/个人自定义库）",
+      "scope": "excluded",
+      "disposition": "excluded",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "excluded:standard-content",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D14",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:48（matrix note 引 D14）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D14：排除本期。"
+    },
+    {
+      "rowId": "ASM-BOM",
+      "section": "2.3",
+      "name": "Bill of Materials（Structured/Flattened/子装配行为/聚合）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-BOM-TABLE",
+      "section": "2.3",
+      "name": "Working with the BOM Table（非几何 Items/缺失料号/抑制/排除）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-BOM-FORMAT",
+      "section": "2.3",
+      "name": "BOM Table formatting（列/排序/编辑）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-BOM-TEMPLATE",
+      "section": "2.3",
+      "name": "BOM Table Templates（保存/应用模板）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATECONN",
+      "section": "2.4",
+      "name": "Mate Connector（显式/隐式/Reorient/Move/Flip）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATES",
+      "section": "2.4",
+      "name": "Mates（两实例一个 Mate/切换类型/Offset/Limits/Solve/Animate）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-FASTENED",
+      "section": "2.5",
+      "name": "Fastened Mate（0 DOF + Offset/旋转）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Fastened",
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-REVOLUTE",
+      "section": "2.5",
+      "name": "Revolute Mate（Rz + Limits/Offset）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Revolute",
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-SLIDER",
+      "section": "2.5",
+      "name": "Slider Mate（Tz + Limits/Offset）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Slider",
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-PLANAR",
+      "section": "2.5",
+      "name": "Planar Mate（Tx/Ty/Rz + Offset）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Planar",
+      "relationClass": null,
+      "isGap": false,
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "rowId": "ASM-MATE-CYLINDRICAL",
+      "section": "2.5",
+      "name": "Cylindrical Mate（Tz/Rz + Limits）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Cylindrical",
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-PINSLOT",
+      "section": "2.5",
+      "name": "Pin Slot Mate（Rz/Tx + X Limits）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Pin Slot",
+      "relationClass": null,
+      "isGap": false,
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "rowId": "ASM-MATE-BALL",
+      "section": "2.5",
+      "name": "Ball Mate（Rx/Ry/Rz + Limits）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Ball",
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-PARALLEL",
+      "section": "2.5",
+      "name": "Parallel Mate（Tx/Ty/Tz/Rz + Limits）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Parallel",
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-MATE-TANGENT",
+      "section": "2.5",
+      "name": "Tangent Mate（面/边/顶点，tangent propagation）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Tangent",
+      "relationClass": null,
+      "isGap": false,
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "rowId": "ASM-MATE-WIDTH",
+      "section": "2.5",
+      "name": "Width Mate（Tab/Width，2 DOF）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": "Width",
+      "relationClass": null,
+      "isGap": false,
+      "note": "P-14 B-153a/B-153b（Mate 2）。"
+    },
+    {
+      "rowId": "ASM-TOOL-GROUP",
+      "section": "2.6",
+      "name": "Group（刚性组/原点相对定位）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-SNAP",
+      "section": "2.6",
+      "name": "Snap Mode（插入/拖动自动建 Mate）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-SHOWMATES",
+      "section": "2.6",
+      "name": "Show Mates（显示/编辑配合）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-REPLICATE",
+      "section": "2.6",
+      "name": "Replicate（按相同几何批量复制+配合）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-REPLACE",
+      "section": "2.6",
+      "name": "Replace Instance（替换实例/保留配合）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-LINPAT",
+      "section": "2.6",
+      "name": "Assembly Linear Pattern",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-CIRPAT",
+      "section": "2.6",
+      "name": "Assembly Circular Pattern",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-TOOL-MIRROR",
+      "section": "2.6",
+      "name": "Assembly Mirror（Transform/Derived）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-RELATIONS",
+      "section": "2.7",
+      "name": "Relations（Gear/Rack and Pinion/Screw/Linear）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": "general",
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-REL-GEAR",
+      "section": "2.7",
+      "name": "Gear Relation（角速度比/Reverse）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": "Gear",
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-REL-RACK",
+      "section": "2.7",
+      "name": "Rack and Pinion Relation",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": "Rack and Pinion",
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-REL-SCREW",
+      "section": "2.7",
+      "name": "Screw Relation（同 Cylindrical Mate 内）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": "Screw",
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-REL-LINEAR",
+      "section": "2.7",
+      "name": "Linear Relation（两个线性自由度按比例联动）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C6"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": "Linear",
+      "isGap": false,
+      "note": "P-14 B-154a/B-154b（Relations）。"
+    },
+    {
+      "rowId": "ASM-STATE-NAMED",
+      "section": "2.8",
+      "name": "Named Positions（DOF 值+绝对变换命名存栈）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-STATE-DISPLAY",
+      "section": "2.8",
+      "name": "Display States（隐藏/可见状态具名保存）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-CONTEXT-PS",
+      "section": "2.8",
+      "name": "Create Part Studio in Context（在装配上下文中建 PS）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-SIM",
+      "section": "2.9",
+      "name": "Simulation（线性静力 FEA）",
+      "scope": "out-of-scope",
+      "disposition": "out-of-scope",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "out-of-scope:simulation",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D2",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:81（matrix note 引 D2）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D2 Out：仿真/运动学。"
+    },
+    {
+      "rowId": "ASM-SIM-MODAL",
+      "section": "2.9",
+      "name": "Modal Simulation",
+      "scope": "out-of-scope",
+      "disposition": "out-of-scope",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "out-of-scope:simulation",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D2",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:82（matrix note 引 D2）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D2 Out。"
+    },
+    {
+      "rowId": "ASM-SIM-ASYNC",
+      "section": "2.9",
+      "name": "Asynchronous Simulation",
+      "scope": "out-of-scope",
+      "disposition": "out-of-scope",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "out-of-scope:simulation",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D2",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:83（matrix note 引 D2）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D2 Out。"
+    },
+    {
+      "rowId": "ASM-SIM-RIGID",
+      "section": "2.9",
+      "name": "Rigid Body",
+      "scope": "out-of-scope",
+      "disposition": "out-of-scope",
+      "primaryOwner": "C-C1",
+      "owners": [
+        "C-C1"
+      ],
+      "evidenceId": null,
+      "evidenceState": "disposition-only（非 gap；不适用证据）",
+      "evidenceLevel": "none（处置登记；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "out-of-scope:simulation",
+      "ownerRecord": {
+        "status": "pending-owner-record",
+        "referencedDecision": "D2",
+        "sourceRef": "docs/parity/C002-ASSEMBLY-CAPABILITY-MATRIX.md:84（matrix note 引 D2）；docs/superpowers/specs/phase1-task-registry.json:5047-5052（C-002 pending-decision；Owner 确认记录 TBD）；docs/superpowers/specs/phase1-decisions.json:102-132（D-NOFINE-01 PENDING_CCB）",
+        "claimsNotMade": [
+          "未获 Owner/CCB 书面确认"
+        ]
+      },
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "D2 Out。"
+    },
+    {
+      "rowId": "ASM-EXPLODE",
+      "section": "2.10",
+      "name": "Exploded Views（爆炸视图）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-VARTABLE",
+      "section": "2.10",
+      "name": "Assembly Variable Table（装配变量表）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-CONFIG",
+      "section": "D11",
+      "name": "Assembly Configurations（装配配置）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C10",
+      "owners": [
+        "B-C10",
+        "C-C1",
+        "C-C8"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    },
+    {
+      "rowId": "ASM-INTERFERENCE",
+      "section": "D11",
+      "name": "Interference/Clearance（干涉/间隙）",
+      "scope": "covered",
+      "disposition": "covered",
+      "primaryOwner": "B-C6",
+      "owners": [
+        "B-C6",
+        "C-C1",
+        "C-C5",
+        "N-C4"
+      ],
+      "evidenceId": null,
+      "evidenceState": "not-evidenced",
+      "evidenceLevel": "none（规划覆盖；未执行）",
+      "evidenceRefs": [],
+      "exclusionCode": "",
+      "ownerRecord": null,
+      "mateClass": null,
+      "relationClass": null,
+      "isGap": false,
+      "note": "C002 规划覆盖；不是证据/supported"
+    }
+  ],
+  "grouping": {
+    "mates": {
+      "count": 10,
+      "section": "2.5",
+      "rowIds": [
+        "ASM-MATE-FASTENED",
+        "ASM-MATE-REVOLUTE",
+        "ASM-MATE-SLIDER",
+        "ASM-MATE-PLANAR",
+        "ASM-MATE-CYLINDRICAL",
+        "ASM-MATE-PINSLOT",
+        "ASM-MATE-BALL",
+        "ASM-MATE-PARALLEL",
+        "ASM-MATE-TANGENT",
+        "ASM-MATE-WIDTH"
+      ],
+      "classes": [
+        {
+          "mateClass": "Fastened",
+          "rowId": "ASM-MATE-FASTENED"
+        },
+        {
+          "mateClass": "Revolute",
+          "rowId": "ASM-MATE-REVOLUTE"
+        },
+        {
+          "mateClass": "Slider",
+          "rowId": "ASM-MATE-SLIDER"
+        },
+        {
+          "mateClass": "Planar",
+          "rowId": "ASM-MATE-PLANAR"
+        },
+        {
+          "mateClass": "Cylindrical",
+          "rowId": "ASM-MATE-CYLINDRICAL"
+        },
+        {
+          "mateClass": "Pin Slot",
+          "rowId": "ASM-MATE-PINSLOT"
+        },
+        {
+          "mateClass": "Ball",
+          "rowId": "ASM-MATE-BALL"
+        },
+        {
+          "mateClass": "Parallel",
+          "rowId": "ASM-MATE-PARALLEL"
+        },
+        {
+          "mateClass": "Tangent",
+          "rowId": "ASM-MATE-TANGENT"
+        },
+        {
+          "mateClass": "Width",
+          "rowId": "ASM-MATE-WIDTH"
+        }
+      ],
+      "evidenceState": "not-evidenced",
+      "note": "10 行 Mate 均为 covered 且 evidenceState=not-evidenced；不等于已实现/已对齐。"
+    },
+    "relations": {
+      "relationKindCount": 4,
+      "relationRowCount": 5,
+      "generalRowCount": 1,
+      "kinds": [
+        {
+          "relationClass": "general",
+          "rowId": "ASM-RELATIONS",
+          "note": "通用 Relations 行（Gear/Rack and Pinion/Screw/Linear）"
+        },
+        {
+          "relationClass": "Gear",
+          "rowId": "ASM-REL-GEAR"
+        },
+        {
+          "relationClass": "Rack and Pinion",
+          "rowId": "ASM-REL-RACK"
+        },
+        {
+          "relationClass": "Screw",
+          "rowId": "ASM-REL-SCREW"
+        },
+        {
+          "relationClass": "Linear",
+          "rowId": "ASM-REL-LINEAR"
+        }
+      ],
+      "note": "4 个 Relation 类（另 1 行通用 ASM-RELATIONS），共 5 行；不得写成 4 行。"
+    },
+    "nonCovered": {
+      "count": 7,
+      "excluded": {
+        "count": 3,
+        "rowIds": [
+          "ASM-STD-CONTENT",
+          "ASM-STD-LIB",
+          "ASM-STD-CUSTOM"
+        ]
+      },
+      "outOfScope": {
+        "count": 4,
+        "rowIds": [
+          "ASM-SIM",
+          "ASM-SIM-MODAL",
+          "ASM-SIM-ASYNC",
+          "ASM-SIM-RIGID"
+        ]
+      },
+      "isGap": false,
+      "ownerRecordPending": 7,
+      "note": "7 行均为处置（3 excluded + 4 out-of-scope），非 gap；Owner 书面确认记录当前不存在（pending-owner-record）。"
+    }
+  },
+  "selfCheck": {
+    "rowCount": 48,
+    "sourceRowCount": 48,
+    "rowIdSetEqualSource": true,
+    "rowIdSetSha256": "ed09a4686a75b4f9f1141a76c6f5467befa55571e5808e0a31d8e96f5fb1fe40",
+    "evidenceIdAllNull": true,
+    "evidenceRefsAllEmpty": true,
+    "noRowDeclaresSupportedOrFull": true,
+    "countsConsistentWithRows": true
+  }
+}
