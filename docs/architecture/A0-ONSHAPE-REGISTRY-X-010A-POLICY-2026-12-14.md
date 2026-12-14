@@ -226,7 +226,7 @@ X-010b **未开始**。进入条件（按 C-001/X-010 registry 原文 + 本策�
 | 目标门非阻断 | `--expect 122` 当前不可通过且按设计非阻断，易被误读为“已对齐” | validator `:25-29,1150,1332-1335` |
 | 行数/证据分布易漂移 | 126/122/153 与 102/16/7/1 为当前快照；任何行增删都要重核 | 本文 §2 |
 | C-001 前置 | X-010b 行冻结必须等 C-001 和解；不得提前冻结 | `phase1-task-registry.json:6895,5022-5028` |
-| 状态词误用 | doc-explicit/covered 不得写成 supported/full | `docs/parity/README.md:4-5`；status 定义 |
+| 状态词误用 | doc-explicit/covered 不得写成 supported/full | `docs/parity/part-studio-interface-registry.schema.json:77-81`；status 定义 |
 
 ## 6. 不宣称清单
 
@@ -237,7 +237,7 @@ X-010b **未开始**。进入条件（按 C-001/X-010 registry 原文 + 本策�
 - `registryVersion` 仍为 **0.1.0**；registry v1 **未发布**。
 - schema/validator/registry/page map **未修改**。
 - 不宣称任何接口 `supported`/`full`/`covered`；能力账本 full=0 不变。
-- Legal 未确认；本文件不是法律意见。
+- Legal 未确认；本文件是工程侧处置，不是法律意见，不构成授权或合规结论。
 
 ## 7. 关联任务与验收对照（X-010）
 

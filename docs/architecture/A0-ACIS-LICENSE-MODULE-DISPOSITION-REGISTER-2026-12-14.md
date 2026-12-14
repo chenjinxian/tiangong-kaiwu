@@ -40,10 +40,10 @@
 | Imprint/Sew | 已用 | Disjoin/ConvertSolidToSheet 待暴露（有原生 smoke 证据）（L23） |
 | TaperFaces（拔模，AX-01） | 已用 | 原生 ctest + PSBRep op 37 + editor IPC + backend evaluator + DraftDialog 真栈记录；高级 draft 组合未证明（L25；ADR-MAP-10 L76） |
 | BodyFromExtrusionToBody | 已用/已测 | 拉伸到体（upTo 语义）内核已覆盖（L32） |
-| TransformSubEntity / BooleanCut | 原生/编辑器已通，产品待接线 | 产品接线前不构成“已用”（L29-31） |
-| SweepFaces / OffsetEdges / Emboss / IntersectSheetFaces | 待暴露 | 授权范围内但未完成 PSBRep op / editor IPC / evaluator / UI 全链；批准前不接线（L26-28/L34-35） |
+| TransformSubEntity / BooleanCut | 原生/编辑器已通，产品待接线 | 产品接线前不构成“已用”（L30-31） |
+| SweepFaces / OffsetEdges / Emboss / IntersectSheetFaces | 待暴露 | 授权范围内但未完成 PSBRep op / editor IPC / evaluator / UI 全链；批准前不接线（L26-29/L34-35） |
 | DeleteFaces | `blocked-kernel` | 通式补洞无共面分裂种子时不可靠闭合；不是许可问题（L24；ADR-MAP-10 L79） |
-| DeleteEdges | 政策允许 edge-only，未证明 | 不能宣称已验证（L24；MODULE-TECHNICAL-ROUTES L70） |
+| DeleteEdges | 政策允许 edge-only，未证明 | 不能宣称已验证（L24；MODULE-TECHNICAL-ROUTES L70；INTERFACE-FREEZE-MATRIX L41/L43） |
 
 ### 1.3 明确排除 / 未授权（工程侧）
 
@@ -66,7 +66,7 @@
 
 | 条目ID | 能力家族 | ACIS 模块 | 暴露面 | 公开符号/opcode（可得者） | 工程处置 | 门禁位置 + 稳定错误码 | 负向测试/证据 | 来源文档 |
 |---|---|---|---|---|---|---|---|---|
-| ACIS-REG-001 | Modeler 基础实体族：prism/revolve/primitive/boolean/transform | Modeler | SolidKernel/PSBRep → backend evaluator → FeatureOp；editor IPC | `SolidKernel.h` 116 exports（源码基线，非接口冻结）；逐符号 `unknown` | `use-authorized-base` | 授权范围内无许可门；未证变体按 ADR-MAP-10 默认 unproven fail-closed；native 运行时握手 2/39 exact-match | 产品测试既有；本文件未执行 | KERNEL-BOUNDARIES L17-19/L32；MODULE-TECHNICAL-ROUTES L67-69；INTERFACE-FREEZE-MATRIX L40 |
+| ACIS-REG-001 | Modeler 基础实体族：prism/revolve/primitive/boolean/transform | Modeler | SolidKernel/PSBRep → backend evaluator → FeatureOp；editor IPC | `SolidKernel.h` 116 exports（源码基线，非接口冻结）；逐符号 `unknown` | `use-authorized-base` | 授权范围内无许可门；未证变体按 ADR-MAP-10 默认 unproven fail-closed；native 运行时握手 checked-in 基线 2/39 exact-match（部署 addon 可能仍为 2/38） | 产品测试既有；本文件未执行 | KERNEL-BOUNDARIES L17-19/L32；MODULE-TECHNICAL-ROUTES L67-69；INTERFACE-FREEZE-MATRIX L40 |
 | ACIS-REG-002 | Sweep/Loft（含 helix/Frenet 扩展） | Modeler | native addon op；core-common props；backend evaluator | `BRepSweepProps.sweepHelix`/`sweepFrame`（@alpha）；native op 8 `parameters.sweepHelix`/`sweepFrame` | `use-authorized-base`（受限） | 无许可门；专业深度/guide/continuity 等变体未证 → unproven fail-closed（ADR-MAP-10 L70/L108-110） | 记录引用：ctest/addon 证据见 INTERFACE-FREEZE-MATRIX L39；本文件未执行 | KERNEL-BOUNDARIES L20；ADR-MAP-10 L70；INTERFACE-FREEZE-MATRIX L39 |
 | ACIS-REG-003 | Blend/Chamfer（含 full-round/variable/face blend） | Modeler | op family → editor IPC → FeatureOp | 逐符号 `unknown` | 基础：`use-authorized-base`；高级变体：unproven | S-K1 not-run；变体按 fail-closed 关闭（ADR-MAP-10 L108-110）；稳定码由 op 能力矩阵给出（本文件不逐项登记） | S-K1 not-run；本文件未执行 | KERNEL-BOUNDARIES L21；ADR-MAP-10 L73/L102-111/L258 |
 | ACIS-REG-004 | Hollow / OffsetFaces / OffsetBody | Modeler | op family → editor IPC | 逐符号 `unknown` | Hollow/OffsetFaces：`use-authorized-base`；OffsetBody：`do-not-wire`（待暴露） | 待暴露项批准前不接线（KERNEL-BOUNDARIES L34-35） | 原生 smoke 记录（OffsetBody）；本文件未执行 | KERNEL-BOUNDARIES L22/L34-35 |
@@ -87,7 +87,7 @@
 | ACIS-REG-019 | NODS 研究仓 | `unknown`（定义待 Owner/N1/Legal 提供） | `unknown`（见 LGL-003） | `unknown` | `unknown`（候选状态 `prohibited-until-legal`，见 LGL-003） | release/packaging 硬拒绝规则**未实现**（LGL-003 §4） | 未执行 | registry L8661-8683；MODULE-TECHNICAL-ROUTES L75 |
 | ACIS-REG-020 | libslvs（GPL-3.0-only） | 求解器（非 ACIS）；native 插件 `slvs.node` | MS 产物 `slvs.node`；backend 同步/隔离 worker 路径 | `slvs.node`（公开产物名） | 纯云 SaaS 之外 `blocked-license`；纯云姿态为 X-08 登记例外（工程政策，非许可结论） | X-08 政策：on-prem/客户端禁止打包；无自动 artifact 扫描（LGL-004/LGL-006） | 未执行；r1a 公开 Pre-release 含 `slvs.node`（事实登记，见 LGL-004 §5） | EXCEPTIONS X-08 L17；DEVELOPMENT-RULES P0-09 L99-105；ADR-SOLVERCORE D-SC-05 L123-136；ADR-G0-19 D-E L64-69 |
 | ACIS-REG-021 | PlaneGCS | 求解器（非 ACIS） | 未集成 | `unknown` | `do-not-wire`（候选/未集成） | 未集成；后端替换须走 SolverCore 独立 ADR（ADR-FT-07 L38/L69） | 未执行 | ADR-SOLVERCORE D-SC-04 L111；ADR-FT-07 L69 |
-| ACIS-REG-022 | OndselSolver | 求解器（非 ACIS） | 仅 test prototype | `unknown` | `do-not-wire`（候选/未集成） | 未集成（ADR-FT-07 L69） | 未执行 | ADR-SOLVERCORE D-SC-04 L113/L120 |
+| ACIS-REG-022 | OndselSolver | 求解器（非 ACIS） | 仅 test prototype | `unknown` | `do-not-wire`（候选/未集成） | 未集成（ADR-FT-07 L15/L69） | 未执行 | ADR-SOLVERCORE D-SC-04 L113/L120 |
 | ACIS-REG-023 | Ansatz（Wasm/JS） | 求解器（非 ACIS） | 候选/观察，未接线 | `unknown` | `do-not-wire`（Wasm 分发形态属 Legal 问题） | 未接线；分发形态未定（D-SC-05 L134-135） | 未执行 | ADR-SOLVERCORE D-SC-04 L114；D-SC-05 L134-135 |
 | ACIS-REG-024 | SolveSpace | 求解器（非 ACIS） | 3D 仅原型参考；2D 与 libslvs 同源路径 | `unknown` | 非纯云 `blocked-license`；仅原型参考 | 与 ACIS-REG-020 同一 GPL 门（X-08） | 未执行 | ADR-SOLVERCORE L30-35/L112 |
 
@@ -230,7 +230,7 @@
 | 逐 API 处置 | §2.1 逐条目（24 条）；未知写 `unknown` |
 | `blocked-license` fail-closed | §2.1 门禁列 + §4.2/§4.3/§4.4 |
 | Legal 书面或明确未确认 | 全部 `not-confirmed`（§2.2；§3.2） |
-| notes：仅 Modeler+Polyhedra；未授权不接线/不进 conformance；不是法律意见 | §1.1/§1.4/§6 |
+| notes：仅 Modeler+Polyhedra；未授权不接线/不进 conformance；不是法律意见 | §0（:19）/§1.1/§1.4/§6 |
 
 ### LGL-001（ACIS License/Module Disposition Register；registry L8613-8635）
 

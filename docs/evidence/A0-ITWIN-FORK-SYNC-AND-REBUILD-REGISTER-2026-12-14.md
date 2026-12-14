@@ -43,7 +43,7 @@
 | 2026-09-23 | `0b08bc37cc` | 5.14.0-dev.15→dev.17（上游提交 8） | 基线导入 `0b08bc37cc`（当日建立单仓 + subtree-squash） | `common/config/rush/pnpm-lock.yaml` 一处，按清单取上游版；上游无接口新增，无需补实现 | 不适用（editor 收编前） | 未记录（原文记工作区解耦：`rush.json`/`browser-approved-packages`/`common-versions`/`repo-state` 还原上游纯净版） | 不适用 | 未记录 | 未记录 | 未记录 | 未记录 | `docs/UPSTREAM_SYNC.md` L7、L177-190 |
 | 2026-09-26 | `6407fdd4c5` | 5.14.0-dev.17→dev.19 | squash 谱系 `0b08bc37cc`→`6407fdd4c5` | `core/frontend/src/internal/tile/OrbitGtTileTree.ts` 一处（上游重写，不在自定义改动清单），取上游版 | 不适用（editor 收编前） | 未记录（原文仅记“首次带尾步自动检测的真实同步”） | 不适用 | 未记录 | 未记录 | 未记录 | 未记录 | `docs/UPSTREAM_SYNC.md` L7、L169-176 |
 | 2026-10-03 | `8bdef3e3cd` | 5.14.0-dev.19→5.15.x（filter-repo 清史后首次同步；380 文件 +9967/-4175） | `6407fdd4c5`→`8bdef3e3cd` | `core/common/src/RenderSchedule.ts` 一处（fork 侧仅行尾规范化噪音），按“与上游逐字节一致”取上游版 | 不适用（editor 收编 2026-10-22 之前） | `rush update --bypass-policy`；`rush build --to @itwin/core-backend --to @itwin/core-frontend --to @itwin/editor-backend --to @itwin/editor-frontend` | 不适用（检查单 2026-10-23 起；原文未记重拷） | 未记录 | 未记录（原文未记 luban-cad workspace 构建） | **14/14**（原文记录；含私有仓 MS 262/8、WA 43/43；本次未复测） | 公开仓 `482b762`（同步 merge）→收口提交；私有仓 `2857cd5`；产物链 backend-20261003 重发（原文：MS tgz Release + 三镜像 GHCR 双 tag） | `docs/UPSTREAM_SYNC.md` L6、L143-167；`docs/ITWINJS_CORE_MODIFICATIONS.md` L8-10 |
-| 2026-12-13（本机构建，非同步） | 不适用（未同步上游；vendored `itwinjs-core` 追踪基线仍为 `8bdef3e3cd`） | 1.94 本地构建列车（shared→editor→viewer→web） | 不适用 | 不适用 | **未执行**（2026-10-22 收编后无同步，检查单未被真实演练） | 未运行 rush 同步构建；workspace 构建按 shared→editor→viewer→web | **未执行** | **未执行**专项比对（仅 viewer 构建 exit 0） | shared exit 0；editor common/backend/frontend exit 0；viewer exit 0；web `tsc --noEmit && vite build` exit 0 | **未执行** | **未 push/未发布/未重建部署镜像；非 QA** | `docs/evidence/VERSION-UNIFICATION-2026-12-13.md` L15-18、L36-37、L41-45；基线见 `docs/ITWINJS_CORE_MODIFICATIONS.md` L8-9 |
+| 2026-12-13（本机构建，非同步） | 不适用（未同步上游；vendored `itwinjs-core` 追踪基线仍为 `8bdef3e3cd`） | 1.94 本地构建列车（shared→editor→viewer→web） | 不适用 | 不适用 | **未执行**（2026-10-22 收编后无同步，检查单未被真实演练） | 未运行 rush 同步构建；workspace 构建按 shared→editor→viewer→web | **未执行** | **未执行**专项比对（仅 viewer 构建 exit 0） | shared exit 0；editor common/backend/frontend exit 0；viewer exit 0；web `tsc --noEmit && vite build` exit 0 | **未记录/未执行** | **未 push/未发布/未重建部署镜像；非 QA** | `docs/evidence/VERSION-UNIFICATION-2026-12-13.md` L15-18、L36-37、L41-45；基线见 `docs/ITWINJS_CORE_MODIFICATIONS.md` L8-9 |
 
 **台账注记**
 
@@ -53,7 +53,7 @@
   该检查单、imdl worker 重拷检查单与 core commit/read hooks 检查单在真实同步中
   均未被演练。
 - 2026-10-03 的 verify-stack 14/14、MS 262/8、WA 43/43 为原文历史记录
-  （`docs/UPSTREAM_SYNC.md` L163-166）；其中私有仓结果公开仓不可复测，本文
+  （`docs/UPSTREAM_SYNC.md` L164-166）；其中私有仓结果公开仓不可复测，本文
   不重新验证。
 - `docs/ITWINJS_CORE_MODIFICATIONS.md` L8-10 记录“基准 upstream master
   `8bdef3e3cd`（5.15.0-dev.2；2026-10-03 同步后基线）”，即此后无新同步。

@@ -36,10 +36,10 @@
 | 版本一致性 | `LubanFeatureRpcInterface.interfaceVersion` 在 shared 源码、MS 产物、运行时 `/rpc/metadata`、release manifest `contractVersion` 四方对账 | `RELEASE-CHECKLIST.md:25`（`contract.shipped`）；`docs/operations/RELEASE-MANIFEST.md:177,292-327`（verify-runtime） |
 | RPC 握手语义 | 同 major、backend minor ≥ frontend minor；**1.9x backend 不能服务更高 minor 的 web**，较高 minor backend 可服务较低 minor web（旧载荷兼容）；**不得声称精确握手保护**；backend 不得对 v2 字段静默 strip（CC-1）；R2 应用层版本门未实现 | `INTERFACE-FREEZE-MATRIX.md:126-139`（§3 风险 8 及其 1.90/1.91 延伸） |
 | 配对纪律 | 版本 bump、兼容策略、回滚与双端测试同批；consumer 对 producer 接口使用签字后才合并（团队规则）；共享契约变更必须同 PR 更新 `contract-freeze.json` 与 `contract-bundle.json` | `CLAUDE.md` 团队边界；`INTERFACE-FREEZE-MATRIX.md:783` |
-| 当前 1.95 事实 | R1-1a：私有 backend 配对分支构建 0 错误、定向 502/502、全量 7152/7183（5 个既有 native/kernel 失败，与本改名无关）；web/viewer 同批；source-mode 真栈 smoke 已完成（类别级/脱敏） | `CONTRACT-CHANGE-BOARD.md:1267-1273`；`INTERFACE-FREEZE-MATRIX.md:705-740` |
+| 当前 1.95 事实 | R1-1a：私有 backend 配对分支构建 0 错误、定向 502/502、全量 7152/7183（5 个既有 native/kernel 失败，与本改名无关）；web/viewer 同批；source-mode 真栈 smoke 已完成（类别级/脱敏） | `CONTRACT-CHANGE-BOARD.md:1270-1276`；`INTERFACE-FREEZE-MATRIX.md:705-740` |
 
 **配对 ≠ 发布**：上述“配对构建/定向/全量”是工程配对事实，不是发布证据；
-CCB-20261214-001 的 `Dual release` 仍记 **“未配对发布”**（`CONTRACT-CHANGE-BOARD.md:1253`）。
+CCB-20261214-001 的 `Dual release` 仍记 **“未配对发布”**（`CONTRACT-CHANGE-BOARD.md:1256`）。
 
 ### 2.2 native → backend（canonical pin/Delivery + 握手 + provenance）
 
@@ -85,7 +85,7 @@ CCB-20261214-001 的 `Dual release` 仍记 **“未配对发布”**（`CONTRACT
 | 1.92 回滚对 | **不存在**：“1.92 回滚对**不存在**；前一公开版本是 1.85 `backend-20261129b`。”；“1.92 回滚对不存在，不能以 1.92 作为回滚基线。” | `docs/RELEASE-backend-20261214-r1a.md:96-97,118`；`docs/evidence/RELEASE-BACKEND-20261214-R1A-TRUE-STACK-2026-12-14.md:94` |
 | S5 runbook 状态 | **DRAFT / BLOCKED**；入口门 G0 “**BLOCKED（0/11 MET）**”；G4 回滚基线 **MISSING**；§3 “1.92 回滚对 **MISSING**”；§7.1 “当前不存在该基线（账本 #10）→ S5 不得开工” | `S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md:3-7,39-48,52-68,184-196` |
 | 回滚操作口径（1.85） | `scripts/fetch-backend.ps1 -Tag backend-20261129b`；必须从 GHCR 拉取（本地 web tag 已被重指到新镜像，不能依赖本地 tag 回滚） | `docs/RELEASE-backend-20261214-r1a.md:112-117` |
-| 记录口径差异 | release 记录记 `verify-stack` **16/17**（唯一 WARN hub），矩阵/CCB 记 **17/18**；两项均为原文，本文不改写，登记为待对账项 | `docs/RELEASE-backend-20261214-r1a.md:70-75`；`INTERFACE-FREEZE-MATRIX.md:732-734`；`CONTRACT-CHANGE-BOARD.md:1270-1273` |
+| 记录口径差异 | release 记录记 `verify-stack` **16/17**（唯一 WARN hub），矩阵/CCB 记 **17/18**；两项均为原文，本文不改写，登记为待对账项 | `docs/RELEASE-backend-20261214-r1a.md:70-75`；`INTERFACE-FREEZE-MATRIX.md:732-734`；`CONTRACT-CHANGE-BOARD.md:1270-1276` |
 
 **回滚规则（计划口径）**：整对回滚（上一对 digest-pinned 产物），不得只回退单侧；
 回滚同批恢复 freeze/bundle（不得手改 hash、不得 `--update`）；S5 场景下的
@@ -147,7 +147,7 @@ major fail-closed 窗口与回滚演练见 S5 runbook §4.3/§7（未执行）�
 | 回滚对 | 1.92 回滚对不存在；上一公开版本 1.85 `backend-20261129b` | `docs/RELEASE-backend-20261214-r1a.md:96-97` |
 | S5 入口门 | G0 0/11 MET；G1–G7 均 PENDING/MISSING；回滚演练未执行 | `S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md:39-48,207-212` |
 | 全量 e2e | 未对 1.95 产物执行全量 e2e；不得用局部 smoke 宣称全绿 | `docs/RELEASE-backend-20261214-r1a.md:100` |
-| 记录对账 | 1.95 CCB 条目正文“未 push/tag/release”与矩阵/发布记录“已 push + Pre-release”的时点差异，已由同批 A0 追加 `Decision update`（仅事实登记、不改写原条目/签字） | `CONTRACT-CHANGE-BOARD.md:1296-1303`（update）、`:1237-1239`（原条目）；`INTERFACE-FREEZE-MATRIX.md:705-740` |
+| 记录对账 | 1.95 CCB 条目正文“未 push/tag/release”与矩阵/发布记录“已 push + Pre-release”的时点差异，已由同批 A0 追加 `Decision update`（仅事实登记、不改写原条目/签字） | `CONTRACT-CHANGE-BOARD.md:1296-1303`（update）、`:1240-1241`（原条目）；`INTERFACE-FREEZE-MATRIX.md:705-740` |
 | 任务门 | X-008 依赖 X-001/X-002/X-003 冻结与 G3+；P-17=B 不做发布硬化 | `phase1-task-registry.json:6847-6853` |
 
 ## 6. 配对检查清单（可执行步骤；责任人=角色；全部未执行）

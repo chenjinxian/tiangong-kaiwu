@@ -17,7 +17,7 @@ web 官方 client 版本与封装、本地 Hub 镜像基线、对齐矩阵（含
 
 **语义基准**：官方 iTwin REST 契约与官方 clients 是 Hub REST 的语义基准；本地实现不得私改语义
 （`docs/architecture/INTERFACE-FREEZE-MATRIX.md:46`）。`shared` 内与官方 REST clients 平行的 DTO
-不是语义基准，属登记风险（`INTERFACE-FREEZE-MATRIX.md:109` 风险 4）。
+不是语义基准，属登记风险（`INTERFACE-FREEZE-MATRIX.md:122` 风险 4）。
 
 **边界**：
 
@@ -87,10 +87,10 @@ web 官方 client 版本与封装、本地 Hub 镜像基线、对齐矩阵（含
 | compose 默认镜像 | `ghcr.io/chenjinxian/imodelhub-public:${LUBAN_RELEASE_TAG:-backend-20261129b}`；可被 `LUBAN_RELEASE_TAG` 覆盖 | `docker-compose.yml:148-149` |
 | r1a 的 Hub digest | `sha256:e1a52ad2b2cea00480eac06c9b1e68ca7c8d826453b60cf97e859714d30b003c` | `docs/RELEASE-backend-20261214-r1a.md:31` |
 | r1a 与 20261129b 的关系 | Hub 镜像"与 `backend-20261129b` 内容逐字节相同，仅按新 tag 重推"；hub/WA/BFF 的 digest 与 `backend-20261129b` 完全相同，本 train 只有 web 与后端产物更新 | `docs/RELEASE-backend-20261214-r1a.md:31-37` |
-| 本地 Swagger/版本清单 | **仓库内不存在**本地 Hub Swagger 快照或版本清单。2026-12-14 只读 glob（`**/*swagger*`、`**/openapi*`）仅命中上游依赖内 `BentleyCloudRpcRouting.swagger.json` 与 `packages/shared` 的 RPC 生成器测试；`docs/` 检索 `swagger|openapi` 仅命中矩阵/规范来源引用行 | 本文检索结论 |
+| 本地 Swagger/版本清单 | **仓库内不存在**本地 Hub Swagger 快照或版本清单。2026-12-14 只读 glob（`**/*swagger*`、`**/openapi*`，排除 `node_modules`/`.git`）命中：`itwinjs-core/core/common/src/rpc/web/BentleyCloudRpcRouting.swagger.json`、同目录 `OpenAPI.ts`（及其 `lib/` 构建产物）、`luban-cad/packages/shared/src/rpc/openapiGenerator.test.ts`、`scripts/generate-openapi.ts`——均为上游 iTwin RPC 运行时或自生成 RPC 契约的生成器/测试，不是本地 Hub Swagger 快照或版本清单；`docs/` 检索 `swagger|openapi` 命中 `docs/api-specs/*.json` 与文档引用行 | 本文检索结论 |
 | 本地 Hub 实现位置 | 仓外私有项目，按 GHCR 镜像消费；镜像构建不属本仓事务 | `docker-compose.yml:30-32,146-149`；`CANONICAL-SOURCES.md:19` |
 | 矩阵形态 | "官方 clients + `docs/api-specs/*.json` + hub Swagger"；P0；官方契约优先；证据要求官方 client 契约测试、hub e2e | `INTERFACE-FREEZE-MATRIX.md:46` |
-| 平行 DTO 风险 | `shared` 内存在与官方 REST clients 平行的 DTO；**官方 clients 才是 Hub REST 语义基准** | `INTERFACE-FREEZE-MATRIX.md:109` |
+| 平行 DTO 风险 | `shared` 内存在与官方 REST clients 平行的 DTO；**官方 clients 才是 Hub REST 语义基准** | `INTERFACE-FREEZE-MATRIX.md:122` |
 | registry 阻塞原文 | "本地 Hub 版本未冻结；P-01 §5 记录 WBS X-C1 的 X-003 归属待同步；本册按 H1/H-C1" | `docs/superpowers/specs/phase1-task-registry.json:6716-6739` |
 
 > 说明：r1a 是 GitHub Pre-release 公开预览候选（`docs/RELEASE-backend-20261214-r1a.md:1-8`），
@@ -123,7 +123,7 @@ web 官方 client 版本与封装、本地 Hub 镜像基线、对齐矩阵（含
 5. **已知候选差异 NR-HUB-003**：iModel 级权限回落 iTwin 级——来自 `AccessControlClient.ts:20-22`
    的公开封装注释（"hub 实现暂无回落……hub backlog 挂账"）；本文只登记该注释，未复核 hub 行为。
 6. **平行 DTO 风险**：`shared` 内与官方 REST clients 平行的 DTO 不是语义基准
-   （`INTERFACE-FREEZE-MATRIX.md:109`）；新增 REST DTO 必须回到官方 clients/spec。
+   （`INTERFACE-FREEZE-MATRIX.md:122`）；新增 REST DTO 必须回到官方 clients/spec。
 
 ---
 
@@ -138,7 +138,7 @@ X-003 验收："API 冻结；官方规格对照；客户端对齐"
 | 差异表 | 官方 spec ↔ 本地 Hub 的路由/DTO/权限/错误语义逐项差异与处置 | **未执行**（NR-HUB-001..006 占位） |
 | H-001 基线评估 | H-001 基线评估并入 X-003 | **未并入**（registry 依赖 H-001） |
 | 双端证据 | 官方 client 契约测试 + hub 隔离栈 e2e；无未登记语义漂移 | **未执行** |
-| 变更规则 | 官方契约优先；本地实现不得私改语义；shared 不新增平行 REST DTO | 规则已登记（`INTERFACE-FREEZE-MATRIX.md:46,109`），执行证据未登记 |
+| 变更规则 | 官方契约优先；本地实现不得私改语义；shared 不新增平行 REST DTO | 规则已登记（`INTERFACE-FREEZE-MATRIX.md:46,122`），执行证据未登记 |
 
 > 结论：**API 未冻结**。本文件不改变 X-003 `listed-blocked` 状态，也不宣称官方兼容或生产可用。
 
@@ -159,7 +159,7 @@ X-003 验收："API 冻结；官方规格对照；客户端对齐"
 
 ---
 
-## 8. 不宣称清单与验收对照
+## 8. 关联任务与验收对照（X-003）与不宣称清单
 
 ### 8.1 不宣称清单
 
@@ -185,7 +185,7 @@ X-003 验收："API 冻结；官方规格对照；客户端对齐"
 - 未锁定 `pnpm-lock.yaml` 的实际解析版本；
 - 未生成/核验本地 Hub Swagger 快照或版本清单；
 - 未执行 NR-HUB-001..006 的逐项差异核对（占位，不虚构结论）；
-- 未运行 git（按批次规则不 commit/push）。
+- 未运行 git（实现子代理未运行 git；提交由控制者统一完成）；未 push/未发布。
 
 ### 8.4 事实来源索引
 
@@ -195,7 +195,7 @@ X-003 验收："API 冻结；官方规格对照；客户端对齐"
 - `luban-cad/apps/web/src/clients/{itwins,imodels,access-control,auth,http}/`
 - `docker-compose.yml`（line 148-149 等）
 - `docs/RELEASE-backend-20261214-r1a.md`
-- `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（line 46、line 109）
+- `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（line 46、line 122）
 - `docs/architecture/CANONICAL-SOURCES.md`（line 13-19）
 - `docs/dispatch/2026-12-14/SLOT-A0.md`
 - `docs/superpowers/specs/phase1-task-registry.json`（X-003 行 6716-6739）

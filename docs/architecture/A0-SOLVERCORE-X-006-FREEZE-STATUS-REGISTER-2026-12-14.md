@@ -79,8 +79,8 @@
 | SF | 接口面 | 文档来源 | 当前状态 | 提议冻结点 | 提议 Owner | 变更流程 | 冻结/解冻条件 | 证据 |
 |---|---|---|---|---|---|---|---|---|
 | SF-01 `ConstraintSolver.h` | 通用 C ABI：生命周期/solve/analyze/version/capabilities/cancel/budget | 提案 L44；ADR §4 L211-218 | **不存在** | G1 v0 / G2 v1 | N4 + A0 | ADR + CCB/ARB + bump + 下游回归 | 提案 §11.1（G1 v0）与 §11.2（G2 v1）全部满足；当前 0 项满足 | 未执行（头文件/ABI/ctest/负例均无） |
-| SF-02 `SketchSolver.h` | 2D 实体/约束/尺寸/组/参数/结果/诊断 | 提案 L45；ADR §3.3 L90-101 | **不存在** | G1 v0 / G2 v1 | N4 + 2D backend owner | 同上 | 同上 | 未执行（2D conformance 无） |
-| SF-03 `MateSolver.h` | 3D 刚体/标记/关节/Mate/grounded/变换/结果 | 提案 L46；ADR §3.4 L103-114 | **不存在** | G1 v0 / G2 v1 | N4 + 3D backend | 同上 | 同上 | 未执行（3D conformance 无） |
+| SF-02 `SketchSolver.h` | 2D 实体/约束/尺寸/组/参数/结果/诊断 | 提案 L45；提案 §3.3 L90-101 | **不存在** | G1 v0 / G2 v1 | N4 + 2D backend owner | 同上 | 同上 | 未执行（2D conformance 无） |
+| SF-03 `MateSolver.h` | 3D 刚体/标记/关节/Mate/grounded/变换/结果 | 提案 L46；提案 §3.4 L103-114 | **不存在** | G1 v0 / G2 v1 | N4 + 3D backend | 同上 | 同上 | 未执行（3D conformance 无） |
 | SF-04 op 协议 | op id 表、请求/响应类型、append-only、未知 op fail-closed | 提案 L47、§4.1 L120-127 | **不存在** | G1 v0 / G2 v1 | N4 | op 表变更 = 版本 bump + CCB/ARB | 同上 | 未执行（协议/生成物/握手测试无） |
 | SF-05 版本/握手 | `solverInterfaceVersion`/`solverOpCount`/`backendId`/digest、exact-match | 提案 L48、§4.2-4.3 L129-154 | **不存在** | G1 v0 / G2 v1 | N4 + A0 | 基线变更须 ADR + native ctest + 下游回归 | 同上 | 未执行（握手测试/真实 addon 无） |
 | SF-06 capability | capability bits 与 required/optional 语义 | 提案 L49、§4.5 L168-174 | **不存在** | G1 v0 / G2 v1 | N4 | 新增能力 additive；移除/改义 = major | 同上 | 未执行（capability 负例无） |
@@ -160,7 +160,7 @@ E1+E2 证据、NS-009 交付/provenance/SBOM/artifact-mode 冒烟、release/on-p
 | CCB | **未受理** | 接口冻结提案另行受理 | `ADR-SOLVERCORE-2026-12-12.md` L362 |
 | Legal | **未评审** | 非许可结论；D10 不豁免 P0-09/X-08 | `ADR-SOLVERCORE-2026-12-12.md` L363、L42-44；`EXCEPTIONS.md` L17 |
 | 接口冻结 | **无** | 无冻结 manifest、无版本/op 基线（本文 §4.2） | 提案 L9-11；本文 §3 |
-| ADR-G2-06 | Proposed（2026-11-30） | 已记录 native solver 边界文本；本 ADR 不自动取代 | `ADR-G2-06-native-constraint-solver.md` L3、L154-159 |
+| ADR-G2-06 | Proposed（2026-11-30） | 已记录 native solver 边界文本；本 ADR 不自动取代 | `ADR-G2-06-native-constraint-solver.md` L3、L154-159；`ADR-SOLVERCORE-2026-12-12.md` L54-58 |
 | ADR-FT-07 | Conditionally Approved（2026-12-12；其抬头记 Owner/ARB/CCB 由 Owner 在 X-39 单人治理例外下签署；同文自述“不是 ARB/CCB 签字、不是接口冻结”） | 只冻结**边界**；SolverCore 详细接口“另立 ADR、开工前冻结”；冻结检查表未勾 | `ADR-FT-07-KERNEL-SOLVER-BOUNDARY-2026-12-12.md` L3-6、L38、L89-97；`EXCEPTIONS.md` L50 |
 
 **D10 定位（逐字）**：“过渡后端短期使用，当前规划不做 GPL/LGPL 商业授权门；
@@ -193,12 +193,12 @@ FT-07 冻结检查表（L91-97）包括“native v3/SolverCore 详细接口另�
 - 不改变 Gate/Stage/Release/能力账本（G0 NO-GO、G1 formal 0/15、G2 未冻结、
   G3 未开始、Stage 1 未启动、无 release；`ADR-SOLVERCORE-2026-12-12.md`
   L12-14）。
-- 本文未修改产品代码、契约、测试或冻结记录；未 commit/push。
+- 本文未修改产品代码、契约、测试或冻结记录；未 push/未发布（实现子代理未运行 git；提交由控制者统一完成）。
 
 ### 6.2 关联任务与验收对照
 
 | taskId | registry 验收/notes | 本文对应 | 当前结论 |
 |---|---|---|---|
 | X-006 | 验收“接口冻结/差分；2D/3D 可调用；确定性/DOF/冲突诊断”；`listed-blocked`；notes“阻塞：SolverCore 不存在、接口未冻结；ADR Owner-approved 但非 ARB 会签；D10 过渡姿态不是许可结论；X-006a=接口 v0；X-006b=后端/交付冻结；共同 Owner：A0+N4”（`phase1-task-registry.json` L6789-6811） | §2 基线；§3 X-006a；§4 X-006b；§5 批准状态 | 验收 4 项**全部未达成**；状态登记完成（E0/E1）；任务仍 `listed-blocked` |
-| X-006a | registry NS-001/NS-002 notes：“本任务产出 X-006a 接口 v0/op 协议 v0（标签，非新 ID）”（L2508/L2532） | §3 全表 | X-006a 无产物（SF-01..15 均“不存在”）；NS-001/NS-002 仍 `listed` |
+| X-006a | registry NS-001 notes：“本任务产出 X-006a 接口 v0（标签，非新 ID）”（L2508）；NS-002 notes：“本任务产出 X-006a op 协议 v0（标签，非新 ID）”（L2532） | §3 全表 | X-006a 无产物（SF-01..15 均“不存在”）；NS-001/NS-002 仍 `listed` |
 | X-006b | registry X-006 note：“X-006b=后端/交付冻结”；NS-009 note：“本任务同时是 X-006b 的前置（R-11）”（L2700） | §4 | NS-009 未开始；接口版本/opCount 基线空；差分/确定性/DOF/冲突诊断**未执行** |

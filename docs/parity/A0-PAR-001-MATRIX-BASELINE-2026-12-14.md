@@ -88,17 +88,22 @@
 
 ### 3.2 owner 与证据目标分布
 
-- C0 的 S1/S2 行主 owner 为 `B-C5`（草图后端），F1/F2/F3 行按矩阵任务映射到
-  `B-C2`/`B-C3`/`B-C4`，CROSS 行映射到 `B-C2`/`B-C4`/`B-C6`/`B-C9` 等；
-  contract 包 `C-C1`/`C-C1a`、kernel 包 `N-C2`/`N-C3`/`N-C4`、solver 包 `N-C6`、
-  UI 包 `C-C3`/`C-C4`/`C-C5` 等进入 `owners[]`。逐行以 JSON 为准。
-- C002 的 covered 行主 owner 多为 `B-C6`，`ASM-CONTEXT-PS`/`ASM-VARTABLE`/
-  `ASM-CONFIG` 为 `B-C10`；excluded/out-of-scope 行无 backend/ui 映射，按
-  contract `C-C1` 登记。
-- catalog-only 120 行的证据目标指向 11 份 AIRR 卷草案（按
-  `AIRR-VOLUME-INDEX` 的卷/段划分）；detailed 27 行指向三份首切片 AIRR 草案；
-  Disposition 6 行指向 `AIRR-VOLUME-INDEX` §2；C002 48 行指向 C002 矩阵与 P-14
-  细任务计划（规划，未执行）。
+- C0 147 行主 owner 分布（按 JSON `primaryOwner` 复算）：`B-C5` 54（S1 23 + S2 26 +
+  F1 2 + X 3）、`B-C4` 43（F2 18 + F3 22 + MBD 3）、`B-C2` 15、`B-C3` 13、
+  `B-C8` 5（EDIT 4 + F1 1）、`B-C10` 4（CONFIG 2 + CONTEXT 1 + F1 1）、`B-C6` 4（ASM）、
+  `PAR-C1` 3（OTHER）、`B-C9` 2（RENDER 1 + F1 1）、`B-C1a` 2（TREE）、`B-C1` 1（X）、
+  `C-C7` 1（RENDER）。F1 行的 `owners[]` 含 `B-C2`/`B-C3`/`B-C5`/`B-C8`/`B-C9`/`B-C10`
+  等；contract 包 `C-C1`/`C-C1a`、kernel 包 `N-C2`/`N-C3`/`N-C4`、solver 包 `N-C6`、
+  UI 包 `C-C3`/`C-C4`/`C-C5` 等进入 `owners[]`。逐行以 JSON 与 `owners[]` 为准（本文不逐一列举）。
+- C002 48 行主 owner：covered 41 行中 `B-C6` 38、`B-C10` 3（`ASM-CONTEXT-PS`/
+  `ASM-VARTABLE`/`ASM-CONFIG`）；excluded 3 + out-of-scope 4 共 7 行无 backend/ui 映射，
+  按 contract `C-C1` 登记。逐行以 JSON 为准。
+- catalog-only 120 行：114 covered 行证据目标指向 11 份 AIRR 卷草案（按
+  `AIRR-VOLUME-INDEX` 的卷/段划分）；6 Disposition 行（excluded 4 + deferred 1 +
+  out-of-scope 1）指向 `AIRR-VOLUME-INDEX` §2；detailed 27 行指向三份首切片 AIRR 草案。
+- C002 48 行：41 covered 行指向 C002 矩阵；其中另注 P-14 细任务计划（源文件不在当前树；
+  规划；未执行）；7 非 covered 行（excluded 3 + out-of-scope 4）指向 C002 矩阵
+  （D14/D2 处置记录）。
 
 ### 3.3 派生规则的可复核性
 

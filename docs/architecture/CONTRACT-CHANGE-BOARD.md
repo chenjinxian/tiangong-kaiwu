@@ -1296,8 +1296,8 @@
 - **Decision update（A0，2026-12-14，仅事实登记；不改写原条目/签字）**: 本条目 Status/Decision
   文本记于本日较早时点（“已本地合并；未 push/tag/release”）；同日发布记录
   [`docs/RELEASE-backend-20261214-r1a.md`](../RELEASE-backend-20261214-r1a.md)（:11-17、:87-100）
-  记载该候选已发布为 GitHub Pre-release `backend-20261214-r1a`（**非生产**；无 SBOM/产物签名/
-  attestation/release-manifest；无独立 QA 签收；**1.92 回滚对不存在**，回滚基线为 1.85
+  记载该候选已发布为 GitHub Pre-release `backend-20261214-r1a`（**非生产**；无 SBOM、无产物签名、
+  无已验签 attestation / 无 release-evidence 级 attestation（web 镜像仅有 BuildKit 内建 provenance attestation，未签名、未验签）、无 release-manifest；无独立 QA 签收；**1.92 回滚对不存在**，回滚基线为 1.85
   `backend-20261129b`）。[`INTERFACE-FREEZE-MATRIX.md`](./INTERFACE-FREEZE-MATRIX.md) §2 行亦记录
   同一发布事实。本条只登记时点差异与发布事实，**不改变原批准范围、签字或 Status 语义**；
   原条目文本不改写。

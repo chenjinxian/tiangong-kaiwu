@@ -87,7 +87,7 @@
 
 | 类别 | 双写可行性 | 注意 |
 |---|---|---|
-| JWT/refresh/forgot/confirm | **未验证** | 若验证方不支持多密钥，只能协调窗口切换；`RELEASE-CHECKLIST` 记载“轮换后存量令牌失效，重新登录即可” |
+| JWT/refresh/forgot/confirm | **未验证** | 若验证方不支持多密钥，只能协调窗口切换；`docker-compose.yml:212,218` 记载“轮换后存量令牌失效，重新登录即可” |
 | Hub 共享 API key | **无多值机制（未验证）** | Hub/WA/MS 必须同一窗口切换；失败时所有共享 key 路由同时受影响 |
 | Webhook secret | **未验证** | 需与 Hub webhook 订阅、WA 配置同批更新；否则验签失败 |
 | service token client secret | 未启用/未验证 | Hub service client 重新 provision 时使用；失败不回退共享 key |

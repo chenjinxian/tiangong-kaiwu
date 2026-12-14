@@ -31,7 +31,7 @@ additive/source 契约变更**，其成员在同一 `shared → backend → web`
 
 **与既有文档的关系**：当前树内没有“版本列车”的权威定义；只有零散用法——
 `CONTRACT-CHANGE-BOARD.md` 对 1.90 使用“1.90.0 SK-C13 additive 版本列车”“同 1.90.0 列车”
-（`:247`，正文 `:316`），冻结矩阵使用“上一未发布列车 1.90.0”（`INTERFACE-FREEZE-MATRIX.md:35`），
+（表行 `:247-250`（“同 1.90.0 列车”见 `:248-250`）；正文标题 `:319`），冻结矩阵使用“上一未发布列车 1.90.0”（`INTERFACE-FREEZE-MATRIX.md:35`），
 `RELEASE-CHECKLIST.md:298` 把“契约 bundle / 版本列车”并列检查，发布记录写
 “版本列车口径仍待 Owner 决策”（`docs/RELEASE-backend-20261214-r1a.md:63-64`）。
 因此本节定义是**治理提议**，用于 X-001 登记，不追溯改写任何既有结论，也不改变 CCB 流程。
@@ -42,7 +42,7 @@ additive/source 契约变更**，其成员在同一 `shared → backend → web`
   独立 QA/回滚对等发布证据（`docs/RELEASE-CHECKLIST.md` §0.1，`:19-36`）。
 - 列车内每个版本的 `contract-freeze.json` 导出面 hash 固定是**机械冻结面**，不等于
   **G2 契约冻结基线**（见 §4 双状态字段口径）。
-- 同一列车可以“已签但未发布/未启用”（1.91–1.95 的事实），也可以“未签”（1.90）。
+- 同一列车可以“已签但未发布/未启用”（1.91–1.94 的事实）；1.95 已签并发布非生产 Pre-release（未工业发布/未产品启用）；也可以“未签”（1.90）。
 
 ## 3. 版本列车表（1.85 → 1.95 + 1.96/1.97 提案）
 
@@ -57,11 +57,11 @@ additive/source 契约变更**，其成员在同一 `shared → backend → web`
 | **1.88.0** | R1 additive optional v2 字段（不改方法签名、不新增 `resolveQuerySpec`）；ADR-MAP-16 DRAFT；shared-only 契约 | §9 无 1.88 条目；矩阵记“ADR-MAP-16 DRAFT；backend/web 未接线、未发布”（`INTERFACE-FREEZE-MATRIX.md:3,31`） | NotFrozen | 未发布 / 未启用 | 无配对发布；1.87 backend 不能服务 1.88 web（`INTERFACE-FREEZE-MATRIX.md:126-139`） |
 | **1.89.0** | sketch v2 RPC contract slice（`getSketchDesign`/`applySketchEdit` + `FeatureOpResult.sketch`）+ Q-7 `resolveQuerySpec` 同列车；default-off | §9 无 1.89 条目；矩阵记 shared-only/default-off、未接 backend/web/真栈、未发布（`INTERFACE-FREEZE-MATRIX.md:3`）；CCB-20261209-001 记录的是 `1.89.0→1.90.0` bump（`:247`） | NotFrozen | 未发布 / 未启用 | 无配对发布 |
 | **1.90.0** | 未发布列车：SK-C13 additive（`vertexAttachments`/`mergeVertices`/conic 写读）+ C4 migration RPC + C3 只读 output RPC + C3 revolve/regionRefs/hole positionRefs additive | **CCB-20261209-001…004 均为 `Proposed / owner-directed implementation`；CCB/ARB 未签字；未 commit/push/release、未产品启用**（`CONTRACT-CHANGE-BOARD.md:247-250`）；矩阵同判“CCB 未签字、未 commit/push、未发布、未启用”（`INTERFACE-FREEZE-MATRIX.md:3,34-35`） | NotFrozen | 未发布 / 未启用；`check-contract-bundle --mode release` 因 `source.dirty` 拒绝（同矩阵 1.90 段） | 无配对发布；无回滚对 |
-| **1.91.0** | additive 只读 `getHistoryTree(iModelKey, partStudioId?)`；`getFeatureTree` 逐字不变；default off；私有 backend default-off 外壳、web default-off hook | **CCB-20261211-001：`Approved（CCB/ARB signed by chenjinxian 2026-12-11；solo-project exception EXCEPTIONS X-35；未 Shipped/未发布/未启用）`**（`CONTRACT-CHANGE-BOARD.md:251,694-753`） | NotFrozen（矩阵 Gate 行 G2 未冻结；批准不等于冻结，`INTERFACE-FREEZE-MATRIX.md:602`） | 未发布 / 未启用 / 未 Shipped | 无配对发布；1.90 backend 不能服务 1.91 web；1.91 backend 可服务 1.90 web（矩阵 §3 风险 8 延伸，`:137-139`） |
-| **1.92.0** | sketch owner/ports/input additive；`getHistoryTree` 返回类型扩宽为 `HistoryTreeReadResultV1 \| HistorySketchTreeReadResultV192`；default off | **CCB-20261211-003：`Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-37；working-tree default-off；未 commit/未发布/未启用/未迁移）`**（`CONTRACT-CHANGE-BOARD.md:253,836-919`） | **NotFrozen（D-192=C 双状态；`D-192-01` 仍 `PENDING_CCB`）**（`phase1-decisions.json:859-887`） | 未发布 / 未启用 / 未迁移 / 未回填；bundle `source.dirty=true`（release 拒绝）（`INTERFACE-FREEZE-MATRIX.md:617-639`） | **1.92 回滚对不存在**（`docs/RELEASE-backend-20261214-r1a.md:96-97,118`；S5 runbook §3：`MISSING`，`S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md:63`）；不得以 1.92 作为回滚基线 |
-| **1.93.0** | `outputState` additive（`SketchEditSuccessV2`/`CreateSketchV2SuccessV1` optional 三分支联合）；不新增 RPC 方法 | **CCB-20261213-001：`Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）`；工作树仅 shared；未 push/release；未产品启用**（`CONTRACT-CHANGE-BOARD.md:257,1081-1148`） | NotFrozen（G2 未冻结；`INTERFACE-FREEZE-MATRIX.md:668-670`） | 未发布 / 未启用（记录口径：矩阵条目记“工作树未 commit/push”，§9 行记“未 push/release”，见 §6 待对账项） | 无配对发布；1.92 backend 不能服务 1.93 web；1.93 backend 可服务 1.92 web（`INTERFACE-FREEZE-MATRIX.md:665-667`） |
-| **1.94.0** | `updateEntity.entityClass` additive；`reference`/`annotation`/未知值 fail-closed；不新增 op/RPC 方法 | **CCB-20261213-002：`Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）`；shared/web E1/私有配对 backend default-off 已实现/已提交；未 push/release；未产品启用**（`CONTRACT-CHANGE-BOARD.md:258,1150-1233`） | NotFrozen（G2 未冻结；`INTERFACE-FREEZE-MATRIX.md:701-703`） | 未发布 / 未启用（记录口径同上，见 §6） | 无配对发布；1.93 backend 不能服务 1.94 web；1.94 backend 可服务 1.93 web（`INTERFACE-FREEZE-MATRIX.md:697-699`） |
-| **1.95.0** | R1-1a identity/refs 单一规范命名；wire 属性/kinds/error code 字符串/`refVersion:2`/`paramsVersion`/`designHash` 逐字不变 | **CCB-20261214-001：`Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）`**；条目正文记“已本地合并；未 push/tag/release；未产品启用”（`CONTRACT-CHANGE-BOARD.md:259,1235-1291`） | NotFrozen（G2 未冻结；CCB Approved ≠ 冻结；`INTERFACE-FREEZE-MATRIX.md:739-740`） | **GitHub Pre-release `backend-20261214-r1a`（非生产）**；无 SBOM、无产物签名/attestation、无 release-manifest、无独立 QA；无 1.92 回滚对；能力账本 full=0；产品开关未启用（`docs/RELEASE-backend-20261214-r1a.md:3-8,87-100`） | **回滚目标 1.85 `backend-20261129b`；1.92 回滚对不存在**（`RELEASE-backend-20261214-r1a.md:96-97`）；配对：私有 backend 配对构建/定向/全量（类别级/脱敏）+ web/viewer 同批（`CONTRACT-CHANGE-BOARD.md:1267-1273`）；**非配对发布**（CCB 1.95 `Dual release: 未配对发布`，`:1253`） |
+| **1.91.0** | additive 只读 `getHistoryTree(iModelKey, partStudioId?)`；`getFeatureTree` 逐字不变；default off；私有 backend default-off 外壳、web default-off hook | **CCB-20261211-001：`Approved（CCB/ARB signed by chenjinxian 2026-12-11；solo-project exception EXCEPTIONS X-35；未 Shipped/未发布/未启用）`**（`CONTRACT-CHANGE-BOARD.md:251,697-782`） | NotFrozen（矩阵 Gate 行 G2 未冻结；批准不等于冻结，`INTERFACE-FREEZE-MATRIX.md:602`） | 未发布 / 未启用 / 未 Shipped | 无配对发布；1.90 backend 不能服务 1.91 web；1.91 backend 可服务 1.90 web（矩阵 §3 风险 8 延伸，`:137-139`） |
+| **1.92.0** | sketch owner/ports/input additive；`getHistoryTree` 返回类型扩宽为 `HistoryTreeReadResultV1 \| HistorySketchTreeReadResultV192`；default off | **CCB-20261211-003：`Approved（CCB/ARB signed by chenjinxian 2026-12-11；X-37；working-tree default-off；未 commit/未发布/未启用/未迁移）`**（`CONTRACT-CHANGE-BOARD.md:253,839-932`） | **NotFrozen（D-192=C 双状态；`D-192-01` 仍 `PENDING_CCB`）**（`phase1-decisions.json:859-887`） | 未发布 / 未启用 / 未迁移 / 未回填；bundle `source.dirty=true`（release 拒绝）（`INTERFACE-FREEZE-MATRIX.md:617-639`） | **1.92 回滚对不存在**（`docs/RELEASE-backend-20261214-r1a.md:96-97,118`；S5 runbook §3：`MISSING`，`S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md:63`）；不得以 1.92 作为回滚基线 |
+| **1.93.0** | `outputState` additive（`SketchEditSuccessV2`/`CreateSketchV2SuccessV1` optional 三分支联合）；不新增 RPC 方法 | **CCB-20261213-001：`Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）`；工作树仅 shared；未 push/release；未产品启用**（`CONTRACT-CHANGE-BOARD.md:257,1084-1151`） | NotFrozen（G2 未冻结；`INTERFACE-FREEZE-MATRIX.md:668-670`） | 未发布 / 未启用（记录口径：矩阵条目记“工作树未 commit/push”，§9 行记“未 push/release”，见 §6 待对账项） | 无配对发布；1.92 backend 不能服务 1.93 web；1.93 backend 可服务 1.92 web（`INTERFACE-FREEZE-MATRIX.md:665-667`） |
+| **1.94.0** | `updateEntity.entityClass` additive；`reference`/`annotation`/未知值 fail-closed；不新增 op/RPC 方法 | **CCB-20261213-002：`Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）`；shared/web E1/私有配对 backend default-off 已实现/已提交；未 push/release；未产品启用**（`CONTRACT-CHANGE-BOARD.md:258,1153-1236`） | NotFrozen（G2 未冻结；`INTERFACE-FREEZE-MATRIX.md:701-703`） | 未发布 / 未启用（记录口径同上，见 §6） | 无配对发布；1.93 backend 不能服务 1.94 web；1.94 backend 可服务 1.93 web（`INTERFACE-FREEZE-MATRIX.md:697-699`） |
+| **1.95.0** | R1-1a identity/refs 单一规范命名；wire 属性/kinds/error code 字符串/`refVersion:2`/`paramsVersion`/`designHash` 逐字不变 | **CCB-20261214-001：`Approved（Owner/CCB/ARB signed by chenjinxian 2026-12-14 under X-43; QA/Legal excluded）`**；条目正文记“已本地合并；未 push/tag/release；未产品启用”（`CONTRACT-CHANGE-BOARD.md:259,1238-1303`） | NotFrozen（G2 未冻结；CCB Approved ≠ 冻结；`INTERFACE-FREEZE-MATRIX.md:739-740`） | **GitHub Pre-release `backend-20261214-r1a`（非生产）**；无 SBOM、无产物签名/attestation、无 release-manifest、无独立 QA；无 1.92 回滚对；能力账本 full=0；产品开关未启用（`docs/RELEASE-backend-20261214-r1a.md:3-8,87-100`） | **回滚目标 1.85 `backend-20261129b`；1.92 回滚对不存在**（`RELEASE-backend-20261214-r1a.md:96-97`）；配对：私有 backend 配对构建/定向/全量（类别级/脱敏）+ web/viewer 同批（`CONTRACT-CHANGE-BOARD.md:1270-1276`）；**非配对发布**（CCB 1.95 `Dual release: 未配对发布`，`:1256`） |
 
 ### 3.1 提案（非列车行、不进冻结矩阵）
 
@@ -109,7 +109,7 @@ additive/source 契约变更**，其成员在同一 `shared → backend → web`
 |---|---|---|
 | Feature RPC `interfaceVersion` | **1.95.0** | `docs/architecture/contract-freeze.json:12` |
 | Feature RPC `sourceHash` | `sha256:32e8c296cb8c543a69b8ff76465bfd0f085bf87df706f8cb299e1afbd0277510` | `contract-freeze.json:13` |
-| Legacy `LubanRpcInterface` | **1.1.0**，`sha256:f0992a0c79ed…` | `contract-freeze.json:22`；bundle `:21-25` |
+| Legacy `LubanRpcInterface` | **1.1.0**，`sha256:f0992a0c79ed…` | `contract-freeze.json:21-22`；bundle `:21-25` |
 | contract-freeze 文件 | `sha256:f8ceea078a946c53c124bc03454595c5b10244e499e1a2761a77c8abe47b48d6`（重算一致） | `docs/contracts/contract-bundle.json:84-87` |
 | bundle `generatedAt` | `2026-12-14T04:42:41.893Z` | `contract-bundle.json:5` |
 | bundle `source.commit` | `b3f81787d8715fcffc57716076ac9c0d1a83244d` | `contract-bundle.json:8` |
@@ -155,7 +155,7 @@ X-001 验收中的 “G1 v0/G2 v1”（`phase1-task-registry.json:6680`）按以
 2. **1.92 冻结口径**：在双状态落盘前，任何文档不得把 1.92 写成“冻结”；也不得以
    `ccbApproval=Approved` 代理 `freezeStatus`。
 3. **记录对账（本分支当前树的观察）**：
-   - 1.95 CCB 条目正文记“已本地合并；未 push/tag/release”（`CONTRACT-CHANGE-BOARD.md:1237-1239`），
+   - 1.95 CCB 条目正文记“已本地合并；未 push/tag/release”（`CONTRACT-CHANGE-BOARD.md:1240-1241`），
      而矩阵/发布记录记已 push `main` 并发布 Pre-release（`INTERFACE-FREEZE-MATRIX.md:705-740`；
      `RELEASE-backend-20261214-r1a.md:11-16`）；本分支当前树已有同批 A0 追加的
      `Decision update`（`CONTRACT-CHANGE-BOARD.md:1296-1303`，仅事实登记、不改写原条目），

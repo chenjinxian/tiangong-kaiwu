@@ -76,8 +76,8 @@
 
 ### 2.4 仓库内 MCP schema 生成器/生成物
 
-- 2026-12-14 只读检索结论：`scripts/`、`luban-cad/packages/shared/src` 内**未发现** MCP schema
-  生成器或生成物；MCP 仅出现在设计文档与 agent 契约词汇中。
+- 2026-12-14 只读检索结论：**未发现** MCP schema 生成器或生成物；现有提及仅为契约词汇与
+  设计/不变量文本（含 MAP-I6，见 `scripts/map-harness/invariants.json`）与 agent 契约词汇。
 - 现有 `luban-cad/packages/shared/src/modeling/agent.ts` 是**纯契约词汇 + 校验辅助**，明确
   "contains **no** runtime agent, RPC, MCP server ..."（`:5-16`）；它禁止 MCP 私有模型 API 与
   `MCP.*` 工具前缀（`:18-27,324-336`）。本文复用其词汇，不新增运行时。
@@ -88,8 +88,8 @@
 |---|---|---|
 | registry 对账 | 126 行、`reconciliation.status:"unreconciled"`（158/150/122 与 153 差集未和解；NR-001..010 待处置） | `docs/parity/part-studio-interface-registry.json`（`source`/`reconciliation` 字段）；C-001 |
 | C-007（manifest/tool spec schema） | `listed-blocked`："registry 126 未和解；manifest freeze 0/21；C-001 前置" | `docs/superpowers/specs/phase1-task-registry.json:5348-5370` |
-| C-009（MCP schema 生成） | `listed-blocked`："manifest 0/21；X-007 G1 仅 stub，G2 schema v1；不提前冻结；生成器只消费 X-007a G1 stub；X-007b v1 在生成后" | `docs/superpowers/specs/phase1-task-registry.json:5395-5418` |
-| X-007（伞形行） | `listed-blocked`："manifest 21 entries、frozen 0/21；不提前冻结；HITL 不绕过；schema 从 manifest 生成；X-007a=G1 stub；X-007b=G2 v1；共同 Owner：A0+C1" | `docs/superpowers/specs/phase1-task-registry.json:6813-6829` |
+| C-009（MCP schema 生成） | `listed-blocked`：“manifest 0/21；X-007 G1 仅 stub，G2 schema v1；不提前冻结；…生成器只消费 X-007a G1 stub；X-007b v1 在生成后…” | `docs/superpowers/specs/phase1-task-registry.json:5395-5418` |
+| X-007（伞形行） | `listed-blocked`：“manifest 21 entries、frozen 0/21；不提前冻结；HITL 不绕过；schema 从 manifest 生成；…X-007a=G1 stub；X-007b=G2 v1；共同 Owner：A0+C1” | `docs/superpowers/specs/phase1-task-registry.json:6813-6829` |
 
 ---
 
@@ -229,7 +229,7 @@ G2 v1 至少需要：
 
 ---
 
-## 6. 不宣称清单与验收对照
+## 6. 关联任务与验收对照（X-007）与不宣称清单
 
 ### 6.1 不宣称清单
 
@@ -259,7 +259,7 @@ registry X-007 验收："schema 冻结；G1 仅 stub/契约框架，G2 schema v1
 - 未生成/修改 manifest、overlay、registry 或任何 JSON/schema；
 - 未运行构建、单测、真栈 e2e 或 QA；
 - 未注册 RPC/MCP 端点、未启用任何运行时开关；
-- 未运行 git（按批次规则不 commit/push）。
+- 未运行 git（实现子代理未运行 git；提交由控制者统一完成）；未 push/未发布。
 
 ### 6.4 事实来源索引
 

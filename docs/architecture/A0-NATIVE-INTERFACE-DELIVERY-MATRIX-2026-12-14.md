@@ -46,7 +46,7 @@ provenance 要求、native→backend 配对规则和未闭合项集中登记为�
 | op 追加语义 | 末尾追加 op 为 additive，仅提高精确 opCount，版本仍为 2；改动/删除既有 op id 或语义必须 bump 版本 | 契约规则 | `PSBRepRuntime.ts:25-28` |
 | 源码 ctest 登记 | native 116 exports / 39 ops ctest PASS（PSBRepGeometryTest 43/43、BRepCoreTest 358/358），public core baseline 已更新为 2/39 | 历史登记；**本文未执行** | `INTERFACE-FREEZE-MATRIX.md:40` |
 | 下游回归 | "mocha/tsc 执行待下游 2/39 addon 重建回归" | **未执行**；不得写成全绿 | `INTERFACE-FREEZE-MATRIX.md:40` |
-| 已部署 addon 历史 | 2026-12-06 workspace 与 `dist-backend` 为 rebuilt **2/38** addon；`dist-backend` 是 dev-build overlay，**不是发布产物** | dev 环境事实，不是发布证据 | `INTERFACE-FREEZE-MATRIX.md:40,89-91`；`docs/architecture/EXCEPTIONS.md:16` |
+| 已部署 addon 历史 | 2026-12-06 workspace 与 `dist-backend` 为 rebuilt **2/38** addon；`dist-backend` 是 dev-build overlay，**不是发布产物** | dev 环境事实，不是发布证据 | `INTERFACE-FREEZE-MATRIX.md:40,103-104`；`docs/architecture/EXCEPTIONS.md:16` |
 
 > 口径：116/39/2 是**源码/基线**事实；"2/39 已全绿或已发布"不在本文登记范围，且与当前证据不符（见 §6）。
 
@@ -106,7 +106,7 @@ provenance 要求、native→backend 配对规则和未闭合项集中登记为�
 | 要求 | 原文/字段 | 来源 |
 |---|---|---|
 | 必须输入 | 产物内 `provenance.public.json`（旧产物回退 `native-provenance.json`）的实际文件 SHA-256；必须来自 pin 的 native 构建；公开记录不得含宿主路径/私有仓 commit | `docs/RELEASE-CHECKLIST.md:27` |
-| manifest 字段 | `nativeProvenance{path,sha256}`（required） | `docs/architecture/release-manifest.schema.json:80-95` |
+| manifest 字段 | `nativeProvenance{path,sha256}`：schema 可选；发布策略 `--require-native-provenance` 在携带 native/backend 产物时必填 | `docs/architecture/release-manifest.schema.json:80-100` |
 | 发布环境核对 | `nativeProvenance` 文件 SHA-256、握手 `interfaceVersion/opCount`、文件不得含宿主绝对路径/私有 commit；X-07 残余须在发布记录中如实披露；native 构建细节留在受控区 | `docs/architecture/S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md:161-164` |
 | 工具边界 | `verify-files` 只证明本地文件字节与 SHA-256 一致，不证明 registry digest/签名/SBOM 语义 | 同文件 §5.2 |
 
@@ -134,7 +134,7 @@ provenance 要求、native→backend 配对规则和未闭合项集中登记为�
 | 版本 | `interfaceVersion` 与 opCount 精确匹配；不匹配即 fail-closed | `INTERFACE-FREEZE-MATRIX.md:40` |
 | 握手 | 加载 addon 必须暴露三个握手导出；缺失/异常/漂移 → `blocked-unknown-capability` 零 op | `NativePlatform.ts:16-27`；`NativeInterfaceContract.ts:90-121` |
 | manifest/TS enum | native manifest、`NativeLibrary.ts`、TS enum、editor baseline 同批同步 | `INTERFACE-FREEZE-MATRIX.md:39,40`；`ADR-FT-07:47` |
-| provenance | backend 产物必须携带匹配的 native Delivery/provenance；发布级 `nativeProvenance` 必填 | `RELEASE-CHECKLIST.md:27`；`release-manifest.schema.json:80-95` |
+| provenance | backend 产物必须携带匹配的 native Delivery/provenance；`nativeProvenance` 在 schema 中可选，发布策略 `--require-native-provenance` 下必填 | `RELEASE-CHECKLIST.md:27`；`release-manifest.schema.json:80-100` |
 
 ### 5.2 配对顺序（不可交换）
 
@@ -173,7 +173,7 @@ native op/ABI + manifest/ctest（producer）
 `docs/architecture/EXCEPTIONS.md:16`（X-07，Owner Native/架构，失效日期 2027-03-31 季度复核）
 登记仍 open 的残余：
 
-1. **真栈 e2e**：MS/editor/core 首调用握手、mismatch 零 op、合法 op 通过（尚未完成）；
+1. **真栈 e2e（部分）**：N9C 隔离栈 N3B narrow 真栈 PASS；G3（2026-12-07）完成 N3C 握手正向（rebuilt 2/38）/缺失（pre-handshake addon，零 native BRep 计数）与 N3E editor IPC 门真栈 PASS；仍未做：N3C 未知数值 op、N3D 请求快照负例、getMassProperties/updateElementGeometryCache/generateElementGraphics 三个非 op 入口真栈（`docs/architecture/EXCEPTIONS.md:16`）；
 2. **发布产物**：发布 manifest 记录 addon 握手导出与 provenance（尚未完成）；
 3. **托管 native CI**（尚未完成；与 X-09 相关）；
 4. **官方 Linux addon 无握手导出**：使用新 core 时非 op BRep 入口整体 fail-closed（含 2D），
@@ -197,7 +197,7 @@ native op/ABI + manifest/ctest（producer）
 | provenance pin | **MISSING / 不可信（S5 原文）**；S5 前置 #4 `NOT MET` | `S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md:59`；`S5-PREREQ-LEDGER-2026-12-13.md:38` |
 | 下游 2/39 addon 重建回归 | 未执行（矩阵原文"待下游重建回归"） | `INTERFACE-FREEZE-MATRIX.md:40` |
 | native→backend 配对清单 | 不存在维护中的清单（§5.3） | 本文核对 |
-| 许可 | 依赖 X-005（ACIS 模块处置未闭合）；**Legal 未确认**；ACIS 仅 Modeler+Polyhedra，其他能力 fail-closed | `docs/dispatch/2026-12-14/SLOT-A0.md:61-64`；`ADR-FT-07:13,22-34` |
+| 许可 | 依赖 X-005（ACIS 模块处置未闭合）；**Legal 未确认**；ACIS 仅 Modeler+Polyhedra，其他能力 fail-closed | `docs/dispatch/2026-12-14/SLOT-A0.md:61-64`；`ADR-FT-07:13,22-34`；`INTERFACE-FREEZE-MATRIX.md:68` |
 | native v3 / SolverCore | 未实现、未冻结；v3/SolverCore 详细接口另立 ADR 并在开工前冻结 | `ADR-FT-07:36-47,91-94` |
 
 ---
@@ -226,9 +226,9 @@ registry X-002 验收："接口冻结/交付；exact 2/39 握手；provenance"
 | 验收点 | 本登记结论（2026-12-14） | 对应章节 |
 |---|---|---|
 | 接口冻结 | **未达成**：ADR-FT-07 是条件架构批准而非接口冻结；矩阵 §2.4 原文"不是接口/schema 冻结"；registry `listed-blocked` | §2、§6.1 |
-| native 交付 | **未交付**：无 canonical native pin、无 native→backend 配对清单、无发布产物；本文只登记交付/配对规则 | §4、§5、§6 |
+| native 交付 | **未交付**：无 canonical native pin、无 native→backend 配对清单、无发布级 native 产物/pin（r1a 仅为 dev-build 公开预览候选）；本文只登记交付/配对规则 | §4、§5、§6 |
 | exact 2/39 握手 | **事实已登记**：checked-in 2/39 + 运行时握手 + op38 additive；但下游 2/39 addon 重建回归、真栈与发布产物未执行 → 验收未达成 | §2、§3 |
-| provenance | **要求已登记、缺口未闭合**：`nativeProvenance{path,sha256}` 必填；S5 判定 MISSING/不可信（VS-0）；r1a 仅为 dev-build 预览候选 | §4、§6.2、§6.3 |
+| provenance | **要求已登记、缺口未闭合**：`nativeProvenance{path,sha256}`（schema 可选；发布策略 `--require-native-provenance` 在携带 native/backend 产物时必填）；S5 判定 MISSING/不可信（VS-0）；r1a 仅为 dev-build 预览候选 | §4、§6.2、§6.3 |
 
 ### 8.2 未执行项（必须如实记录）
 
@@ -236,15 +236,15 @@ registry X-002 验收："接口冻结/交付；exact 2/39 握手；provenance"
 - 未生成或核验 native pin、digest、provenance 或发布 manifest；
 - 未核验官方 Linux addon；
 - 未修改任何 native/backend/shared/web 文件（本文为 docs-only）；
-- 未运行 git（按批次规则不 commit/push）。
+- 未运行 git（实现子代理未运行 git；提交由控制者统一完成）；未 push/未发布。
 
 ### 8.3 事实来源索引
 
 - `docs/architecture/ADR-FT-07-KERNEL-SOLVER-BOUNDARY-2026-12-12.md`
-- `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（§2 行 39–43；§3 风险 2，行 82–107）
+- `docs/architecture/INTERFACE-FREEZE-MATRIX.md`（§2 行 39–43；§3 风险 2，行 95–120）
 - `docs/architecture/EXCEPTIONS.md`（X-07 行 16）
 - `docs/RELEASE-CHECKLIST.md`（§0.1 行 27）
-- `docs/architecture/release-manifest.schema.json`（`nativeProvenance` 行 80–95）
+- `docs/architecture/release-manifest.schema.json`（`nativeProvenance` 行 80–100）
 - `docs/architecture/S5-PAIRED-RELEASE-RUNBOOK-DRAFT-2026-12-13.md`（§3 行 59；§5.3 行 154–165）
 - `docs/evidence/S5-PREREQ-LEDGER-2026-12-13.md`（#4 行 38）
 - `docs/RELEASE-backend-20261214-r1a.md`

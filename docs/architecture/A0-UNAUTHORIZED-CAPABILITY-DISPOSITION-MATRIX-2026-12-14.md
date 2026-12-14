@@ -39,7 +39,7 @@
 
 ## 2. 逐项处置矩阵
 
-> 表中“是否接线”“是否进 conformance”两列均为**当前状态**：全部 `否`。门禁列区分“已有可执行门”与“尚无入口/尚无自动门（待实现）”；不得把“没有入口”写成“已有门禁”。
+> 表中“是否接线”“是否进 conformance”两列均为**当前状态**：全部 `否`（唯一事实例外：libslvs 纯云 SaaS 行为 X-08 既有集成、非本矩阵新增接线，见第 2 节对应行；其结论仍是“拒绝作为许可结论”）。门禁列区分“已有可执行门”与“尚无入口/尚无自动门（待实现）”；不得把“没有入口”写成“已有门禁”。
 
 | 能力 | 请求形态 | 结论 | 依据 | fail-closed 门与稳定码 | 是否接线（当前） | 是否进 conformance（当前） | 结论版本 | Legal 状态 |
 |---|---|---|---|---|---|---|---|---|
@@ -57,7 +57,7 @@
 | TrueForm IO / 自研 STEP reader | 自研 IO/parser | **拒绝**（当前不接线；仅可逆评估/契约设计） | ADR-G0-07 L53；ADR-MAP-11 L77-79/L82-83 | 无入口；接线须独立 ADR + 许可 + 迁移/回滚 | 否 | 否 | v0.1 | `not-confirmed` |
 | NODS 研究仓 | `unknown`（定义/范围未提供） | **拒绝**（候选状态 `prohibited-until-legal`） | registry L8661-8683；MODULE-TECHNICAL-ROUTES L75；LGL-003 | 无自动规则（LGL-003 §4 登记为待实现）；release/packaging 硬拒绝未接线 | 否 | 否 | v0.1 | `not-confirmed` |
 | libslvs on-prem/客户端打包 | 将 `slvs.node` 放入客户侧/on-prem 产物 | **拒绝** | EXCEPTIONS X-08 L17；DEVELOPMENT-RULES P0-09 L103；ADR-SOLVERCORE D-SC-05 L123-136 | 政策红线：禁止打包；无自动 artifact 扫描（LGL-004/LGL-006） | 否（客户侧产物） | 否 | v0.1 | `not-confirmed` |
-| libslvs 纯云 SaaS（X-08 例外姿态） | 服务端云内求解 | **拒绝作为许可结论**（仅 X-08 登记例外姿态；正式 release/on-prem 前仍需 Legal/Release 复核） | EXCEPTIONS X-08 L17；ADR-SOLVERCORE D-SC-05 L129-136；D10 L42-44 | 无许可门（姿态而非结论）；D10 不豁免 P0-09 | 既有集成（非本矩阵新增） | 否 | v0.1 | `not-confirmed` |
+| libslvs 纯云 SaaS（X-08 例外姿态） | 服务端云内求解 | **拒绝作为许可结论**（仅 X-08 登记例外姿态；正式 release/on-prem 前仍需 Legal/Release 复核） | EXCEPTIONS X-08 L17；ADR-SOLVERCORE D-SC-05 L129-136；D10 L42-44 | 无许可门（姿态而非结论）；D10 不豁免 P0-09 | 既有集成（非本矩阵新增；既有事实，不构成本矩阵批准或新接线） | 否 | v0.1 | `not-confirmed` |
 | Ansatz（Wasm/JS）分发 | Wasm 产物随产品/客户端分发 | **拒绝**（分发形态未定） | ADR-SOLVERCORE D-SC-04 L114；D-SC-05 L134-135 | 无入口；Wasm 是否构成分发属 Legal 问题 | 否 | 否 | v0.1 | `not-confirmed` |
 | 字体/文本 provider | 字体解析/字形 provider/文本工具 | **拒绝** | S4E-WORK-BREAKDOWN L14/L29 | 无 provider/入口；需字体许可登记、ADR、provider 选择 | 否 | 否 | v0.1 | `not-confirmed` |
 | DXF 导出 | pin 有效输出 → DXF writer | **拒绝**（许可/范围未闭合） | S4E-WORK-BREAKDOWN L12；ADR-MAP-11 L56 | 无导出实现/入口；DXF 导入切片不等于导出可用 | 否 | 否 | v0.1 | `not-confirmed` |
@@ -93,7 +93,7 @@
 
 | 版本 | 日期 | 变更摘要 |
 |---|---|---|
-| v0.1 | 2026-12-14 | 初始矩阵；19 类能力全部“拒绝（未获书面结论）”；无书面 Legal 证据；无新接线/无 conformance |
+| v0.1 | 2026-12-14 | 初始矩阵；19 类能力全部“拒绝（未获书面结论）”（其中 libslvs 纯云 SaaS 行为既有集成事实、非本矩阵新增接线）；无书面 Legal 证据；无新接线/无 conformance |
 
 ---
 

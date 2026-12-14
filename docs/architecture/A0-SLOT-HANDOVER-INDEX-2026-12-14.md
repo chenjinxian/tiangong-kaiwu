@@ -138,7 +138,7 @@
 | 1 | **CCB/ARB 签字** | X-001（1.90 条目）、X-002、X-003、X-006、X-007、X-008、R1-DECISION-STATUS-REGISTER | 1.90 CCB 未签；接口/schema 均未冻结；D-R12/D-R13/D-R14 26 条全部待决；X-35..X-43 单人例外只引用不扩展 | CCB/ARB 正式受理并签字（Owner/CCB/ARB） |
 | 2 | **Legal 书面结论** | X-005、LGL-001..006、STF-003、STF-004、SEC-006 | ACIS 分发/InterOp、GPL/LGPL、NODS、商业兜底全部 `not-confirmed`；LGL 文档均为工程侧处置，不是法律意见 | Legal 书面意见（受控编号） |
 | 3 | **QA 独立签收** | 全部 25 任务 | 本批全部为 E0/E1；无 E2/E3；SEC-004 扫描为 E1 本地只读，非 QA；实现者未自证 | Q1/独立 runner 复核与签收 |
-| 4 | **Release owner 发布门** | X-008、LGL-006、SEC-006 | 无 release manifest/SBOM/签名/attestation/回滚对；r1a 公开预览为非生产事实，不是本批发布 | Release owner 执行发布门并归档 |
+| 4 | **Release owner 发布门** | X-008、LGL-006、SEC-006 | 无 release manifest/SBOM/产物签名/已验签 attestation（r1a web 镜像仅有 BuildKit 内建 provenance attestation，未签名、未验签）/回滚对；r1a 公开预览为非生产事实，不是本批发布 | Release owner 执行发布门并归档 |
 | 5 | **Owner 认领/开工授权** | 全部 25 任务 | `docs/dispatch/2026-12-14/SLOT-A0.md` 仍为“待认领（草案）”；本批不认领、不填名 | Owner/模块 owner 确认认领 |
 | 6 | **C-001 和解** | X-010（X-010b）、X-007（G2） | registry 126 行 `unreconciled`；126/122/153 差集与 NR-001..010 处置未完成；X-010b 未开始 | C-001 和解 + 行 owner/证据目标 |
 | 7 | **NS-009** | X-006（X-006b） | SolverCore 不存在、接口未冻结；NS-001/002/007 仍 `listed`；X-006b 后端/交付冻结未开始 | NS-009 完成并评审 |
@@ -170,7 +170,7 @@
 
 - **未认领、未开工授权**：`SLOT-A0` 仍为待认领草案；本批交付不等于 Owner 授权实现或排期。
 - **未冻结**：任何接口、schema、registry 行、MCP schema、SolverCore 接口、native op 契约均未冻结；1.96/1.97 无冻结行。
-- **未发布**：本批不构成发布；无 release manifest、SBOM、签名、attestation、独立 QA 或回滚对；`backend-20261214-r1a` 仅为公开预览 Pre-release 的事实登记（非生产），不是本批发布。
+- **未发布**：本批不构成发布；无 release manifest、SBOM、产物签名、已验签 attestation（r1a web 镜像仅有 BuildKit 内建 provenance attestation，未签名、未验签）、独立 QA 或回滚对；`backend-20261214-r1a` 仅为公开预览 Pre-release 的事实登记（非生产），不是本批发布。
 - **未签**：CCB/ARB/Legal/QA/Release 均未对本批签字；X-35..X-43 单人例外只引用、不扩展、不代签 D-R12/D-R13/D-R14。
 - **非法律意见**：LGL/ACIS/NODS/GPL/商业兜底全部为工程侧处置；Legal 未确认，不构成授权或合规结论。
 - **能力未升级**：能力账本仍 `full=0`；`covered`/`catalog-only`/`gap 0` 不是 `supported`/`full`；无 E2/E3 支撑任何升级。
@@ -183,8 +183,7 @@
 ## 6. 关联任务与验收对照
 
 > 本文件为交接索引，验收点对应 §1 的 25/25 映射与 §3 的未闭合登记；各交付物内部的
-> “关联任务与验收对照/不宣称与验收对照”章节（20 份使用“关联任务与验收对照”，
-> 5 份使用“不宣称与验收对照/不宣称清单与验收对照”）逐 taskId 列出验收点 → 章节。
+> “关联任务与验收对照”章节（25 份统一含该标题；部分保留“不宣称”子节）逐 taskId 列出验收点 → 章节。
 
 ### 6.1 7 份 brief → taskId 覆盖（25/25）
 
